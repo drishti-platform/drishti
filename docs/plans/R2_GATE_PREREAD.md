@@ -117,3 +117,80 @@ Then one run, both tiers, recorded in BENCHMARK.md section 23 and the brief:
 
 With those green and the four decisions taken: GO for `var.route` and `var.consumers.route`; `exposure.route` and `simm.route` on
 their own line.
+
+## Formal gate
+
+Fable, 2026-11-28, 17:47. Read only: `git show` / `git diff` on drishti `origin/r2/speed-host` `f09ce7cf7`, drishti-engine `a7fc6db`,
+drishti-risk `1623ffd`; the logs of RUN 6, 7 and 8 in `~/drishti-bench-scratch/speedA`. Nothing was built or run. The lane worktrees
+are clean at those commits; the tested Risk JAR (16:28:19) has the content the `1623ffd` poms describe (javacpp tools kept, no
+`Slf4jLogger`, no Mojo classes).
+
+**VERDICT: GO: flip `var.route` and `var.consumers.route` to `engine` in i8.** `exposure.route` and `simm.route` stay `in-tree` (i9).
+The seven fixes are resolved in code with tests, the logs show what the lane claims, the brief carries the owner's decisions. The GO has
+five conditions on the flip commit (below); none needs the gate run again, the i8 drill is their run.
+
+### The seven fixes
+
+| Fix | Verdict | Where (at `f09ce7cf7`) |
+|---|---|---|
+| 1. No unknown version in a kept stamp | resolved | `LakeInputs.UNKNOWN`, `unversioned` (115 to 133); `HostedEngine:643` (no stamp, so no single flight and no put) and `:815` (no look-up); `EngineHostTest.anAnswerOverASourceWithNoVersionIsNeverKept` |
+| 2. No stale answer kept after a write | resolved, by a cleaner design than asked | the forced stale and the write count are gone: stale means "a version moved" and nothing else. `SourceRegistry.written` (521 to 538) then `Engines.inputsChanged` = the data-version look (`HostedEngine:341`); callers `VarConfiguration:267`, `ExposureConfiguration:118`. A read that finds its input moved is `ENG-5025` and the session is discarded (`LakeInputs.refused`, `HostedEngine.askSession`). Three tests (EngineHostTest two, DeltaSourcePluginTest one); statistics and backtesting green on both tiers |
+| 3. Whole-history stamp | resolved | `LakeInputs.versions` (484 to 486): the table's own version; count and newest date only when the source names no table version (a stated fallback) |
+| 4. The reload ask | resolved | answers looked up by the stamp over the data as it is now, before a session (`HostedEngine.doAsk`, `currentStamp` 803 to 824). RUN 6: 403 asks, all 200, slowest 734 ms. No share raised. The look-up keeps the visibility in the stamp and the output gate on every answer |
+| 5. The 6.5 s book headline | resolved | `hot` counts business dates, `viewers: 8` per date (drishti-engine `Sessions`, `SessionsTest.hotCountsSnapshotsSoTwoViewersOfOneDateNeverEvictEachOther`; `market-risk.yaml:71`). RUN 6: two viewers in turn max 31 ms, book max 20 ms |
+| 6. Guards | resolved, one gap | `KernelNamesNoEngineTest` green (`testing/drishti-it`), one KNOWN entry (kernel `application.yaml` imports three banking engine files; i9). Gap: its pattern does not hold the bare ids `market-risk` and `ccr` (the kernel is clean of both today: 0 matches). `RiskOffTest` green in RUN 8 (red in RUN 6 and 7 for the test's own two faults). Retired keys: `module.yaml` `retired:` on the three routes and `settings.gone` (5 names), refused through `RetiredNames`; `ModuleSettingsSiteSetsTest.theRetiredR2RouteAndZeroCopyNamesStopTheStart` |
+| 7. Zero-copy leftovers, the brief | resolved | removed from both tests and BENCHMARK; the brief rewritten |
+
+Also confirmed: single flight re-reads the cache as the owner and hands a failure to its waiters (`HostedEngine.singleFlight`);
+`disk-gb` 20 by default on both engines.
+
+### The run logs
+
+| Claim | Log | Seen |
+|---|---|---|
+| VaR side by sides, mapped | RUN 6 | `RiskSideBySideTest` 17 of 17, every line "differences 0" (history 462,723 numbers within 1e-12); CAD, max-parts, Consumers (117 answers, 58 records), Homes (12 tables, 1,054 rows), goldens green |
+| VaR side by sides, heap | RUN 7 | Consumers, Homes, goldens, `RiskSideBySideTest` 17 of 17, 0 differences. CAD and max-parts not run on heap |
+| Speed gate | RUN 6 | `gate_failed: []`, `page_bar: 2s`, `figures_differ: 0`, every family `aspirational: true`, warm repeat 0 misses, cache 121 of 140 MB, 0 evictions; linear algebra: Java, with the reason |
+| Guards | `host-tests.log` | EngineHostTest 18, DeltaSourcePluginTest 24, ArchitectureRulesTest 37, the kernel guard 2, ShapedAnswers, CachesWeighed, ApiSurface, ModuleSettingsSiteSets 5: green |
+| drishti-risk | `risk-tests.log` | `MarketRecordedIT`, `VarHotFileTest`, `BlasResilienceTest` green; `MarketKitIT` red (known); the reactor stopped there, so `CcrRecordedIT` did not run (green in RUN 5) |
+| CCR | RUN 6 | Exposure (12) and ExposureHomes green on mapped; SIMM not rerun |
+
+### Conditions of the GO (with the flip commit)
+
+1. **The flip is not on the branch.** `config/engines/var.yaml:27,29` and `modules/banking/java/banking-service/src/main/resources/engines/var.yaml:27,29`
+   still say `in-tree`. The flip commit changes exactly these four lines (exposure.yaml and simm.yaml untouched), regenerates
+   CONFIGURATION.md, corrects the "in-tree (default)" words in the code comments and `module.yaml`, and adds one test that reads the shipped
+   defaults (VaR two on `engine`, exposure and SIMM on `in-tree`).
+2. **The Risk JARs must be where a default start looks.** The index repository (`platform.yaml`, `make_bundle.py`) does not name
+   Drishti Risk. After the flip, a server with an empty `lib/engines` refuses every VaR figure in one sentence (`RiskOffTest`) although
+   the in-tree code is installed. So before the drill: the build and the bundle place the two JARs (built from `1623ffd`), every lane
+   that reads VaR on the default configuration (browser, console, the owner's stack) has them, and the release notes say it with the
+   rollback (`DRISHTI_VAR_ROUTE=in-tree`, `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`). This was an owner question of the pre-read (section 2,
+   end) and is not among the brief's five decisions: add the owner's word.
+3. **Correct three sentences** in the brief and BENCHMARK section 23. (a) "A load through the server's load signal is seen at once" is
+   true for the connectors only: `LoadService` does not tell the engine host (the only callers of `inputsChanged` are the two
+   publishers), so the host sees a server load at its next poll (up to 10 s). Say that, or call the look from the load signal with a
+   test. (b) `PreparedDateTest` was green without `-Dspeed.gate=true`; its gated assertion (ready within 20 s of the commit) would
+   have failed at 20,951 ms. Say "green without its gate assertions". (c) `CcrRecordedIT` not run in this round; CAD and max-parts
+   mapped only.
+4. **The guard's pattern** gains `market-risk` and `ccr` as bare ids (it passes today).
+5. **i9 carry-in, written down**: SIMM on the engine route names its missing input (DRS-1002) before the missing engine; the kernel
+   guard's one KNOWN entry; two dates in turn at 100,000 positions never measured (one date in that lake; mechanism proven by
+   `EngineHostTest` and the two-viewer run).
+
+### The external writer's commit: 21 s to ready
+
+**Acceptable for i8; not a blocker.** What happens in those 21 s, from the code and RUN 6: every ask is answered (403 of 403 with 200,
+slowest 734 ms); every answer is of one version and its stamp names that version; a read that would mix versions is refused as
+"preparing" and its session discarded; from 10.6 s the answers carry the stale note; at 21 s the prepared new version answers (first ask
+26 ms). The first 10.6 s are the Delta connector's `refresh-seconds` (10), which bounds in-tree in the same way: no path sees an
+outside commit sooner. The engine adds about 10 s of preparation during which users keep reading, where in-tree makes the first user
+wait for the reload. A capture's publish is seen at once. The 15 s bar moves to i9 with its cause named: the host waits for its own poll
+after the connector's refresh, and the preparation rebuilds the whole book (4.8 s open plus the prepare asks).
+
+### Stated, accepted for i8
+
+Java linear algebra in the engine (`auto` falls back because the JAR leaves out `Slf4jLogger`: deterministic, logged, on the engine
+card); the F2 readers and the official capture in-tree; the 29 refusals; a restricted viewer gets row-rule figures and a 3.8 s first ask;
+the engine path still reads `VarService.scoped` and `VarBook` (nothing of in-tree VaR is deleted); `MarketKitIT` red; the i9 speed
+targets of BENCHMARK section 23.

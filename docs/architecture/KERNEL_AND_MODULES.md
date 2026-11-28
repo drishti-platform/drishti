@@ -513,7 +513,7 @@ no lake folder or table is renamed or moved by any of this: tables are known by 
 
 | Module (id) | Packs | Requires |
 |---|---|---|
-| `trading-systems` | `trading` (the one `trade` kind, its four derived kinds, the live blotter, the Trading landings' server part); one pack a source system, each off by default: `endur`, `calypso`, `murex`, `wss`, `swapone`, `ici` | `reference-data`, `market-data` |
+| `trading-systems` | `trading` (the one `trade` kind, its four derived kinds, the live blotter, the Trading landings' server part); one pack a source system, each on like every pack (a site switches one off in Admin → Artifacts): `endur`, `calypso`, `murex`, `wss`, `swapone`, `ici` | `reference-data`, `market-data` |
 | `market-data` | `market-data` | `reference-data` |
 | `reference-data` | `core`, `gleif` | kernel only |
 | `external-data` | `world-economy`, `world-development`, `national-statistics`, `oecd`, `central-banks`, `funds`, `us-equities` | kernel only |
@@ -532,7 +532,7 @@ inbox. Who sees which system's trades is a row rule on `SOURCE_SYSTEM` (section 
 retired, as `economy` and `capitalmarkets` were: a site that holds `config/modules/<id>.yaml` or `drishti.modules.<id>.enabled` for one stops at
 start with a message naming the module and pack to switch instead (`source-murex` becomes the pack `murex` of `trading-systems`). No alias is read
 and no file is rewritten: delete the old file, then switch the pack in Admin → Artifacts or list it in `drishti.packs.enabled`. A site that ran a
-source module needs the matching pack on (the demo profile has `endur`, `calypso` and `murex` on). Pack names, kinds, words, connector names
+source module needs the matching pack on (every pack is on unless the site switches it off). Pack names, kinds, words, connector names
 and lake tables are unchanged; the `.dmod` of `trading` is now `trading-systems-1.0.0.dmod`, and the six `source-*` packages are gone.
 
 ## 4. Loading

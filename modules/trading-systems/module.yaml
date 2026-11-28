@@ -56,13 +56,6 @@ packs:
   - wss
   - swapone
   - ici
-  off-by-default:                      # the site switches a source system on (Admin -> Artifacts); the demo profile has endur, calypso and murex on
-  - endur
-  - calypso
-  - murex
-  - wss
-  - swapone
-  - ici
 data:
   needs: data/needs.yaml
 functions:

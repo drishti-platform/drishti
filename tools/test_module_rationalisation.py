@@ -54,7 +54,7 @@ def test_the_only_new_packs_are_the_six_source_systems(after):
 def test_the_trade_kind_words_and_menu_moved_to_trading_systems():
     ts, bk = manifest("trading-systems"), manifest("banking")
     assert ts["id"] == "trading-systems" and ts["packs"]["list"] == ["trading", *SOURCES]
-    assert set(ts["packs"]["off-by-default"]) == set(SOURCES)
+    assert not ts["packs"].get("off-by-default"), "every source system is on by default (a site switches one off)"
     assert set(ts["provides"]["kinds"]["trading"]) == {"trade", "counterparty-trades", "portfolio-trades", "legal-entity-trades", "index-trades"}
     assert set(TRADE_WORDS) <= set(ts["functions"])
     assert not set(TRADE_WORDS) & {w if isinstance(w, str) else w.get("word") for w in bk["functions"]}

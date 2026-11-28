@@ -171,15 +171,15 @@ class ThePack(Fixture):
         own = SMOD.names(self.opts())
         self.assertEqual((own["table"], own["shared"]), ("trading.trade_swapone", False))
 
-    def test_a_pack_written_into_its_module_is_listed_there_off_by_default(self):
+    def test_a_pack_written_into_its_module_is_listed_there_and_on(self):
         import source_module as SMOD
         host = self.dir / "trading-systems"
         host.mkdir(parents=True)
-        (host / "module.yaml").write_text("id: trading-systems\npacks:\n  folder: packs\n  list:\n  - trading\n  - murex\n  off-by-default:\n  - murex\ndata:\n  needs: x\n")
+        (host / "module.yaml").write_text("id: trading-systems\npacks:\n  folder: packs\n  list:\n  - trading\n  - murex\ndata:\n  needs: x\n")
         SMOD.add_to_module(host, "swapone", lambda *_: None)
         SMOD.add_to_module(host, "swapone", lambda *_: None)                 # twice: listed once
         text = (host / "module.yaml").read_text()
-        self.assertEqual(text, "id: trading-systems\npacks:\n  folder: packs\n  list:\n  - trading\n  - murex\n  - swapone\n  off-by-default:\n  - murex\n  - swapone\ndata:\n  needs: x\n")
+        self.assertEqual(text, "id: trading-systems\npacks:\n  folder: packs\n  list:\n  - trading\n  - murex\n  - swapone\ndata:\n  needs: x\n")
 
     @unittest.skipUnless(verifier_built(), "needs the server jar in lib/ (python tools/drishti.py build jar) and a JDK")
     def test_the_pack_passes_pack_check_and_is_bundled(self):

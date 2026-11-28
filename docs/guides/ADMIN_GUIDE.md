@@ -784,7 +784,7 @@ The registry also lists lenses that have no lens file or Home yet (CRO, MR cube,
 folder (`config/lenses/<module>/<lens>.yaml`), or in the folder itself for a lens of no module; only the console reads them. The feature
 presets a distribution may name are in [`config/distributions/kernel.yaml`](../../config/distributions/kernel.yaml) (`features:`). The
 full product's packs are the kernel's (`kernel.yaml` `kernel.packs`) and every module's that is on, less those a module's manifest marks
-`packs.off-by-default` (capital markets' us-equities and funds, which read a lake built first); a distribution's are its modules'. The
+`packs.off-by-default` (external-data's us-equities, funds and public-sector packs, which read a lake built first); a distribution's are its modules'. The
 lenses offered follow the modules the same way (`drishti.lenses=default`).
 
 ### 12.3 The three layers of switches

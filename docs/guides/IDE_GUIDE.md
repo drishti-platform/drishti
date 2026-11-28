@@ -366,8 +366,8 @@ always loaded from its verified package, never from its folder.
 - **Java (IntelliJ):** a class or method from its gutter icon, a module with **Run 'All Tests'**, everything with **drishti → Lifecycle → verify** in the Maven tool window.
   **Clear the `DRISHTI_*` variables in test configurations** (and in the JUnit template): server tests set their own packs and fail when `DRISHTI_PACKS` and its siblings are set.
   Tests that need a broker or a database start it in Docker (Testcontainers) and are skipped without Docker.
-  The tests that compare VaR on the engine with the module's code (`*SideBySideTest`, `PreparedDateTest`, `RiskSpeedCheckTest`) need `-Ddrishti.risk.jars=<folder>` in the
-  run configuration's VM options (section 9.6) and skip without it; `RiskOffTest` needs none.
+  The tests that compare VaR on the engine with the module's code (`*SideBySideTest`, `PreparedDateTest`, `RiskSpeedCheckTest`) use the JARs in `lib/engines` (or `-Ddrishti.risk.jars=<folder>` in the
+  run configuration's VM options, section 9.6) and skip without any; `RiskOffTest` needs none.
 - **Python (PyCharm):** **Settings → Tools → Python Integrated Tools → Default test runner: pytest**, then **Run 'pytest in tests'** on `drishti-console/tests`.
   Browser tests (`*_browser.py`) and the PDF tool need Playwright and `python3 -m playwright install chromium` once, which you run yourself (the check is in
   [QUICKSTART_DEVELOPERS.md section 1.3](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment); Drishti installs nothing); tests that start the server jar,
@@ -790,16 +790,16 @@ this guide's server and console launchers run Drishti (sections 2.1, 3.1, 2.4, 3
 VaR runs on Drishti Risk's engines by default, so a server needs the two Risk JARs in its `lib/engines` folder (the folder is `<home>/lib/engines`; without
 them the server still starts and every VaR route says which engine is missing).
 
-- **A release or a normal build:** `Drishti: build all` (or `Platform build all`) builds Risk from its tag and the Drishti build places both JARs in `lib/engines`;
-  nothing else to do.
+- **A release or a normal build:** build Risk first (**Risk: build all** in the `drishti-risk` project), then `Drishti: build all` (or `Platform build all`, which does both in order):
+  the Drishti build copies both JARs from `../drishti-risk` into `lib/engines` and stops with the folder it looked in when they are not built.
 - **A change of your own in Risk:** run **Risk: build all** (IntelliJ launcher, VS Code task of the same name) in the `drishti-risk` project, copy
-  `risk-engine-market-<version>.jar` and `risk-engine-ccr-<version>.jar` from the two `target/` folders into `drishti/lib/engines/` (replace the pair; never leave two
+  `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar` from `java/risk-engine-market/target/` and `java/risk-engine-ccr/target/` into `drishti/lib/engines/` (replace the pair; never leave two
   JARs for one engine: the server blocks it, `ENG-1006`), and restart the server launcher. The JARs are files, so no Maven install of a branch is involved.
 - **Rollback to the module's code without touching the folder:** environment variable `DRISHTI_VAR_ROUTE=in-tree` (and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`) on the server
   launcher: IntelliJ *Run → Edit Configurations → Environment variables*; PyCharm and VS Code `env` of the launch entry.
-- **Tests that compare the two paths** (`testing/drishti-modules-it`, [DEVELOPER_GUIDE.md section 6.1](DEVELOPER_GUIDE.md#61-testing-the-engine-path)): add
-  `-Ddrishti.risk.jars=<folder with the two JARs>` to the Maven run's *VM options* (IntelliJ: Run configuration, *Runner → VM Options*; VS Code: the task's
-  command line); without it they skip, naming the property.
+- **Tests that compare the two paths** (`testing/drishti-modules-it`, [DEVELOPER_GUIDE.md section 6.1](DEVELOPER_GUIDE.md#61-testing-the-engine-path)): they use the JARs in
+  `lib/engines`; to use another folder add `-Ddrishti.risk.jars=<folder>` to the Maven run's *VM options* (IntelliJ: Run configuration, *Runner → VM Options*; VS Code: the task's
+  command line). With no JARs they skip, naming the property.
 
 ## 10. Visual Studio Code
 

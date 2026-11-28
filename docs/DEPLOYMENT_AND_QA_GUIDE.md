@@ -463,7 +463,7 @@ the jar into `<drishti>/lib` (removing an older server jar there) and the packag
 | Path | What |
 |---|---|
 | `lib/drishti-server-<version>-exec.jar` | the server, every library inside; `lib/ext/` is for your site's jars ([1.4](#14-drishtis-jars-and-your-jars)) |
-| `lib/engines/` | Drishti Risk's two engine JARs, `market-risk` and `ccr` (files, read at start; VaR runs on them: [9.6a](#96a-var-on-the-engine)) |
+| `lib/engines/` | Drishti Risk's two engine JARs, `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar` (files, read at start; VaR runs on them: [9.6a](#96a-var-on-the-engine)) |
 | `deploy/jvm/server-service.args` | the service unit's JVM options (generated from the function `start server` runs), copied to `<drishti>/lib/server.args` |
 | `modules/` | the modules (banking, capital markets, economy, market data, trading and one per trading system): their packs, connector templates, Sutras and help. The server refuses to start without this folder |
 | `config/` | the kernel's packs, the lakes, the module switches, lenses, engines, tables, BI files and the example settings files (`config/settings.examples/`): the site's configuration |

@@ -47,7 +47,7 @@ with which Drishti is stated in one place, the index repository's
 | [drishti-rachana](https://github.com/drishti-platform/drishti-rachana) | the Rachana language (Sutras, the expression language and the compiler, the live tables, the data protocol and its SDKs) | Java 21, Python, JavaScript | jars in `~/.m2` |
 | [drishti-lake](https://github.com/drishti-platform/drishti-lake) | Drishti Lake: the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox | Java 21, Python | jars in `~/.m2` |
 | [drishti-engine](https://github.com/drishti-platform/drishti-engine) | the engine API (JDK only), its host library and the kit that proves an engine; Drishti hosts engines through it ([ENGINES_IN_DRISHTI.md](architecture/ENGINES_IN_DRISHTI.md)) | Java 21 | jars in `~/.m2` |
-| [drishti-risk](https://github.com/drishti-platform/drishti-risk) | Drishti Risk: the engines `market-risk` and `ccr` (VaR and ES, exposure, FRTB-SA, SIMM, with explanations and workbooks), built on the engine API | Java 21 | two engine JARs (`risk-engine-market`, `risk-engine-ccr`) |
+| [drishti-risk](https://github.com/drishti-platform/drishti-risk) | Drishti Risk: the engines `market-risk` and `ccr` (VaR and ES, exposure, FRTB-SA, SIMM, with explanations and workbooks), built on the engine API | Java 21 | two engine JARs (`drishti-risk-market-<version>.jar`, `drishti-risk-ccr-<version>.jar`) |
 | [drishti-elements](https://github.com/drishti-platform/drishti-elements) | Drishti Elements, the JavaScript libraries every screen is made of | JavaScript | the release bundles (a WebJar) |
 | [drishti](https://github.com/drishti-platform/drishti) | the server, the console, the modules and the demo data | Java 21, Python | `lib/` and `modules/` |
 
@@ -140,8 +140,9 @@ chromium`); `md_to_pdf.py --check` and the other file checks of section 5 need n
 
 The products install into `~/.m2` at the versions the root `pom.xml` pins (`drishti.tools.version`, `drishti.rachana.version`,
 `drishti.lake.version`, `drishti.engine.version`), in this order: **tools, Rachana, Lake, the engine API (drishti-engine), then Drishti** (each builds on
-the one before). **Drishti Risk** is built from its own tag the same way (`cd ../drishti-risk/java && ./mvnw -q clean verify`); its two engine JARs are
-files, never a Maven dependency of Drishti, and the Drishti build copies them into `lib/engines` (below). The index repository does the Maven part:
+the one before). **Drishti Risk** is built from its own tag the same way (`cd ../drishti-risk/java && ./mvnw -q clean package`); its two engine JARs are
+files, never a Maven dependency of Drishti, and the Drishti build copies them from `../drishti-risk` into `lib/engines` (below): **build Risk before Drishti**, or the
+Drishti build stops and says where it looked (`-Ddrishti.risk.home=<folder>` names another checkout, `-Ddrishti.install.skip=true` leaves `lib/engines` alone). The index repository does the Maven part:
 
 ```bash
 cd ~/IdeaProjects/drishti-platform/drishti-platform
@@ -161,7 +162,7 @@ cd ~/IdeaProjects/drishti-platform/drishti-tools/java && git checkout <tag> && .
 cd ../../drishti-rachana/java                 && git checkout <tag> && ./mvnw -q install -DskipTests
 cd ../../drishti-lake/java                    && git checkout <tag> && ./mvnw -q install -DskipTests
 cd ../../drishti-engine/java                  && git checkout <tag> && ./mvnw -q install -DskipTests
-cd ../../drishti-risk/java                    && git checkout <tag> && ./mvnw -q install -DskipTests
+cd ../../drishti-risk/java                    && git checkout <tag> && ./mvnw -q package -DskipTests      # JARs only: Drishti copies them, nothing is installed to ~/.m2
 cd ../../drishti                              && python tools/drishti.py build all
 ```
 
@@ -188,7 +189,7 @@ python tools/drishti.py build all        # Windows: py -3.13 tools\drishti.py bu
 ls lib/*-exec.jar modules/*.dmod
 ```
 
-**Drishti Risk's engines.** The same build puts Risk's two engine JARs in `lib/engines/` (the folder an engine is read from at start; `lib/ext` is not
+**Drishti Risk's engines.** The same build puts Risk's two engine JARs (the version `drishti.risk.version` pins) in `lib/engines/` (the folder an engine is read from at start; `lib/ext` is not
 read for engines). VaR then runs on them by default: `drishti.module.banking.var.route` and `.var.consumers.route` are `engine`, exposure and SIMM stay
 in the module (their switches exist), and `DRISHTI_VAR_ROUTE=in-tree` is the rollback. What each setting does, the answers cache, prepared dates, kept
 images and the linear-algebra fallback: [ENGINES_IN_DRISHTI.md section 9](architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host).
@@ -316,7 +317,7 @@ Run these before every commit; each takes seconds to a few minutes. The whole te
 | The Elements unit tests | `node --test drishti-console/tests/elements/` (or `pytest drishti-console/tests/test_elements_node.py`) | the libraries in Node, no browser |
 | One browser file | `python3 -m pytest -q drishti-console/tests/test_elements_gallery_browser.py` | Chromium on a real console; name the file of the screen you changed |
 | One Java module | `./mvnw -q verify -pl :drishti-registry -am` | that module's tests and the rules it must keep |
-| The VaR engine path against in-tree | `./mvnw -o verify -pl testing/drishti-modules-it -Dtest='HomesSideBySideTest,ConsumersSideBySideTest,RiskSideBySideTest' -Ddrishti.risk.jars=<folder with the two Risk JARs>` | the same asks answered by the module's code and by `market-risk`, every figure equal to the bit; skipped without the folder ([DEVELOPER_GUIDE.md › Testing the engine path](guides/DEVELOPER_GUIDE.md#61-testing-the-engine-path)) |
+| The VaR engine path against in-tree | `./mvnw -o verify -pl testing/drishti-modules-it -Dtest='HomesSideBySideTest,ConsumersSideBySideTest,RiskSideBySideTest' ` | the same asks answered by the module's code and by `market-risk`, every figure equal to the bit; they use the JARs the build placed in `lib/engines` (`-Ddrishti.risk.jars=<folder>` names another folder) and skip when there are none ([DEVELOPER_GUIDE.md › Testing the engine path](guides/DEVELOPER_GUIDE.md#61-testing-the-engine-path)) |
 | Several targeted tests together | `./mvnw -q verify -pl :drishti-registry,:drishti-engine -am -Dtest='A*Test,B*Test' -Dsurefire.failIfNoSpecifiedTests=false` | build once, name every test you need in one Maven run, never one Maven run per test |
 | What your branch touched | `tools/drill.sh --affected` (`--base REF`, default `origin/develop`; `--dry-run` lists the selection) | only the Maven modules and test files the diff can reach; shared infrastructure selects more; never a release proof |
 | The gate | `tools/drill.sh --gate` | everything the release drill checks first (headers, generated files, docs, static tests, the rule tests and one build); a few minutes, on any branch, no push |

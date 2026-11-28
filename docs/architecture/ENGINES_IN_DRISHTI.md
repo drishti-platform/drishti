@@ -246,7 +246,8 @@ transitions, and a restart of an engine (`shutdown` then `start`).
 ## 9. Drishti Risk on the host
 
 [Drishti Risk](https://github.com/drishti-platform/drishti-risk) is part of the platform: its repository builds the engines `market-risk` and
-`ccr` as two engine JARs, and the Drishti build puts both in `<home>/lib/engines` of a release (no Maven dependency: the JARs are files).
+`ccr` as two engine JARs, `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar`, and the Drishti build (`packaging/dist`) puts both in
+`<home>/lib/engines` of a release (no Maven dependency: the JARs are files, taken from the Risk checkout at `drishti.risk.home`, version `drishti.risk.version`, both pinned in the root `pom.xml` like the other products; the build stops when they are not built, and an older `drishti-risk-*.jar` in the folder is replaced).
 Their engine files are `config/engines/market-risk.yaml` and `config/engines/ccr.yaml`. The banking module's VaR pages and the readers
 inside Drishti (the role Homes, the reports) ask `market-risk` through the host.
 

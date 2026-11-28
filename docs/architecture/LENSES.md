@@ -92,13 +92,7 @@ escalate, sign off) is the Oversight lens ([section 5](#5-oversight-lens)).
 | CVA, SA-CCR, SIMM | **Hidden** in the lens | [ADMIN_GUIDE.md section 16.1](../guides/ADMIN_GUIDE.md#161-drishti-risk) |
 | Sensitivities by factor and bucket, sensitivity limits; VaR by risk type; liquidity, climate, concentration | **Not built** (RL5, RL8; RO4, RO8, RO10 in [section 5.3](../plans/LENSES_PROPOSALS.md#53-gaps-and-proposals); the MR cube in [section 6](#6-mr-cube-lens)) | — |
 
-**The landings.** One template, [`risk_landing.html`](../../drishti-console/plugins/banking/templates/home/risk_landing.html), with
-[`drishti_risk-landing.js`](../../drishti-console/plugins/banking/static/js/drishti_risk-landing.js); every figure is the engines' own
-answer through `/api/var/...` and `/api/exposure/...` (`scope`, `scope/history`, `tree`, `intraday/streams`, `official`, `baskets`). Not
-Sutras (a Sutra lays out one entity's view; these span the engines). **A: Risk desk** (`desk`, the default): tiles and two ranked cards;
-**B: Command first** (`command`): a big command line, the lens's chips, a status strip, the person's baskets and monitors; **C: Risk map**
-(`map`): the hierarchy with VaR and limit use per node, a limit-use heat map, a **Today** feed. Panel by panel in
-[section 1.4.1](../plans/LENSES_PROPOSALS.md#141-the-risk-landings-risk-landinghtml).
+**The Home.** There is one Home (`/home`): the role Home Sutra, with the lens's Home as the person's default start (`home.home` in the lens file); every figure is the engines' own answer through the home tables, read as the person ([ROLE_HOME_SUTRAS.md](ROLE_HOME_SUTRAS.md)). The lens landing pages that stood here are gone.
 
 ## 2. Trading lens
 

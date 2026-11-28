@@ -46,6 +46,7 @@ import org.springframework.test.web.servlet.MockMvc;
         "drishti.packs.enabled=core,world-economy,news-and-markets,us-equities,gleif,funds",
         "drishti.sources.plugins.file.enabled=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
+        "drishti.security.roles.masked.kinds[0]=*", "drishti.security.roles.masked.raw=false",
         "drishti.security.roles.full.kinds[0]=*", "drishti.security.roles.full.raw=true"})
 @AutoConfigureMockMvc
 abstract class PublicPacksOnLakes {

@@ -15,6 +15,12 @@
 # About this page: what the pack is.
 about: 1
 intro:
+  generator: tools/packgen/readme.py ici
+  sources:
+  - name: Synthetic look-alike of ICI trades (tools/samplegen/src_ici.py)
+    licence: Proprietary (part of Drishti); fictitious names and figures
+    internal-only: false
+    used-for: every row in data/testdata/trades/ici and the demo lake
   sections:
     What it is: 'ICI is a generic cross-asset booking system. What it trades was not stated, so it is MOCKED as a generic
       cross-asset booking system (rates, FX, equity, credit and commodity tickets; UPPER_SNAKE names, sections HEADER, INSTRUMENT,

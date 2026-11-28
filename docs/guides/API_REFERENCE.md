@@ -3110,6 +3110,8 @@ Errors: DRS-1036 and DRS-1037 (the table below), and the engine host's ENG- code
 | `GET` | `/admin/{type}/{name}/health` | the component's health |
 | `GET` | `/admin/{type}/{name}/stats` | the component's counters, and a connector's backlog |
 | `GET` | `/homes` | the Homes the caller is offered, the one to open first marked (one role, one Home) |
+| `GET` | `/homes/view` | the Home's Sutra bound over its home tables as the person, with their pins, hidden and moved panels and snoozes applied (`home` picks a Home the person is offered; **View as** is an administrator's only)
+| `POST` | `/homes/state` | one change of the caller's own Home, `{action, panel, keys}` with the action one of `pin`, `unpin`, `hide`, `show`, `up`, `down`, `snooze`, `reset`, `visited` (one visit counts per half hour) or `viewas` (an administrator's); answers the Home as it now is
 | `GET` | `/homes/{home}` | the Home's Sutra as served, with `user-can-arrange` and the name the caller's arrangement is kept under |
 | `GET` | `/homes/{home}/tables/{table}` | one of the Home's tables, for the caller (rights and masks apply) |
 | `GET` | `/homes/{home}/status` | the snapshot the panels stand on, and why "Since" may be empty, in words |

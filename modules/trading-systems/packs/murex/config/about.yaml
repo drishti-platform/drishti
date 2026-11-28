@@ -15,6 +15,12 @@
 # About this page: what the pack is.
 about: 1
 intro:
+  generator: tools/packgen/readme.py murex
+  sources:
+  - name: Synthetic look-alike of Murex trades
+    licence: Proprietary (part of Drishti); fictitious names and figures
+    internal-only: false
+    used-for: every row in data/testdata/trades/murex and the demo lake
   sections:
     What it is: 'Murex is the cross-asset trading and risk platform. Its trades arrive in the common UPPER_SNAKE trade schema,
       so the mapping is the identity.

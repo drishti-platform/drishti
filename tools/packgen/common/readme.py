@@ -129,7 +129,8 @@ def problems_pack(path: Path, kinds: list[str]) -> list[str]:
     meta, body = split(path.read_text(encoding="utf-8"))
     if meta is None:
         return ["no valid YAML front matter"]
-    out = _missing(meta, PACK_KEYS) + _sections_ok(body, PACK_SECTIONS)
+    # a pack that owns no kind (it only feeds another pack's kind: a source system's pack) has an empty kinds list, which is right
+    out = _missing(meta, [k for k in PACK_KEYS if k != "kinds" or kinds]) + _sections_ok(body, PACK_SECTIONS)
     if "pack" in meta and meta["pack"] != path.parent.name:
         out.append(f"front matter names pack '{meta['pack']}', the folder is '{path.parent.name}'")
     data = sections(body).get("Data structures", "")

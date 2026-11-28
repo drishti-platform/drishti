@@ -40,14 +40,18 @@ def _allowed() -> list[str]:
 def _systems() -> dict[str, set[str]]:
     """Source module -> the SOURCE_SYSTEM values its connectors set or filter on."""
     out: dict[str, set[str]] = {}
-    for f in sorted((ROOT / "modules" / "trading-systems" / "packs").glob("*/connectors/*.yaml")):
-        s = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("settings") or {}
-        vals = out.setdefault(f.parts[-3], set())
-        if (s.get("set") or {}).get("SOURCE_SYSTEM"):
-            vals.add(str(s["set"]["SOURCE_SYSTEM"]))
-        m = re.search(r"SOURCE_SYSTEM\s*=\s*'([^']+)'", str(s.get("where") or ""))
-        if m:
-            vals.add(m.group(1))
+    for f in sorted((ROOT / "modules" / "trading-systems" / "packs").glob("*/pack.yaml")):
+        m = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        if "trading" not in (m.get("extends") or []):            # a source system's pack extends the trading pack and carries its connectors inline
+            continue
+        vals = out.setdefault(f.parent.name, set())
+        for c in (m.get("connectors") or {}).values():
+            s = (c or {}).get("settings") or {}
+            if (s.get("set") or {}).get("SOURCE_SYSTEM"):
+                vals.add(str(s["set"]["SOURCE_SYSTEM"]))
+            mm = re.search(r"SOURCE_SYSTEM\s*=\s*'([^']+)'", str(s.get("where") or ""))
+            if mm:
+                vals.add(mm.group(1))
     return out
 
 

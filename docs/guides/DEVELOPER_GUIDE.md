@@ -433,7 +433,7 @@ Help comes from `docs/help.yaml` (`sections:` with `pages:` of `file:` relative 
 **Templates** live in `console/templates/` (or `console/pages/`) and are rendered in the module's **own Jinja environment**: they extend
 `kernel/page.html` (the console's shell: top bar, command line, theme; blocks `title`, `assets`, `page` or `content`, `aside`, `scripts`),
 use the Elements macros of `kernel/elements.html` through `elements` (`elements.card`, `elements.grid`, `elements.header`,
-`elements.notice`) and the phone parts of `kernel/phone.html`, and name their own files `<id>:<path>`. Nothing else is reachable: a
+`elements.notice`) and the phone parts of `drishti-console/web/templates/kernel/phone.html`, and name their own files `<id>:<path>`. Nothing else is reachable: a
 template that includes or extends any other console template is refused. The context has `module` (id, version, title), `route`,
 `params`, `asset(path)` (`/m/<id>/static/<version>/<path>`, cached a year: the version busts it), `url_for(route_id, **params)` and
 `api(path)`, besides the shell's own values.

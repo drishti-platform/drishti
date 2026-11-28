@@ -163,6 +163,12 @@ class Packs:
             raise KeyError(f"{pack}: no connector {name} in this pack or in any other")
         return c
 
+    def owner(self, pack: str, connector: str) -> str:
+        """The pack that holds the connector: the named pack, else the source system's pack that carries it (trade-endur is endur's)."""
+        if connector in (self.specs[pack].get("connectors") or {}):
+            return pack
+        return next((n for n, sp in self.specs.items() if connector in (sp.get("connectors") or {})), pack)
+
     def table(self, pack: str, connector: str, kind: str) -> tuple[str, str]:
         s = self.connector(pack, connector).get("settings") or {}
         return s.get("domain", pack), ((s.get("table") or {}).get(kind) or kind)
@@ -720,7 +726,7 @@ class DemoLake:
             done = [self.stage_dated_day(day) for day in days]
         rows, other = sum(r for r, _ in done), sum(o for _, o in done)
         self._dated = None
-        argv = ["--from", str(folder), "--pack", str(pack_dir(ds["pack"], self.packs.dir)), "--kind", ds["kind"], "--connector", ds["connector"],
+        argv = ["--from", str(folder), "--pack", str(pack_dir(self.packs.owner(ds["pack"], ds["connector"]), self.packs.dir)), "--kind", ds["kind"], "--connector", ds["connector"],
                 "--key", ds["key"], "--mode", REPLACE, "--lake", self.lake_name, "--lake-root", str(self.lake), *self.engine_args(),
                 "-q", "--no-stamp"]
         code, summary = self.lb.run(self.lb.build_parser().parse_args(argv), say=lambda *x, **k: None)
@@ -796,7 +802,7 @@ class DemoLake:
                 self.staged.pop(old)                          # another dataset's, kept for a retry: replaced
             self.staged[tag] = self.stage_days(ds, table, days_dir, key)
         rows, key = self.staged[tag]
-        argv = ["--from", str(days_dir), "--pack", str(pack_dir(pack, self.packs.dir)), "--kind", kind, "--connector", connector, "--key", key or "id",
+        argv = ["--from", str(days_dir), "--pack", str(pack_dir(self.packs.owner(pack, connector), self.packs.dir)), "--kind", kind, "--connector", connector, "--key", key or "id",
                 "--mode", mode, "--lake", lake_name, "--lake-root", str(lake_root), *self.engine_args(), "-q", "--no-stamp"]
         code, summary = self.lb.run(self.lb.build_parser().parse_args(argv), say=lambda *x, **k: None)
         if code:

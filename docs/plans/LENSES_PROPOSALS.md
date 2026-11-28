@@ -172,9 +172,9 @@ lens menus shared by the four built lenses under [`mockups/menus/`](../lenses/mo
 ![The Risk landing mock-ups: A Risk desk, B Command first, C Risk map](../lenses/mockups/risk/risk-landing.png)
 
 [Open the mock-up](../lenses/mockups/risk/risk-landing.html). **Chosen:** all three, as the person's choice of Home (`home.landings: [desk, command,
-map]`, `desk` the default). **Code:** [`risk_landing.html`](../../drishti-console/plugins/banking/templates/home/risk_landing.html),
-[`drishti_risk-landing.js`](../../drishti-console/plugins/banking/static/js/drishti_risk-landing.js),
-[`drishti_risk-landing.css`](../../drishti-console/plugins/banking/static/css/drishti_risk-landing.css), `risk.yaml` `home`.
+map]`, `desk` the default). **Code:** `risk_landing.html`,
+`drishti_risk-landing.js`,
+`drishti_risk-landing.css`, `risk.yaml` `home`.
 
 **Interactions.** Every desk, counterparty, node and heat cell links to its scope (`/var?scope=…`, `/exposure?scope=…`); every tile is a
 link (ES and the PFE peak are in the tile's subline); the chips are links to `/go?q=<chip> <GO>`; the hierarchy switch (C) redraws the
@@ -554,11 +554,11 @@ The mock-ups follow [the mock-up rules](#mock-ups). The scenario matrix (on in T
 
 [Open the mock-up](../lenses/mockups/trading/trading-landing.html). **Chosen:** A the default for traders, B for desk heads
 (`trading.landing-by-role: {desk-head: desk, trader: trader}`, below the person's own choice), C behind the landing switch.
-**Code:** [`trading_landing.html`](../../drishti-console/plugins/banking/templates/home/trading_landing.html),
-[`drishti_trading-landing.js`](../../drishti-console/plugins/banking/static/js/drishti_trading-landing.js),
-[`drishti_trading-landing.css`](../../drishti-console/plugins/banking/static/css/drishti_trading-landing.css),
+**Code:** `trading_landing.html`,
+`drishti_trading-landing.js`,
+`drishti_trading-landing.css`,
 [`TradingLanding.java`](../../modules/trading-systems/java/trading-service/src/main/java/com/ash/drishti/trading/TradingLanding.java),
-[`trading_routes.py`](../../drishti-console/plugins/banking/routes/trading_routes.py). Names are the demo's; figures illustrative.
+`trading_routes.py`. Names are the demo's; figures illustrative.
 
 **Interactions.** Every trade id opens `TRD <id>`, every trader `TRDR`, every chip and quick card its command; *Check a new trade*
 (product from my live trades, side, notional `250m` or `1.5bn`, counterparty, book, **Check**) fills each half of the verdict as its
@@ -892,9 +892,9 @@ The mock-ups follow [the mock-up rules](#mock-ups); the lens menus mock-up (LX1)
 ![The Market landing mock-ups: A Market desk, B Explorer, C Quality](../lenses/mockups/market/market-landing.png)
 
 [Open the mock-up](../lenses/mockups/market/market-landing.html). **Chosen:** A the default, B and C behind links; C built with the checks the data
-supports. **Code:** [`market_landing.html`](../../drishti-console/plugins/banking/templates/home/market_landing.html),
-[`drishti_market-landing.js`](../../drishti-console/plugins/banking/static/js/drishti_market-landing.js),
-[`drishti_market-landing.css`](../../drishti-console/plugins/banking/static/css/drishti_market-landing.css),
+supports. **Code:** `market_landing.html`,
+`drishti_market-landing.js`,
+`drishti_market-landing.css`,
 [`MarketLanding.java`](../../modules/market-data/java/market-data-service/src/main/java/com/ash/drishti/marketdata/MarketLanding.java), [`market.yaml`](../../config/lenses/banking/market.yaml).
 Curve names and shapes are the demo's; other figures illustrative.
 
@@ -1121,9 +1121,9 @@ The mock-ups follow [the mock-up rules](#mock-ups); the lens menus mock-up (LX1)
 ![The World landing mock-ups: A World desk, B Explorer, C World map](../lenses/mockups/world/world-landing.png)
 
 [Open the mock-up](../lenses/mockups/world/world-landing.html). **Chosen:** all three, A the default. **Code:**
-[`world_landing.html`](../../modules/external-data/console/templates/world_landing.html),
-[`drishti_world-landing.js`](../../modules/external-data/console/static/js/drishti_world-landing.js),
-[`drishti_world-landing.css`](../../modules/external-data/console/static/css/drishti_world-landing.css),
+`world_landing.html`,
+`drishti_world-landing.js`,
+`drishti_world-landing.css`,
 [`world.yaml`](../../config/lenses/external-data/world.yaml). Figures illustrative. The mock-up's warning (*IMF figures and Yahoo prices are for
 internal demonstrations only*) is a decision, not a panel: shown inside the bank; an external showing needs a decision and WL12.
 

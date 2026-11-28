@@ -4873,3 +4873,16 @@ nested structures by path, for the kinds you may open only. Every pack has a cod
 ## 14. Running the tools from PyCharm (and the Java `sutra` from IntelliJ)
 
 Run and debug the tools from PyCharm, and the Java `sutra` from IntelliJ IDEA: [IDE_GUIDE.md › Run and debug the command-line tools](IDE_GUIDE.md#7-run-and-debug-the-command-line-tools).
+
+## 15. Tools that run from their own script
+
+These run from `tools/`, beside the `drishti.py` commands, and each one's header says what it needs.
+
+| Tool | What it does |
+|---|---|
+| `python3 tools/drishti.py lake entries` | the same as `tools/lake/catalogue_entries.py` below, as a command: writes the table entry of every table of a lake file that has none (`--write`), so each table is bound by its explicit `uri:` (docs/admin/TABLE_CATALOGUE.md, *Binding a bank's lake*) |
+| `tools/lake/catalogue_entries.py [--lakes-dir DIR] [--write]` | prints, or with `--write` writes, `uri: ${lake.root}/<path>` for every table of the lake files in DIR that has no `uri:` |
+| `tools/build_demo_lakes.py` | every demo lake from start to finish in one command (the lake build for each pack, the connector files pointed at the lake); `drishti.py lake demo-all` is the same run |
+| `tools/module_catalogue.py [ROOT]` | prints, as YAML, the catalogue of the shipped content that a module move must not change: each pack's kinds, words, connectors and lake tables (read from files, no jar; `tools/test_module_rationalisation.py` compares it with the recorded one) |
+| `tools/rolling.py` | the rolling-upgrade runner: a cluster upgraded one node at a time with no downtime, on VMs or on ECS ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md), section 10.1) |
+| `tools/sizing_planner.py` | the single-node sizing planner workbook (`drishti.py admin capacity-workbook` runs it; [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md), *Sizing a single node*) |

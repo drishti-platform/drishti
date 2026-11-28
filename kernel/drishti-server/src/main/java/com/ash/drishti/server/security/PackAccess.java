@@ -278,6 +278,9 @@ public final class PackAccess {
                 }
             }
         }
+        if (!changed.isEmpty()) {
+            fireSwitchListeners();                                      // a switch that came from another node moves this node's source systems too
+        }
         return changed;
     }
 
@@ -287,6 +290,10 @@ public final class PackAccess {
         if (l != null) {
             l.follow(pack, on, actor);
         }
+        fireSwitchListeners();
+    }
+
+    private void fireSwitchListeners() {
         switchListeners.forEach(r -> {
             try {
                 r.run();

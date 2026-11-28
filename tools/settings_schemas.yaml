@@ -503,6 +503,18 @@ env:
   - { name: DRISHTI_MR_DERIVED_ENABLED, by: packs, default: "true", sets: "market-risk's derived connector", meaning: "The market-risk pack's derived kinds on or off" }
   - { name: DRISHTI_STREAM_TRADING, by: packs, default: "false", sets: "trading-stream enabled", meaning: "Turn on the trading pack's trading-stream Kafka connector" }
   - { name: DRISHTI_TRADING_TOPIC, by: packs, default: drishti.trading.trades, sets: "trading-stream topic", meaning: "The trading stream's topic" }
+  - { name: DRISHTI_STREAM_ENDUR, by: packs, default: "false", sets: "trade-endur-live enabled", meaning: "Turn on the endur pack's live Kafka connector (trade-endur-live)" }
+  - { name: DRISHTI_ENDUR_TOPIC, by: packs, default: drishti.trading.endur.trades, sets: "trade-endur-live topic", meaning: "The topic of the endur pack's live trades" }
+  - { name: DRISHTI_STREAM_CALYPSO, by: packs, default: "false", sets: "trade-calypso-live enabled", meaning: "Turn on the calypso pack's live Kafka connector (trade-calypso-live)" }
+  - { name: DRISHTI_CALYPSO_TOPIC, by: packs, default: drishti.trading.calypso.trades, sets: "trade-calypso-live topic", meaning: "The topic of the calypso pack's live trades" }
+  - { name: DRISHTI_STREAM_MUREX, by: packs, default: "false", sets: "trade-murex-live enabled", meaning: "Turn on the murex pack's live Kafka connector (trade-murex-live)" }
+  - { name: DRISHTI_MUREX_TOPIC, by: packs, default: drishti.trading.murex.trades, sets: "trade-murex-live topic", meaning: "The topic of the murex pack's live trades" }
+  - { name: DRISHTI_STREAM_WSS, by: packs, default: "false", sets: "trade-wss-live enabled", meaning: "Turn on the wss pack's live Kafka connector (trade-wss-live)" }
+  - { name: DRISHTI_WSS_TOPIC, by: packs, default: drishti.trading.wss.trades, sets: "trade-wss-live topic", meaning: "The topic of the wss pack's live trades" }
+  - { name: DRISHTI_STREAM_SWAPONE, by: packs, default: "false", sets: "trade-swapone-live enabled", meaning: "Turn on the swapone pack's live Kafka connector (trade-swapone-live)" }
+  - { name: DRISHTI_SWAPONE_TOPIC, by: packs, default: drishti.trading.swapone.trades, sets: "trade-swapone-live topic", meaning: "The topic of the swapone pack's live trades" }
+  - { name: DRISHTI_STREAM_ICI, by: packs, default: "false", sets: "trade-ici-live enabled", meaning: "Turn on the ici pack's live Kafka connector (trade-ici-live)" }
+  - { name: DRISHTI_ICI_TOPIC, by: packs, default: drishti.trading.ici.trades, sets: "trade-ici-live topic", meaning: "The topic of the ici pack's live trades" }
   - { name: DRISHTI_STREAM_STALE_AFTER, by: packs, default: 15m, sets: "trading-stream stale-after", meaning: "The trading stream is stale after this long without a message" }
   - { name: DRISHTI_STREAM_DISK_CACHE, by: packs, default: "true", sets: "trading-stream disk cache", meaning: "The trading stream's disk cache on or off" }
   - { name: DRISHTI_CACHE_ROOT, by: packs, default: "<data>/cache", sets: "trading-stream cache root", meaning: "Disk cache root (one folder per connector)" }

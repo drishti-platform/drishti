@@ -15,6 +15,12 @@
 # About this page: what the pack is.
 about: 1
 intro:
+  generator: tools/packgen/readme.py endur
+  sources:
+  - name: Synthetic look-alike of Endur trades
+    licence: Proprietary (part of Drishti); fictitious names and figures
+    internal-only: false
+    used-for: every row in data/testdata/trades/endur and the demo lake
   sections:
     What it is: 'Endur is the commodity and energy trading and risk system. Its trades arrive in the common UPPER_SNAKE trade
       schema, so the mapping is the identity.

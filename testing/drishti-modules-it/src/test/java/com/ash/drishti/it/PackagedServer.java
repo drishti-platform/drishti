@@ -314,7 +314,7 @@ final class PackagedServer implements AutoCloseable {
     static String tail(Path log) {
         try {
             String s = Files.readString(log);
-            return s.substring(Math.max(0, s.length() - 1500));
+            return s.length() <= 20_000 ? s : s.substring(0, 6_000) + "\n...\n" + s.substring(s.length() - 6_000);   // the reason is often at the top, the summary at the end
         } catch (IOException e) {
             return "(no log " + log + ")";
         }

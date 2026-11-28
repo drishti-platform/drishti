@@ -28,7 +28,7 @@ Status: proposed, a write-only pass (nothing built or run on a server). Branch `
 3. The library fragments of Rachana (`core`, `finance`, i8 role-home) are typed, hermetic fragments (`arg.`, columns passed in `with:`,
    `libraries: [core@1]`). Drishti on this branch resolves only the UI-kit and pack fragments (`%{}` text fragments); it has no library
    resolver (item C6, "Drishti's fragments on the library mechanism"). A `use: core/record-card@1` cannot resolve here and cannot be
-   proved without a build, the conversion is described in `H2_CONVERSION.md`.
+   proved without a build, the conversion is described in the Rachana reference (docs/guides/RACHANA_REFERENCE.md, section on the core fragments).
 4. What could be done without a resolver and without a build was done: see "Converted".
 
 ## Inventory of the non-risk Sutras
@@ -96,7 +96,7 @@ on the next build. The doc fields are additive.
 ## Residual panels
 
 The residual inline table, kv and tabs panels are converted to the Rachana Core fragments where Rachana 1.1.1 allows it; what remains inline,
-and why, is in `H2_CONVERSION.md` (the one place for it).
+and why, is in the Rachana reference (the one place for it).
 
 ## Needs building (nothing was run)
 

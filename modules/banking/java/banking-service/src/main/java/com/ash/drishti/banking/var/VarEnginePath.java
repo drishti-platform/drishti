@@ -1262,7 +1262,8 @@ public class VarEnginePath {
             m.put("scope", pt.scope());
             m.put("label", pt.label());
             m.put("kind", pt.kind());
-            double alone = num(r.get("STANDALONE_VAR"));
+            // a term's standalone is the term alone (the host's attrs, as in-tree: VarViews.standalone), a position's the engine's
+            double alone = pt.attrs().get("alone") instanceof Number termAlone ? termAlone.doubleValue() : num(r.get("STANDALONE_VAR"));
             double comp = num(r.get("COMPONENT_VAR"));
             m.put("standaloneVar", VarViews.round(alone));
             m.put("standaloneEs", VarViews.round(num(r.get("STANDALONE_ES"))));

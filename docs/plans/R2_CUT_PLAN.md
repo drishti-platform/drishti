@@ -643,6 +643,58 @@ handover, the speed check and the R2 gate brief are lane B's (`r2/consumers-spee
 - **Infrastructure**: from 05:4x this lane builds into its own Maven repository (`~/drishti-bench-scratch/i8-m2-r2b`, the lead's
   instruction after this lane's kernel SNAPSHOTs replaced lane A's in the shared `i8-m2`).
 
+### Status, speed lane S1b (2026-11-28 15:1x, branch `r2/speed-host` in drishti, drishti-engine and drishti-risk; handed over on the owner's word)
+
+**Merged:** `origin/r2/speed-engine` (S2, S2b) and `origin/r2/speed-ccr` (S3) into `r2/speed-host` in all three repositories (drishti
+6b36ea3c1, engine d4945b6, risk 0a63f2a); Fable review 3: GO on the merge (single flight with data versions, successor swap, per-viewer
+safety, memory). `VarEnginePath.indexes` is gone (audit F2 c).
+
+**Built and committed since S1 (unit tests green):** the answer cache's miss storm fixed at its cause (the 100K index answer was heavier
+than the cache's even sixth of the `engine.answers` pool: every put flushed the cache; now a fair split of the pool, an answer heavier than
+the cache is never kept nor flushes it, shared texts weighed once, `EngineScopeBook` reads position values in place through `EngineColumn`;
+measured after: warm repeat 0 misses, cache 116 of 140 MB); single flight per stamp (`EngineHostTest` two callers compute once; a waiter
+past its deadline is `ENG-5011`, never computing late); shaped values keyed by the output gate's masks; `positionParts` without `parts`
+for a supplied position; the speed check fails fast on a cache miss, records the cache, the phases and page timings, and asserts the i8
+gate; `PackagedServer` retries keep the bearer token. drishti-risk ed7b6c6: **OpenBLAS restored** in `market-risk` (owner): option
+`linear-algebra: auto|java` (Drishti maps `drishti.native.blas.mode`; `exact-path` true is Java too), bound once per instance at start
+from the engine's own JAR behind `GuardedBlas`, Java with the reason when the native library is missing or does not load (logged once, on
+the engine card), gemm thresholds restored as options; `BlasResilienceTest` covers the fallback.
+
+**RUN 4 (13:35 to 15:1x, stopped at the hand-over before its heap and `java` rounds), mapped tier, OpenBLAS `auto`:**
+
+| Test | Result | Why |
+|---|---|---|
+| `HomesSideBySideTest`, `ExposureSideBySideTest`, `ExposureHomesSideBySideTest`, `SimmSideBySideTest`, `PackagedVarGoldenTest` | **green** | |
+| drishti-risk `VarHotFileTest`, `BlasResilienceTest`, `MultiSumsTest`, `ManyScopeVectorsTest`, `MarketRecordedIT` | **green** | |
+| drishti-risk `MarketKitIT` | red, **pre-existing** | the same four checks fail on S2b's head 2363d11 without S1b's change (checked): delivery "links closed" (javacpp `tools.Info` from the openblas presets), scan (58 findings, javacpp and `Blas` statics), explain workbook `OUT_NODE_PVAR_HVAR`, gates coverage (S1b adds "no case runs linear-algebra = java") |
+| `ConsumersSideBySideTest` | red: report `var-backtesting-chart` 0 days on the engine path | lane V's regression is back: `inputsChanged("var-official")` after a capture became S2b's data-version look, which sees no version change when the `var-results` connector has just come up (its stamp `?` before and after), so a session opened before the capture keeps its 0 official records. **Fix (uncommitted, below 1)** |
+| `RiskSideBySideTest` | red: (a) statistics 404 "not found: risk/var-official@1" (same cause as above); (b) contributions of scope kinds, 3 diversification differences of 1 unit (EUR `DESK:RATES + DESK:FX`, a position list + `TRD:`) | (b): for a term of an expression the engine path summed the allocated rows' standalone, in-tree sums the term alone (rounded) (`VarViews.standalone`). **Fix (uncommitted, below 2)**. Every other section 0 differences (tree, contributions, scope kinds, lenses, what-ifs, history, path, captures) |
+| `RiskSpeedCheckTest` (gate, pages) | red | (a) the second viewer's comparison was wrong in the harness: in-tree limits a viewer by node levels (`drishti.var.access`), never by a kind's row rule, so in-tree's bank for the desk viewer is all 100,000 trades; the engine's (1,000 rows) is the desk's: compare with in-tree's `MGMT~DESK-000` (harness fix 3); (b) position pages refused: the harness encoded `~` (harness fix 3); (c) one book headline 6,533 ms (`MGMT~BOOK-025-0`, cause not found yet: candidates a session restaled by a connector flapping between down and up, or a pause). Pages otherwise: bank p95 48 / p99 113, desk 24 / 27, book 31 / 42 (max 6,533), tree 52, book positions 56 / 99, Homes 87 ms. Cold engine open 6,070 ms (in-tree 56) |
+| `PreparedDateTest` | red on one ask | an ask during a reload 2,823 ms (> 2.5 s; S2b measured 1.43 s): the first ask after the swap missed the cache. At `-Xmx6g` the host's cache (140 MB) holds one version of the 100K index answer (about 118 MB), so the prepared new version's index can be evicted by users touching the stale one. No ask waited on an open (all 200) |
+
+**Uncommitted at the hand-over, now committed as wip (unproven: one build, then the targeted run):**
+
+1. `HostedEngine.inputsChanged(kind)`: a write this server made (a capture's publish) stales every open session of an engine binding
+   the kind through `Sessions.stale` (the one staleness path; prepared when a prepare trigger is due) and drops their kept answers (the
+   successor may stamp the same versions), then runs the data-version look for the rest.
+2. `VarEnginePath.positionParts`: a term's standalone is the term alone from the host's attrs (as in-tree), a position's the engine's.
+3. `RiskSpeedCheckTest`: the second viewer compared with in-tree's desk node; position page URLs keep `~`.
+
+**What remains:** (1) one build with all of the above; one targeted run: `ConsumersSideBySideTest`, `RiskSideBySideTest` (mapped),
+drishti-risk unit tests and `MarketRecordedIT`, `RiskSpeedCheckTest`, `PreparedDateTest`; (2) then the full gate list once on both tiers
+with `-Dsbs.blas=auto` and the VaR side by sides and goldens again with `-Dsbs.blas=java` (the harness: `~/drishti-bench-scratch/speedA/run4b.specs`,
+`combo.sh`; risk tests split into surefire and failsafe names); (3) the cache room for two index versions during a reload (above;
+candidates: the index answer's long-form position values slimmed, or the engine cache's share) and the 6.5 s book outlier: decide
+before the gate or move to i9 with the owner; (4) `MarketKitIT`'s pre-existing failures to the kit lane; (5) BENCHMARK.md section 23
+and the gate brief (i8 flip gate: 0 differences both tiers; page families p99 and max within 2 s, else p99 within 3 s; no ask waits on
+an open; aspirational p95 300 / p99 600 / max 1.5 s reported; section 6 as i9 targets; figures with OpenBLAS `auto` and `java`).
+**Moved to i9 (owner):** step 10 (row sets: `rows`, `row-groups`, `RowSet.digest`, scope outputs' `group-by`, `hostPositions` from the
+index). **Watch item for i9 (Fable review 3):** `sessionClosed` removes the shared key from `inputsByKey` (it drops a live successor's
+entry); the fallback in `inputStamps` that reads it is unreachable while a lease is held: delete it in i9. **Audit F2 for the gate
+brief (not yet written into it):** (a) the in-tree-only readers (pivot, MR cube, Flight, explain, VaR leftovers) need an explicit owner
+decision item: each gets its engine path before the VaR flip, or the VaR flip waits (no silent second mechanism); (b) removal item 6:
+retired keys refused at start through `RetiredNames`, no aliases; (c) done.
+
 ### Status, speed lane S1 (2026-11-28 11:4x, branch `r2/speed-host`; drishti-engine `r2/speed-host`; handed over to a fresh lane)
 
 Builds R2_ENGINE_SPEED_DESIGN steps 0, 1, 3, 4, 10, 11 (host, module, kernel API). The owner's rules held: layered (the kernel names no

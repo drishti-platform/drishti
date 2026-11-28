@@ -341,14 +341,29 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     /**
-     * Data of {@code kind} was written by this server (a capture's publish: the lake's commit): when this engine binds the kind, the
-     * data-version look runs now instead of at its next poll (ENGINE_SPEC 9.3 rule 5: the one way the host learns that inputs changed). A
-     * session whose inputs' versions moved is stale and answers, noted, until its successor is ready; the kept answers need no purge (a new
-     * data version is a new stamp). True when it binds the kind.
+     * Data of {@code kind} was written by this server (a capture's publish): when this engine binds the kind, every open session that read
+     * through it is stale now, whatever versions the sources report at this instant (a connector that has just come up, or a store whose
+     * version lags its own commit, would hide the write from the data-version look: lane V's regression, the backtest of a Home opened
+     * before the capture reading 0 official records). The one staleness path: {@link Sessions#stale} (the stale session answers, noted,
+     * until its successor is ready, prepared when a prepare trigger is due) and its kept answers dropped (the successor may stamp the same
+     * versions); then the data-version look runs for anything else that moved. True when it binds the kind.
      */
-    public boolean inputsChanged(String kind) {
+    public synchronized boolean inputsChanged(String kind) {
         if (binding.inputs().values().stream().noneMatch(b -> b.kinds().contains(kind))) {
             return false;
+        }
+        Sessions s = sessions;
+        if (s != null) {
+            boolean prepareNow = false;
+            for (Snapshot snap : s.keys().stream().map(Sessions.Key::snapshot).distinct().toList()) {
+                boolean due = preparationDue(snap);
+                s.stale(snap, due);
+                dropAnswers(snap);
+                prepareNow |= due;
+            }
+            if (prepareNow) {
+                prepareOn("data-version", null);
+            }
         }
         lookAtDataVersions();
         return true;

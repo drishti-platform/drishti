@@ -311,10 +311,12 @@ class RiskSpeedCheckTest {
         out.put("viewer2_first_engine_ms", (System.nanoTime() - t0) / 1_000_000);
         out.put("viewer2_first_engine_asks", answers()[0] + answers()[1] - c0[0] - c0[1]);
         out.put("viewer2_sessions_after", card().get("sessions"));
-        JsonNode t = server.get(headline("MGMT~BANK", "in-tree"), desk);
+        // in-tree restricts a viewer by node levels (drishti.var.access), never by a kind's row rule: the same rows in-tree are the desk's
+        // own node, asked by the administrator (the engine's bank of the desk-limited viewer is the VaR of exactly the desk's rows)
+        JsonNode t = server.get(headline("MGMT~" + DESK, "in-tree"));
         for (String f : List.of("var", "es", "trades")) {
             if (!t.path(f).asText().equals(e.path(f).asText())) {
-                differ.add("second viewer MGMT~BANK " + f + ": in-tree " + t.path(f) + ", engine " + e.path(f));
+                differ.add("second viewer MGMT~BANK (the rows of " + DESK + ") " + f + ": in-tree MGMT~" + DESK + " " + t.path(f) + ", engine " + e.path(f));
             }
         }
         out.put("viewer2_trades", e.path("trades").asLong());
@@ -354,7 +356,7 @@ class RiskSpeedCheckTest {
                     + DATE + "&path=in-tree");
             for (int i = 0; i < Math.min(4, c.path("rows").size()); i++) {
                 positionPages.add("/api/v1/views/position/" + URLEncoder.encode(c.path("rows").get(i).path("key").asText(), StandardCharsets.UTF_8)
-                        + "?asOf=" + DATE);
+                        .replace("%7E", "~") + "?asOf=" + DATE);                      // a path keeps '~' as it is (the server refuses it encoded)
             }
         }
         families.put("position", positionPages);

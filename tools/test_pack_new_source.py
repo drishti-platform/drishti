@@ -165,8 +165,8 @@ class ThePack(Fixture):
         self.assertEqual(live["settings"]["broker"], "default")          # the broker by name: [broker.default] in the settings file
         role = m["roles"]["trader-swapone"]
         self.assertEqual((role["rows"], role["edit-systems"]), ({"trade": "SOURCE_SYSTEM = 'SWAPONE'"}, ["SWAPONE"]))
-        self.assertFalse((pack / "sutras").exists(), "a pack has no page section of its own")
-        self.assertIn("SWAPONE", yaml.safe_load((pack / "config" / "about.yaml").read_text())["intro"])
+        self.assertEqual(sorted(f.name for f in (pack / "sutras").iterdir()), ["swapone-native-fields.v1.section.yaml"], "its one page section, no Sutra of its own")
+        self.assertIn("SWAPONE", str(yaml.safe_load((pack / "config" / "about.yaml").read_text())["intro"]))
         self.assertFalse((pack / "module.yaml").exists(), "a source pack, not a module")
         own = SMOD.names(self.opts())
         self.assertEqual((own["table"], own["shared"]), ("trading.trade_swapone", False))

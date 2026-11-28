@@ -11,14 +11,15 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-
 # The catalogue of the shipped content before the module rationalisation (S3/S6: i8/modules at 4d55d56e8), by tools/module_catalogue.py.
+
 packs:
 - central-banks
 - core
 - counterparty-risk
 - funds
 - gdelt-events
+- genomics
 - genomics-showcase
 - gleif
 - market-data
@@ -42,7 +43,9 @@ kinds:
 - ccp
 - central-bank
 - clearing-account
+- clinvar-variant
 - cnv-segment
+- cohort
 - collateral-balance
 - commodity
 - commodity-curve
@@ -70,6 +73,7 @@ kinds:
 - economic-forecast
 - economy
 - election
+- ensembl-gene
 - equity
 - equity-beta
 - equity-index
@@ -89,6 +93,7 @@ kinds:
 - fx-scenario
 - fx-spot
 - fx-vol-surface
+- gene
 - index-funds
 - index-membership
 - index-trades
@@ -138,6 +143,7 @@ kinds:
 - residue-contact
 - risk-factor
 - sa-ccr
+- sample
 - scenario-pv
 - scenario-set
 - sic-sector
@@ -159,6 +165,7 @@ kinds:
 - var-limit
 - var-official
 - var-result
+- variant
 - variant-call
 words:
 - AGR
@@ -305,7 +312,9 @@ connectors:
 - fred-feed
 - funds-store
 - gdelt-store
+- genomics-feeds
 - genomics-showcase-store
+- genomics-store
 - gleif-groupings
 - gleif-store
 - legal-store

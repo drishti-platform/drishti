@@ -282,7 +282,8 @@ def test_the_screens_read_the_lake_through_the_packs_connector_and_no_module_fol
     conn = pack["connectors"]["genomics-store"]
     assert conn["plugin"] == "delta" and conn["settings"]["lake"] == "genomicslake"
     assert conn["settings"]["lake-tables"].split(",") == ["genomics." + k for k in G.KINDS] and set(conn["settings"]["lake-tables"].split(",")) <= set(lake["tables"])
-    assert pack["routes"] == {k: "genomics-store" for k in G.KINDS} and pack["kinds"] == list(G.KINDS)
+    feeds = {"clinvar-variant": "genomics-feeds", "ensembl-gene": "genomics-feeds"}      # the two public feeds' kinds: their own connector, their own tables
+    assert pack["routes"] == {**{k: "genomics-store" for k in G.KINDS}, **feeds} and pack["kinds"] == [*G.KINDS, *feeds]
     assert "genomics" in yaml.safe_load((root / "modules" / "genomics" / "module.yaml").read_text(encoding="utf-8"))["packs"]["list"]
     manifest = yaml.safe_load((root / "data" / "testdata" / "testdata.yaml").read_text(encoding="utf-8"))
     mine = {d["kind"]: d for d in manifest["datasets"] if d["pack"] == "genomics"}

@@ -99,6 +99,9 @@ def _convert_item(block: list[str], ind: int, report: list, where: str):
     if extra:
         report.append((where, pid, kind, "keys with no fragment parameter: " + ", ".join(extra)))
         return None
+    if kind == "kv" and "area" in d:         # core/record-card brings two panels (card, state): Rachana refuses a use-level area on it (DRS-2048)
+        report.append((where, pid, kind, "area on a use that brings two panels (core/record-card)"))
+        return None
     if kind == "tabs":
         return _tabs(block, ind, keys, d, pid, report, where)
     frag, default_id = ("core/data-table@1", "table") if kind == "table" else ("core/record-card@1", "card")

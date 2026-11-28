@@ -38,7 +38,11 @@ depends-on:
   - DRISHTI_MUREX_TOPIC
   - DRISHTI_STREAM_MUREX
   - DRISHTI_STREAM_STALE_AFTER
-sources: []
+sources:
+- name: Synthetic look-alike of Murex trades
+  licence: Proprietary (part of Drishti); fictitious names and figures
+  internal-only: false
+  used-for: every row in data/testdata/trades/murex and the demo lake
 refresh: tools/packgen/readme.py murex
 generated-by: tools/packgen/readme.py murex
 ---
@@ -148,6 +152,10 @@ Sections it adds to other pages (shown only for the rows named, and only while t
 | `trade` | `$.SOURCE_SYSTEM == 'MUREX'` | `sutras/murex-native-fields.v1.section.yaml` |
 
 ## Data sources and licences
+
+| Source | Licence | Internal only | Used for |
+|---|---|---|---|
+| Synthetic look-alike of Murex trades | Proprietary (part of Drishti); fictitious names and figures | no | every row in data/testdata/trades/murex and the demo lake |
 
 ## Enabling and dependencies
 

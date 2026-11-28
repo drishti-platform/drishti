@@ -45,7 +45,7 @@ class H2LakePanelEquivalenceTest extends PublicPacksOnLakes {
     void theConvertedScreensDrawWhatTheInlinePanelsDrew() throws Exception {
         new H2PanelEquivalence() {
             { this.mvc = H2LakePanelEquivalenceTest.this.mvc; this.tokens = H2LakePanelEquivalenceTest.this.tokens; this.sutras = registry; }
-            @Override List<String> packs() { return List.of("gleif", "us-equities", "funds", "world-economy"); }
+            @Override List<String> packs() { return List.of("gleif", "us-equities", "funds", "world-economy", "central-banks", "national-statistics", "oecd", "world-development", "official-news", "gdelt-events"); }
             @Override Path siteDir() { return SITE; }
         }.proveSame();
     }

@@ -148,8 +148,6 @@ moved:
   - {from: 'lib/engines/README.md', to: 'lib/README.md', how: merge}
   - {from: 'modules/banking/packs/counterparty-risk/guides/counterparty-risk.md', to: 'docs/guides/EXPOSURE_GUIDE.md', how: merge}
   - {from: 'modules/banking/packs/market-risk/guides/market-risk.md', to: 'docs/guides/VAR_GUIDE.md', how: merge}
-  - {from: 'modules/banking/packs/trading/guides/trading-products.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/banking/packs/trading/guides/trading.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'modules/capital-markets/packs/funds/guides/funds.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'modules/capital-markets/packs/us-equities/guides/us-equities.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'modules/economy/packs/central-banks/guides/central-banks.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
@@ -171,6 +169,8 @@ moved:
   - {from: 'modules/source-murex/docs/guide.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'modules/source-swapone/docs/guide.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'modules/source-wss/docs/guide.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/banking/packs/trading/guides/trading-products.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/banking/packs/trading/guides/trading.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'modules/trading/docs/guide.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'testing/connectors/README.md', to: 'docs/architecture/TEST_HARNESS.md', how: merge}
   - {from: 'tools/dev/asset_prefix_docs.md', to: 'docs/guides/DEVELOPER_GUIDE.md', how: merge}

@@ -51,7 +51,7 @@ sys.path.insert(0, str(ROOT / "tools" / "packgen"))
 sys.path.insert(0, str(ROOT / "tools"))
 import yaml  # noqa: E402  (PyYAML)
 
-HAND = ROOT / "modules" / "banking" / "packs" / "trading" / "sutras"
+HAND = ROOT / "modules" / "trading-systems" / "packs" / "trading" / "sutras"
 KIT = ROOT / "config" / "ui-kit" / "fragments"
 WORK = ROOT / "data" / "tmp" / "sutragen-quality"
 BAR = 0.90

@@ -68,17 +68,14 @@ panels:
         - { label: R squared, bind: $.R_SQUARED, fmt: price4 }
         - { label: "Volatility (annualised)", bind: $.VOLATILITY, fmt: pct2 }
         - { label: "Index volatility (annualised)", bind: $.INDEX_VOLATILITY, fmt: pct2 }
-  - use: core/record-card@1
-    as: window
+  - id: window
+    kind: kv
+    title: The window
     area: right
-    with:
-      id: window
-      record: "$"
-      title: The window
-      facts:
-        - { label: "Window (0: every return)", bind: $.WINDOW, fmt: amount0 }
-        - { label: Returns available, bind: $.AVAILABLE, fmt: amount0 }
-        - { label: From, bind: $.FROM, fmt: date }
-        - { label: To, bind: $.TO, fmt: date }
+    columns:
+      - { label: "Window (0: every return)", bind: $.WINDOW, fmt: amount0 }
+      - { label: Returns available, bind: $.AVAILABLE, fmt: amount0 }
+      - { label: From, bind: $.FROM, fmt: date }
+      - { label: To, bind: $.TO, fmt: date }
   - { use: data-provenance@1 }
 keys: { F9: raw }

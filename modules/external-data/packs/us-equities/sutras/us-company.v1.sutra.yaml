@@ -92,21 +92,18 @@ panels:
         - { label: Value, bind: "@.VALUE", fmt: compact, total: true }
         - { label: Shares, bind: "@.SHARES", fmt: compact, total: true }
         - { label: Report date, bind: "@.REPORT_DATE", fmt: date }
-  - use: core/record-card@1
-    as: fund-ownership
+  - id: fund-ownership
+    kind: kv
+    title: Fund ownership
     area: funds
     source: { pack: funds, kind: fund-holder, id: $.TICKER }
-    with:
-      id: fund-ownership
-      record: "$"
-      title: Fund ownership
-      facts:
-        - { label: Funds holding it, bind: "link($src.TICKER, 'fund-holder', fmt($src.FUNDS, 'amount0') + ' of the 200 largest')" }
-        - { label: of which ETFs, bind: $src.ETFS, fmt: amount0 }
-        - { label: Value held, bind: $src.TOTAL_VALUE, fmt: compact }
-        - { label: "Share of its shares (%)", bind: $src.PCT_OF_SHARES, fmt: amount2 }
-        - { label: "Average weight in a fund (%)", bind: $src.AVG_WEIGHT, fmt: amount2 }
-        - { label: Largest holder, bind: "link($src.TOP_HOLDER, 'fund', $src.TOP_HOLDER)" }
+    columns:
+      - { label: Funds holding it, bind: "link($src.TICKER, 'fund-holder', fmt($src.FUNDS, 'amount0') + ' of the 200 largest')" }
+      - { label: of which ETFs, bind: $src.ETFS, fmt: amount0 }
+      - { label: Value held, bind: $src.TOTAL_VALUE, fmt: compact }
+      - { label: "Share of its shares (%)", bind: $src.PCT_OF_SHARES, fmt: amount2 }
+      - { label: "Average weight in a fund (%)", bind: $src.AVG_WEIGHT, fmt: amount2 }
+      - { label: Largest holder, bind: "link($src.TOP_HOLDER, 'fund', $src.TOP_HOLDER)" }
   - { use: us-equities/company-card@1, with: { area: right, code: CO } }
   - use: core/data-table@1
     as: indexes

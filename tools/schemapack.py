@@ -264,6 +264,7 @@ def design(a, cli) -> int:
 # ----------------------------------------------------------------------------------------------- pack make --schema
 
 def readme_text(v: dict) -> str:
+    import packmake as PM
     L = []
     w = L.append
     w(f"{v['title']}  ({v['name']} {v['version']})")

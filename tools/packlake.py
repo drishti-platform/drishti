@@ -167,6 +167,23 @@ def with_modules(manifest: dict | None) -> dict:
     for name, t in r.connectors.templates.items():
         if t.owner.startswith("module ") and t.owner[len("module "):] in needs and name not in conns and t.definition.get("kinds"):
             conns[name] = dict(t.definition)
+    # a source system's pack extends this one and carries its own connectors and the lake: entries they name (S3: trade-endur is endur's)
+    import yaml
+    entries = {k: v for k, v in (((m.get("lake") or {}).get("tables")) or {}).items()}
+    for p in r.packs.all():
+        mf = pathlib.Path(p.dir) / "pack.yaml"
+        if not mf.is_file():
+            continue
+        x = yaml.safe_load(mf.read_text(encoding="utf-8")) or {}
+        if m["pack"] not in (x.get("extends") or []):
+            continue
+        for name, c in (x.get("connectors") or {}).items():
+            if name not in conns and isinstance(c, dict) and c.get("kinds"):
+                conns[name] = dict(c)
+        for n, e in (((x.get("lake") or {}).get("tables")) or {}).items():
+            entries.setdefault(n, e)
+    if entries:
+        m["lake"] = {**(m.get("lake") or {}), "tables": entries}
     m["connectors"] = conns
     return m
 

@@ -69,18 +69,15 @@ panels:
         - { label: Form, bind: "@.FORM" }
         - { label: Filed, bind: "@.FILED", fmt: date }
         - { label: Accession, bind: "@.ACCESSION" }
-  - use: core/record-card@1
-    as: about
+  - id: about
+    kind: kv
+    title: About this concept
     area: right
-    with:
-      id: about
-      record: "$"
-      title: About this concept
-      facts:
-        - { label: Concept, bind: $.CONCEPT }
-        - { label: Unit, bind: $.UNIT }
-        - { label: XBRL tags read, bind: $.XBRL_TAG }
-        - { label: Years, bind: $.YEARS }
+    columns:
+      - { label: Concept, bind: $.CONCEPT }
+      - { label: Unit, bind: $.UNIT }
+      - { label: XBRL tags read, bind: $.XBRL_TAG }
+      - { label: Years, bind: $.YEARS }
   - use: explainer-note@1
     with:
       title: How the values are read

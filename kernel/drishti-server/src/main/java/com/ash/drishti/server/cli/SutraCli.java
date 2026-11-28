@@ -613,6 +613,10 @@ public final class SutraCli {
                 throw new CliArgs.UsageException(p + " does not exist");
             }
         }
+        if (found.isEmpty() && !paths.isEmpty() && paths.stream().allMatch(p -> Files.isRegularFile(p.resolve("pack.yaml")))) {
+            out.println("no Sutra to check in " + paths + " (a pack that only adds sections to another pack's pages has none)");
+            return found;
+        }
         if (found.isEmpty()) {
             throw new CliArgs.UsageException("no *.sutra.yaml under " + paths);
         }

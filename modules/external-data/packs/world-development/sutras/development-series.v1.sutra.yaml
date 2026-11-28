@@ -51,16 +51,13 @@ strip:
   - { label: Change, bind: $.CHANGE, fmt: signed2 }
 panels:
   - { use: series-line@1, with: { id: history, title: "History by year", key: F2, rows: $.HISTORY, x: YEAR, y: VALUE, fmt: amount2 } }
-  - use: core/record-card@1
-    as: about
+  - id: about
+    kind: kv
+    title: About this indicator
     area: right
-    with:
-      id: about
-      record: "$"
-      title: About this indicator
-      facts:
-        - { label: Country, bind: "link($.WDI_PROFILE, 'development-profile', $.COUNTRY_NAME)" }
-        - { label: World Bank code, bind: $.INDICATOR_CODE }
-        - { label: Definition, bind: $.DEFINITION }
+    columns:
+      - { label: Country, bind: "link($.WDI_PROFILE, 'development-profile', $.COUNTRY_NAME)" }
+      - { label: World Bank code, bind: $.INDICATOR_CODE }
+      - { label: Definition, bind: $.DEFINITION }
   - { use: source-footer@1 }
 keys: { F7: "link($.WDI_PROFILE, 'development-profile')", F9: raw }

@@ -68,16 +68,13 @@ panels:
         - { label: Unit, bind: "@.UNIT" }
         - { label: Date, bind: "@.DATE", fmt: date }
         - { label: Change, bind: "@.CHANGE", fmt: signed2 }
-  - use: core/record-card@1
-    as: bank
+  - id: bank
+    kind: kv
+    title: The bank
     area: right
-    with:
-      id: bank
-      record: "$"
-      title: The bank
-      facts:
-        - { label: Country, bind: $.COUNTRY_NAME }
-        - { label: Website, bind: $.WEBSITE }
-        - { label: Press releases, bind: "link($.PRESS, 'release-source', 'Latest press releases')" }
+    columns:
+      - { label: Country, bind: $.COUNTRY_NAME }
+      - { label: Website, bind: $.WEBSITE }
+      - { label: Press releases, bind: "link($.PRESS, 'release-source', 'Latest press releases')" }
   - { use: source-footer@1 }
 keys: { F7: "link($.PRESS, 'release-source')", F9: raw }

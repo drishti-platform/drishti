@@ -27,7 +27,7 @@ designer's second mode): a source PACK, the shape of the six shipped ones (modul
    the lake table its own or a shared one with where:, set: SOURCE_SYSTEM, map: ${pack.dir}/...; --live: a Kafka listener, off until the site
    turns it on; --write-back: its writes: block; dataload:, mappings:, an example role by SOURCE_SYSTEM), mappings/<sys>-<kind>.yaml,
    dataload.yaml (the inbox rule) and config/about.yaml (the README's intro: write it with tools/packgen/readme.py). The native fields with
-   no canonical one stay in the stored row (Raw JSON shows them); a pack has no page section of its own: add a Sutra to the pack to show them.
+   no canonical one stay in the stored row (Raw JSON shows them); the pack's one page section (sutras/<sys>-native-fields.v1.section.yaml) shows them on the trade's page.
 3. Checks it (`pack check`) and bundles it (`pack bundle`: dist/<name>-<version>.tar.gz, deployable in Admin -> Packs).
 4. --load: the native records into the table, SOURCE_SYSTEM stamped (drishti.py data ingest --store delta); --deploy: the pack folder
    is copied to the site's packs folder (config/packs) and switched on in Admin -> Artifacts.

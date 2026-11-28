@@ -38,7 +38,11 @@ depends-on:
   - DRISHTI_LAKE_ENABLED
   - DRISHTI_STREAM_CALYPSO
   - DRISHTI_STREAM_STALE_AFTER
-sources: []
+sources:
+- name: Synthetic look-alike of Calypso trades
+  licence: Proprietary (part of Drishti); fictitious names and figures
+  internal-only: false
+  used-for: every row in data/testdata/trades/calypso and the demo lake
 refresh: tools/packgen/readme.py calypso
 generated-by: tools/packgen/readme.py calypso
 ---
@@ -125,6 +129,10 @@ Sections it adds to other pages (shown only for the rows named, and only while t
 | `trade` | `$.SOURCE_SYSTEM == 'CALYPSO'` | `sutras/calypso-native-fields.v1.section.yaml` |
 
 ## Data sources and licences
+
+| Source | Licence | Internal only | Used for |
+|---|---|---|---|
+| Synthetic look-alike of Calypso trades | Proprietary (part of Drishti); fictitious names and figures | no | every row in data/testdata/trades/calypso and the demo lake |
 
 ## Enabling and dependencies
 

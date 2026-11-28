@@ -38,7 +38,11 @@ depends-on:
   - DRISHTI_STREAM_STALE_AFTER
   - DRISHTI_STREAM_SWAPONE
   - DRISHTI_SWAPONE_TOPIC
-sources: []
+sources:
+- name: Synthetic look-alike of Swapone trades (tools/samplegen/src_swapone.py)
+  licence: Proprietary (part of Drishti); fictitious names and figures
+  internal-only: false
+  used-for: every row in data/testdata/trades/swapone and the demo lake
 refresh: tools/packgen/readme.py swapone
 generated-by: tools/packgen/readme.py swapone
 ---
@@ -71,6 +75,10 @@ Sections it adds to other pages (shown only for the rows named, and only while t
 | `trade` | `$.SOURCE_SYSTEM == 'SWAPONE'` | `sutras/swapone-native-fields.v1.section.yaml` |
 
 ## Data sources and licences
+
+| Source | Licence | Internal only | Used for |
+|---|---|---|---|
+| Synthetic look-alike of Swapone trades (tools/samplegen/src_swapone.py) | Proprietary (part of Drishti); fictitious names and figures | no | every row in data/testdata/trades/swapone and the demo lake |
 
 ## Enabling and dependencies
 

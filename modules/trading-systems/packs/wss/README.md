@@ -38,7 +38,11 @@ depends-on:
   - DRISHTI_STREAM_STALE_AFTER
   - DRISHTI_STREAM_WSS
   - DRISHTI_WSS_TOPIC
-sources: []
+sources:
+- name: Synthetic look-alike of WSS trades (tools/samplegen/src_wss.py)
+  licence: Proprietary (part of Drishti); fictitious names and figures
+  internal-only: false
+  used-for: every row in data/testdata/trades/wss and the demo lake
 refresh: tools/packgen/readme.py wss
 generated-by: tools/packgen/readme.py wss
 ---
@@ -71,6 +75,10 @@ Sections it adds to other pages (shown only for the rows named, and only while t
 | `trade` | `$.SOURCE_SYSTEM == 'WSS'` | `sutras/wss-native-fields.v1.section.yaml` |
 
 ## Data sources and licences
+
+| Source | Licence | Internal only | Used for |
+|---|---|---|---|
+| Synthetic look-alike of WSS trades (tools/samplegen/src_wss.py) | Proprietary (part of Drishti); fictitious names and figures | no | every row in data/testdata/trades/wss and the demo lake |
 
 ## Enabling and dependencies
 

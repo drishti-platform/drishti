@@ -97,11 +97,13 @@ class WriteTest(unittest.TestCase):
             if yml.parent.name == "compute-demo":     # computed kinds only (the reactive engines' demo): nothing to search by form
                 continue
             m = yaml.safe_load(yml.read_text(encoding="utf-8"))
+            if not m.get("kinds"):                    # a source system's pack owns no kind (it extends trading): the trade kind's form is the trading pack's
+                continue
             self.assertEqual(PF.validate(m), [], yml.parent.name)
             self.assertTrue(m.get("form"), f"{yml.parent.name} has no form: section")
             self.assertEqual(set(m["form"]) - set(m["kinds"]), set(), yml.parent.name)
             found += 1
-        self.assertEqual(found, 19)                   # the seven shipped packs, us-equities, gleif, funds, the six public-sector packs and genomics' three
+        self.assertEqual(found, 19)                   # (the six source systems' packs own no kind) the seven shipped packs, us-equities, gleif, funds, the six public-sector packs and genomics' three
                                                       # (genomics, genomics-showcase, protein-engineering); retired ones: examples/packs
 
 

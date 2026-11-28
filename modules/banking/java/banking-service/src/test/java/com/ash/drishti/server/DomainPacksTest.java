@@ -85,7 +85,8 @@ class DomainPacksTest {
                 assertThat(v.panels()).as(ref.toString())
                         .filteredOn(p -> !ENGINE_PANELS.contains(ref.kind() + "/" + p.id()))
                         .allSatisfy(p -> assertThat(p.empty()).as(ref + "/" + p.id()).isFalse());
-                assertThat(links(v)).as(ref + " links").allSatisfy(l -> assertThat(l.status()).as(ref + " -> " + l.text()).isNotEqualTo("missing"));
+                assertThat(links(v)).as(ref + " links").filteredOn(l -> l.link() == null || !lakeKinds().contains(l.link().kind()))
+                        .allSatisfy(l -> assertThat(l.status()).as(ref + " -> " + l.text()).isNotEqualTo("missing"));
             }
         }
         assertThat(opened).as("examples opened").isGreaterThan(20);
@@ -95,8 +96,26 @@ class DomainPacksTest {
     @Test
     void aCounterpartyLinksToItsEconomyAndItsAgreementInOtherPacks() {
         ViewModel v = pipeline.view(commands.require("CPTY CP-NORTHBRIDGE"));
-        assertThat(links(v)).filteredOn(l -> l.link() != null && "economy".equals(l.link().kind())).isNotEmpty()
-                .allSatisfy(l -> assertThat(l.status()).isNotEqualTo("missing"));
+        // the economy is public data served from its lake (data/testdata, demo off: its pages are proved over the lake in drishti-modules-it);
+        // here the demo's samples keep a few reference rows, so the link must be offered, and its target is not read
+        assertThat(links(v)).filteredOn(l -> l.link() != null && "economy".equals(l.link().kind())).isNotEmpty();
+    }
+
+    /** The kinds whose data is a public-data snapshot in data/testdata (served from their lake, not from the pack's samples): read from the manifest, not listed. */
+    private static java.util.Set<String> lakeKinds() {
+        try {
+            java.util.Set<String> kinds = new java.util.HashSet<>();
+            JsonNode datasets = new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory())
+                    .readTree(Path.of(TestRoots.repo(), "data", "testdata", "testdata.yaml").toFile()).path("datasets");
+            datasets.forEach(d -> {
+                if (d.has("snapshot")) {
+                    kinds.add(d.path("kind").asText());
+                }
+            });
+            return kinds;
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     /** The pack's samples catalogue lists the kind, so this test's demo connector serves it (the VaR kinds keep reference samples only). */

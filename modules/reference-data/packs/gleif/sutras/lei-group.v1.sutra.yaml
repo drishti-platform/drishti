@@ -75,22 +75,19 @@ panels:
         waits: Pick a member to see its key facts
         panels:
           - { use: gleif/entity-card@1, with: { id: member, title: "${@parent.open.id}", rec: $src } }
-  - use: core/record-card@1
-    as: facts
+  - id: facts
+    kind: kv
+    title: The group
     area: right
-    with:
-      id: facts
-      record: "$"
-      title: The group
-      facts:
-        - { label: Ultimate parent, bind: "link($.ENTITY_LEI, 'lei-entity', $.NAME)" }
-        - { label: Legal form, bind: $.LEGAL_FORM }
-        - { label: Segment, bind: $.SEGMENT }
-        - { label: Listed company, bind: "link($.US_COMPANY, 'us-company')" }
-        - { label: Members, bind: $.MEMBERS, fmt: entities0 }
-        - { label: Members in GLEIF, bind: $.MEMBERS_IN_GLEIF, fmt: entities0 }
-        - { label: Lapsed, bind: $.LAPSED }
-        - { label: Cap, bind: "$.CAPPED ? 'GLEIF has ' + $.MEMBERS_IN_GLEIF + ' entities in the group; the committed data keeps ' + $.MEMBERS : 'The whole group is in the lake'" }
+    columns:
+      - { label: Ultimate parent, bind: "link($.ENTITY_LEI, 'lei-entity', $.NAME)" }
+      - { label: Legal form, bind: $.LEGAL_FORM }
+      - { label: Segment, bind: $.SEGMENT }
+      - { label: Listed company, bind: "link($.US_COMPANY, 'us-company')" }
+      - { label: Members, bind: $.MEMBERS, fmt: entities0 }
+      - { label: Members in GLEIF, bind: $.MEMBERS_IN_GLEIF, fmt: entities0 }
+      - { label: Lapsed, bind: $.LAPSED }
+      - { label: Cap, bind: "$.CAPPED ? 'GLEIF has ' + $.MEMBERS_IN_GLEIF + ' entities in the group; the committed data keeps ' + $.MEMBERS : 'The whole group is in the lake'" }
   - { use: ranked-bars@1, with: { id: by-country, title: Members by country, rows: $.BY_COUNTRY, label: label, value: value, fmt: entities0, area: right, key: F4 } }
   - { use: ranked-bars@1, with: { id: by-form, title: Members by legal form, rows: $.BY_LEGAL_FORM, label: label, value: value, fmt: entities0, area: right } }
   - use: core/data-table@1

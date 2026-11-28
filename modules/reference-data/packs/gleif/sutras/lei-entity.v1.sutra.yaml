@@ -88,17 +88,14 @@ panels:
         panels:
           - { use: gleif/entity-card@1, with: { id: child, title: "${@parent.open.id}", rec: $src } }
   - { use: gleif/entity-card@1, with: { area: right, code: FACTS } }
-  - use: core/record-card@1
-    as: addresses
+  - id: addresses
+    kind: kv
+    title: Addresses
     area: right
-    with:
-      id: addresses
-      record: "$"
-      title: Addresses
-      facts:
-        - { label: Legal address, bind: $.LEGAL_ADDRESS }
-        - { label: Headquarters, bind: "nonblank($.HQ_ADDRESS, 'Same as the legal address')" }
-        - { label: Headquarters country, bind: "nonblank($.HQ_COUNTRY, $.LEI_COUNTRY)" }
+    columns:
+      - { label: Legal address, bind: $.LEGAL_ADDRESS }
+      - { label: Headquarters, bind: "nonblank($.HQ_ADDRESS, 'Same as the legal address')" }
+      - { label: Headquarters country, bind: "nonblank($.HQ_COUNTRY, $.LEI_COUNTRY)" }
   - id: registration
     kind: status
     title: Registration and renewal
@@ -115,32 +112,26 @@ panels:
       - { label: Entity created, bind: $.CREATED, fmt: date }
       - { label: Managing LOU, bind: $.MANAGING_LOU }
       - { label: GLEIF record, bind: "'https://search.gleif.org/#/record/' + $.LEI" }
-  - use: core/record-card@1
-    as: identifiers
+  - id: identifiers
+    kind: kv
+    title: Identifiers
     area: right
-    with:
-      id: identifiers
-      record: "$"
-      title: Identifiers
-      facts:
-        - { label: LEI, bind: $.LEI }
-        - { label: BICs, bind: "nonblank($.BICS, 'None mapped')" }
-        - { label: ISINs mapped, bind: "nonblank($.ISIN_COUNT, 0)", fmt: entities0 }
-        - { label: MIC, bind: $.MIC }
-        - { label: OpenCorporates, bind: "nonblank($.OPENCORPORATES) ? 'https://opencorporates.com/companies/' + $.OPENCORPORATES : ''" }
-        - { label: Other names, bind: "first($.OTHER_NAMES).NAME" }
-  - use: core/record-card@1
-    as: listed
+    columns:
+      - { label: LEI, bind: $.LEI }
+      - { label: BICs, bind: "nonblank($.BICS, 'None mapped')" }
+      - { label: ISINs mapped, bind: "nonblank($.ISIN_COUNT, 0)", fmt: entities0 }
+      - { label: MIC, bind: $.MIC }
+      - { label: OpenCorporates, bind: "nonblank($.OPENCORPORATES) ? 'https://opencorporates.com/companies/' + $.OPENCORPORATES : ''" }
+      - { label: Other names, bind: "first($.OTHER_NAMES).NAME" }
+  - id: listed
+    kind: kv
+    title: US listed company (us-equities)
     area: right
-    with:
-      id: listed
-      record: "$"
-      title: US listed company (us-equities)
-      when: "nonblank($.US_COMPANY)"
-      facts:
-        - { label: Company, bind: "link($.US_COMPANY, 'us-company', $.US_COMPANY_NAME)" }
-        - { label: Ticker, bind: $.US_COMPANY }
-        - { label: Why in this pack, bind: $.SEGMENT }
+    when: "nonblank($.US_COMPANY)"
+    columns:
+      - { label: Company, bind: "link($.US_COMPANY, 'us-company', $.US_COMPANY_NAME)" }
+      - { label: Ticker, bind: $.US_COMPANY }
+      - { label: Why in this pack, bind: $.SEGMENT }
   - use: core/data-table@1
     as: exceptions
     area: right

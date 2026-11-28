@@ -69,16 +69,13 @@ panels:
       columns:
         - { label: Group (ultimate parent LEI), bind: "link(@.label, 'lei-group')" }
         - { label: Entities here, bind: "@.value", fmt: entities0, total: true }
-  - use: core/record-card@1
-    as: note
+  - id: note
+    kind: kv
+    title: The list
     area: right
-    with:
-      id: note
-      record: "$"
-      title: The list
-      facts:
-        - { label: Entities listed, bind: "'Every entity of the country in the lake (' + $.ENTITIES + ')'" }
-        - { label: Directory, bind: "link('ALL', 'lei-country', 'Every country')" }
+    columns:
+      - { label: Entities listed, bind: "'Every entity of the country in the lake (' + $.ENTITIES + ')'" }
+      - { label: Directory, bind: "link('ALL', 'lei-country', 'Every country')" }
   - { use: ranked-bars@1, with: { id: by-form, title: Entities by legal form, rows: $.BY_LEGAL_FORM, label: label, value: value, fmt: entities0, area: right, key: F4 } }
   - { use: ranked-bars@1, with: { id: by-city, title: Entities by city, rows: $.BY_CITY, label: label, value: value, fmt: entities0, area: right } }
   - { use: field-list@1, with: { id: source, title: Data source and licence, rows: $.PROVENANCE, area: right } }

@@ -44,7 +44,19 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
-from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+from resolved import pack_dir as _resolved_pack_dir, pack_dirs  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+
+
+def pack_dir(pack: str, root=None) -> Path:
+    """A pack's folder: the resolver's, else an example pack (examples/packs/<pack>: compute-demo belongs to no module)."""
+    try:
+        return _resolved_pack_dir(pack, root) if root is not None else _resolved_pack_dir(pack)
+    except Exception:
+        example = ROOT / "examples" / "packs" / pack
+        if (example / "pack.yaml").is_file():
+            return example
+        raise
+
 import capture_market as CM  # noqa: E402
 import history as H  # noqa: E402
 import marketdays as MK  # noqa: E402
@@ -82,11 +94,11 @@ def table_of(packs_dir: Path, pack: str, connector: str, kind: str) -> str:
     import yaml
     spec = yaml.safe_load((pack_dir(pack, packs_dir) / "pack.yaml").read_text(encoding="utf-8"))
     st = ((spec.get("connectors") or {}).get(connector) or {}).get("settings") or {}
-    if not st:                       # a connector a source module ships (trade-endur, one table per trading system): its template
-        for f in sorted((ROOT / "modules").glob("*/connectors/*.yaml")):
-            doc = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
-            if isinstance(doc, dict) and (doc.get("name") or f.stem) == connector:
-                st = doc.get("settings") or {}
+    if not st:                       # a connector a source system's pack carries (trade-endur is endur's; it extends trading): that pack's manifest
+        for name, folder in pack_dirs().items():
+            other = yaml.safe_load((folder / "pack.yaml").read_text(encoding="utf-8")) or {}
+            if connector in (other.get("connectors") or {}):
+                spec, st = other, (other["connectors"][connector] or {}).get("settings") or {}
                 break
     entries = st.get("lake-tables") or []
     entries = [x.strip() for x in entries.split(",")] if isinstance(entries, str) else [str(x).strip() for x in entries]

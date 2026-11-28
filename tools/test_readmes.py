@@ -81,9 +81,10 @@ def test_a_type_readme_names_its_own_plugin_and_a_template_readme_lists_its_file
 
 
 def test_the_validator_catches_what_the_standard_forbids(tmp_path):
-    good = (PACKS[0] / "README.md").read_text(encoding="utf-8")
-    kinds = yaml.safe_load((PACKS[0] / "pack.yaml").read_text(encoding="utf-8"))["kinds"]
-    bad = tmp_path / PACKS[0].name / "README.md"
+    pack = next(p for p in PACKS if yaml.safe_load((p / "pack.yaml").read_text(encoding="utf-8")).get("kinds"))     # a pack that owns kinds (a source system's pack owns none)
+    good = (pack / "README.md").read_text(encoding="utf-8")
+    kinds = yaml.safe_load((pack / "pack.yaml").read_text(encoding="utf-8"))["kinds"]
+    bad = tmp_path / pack.name / "README.md"
     bad.parent.mkdir()
     bad.write_text(good.replace("## Refreshing the data", "## Refreshing"), encoding="utf-8")
     assert "no '## Refreshing the data' section" in R.problems_pack(bad, kinds)
@@ -99,7 +100,7 @@ def test_the_validator_catches_what_the_standard_forbids(tmp_path):
 
 
 def test_a_pack_readme_data_structure_table_names_fields_types_and_nested_lists():
-    text = (ROOT / "modules" / "banking" / "packs" / "trading" / "README.md").read_text(encoding="utf-8")
+    text = (ROOT / "modules" / "trading-systems" / "packs" / "trading" / "README.md").read_text(encoding="utf-8")
     meta, body = R.split(text)
     assert meta["pack"] == "trading" and "trade" in meta["kinds"] and meta["commands"]["TRD"] == "trade"
     data = R.sections(body)["Data structures"]

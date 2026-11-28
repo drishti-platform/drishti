@@ -54,19 +54,16 @@ strip:
   - { label: Low, bind: $.LOW, fmt: amount2 }
 panels:
   - { use: series-line@1, with: { id: history, title: History, key: F2, rows: $.HISTORY, x: DATE, y: VALUE, fmt: amount2 } }
-  - use: core/record-card@1
-    as: about
+  - id: about
+    kind: kv
+    title: About this series
     area: right
-    with:
-      id: about
-      record: "$"
-      title: About this series
-      facts:
-        - { label: Bank, bind: "link($.CENTRAL_BANK, 'central-bank')" }
-        - { label: Source, bind: $.SOURCE }
-        - { label: Code, bind: $.CODE }
-        - { label: Frequency, bind: $.FREQUENCY }
-        - { label: Observations, bind: $.OBSERVATIONS, fmt: amount0 }
-        - { label: What it is, bind: $.DESCRIPTION }
+    columns:
+      - { label: Bank, bind: "link($.CENTRAL_BANK, 'central-bank')" }
+      - { label: Source, bind: $.SOURCE }
+      - { label: Code, bind: $.CODE }
+      - { label: Frequency, bind: $.FREQUENCY }
+      - { label: Observations, bind: $.OBSERVATIONS, fmt: amount0 }
+      - { label: What it is, bind: $.DESCRIPTION }
   - { use: source-footer@1 }
 keys: { F7: "link($.CENTRAL_BANK, 'central-bank')", F9: raw }

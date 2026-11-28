@@ -516,6 +516,23 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
         return names.size();
     }
 
+    /**
+     * Data of {@code kind} was just written by this server (an official capture committed its table): every connector that serves the kind
+     * is told, as a data load tells it. A failing one is tried at once ({@link #retryFailingFor}); a working one drops its cached latest
+     * layout ({@code refreshVersions}: its version, dates and files), so it reports the new commit now and not at its next refresh.
+     * Returns how many connectors were told.
+     */
+    public int written(String kind) {
+        int told = retryFailingFor(kind);
+        for (SourcePlugin p : plugins()) {
+            if (p.manifest().serves(kind) && applied.containsKey(p.manifest().name()) && !retry.failing(p.manifest().name())) {
+                p.refreshVersions();
+                told++;
+            }
+        }
+        return told;
+    }
+
     /** Hears every failure and recovery, for the audit log. */
     public void retryListener(com.ash.drishti.common.RetryBoard.Listener l) {
         retry.listener(l);

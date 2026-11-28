@@ -68,17 +68,14 @@ panels:
         - { label: Category, bind: "nonblank(@.CATEGORY, '')" }
         - { label: Original, bind: "@.URL" }
   - { use: ranked-bars@1, with: { id: categories, title: Releases by category, key: F3, area: right, rows: $.BY_CATEGORY, label: CATEGORY, value: COUNT, fmt: amount0 } }
-  - use: core/record-card@1
-    as: terms
+  - id: terms
+    kind: kv
+    title: Terms of reuse
     area: right
-    with:
-      id: terms
-      record: "$"
-      title: Terms of reuse
-      facts:
-        - { label: Licence, bind: $.LICENCE }
-        - { label: Terms, bind: $.TERMS_URL }
-        - { label: Website, bind: $.WEBSITE }
-        - { label: Feed, bind: $.FEED_URL }
+    columns:
+      - { label: Licence, bind: $.LICENCE }
+      - { label: Terms, bind: $.TERMS_URL }
+      - { label: Website, bind: $.WEBSITE }
+      - { label: Feed, bind: $.FEED_URL }
   - { use: source-footer@1 }
 keys: { F9: raw }

@@ -150,24 +150,21 @@ class Packs:
             if name not in folders and (ROOT / "examples" / "packs" / name / "pack.yaml").is_file():
                 folders[name] = ROOT / "examples" / "packs" / name
         raw = {name: yaml.safe_load((p / "pack.yaml").read_text(encoding="utf-8")) for name, p in folders.items()}
+        self.raw = raw
         self.specs = {name: packlake.view(m) for name, m in raw.items()}
         # the connectors a source module brings (modules/source-<system>/connectors/delta.yaml): the server does not generate them
         self.module_connectors = {n for name, m in raw.items() for n in (self.specs[name].get("connectors") or {})
                                   if n not in (m.get("connectors") or {})}
 
     def connector(self, pack: str, name: str) -> dict:
-        c = (self.specs[pack].get("connectors") or {}).get(name)
-        if c is None:                                 # a source system's connector (trade-endur) is its own pack's: the manifest names the kind's pack
-            c = next((s["connectors"][name] for s in self.specs.values() if name in (s.get("connectors") or {})), None)
-        if c is None:
-            raise KeyError(f"{pack}: no connector {name} in this pack or in any other")
-        return c
+        return self.specs[pack]["connectors"][name]
 
     def owner(self, pack: str, connector: str) -> str:
-        """The pack that holds the connector: the named pack, else the source system's pack that carries it (trade-endur is endur's)."""
-        if connector in (self.specs[pack].get("connectors") or {}):
+        """The pack whose manifest holds the connector: the named pack, else the source system's pack that carries it (trade-endur is
+        endur's; the named pack's view lists it through packlake.with_modules, but the Java loader reads the manifest that holds it)."""
+        if connector in (self.raw[pack].get("connectors") or {}):
             return pack
-        return next((n for n, sp in self.specs.items() if connector in (sp.get("connectors") or {})), pack)
+        return next((n for n, m in self.raw.items() if connector in (m.get("connectors") or {})), pack)
 
     def table(self, pack: str, connector: str, kind: str) -> tuple[str, str]:
         s = self.connector(pack, connector).get("settings") or {}

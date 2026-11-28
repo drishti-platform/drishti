@@ -39,7 +39,7 @@ class KernelNamesNoEngineTest {
 
     /** The engine ids, the engine product's package, engine kind names and the outputs the host asks of the engines. */
     static final Pattern ENGINE_NAMES = Pattern.compile(
-            "com\\.ash\\.risk|(?<![A-Za-z0-9_-])(?:frtb-sa|simm|mr-cube|market-risk-engine|engine:var|var-engine"
+            "com\\.ash\\.risk|(?<![A-Za-z0-9_-])(?:frtb-sa|simm|market-risk|ccr|mr-cube|market-risk-engine|engine:var|var-engine"
                     + "|scope-var|scope-scenarios|node-var(?:-horizon)?|node-pvar(?:-components)?|scope-contributions|scope-backtest|scope-path"
                     + "|scope-pmatrix|scope-pcomponents|scope-index|part-nodes|official-statistics|official-history|official-backtest"
                     + "|lens-es-confidence|lens-confidence|backtest-days|scope-words|scope-positions|scope-position-values|scope-nodes|scope-limits)"

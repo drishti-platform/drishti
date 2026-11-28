@@ -43,7 +43,7 @@ class ExposureHomesSideBySideTest {
 
     @Test
     void theExposureHomeTablesAreTheSameOnBothPaths() throws Exception {
-        String jars = System.getProperty("drishti.risk.jars", "");
+        String jars = SideBySide.riskJars();
         assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
         Path lake = FOLDER.resolve("lake");
         PackagedServer.buildLake(lake, ExposureSideBySideTest.ONLY);

@@ -24,6 +24,8 @@ env:
   TOOLS_TAG: v1.1.0-ide2        # the product tags of the platform release (platform.yaml / COMPATIBILITY.md in drishti-platform/drishti-platform)
   RACHANA_TAG: v1.0.1-ide2
   LAKE_TAG: v0.9.1-ide2
+  ENGINE_REF: develop           # Drishti Engine and Drishti Risk (i8): the refs of the platform release (platform.yaml); the tag v0.1.0 of Risk at the release
+  RISK_REF: develop
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -50,6 +52,12 @@ jobs:
             git clone -q --depth 1 --branch "$tag" "https://github.com/drishti-platform/$repo.git" "$RUNNER_TEMP/$repo"
             (cd "$RUNNER_TEMP/$repo/java" && ./mvnw -B -q install -DskipTests)
           done
+      - name: Build Drishti Engine, then Drishti Risk beside the checkout (its two engine JARs go into lib/engines: packaging/dist, drishti.risk.home)
+        run: |
+          git clone -q --depth 1 --branch "$ENGINE_REF" "https://github.com/drishti-platform/drishti-engine.git" "$RUNNER_TEMP/drishti-engine"
+          (cd "$RUNNER_TEMP/drishti-engine/java" && ./mvnw -B -q install -DskipTests)
+          git clone -q --depth 1 --branch "$RISK_REF" "https://github.com/drishti-platform/drishti-risk.git" "$GITHUB_WORKSPACE/../drishti-risk"
+          (cd "$GITHUB_WORKSPACE/../drishti-risk/java" && ./mvnw -B -q package -DskipTests)
       - name: Build Drishti (packages the server jar and the modules, no tests)
         run: ./mvnw -B -q package -DskipTests
       # the About catalogue as the server loads it from the shipped packs: the drill was the first to run these (about 2 minutes here)
@@ -91,6 +99,10 @@ jobs:
           restore-keys: m2-25-${{ runner.os }}-${{ env.TOOLS_TAG }}-${{ env.RACHANA_TAG }}-${{ env.LAKE_TAG }}-
       - name: Build the products from their tags, then Drishti
         run: |
+          git clone -q --depth 1 --branch "$ENGINE_REF" "https://github.com/drishti-platform/drishti-engine.git" "$RUNNER_TEMP/drishti-engine"
+          (cd "$RUNNER_TEMP/drishti-engine/java" && ./mvnw -B -q install -DskipTests)
+          git clone -q --depth 1 --branch "$RISK_REF" "https://github.com/drishti-platform/drishti-risk.git" "$GITHUB_WORKSPACE/../drishti-risk"
+          (cd "$GITHUB_WORKSPACE/../drishti-risk/java" && ./mvnw -B -q package -DskipTests)
           for spec in "drishti-tools:$TOOLS_TAG" "drishti-rachana:$RACHANA_TAG" "drishti-lake:$LAKE_TAG"; do
             repo=${spec%%:*}; tag=${spec##*:}
             git clone -q --depth 1 --branch "$tag" "https://github.com/drishti-platform/$repo.git" "$RUNNER_TEMP/$repo"

@@ -35,6 +35,12 @@ final class SideBySide {
     int compared;
     int sameBits;
 
+    /** The folder of Drishti Risk's engine JARs a test drops into its server: {@code -Ddrishti.risk.jars}, else the build's own {@code <repo>/lib/engines}. */
+    static String riskJars() {
+        String given = System.getProperty("drishti.risk.jars", "");
+        return given.isBlank() ? PackagedServer.REPO.resolve("lib").resolve("engines").toString() : given;
+    }
+
     /** Copies every {@code *.jar} of {@code jars} into {@code <home>/lib/engines}, as a site copies them. */
     static void dropJars(Path jars, Path home) throws IOException {
         Path engines = Files.createDirectories(home.resolve("lib").resolve("engines"));

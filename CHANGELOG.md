@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## Unreleased (i8)
+
+- **VaR is answered by Drishti Risk's market-risk engine by default** (`drishti.module.banking.var.route` and `var.consumers.route` are `engine`; exposure and SIMM stay `in-tree` until i9). The build places the two Drishti Risk engine JARs (`market-risk`, `ccr`) in `lib/engines` from the pinned drishti-risk (`drishti.risk.version`); a server with an empty `lib/engines` refuses every VaR figure in one sentence. **Rollback:** `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`.
+
 ## 2.9.11.i7n (2026-11-25)
 
 Documentation only; no product behaviour changes. The guide merges, the numbering repair and the connector README dedup.

@@ -2172,8 +2172,10 @@ Every family meets the i8 bar (p99 and max within 2 s) and the owner's aspiratio
   reopen a book for a question asked before.
 - **Prepared dates** (`PreparedDateTest`, mapped): an ask at start answered "preparing" in 2.1 s; the date ready 3.2 s after the start;
   the first ask after it 246 ms; during an external reload every one of 403 asks answered 200, the slowest 734 ms; the commit seen stale
-  10.6 s after it (the connector's `refresh-seconds` and the host's poll: an external writer; a load through the server's load signal and a
-  capture's publish are seen at once), the new version ready 21 s after it; the first ask after 26 ms.
+  10.6 s after it (the connector's `refresh-seconds` and the host's poll: an external writer; a capture's publish is seen at once, a
+  load through the server's load signal by the connectors only: the engine host sees it at its poll, up to 10 s), the new version ready 21 s
+  after it (the gated assertion, ready within 20 s, would fail at 20,951 ms: the test ran without `-Dspeed.gate=true`, green without its
+  gate assertions); the first ask after 26 ms. `CcrRecordedIT` did not run in this round; the CAD and max-parts side by sides ran mapped only.
 - **Memory**: resident 4.1 GB with the in-tree date open, 4.8 GB after the engine's open, 4.5 GB at the end (`-Xmx6g`); the engine's
   sessions hold 343 MB (two viewers' books of the date).
 - **Linear algebra**: in i8 the engine computes with Java linear algebra. `auto` falls back to Java in the packaged server (the bundled

@@ -43,20 +43,21 @@ class AllShippedPacksTest {
     }
 
     static final com.ash.drishti.api.resolution.ConfigResolution REPO = repo(null);
-    /** The packs on with no setting: the kernel's and every module's, less the off-by-default ones (Distributions.defaultPacks). */
+    /** The packs on with no setting: the kernel's and every module's (Distributions.defaultPacks; no module ships a pack off by default). */
     static final List<String> DEFAULTS = com.ash.drishti.packs.distribution.Distributions.defaultPacks(Path.of(TestRoots.repo(), "config", "distributions", "kernel.yaml"), com.ash.drishti.api.resolution.ModuleHomes.source(Path.of(TestRoots.repo())));
     static final Path EXAMPLES = Path.of(TestRoots.repo(), "examples", "packs").toAbsolutePath().normalize();
 
-    /** Shipped but not on by default: switched on with DRISHTI_PACKS (their READMEs say how). */
-    static final List<String> OPT_IN = List.of("us-equities", "funds", "compute-demo",
-            // the public-sector module's packs, filled by their daily feeds (docs/guides/WORLD_DATA_GUIDE.md)
-            "world-development", "central-banks", "national-statistics", "oecd", "official-news", "gdelt-events");
+    /** Not on by default: only the example compute pack (no module ships a pack off by default: owner 2026-11-28, every pack on as in i7n). */
+    static final List<String> OPT_IN = List.of("compute-demo");
 
     @Test
     void theShippedPacksAreTheDefaultOnesPlusTheOptInOnesAndLoadTogether() {
         assertThat(REPO.problems()).as("the repository resolves cleanly").isEmpty();
         List<String> shipped = REPO.packs().names();
         assertThat(shipped).contains(DEFAULTS.toArray(String[]::new));
+        assertThat(DEFAULTS).as("every pack a module ships is on by default").contains("us-equities", "funds", "gleif", "world-economy",
+                "world-development", "central-banks", "national-statistics", "oecd", "official-news", "gdelt-events", "endur", "calypso", "murex",
+                "wss", "swapone", "ici");
         assertThat(shipped.stream().filter(n -> !DEFAULTS.contains(n)).toList()).isSubsetOf(OPT_IN);
         PackLoader loader = new PackLoader();
         Map<String, Object> p = loader.properties(loader.load(REPO, DEFAULTS));

@@ -69,7 +69,7 @@ public final class DependencyGraph {
         }
     }
 
-    /** {@code pack:market-risk}. */
+    /** {@code pack:alpha}. */
     public static String id(Lifecycle.Type type, String name) {
         return type.word() + ":" + name;
     }

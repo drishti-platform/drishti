@@ -40,7 +40,7 @@ import java.util.regex.Pattern;
  * [db.reporting]      url=jdbc:postgresql://...         user=...    password=${REPORTING_DB_PASSWORD}
  * [broker.kafka-eu]   type=kafka   bootstrap-servers=...   security.protocol=SASL_SSL   sasl.mechanism=SCRAM-SHA-512   tls.ca-file=/...
  * [connector.trade-murex-live]   broker=kafka-eu   topics=murex.trades       (any setting of one connector, key by key)
- * [pack.market-risk]  lake=risk                         (the pack's connectors that read the shared demo lake read this lake instead)
+ * [pack.alpha]  lake=risk                               (the pack's connectors that read the shared demo lake read this lake instead)
  * </pre>
  * A connector names its broker with the setting {@code broker:} and its database with {@code db:}; the section's keys are the plugin's own
  * settings ({@code bootstrap-servers}, {@code broker-url}, {@code uri}, {@code url}, {@code user}, {@code password}, {@code tls.*},

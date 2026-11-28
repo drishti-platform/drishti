@@ -224,7 +224,7 @@ for a service manager, is in [5.3](#53-running-as-services-systemd): it needs `D
 | Setting | Meaning |
 |---|---|
 | `-Djava.io.tmpdir=<data>/tmp/server` (the script sets it) | Java's temporary folder: DuckDB, RocksDB and CatBoost unpack their native libraries there (DuckDB 60 MB a start), not in `/tmp`, and the server removes stale copies at start. Only the command line moves it (or `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=…`); without it the server warns in its log and on Admin → Health |
-| [`DRISHTI_PACKS`](../admin/CONFIGURATION.md#every-placeholder) (`drishti.packs.enabled`) | the packs to load, comma-separated; a pack's parents load with it (`market-risk` brings `core`, `market-data`, `trading`). Unset (`default`): the packs of every module that is on, less those a module marks off by default; the word `default` may stand in a list (the demo profile's `default,us-equities,gleif,funds`) |
+| [`DRISHTI_PACKS`](../admin/CONFIGURATION.md#every-placeholder) (`drishti.packs.enabled`) | the packs to load, comma-separated; a pack's parents load with it (`market-risk` brings `core`, `market-data`, `trading`). Unset (`default`): the packs of every module that is on (every shipped pack is on by default); the word `default` may stand in a list (`default,my-pack`) |
 | `DRISHTI_STUDIO_SAVE=true` | lets the Build workbench save Sutras (the view layouts); only in authoring environments |
 | `DRISHTI_SECURITY_ENABLED=true` | sign-in on: every call needs a token. Off by default |
 | [`DRISHTI_TOKEN_SECRET`](../admin/CONFIGURATION.md#every-placeholder) | the secret the server and the console share to sign tokens, at least 32 bytes. The value above is the development secret: never on a shared machine |

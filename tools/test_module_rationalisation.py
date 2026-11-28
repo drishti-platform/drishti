@@ -108,3 +108,10 @@ def test_the_distributions_name_the_new_modules_only():
     for name in ("finance", "public-sector", "genomics"):
         d = yaml.safe_load((ROOT / "config" / "distributions" / f"drishti.{name}.yaml").read_text(encoding="utf-8"))
         assert not {"trading", "trading-systems", *(f"source-{s}" for s in SOURCES)} & {m["id"] for m in d.get("modules", []) if isinstance(m, dict)}
+
+
+def test_every_shipped_pack_is_on_by_default():
+    """Owner 2026-11-28: every pack on by default, as in i7n; an administrator switches a pack off, never on."""
+    offs = {p.parent.name: (yaml.safe_load(p.read_text(encoding="utf-8")).get("packs") or {}).get("off-by-default")
+            for p in sorted((ROOT / "modules").glob("*/module.yaml"))}
+    assert not {m: o for m, o in offs.items() if o}, "a module ships a pack off by default"

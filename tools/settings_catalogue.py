@@ -130,7 +130,7 @@ AREAS = [
          "A lens file (`config/lenses/<module>/<lens>.yaml`): a workspace a person opens, read by the console (`core/edition.py`); it "
          "arranges Home and the menus and never hides anything. The feature presets a distribution may name (`features:` of "
          "`config/distributions/kernel.yaml`, read by the server's `EditionEnvironmentPostProcessor` and the console) and the default packs "
-         "(the kernel's, `kernel.yaml` `kernel.packs`, and every module's, less those its manifest marks `packs.off-by-default`). What exists is the distribution's; the site's own configuration wins over any "
+         "(the kernel's, `kernel.yaml` `kernel.packs`, and every module's: every shipped pack is on by default). What exists is the distribution's; the site's own configuration wins over any "
          "preset ([ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md#12-what-a-lens-is))."),
     Area("profiles", "Profiles: `config/profiles/*.ini`",
          "A profile is a committed settings file of the install (the settings file's format, [above](#the-settings-file--ddrishtisettingsfile)): "

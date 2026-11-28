@@ -42,6 +42,18 @@ public final class PackRegistry {
         String loaded = env.getProperty("drishti.packs.loaded", "");
         List<String> names = Arrays.stream(loaded.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
         this.state = state(new PackLoader().load(PackPaths.resolve(env), names));      // its own settings: never another context's resolution
+        // the packs the start left out (PackEnvironmentPostProcessor): not active, each with its reason (Health: packsNotLoaded; Admin -> Packs)
+        for (String f : env.getProperty(PackEnvironmentPostProcessor.FAILED, "").split(",")) {
+            if (!f.isBlank()) {
+                String why;
+                try {
+                    why = env.getProperty(PackEnvironmentPostProcessor.FAILED + "." + f.strip(), "no reason given");
+                } catch (IllegalArgumentException e) {
+                    why = "see the server log";
+                }
+                problems.put(f.strip(), "did not load at start: " + why);
+            }
+        }
     }
 
     private PackRegistry(List<Pack> packs) {

@@ -78,13 +78,12 @@ Part III · Where the data comes from
 
 ### 1. Turning the pack on
 
-The pack is **off by default**, like `us-equities` and `gleif`, and needs `us-equities` (its holdings link to the companies there; with
-`gleif` on, the LEIs open their records too). Load it and build its tables into the lake:
+The pack is **on by default**, like every shipped pack (an administrator switches one off in Admin → Artifacts), and needs `us-equities` (its holdings
+link to the companies there; with `gleif` on, the LEIs open their records too). Build its tables into the lake:
 
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-export DRISHTI_PACKS=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,gleif,funds
 python3 tools/drishti.py lake demo                    # every table; or: python3 tools/drishti.py lake demo-all --only funds
 ```
 
@@ -1682,11 +1681,11 @@ The packs' own codes open their overviews: `WDEV`, `CBNK`, `STCAN`, `OECDP`, `ON
 ### 20.2 Turn it on, or off
 
 The economy module is **on** as shipped (installed with the core server, licensed by the development licence, `enabled: true`). The
-public-sector packs load when the server's pack list names them:
+public-sector packs are on by default, like every shipped pack (a site switches one off in Admin → Artifacts, or names its own list in
+`DRISHTI_PACKS`):
 
 ```bash
-DRISHTI_PACKS=core,world-economy,world-development,central-banks,national-statistics,oecd,official-news,gdelt-events \
-  java -jar lib/drishti-server-*-exec.jar
+java -jar lib/drishti-server-*-exec.jar
 ```
 
 and a person opens the Public sector lens from Views (`drishti.lenses: risk,world,publicsector`).
@@ -1866,8 +1865,7 @@ One walk through the whole guide, about 30 minutes: pull the public-sector data,
 and entity pages that the shipped data gives you, then change what a feed pulls. Each step shows the screen, the command line and the
 YAML behind it. Every option, source and licence is in sections 19 and 20; the packs' own pages are in the pack sections below.
 
-**You need:** a server and console running on the demo lake with
-`DRISHTI_PACKS=core,world-economy,world-development,central-banks,national-statistics,oecd,official-news,gdelt-events,us-equities,gleif,funds`
+**You need:** a server and console running on the demo lake with the default packs (every shipped pack is on by default)
 ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine)); a network to the public sources for steps 1 and 7 (the
 feeds' tests use recorded answers); for the command-line steps `DRISHTI_SERVER=http://localhost:18480` and `DRISHTI_TOKEN=...`
 (My account → API tokens), or sign-in off. An optional [free FRED key](https://fred.stlouisfed.org/docs/api/api_key.html) in
@@ -2031,7 +2029,7 @@ ultimate parent with every entity it consolidates) and of 107 large financial in
 important banks, other large banks, insurers, asset managers and market infrastructures. Everything is published data under
 **CC0**, not samples.
 
-The pack is **off by default**: add it to the packs a server loads, `DRISHTI_PACKS=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,gleif`
+The pack is **on by default**, like every shipped pack (switch it off in Admin → Artifacts)
 (it needs no other pack; with `us-equities` on, a company and its LEI record link both ways).
 
 ![The entity page: JPMorgan Chase & Co. with a child opened beside its children table](../../modules/reference-data/packs/gleif/guides/images/gleif-entity.jpg)
@@ -2144,8 +2142,7 @@ turnover, calendar-year returns). Everything is published data retrieved on 2026
 No prices or NAV history. The full guide, with the data contract of every kind and where the data comes from, is
 `docs/guides/WORLD_DATA_GUIDE.md`; the worked example (section 21) walks through it.
 
-The pack is **off by default**: add it to the packs a server loads, after `us-equities` (its holdings link to the companies there):
-`DRISHTI_PACKS=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,gleif,funds`.
+The pack is **on by default**, like every shipped pack; it loads after `us-equities` (its holdings link to the companies there).
 
 ![The FUND page: Invesco QQQ's fact sheet, its look-through and its index tabs](../../modules/external-data/packs/funds/guides/images/funds-fund.jpg)
 
@@ -2214,7 +2211,7 @@ Public data on the companies of the **Dow Jones Industrial Average, the Nasdaq-1
 SEC filings, ten years of annual financials from their XBRL filings, their LEI, their SIC sector and the indexes they belong to.
 Everything here is published data, not samples, retrieved on 2026-11-27; prices are not included (see *Prices: internal use only*).
 
-The pack is **off by default**: add it to the packs a server loads, `DRISHTI_PACKS=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities`
+The pack is **on by default**, like every shipped pack (switch it off in Admin → Artifacts)
 (it needs no other pack; with `world-economy` and `news-and-markets` on, its companies link to them).
 
 ![The company page: Apple Inc., with its latest filing opened beside the filings](../../modules/external-data/packs/us-equities/guides/images/us-equities-company.jpg)

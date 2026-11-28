@@ -83,13 +83,6 @@ packs:
   - central-banks
   - funds
   - us-equities
-  off-by-default:
-  - world-development
-  - central-banks
-  - national-statistics
-  - oecd
-  - us-equities
-  - funds
 data:
   needs: data/needs.yaml
 console:

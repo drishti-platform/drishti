@@ -40,7 +40,7 @@ modules:
   # the parties and organisation (counterparties, books, desks, traders, calendars) the risk module reads
   - { id: reference-data, required: true }
   # the trade kind, the live blotter (the Trades menu: /live/trade) and the six source-system packs (endur, calypso, murex, wss, swapone, ici),
-  # each pack off until the site switches it on (Admin -> Artifacts)
+  # each pack on by default (a site switches one off: Admin -> Artifacts)
   - { id: trading-systems, required: true }
 
 lenses:

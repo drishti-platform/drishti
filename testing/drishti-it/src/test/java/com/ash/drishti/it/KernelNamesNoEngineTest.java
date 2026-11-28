@@ -48,7 +48,19 @@ class KernelNamesNoEngineTest {
     /** File (below the repository root) to the reason it still names an engine. */
     static final java.util.Map<String, String> KNOWN = java.util.Map.of(
             "kernel/drishti-server/src/main/resources/application.yaml",
-            "imports the banking module's engine files (frtb-sa, simm, mr-cube) by name; the module host should add its own engine files (i9)");
+            "imports the banking module's engine files (frtb-sa, simm, mr-cube) by name; the module host should add its own engine files (i9)",
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/cli/CliLauncher.java",
+            "the command line's offline defaults name the exposure engine's settings and its data/ccr/hot folder; the module should bring its CLI defaults (i9)",
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/profile/DemoAccounts.java",
+            "the demo risk account is granted the banking module's packs by name (market-risk, counterparty-risk); the module should declare its demo accounts (i9)",
+            "kernel/drishti-server/src/main/resources/capacity/planner.yaml",
+            "the sizing planner sizes the exposure engine's settings and its ccr/hot folder; the module should bring its sizing lines (i9)",
+            "kernel/drishti-server/src/main/resources/capacity/template/xl/worksheets/sheet1.xml",
+            "the sizing workbook generated from capacity/planner.yaml (same reason, i9)",
+            "kernel/drishti-server/src/main/resources/capacity/template/xl/worksheets/sheet2.xml",
+            "the sizing workbook generated from capacity/planner.yaml (same reason, i9)",
+            "kernel/drishti-server/src/main/resources/capacity/template/xl/worksheets/sheet4.xml",
+            "the sizing workbook generated from capacity/planner.yaml (same reason, i9)");
 
     private static final Set<String> TEXT = Set.of(".java", ".yaml", ".yml", ".json", ".properties", ".xml", ".md", ".txt", ".py", ".js", ".html");
 

@@ -122,7 +122,7 @@ public final class LifecycleService {
         return packs.graph();
     }
 
-    /** {@code pack:market-risk:suspended,connector:trades-kafka:suspended}: only the parts that are not running, so the digest stays small. */
+    /** {@code pack:alpha:suspended,connector:trades-kafka:suspended}: only the parts that are not running, so the digest stays small. */
     public String wire() {
         StringBuilder s = new StringBuilder();
         names().forEach((type, list) -> list.forEach(n -> {

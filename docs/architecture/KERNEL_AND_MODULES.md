@@ -526,7 +526,7 @@ pack's folder, so a `map:` is relative to the pack), `mappings/<system>-trade.ya
 rule, which names its pack: a rule of a pack that is off is not matched) and `sutras/` (the system's deal screens). The system is the pack of its
 lower-case name: switched off, its connectors serve nothing, its rows leave every read, its live feed stops, and the files of its rule wait in the
 inbox. Who sees which system's trades is a row rule on `SOURCE_SYSTEM` (section 19.10); each pack ships an example role `trader-<system>` with
-`rows:` and `edit-systems:`. A system of its own is added the same way: `pack new --source-for KIND --system SYS` writes a source pack of the kind's module (`modules/trading-systems/packs/<system>/`, listed in the module's `packs.list` and off by default), checks it and bundles it (`dist/<system>-<version>.tar.gz`, deployable in Admin → Packs); no module is made.
+`rows:` and `edit-systems:`. A system of its own is added the same way: `pack new --source-for KIND --system SYS` writes a source pack of the kind's module (`modules/trading-systems/packs/<system>/`, listed in the module's `packs.list` and on by default), checks it and bundles it (`dist/<system>-<version>.tar.gz`, deployable in Admin → Packs); no module is made.
 
 **Upgrade.** The module ids `trading`, `source-endur`, `source-calypso`, `source-murex`, `source-wss`, `source-swapone` and `source-ici` are
 retired, as `economy` and `capitalmarkets` were: a site that holds `config/modules/<id>.yaml` or `drishti.modules.<id>.enabled` for one stops at
@@ -3588,7 +3588,7 @@ the VaR and exposure lakes; package `com.ash.drishti.server.connectors` kept, in
   watchers, Admin -> Packs, deploy and roll back, the Sutra CLI and the lake files' pack tables share it), the Python
   tools read the Java resolver's answer (`tools/resolved.py`: `pack_dirs`, `pack_dir`, `manifests`, through the kernel jar's `resolve --json`;
   KERNEL_AND_MODULES.md section 18).
-  A pack's `domain:` names its folder (`tools/test_pack_layout.py`). The default packs are the kernel's and every module's that is on, less a manifest's `packs.off-by-default`.
+  A pack's `domain:` names its folder (`tools/test_pack_layout.py`). The default packs are the kernel's and every module's that is on (no shipped pack is off by default).
 - **Banking configuration** (step 8): a content folder holds a domain's files one level down, and a folder named after a module is read
   only while the module is on (`server.modules.DomainFolders`): `config/lakes/banking/{var,ccr}-official.yaml` (`Lakes.files` and
   `Lakes.file` read a lake file in a domain folder; the jar copies are drishti-banking's, listed in its `drishti/lakes/shipped.txt`, so
@@ -3635,11 +3635,11 @@ Three content modules (no code of their own) carry the data every domain reads. 
 delivery and licensing unit**, with a licence feature of its own name. Lake folders and table names do not follow a module or a pack
 ([DATA_LAKE_GUIDE.md section 2.2.1](../guides/DATA_LAKE_GUIDE.md#221-tables-by-symbolic-name-where-a-name-is)).
 
-| Module | Packs (off by default in brackets) | What it brings | Needs |
+| Module | Packs (every pack on by default) | What it brings | Needs |
 |---|---|---|---|
-| `reference-data` | `core`, [`gleif`] | the parties and organisation every domain builds on (counterparty, counterparty-group, issuer, ccp, book, desk, trader, calendar, clearing-account) and the GLEIF legal entities (LEI): commands `CORE`, `CPTY`, `GRP`, `ISS`, `CCP`, `LE`, `BOOK`, `DESK`, `TRDR`, `CAL`, `CLR`, `GLEIF`, `LEI*` | nothing |
-| `external-data` | `world-economy`, [`world-development`, `national-statistics`, `oecd`, `central-banks`, `funds`, `us-equities`] | public data of the world: economies and forecasts, governments and elections, development indicators, central banks, national statistics, the OECD, US listed companies (SEC EDGAR) and the largest US funds and ETFs; the World and Markets lenses; the Economies and Companies menus | `reference-data` (optional) |
-| `news-and-events` | `news-and-markets`, [`official-news`, `gdelt-events`] | news and quotes by topic, official press releases, GDELT world events; the News and Quotes menu entries | `market-data` (optional) |
+| `reference-data` | `core`, `gleif` | the parties and organisation every domain builds on (counterparty, counterparty-group, issuer, ccp, book, desk, trader, calendar, clearing-account) and the GLEIF legal entities (LEI): commands `CORE`, `CPTY`, `GRP`, `ISS`, `CCP`, `LE`, `BOOK`, `DESK`, `TRDR`, `CAL`, `CLR`, `GLEIF`, `LEI*` | nothing |
+| `external-data` | `world-economy`, `world-development`, `national-statistics`, `oecd`, `central-banks`, `funds`, `us-equities` | public data of the world: economies and forecasts, governments and elections, development indicators, central banks, national statistics, the OECD, US listed companies (SEC EDGAR) and the largest US funds and ETFs; the World and Markets lenses; the Economies and Companies menus | `reference-data` (optional) |
+| `news-and-events` | `news-and-markets`, `official-news`, `gdelt-events` | news and quotes by topic, official press releases, GDELT world events; the News and Quotes menu entries | `market-data` (optional) |
 
 `market-data` and `banking` (titled Risk) require `reference-data`: the counterparties, books and desks they read are its packs, so a distribution that
 offers either lists it. Each pack is filled by its own refresh script (Help → External data); the IMF-derived figures of `world-economy` stay internal-only

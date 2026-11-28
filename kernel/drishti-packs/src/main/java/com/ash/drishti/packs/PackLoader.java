@@ -59,7 +59,8 @@ public final class PackLoader {
 
     /**
      * The enabled packs and everything they require, dependencies first (a pack that {@code requires:} another
-     * loads after it). A missing pack or a cycle stops the server with a clear message.
+     * loads after it). A missing pack or a cycle stops this load with a clear message (the server's start
+     * uses {@link #loadEach}, which leaves such a pack out and starts the others).
      */
     public List<Pack> load(Path dir, List<String> enabled) {
         return load(com.ash.drishti.api.PackFolders.roots(dir), enabled);   // the folder and its domain folders
@@ -79,6 +80,59 @@ public final class PackLoader {
      */
     public List<Pack> load(com.ash.drishti.api.resolution.ConfigResolution resolution, List<String> enabled) {
         return load(locator(resolution), enabled, resolution);
+    }
+
+    /**
+     * The server's start: as {@link #load(com.ash.drishti.api.resolution.ConfigResolution, List)}, but one pack never stops the others (owner
+     * 2026-11-28: an error in any pack must not stop Drishti from booting). A pack that cannot be read (missing, a syntax error, a wrong
+     * name, a cycle), whose parents cannot, or whose content clashes with the packs before it (a reserved or taken mnemonic, a name two packs
+     * define) is left out, with its reason in {@code failed} (by pack name); every other pack loads as it would have.
+     */
+    public List<Pack> loadEach(com.ash.drishti.api.resolution.ConfigResolution resolution, List<String> enabled, Map<String, String> failed) {
+        java.util.function.Function<String, Path> locate = locator(resolution);
+        Map<String, Pack> done = new LinkedHashMap<>();
+        for (String name : enabled) {
+            String n = name.trim();
+            if (n.isEmpty() || done.containsKey(n) || failed.containsKey(n)) {
+                continue;
+            }
+            Map<String, Pack> trial = new LinkedHashMap<>(done);
+            try {
+                visit(locate, n, trial, new java.util.ArrayDeque<>(), resolution);
+                done = trial;
+            } catch (RuntimeException e) {
+                failed.put(n, reason(e));
+            }
+        }
+        List<Pack> all = new ArrayList<>(done.values());
+        try {
+            properties(all);
+            return all;
+        } catch (RuntimeException clash) {
+            // the packs together do not check out: add them one at a time, dependencies first, and leave out each one that breaks the set
+        }
+        List<Pack> kept = new ArrayList<>();
+        for (Pack p : all) {
+            String parent = p.parents().stream().map(String::trim).filter(failed::containsKey).findFirst().orElse(null);
+            if (parent != null) {
+                failed.put(p.name(), "requires pack '" + parent + "', which did not load");
+                continue;
+            }
+            List<Pack> trial = new ArrayList<>(kept);
+            trial.add(p);
+            try {
+                properties(trial);
+                kept.add(p);
+            } catch (RuntimeException e) {
+                failed.put(p.name(), reason(e));
+            }
+        }
+        return kept;
+    }
+
+    private static String reason(RuntimeException e) {
+        String m = e.getMessage();
+        return m == null || m.isBlank() ? e.getClass().getSimpleName() : m;
     }
 
     /** Reads one pack the resolution finds; throws {@link IllegalStateException} when no layer has it. */

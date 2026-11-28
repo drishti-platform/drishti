@@ -1217,7 +1217,7 @@ drishti:
       history-file: ${DRISHTI_PACKS_DEPLOY_HISTORY:${drishti.data.dir}/packs/deploy-history.jsonl}  # the history of archive deployments and rollbacks
       probe-dates: 3                       # business dates listed per kind by Test connection
       probe-timeout-seconds: 30  # Test connection: how long to wait for one source to list its business dates
-    enabled: ${DRISHTI_PACKS:default}      # default: the distribution's packs (drishti.distribution), else the kernel's and every module's (less a module's off-by-default ones); a list may hold the word default
+    enabled: ${DRISHTI_PACKS:default}      # default: the distribution's packs (drishti.distribution), else the kernel's and every module's (every shipped pack is on by default); a list may hold the word default
     # Sample packs (sample: true in pack.yaml) are demonstrations. visible: everyone sees them; developers: only users with the author
     # or admin power; hidden: nobody, they are not loaded and their connectors do not start. Admin -> Packs ("Hide samples from business
     # users") saves a choice that overrides this. Use developers once real packs exist.

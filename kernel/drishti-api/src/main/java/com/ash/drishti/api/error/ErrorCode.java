@@ -340,7 +340,7 @@ public enum ErrorCode {
      * out of the run's grid); counted and listed in the answer's provenance, never padded.
      */
     EXPOSURE_ROW_REJECTED("DRS-5444", 422),
-    /** Exposure: a date's netting-set matrices need more memory than the budget (drishti.ccr.exposure.memory-budget-gb). */
+    /** Exposure: a date's netting-set matrices need more memory than the budget (the exposure engine's memory-budget setting). */
     EXPOSURE_CAPACITY("DRS-5445", 503),
     /** A connector file or draft that fails validation. */
     CONNECTOR_INVALID("DRS-5031", 422),

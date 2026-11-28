@@ -38,7 +38,7 @@ public record LifecycleEvent(Lifecycle.Type type, String name, Transition transi
         return type.word() + "-" + transition.word() + ("done".equals(outcome) ? "" : "-" + outcome);
     }
 
-    /** The audit's target: {@code pack/market-risk}. */
+    /** The audit's target: {@code pack/alpha}. */
     public String target() {
         return type.word() + "/" + name;
     }

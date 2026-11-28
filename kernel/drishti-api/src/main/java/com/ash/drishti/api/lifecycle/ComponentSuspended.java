@@ -23,7 +23,7 @@ import java.util.Map;
 
 /**
  * {@code 503 DRS-1037}: a request reached a suspended module, pack or connector. The words name the part, who suspended it and since when;
- * never anything of its data: {@code {"code": "DRS-1037", "detail": "pack market-risk is suspended (by ops at 2026-11-22T10:00:00Z)", ...}}.
+ * never anything of its data: {@code {"code": "DRS-1037", "detail": "pack alpha is suspended (by ops at 2026-11-22T10:00:00Z)", ...}}.
  */
 public final class ComponentSuspended extends DrishtiException {
 

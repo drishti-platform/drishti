@@ -51,9 +51,6 @@ packs:
   - news-and-markets
   - official-news
   - gdelt-events
-  off-by-default:
-  - official-news
-  - gdelt-events
 data:
   needs: data/needs.yaml
 console:

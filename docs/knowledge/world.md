@@ -86,8 +86,8 @@ index-funds      TRACK <index>          the funds tracking SP500, NDX or DJIA (I
 ```
 
 The links are the contract link columns of `modules/external-data/packs/us-equities/contracts/`, `modules/external-data/packs/funds/contracts/` and
-`modules/reference-data/packs/gleif/contracts/`. The us-equities and funds packs are **off by default**: add `us-equities,gleif,funds` to
-`DRISHTI_PACKS` ([Funds and ETFs guide](../guides/WORLD_DATA_GUIDE.md#1-turning-the-pack-on)).
+`modules/reference-data/packs/gleif/contracts/`. The us-equities, funds and gleif packs are **on by default**, like every shipped pack
+([Funds and ETFs guide](../guides/WORLD_DATA_GUIDE.md#1-turning-the-pack-on)).
 
 **How a holding finds its company.** A fund files each holding with an issuer name, a CUSIP, often an ISIN and an issuer LEI, rarely a
 ticker. The funds pack matches it to a us-equities company by ticker, else (an equity) by a CUSIP another fund filed with the ticker, the

@@ -17,7 +17,6 @@ package com.ash.drishti.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ash.drishti.rachana.SutraRegistry;
 import com.ash.drishti.server.security.TokenVerifier;
@@ -111,8 +110,12 @@ abstract class H2PanelEquivalence {
     }
 
     JsonNode read(String kind, String id, String role) throws Exception {
-        return JSON.readTree(mvc.perform(get("/api/v1/views/" + kind + "/" + id).header("Authorization", "Bearer " + tokens.mint("u-" + role, List.of(role), 300)))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+        var r = mvc.perform(get("/api/v1/views/" + kind + "/" + id).header("Authorization", "Bearer " + tokens.mint("u-" + role, List.of(role), 300)))
+                .andReturn().getResponse();
+        String body = r.getContentAsString(StandardCharsets.UTF_8);
+        assertThat(r.getStatus()).as("GET /api/v1/views/" + kind + "/" + id + " as " + role + ": " + body.substring(0, Math.min(400, body.length())))
+                .isEqualTo(200);
+        return JSON.readTree(body);
     }
 
     static JsonNode normal(JsonNode n, boolean dropNulls) {

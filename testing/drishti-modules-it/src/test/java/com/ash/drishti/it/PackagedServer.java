@@ -50,6 +50,7 @@ final class PackagedServer implements AutoCloseable {
     final String base;
     /** The {@code Authorization} header of every request (a server with sign-in on: the speed check's tokens); null: none. */
     private volatile String authorization;
+    private volatile boolean riskAnswers = true;
 
     private PackagedServer(Path work, Process process, int port) {
         this.work = work;
@@ -182,6 +183,12 @@ final class PackagedServer implements AutoCloseable {
     /** As {@link #start(Path, Path, String, Map)}, every request (readiness included) carrying {@code authorization} (null: none). */
     static PackagedServer start(Path work, Path lake, String today, Map<String, String> overrides, String authorization)
             throws IOException, InterruptedException {
+        return start(work, lake, today, overrides, authorization, true);
+    }
+
+    /** As the five-argument start; {@code riskAnswers} false waits for readiness only (a server without the Risk engines: the VaR status route does not answer 200). */
+    static PackagedServer start(Path work, Path lake, String today, Map<String, String> overrides, String authorization, boolean riskAnswers)
+            throws IOException, InterruptedException {
         Files.createDirectories(work);
         Path config = Files.createDirectories(work.resolve("config"));
         try (Stream<Path> s = Files.list(REPO.resolve("config"))) {
@@ -237,6 +244,7 @@ final class PackagedServer implements AutoCloseable {
         });
         PackagedServer server = new PackagedServer(work, pb.start(), port);
         server.authorization = authorization;
+        server.riskAnswers = riskAnswers;
         try {
             server.awaitReady(Duration.ofMinutes(10));
         } catch (RuntimeException | InterruptedException e) {
@@ -253,7 +261,7 @@ final class PackagedServer implements AutoCloseable {
                 throw new IllegalStateException("the server ended (" + process.exitValue() + "): " + tail(work.resolve("server.log")));
             }
             try {
-                if (status("/actuator/health/readiness") == 200 && status("/api/v1/risk/var/status") == 200) {
+                if (status("/actuator/health/readiness") == 200 && (!riskAnswers || status("/api/v1/risk/var/status") == 200)) {
                     return;
                 }
             } catch (IOException e) {

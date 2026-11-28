@@ -26,7 +26,7 @@ import java.util.OptionalDouble;
  * and exposure). Every answer is the engine's own, read as the person given: a person never gets a figure of a subject they may not see. An
  * engine that is switched off answers nothing ({@link #on()} false) and the Home drops its rows.
  *
- * <p>TODO(R2): the {@code var}, {@code exposure} and {@code mr-cube} sources answer today from the in-tree services; when the engines are
+ * <p>TODO(R2): the module-supplied sources that compute answer today from the in-tree services; when the engines are
  * hosted behind {@code engine-api} (milestone R2) these become calls to the hosted engines with the same signatures.
  */
 public interface MeasureSource {

@@ -134,7 +134,7 @@ def test_the_hub_passes_the_tables_msg_and_gap_events():
 
 def test_the_trading_modules_menu_opens_the_blotter():
     import yaml
-    plugin = yaml.safe_load((CONSOLE.parent / "modules" / "trading" / "console" / "plugin.yaml").read_text(encoding="utf-8"))
+    plugin = yaml.safe_load((CONSOLE.parent / "modules" / "trading-systems" / "console" / "plugin.yaml").read_text(encoding="utf-8"))
     manifest = yaml.safe_load((CONSOLE.parent / "modules" / "trading" / "module.yaml").read_text(encoding="utf-8"))
     assert str(plugin["format"]) == "2" and manifest["console"]["plugin"] == "console/plugin.yaml"
     assert [(m["label"], m["href"]) for m in plugin["menus"]] == [("Trade blotter", "/live/trade")]

@@ -111,7 +111,7 @@ def test_finance_has_the_markets_lens_and_market_data_and_no_risk_number(backend
     for typed in ("VAR BANK", "VRES DESK:RATES", "EXP CPTY:CP-ALDERSHOT", "PLAY VAR", "FRTB", "SIMM", "SENS"):
         assert not markets.typed_shown(typed) and not eds.instance.typed_shown(typed), typed
     d = eds.distribution
-    assert {"capitalmarkets", "economy", "market-data"} <= set(d.modules) and "banking" not in d.modules
+    assert {"external-data", "news-and-events", "market-data"} <= set(d.modules) and "banking" not in d.modules
     off = {k for k, v in (d.filter or {}).get("features", {}).items() if str(v) == "off"}
     assert {"var", "exposure", "frtb-sa", "simm", "sensitivities", "mr-cube"} <= off
     assert "market-data" in d.packs and "market-risk" not in d.packs
@@ -211,8 +211,8 @@ def test_a_module_the_server_installs_after_the_start_joins_and_its_removal_hide
     app = _app(backend, monkeypatch)
     eds = app.state.editions
     whole = server_answers.bootstrap("all")
-    assert eds.follow(server_answers.with_modules(whole, lambda m: m != "economy"))
-    assert "economy" not in eds.server_modules and "ECON" not in eds.known_commands()
+    assert eds.follow(server_answers.with_modules(whole, lambda m: m != "external-data"))
+    assert "external-data" not in eds.server_modules and "ECON" not in eds.known_commands()
     assert eds.follow(whole)
-    assert "economy" in eds.server_modules and "ECON" in eds.known_commands()
+    assert "external-data" in eds.server_modules and "ECON" in eds.known_commands()
     assert not eds.follow(whole)                                         # the same answer: nothing changes

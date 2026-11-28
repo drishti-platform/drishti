@@ -151,6 +151,7 @@ class Packs:
                 folders[name] = ROOT / "examples" / "packs" / name
         raw = {name: yaml.safe_load((p / "pack.yaml").read_text(encoding="utf-8")) for name, p in folders.items()}
         self.raw = raw
+        self.folders = folders
         self.specs = {name: packlake.view(m) for name, m in raw.items()}
         # the connectors a source module brings (modules/source-<system>/connectors/delta.yaml): the server does not generate them
         self.module_connectors = {n for name, m in raw.items() for n in (self.specs[name].get("connectors") or {})
@@ -158,6 +159,10 @@ class Packs:
 
     def connector(self, pack: str, name: str) -> dict:
         return self.specs[pack]["connectors"][name]
+
+    def folder(self, pack: str) -> pathlib.Path:
+        """A pack's folder: the resolver's (an example pack, which belongs to no module, from examples/packs)."""
+        return self.folders.get(pack) or pack_dir(pack, self.dir)
 
     def owner(self, pack: str, connector: str) -> str:
         """The pack whose manifest holds the connector: the named pack, else the source system's pack that carries it (trade-endur is
@@ -723,7 +728,7 @@ class DemoLake:
             done = [self.stage_dated_day(day) for day in days]
         rows, other = sum(r for r, _ in done), sum(o for _, o in done)
         self._dated = None
-        argv = ["--from", str(folder), "--pack", str(pack_dir(self.packs.owner(ds["pack"], ds["connector"]), self.packs.dir)), "--kind", ds["kind"], "--connector", ds["connector"],
+        argv = ["--from", str(folder), "--pack", str(self.packs.folder(self.packs.owner(ds["pack"], ds["connector"]))), "--kind", ds["kind"], "--connector", ds["connector"],
                 "--key", ds["key"], "--mode", REPLACE, "--lake", self.lake_name, "--lake-root", str(self.lake), *self.engine_args(),
                 "-q", "--no-stamp"]
         code, summary = self.lb.run(self.lb.build_parser().parse_args(argv), say=lambda *x, **k: None)
@@ -799,7 +804,7 @@ class DemoLake:
                 self.staged.pop(old)                          # another dataset's, kept for a retry: replaced
             self.staged[tag] = self.stage_days(ds, table, days_dir, key)
         rows, key = self.staged[tag]
-        argv = ["--from", str(days_dir), "--pack", str(pack_dir(self.packs.owner(pack, connector), self.packs.dir)), "--kind", kind, "--connector", connector, "--key", key or "id",
+        argv = ["--from", str(days_dir), "--pack", str(self.packs.folder(self.packs.owner(pack, connector))), "--kind", kind, "--connector", connector, "--key", key or "id",
                 "--mode", mode, "--lake", lake_name, "--lake-root", str(lake_root), *self.engine_args(), "-q", "--no-stamp"]
         code, summary = self.lb.run(self.lb.build_parser().parse_args(argv), say=lambda *x, **k: None)
         if code:

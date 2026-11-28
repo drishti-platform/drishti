@@ -38,9 +38,9 @@ def test_the_sitemap_keeps_the_kernels_pages_and_the_modules_bring_their_menus()
     answer = server_answers.bootstrap("all")                                  # the modules' menus come with the server's answer
     eds = SimpleNamespace(server_modules={m["id"]: m for m in answer["modules"]}, _digest=answer["digest"])
     merged = {m["id"]: m for m in menus._spec(CONSOLE, eds)["menus"]}
-    assert merged["risk"]["_module"] == "banking" and merged["companies"]["_module"] == "capitalmarkets"
+    assert merged["risk"]["_module"] == "banking" and merged["companies"]["_module"] == "external-data"
     assert merged["markets"]["_module"] == "market-data"                       # the one Markets menu, with the columns others add
-    assert {c.get("_module") for c in merged["markets"]["columns"]} >= {"market-data", "economy", "capitalmarkets"}
+    assert {c.get("_module") for c in merged["markets"]["columns"]} >= {"market-data", "external-data"}
 
 
 def test_risk_is_in_the_bar_only_while_banking_is_active(backend, monkeypatch):
@@ -57,9 +57,9 @@ def test_risk_is_in_the_bar_only_while_banking_is_active(backend, monkeypatch):
     eds.follow(whole)
     assert RISK in c.get("/t").text
     # unloaded on the server (its about answer stops listing it), then loaded again
-    app.state.editions.learn({**ALL_ON, "modules": ["core", "economy", "capitalmarkets", "market-data"]})
+    app.state.editions.learn({**ALL_ON, "modules": ["core", "external-data", "news-and-events", "market-data"]})
     assert RISK not in c.get("/t").text
-    app.state.editions.learn({**ALL_ON, "modules": ["core", "banking", "economy", "capitalmarkets", "market-data"]})
+    app.state.editions.learn({**ALL_ON, "modules": ["core", "banking", "external-data", "news-and-events", "market-data"]})
     assert RISK in c.get("/t").text
 
 

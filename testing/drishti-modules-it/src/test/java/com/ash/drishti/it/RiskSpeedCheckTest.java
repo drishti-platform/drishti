@@ -78,7 +78,7 @@ class RiskSpeedCheckTest {
     static void start() throws Exception {
         positions = Integer.getInteger("speed.positions", 0);
         assumeTrue(positions > 0 && positions <= 100_000, "no speed check asked (-Dspeed.positions, at most 100,000)");
-        String jars = System.getProperty("drishti.risk.jars", "");
+        String jars = SideBySide.riskJars();
         assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
         folder = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("speed-" + positions);
         // -Dspeed.lake: a folder holding a built lake/ and vargen/ (one shared copy, read only: lake data is data); none: built here once

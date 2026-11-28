@@ -39,8 +39,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * R2 (docs/plans/R2_CUT_PLAN.md, "Switching a route"): the VaR routes answered by Drishti Risk's market-risk engine through the kernel's
- * {@link Engines} service, never by a Risk type. One switch per route family, {@code drishti.module.banking.var.route}: {@code in-tree}
- * (the default until the family's side by side is green) or {@code engine}; a request may name its path ({@code path=engine} or
+ * {@link Engines} service, never by a Risk type. One switch per route family, {@code drishti.module.banking.var.route}: {@code engine}
+ * (the shipped default, i8: Drishti Risk's JAR is in {@code lib/engines}) or {@code in-tree} (the rollback, {@code DRISHTI_VAR_ROUTE=in-tree}); a request may name its path ({@code path=engine} or
  * {@code path=in-tree}) so both answers can be compared on one server. The engine's figures are unrounded; the route rounds them to whole
  * units as the in-tree route does.
  */
@@ -71,7 +71,7 @@ public class VarEnginePath {
 
     /** True when this request is answered by the engine: its own {@code path}, else the family's switch. */
     public boolean engine(String requested) {
-        String p = requested != null && !requested.isBlank() ? requested : env.getProperty(SETTING, "in-tree");
+        String p = requested != null && !requested.isBlank() ? requested : env.getProperty(SETTING, "engine");
         return switch (p.trim().toLowerCase(Locale.ROOT)) {
             case "engine" -> true;
             case "in-tree" -> false;
@@ -83,7 +83,7 @@ public class VarEnginePath {
 
     /** True when what reads VaR figures inside Drishti (the role Homes) asks the engine: the consumers' family switch. */
     public boolean consumers() {
-        String p = env.getProperty(CONSUMERS_SETTING, "in-tree");
+        String p = env.getProperty(CONSUMERS_SETTING, "engine");
         return switch (p.trim().toLowerCase(Locale.ROOT)) {
             case "engine" -> true;
             case "in-tree" -> false;

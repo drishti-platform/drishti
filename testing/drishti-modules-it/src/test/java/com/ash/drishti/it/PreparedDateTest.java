@@ -46,7 +46,7 @@ class PreparedDateTest {
     void aDateIsPreparedAtStartAndAfterALoadAndNoAskWaitsLonger() throws Exception {
         int positions = Integer.getInteger("speed.positions", 0);
         assumeTrue(positions > 0, "no speed check asked (-Dspeed.positions)");
-        String jars = System.getProperty("drishti.risk.jars", "");
+        String jars = SideBySide.riskJars();
         assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
         Path folder = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("speed-" + positions);
         Path lake = folder.resolve("lake");

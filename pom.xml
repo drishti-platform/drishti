@@ -112,6 +112,12 @@
     <!-- Drishti Engine (github.com/drishti-platform/drishti-engine, docs/architecture/ENGINES_IN_DRISHTI.md): engine-api and engine-host, the
          server's own, shared with every engine JAR of <home>/lib/engines; provided in each module (the exec jar carries them). develop until 1.0. -->
     <drishti.engine.version>0.1.0-SNAPSHOT</drishti.engine.version>
+    <!-- Drishti Risk (github.com/drishti-platform/drishti-risk): the market-risk and ccr engine JARs the build places in <home>/lib/engines (packaging/dist), the
+         ones the R2 default route (var.route = engine) asks. Pinned like the other products: 0.1.0-SNAPSHOT is the tested commit 1623ffd; at release the pin is
+         the tag v0.1.0. drishti.risk.home is the built drishti-risk checkout (its java/risk-engine-*/target holds the JARs); -Ddrishti.risk.home=... names another. -->
+    <drishti.risk.version>0.1.0-SNAPSHOT</drishti.risk.version>
+    <drishti.risk.home>${maven.multiModuleProjectDirectory}/../drishti-risk</drishti.risk.home>
+    <drishti.home.engines>${drishti.home.lib}/engines</drishti.home.engines>
     <java.version>21</java.version>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

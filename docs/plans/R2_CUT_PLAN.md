@@ -727,7 +727,9 @@ absent; no `maxBytes`).
 
 **Not met, stated (i9):** an external writer's commit (a loader outside the server) is seen at the connector's `refresh-seconds` plus the
 host's poll (stale 10.6 s, ready 21 s after the commit in RUN 6; the pre-read's bar was 15 s); a load through the server's load signal
-and a capture's publish are seen at once. The R2_ENGINE_SPEED_DESIGN section 6 targets not met (inner p99, leaf p50, second viewer's
+is seen at once by the connectors only: `LoadService` does not tell the engine host (the only callers of `inputsChanged` are the two
+publishers, VaR's official records and a capture's publish), so the host sees a server load at its next poll, up to 10 s (i9: call the
+look from the load signal, with a test, or external readiness). The R2_ENGINE_SPEED_DESIGN section 6 targets not met (inner p99, leaf p50, second viewer's
 first ask, resident memory, engine heap for the date): BENCHMARK.md section 23.
 
 **Removal list at the i8 flip:** nothing of in-tree VaR is deleted (pre-read section 2): `banking-compute`, `VarService`/`VarLoader`/
@@ -1142,3 +1144,16 @@ the regulatory report definitions and approvals, the access rules (`VarAccess`),
   trigger): the engine path refuses in words (records differ from the store; the backtest names the node, date and both figures);
   (d) closed in part 6 (the BI table lists `BACKTEST_*`).
 - **Remaining VaR routes** (in-tree only, refused on the engine path in words), next in order: expression and ad-hoc scopes' parts (terms, positions) and a leaf node over `max-parts` (the host's cut with the totals over all parts), and a parametric block of a scope that is not a node; matured items; `within` trees; captures through a lens; the Homes' engine tables (lane E).
+
+### Stated at the flip (i8, 2026-11-28, Fable gate conditions 3 and 5)
+
+- A server load is seen at once by the connectors only; the engine host sees it at its poll (up to 10 s). i9 item.
+- `PreparedDateTest` was green WITHOUT `-Dspeed.gate=true`: green without its gate assertions. Its gated assertion (the new version ready
+  within 20 s of the commit) would have failed at 20,951 ms. i9, with external readiness.
+- `CcrRecordedIT` did not run in this round (the drishti-risk reactor stopped at `MarketKitIT`; green in RUN 5); `RiskSideBySideCadTest`
+  and `RiskMaxPartsSideBySideTest` ran on the mapped tier only.
+- **i9 carry-in**: SIMM on the engine route refuses DRS-1002 (its missing input, named) before saying the engine is missing; the kernel
+  guard's one KNOWN entry (kernel `application.yaml` imports three banking engine files); two dates in turn at 100,000 positions never
+  measured (one date in that lake).
+- **Rollback of the flip**: `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`. The build places the two Drishti Risk
+  JARs (`market-risk`, `ccr`) in `lib/engines` from the pinned drishti-risk (`drishti.risk.version`; the tag v0.1.0 at release).

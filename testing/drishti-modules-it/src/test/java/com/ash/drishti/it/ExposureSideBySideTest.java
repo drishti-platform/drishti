@@ -68,7 +68,7 @@ class ExposureSideBySideTest {
     @BeforeAll
     @SuppressWarnings("unchecked")
     static void start() throws Exception {
-        String jars = System.getProperty("drishti.risk.jars", "");
+        String jars = SideBySide.riskJars();
         assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
         String rec = System.getProperty("drishti.risk.recorded", "");
         assumeTrue(!rec.isBlank() && Files.isRegularFile(Path.of(rec)), "no recorder file of the ccr cases given (-Ddrishti.risk.recorded)");

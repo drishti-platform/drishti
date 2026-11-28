@@ -208,6 +208,19 @@ final class PackagedServer implements AutoCloseable {
                 Files.copy(p, modules.resolve(p.getFileName()), StandardCopyOption.REPLACE_EXISTING);   // the install's packages, as built
             }
         }
+        if (riskAnswers) {          // the engines the build placed in <repo>/lib/engines, as an install has them (links; a JAR a test dropped there stays)
+            Path built = REPO.resolve("lib").resolve("engines");
+            if (Files.isDirectory(built)) {
+                Path engines = Files.createDirectories(work.resolve("lib").resolve("engines"));
+                try (Stream<Path> s = Files.list(built)) {
+                    for (Path j : s.filter(x -> x.getFileName().toString().endsWith(".jar")).toList()) {
+                        if (!Files.exists(engines.resolve(j.getFileName()))) {
+                            Files.createSymbolicLink(engines.resolve(j.getFileName()), j.toAbsolutePath());
+                        }
+                    }
+                }
+            }
+        }
         int port;
         try (ServerSocket socket = new ServerSocket(0)) {
             port = socket.getLocalPort();

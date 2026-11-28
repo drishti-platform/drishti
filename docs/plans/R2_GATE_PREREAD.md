@@ -180,7 +180,8 @@ Also confirmed: single flight re-reads the cache as the owner and hands a failur
 
 ### The external writer's commit: 21 s to ready
 
-**Acceptable for i8; not a blocker.** What happens in those 21 s, from the code and RUN 6: every ask is answered (403 of 403 with 200,
+**Acceptable for i8; not a blocker. Owner decision (2026-11-28 17:47): accepted for i8; an i9 item** (the 15 s bar for an external
+writer's commit: stale 10.6 s and ready 21 s today). What happens in those 21 s, from the code and RUN 6: every ask is answered (403 of 403 with 200,
 slowest 734 ms); every answer is of one version and its stamp names that version; a read that would mix versions is refused as
 "preparing" and its session discarded; from 10.6 s the answers carry the stale note; at 21 s the prepared new version answers (first ask
 26 ms). The first 10.6 s are the Delta connector's `refresh-seconds` (10), which bounds in-tree in the same way: no path sees an

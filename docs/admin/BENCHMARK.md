@@ -2125,45 +2125,60 @@ Lines of code at each release and now, **measured** from git by `python3 tools/c
 
 ## 23. Drishti Risk's engine path against in-tree (R2, 100,000 positions)
 
-The R2 speed check (`docs/plans/R2_CUT_PLAN.md` step 4a; the owner: 100,000 positions are enough): the same VaR answers asked of the
-in-tree VaR service and of Drishti Risk's `market-risk` engine through the host, on one packaged server, both paths warm, their figures
-compared. Measured 2026-11-28 on the workstation of section 3 while other lanes' builds and tests ran on it (wall times are an upper bound
-for a quiet machine; the two paths of one run share the same load, so their ratio is the reading).
+The R2 speed check: the same VaR answers asked of the in-tree VaR service and of Drishti Risk's `market-risk` engine through the host, on
+one packaged server, their figures compared, and the risk page families timed on the engine path. Measured 2026-11-28 on the workstation
+of section 3 while other lanes' builds and tests ran on it (wall times are an upper bound for a quiet machine).
 
 **Data.** `vargen.py`: 100,000 positions (one OTC trade each), one date (2026-09-30), 509 scenarios (the configured window: the newest
-250), 300 rule portfolios, the management, legal-entity and limit-letter hierarchies, limits; loaded with the Java loader.
+250), 300 rule portfolios, the management, legal-entity and limit-letter hierarchies, limits; one shared read-only lake.
 
-**Method** (`RiskSpeedCheckTest`, `testing/drishti-modules-it`): one server (`-Xmx6g`; the engine's books may use 3,000 MB,
-`DRISHTI_MARKET_RISK_MEMORY_MB`). The bank's headline first in-tree (the date's first open), then on the engine (its session's first
-read of the date), the resident memory after each; every inner node of the management hierarchy warm (a warm-up round on each path, then
-two rounds, p50 and p99 per path); the first 200 leaf nodes (books: their parts are positions, so the headline asks the engine for every
-position's contribution: the leaf-headline cost noted in lane G part 6); the tree of the hierarchy three times on each path (first and
-p50). VaR, ES and trades of every node asked, and every row of the tree, compared between the paths (none may differ). Three runs: the
-mapped tier with zero copy on (the host's hot-file float32 rows handed to the engine in place) and off (the engine builds its own float32
-rows), and the heap tier (float64 rows on both paths).
+**Method** (`RiskSpeedCheckTest`, `testing/drishti-modules-it`): one server at `-Xmx6g`, sign-in on (an administrator and a desk-limited
+second viewer). The bank's headline first in-tree, then on the engine; every inner node of the management hierarchy warm on both paths
+(p50, p99), the first 50 leaf nodes (books, their parts positions), the tree three times; the second viewer's first ask and twenty asks of
+the two viewers in turn; then the page families on the engine path: bank, desk and book headlines, the tree, a book's positions,
+position pages, the role Homes (p95, p99, max). VaR, ES and trades of every node asked and every tree row compared between the paths;
+the desk-limited viewer's bank compared with in-tree's desk node (the same rows: the engine limits a viewer by its access rule).
 
 ```bash
-./mvnw -o verify -pl testing/drishti-modules-it -Dtest=RiskSpeedCheckTest -Dspeed.positions=100000 -Dsbs.xmx=6g \
-  -Ddrishti.risk.jars=<folder of the two Risk JARs> -Dspeed.python=<python with the lake tools> [-Dsbs.tier=heap]
+./mvnw -o verify -pl testing/drishti-modules-it -Dtest=RiskSpeedCheckTest -Dspeed.positions=100000 -Dsbs.xmx=6g -Dspeed.leaves=50 \
+  -Dspeed.lake=<shared lake> -Dspeed.pages=true -Dspeed.gate=true -Ddrishti.risk.jars=<the Risk JARs> -Dspeed.python=<python>
 ```
 
-**Results** (2026-11-28, the scripted run: p50 and p99 in milliseconds over 106 inner nodes asked twice warm, the first ask of 200 leaf
-nodes, the tree three times; VaR, ES and trades of every node asked and every tree row equal between the paths in all three runs):
+**Results** (the gate run, mapped tier; figures: 0 differences):
 
-| Ask | Mapped, in-tree | Mapped, engine (zero copy off) | Mapped, engine (zero copy on) | Heap, in-tree | Heap, engine |
+| Page family (engine path) | Pages | p95 ms | p99 ms | max ms | Within 300 ms |
 |---|---:|---:|---:|---:|---:|
-| Headline of an inner node, p50 / p99 | 22 / 65 | 141 / 284 | 140 / 258 | 23 / 69 | 150 / 296 |
-| Headline of a leaf (a book, its parts positions), first ask, p50 / p99 | 18 / 42 | 405 / 670 | 394 / 582 | 20 / 76 | 528 / 850 |
-| The tree (1,106 rows), p50 | 550 | 4,677 | 3,218 | 144 | 1,479 |
-| The date's first open (s) | 0.28 | 46 | 46 | 0.56 | 49 |
+| Bank headline | 20 | 31 | 56 | 56 | 100 % |
+| Desk headlines | 100 | 13 | 27 | 30 | 100 % |
+| Book headlines | 100 | 17 | 19 | 20 | 100 % |
+| The tree (1,106 rows) | 5 | 37 | 37 | 37 | 100 % |
+| A book's positions | 50 | 29 | 52 | 52 | 100 % |
+| Position pages | 20 | 50 | 165 | 165 | 100 % |
+| Role Homes | 12 | 84 | 84 | 84 | 100 % |
+| Two viewers in turn (20 asks) | 20 | | | 31 | 100 % |
 
-- **The host's answer cache** (`engines.answers`, ENGINES_IN_DRISHTI.md): of each run's 2,605 engine asks, 2,295 were answered from it
-  (the same question over the same data by a caller who sees the same rows) and 310 by the engine.
-- **Memory**: the server's resident memory with both paths open on the date, at the end: 5.7 GB (mapped, zero copy off), 5.9 GB (mapped, zero
-  copy on), 6.5 GB (heap), at `-Xmx6g`.
-- **Zero copy**: on, the host served the hot file's float32 rows of the date (100,000 positions) and the engine read them in place (the
-  server log names both); the figures are the same bits as with it off.
-- **Reading**: the engine path is within the plan's bound on none of the asks (3a.4: p50 within 5 %, p99 within 10 %). With the node tables
-  answered from the cache, what remains of a warm headline and of the tree is the host's own work per ask (lane B2 profile:
-  `docs/plans/R2_CUT_PLAN.md`, Status, R2 lane B2); a leaf's first ask is computed; the date's first open reads and builds every row in the
-  engine before zero copy swaps the host's rows in.
+Every family meets the i8 bar (p99 and max within 2 s) and the owner's aspirational goals (p95 300 ms, p99 600 ms, none over 1.5 s).
+
+| Ask | In-tree | Engine |
+|---|---:|---:|
+| Headline of an inner node, p50 / p99 (ms) | 4 / 7 | 9 / 26 |
+| Headline of a leaf, first ask, p50 / p99 (ms) | 4 / 12 | 13 / 22 |
+| The tree, first / p50 (ms) | 127 / 119 | 36 / 44 |
+| The date's first open (ms; the engine's prepared at start) | 42 | 4,827 |
+| The second viewer's first ask (ms; its own book, per-viewer isolation) | | 3,807 |
+
+- **The host's answer cache**: 2,558 of 2,889 engine asks answered from it, 331 computed; 121 of 140 MB at the end, no eviction. A warm
+  repeat of a headline: 0 misses. Answers are looked up before any session is opened, so two viewers or two dates asked in turn never
+  reopen a book for a question asked before.
+- **Prepared dates** (`PreparedDateTest`, mapped): an ask at start answered "preparing" in 2.1 s; the date ready 3.2 s after the start;
+  the first ask after it 246 ms; during an external reload every one of 403 asks answered 200, the slowest 734 ms; the commit seen stale
+  10.6 s after it (the connector's `refresh-seconds` and the host's poll: an external writer; a load through the server's load signal and a
+  capture's publish are seen at once), the new version ready 21 s after it; the first ask after 26 ms.
+- **Memory**: resident 4.1 GB with the in-tree date open, 4.8 GB after the engine's open, 4.5 GB at the end (`-Xmx6g`); the engine's
+  sessions hold 343 MB (two viewers' books of the date).
+- **Linear algebra**: in i8 the engine computes with Java linear algebra. `auto` falls back to Java in the packaged server (the bundled
+  OpenBLAS does not load from the engine JAR; the engine logs why), so every figure above and in the side by sides is Java's, equal to
+  in-tree's to the bit. OpenBLAS in the server is proven in i9.
+- **i9 targets not met** (R2_ENGINE_SPEED_DESIGN section 6, reported, not the i8 bar): inner p99 26 ms against at most 22; leaf p50 13 ms
+  against at most 9; the second viewer's first ask 3.8 s against 1 s; the engine path adds 713 MB of resident memory (at most 15 %); the
+  engine holds 343 MB for the date (at most 200 MB).

@@ -643,6 +643,100 @@ handover, the speed check and the R2 gate brief are lane B's (`r2/consumers-spee
 - **Infrastructure**: from 05:4x this lane builds into its own Maven repository (`~/drishti-bench-scratch/i8-m2-r2b`, the lead's
   instruction after this lane's kernel SNAPSHOTs replaced lane A's in the shared `i8-m2`).
 
+### R2 gate brief, i8 flip (speed lane S1c, 2026-11-28 17:2x; supersedes the lane B brief below where they differ)
+
+**Branches:** drishti `r2/speed-host` (S1c plus `origin/r2/guards` merged), drishti-engine `r2/speed-host` a7fc6db, drishti-risk
+`r2/speed-host` 1623ffd (the engine JARs exactly as tested). **One build** (16:28 to 16:33), then the gate list (RUN 6, 16:33 to 17:16;
+pruned by the owner: CCR heap and every `blas=java` variant dropped, see below) and the heap tier of the VaR flip (RUN 7).
+
+**Owner decisions (2026-11-28), taken into this brief:**
+
+1. The F2 readers stay on the in-tree code through i8, said openly here and in the release notes: BI pivot and MR cube
+   (`VarPivotProvider`, `VarPivotLens`, `VarPivotCodes`, `MrCubeExtras`), `VarFlightForm`, explain (`VarExplain`, `VarNumberExplainer`,
+   `VarWhyPanels`) and the official VaR capture (`VarOfficial`, `VarSyntheticHistory`, `VarPvStream`: the official record is computed
+   in-tree and read back by the engine, bit-equal by the side by sides). All move to the engine in i9.
+2. The 29 engine-path refusals that end "ask it in-tree (path=in-tree)" (18 VaR, 11 exposure) are accepted for i8 in plain words and
+   listed in the release notes; closed in i9.
+3. A restricted viewer: the engine's behaviour is the correct one: figures from exactly the rows the viewer's access rule allows (in-tree
+   limits a viewer by node level). The side by side compares the desk-limited viewer's engine bank with in-tree's desk node (the same
+   rows); 0 differences. A restricted viewer's very first ask of a date builds its own book (per-viewer isolation, 3.8 s at 100,000
+   positions); a shared book is i9.
+4. CCR flips in i9. In i8 only `var.route` and `var.consumers.route` flip to `engine`; `exposure.route` and `simm.route` stay `in-tree`
+   by default (the engine path stays behind the switch). The CCR side by sides are green on the mapped tier (below).
+5. Linear algebra: in i8 the engine computes with Java. `auto` falls back to Java in the packaged server (the bundled OpenBLAS does not
+   load from the engine JAR: `NoClassDefFoundError` in javacpp's tools package, logged once with the reason and on the engine card); every
+   figure of the gate is Java's, equal to in-tree's to the bit. OpenBLAS in the server, and a guard that `auto` binds it in the packaged
+   JAR, are i9. The `blas=java` reruns were dropped as identical runs.
+
+**The i8 bar: met** (`RiskSpeedCheckTest -Dspeed.gate=true -Dspeed.pages=true`, 100,000 positions, mapped): `page_bar` **2s**, every
+family within the owner's aspirational goals too (BENCHMARK.md section 23): bank p99 56 ms, desk 27, book 19, tree 37, a book's positions
+52, position pages 165, role Homes 84; two viewers of one date in turn (20 asks, `hot: 1` as shipped) max 31 ms; warm repeat 0 misses;
+figures 0 differences. `PreparedDateTest` green: the ask at start told "preparing" in 2.1 s; first ask after ready 246 ms; 403 asks during
+an external reload all 200, slowest 734 ms; first ask after the reload 26 ms. Two dates in turn could not be measured: the 100,000-position
+lake holds one date of P&L vectors (the mechanism is the same as for two viewers: answers served before any session; `EngineHostTest`).
+
+**Proof (RUN 6 and RUN 7):**
+
+| Proof | Mapped | Heap |
+|---|---|---|
+| `ConsumersSideBySideTest` (117 answers, 58 VRES records, 57 pages) | green, 0 differences | green, 0 differences |
+| `HomesSideBySideTest` (12 tables, 1,054 rows) | green | green |
+| `PackagedVarGoldenTest` (BANK VaR 167,372,692, ES 210,131,972) | green | green |
+| `RiskSideBySideTest` (17 cases: tree, contributions, scope kinds, lenses, what-ifs, history, statistics, backtesting, path, captures) | green, 0 differences | green, 0 differences (statistics 2,144 answers, history 462,723 numbers within 1e-12) |
+| `RiskSideBySideCadTest`, `RiskMaxPartsSideBySideTest` | green | |
+| `ExposureSideBySideTest` (12), `ExposureHomesSideBySideTest`, `SimmSideBySideTest` | Exposure and ExposureHomes green; SIMM green in RUN 4 (not rerun: CCR flips in i9) | dropped (owner) |
+| `RiskSpeedCheckTest` gate, `PreparedDateTest` | green (above) | |
+| drishti-risk `MarketRecordedIT` | green | |
+| Guards: `KernelNamesNoEngineTest`, `ShapedAnswersGuardTest`, `CachesWeighedInBytesTest`, `ArchitectureRulesTest`, kernel-api `ApiSurfaceTest`, `ModuleSettingsSiteSetsTest`, `EngineHostTest` (18), `HostPartsTest`, `InputBinderTest`, `DeltaSourcePluginTest` (24); drishti-engine `SessionsTest`, `AnswerCacheTest`, `ApiSurfaceTest` | green | |
+| `RiskOffTest` | green after two test fixes (a clean server folder; the VaR status page answers its settings). Finding: SIMM on the engine route refuses on its missing input (DRS-1002, no position sensitivities in this lake) before naming the missing engine: a refusal in words, CCR is i9 | |
+| Known red, accepted: drishti-risk `MarketKitIT` | the same four checks as on 2363d11 (delivery links closed, scan findings, explain workbook `OUT_NODE_PVAR_HVAR`, gates coverage); kit work, i9 | |
+
+**Fixes since the pre-read (R2_GATE_PREREAD section 5, I8_REDS_ROOT_CAUSES items 1 and 2), each with its test:**
+
+1. *No unknown version in a kept stamp*: a source that names no version is never part of a kept stamp; such an answer is neither kept nor
+   served from the cache (`EngineHostTest.anAnswerOverASourceWithNoVersionIsNeverKept`).
+2. *The official records* (the third recurrence, root cause I8_REDS 1): the publisher tells the kind's connectors first
+   (`SourceRegistry.written`: a failing connector retried, a working one drops its cached layout, as the data-load signal does), then
+   `Engines.inputsChanged`, which is the data-version look only (S1b's forced stale and S1c's write count removed: one staleness
+   mechanism). A read refused because its input moved surfaces as `ENG-5025` ("preparing") and that session is discarded, never answered
+   as an absent input nor served stale. Tests: `DeltaSourcePluginTest.aCommitByAnotherWriterIsSeenAtOnceAfterRefreshVersionsAndNotBefore`,
+   `EngineHostTest.aWriteSeenThroughTheConnectorThenTheLookMakesTheNextAnswersTheWrittenData` (a fixture whose rows and stamp lag
+   together until refreshed), `...aReadRefusedBecauseItsInputMovedIsPreparingNeverAbsentAndTheNextAskReadsTheNewVersion`; end to end
+   `ConsumersSideBySideTest` and `RiskSideBySideTest` statistics and backtesting green.
+3. *Whole-history stamp*: an input read across every date is stamped by its table's own version (any date's commit, a corrected older
+   date included, is a new stamp); the count and newest date only when the source names no table version.
+4. *The reload ask* (2.8 s in RUN 4): answers are looked up by the stamp the question has over the data as it is now, before any session
+   is opened; the prepared version's index is served as soon as the preparation keeps it. RUN 6: slowest ask during a reload 734 ms.
+   No share was raised and the index was not slimmed (not needed for the bar; the 118 MB index answer remains an i9 memory item).
+5. *The 6.5 s book headline*: explained: `hot: 1` counted session keys, so the second viewer's alternation closed the administrator's
+   session and the next computation reopened it (the alternation itself took 4 to 12 s an ask). Now `hot` counts business dates (every
+   viewer's session of a hot date stays, `snapshot.viewers` per date, 8) and kept answers outlive their session: alternation max 31 ms,
+   book max 20 ms. A preparation also prepares each viewer with a session open, so a restricted viewer reading before a load finds the new
+   version ready.
+6. *Guards*: `KernelNamesNoEngineTest` (one listed exception: the kernel `application.yaml` imports three banking engine files by name,
+   i9), `RiskOffTest` (no engine JAR, the routes on `engine`: the server starts and every risk figure route answers one sentence naming
+   the engine; the VaR status page answers its settings), retired R2 keys refused at start through `RetiredNames` (removal item 6: no
+   aliases).
+7. *Zero-copy leftovers and this brief*: removed (guards lane).
+
+Also: single flight re-reads the cache as the owner and hands a failed computation to its waiters (no herd; an owner stopped on its own
+deadline hands nothing, the next waiter owns it); `ExposureLoader` references weighed in bytes (128 MB, no count-only cache); the kept
+images bounded by default (`disk-gb` 20 for `market-risk` and `ccr`); javacpp's process-wide system properties stated in `Blas.choose`
+(a JNI library loads once per JVM; JavaCPP 1.5 reads its unpack folder and memory check only from system properties, set once when
+absent; no `maxBytes`).
+
+**Not met, stated (i9):** an external writer's commit (a loader outside the server) is seen at the connector's `refresh-seconds` plus the
+host's poll (stale 10.6 s, ready 21 s after the commit in RUN 6; the pre-read's bar was 15 s); a load through the server's load signal
+and a capture's publish are seen at once. The R2_ENGINE_SPEED_DESIGN section 6 targets not met (inner p99, leaf p50, second viewer's
+first ask, resident memory, engine heap for the date): BENCHMARK.md section 23.
+
+**Removal list at the i8 flip:** nothing of in-tree VaR is deleted (pre-read section 2): `banking-compute`, `VarService`/`VarLoader`/
+`VarBook` and the rest stay, because the engine path itself reads `VarService.scoped` and `VarBook` for positions' order, labels and the
+largest parts (`VarEnginePath`, `VarEngineParts`; step 10, i9) and every F2 reader above is in-tree; the switches and `path=` stay as the
+rollback; the side by sides stay while in-tree code exists. Exposure's compute half can go once exposure flips and soaks (i9). Removal
+item 6: retired keys refused at start (done). Already removed on this branch: `var.zero-copy`, the engine option `zero-copy`,
+`HostRows`, `VarVectorViews`, the kernel SPI `VectorViews`, the count `drishti.engine-lib.answers`, `VarEnginePath.indexes`.
+
 ### Status, speed lane S1b (2026-11-28 15:1x, branch `r2/speed-host` in drishti, drishti-engine and drishti-risk; handed over on the owner's word)
 
 **Merged:** `origin/r2/speed-engine` (S2, S2b) and `origin/r2/speed-ccr` (S3) into `r2/speed-host` in all three repositories (drishti

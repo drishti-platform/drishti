@@ -275,6 +275,9 @@ class RiskSpeedCheckTest {
         out.put("figures_differ", differ.size());
         out.put("rss_mb_end", rssMb());
         out.put("engine_card_end", card());
+        // which linear algebra the engine bound at start (OpenBLAS, or Java with the reason): the engine's own log line
+        out.put("linear_algebra", Files.readString(work0.resolve("server.log")).lines().filter(l -> l.contains("linear algebra:"))
+                .map(l -> l.substring(l.indexOf("linear algebra:"))).findFirst().orElse("not logged"));
         long[] all = answers();
         out.put("engine_answers_hits", all[0]);
         out.put("engine_answers_misses", all[1]);

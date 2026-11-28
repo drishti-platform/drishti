@@ -60,8 +60,6 @@ class RiskSpeedCheckTest {
     static Path work0;
     /** The server's start (packaged server up and answering), in ms: part of the run's wall time, reported with the phases. */
     static long startMs;
-    /** {@code -Dspeed.zero-copy=on}: the host's float32 rows handed to the engine in place (R2_CUT_PLAN 3a); off: the engine builds its own. */
-    static final String ZERO_COPY = System.getProperty("speed.zero-copy", "off");
     /** {@code -Dspeed.gate=true}: the i8 R2 flip gate asserted (figures, page families: {@link #gate}); section 6 is reported as i9's. */
     static final boolean GATE = Boolean.getBoolean("speed.gate");
     /** {@code -Dspeed.second-viewer} (default on): sign-in on, and a desk-limited second viewer asks after the administrator. */
@@ -102,7 +100,7 @@ class RiskSpeedCheckTest {
             Files.writeString(vargen.resolve("LOADED"), "loaded\n");
         }
         String tier = System.getProperty("sbs.tier", "");
-        Path work = folder.resolve("server-" + (tier.isBlank() ? "mapped" : tier) + "-zc-" + ZERO_COPY);
+        Path work = folder.resolve("server-" + (tier.isBlank() ? "mapped" : tier));
         RiskSideBySideTest.deleteTree(work);
         SideBySide.dropJars(Path.of(jars), work);
         Map<String, String> env = new LinkedHashMap<>();
@@ -112,7 +110,6 @@ class RiskSpeedCheckTest {
         }
         env.put("DRISHTI_VAR_MEMORY_MB", System.getProperty("speed.var-memory-mb", "3000"));   // the in-tree date's room (heap tier: float64 rows)
         env.put("DRISHTI_VAR_OPEN_HEAP_MB", System.getProperty("speed.open-heap-mb", "2500"));
-        env.put("DRISHTI_VAR_ZERO_COPY", ZERO_COPY);
         env.put("DRISHTI_MARKET_RISK_MEMORY_MB", System.getProperty("speed.engine-memory-mb", "3000"));   // the engine's books of the date
         // the cold open of both paths (R2_ENGINE_SPEED_DESIGN step 0): in-tree's start-up capture and its preload of the date before off
         env.put("DRISHTI_VAR_PRELOAD_PREVIOUS_DATE", "false");
@@ -162,7 +159,6 @@ class RiskSpeedCheckTest {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("positions", positions);
         out.put("tier", System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier"));
-        out.put("zero_copy", ZERO_COPY);
         out.put("server_start_ms", startMs);
         out.put("rss_mb_start", rssMb());
         out.put("engine_card_start", card());
@@ -190,7 +186,7 @@ class RiskSpeedCheckTest {
         out.put("warm_repeat_asks_per", warmAsks);                      // more than a headline's 4: another caller asked meanwhile
         cacheState(out, "after_open");
         if (warmMisses > 0) {
-            Files.writeString(folder.resolve("speed-" + out.get("tier") + "-zc-" + ZERO_COPY + ".partial.json"), PackagedServer.JSON.writeValueAsString(out) + "\n");
+            Files.writeString(folder.resolve("speed-" + out.get("tier") + ".partial.json"), PackagedServer.JSON.writeValueAsString(out) + "\n");
             throw new AssertionError("the host's answer cache misses on a warm repeat of the bank headline (" + warmMisses + " misses and " + warmAsks
                     + " asks per headline (more than 4: another caller asked meanwhile), cache " + out.get("cache_after_open") + "): stopped before the phases; " + out);
         }
@@ -264,7 +260,7 @@ class RiskSpeedCheckTest {
             out.put("tree_p50_ms_" + path, pct(tree.get(path), 0.50));
         }
         out.put("phases_done_ms", (System.nanoTime() - started) / 1_000_000);
-        Files.writeString(folder.resolve("speed-" + out.get("tier") + "-zc-" + ZERO_COPY + ".partial.json"), PackagedServer.JSON.writeValueAsString(out) + "\n");
+        Files.writeString(folder.resolve("speed-" + out.get("tier") + ".partial.json"), PackagedServer.JSON.writeValueAsString(out) + "\n");
         if (SECOND_VIEWER) {
             try {
                 secondViewer(out, nodes, differ);
@@ -279,9 +275,6 @@ class RiskSpeedCheckTest {
         out.put("figures_differ", differ.size());
         out.put("rss_mb_end", rssMb());
         out.put("engine_card_end", card());
-        String log = Files.readString(work0.resolve("server.log"));
-        out.put("zero_copy_served", log.contains("served to the engine in place"));
-        out.put("zero_copy_lines", log.lines().filter(l -> l.contains("zero copy") || l.contains("not served")).map(String::strip).distinct().limit(6).toList());
         long[] all = answers();
         out.put("engine_answers_hits", all[0]);
         out.put("engine_answers_misses", all[1]);
@@ -292,7 +285,7 @@ class RiskSpeedCheckTest {
         out.put("i9_targets_not_met", i9Targets(out));
         String line = PackagedServer.JSON.writeValueAsString(out);
         System.out.println("speed check: " + line + "; first differences " + differ.stream().limit(5).toList());
-        Files.writeString(folder.resolve("speed-" + out.get("tier") + "-zc-" + ZERO_COPY + ".json"), line + "\n");
+        Files.writeString(folder.resolve("speed-" + out.get("tier") + ".json"), line + "\n");
         assertThat(differ).as("VaR and ES that differ between the paths").isEmpty();
         if (GATE) {
             assertThat(gate).as("the i8 R2 flip gate (R2_CUT_PLAN gate brief: figures, pages)").isEmpty();

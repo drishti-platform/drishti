@@ -16,6 +16,7 @@
 package com.ash.drishti.packs.module;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -73,5 +74,22 @@ class ModuleSettingsSiteSetsTest {
         env.getPropertySources().addFirst(new MapPropertySource("site", Map.of("drishti.var.threads", "4")));
         ConfigurationPropertySources.attach(env);
         assertThat(ModuleSettingsEnvironmentPostProcessor.siteSets(env, "drishti.var.threads")).isEqualTo("site");
+    }
+
+    @Test
+    void theRetiredR2RouteAndZeroCopyNamesStopTheStart() throws Exception {
+        java.nio.file.Path manifest = java.nio.file.Path.of("..", "..", "modules", "banking", "module.yaml");
+        com.fasterxml.jackson.databind.JsonNode m = new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(java.nio.file.Files.readAllBytes(manifest));
+        ModuleSettingsSchema schema = ModuleSettingsSchema.of("banking", m);
+        Map<String, String> set = Map.of(
+                "drishti.module.banking.var.path", "engine", "drishti.module.banking.var.consumers.path", "engine",
+                "drishti.module.banking.exposure.path", "engine", "drishti.module.banking.var.zero-copy", "on",
+                "drishti.var.path", "engine", "drishti.var.zero-copy", "on");
+        java.util.List<String> lines = schema.retiredLines(k -> set.containsKey(k) ? "site" : null);
+        assertThat(lines).hasSize(set.size());
+        assertThat(String.join("\n", lines)).contains("drishti.module.banking.var.route", "drishti.module.banking.var.consumers.route",
+                "drishti.module.banking.exposure.route", "is retired and no longer exists");
+        assertThatThrownBy(() -> RetiredNames.refuse(lines)).isInstanceOf(IllegalStateException.class).hasMessageContaining("var.path");
+        assertThat(schema.retiredLines(k -> null)).as("nothing set: nothing refused").isEmpty();
     }
 }

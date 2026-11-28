@@ -2144,7 +2144,7 @@ rows), and the heap tier (float64 rows on both paths).
 
 ```bash
 ./mvnw -o verify -pl testing/drishti-modules-it -Dtest=RiskSpeedCheckTest -Dspeed.positions=100000 -Dsbs.xmx=6g \
-  -Ddrishti.risk.jars=<folder of the two Risk JARs> -Dspeed.python=<python with the lake tools> [-Dspeed.zero-copy=on] [-Dsbs.tier=heap]
+  -Ddrishti.risk.jars=<folder of the two Risk JARs> -Dspeed.python=<python with the lake tools> [-Dsbs.tier=heap]
 ```
 
 **Results** (2026-11-28, the scripted run: p50 and p99 in milliseconds over 106 inner nodes asked twice warm, the first ask of 200 leaf

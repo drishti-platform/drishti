@@ -90,6 +90,40 @@ def test_an_engine_off_everywhere_is_gone_from_every_place(entry, monkeypatch):
         assert c.get(f"/help/{slug}").status_code == 200, slug
 
 
+RISK_ENGINES = {"var", "exposure", "sensitivities", "frtb-sa", "simm", "mr-cube"}     # the banking module's engines: Drishti Risk's JARs absent
+
+
+def test_with_the_risk_engines_all_off_the_rest_of_the_console_still_works(monkeypatch):
+    """Risk off (R2_CUT_PLAN 5a): lib/engines empty, so every risk engine runs nowhere: the console starts, Home, Admin and the Help library
+    answer, and every word, page and menu of a risk engine is gone (DRS-1020 for a word), none of them an error page."""
+    shown = [e for e in CATALOGUE if e["id"] in RISK_ENGINES and (e.get("words") or e.get("console"))]
+    assert shown, "the catalogue has the banking engines"
+    app, c = _app(monkeypatch, RISK_ENGINES)
+    assert c.get("/t").status_code == 200
+    assert c.get("/admin/engines", follow_redirects=False).status_code in (200, 303)
+    assert c.get("/help").status_code == 200
+    ed = app.state.editions.instance
+    page = c.get("/t").text
+    for entry in shown:
+        for word in entry.get("words") or []:
+            assert not ed.typed_shown(word + " BANK"), word
+            r = c.get("/go", params={"q": word + " BANK <GO>"}, follow_redirects=False)
+            assert r.status_code == 303 and "DRS-1020" in unquote(r.headers["location"]), word
+        for path in entry.get("console") or []:
+            path = path.lstrip("=").rstrip("/") or "/"
+            if path.startswith("/api/") or path.startswith("/admin/api/"):
+                path = path + ("x" if path.endswith("/") else "/x")
+            assert c.get(path, follow_redirects=False).status_code == 404, path
+        for mid in entry.get("menus") or []:
+            if mid in LABELS:
+                assert f">{LABELS[mid]}<" not in page, mid
+    others = [e for e in CATALOGUE if e["id"] not in RISK_ENGINES and e.get("words")]
+    for entry in others[:3]:                                    # an engine that is not risk's keeps its words
+        for word in (entry.get("words") or [])[:1]:
+            assert ed.word_on(word) or " " in word, word
+    assert app.state.editions.learn(about(set()))
+
+
 def test_nothing_is_hidden_until_the_server_has_said(monkeypatch):
     engines.reset()
     assert engines.engine_available("frtb-sa") and not engines.word_hidden("FRSA")

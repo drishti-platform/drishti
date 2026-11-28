@@ -869,6 +869,70 @@ class RiskSideBySideTest {
     }
 
     /**
+     * The tree ({@code GET /tree}) through the other lenses (R2 lane A2: {@code node-var-horizon} for every node): each golden date, every
+     * hierarchy, 10-day by the square root of 10 (USD and EUR) and by overlapping sums, the stress set at 1 and 10 days, an offered
+     * confidence; the nodes in the same order with the same fields, the lens block, VaR and ES of every row equal to the in-tree raw bits.
+     */
+    @Test
+    void theTreeThroughEveryLensIsTheSameOnBothPaths() throws Exception {
+        SideBySide sbs = new SideBySide();
+        int nodes = 0;
+        java.util.Set<String> dates = new java.util.TreeSet<>();
+        golden.fieldNames().forEachRemaining(c -> dates.add(c.split("/")[0]));
+        List<String[]> lenses = List.of(new String[] {"USD", "horizon=10d"}, new String[] {"EUR", "horizon=10d"}, new String[] {"USD", "horizon=10d&method=sum"},
+                new String[] {"USD", "set=stressed"}, new String[] {"USD", "set=stressed&horizon=10d"}, new String[] {"USD", "confidence=0.975"},
+                new String[] {"EUR", "confidence=0.995&esConfidence=0.95"});
+        for (String date : dates) {
+            boolean stressed = stressSet(date);
+            JsonNode first = server.get("/api/v1/risk/var/tree?asOf=" + date + "&parametric=false&path=in-tree");
+            for (String[] l : lenses) {
+                if (l[1].startsWith("set=stressed") && !stressed) {
+                    continue;                                           // the date holds no stress scenario set: refused on both paths
+                }
+                for (JsonNode h : first.path("hierarchies")) {
+                    String what = date + "/" + l[0] + " " + l[1] + " " + h.asText();
+                    JsonNode[] both = sbs.both(server, what, "/api/v1/risk/var/tree?asOf=" + date + "&ccy=" + l[0] + "&hierarchy=" + h.asText() + "&" + l[1]
+                            + "&parametric=false&exact=true", "hierarchy", "currency", "hierarchies", "title", "businessDate", "portfolios", "lens");
+                    List<String> a = new ArrayList<>();
+                    List<String> b = new ArrayList<>();
+                    both[0].path("nodes").forEach(n -> a.add(n.path("id").asText()));
+                    both[1].path("nodes").forEach(n -> b.add(n.path("id").asText()));
+                    if (!a.equals(b)) {
+                        sbs.differences.add(what + " node order: in-tree " + a.size() + ", engine " + b.size() + ": " + SideBySide.first(
+                                both[0].path("nodes"), both[1].path("nodes")));
+                        continue;
+                    }
+                    for (int i = 0; i < a.size(); i++) {
+                        JsonNode x = both[0].path("nodes").get(i);
+                        JsonNode y = both[1].path("nodes").get(i);
+                        nodes++;
+                        for (String f : List.of("id", "scope", "name", "level", "parent", "depth", "var", "es", "limit", "limitUse", "limitStatus",
+                                "limitComparable", "trades", "hidden", "expandable", "blank", "blankNote")) {
+                            if (!java.util.Objects.equals(String.valueOf(x.get(f)), String.valueOf(y.get(f)))) {
+                                sbs.differences.add(what + " " + a.get(i) + " " + f + ": in-tree " + x.get(f) + ", engine " + y.get(f));
+                            }
+                        }
+                        // the in-tree tree rounds its figures; the engine's exact doubles against the in-tree headline's through the same lens
+                        if (i < 3) {
+                            JsonNode hd = server.get("/api/v1/risk/var/scope?scope=" + URLEncoder.encode("NODE:" + a.get(i), StandardCharsets.UTF_8) + "&asOf="
+                                    + date + "&ccy=" + l[0] + "&" + l[1] + "&parametric=false&exact=true&path=in-tree");
+                            sbs.bits(what + " " + a.get(i) + " VAR", hd.path("varExact").asDouble(), y.path("varExact").asDouble());
+                            sbs.bits(what + " " + a.get(i) + " ES", hd.path("esExact").asDouble(), y.path("esExact").asDouble());
+                        }
+                    }
+                }
+            }
+        }
+        System.out.println("side by side, tree through a lens: " + sbs.compared + " trees, " + nodes + " node rows on both paths; " + sbs.sameBits
+                + " engine VaR and ES figures equal to the in-tree headline's raw bits; differences " + sbs.differences.size() + "; first: "
+                + sbs.differences.stream().limit(8).map(x -> x.substring(0, Math.min(300, x.length()))).toList() + "; first raw-bit differences: "
+                + sbs.bitDifferences.stream().limit(8).toList());
+        assertThat(nodes).as("tree rows compared").isGreaterThan(1000);
+        assertThat(asserted(sbs.differences)).as("tree answers through a lens that differ").isEmpty();
+        assertThat(asserted(sbs.bitDifferences)).as("raw bits that differ").isEmpty();
+    }
+
+    /**
      * The contributions ({@code GET /scope/contributions}, the default parts) of every golden node with child nodes, each date and currency:
      * every row (standalone VaR and ES, component VaR and ES, share, incremental VaR) and the sums equal on both paths, and the headline's
      * parts block (children, their kind, the standalone sum, the diversification); VaR and ES equal to the golden's raw bits. A node whose
@@ -1023,6 +1087,81 @@ class RiskSideBySideTest {
         assertThat(asserted(pSbs.differences)).as("parametric figures at other confidences beyond relative 1e-12 or in words").isEmpty();
         assertThat(asserted(sbs.differences)).as("answers that differ (EUR too, both tiers)").isEmpty();
         assertThat(asserted(sbs.bitDifferences)).as("raw bits that differ").isEmpty();
+    }
+
+    /**
+     * The override (VAR_GUIDE.md section 18.5): a node's VaR and ES recomputed at a confidence outside the offered lists, at another ES
+     * confidence, on the newest scenarios of a window, never official; the engine's {@code node-var-horizon} at {@code lens-confidence} and
+     * {@code lens-es-confidence} (R2 VaR leftovers). Every golden node of every date, USD and EUR.
+     */
+    @Test
+    void theOverridesAreTheSameOnBothPaths() throws Exception {
+        SideBySide sbs = new SideBySide();
+        java.util.Set<String> dates = new java.util.TreeSet<>();
+        golden.fieldNames().forEachRemaining(c -> dates.add(c.split("/")[0]));
+        List<String[]> asks = List.of(new String[] {"USD", "confidence=0.98"}, new String[] {"USD", "es-confidence=0.99"},
+                new String[] {"USD", "confidence=0.97&es-confidence=0.985&window=100"}, new String[] {"EUR", "confidence=0.96&window=250"});
+        for (String date : dates) {
+            Iterator<String> ids = golden.path(date + "/509/USD").path("nodes").fieldNames();
+            while (ids.hasNext()) {
+                String id = ids.next();
+                for (String[] l : asks) {
+                    String what = date + "/" + l[0] + " " + l[1] + " NODE:" + id;
+                    JsonNode[] both = sbs.both(server, what, "/api/v1/risk/var/scope?scope=" + URLEncoder.encode("NODE:" + id, StandardCharsets.UTF_8)
+                            + "&asOf=" + date + "&ccy=" + l[0] + "&" + l[1] + "&exact=true&parametric=false", "currency", "var", "es", "confidence",
+                            "esConfidence", "scenarios", "trades", "limit", "limitUse", "override");
+                    sbs.bits(what + " VAR", both[0].path("varExact").asDouble(), both[1].path("varExact").asDouble());
+                    sbs.bits(what + " ES", both[0].path("esExact").asDouble(), both[1].path("esExact").asDouble());
+                }
+            }
+        }
+        System.out.println("side by side, overrides: " + sbs.compared + " node answers on both paths; " + sbs.sameBits
+                + " engine VaR and ES figures equal to the in-tree raw bits; differences " + sbs.differences.size() + "; first: "
+                + sbs.differences.stream().limit(8).map(x -> x.substring(0, Math.min(300, x.length()))).toList() + "; first raw-bit differences: "
+                + sbs.bitDifferences.stream().limit(8).toList());
+        assertThat(sbs.compared).as("answers compared").isGreaterThan(1000);
+        assertThat(asserted(sbs.differences)).as("answers that differ (EUR too, both tiers)").isEmpty();
+        assertThat(asserted(sbs.bitDifferences)).as("raw bits that differ").isEmpty();
+    }
+
+    /**
+     * The contributions of every scope kind that is not a node (R2 VaR leftovers): an ad-hoc scope or a basket whose parts are positions
+     * (its positions as row sets, the host's labels, sizes and order, as a leaf node's); expressions of two or more terms (parts are terms)
+     * and a single trade or position (parts are trades) are refused in words on the engine path and counted.
+     */
+    @Test
+    void theContributionsOfEveryScopeKindAreTheSameOnBothPaths() throws Exception {
+        SideBySide sbs = new SideBySide();
+        int refused = 0;
+        List<String> base = List.of("BANK - DESK:RATES", "DESK:RATES + DESK:FX", "DIV:MARKETS - BOOK:COMM-1", "LE:LDN", "LE:NY - DESK:RATES",
+                "DESK:RATES & LE:NY", "PORT:PF-USD-RATES", "PORT:PF-EUR-ALL", "PORT:PF-SHORT-RISK", "PORT:PF-GOVT-BONDS", "PORT:PF-LISTED",
+                "PORT:PF-OPTIONS", "PORT:PF-FX-CROSSES", "PORT:PF-LARGE-LONGS", "PORT:PF-ASHA-UNWIND", "PORT:PF-NETTED-FLOW", "PORT:PF-HEDGE-PAIRS",
+                "PORT:PF-TOP-SECURITIES", "PORT:PF-COMM-BOOK-1", "PORT:PF-EUR-ALL - DESK:FX");
+        for (String date : List.of("2026-09-28", "2026-09-29", "2026-09-30")) {
+            List<String> scopes = new ArrayList<>(base);
+            scopes.addAll(adHoc(date));
+            for (String ccy : List.of("USD", "EUR")) {
+                for (String scope : scopes) {
+                    String what = date + "/" + ccy + " " + scope;
+                    String q = "/api/v1/risk/var/scope/contributions?scope=" + URLEncoder.encode(scope, StandardCharsets.UTF_8) + "&asOf=" + date
+                            + "&ccy=" + ccy + "&parametric=false";
+                    try {
+                        server.get(q + "&path=engine");
+                    } catch (IllegalStateException e) {
+                        assertThat(e.getMessage()).as(what).contains("path=in-tree");
+                        refused++;
+                        continue;
+                    }
+                    sbs.both(server, what, q + "&exact=true", "canonical", "currency", "by", "var", "es", "sumStandalone", "sumComponent",
+                            "diversification", "truncated", "total", "shown", "rows");
+                }
+            }
+        }
+        System.out.println("side by side, contributions of scope kinds (tier " + System.getProperty("sbs.tier", "mapped") + "): " + sbs.compared
+                + " answers on both paths, " + refused + " refused on the engine path (terms, trades); differences " + sbs.differences.size()
+                + "; first: " + sbs.differences.stream().limit(8).map(x -> x.substring(0, Math.min(400, x.length()))).toList());
+        assertThat(sbs.compared).as("answers compared").isGreaterThan(60);
+        assertThat(asserted(sbs.differences)).as("answers that differ").isEmpty();
     }
 
     /** True when the date has a stress scenario set (the in-tree stressed headline of the firm answers). */

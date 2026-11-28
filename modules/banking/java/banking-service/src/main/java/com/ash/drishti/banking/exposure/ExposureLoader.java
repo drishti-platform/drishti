@@ -188,6 +188,53 @@ final class ExposureLoader {
      */
     ExposureReference reference(LocalDate date) {
         AsOf asOf = AsOf.of(date);
+        StringBuilder key = new StringBuilder(date.toString());
+        for (String kind : props.kinds().all()) {                       // every kind the reference reads (and the paths': the date's version)
+            key.append('|').append(router.dataVersion(kind, asOf).orElse(""));
+        }
+        return references.get(key.toString(), k -> readReference(date));
+    }
+
+    /**
+     * The references {@link #reference(LocalDate)} keeps, once per date and data version of every kind it reads (a new load of any of them is a
+     * new key, never a stale reference): bounded in bytes ({@link #REFERENCE_BYTES}, each weighed by {@link #weight(ExposureReference)}),
+     * least recently used out; listed and purged with {@code exposure.views} (Admin, Caches).
+     */
+    private final com.github.benmanes.caffeine.cache.Cache<String, ExposureReference> references =
+            com.github.benmanes.caffeine.cache.Caffeine.newBuilder().maximumWeight(REFERENCE_BYTES)
+                    .weigher((String k, ExposureReference r) -> (int) Math.min(Integer.MAX_VALUE, 2L * k.length() + weight(r))).recordStats().build();
+
+    /** The most bytes the kept references take (a date's reference of 10,000 netting sets is a few MB). */
+    static final long REFERENCE_BYTES = 128L << 20;
+
+    /**
+     * A reference's weight in bytes, estimated from what it holds: per netting set, name, group member, limit (and bucket), CSA's terms
+     * and flag, a fixed part for the objects and their texts, and the grid's dates.
+     */
+    static long weight(ExposureReference r) {
+        ExposureDate d = r.date();
+        long b = 512L + 48L * (r.grid() == null ? 0 : r.grid().size());
+        b += 192L * d.known().size();
+        b += 128L * d.names().size();
+        for (List<String> g : d.groups().values()) {
+            b += 96L + 56L * g.size();
+        }
+        for (ExposureDate.Limit l : d.limits().values()) {
+            b += 160L + 96L * l.buckets().size();
+        }
+        b += 320L * r.terms().size();
+        for (List<String> f : r.flags().values()) {
+            b += 96L + 56L * f.size();
+        }
+        return b;
+    }
+
+    com.github.benmanes.caffeine.cache.Cache<String, ExposureReference> referenceCache() {
+        return references;
+    }
+
+    private ExposureReference readReference(LocalDate date) {
+        AsOf asOf = AsOf.of(date);
         DataNode run = run(date, documents(props.kinds().run(), asOf));
         Reference ref = reference(date, asOf, run);
         ExposureDate d = new ExposureDate(date, null, ref.known, ref.names, ref.groups, ref.limits, version(date), java.time.Instant.now(), 0, Map.of(),

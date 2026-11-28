@@ -254,7 +254,7 @@ public final class SimmService {
     }
 
     /** The trades and positions the person may see on the date, or null when no VaR engine resolves scopes here. */
-    private Set<String> visible(Principal p, LocalDate date) {
+    Set<String> visible(Principal p, LocalDate date) {
         if (scopes == null) {
             return null;
         }
@@ -264,7 +264,7 @@ public final class SimmService {
         return keep;
     }
 
-    private static boolean seen(Set<String> keep, FrtbData.Record r) {
+    static boolean seen(Set<String> keep, FrtbData.Record r) {
         return keep == null || keep.contains(r.positionKey()) || r.tradeId() != null && keep.contains(r.tradeId()) || r.tradeIds().stream().anyMatch(keep::contains);
     }
 
@@ -355,9 +355,10 @@ public final class SimmService {
         return run;
     }
 
-    private Run analytic(Principal p, SimmData.Day day, String scope, String asked, SimmChoices ch, byte[] bytes, Instant knownAt) {
-        Version ver = resolve(asked, null, bytes);
-        SimmParams prm = params(ver, ch, bytes);
+    /** An analytic scope's records the person sees, and the scope's canonical name (the in-tree run and the engine path, R2, read the same). */
+    record Analytic(String canonical, List<FrtbData.Record> records) {}
+
+    Analytic analyticRecords(Principal p, SimmData.Day day, String scope) {
         Set<String> keep;
         String canonical;
         if (scopes != null) {
@@ -378,6 +379,15 @@ public final class SimmService {
         if (recs.isEmpty() && !scope.contains(":") && !scope.equalsIgnoreCase("BANK")) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no netting set " + scope + " on " + day.date() + " (and no record in it as a scope)");
         }
+        return new Analytic(canonical, recs);
+    }
+
+    private Run analytic(Principal p, SimmData.Day day, String scope, String asked, SimmChoices ch, byte[] bytes, Instant knownAt) {
+        Version ver = resolve(asked, null, bytes);
+        SimmParams prm = params(ver, ch, bytes);
+        Analytic an = analyticRecords(p, day, scope);
+        String canonical = an.canonical();
+        List<FrtbData.Record> recs = an.records();
         Map<String, Integer> refused = new TreeMap<>();
         SimmInput in = input(day, recs, "USD", prm, SimmInput.AddOns.NONE, refused);
         Run run = assemble(scope, ANALYTIC, null, day.date(), knownAt, day, ver, prm, ch, in, List.of("NONE"), List.of("NONE"), null, recs.size(), 0);
@@ -520,6 +530,18 @@ public final class SimmService {
      * it has none, the reason where it cannot be computed; {@code counterparty} narrows the list.
      */
     public Map<String, Object> nettingSets(Principal p, LocalDate date, String counterparty, String asked, SimmChoices ch) {
+        return nettingSets(p, date, counterparty, asked, ch, (d, id) -> {
+            Run r = run(p, id, d, null, asked, ch, null);
+            return new SetFigures(r.version().version(), r.imCollect(), r.imPost(), r.collectRegime(), r.postRegime(), r.missingTrades(), r.calculationCurrency());
+        });
+    }
+
+    /** A computed netting set's row figures (in-tree or the engine's, R2). */
+    public record SetFigures(String version, Double imCollect, Double imPost, String collectRegime, String postRegime, Integer missingTrades, String currency) {}
+
+    /** The netting sets' list with each computed set's figures from {@code compute} (the date, the set's id); a refusal is the row's status. */
+    Map<String, Object> nettingSets(Principal p, LocalDate date, String counterparty, String asked, SimmChoices ch,
+            java.util.function.BiFunction<LocalDate, String, SetFigures> compute) {
         enabled();
         SimmData.Day day = data.day(new AsOf(date, null));
         if (!day.nettingSetsRead()) {
@@ -544,15 +566,15 @@ public final class SimmService {
             List<FrtbData.Record> recs = day.recordsBySet().getOrDefault(ns.id(), List.of());
             if (!recs.isEmpty()) {
                 try {
-                    Run r = run(p, ns.id(), day.date(), null, asked, ch, null);
+                    SetFigures r = compute.apply(day.date(), ns.id());
                     row.put("status", r.missingTrades() > 0 ? "computed, incomplete" : "computed");
-                    row.put("version", r.version().version());
+                    row.put("version", r.version());
                     row.put("imCollect", r.imCollect());
                     row.put("imPost", r.imPost());
                     row.put("collectRegime", r.collectRegime());
                     row.put("postRegime", r.postRegime());
                     row.put("missingTrades", r.missingTrades());
-                    row.put("currency", r.calculationCurrency());
+                    row.put("currency", r.currency());
                     sum[0] += r.imCollect();
                     sum[1] += r.imPost();
                     computed++;

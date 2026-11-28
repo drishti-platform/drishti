@@ -71,5 +71,6 @@ public interface KindData {
     }
 
     /** One vector column with some text columns, row by row in a stable order; false when the kind keeps no such vector column. */
+
     boolean vectors(String kind, String column, List<String> texts, LocalDate date, VectorSink sink) throws Exception;
 }

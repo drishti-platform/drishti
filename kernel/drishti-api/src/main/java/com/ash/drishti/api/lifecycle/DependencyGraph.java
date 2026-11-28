@@ -74,7 +74,7 @@ public final class DependencyGraph {
         return type.word() + ":" + name;
     }
 
-    /** {@code engine:var}: engines are nodes of the graph but not {@link Lifecycle} parts of the kernel (their lifecycle is the engine spec's). */
+    /** {@code engine:alpha}: engines are nodes of the graph but not {@link Lifecycle} parts of the kernel (their lifecycle is the engine spec's). */
     public static String engine(String id) {
         return "engine:" + id;
     }

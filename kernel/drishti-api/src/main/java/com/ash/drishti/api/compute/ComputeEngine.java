@@ -45,7 +45,7 @@ public interface ComputeEngine extends AutoCloseable {
 
     // --- the switch ------------------------------------------------------------------------------------------------------------------
 
-    /** The engine's id: its catalogue id ({@code var}, {@code frtb-sa}) for a switched engine; by default its manifest's name. */
+    /** The engine's id: its catalogue id ({@code alpha}, {@code beta-x}) for a switched engine; by default its manifest's name. */
     default String id() {
         return manifest().name();
     }

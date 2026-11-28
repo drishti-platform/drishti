@@ -21,6 +21,8 @@ import com.ash.drishti.banking.compute.var.ScopeExpr;
 import com.ash.drishti.banking.compute.var.ScopeResolver;
 import com.ash.drishti.compute.vector.OrdinalSet;
 import com.ash.drishti.kernel.api.security.Principal;
+import com.ash.drishti.kernel.api.services.EngineAnswer;
+import com.ash.drishti.kernel.api.services.EngineTable;
 import com.ash.drishti.kernel.api.services.Engines;
 import com.ash.drishti.kernel.api.services.Kernel;
 import java.time.LocalDate;
@@ -49,20 +51,22 @@ public class VarEnginePath {
     public static final String ENGINE = "market-risk";
     static final String SETTING = "drishti.module.banking.var.route";   // engines/var.yaml
 
-    private final ObjectProvider<Engines> engines;
+    // the collaborators, each resolved once at first use (a bean lookup per ask or per tree row cost more than the ask itself); a
+    // collaborator not made (yet) is looked up again on the next use
+    private final org.springframework.util.function.SingletonSupplier<Engines> engines;
     private final Environment env;
     /** The saved and system baskets and captures (Drishti's, kept); the in-tree engine half is not asked for a figure. */
-    private final ObjectProvider<VarService> service;
+    private final org.springframework.util.function.SingletonSupplier<VarService> service;
 
     /** The limit status words (within, near, breach) of a use: the banking module's configured rule. */
-    private final ObjectProvider<com.ash.drishti.banking.RiskLimits> limits;
+    private final org.springframework.util.function.SingletonSupplier<com.ash.drishti.banking.RiskLimits> limits;
 
     VarEnginePath(ObjectProvider<Engines> engines, Environment env, ObjectProvider<VarService> service,
             ObjectProvider<com.ash.drishti.banking.RiskLimits> limits) {
-        this.engines = engines;
+        this.engines = org.springframework.util.function.SingletonSupplier.of(engines::getIfAvailable);
         this.env = env;
-        this.service = service;
-        this.limits = limits;
+        this.service = org.springframework.util.function.SingletonSupplier.of(service::getIfAvailable);
+        this.limits = org.springframework.util.function.SingletonSupplier.of(limits::getIfAvailable);
     }
 
     /** True when this request is answered by the engine: its own {@code path}, else the family's switch. */
@@ -89,7 +93,7 @@ public class VarEnginePath {
 
     /** Whether the engine runs here (what a consumer's {@code on()} says on the engine path). */
     public boolean running() {
-        Engines e = engines.getIfAvailable();
+        Engines e = engines.get();
         return e != null && e.running(ENGINE);
     }
 
@@ -99,7 +103,7 @@ public class VarEnginePath {
      * configured {@code var.window}, the currency USD, as the in-tree tree. Read as the person: a node they may not see is not a row.
      */
     public List<Map<String, Object>> nodes(Principal p, LocalDate date) {
-        Map<String, Object> a = ask(p, List.of("node-var"), windowParams(), Map.of("date", date.toString()));
+        EngineAnswer a = ask(p, List.of("node-var"), windowParams(), Map.of("date", date.toString()));
         List<Map<String, Object>> all = rows(a, "node-var");
         String h = all.stream().anyMatch(r -> "MGMT".equals(r.get("HIERARCHY"))) ? "MGMT"
                 : all.isEmpty() ? "" : String.valueOf(all.get(0).get("HIERARCHY"));
@@ -188,7 +192,7 @@ public class VarEnginePath {
         out.put("limitUse", Double.isNaN(official.limit()) || official.limit() == 0 ? null : official.var() / official.limit());
         if (resolvedNode != null) {                                     // the parts (child nodes): standalone sum and diversification
             EngineScopeBook book = index(p, date, currency);
-            VarService svc = service.getIfAvailable();
+            VarService svc = service.get();
             boolean leaf = book.children.getOrDefault(resolvedNode, List.of()).isEmpty();
             if (!leaf || svc != null) {                                 // a leaf node's parts are its positions, every one (never cut)
                 ScopeResolver.Resolution nr = resolve(p, book, "NODE:" + resolvedNode, date);
@@ -212,6 +216,80 @@ public class VarEnginePath {
     }
 
     /**
+     * A node's headline recomputed at a confidence outside the offered lists or at another ES confidence ({@code confidence},
+     * {@code es-confidence}), on the newest {@code window} scenarios or all of the date's (VAR_GUIDE.md section 18.5), as the in-tree
+     * route's override: the date's headline with {@code var}, {@code es} (and their exact doubles), {@code scenarios}, {@code confidence},
+     * {@code esConfidence} replaced by the engine's {@code node-var-horizon} at {@code lens-confidence}/{@code lens-es-confidence}, and the
+     * {@code override} block (window used, of, from, to, the confidences, never official). A scope that is not a node whole is answered
+     * in-tree for now (R2 VaR leftovers).
+     */
+    public Map<String, Object> override(Principal p, String scope, LocalDate date, String ccy, String window, Double conf, Double esConf) {
+        if (date == null) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path needs the business date: give asOf");
+        }
+        VarService svc = service.get();
+        if (svc == null) {
+            throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the VaR service is not configured here: the override is answered nowhere");
+        }
+        Map<String, Object> h = headline(p, scope, date, ccy, (String) null);
+        if (!(h.get("node") instanceof String node)) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers a confidence outside the offered lists (an override) for a "
+                    + "node for now; " + scope + " is not a node: ask it in-tree (path=in-tree)");
+        }
+        String currency = (String) h.get("currency");
+        int of = dateWindow();
+        List<LocalDate> days = new ArrayList<>();
+        for (Map<String, Object> d : rows(ask(p, List.of("scope-scenarios"), Map.of("window", of), Map.of("date", date.toString())), "scope-scenarios")) {
+            days.add(LocalDate.parse(String.valueOf(d.get("DATE"))));
+        }
+        int full = days.size();
+        int w = full;
+        Map<String, Object> o = new LinkedHashMap<>();
+        if (window != null && !window.equals("all")) {
+            int n = Integer.parseInt(window);
+            if (n < full) {
+                w = n;
+            } else {
+                o.put("warning", "window " + n + " is more than the " + full + " scenarios loaded: all of them used");
+            }
+        }
+        double c = conf == null ? svc.props().confidence() : conf;
+        double ec = esConf == null ? svc.props().esConfidence() : esConf;
+        Map<String, Object> params = params(w == full ? of : w, currency);
+        params.put("stressed", false);
+        params.put("horizon", "1d");
+        params.put("lens-confidence", c);
+        params.put("lens-es-confidence", ec);
+        EngineAnswer a = ask(p, List.of("node-var-horizon"), params, Map.of("date", date.toString()));
+        Map<String, Object> r = row(a, "node-var-horizon", "NODE_ID", node);
+        if (r == null) {
+            throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " answered no VaR at " + c + " for NODE:" + node + " on "
+                    + date + missing(a));
+        }
+        double var = num(r.get("VAR"));
+        double es = num(r.get("ES"));
+        o.put("window", w);
+        o.put("of", full);
+        o.put("from", days.get(full - w).toString());
+        o.put("to", days.get(full - 1).toString());
+        o.put("confidence", c);
+        o.put("esConfidence", ec);
+        o.put("official", false);
+        o.put("note", "asked for this answer: the VaR and ES of the newest " + w + " of " + full + " scenarios at " + Math.round(c * 1000) / 10.0
+                + "% (ES " + Math.round(ec * 1000) / 10.0 + "%); never official; the rest of the answer is the date's");
+        Map<String, Object> out = new LinkedHashMap<>(h);
+        out.put("var", VarViews.round(var));
+        out.put("es", VarViews.round(es));
+        out.put("varExact", var);
+        out.put("esExact", es);
+        out.put("scenarios", ((Number) r.get("SCENARIOS")).intValue());
+        out.put("confidence", c);
+        out.put("esConfidence", ec);
+        out.put("override", o);
+        return out;
+    }
+
+    /**
      * A node's headline through a lens other than the offered one ({@code horizon} 10d by the square root of 10 or overlapping sums,
      * {@code set=stressed}), from the engine's {@code node-var-horizon}: {@code var}, {@code es} (and their exact doubles), {@code trades},
      * {@code limit}, and {@code limitUse} only when the limit is set for that lens (a 1-day limit is not compared with a 10-day VaR, a
@@ -221,7 +299,7 @@ public class VarEnginePath {
         if (date == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path needs the business date: give asOf");
         }
-        VarService svc = service.getIfAvailable();
+        VarService svc = service.get();
         String currency = VarCurrencies.normalise(ccy);
         EngineScopeBook book = index(p, date, currency);
         ScopeResolver.Resolution res = resolve(p, book, scope == null ? "" : scope.trim(), date);
@@ -234,7 +312,7 @@ public class VarEnginePath {
         params.put("horizon", lens.tenDay() ? "10d" : "1d");
         params.put("ten-day-method", lens.method() == com.ash.drishti.banking.compute.var.VarLens.Method.SUM ? "sum" : "sqrt10");
         lensConfidences(params, lens);
-        Map<String, Object> a = ask(p, List.of("node-var-horizon"), params, Map.of("date", date.toString()));
+        EngineAnswer a = ask(p, List.of("node-var-horizon"), params, Map.of("date", date.toString()));
         Map<String, Object> r = row(a, "node-var-horizon", "NODE_ID", res.node());
         if (r == null) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " answered no " + lens.label() + " VaR for "
@@ -281,7 +359,7 @@ public class VarEnginePath {
         if (date == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path needs the business date: give asOf");
         }
-        VarService svc = service.getIfAvailable();
+        VarService svc = service.get();
         if (svc == null) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the VaR service is not configured here: the path is answered nowhere");
         }
@@ -299,7 +377,7 @@ public class VarEnginePath {
         params.put("rows", ordinals(res.set()));
         params.put("node", res.node() == null ? "" : res.node());
         params.put("bins", svc.props().histogramBins());
-        Map<String, Object> a = ask(p, List.of("scope-path"), params, Map.of("date", date.toString()));
+        EngineAnswer a = ask(p, List.of("scope-path"), params, Map.of("date", date.toString()));
         List<Map<String, Object>> r = rows(a, "scope-path");
         if (r.isEmpty()) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " answered no path for " + res.canonical() + " on "
@@ -319,7 +397,7 @@ public class VarEnginePath {
         }
         // the parts: each child node whole, the engine's figure of it (the in-tree route takes the child's stored aggregate)
         List<Object[]> parts = new ArrayList<>();
-        com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(com.ash.drishti.api.AsOf.of(date), svc.hierarchies());
+        com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(date, svc.hierarchies());
         for (String c : kids) {
             OrdinalSet m = book.members(c).and(res.set());
             if (m.isEmpty()) {
@@ -423,10 +501,20 @@ public class VarEnginePath {
      * the matured-items switch, a basket's own tree ({@code within}) and the parametric cells are answered in-tree for now.
      */
     public Map<String, Object> tree(Principal p, String hierarchy, LocalDate date, String ccy) {
+        return tree(p, hierarchy, date, ccy, null);
+    }
+
+    /**
+     * The same through a lens ({@code horizon} 10d by the square root of 10 or overlapping sums, {@code set=stressed}, an offered
+     * confidence): each node's VaR and ES from the engine's {@code node-var-horizon} on that lens (the headline's source, R2 proven), its
+     * level, parent and limit from {@code node-var}; limit use only where the node's limit is set for that lens, as in-tree. A null lens
+     * or the offered one is the tree above.
+     */
+    public Map<String, Object> tree(Principal p, String hierarchy, LocalDate date, String ccy, com.ash.drishti.banking.compute.var.VarLens lens) {
         if (date == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path needs the business date: give asOf");
         }
-        VarService svc = service.getIfAvailable();
+        VarService svc = service.get();
         if (svc == null) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the VaR service is not configured here: the tree is answered nowhere");
         }
@@ -440,12 +528,22 @@ public class VarEnginePath {
             throw new DrishtiException(ErrorCode.VAR_HIERARCHY_UNKNOWN, "no hierarchy " + h + " on " + date + " (it has "
                     + (present.isEmpty() ? "none: configure hierarchies: in the pack or drishti.var.hierarchies" : String.join(", ", present)) + ")");
         }
-        Map<String, Object> a = ask(p, List.of("node-var"), params(dateWindow(), currency), Map.of("date", date.toString()));
-        Map<String, Map<String, Object>> byId = new HashMap<>();
-        for (Map<String, Object> r : rows(a, "node-var")) {
-            byId.put(String.valueOf(r.get("NODE_ID")), r);
+        com.ash.drishti.banking.compute.var.VarLens dl = svc.props().defaultLens();
+        com.ash.drishti.banking.compute.var.VarLens l = lens == null ? dl : lens;
+        EngineAnswer a = ask(p, List.of("node-var"), params(dateWindow(), currency), Map.of("date", date.toString()));
+        EngineTable nv = a.table("node-var");
+        EngineTable lv = null;                                          // the lens's figures: node-var-horizon, every node
+        if (!l.equals(dl)) {
+            Map<String, Object> params = params(dateWindow(), currency);
+            params.put("stressed", l.stressed());
+            params.put("horizon", l.tenDay() ? "10d" : "1d");
+            params.put("ten-day-method", l.method() == com.ash.drishti.banking.compute.var.VarLens.Method.SUM ? "sum" : "sqrt10");
+            lensConfidences(params, l);
+            lv = ask(p, List.of("node-var-horizon"), params, Map.of("date", date.toString())).table("node-var-horizon");
         }
-        com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(com.ash.drishti.api.AsOf.of(date), svc.hierarchies());
+        com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(date, svc.hierarchies());
+        Hierarchies hs = svc.hierarchies();                             // read once for the tree, never per row
+        com.ash.drishti.banking.RiskLimits rl = limits.get();
         List<Map<String, Object>> out = new ArrayList<>();
         java.util.ArrayDeque<Object[]> stack = new java.util.ArrayDeque<>();
         stack.push(new Object[] {root, 0});
@@ -453,8 +551,9 @@ public class VarEnginePath {
             Object[] top = stack.pop();
             String id = (String) top[0];
             int depth = (Integer) top[1];
-            Map<String, Object> r = byId.get(id);
-            if (r == null) {
+            int r = nv == null ? -1 : nv.find("NODE_ID", id);
+            int lr = lv == null ? r : lv.find("NODE_ID", id);
+            if (r < 0 || lr < 0) {
                 continue;                                                // a node the person does not see: not a row, nor its subtree
             }
             OrdinalSet members = book.members(id);
@@ -463,28 +562,27 @@ public class VarEnginePath {
             m.put("id", id);
             m.put("scope", "NODE:" + id);
             m.put("name", nodeName(book, names, id));
-            m.put("level", r.get("LEVEL"));
-            m.put("parent", r.get("PARENT"));
+            m.put("level", nv.value("LEVEL", r));
+            m.put("parent", nv.value("PARENT", r));
             m.put("depth", depth);
-            double var = ((Number) r.get("VAR")).doubleValue();
-            double es = ((Number) r.get("ES")).doubleValue();
+            double var = lv == null ? nv.number("VAR", r) : lv.number("VAR", lr);   // the lens's figures over the node's own row
+            double es = lv == null ? nv.number("ES", r) : lv.number("ES", lr);
             m.put("var", VarViews.round(var));
             m.put("es", VarViews.round(es));
             m.put("varExact", var);
             m.put("esExact", es);
-            double limit = r.get("LIMIT") == null ? Double.NaN : ((Number) r.get("LIMIT")).doubleValue();
+            double limit = nv.isNull("LIMIT", r) ? Double.NaN : nv.number("LIMIT", r);
             boolean noLimit = Double.isNaN(limit);
-            boolean comparable = svc.loader().limitBasis(date, id).matches(svc.props().defaultLens());
+            boolean comparable = svc.loader().limitBasis(date, id).matches(l);
             m.put("limit", noLimit ? null : VarViews.round(limit));
             m.put("limitUse", noLimit || limit == 0 || !comparable ? null : var / limit);
-            com.ash.drishti.banking.RiskLimits rl = limits.getIfAvailable();
             m.put("limitStatus", rl == null ? null : rl.status((Double) m.get("limitUse")));
             m.put("limitComparable", noLimit ? null : comparable);
             int trades = members == null ? 0 : members.size();
             m.put("trades", trades);
             m.put("hidden", 0);
             m.put("expandable", !kids.isEmpty() || trades > 0);
-            String blank = svc.hierarchies().blankNote(h, id, String.valueOf(r.get("LEVEL")), trades);
+            String blank = hs.blankNote(h, id, String.valueOf(nv.value("LEVEL", r)), trades);
             if (blank != null) {
                 m.put("blank", true);
                 m.put("blankNote", blank);
@@ -498,12 +596,20 @@ public class VarEnginePath {
         t.put("hierarchy", h);
         t.put("currency", currency);
         t.put("intraday", null);
-        List<Map<String, Object>> info = svc.hierarchies().describe(present);
+        List<Map<String, Object>> info = hs.describe(present);
         t.put("hierarchies", info.stream().map(x -> String.valueOf(x.get("id"))).toList());
         t.put("hierarchyInfo", info);
-        t.put("title", svc.hierarchies().title(h));
+        t.put("title", hs.title(h));
         t.put("businessDate", date.toString());
         t.put("nodes", out);
+        Map<String, Object> ln = new LinkedHashMap<>();                 // the lens block, as the in-tree tree writes it
+        ln.put("horizon", l.horizon());
+        ln.put("method", l.methodName());
+        ln.put("label", l.label());
+        ln.put("confidence", l.confidence());
+        ln.put("esConfidence", l.esConfidence());
+        ln.put("set", l.set());
+        t.put("lens", ln);
         List<Map<String, Object>> ports = new ArrayList<>();
         svc.saved().system().portfolios(date, book.basketLimits).values().forEach(pf -> {
             Map<String, Object> x = new LinkedHashMap<>();
@@ -554,16 +660,46 @@ public class VarEnginePath {
             comp += (Double) r.remove("_comp");
             rows.add(r);
         }
+        int total = rows.size();
+        java.util.Set<String> kept = largestPositions(p, res, date, currency, total);
+        if (kept != null) {                                             // the rows are the largest max-parts; the sums are over all (as in-tree)
+            rows.removeIf(r -> !kept.contains(String.valueOf(r.get("key"))));
+            comp = parts.var();                                         // in-tree: the scope's own component (the parts partition it), its VaR
+        }
         rows.sort(java.util.Comparator.comparingDouble(r -> -((Number) r.get("componentVar")).doubleValue()));
         out.put("sumStandalone", VarViews.round(standalone));
         out.put("sumComponent", VarViews.round(comp));
         out.put("diversification", VarViews.round(standalone - parts.var()));
-        out.put("truncated", false);
-        out.put("total", rows.size());
+        out.put("truncated", kept != null);
+        out.put("total", total);
         out.put("shown", rows.size());
         out.put("rows", rows);
         out.put("path", "engine");
         return out;
+    }
+
+    /**
+     * The keys of a leaf node's positions the in-tree route keeps when it holds more than {@code max-parts} (the largest by gross size:
+     * market value, else PV, else quantity; the host's data, {@code VarViews.largest} over {@code VarViews.Sizer}); null when every
+     * position is shown (not a leaf, or no more than max-parts).
+     */
+    private java.util.Set<String> largestPositions(Principal p, ScopeResolver.Resolution res, LocalDate date, String currency, int total) {
+        VarService svc = service.get();
+        if (svc == null || total <= svc.props().maxParts()) {
+            return null;
+        }
+        VarService.Scoped s = svc.scoped(p, partScope(res), date, currency);
+        com.ash.drishti.banking.compute.var.VarBook b = s.date().book();
+        List<int[]> runs = VarPartTotals.positionRuns(b, s.set());
+        if (runs.size() != total) {
+            return null;                                                // not a leaf's positions (child nodes): nothing cut
+        }
+        VarViews.Sizer z = new VarViews.Sizer(b);
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        for (int[] r : VarViews.largest(runs, svc.props().maxParts(), x -> z.position(s.set(), x[0]))) {
+            keys.add(VarViews.position(b, s.set(), r[0], false).key());
+        }
+        return keys;
     }
 
     /** A node's name as the in-tree book names it: the reference entity's name of its value (VAR_GUIDE 15.14), else the engine's name. */
@@ -581,7 +717,7 @@ public class VarEnginePath {
         if (date == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path needs the business date: give asOf");
         }
-        VarService svc = service.getIfAvailable();
+        VarService svc = service.get();
         if (svc == null) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the VaR service is not configured here: the history is answered nowhere");
         }
@@ -605,7 +741,7 @@ public class VarEnginePath {
         params.put("rows", ordinals(res.set()));
         params.put("node", res.node() == null ? "" : res.node());
         params.put("days", svc.props().historyDays());
-        Map<String, Object> a = ask(p, officialToo ? List.of("scope-backtest", "official-history", "official-backtest") : List.of("scope-backtest"),
+        EngineAnswer a = ask(p, officialToo ? List.of("scope-backtest", "official-history", "official-backtest") : List.of("scope-backtest"),
                 params, Map.of("date", date.toString()));
         List<Map<String, Object>> r = rows(a, "scope-backtest");
         if (r.isEmpty()) {
@@ -695,7 +831,7 @@ public class VarEnginePath {
      * history, which is never published) or when its period, average days or stress weeks are configured otherwise than here.
      */
     public Map<String, Object> statistics(Principal p, String node, String measure, VarPeriodStats.Period period, int averageDays, int stressWeeks) {
-        VarService svc = service.getIfAvailable();
+        VarService svc = service.get();
         if (svc == null) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the VaR service is not configured here: the statistics are answered nowhere");
         }
@@ -721,7 +857,7 @@ public class VarEnginePath {
         params.put("node", node);
         params.put("period", period.name());
         params.put("measure", measure);
-        Map<String, Object> a = ask(p, List.of("official-statistics"), params, Map.of("date", newest.toString()));
+        EngineAnswer a = ask(p, List.of("official-statistics"), params, Map.of("date", newest.toString()));
         List<Map<String, Object>> r = rows(a, "official-statistics");
         if (r.isEmpty()) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " answered no statistics of " + node + missing(a));
@@ -813,7 +949,7 @@ public class VarEnginePath {
      * backtest confidence (before contract 1.6): those dates are named.
      */
     VarBacktesting.Engine backtesting(Principal p, LocalDate last, VarBacktesting held, List<Double> confidences, int window) {
-        VarService svc = service.getIfAvailable();
+        VarService svc = service.get();
         if (svc == null) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the VaR service is not configured here: the backtest is answered nowhere");
         }
@@ -826,7 +962,7 @@ public class VarEnginePath {
                         + "), which is never published: the engine reads the published records; ask it in-tree (path=in-tree)");
             }
         }
-        Map<String, Object> a = ask(p, List.of("backtest", "backtest-days"), new LinkedHashMap<>(Map.of("node", "")),
+        EngineAnswer a = ask(p, List.of("backtest", "backtest-days"), new LinkedHashMap<>(Map.of("node", "")),
                 Map.of("date", last.toString()));
         Map<String, Map<Double, Map<String, Object>>> tests = new LinkedHashMap<>();
         for (Map<String, Object> r : rows(a, "backtest")) {
@@ -920,10 +1056,10 @@ public class VarEnginePath {
 
     /** A node's name as the tree and the headline's label show it (the reference entity's name when the level has one). */
     String nodeName(Principal p, LocalDate date, String currency, String node) {
-        VarService svc = service.getIfAvailable();
+        VarService svc = service.get();
         EngineScopeBook book = index(p, date, currency);
         return svc == null ? book.names.getOrDefault(node, node)
-                : nodeName(book, svc.loader().names(com.ash.drishti.api.AsOf.of(date), svc.hierarchies()), node);
+                : nodeName(book, svc.loader().names(date, svc.hierarchies()), node);
     }
 
     static String nodeName(EngineScopeBook book, com.ash.drishti.banking.compute.var.Cells.Names names, String c) {
@@ -936,20 +1072,20 @@ public class VarEnginePath {
     record Parts(double var, double es, List<Map<String, Object>> rows) {}
 
     Parts nodeParts(Principal p, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, String currency) {
-        VarService svc = service.getIfAvailable();
+        VarService svc = service.get();
         if (svc == null) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the VaR service is not configured here: the parts are answered nowhere");
         }
         List<String> kids = res.node() == null ? List.of() : book.children.getOrDefault(res.node(), List.of());
-        if (kids.isEmpty()) {
-            return positionParts(p, svc, book, res, date, currency, true);
+        if (kids.isEmpty()) {                                           // every position measured; contributions keeps the largest max-parts
+            return positionParts(p, svc, book, res, date, currency, false);
         }
         Map<String, Object> params = params(dateWindow(), currency);
         params.put("rows", ordinals(res.set()));
         params.put("node", res.node());
         List<Integer> all = new ArrayList<>();
         List<String> named = new ArrayList<>();
-        com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(com.ash.drishti.api.AsOf.of(date), svc.hierarchies());
+        com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(date, svc.hierarchies());
         for (String c : kids) {
             all.addAll(ordinals(book.members(c).and(res.set())));
             all.add(-1);
@@ -957,7 +1093,7 @@ public class VarEnginePath {
         }
         params.put("parts", all);
         params.put("part-nodes", String.join(",", named));
-        Map<String, Object> a = ask(p, List.of("scope-var", "scope-contributions"), params, Map.of("date", date.toString()));
+        EngineAnswer a = ask(p, List.of("scope-var", "scope-contributions"), params, Map.of("date", date.toString()));
         List<Map<String, Object>> sv = rows(a, "scope-var");
         if (sv.isEmpty()) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " answered no VaR for " + res.canonical() + " on "
@@ -1000,11 +1136,14 @@ public class VarEnginePath {
      */
     HostPositions hostPositions(Principal p, VarService svc, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, String currency,
             boolean cut) {
-        if (res.node() == null) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers the parts of a node for now; the parts of "
-                    + res.canonical() + " are positions, trades or terms: ask it in-tree (path=in-tree)");
+        if (res.node() == null && (res.trade() >= 0 || res.position() >= 0)) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers the parts of a node or of an ad-hoc scope of positions for "
+                    + "now: ask it in-tree (path=in-tree); the parts of " + res.canonical() + " are trades");
         }
-        VarService.Scoped s = svc.scoped(p, "NODE:" + res.node(), date, currency);
+        VarService.Scoped s = svc.scoped(p, partScope(res), date, currency);
+        if (res.node() == null && new VarSelection(svc).byTerms(p, s)) {   // an expression of two or more terms: its parts are the terms
+            return termParts(p, svc, book, res, s, date, currency);
+        }
         com.ash.drishti.banking.compute.var.VarBook b = s.date().book();
         if (!s.view().seesPositions(s.set())) {
             return new HostPositions(List.of(), List.of());          // an aggregate-only viewer: no position level below this node
@@ -1039,21 +1178,77 @@ public class VarEnginePath {
         return new HostPositions(parts, rows);
     }
 
+    /**
+     * The parts of an expression of two or more terms to add (R2 lane A2), as the in-tree route lists them ({@code VarSelection.parts}):
+     * each positive term's rows inside the scope, the rows not in an earlier term its part (the components add up), its words the host's
+     * (the term, its word, its trades and those allocated to it, its label); the term alone ({@code alone}, {@code aloneEs}) is the engine's
+     * {@code scope-var} over the term's rows in the scope, the part's figures the engine's {@code scope-contributions} over the allocated rows.
+     */
+    private HostPositions termParts(Principal p, VarService svc, EngineScopeBook book, ScopeResolver.Resolution res, VarService.Scoped s, LocalDate date,
+            String currency) {
+        VarSelection sel = new VarSelection(svc);
+        OrdinalSet taken = OrdinalSet.empty();
+        List<VarViews.Part> parts = new ArrayList<>();
+        List<List<Integer>> rows = new ArrayList<>();
+        for (VarSelection.Term t : sel.terms(p, s.res().canonical())) {
+            if (!t.op().equals("+")) {
+                continue;
+            }
+            String text = t.expr().toString();
+            OrdinalSet full;
+            try {
+                full = resolve(p, book, text, date).set().and(res.set());
+            } catch (DrishtiException | IllegalArgumentException e) {
+                full = OrdinalSet.empty();
+            }
+            OrdinalSet mine = full.andNot(taken);
+            taken = taken.or(full);
+            Map<String, Object> params = params(dateWindow(), currency);
+            params.put("rows", ordinals(full));
+            params.put("node", "");
+            List<Map<String, Object>> sv = rows(ask(p, List.of("scope-var"), params, Map.of("date", date.toString())), "scope-var");
+            if (sv.isEmpty()) {
+                throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " answered no VaR for the term " + text + " of "
+                        + res.canonical() + " on " + date);
+            }
+            Map<String, Object> a = new LinkedHashMap<>();
+            a.put("term", text);
+            a.put("word", t.expr() instanceof com.ash.drishti.banking.compute.var.ScopeExpr.Ref r ? r.word() : "SCOPE");
+            a.put("trades", full.size());
+            a.put("allocated", mine.size());
+            a.put("alone", VarViews.round(num(sv.get(0).get("VAR"))));
+            a.put("aloneEs", VarViews.round(num(sv.get(0).get("ES"))));
+            parts.add(new VarViews.Part(text, text, sel.label(p, s.date(), t.expr()), "part", null, Double.NaN, a));
+            rows.add(ordinals(mine));
+        }
+        return new HostPositions(parts, rows);
+    }
+
+    /** The in-tree scope text of a resolution whose parts are positions: a node's id, else its canonical form (an ad-hoc scope). */
+    private static String partScope(ScopeResolver.Resolution res) {
+        return res.node() != null ? "NODE:" + res.node() : res.canonical();
+    }
+
     /** A leaf node's position parts measured by the engine's {@code scope-contributions}, the rows shaped as the in-tree route's. */
     private Parts positionParts(Principal p, VarService svc, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, String currency,
             boolean cut) {
         HostPositions hp = hostPositions(p, svc, book, res, date, currency, cut);
         Map<String, Object> params = params(dateWindow(), currency);
         params.put("rows", ordinals(res.set()));
-        params.put("node", res.node());
+        params.put("node", res.node() == null ? "" : res.node());
         List<Integer> all = new ArrayList<>();
         for (List<Integer> r : hp.rows()) {
             all.addAll(r);
             all.add(-1);
         }
-        params.put("parts", all);
-        List<String> outputs = hp.parts().isEmpty() ? List.of("scope-var") : List.of("scope-var", "scope-contributions");
-        Map<String, Object> a = ask(p, outputs, params, Map.of("date", date.toString()));
+        List<String> outputs;
+        if (hp.parts().isEmpty()) {                                      // a supplied position or a trade: no parts; scope-var alone takes none
+            outputs = List.of("scope-var");
+        } else {
+            params.put("parts", all);
+            outputs = List.of("scope-var", "scope-contributions");
+        }
+        EngineAnswer a = ask(p, outputs, params, Map.of("date", date.toString()));
         List<Map<String, Object>> sv = rows(a, "scope-var");
         if (sv.isEmpty()) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " answered no VaR for " + res.canonical() + " on "
@@ -1067,7 +1262,8 @@ public class VarEnginePath {
             m.put("scope", pt.scope());
             m.put("label", pt.label());
             m.put("kind", pt.kind());
-            double alone = num(r.get("STANDALONE_VAR"));
+            // a term's standalone is the term alone (the host's attrs, as in-tree: VarViews.standalone), a position's the engine's
+            double alone = pt.attrs().get("alone") instanceof Number termAlone ? termAlone.doubleValue() : num(r.get("STANDALONE_VAR"));
             double comp = num(r.get("COMPONENT_VAR"));
             m.put("standaloneVar", VarViews.round(alone));
             m.put("standaloneEs", VarViews.round(num(r.get("STANDALONE_ES"))));
@@ -1101,7 +1297,7 @@ public class VarEnginePath {
         if (date == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path needs the business date: give asOf");
         }
-        VarService svc = service.getIfAvailable();
+        VarService svc = service.get();
         if (svc == null) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the VaR service is not configured here: the what-if is answered nowhere");
         }
@@ -1181,7 +1377,7 @@ public class VarEnginePath {
             params.put("rows", ordinals(res.set()));                       // any other scope: its row set, summed as scope-var sums it
         }
         params.put("trades", trades);
-        Map<String, Object> a = ask(p, List.of("what-if"), params, Map.of("date", date.toString()));
+        EngineAnswer a = ask(p, List.of("what-if"), params, Map.of("date", date.toString()));
         Map<String, Object> b = row(a, "what-if", "ROW", "BEFORE");
         Map<String, Object> af = row(a, "what-if", "ROW", "AFTER");
         if (b == null || af == null) {
@@ -1232,7 +1428,7 @@ public class VarEnginePath {
         if (Double.isNaN(limit) || limit == 0 || !svc.loader().limitBasis(date, res.node() != null ? res.node() : port).matches(svc.props().defaultLens())) {
             out.put("limit", null);
         } else {
-            com.ash.drishti.banking.RiskLimits lim = limits.getIfAvailable(com.ash.drishti.banking.RiskLimits::defaults);
+            com.ash.drishti.banking.RiskLimits lim = java.util.Objects.requireNonNullElseGet(limits.get(), com.ash.drishti.banking.RiskLimits::defaults);
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("limit", VarViews.round(limit));
             m.put("useBefore", bv / limit);
@@ -1248,7 +1444,7 @@ public class VarEnginePath {
         return out;
     }
 
-    private static double num(Object o) {
+    static double num(Object o) {
         return o instanceof Number n ? n.doubleValue() : Double.NaN;
     }
 
@@ -1265,13 +1461,13 @@ public class VarEnginePath {
         return m;
     }
 
-    private static List<Integer> ordinals(com.ash.drishti.compute.vector.OrdinalSet set) {
+    static List<Integer> ordinals(com.ash.drishti.compute.vector.OrdinalSet set) {
         List<Integer> rows = new ArrayList<>(set.size());
         set.forEach(rows::add);
         return rows;
     }
 
-    private static double[] doubles(Object list) {
+    static double[] doubles(Object list) {
         if (list instanceof double[] d) {
             return d;
         }
@@ -1310,20 +1506,36 @@ public class VarEnginePath {
                 settings);
     }
 
-    private static Map<String, Parametric> parametricRows(Map<String, Object> a, double confidence, double esConfidence,
+    /**
+     * Every node's parametric figures of a {@code node-pvar} answer at the lens's confidences, keyed by node id: shaped once per answer and
+     * kept with it in the host's answer cache (the same for every viewer of the answer: the figures and the configured settings only).
+     */
+    private static Map<String, Parametric> parametricRows(EngineAnswer a, double confidence, double esConfidence,
             com.ash.drishti.banking.compute.var.ParametricVar.Settings settings) {
-        Map<String, Parametric> out = new LinkedHashMap<>();
-        for (Map<String, Object> r : rows(a, "node-pvar")) {
-            double sigma = num(r.get("SIGMA"));
-            double z = num(r.get("Z"));
-            var fit = new com.ash.drishti.banking.compute.var.ParametricVar.Fit(((Number) r.get("SCENARIOS")).intValue(), num(r.get("MU")),
-                    sigma, num(r.get("SKEW")), num(r.get("EXCESS_KURTOSIS")), new double[0], settings);
-            var f = new com.ash.drishti.banking.compute.var.ParametricVar.Figures(fit, confidence, esConfidence, z, num(r.get("Z_ES")),
-                    num(r.get("ES_FACTOR")), num(r.get("PVAR")), num(r.get("PES")), z * sigma, ((Number) r.get("BEYOND")).intValue());
-            out.put(String.valueOf(r.get("NODE_ID")), new Parametric(f, ((Number) r.get("K")).intValue(), String.valueOf(r.get("SCENARIO_SET")),
-                    r.get("LAST_DAY") == null ? null : String.valueOf(r.get("LAST_DAY"))));
+        return a.shaped("var.parametric|" + confidence + "|" + esConfidence + "|" + settings, x -> {
+            Map<String, Parametric> out = new LinkedHashMap<>();
+            EngineTable t = x.table("node-pvar");
+            for (int r = 0; t != null && r < t.rows(); r++) {
+                double sigma = t.number("SIGMA", r);
+                double z = t.number("Z", r);
+                var fit = new com.ash.drishti.banking.compute.var.ParametricVar.Fit((int) t.integer("SCENARIOS", r), t.number("MU", r), sigma,
+                        t.number("SKEW", r), t.number("EXCESS_KURTOSIS", r), new double[0], settings);
+                var f = new com.ash.drishti.banking.compute.var.ParametricVar.Figures(fit, confidence, esConfidence, z, t.number("Z_ES", r),
+                        t.number("ES_FACTOR", r), t.number("PVAR", r), t.number("PES", r), z * sigma, (int) t.integer("BEYOND", r));
+                out.put(t.text("NODE_ID", r), new Parametric(f, (int) t.integer("K", r), String.valueOf(t.value("SCENARIO_SET", r)),
+                        t.isNull("LAST_DAY", r) ? null : String.valueOf(t.value("LAST_DAY", r))));
+            }
+            return new ByNode(java.util.Collections.unmodifiableMap(out));
+        }).figures();
+    }
+
+    /** Figures by node id, shaped from an answer and kept with it (about 400 bytes a node). */
+    record ByNode(Map<String, Parametric> figures) implements EngineAnswer.Sized {
+
+        @Override
+        public long bytes() {
+            return 64 + 400L * figures.size();
         }
-        return out;
     }
 
     /**
@@ -1331,7 +1543,7 @@ public class VarEnginePath {
      * what the contributions' parametric columns are made of (the in-tree route's {@code ParametricVar.component} of each child in the node).
      */
     Map<String, com.ash.drishti.banking.compute.var.ParametricVar.Component> pComponents(Principal p, LocalDate date, String currency, String node) {
-        Map<String, Object> a = ask(p, List.of("node-pvar-components"), params(dateWindow(), currency), Map.of("date", date.toString()));
+        EngineAnswer a = ask(p, List.of("node-pvar-components"), params(dateWindow(), currency), Map.of("date", date.toString()));
         Map<String, com.ash.drishti.banking.compute.var.ParametricVar.Component> out = new LinkedHashMap<>();
         for (Map<String, Object> r : rows(a, "node-pvar-components")) {
             if (node.equals(String.valueOf(r.get("NODE_ID")))) {
@@ -1351,7 +1563,7 @@ public class VarEnginePath {
      * ({@link #hostPositions}) measured by the engine's {@code scope-pcomponents} against the node's own fit, keyed by position id.
      */
     Map<String, PositionComponent> pPositionComponents(Principal p, LocalDate date, String currency, String node) {
-        VarService svc = service.getIfAvailable();
+        VarService svc = service.get();
         if (svc == null) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the VaR service is not configured here: the parts are answered nowhere");
         }
@@ -1398,7 +1610,7 @@ public class VarEnginePath {
 
     /** A lens's confidences when they are not the configured ones (an offered confidence, lane G part 6): the engine's lens-* params. */
     private void lensConfidences(Map<String, Object> params, com.ash.drishti.banking.compute.var.VarLens lens) {
-        VarService svc = service.getIfAvailable();
+        VarService svc = service.get();
         com.ash.drishti.banking.compute.var.VarLens d = svc == null ? null : svc.props().defaultLens();
         if (d == null || lens.confidence() != d.confidence()) {
             params.put("lens-confidence", lens.confidence());
@@ -1416,7 +1628,7 @@ public class VarEnginePath {
      * order, each the child's rows in the scope, from the engine's {@code scope-pmatrix}.
      */
     PMatrix pMatrix(Principal p, String scope, LocalDate date, String ccy, int max) {
-        VarService svc = service.getIfAvailable();
+        VarService svc = service.get();
         String currency = VarCurrencies.normalise(ccy);
         EngineScopeBook book = index(p, date, currency);
         ScopeResolver.Resolution res = resolve(p, book, scope, date);
@@ -1430,7 +1642,7 @@ public class VarEnginePath {
         }
         boolean truncated = kids.size() > max;
         List<String> shown = truncated ? kids.subList(0, max) : kids;
-        com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(com.ash.drishti.api.AsOf.of(date), svc.hierarchies());
+        com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(date, svc.hierarchies());
         List<Integer> all = new ArrayList<>();
         List<String> labels = new ArrayList<>();
         for (String c : shown) {
@@ -1441,7 +1653,7 @@ public class VarEnginePath {
         Map<String, Object> params = params(dateWindow(), currency);
         params.put("parts", all);
         params.put("part-nodes", String.join(",", shown));
-        Map<String, Object> a = ask(p, List.of("scope-pmatrix"), params, Map.of("date", date.toString()));
+        EngineAnswer a = ask(p, List.of("scope-pmatrix"), params, Map.of("date", date.toString()));
         int k = shown.size();
         double[][][] cm = new double[2][k][k];
         String engine = null;
@@ -1477,7 +1689,7 @@ public class VarEnginePath {
     record Figures(double var, double es, long members, double limit) {}
 
     private Figures nodeFigures(Principal p, String node, LocalDate date, String currency, int window) {
-        Map<String, Object> a = ask(p, List.of("node-var"), params(window, currency), Map.of("date", date.toString()));
+        EngineAnswer a = ask(p, List.of("node-var"), params(window, currency), Map.of("date", date.toString()));
         Map<String, Object> row = row(a, "node-var", "NODE_ID", node);
         if (row == null) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " has no node " + node + " on " + date + missing(a));
@@ -1492,7 +1704,7 @@ public class VarEnginePath {
         res.set().forEach(rows::add);
         params.put("rows", rows);
         params.put("node", "");
-        Map<String, Object> a = ask(p, List.of("scope-var"), params, Map.of("date", date.toString()));
+        EngineAnswer a = ask(p, List.of("scope-var"), params, Map.of("date", date.toString()));
         List<Map<String, Object>> r = rows(a, "scope-var");
         if (r.isEmpty()) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " answered no VaR for " + res.canonical() + " on " + date
@@ -1503,7 +1715,7 @@ public class VarEnginePath {
                 limit);
     }
 
-    private static Map<String, Object> params(int window, String currency) {
+    static Map<String, Object> params(int window, String currency) {
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("window", window);
         params.put("currency", currency);
@@ -1518,38 +1730,41 @@ public class VarEnginePath {
 
     // ------------------------------------------------------------------------------------------------------------- scopes (EN-68)
 
-    /** The engine's index of a date, kept while its inputs' stamp is the same (one date's index is a few rows per position). */
-    private final Map<String, Object[]> indexes = new java.util.concurrent.ConcurrentHashMap<>();
-
+    /**
+     * The engine's index of a date as the host's resolver reads it: one ask of the index outputs (the host's answer cache answers it
+     * after the first), shaped once per answer into an {@link EngineScopeBook} kept with the answer in the host's cache (its key carries
+     * the inputs' data versions and the caller's visibility: a new load or another viewer's rows is another book, never this one).
+     */
     EngineScopeBook index(Principal p, LocalDate date, String currency) {
-        Map<String, Object> words = ask(p, List.of("scope-words"), Map.of(), Map.of("date", date.toString()));
-        Object stamp = stamp(words);
-        String key = date + "|" + currency;                            // a rule's amounts are in the reporting currency
-        Object[] have = indexes.get(key);
-        if (have != null && java.util.Objects.equals(have[0], stamp)) {
-            return (EngineScopeBook) have[1];
+        // once per request: a route (and the screen's blocks it adds: the parametric figures, the node's name) reads one index of the
+        // date, kept on the request (never beyond it, never another person's)
+        org.springframework.web.context.request.RequestAttributes request = org.springframework.web.context.request.RequestContextHolder
+                .getRequestAttributes();
+        String held = "drishti.var.engine-index|" + (p == null ? "" : p.user() + "|" + p.roles()) + "|" + date + "|" + currency;
+        if (request != null && request.getAttribute(held, org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST)
+                instanceof EngineScopeBook b) {
+            return b;
         }
-        Map<String, Object> a = ask(p, List.of("scope-index", "scope-positions", "scope-position-values", "scope-nodes", "scope-words",
-                "scope-limits"), params(dateWindow(), currency), Map.of("date", date.toString()));
-        if (rows(a, "scope-index").isEmpty() && !missing(a).isEmpty()) {
-            throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " has no rows on " + date + missing(a));
+        EngineScopeBook b = indexAsked(p, date, currency);
+        if (request != null) {
+            request.setAttribute(held, b, org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
         }
-        EngineScopeBook b = new EngineScopeBook(a);
-        if (indexes.size() > 4) {
-            indexes.clear();                                            // a few dates kept, as the engine keeps one hot
-        }
-        indexes.put(key, new Object[] {stamp, b});
         return b;
     }
 
-    @SuppressWarnings("unchecked")
-    private static Object stamp(Map<String, Object> a) {
-        return a.get("stamp") instanceof Map<?, ?> m ? ((Map<String, Object>) m).get("inputs") : null;
+    private EngineScopeBook indexAsked(Principal p, LocalDate date, String currency) {
+        EngineAnswer a = ask(p, List.of("scope-index", "scope-positions", "scope-position-values", "scope-nodes", "scope-words",
+                "scope-limits"), params(dateWindow(), currency), Map.of("date", date.toString()));
+        EngineTable idx = a.table("scope-index");
+        if ((idx == null || idx.rows() == 0) && !a.missing().isEmpty()) {
+            throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " has no rows on " + date + missing(a));
+        }
+        return a.shaped("var.scope-book", EngineScopeBook::new);
     }
 
     /** The scope as the in-tree route resolves it: the grammar, the system and saved baskets and captures are Drishti's. */
     ScopeResolver.Resolution resolve(Principal p, EngineScopeBook book, String scope, LocalDate date) {
-        VarService svc = service.getIfAvailable();
+        VarService svc = service.get();
         ScopeExpr parsed;
         ScopeResolver.Resolution res;
         try {
@@ -1594,8 +1809,8 @@ public class VarEnginePath {
         };
     }
 
-    private Map<String, Object> ask(Principal p, List<String> outputs, Map<String, Object> params, Map<String, String> snapshot) {
-        Engines e = engines.getIfAvailable();
+    EngineAnswer ask(Principal p, List<String> outputs, Map<String, Object> params, Map<String, String> snapshot) {
+        Engines e = engines.get();
         if (e == null || !e.running(ENGINE)) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " is not running here (drishti-risk-market in "
                     + "lib/engines and config/engines/market-risk.yaml); the VaR routes answer nothing on the engine path without it");
@@ -1607,42 +1822,42 @@ public class VarEnginePath {
         }
     }
 
-    /** A table's rows by column name (the answer's rows are positional, in the columns' order). */
-    @SuppressWarnings("unchecked")
-    static List<Map<String, Object>> rows(Map<String, Object> answer, String table) {
-        List<Map<String, Object>> out = new java.util.ArrayList<>();
-        for (Object t : (List<Object>) answer.getOrDefault("tables", List.of())) {
-            Map<String, Object> tm = (Map<String, Object>) t;
-            if (table.equals(tm.get("name"))) {
-                List<String> names = new java.util.ArrayList<>();
-                for (Object c : (List<Object>) tm.getOrDefault("columns", List.of())) {
-                    names.add(String.valueOf(((Map<String, Object>) c).get("name")));
-                }
-                for (Object r : (List<Object>) tm.getOrDefault("rows", List.of())) {
-                    Object[] cells = r instanceof Object[] a ? a : ((List<Object>) r).toArray();
-                    Map<String, Object> rm = new LinkedHashMap<>();
-                    for (int i = 0; i < names.size() && i < cells.length; i++) {
-                        rm.put(names.get(i), cells[i]);
-                    }
-                    out.add(rm);
-                }
+    /**
+     * A table's rows by column name, for a route that shapes a few rows of a small table (a scope's own figures, a what-if, a backtest);
+     * a node or a position of a large table is read in place ({@link EngineTable#find}, the shaped values of the answer).
+     */
+    static List<Map<String, Object>> rows(EngineAnswer answer, String table) {
+        EngineTable t = answer.table(table);
+        if (t == null) {
+            return new ArrayList<>();
+        }
+        List<String> names = t.columns();
+        List<Map<String, Object>> out = new ArrayList<>(t.rows());
+        for (int r = 0; r < t.rows(); r++) {
+            Map<String, Object> rm = new LinkedHashMap<>();
+            for (String c : names) {
+                rm.put(c, t.value(c, r));
             }
+            out.add(rm);
         }
         return out;
     }
 
-    static Map<String, Object> row(Map<String, Object> answer, String table, String keyColumn, String key) {
-        for (Map<String, Object> r : rows(answer, table)) {
-            if (key.equals(String.valueOf(r.get(keyColumn)))) {
-                return r;
-            }
+    /** One row by its key, read in place (the answer's index by that column, kept with it), as a map; null when there is none. */
+    static Map<String, Object> row(EngineAnswer answer, String table, String keyColumn, String key) {
+        EngineTable t = answer.table(table);
+        int r = t == null ? -1 : t.find(keyColumn, key);
+        if (r < 0) {
+            return null;
         }
-        return null;
+        Map<String, Object> rm = new LinkedHashMap<>();
+        for (String c : t.columns()) {
+            rm.put(c, t.value(c, r));
+        }
+        return rm;
     }
 
-    @SuppressWarnings("unchecked")
-    private static String missing(Map<String, Object> a) {
-        List<Object> m = (List<Object>) a.getOrDefault("missing", List.of());
-        return m.isEmpty() ? "" : " (not found: " + m + ")";
+    static String missing(EngineAnswer a) {
+        return a.missing().isEmpty() ? "" : " (not found: " + a.missing() + ")";
     }
 }

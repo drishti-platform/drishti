@@ -3193,6 +3193,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.engine-lib.poll-seconds` | integer | `10` |  | server | how often the engines' health and stats are polled and their inputs' data versions looked at | restart |  | expert |
 | `drishti.engine-lib.read-seconds` | integer | `60` |  | server | the longest one input read through the router may take | restart |  | admin |
 | `drishti.engine-lib.store-format` | string | `delta` |  | server | the lake format a stored output (outputs.&lt;name&gt;.store) is written in: delta or iceberg | restart |  | admin |
+| `drishti.engine-lib.answers-mb` | integer | `256` |  | server | the host's one answer cache, every engine's (engine specification 13 rule 6): answers kept by stamp (engine, options, the inputs' lake data versions the session read, the request and the viewer's visibility: a kept answer is only ever served to the same question over the same rows) and what modules shape from them, at most this many MB and within the memory budget's engine.answers pool; a new data version, a closed session or an options change drops them; Admin -&gt; Caches lists (bytes) and purges it, whole or per business date; 0: off | restart |  | expert |
 
 #### `drishti.launcher`
 
@@ -4114,6 +4115,7 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | `drishti.module.banking.frtb.parameters-dir` | string | `<module:banking>/packs/market-risk/capital` | `DRISHTI_FRTB_PARAMETERS` | server (each node its own) | frtb-sa-sbm.yaml and frtb-sa-drc-rrao.yaml (else the market-risk pack's capital/) | restart |  | admin |
 | `drishti.module.banking.simm.parameters-dir` | string | `<config>/simm` | `DRISHTI_SIMM_PARAMETERS` | server (each node its own) | the bank's licensed parameter files, one YAML a SIMM version (none ships: ISDA's numbers are licensed) | restart |  | admin |
 | `drishti.module.banking.simm.default-version` | string | `""` |  | server (each node its own) | the version for a CSA naming none and for analytic scopes; blank: the installed one with the latest effective date | restart |  | admin |
+| `drishti.module.banking.simm.route` | string | `in-tree` | `DRISHTI_SIMM_ROUTE` | server (each node its own) | R2 (docs/plans/R2\_CUT\_PLAN.md): in-tree, or engine (GET /api/v1/risk/simm asked of Drishti Risk's ccr engine through the host, the inputs as lake tables); a request may name its own (path=) | restart |  | admin |
 | `drishti.module.banking.mr-cube.sbm-max-cells` | integer | `60` |  | server (each node its own) | the most cells whose FRTB-SA SBM one view computes (a run of the FRTB-SA engine per cell scope) | restart |  | admin |
 
 #### `drishti.engines.var`

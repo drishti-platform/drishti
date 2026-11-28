@@ -54,6 +54,7 @@ work is in the [VaR guide](../guides/VAR_GUIDE.md) and the [exposure guide](../g
 20. [Drishti Elements: the grid engine at 1,000,000 rows](#20-drishti-elements-the-grid-engine-at-1000000-rows)
 21. [Measuring one installation](#21-measuring-one-installation)
 22. [Code volume by release](#22-code-volume-by-release)
+23. [Drishti Risk's engine path against in-tree (R2, 100,000 positions)](#23-drishti-risks-engine-path-against-in-tree-r2-100000-positions)
 
 ## 1. What is measured, and why
 
@@ -2121,3 +2122,63 @@ Lines of code at each release and now, **measured** from git by `python3 tools/c
 | v2.9.11.g | 2026-11-08 | 431,422 | 164,993 | 46,531 | 119,031 |
 | current | 2026-11-09 | 436,337 | 167,731 | 46,788 | 122,291 |
 <!-- code-volume:end -->
+
+## 23. Drishti Risk's engine path against in-tree (R2, 100,000 positions)
+
+The R2 speed check: the same VaR answers asked of the in-tree VaR service and of Drishti Risk's `market-risk` engine through the host, on
+one packaged server, their figures compared, and the risk page families timed on the engine path. Measured 2026-11-28 on the workstation
+of section 3 while other lanes' builds and tests ran on it (wall times are an upper bound for a quiet machine).
+
+**Data.** `vargen.py`: 100,000 positions (one OTC trade each), one date (2026-09-30), 509 scenarios (the configured window: the newest
+250), 300 rule portfolios, the management, legal-entity and limit-letter hierarchies, limits; one shared read-only lake.
+
+**Method** (`RiskSpeedCheckTest`, `testing/drishti-modules-it`): one server at `-Xmx6g`, sign-in on (an administrator and a desk-limited
+second viewer). The bank's headline first in-tree, then on the engine; every inner node of the management hierarchy warm on both paths
+(p50, p99), the first 50 leaf nodes (books, their parts positions), the tree three times; the second viewer's first ask and twenty asks of
+the two viewers in turn; then the page families on the engine path: bank, desk and book headlines, the tree, a book's positions,
+position pages, the role Homes (p95, p99, max). VaR, ES and trades of every node asked and every tree row compared between the paths;
+the desk-limited viewer's bank compared with in-tree's desk node (the same rows: the engine limits a viewer by its access rule).
+
+```bash
+./mvnw -o verify -pl testing/drishti-modules-it -Dtest=RiskSpeedCheckTest -Dspeed.positions=100000 -Dsbs.xmx=6g -Dspeed.leaves=50 \
+  -Dspeed.lake=<shared lake> -Dspeed.pages=true -Dspeed.gate=true -Ddrishti.risk.jars=<the Risk JARs> -Dspeed.python=<python>
+```
+
+**Results** (the gate run, mapped tier; figures: 0 differences):
+
+| Page family (engine path) | Pages | p95 ms | p99 ms | max ms | Within 300 ms |
+|---|---:|---:|---:|---:|---:|
+| Bank headline | 20 | 31 | 56 | 56 | 100 % |
+| Desk headlines | 100 | 13 | 27 | 30 | 100 % |
+| Book headlines | 100 | 17 | 19 | 20 | 100 % |
+| The tree (1,106 rows) | 5 | 37 | 37 | 37 | 100 % |
+| A book's positions | 50 | 29 | 52 | 52 | 100 % |
+| Position pages | 20 | 50 | 165 | 165 | 100 % |
+| Role Homes | 12 | 84 | 84 | 84 | 100 % |
+| Two viewers in turn (20 asks) | 20 | | | 31 | 100 % |
+
+Every family meets the i8 bar (p99 and max within 2 s) and the owner's aspirational goals (p95 300 ms, p99 600 ms, none over 1.5 s).
+
+| Ask | In-tree | Engine |
+|---|---:|---:|
+| Headline of an inner node, p50 / p99 (ms) | 4 / 7 | 9 / 26 |
+| Headline of a leaf, first ask, p50 / p99 (ms) | 4 / 12 | 13 / 22 |
+| The tree, first / p50 (ms) | 127 / 119 | 36 / 44 |
+| The date's first open (ms; the engine's prepared at start) | 42 | 4,827 |
+| The second viewer's first ask (ms; its own book, per-viewer isolation) | | 3,807 |
+
+- **The host's answer cache**: 2,558 of 2,889 engine asks answered from it, 331 computed; 121 of 140 MB at the end, no eviction. A warm
+  repeat of a headline: 0 misses. Answers are looked up before any session is opened, so two viewers or two dates asked in turn never
+  reopen a book for a question asked before.
+- **Prepared dates** (`PreparedDateTest`, mapped): an ask at start answered "preparing" in 2.1 s; the date ready 3.2 s after the start;
+  the first ask after it 246 ms; during an external reload every one of 403 asks answered 200, the slowest 734 ms; the commit seen stale
+  10.6 s after it (the connector's `refresh-seconds` and the host's poll: an external writer; a load through the server's load signal and a
+  capture's publish are seen at once), the new version ready 21 s after it; the first ask after 26 ms.
+- **Memory**: resident 4.1 GB with the in-tree date open, 4.8 GB after the engine's open, 4.5 GB at the end (`-Xmx6g`); the engine's
+  sessions hold 343 MB (two viewers' books of the date).
+- **Linear algebra**: in i8 the engine computes with Java linear algebra. `auto` falls back to Java in the packaged server (the bundled
+  OpenBLAS does not load from the engine JAR; the engine logs why), so every figure above and in the side by sides is Java's, equal to
+  in-tree's to the bit. OpenBLAS in the server is proven in i9.
+- **i9 targets not met** (R2_ENGINE_SPEED_DESIGN section 6, reported, not the i8 bar): inner p99 26 ms against at most 22; leaf p50 13 ms
+  against at most 9; the second viewer's first ask 3.8 s against 1 s; the engine path adds 713 MB of resident memory (at most 15 %); the
+  engine holds 343 MB for the date (at most 200 MB).

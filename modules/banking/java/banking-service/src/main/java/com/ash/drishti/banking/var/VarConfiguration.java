@@ -250,7 +250,8 @@ public class VarConfiguration {
 
     @Bean(destroyMethod = "close")
     VarOfficial varOfficial(VarService svc, VarViews views, VarProperties props, ObjectProvider<LoadService> loads,
-            ObjectProvider<com.ash.drishti.engine.source.SourceRegistry> sources) {
+            ObjectProvider<com.ash.drishti.engine.source.SourceRegistry> sources,
+            ObjectProvider<com.ash.drishti.kernel.api.services.Engines> engines) {
         var off = props.official();                                      // a folder or s3://, Delta (the default) or Iceberg (2.9.5)
         VarOfficial o = new VarOfficial(svc, views, new VarPublisher(com.ash.drishti.banking.official.OfficialSink.of(off.format(), off.root(),
                 off.storage(), off.retentionYears(),
@@ -260,7 +261,13 @@ public class VarConfiguration {
             l.onReady(r -> o.onLoad(r.kind(), r.businessDate()));          // the data-load signal reloads the date, then captures it
             l.onDeleted(r -> o.onDeleted(r.kind(), r.businessDate()));     // a date deleted from the lake: dropped, never captured
         }
-        o.onPublished(() -> sources.ifAvailable(r -> r.written("var-official")));   // the var-results connector
+        o.onPublished(() -> {
+            // the var-results connector serves the new commit from now on (its cached layout dropped; a failing one tried), then the
+            // engines that read var-official (market-risk's var-history) look at its data version: a session that read the records before
+            // this capture is stale by the one staleness path, so backtests, statistics and reports read the published records
+            sources.ifAvailable(r -> r.written("var-official"));
+            engines.ifAvailable(e -> e.inputsChanged("var-official"));
+        });
         return o;
     }
 
@@ -340,6 +347,7 @@ public class VarConfiguration {
     /** The VaR figures views show (the kernel collects every ViewAugmenter: its own context's beans, a module's through the bridge). */
     @Bean
     VarFigures varFigures(VarService svc, VarViews views, org.springframework.beans.factory.ObjectProvider<VarEnginePath> engine) {
+        VarResultEngine.installEngine(engine.getIfAvailable());       // R2: var-result's figures from the engine on var.consumers.route
         return new VarFigures(svc, views, engine.getIfAvailable());   // R2: var.consumers.route
     }
 

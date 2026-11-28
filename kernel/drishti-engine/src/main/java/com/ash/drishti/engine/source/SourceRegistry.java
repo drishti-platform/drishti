@@ -517,20 +517,30 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
     }
 
     /**
-     * Data of {@code kind} was just written by this server (an official capture committed its table): every connector that serves the kind
-     * is told, as a data load tells it. A failing one is tried at once ({@link #retryFailingFor}); a working one drops its cached latest
-     * layout ({@code refreshVersions}: its version, dates and files), so it reports the new commit now and not at its next refresh.
-     * Returns how many connectors were told.
+     * Data of {@code kind} was just written by this server outside a load (an official capture's publish commits its results table
+     * itself): every connector that serves the kind learns it now, the way the data-load signal tells them ({@code LoadService}): a
+     * failing one is tried at once ({@link #retryFailingFor}), a working one drops its cached latest table layout
+     * ({@link SourcePlugin#refreshVersions}), so its data version, its dates and its rows are the new commit's from the next read on,
+     * not after its {@code refresh-seconds}. Call it before telling the engines ({@code Engines.inputsChanged}). Returns how many
+     * connectors were told.
      */
     public int written(String kind) {
-        int told = retryFailingFor(kind);
-        for (SourcePlugin p : plugins()) {
-            if (p.manifest().serves(kind) && applied.containsKey(p.manifest().name()) && !retry.failing(p.manifest().name())) {
-                p.refreshVersions();
-                told++;
+        int n = retryFailingFor(kind);
+        for (Map.Entry<String, SourcesProperties.ConnectorSettings> e : applied.entrySet()) {
+            if (!e.getValue().kinds().contains(kind) || retry.failing(e.getKey())) {
+                continue;
+            }
+            SourcePlugin p = plugins.get(e.getKey());
+            if (p != null) {
+                try {
+                    p.refreshVersions();
+                    n++;
+                } catch (RuntimeException x) {
+                    // a connector that cannot look now reads the new commit at its own refresh, as for a load made elsewhere
+                }
             }
         }
-        return told;
+        return n;
     }
 
     /** Hears every failure and recovery, for the audit log. */

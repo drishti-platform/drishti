@@ -103,7 +103,7 @@ Each step is small commits, each green on its targeted tests; tests and document
 | 4b | **Coverage** (MC-1), **on the computation contract** (ENGINE_INTEGRATION_DESIGN section 18, EN-66 to EN-74; SPEC section 19), never as bespoke outputs: the host resolves every scope to a `RowSet`; the engine offers `aggregate(view, rows, groups)` and `merge`, and measures as functions of an aggregate; path, tree, matrix, compare, what-if, sharding and intraday are uses of the two; captures and history are host sinks; the MR cube is the `query` engine; edge cases are declared functions (`@EngineFunction`, EN-66). Bits per EN-71: merge equals single pass when each unit is summed whole by one party; a split unit chains the open block's accumulator or is summed again from rows, never aggregate plus a delta; step 3 proves an ad-hoc set on a sharded date equals the single-server bits. every route of the 15 controllers and every kept class of 6.3 has an engine output or capability in drishti-risk, or "dropped, owner agreed". Today's gaps (F4) are R2 work: scope-expression and ad-hoc/personal basket asks, P&L path, matured items, history, currencies, hints, tree, matrix, compare, captures, contributions by attribute, MR cube headline/detail/history, exposure distribution/contributions/tree/what-if, SIMM `against`, playground estimate and recipes, correlation and beta, `Partitioned` (shards) and `Incremental` (intraday) | the coverage table (appendix A, filled as outputs land) has no empty cell; each new output has kit cases and is in step 3's corpus | the descriptors' docs; drishti-risk CHANGELOG | revert in drishti-risk |
 | 5 | **Switch, every kept class** (MC-5): FRTB, SIMM, MR cube, sensitivities, regulatory, stress window, system baskets, playgrounds; pivot provider and lens, Flight form, PV stream, ready rule, caches, capacity figures, role homes, explainers, why panels, trade links, approvals, shard classes. One switch per route family (`in-tree` or `engine`), so a family goes back without a revert | step 3's test compares the routes against the recorder; a route-shape test per route against the engine (the console's fakes keep their JSON); the console's VaR browser tests | 6.4 "stay, rewired" and "engine lists and counts"; 6.5 guides, API and CLI references, help | flip the family's switch back |
 | 5a | **Risk off** (MC-7): with `lib/engines` empty and banking on, the server starts; every risk route answers one sentence naming the missing engine (not 404, not 500); menus, mnemonics, role-home tiles, pivot and BI measures, Flight forms, alerts, ready rules, caches and capacity lines of risk are absent; no stored copy served as live. The same with one engine absent, and with a licence that does not grant the product (`ENG-1014`) | `test_engine_off_everywhere.py` extended; the drop-in lane | ADMIN_GUIDE (risk off) | revert |
-| 6 | **Deletion** (only when 4b has no empty cell and 5, 5a are green): tag `pre-r2-cut` first; one commit per package group in dependency order, each green on its targeted tests: `banking-compute` engine packages, the engine half of `banking-service`, `compute.vector`, `compute.linalg`, `server.playground`, `OpenBlasEngine`, `VarResultEngine`, `ExposureResultEngine`, the old engine files (keys kept as aliases), `module.yaml compute.engines`, the reactive blocks; the 85 moved tests | full verify; a guard over the **reactor modules** (F9: `engines/changes` is outside the reactor): no source imports `com.ash.risk`, no class implements `com.ash.engine.Engine`, no pom names an engine artifact | 6.4 "deleted at step 6" and the guards' allow-lists; 6.5 documents | the tag `pre-r2-cut` |
+| 6 | **Deletion** (only when 4b has no empty cell and 5, 5a are green): tag `pre-r2-cut` first; one commit per package group in dependency order, each green on its targeted tests: `banking-compute` engine packages, the engine half of `banking-service`, `compute.vector`, `compute.linalg`, `server.playground`, `OpenBlasEngine`, `VarResultEngine`, `ExposureResultEngine`, the old engine files (their keys refused at start through RetiredNames, no aliases), `module.yaml compute.engines`, the reactive blocks; the 85 moved tests | full verify; a guard over the **reactor modules** (F9: `engines/changes` is outside the reactor): no source imports `com.ash.risk`, no class implements `com.ash.engine.Engine`, no pom names an engine artifact | 6.4 "deleted at step 6" and the guards' allow-lists; 6.5 documents | the tag `pre-r2-cut` |
 | 7 | Upgrade proof, **before the drill**: Risk 1.0.0 replaced by 1.0.1 in `lib/engines`, the server jar's hash unchanged, the goldens pass | the drop-in lane | DEPLOYMENT_AND_QA_GUIDE (upgrade) | put the old JAR back |
 
 ## 4c. Switching a route (the template; lanes D and E follow it)
@@ -173,6 +173,12 @@ view types. The first route switched end to end is the VaR headline (`GET /api/v
 | `POST /api/v1/risk/exposure/official` (the official record's figures) and `GET /official` (the record, `trades=true` with every trade's EE contribution) | `ccr` `exposure-official`, `exposure-official-profile` (new; params `scopes`, `scope-members`: a hierarchy node's trades the host resolves), `exposure-trade-ee` (new); the record's structure, versions, store and published tables stay Drishti's | `ExposureHomesSideBySideTest` (two servers, `exposure.route` the only difference): **250 scopes (netting sets, counterparties, groups, hierarchy nodes) and 8,022 trades' EE lines equal**, the engine server's record says `figuresFrom: engine`, both tiers | behind `exposure.route` (the capture follows the family switch); default `in-tree` |
 | Captures and compare (`POST /captures`, `GET /compare?b=now`; decision 6.6 (6) as for VaR) | `ccr` `exposure-summary` and `exposure-profile` (at the asked confidence, 95% and 99%), `exposure-flags`, `exposure-by-netting-set` (new), `scope-resolution`; the capture's own fields (kind, label, run, provenance, members, grid times) Drishti's | `ExposureSideBySideTest.theCapturesAndTheCompareAreTheSameOnBothPaths`: 148 captures (the bank, legal entities, groups, counterparties also uncollateralised at 99%, netting sets) and 148 compares with now, 97,376 values, every field equal but the capture's id, time and run facts; `figuresFrom: engine` on each engine capture, both tiers | path available (`path=engine`); default `in-tree` |
 | Kit cases of every `ccr` output of exposure parts 2 and 3 | `tck/cases/ccr/exposure-outputs-by-hand.yaml` (two paths, two netting sets, a group; worked by hand) | `CcrKitIT`: the 8 new cases green (tree, tree EE, run, netting-set and counterparty summaries, a group's resolution, summary, profile and flags, distribution, histogram, fan, contributions, both what-ifs, official figures and profiles, trade EE, by netting set); explain and workbook laws green for every ccr case | the gate's delivery, scan and SIMM/CSA coverage findings remain (Status, exposure part 3) |
+| `GET /api/v1/risk/simm` (a netting set: both directions, by product and risk class, the version and its SHA-256, regimes, trades, missing trades, switches; an analytic scope) | `ccr` `simm`, `simm-total`, `simm-product` (new), `simm-version` (new), param `simm-members` (new: the host's records of the scope, SCOPE, SENSITIVITY_ID); every input a lake table bound in `config/engines/ccr.yaml`: `sensitivity-element` (the items of `position-sensitivity`'s SENSITIVITIES), `risk-factor`, `fx-spot`, `simm-parameters` (new kind of the counterparty-risk pack, lake table `collateral.simm-parameters`, one row a version, TEXT the file; test data the TOY file, `make_sensitivity_data.py`). The scope's records, the visibility and the CSA's terms stay Drishti's (`SimmData`); the answer is shaped as `SimmAnswer.result` (`SimmEnginePath`) | `SimmSideBySideTest` (one server, `simm.route` path per request): **76 netting sets x (default, concentration off, concentration and HVR off) + BANK and DESK:DESK-RATES analytic = 230 answers, every field equal (every double to the bit), both tiers**; `BY_RISK_CLASS` compared row by row (the in-tree run lists the classes in its elements' first order, the engine path in SIMM's order). Refused in words on the engine path: the hand-built examples, overrides, add-on terms or lines; `/netting-sets`, `/explain`, `/against`, `/versions`, the playground stay in-tree | path available (`simm.route`, `path=engine`); default `in-tree` |
+| `GET /scope` override (a confidence outside the offered lists, `es-confidence`, `window`; VAR_GUIDE 18.5) | `market-risk` `node-var-horizon` with `window`, `lens-confidence`, `lens-es-confidence`; `scope-scenarios` for the window's dates (`VarEnginePath.override`) | `RiskSideBySideTest.theOverridesAreTheSameOnBothPaths`: **1,572 node answers (0.98; ES 0.99; 0.97/0.985 on 100 days; EUR 0.96 on 250 days), every field and the override block equal, 3,144 VaR/ES raw bits, both tiers**. Refused in words: a scope that is not a node, with a horizon or the stress set; the parametric block of an override answer | path available; default `in-tree` |
+| `GET /scope/contributions` of a leaf node over `max-parts` | `market-risk` `scope-contributions` over every position (row sets); the largest `max-parts` by the host's gross size (`VarViews.largest` over `VarViews.Sizer`), the sums over all, a cut table's `sumComponent` the scope's VaR as in-tree | `RiskMaxPartsSideBySideTest` (one server at `max-parts` 3): **786 answers, 540 cut, every field equal, both tiers** | path available; default `in-tree` |
+| `GET /scope/contributions` of an ad-hoc scope or basket whose parts are positions (not a node) | `market-risk` `scope-contributions` with the scope's positions as row sets; labels, sizes, order and masking the host's (`VarEnginePath.hostPositions` over any resolution) | `RiskSideBySideTest.theContributionsOfEveryScopeKindAreTheSameOnBothPaths`: **132 answers (3 dates x USD/EUR, the scope kinds and ad-hoc lists), every field equal, both tiers**; 18 refused in words (expressions of two or more terms: parts are terms; a single trade) | path available; default `in-tree` |
+| Figures on the system-basket and position pages (`VarFigures`, `VAR_ENGINE`: the headline of the row set; a basket's positions and a position's trades with standalone, component and incremental VaR and their share, the splits by product, currency and direction; a position's book VaR and its component in its book; the P&L series) | `market-risk` `scope-var` (headline of the row set), `scope-contributions` over the host's parts (new host class `VarEngineParts`: the in-tree parts, `max-parts` cut, attributes and masking, no vector read; each part a row set of the engine's index), `scope-path` (series) | `ConsumersSideBySideTest` (two servers, `var.consumers.route` the only difference): **28 system-basket and 15 position pages equal as the view answers them** (with the 10 desk and 4 legal-entity pages and the 2 report runs: 59 answers, 22,868 page items, 0 differences), mapped tier | path proven; behind `var.consumers.route`, default `in-tree` |
+| Zero copy (3a): the host's float32 rows handed to the engine | host `VectorViews` (kernel API) asked by `LakeInputs` through `KindData.vectorView`; banking `VarVectorViews` serves the open date's hot-file matrices (`float32-rows`: positions, trades, ids, scenario dates, pieces) read through the mapping's reader count; engine `HostRows` swaps them in at `VarBook.withFloat32Rows(Vectors, Vectors, ids, ids)` when ids, width and dates are the book's own (else it builds them, as before) | drishti-risk `VarHotFileTest.theHostsOwnRowsSwappedInAreTheBuiltRowsToTheBit`; `ConsumersSideBySideTest -Dsbs.zero-copy=on`; `RiskSpeedCheckTest -Dspeed.zero-copy=on` (figures of every node, the tree and 200 leaves equal between the paths at 100,000 positions) | behind `var.zero-copy` (engine option `zero-copy`), default `off` |
 | the rest of 6.3 | | | |
 
 ## 5. Risks
@@ -361,6 +367,601 @@ Under `modules/banking/java/banking-service/src/main/java/com/ash/drishti/bankin
    the child contributions, the P&L path's worst scenarios, rounded vector, scenario dates and k from the engine; `figuresFrom: engine`
    on the capture). `GET /compare?b=now&path=engine` reads now from the engine. A lens other than the offered one and a scope whose
    parts are positions or terms are refused in words on the engine path (captured in-tree).
+
+### Status, speed lane S2 (engine side; handed over 2026-11-28 11:4x; branch `r2/speed-engine` in drishti, drishti-risk and drishti-engine, all pushed)
+
+Steps 2, 5, 6, 7, 8 and 9 of `R2_ENGINE_SPEED_DESIGN.md` (lane S1 builds 0, 1, 3, 4, 10, 11). Every mechanism is a general engine-API or
+host capability written into drishti-engine `spec/1/SPEC.md` (4.1, 5.1, 5.2 rules 8 and 9 as built, 7.2 rules 4 to 6, 9.1, 9.3 rules 4
+and 5, 11.2 ENG-5025, 12.4 law `image`, 18 rule 8) and `docs/architecture/ENGINES_IN_DRISHTI.md`. Commits: drishti 31eef9f..`bc1501878`
+(merges origin/r2/vres), drishti-risk `31eef9f`, `132633b`, `8701996` (the last also adds `MarketDerived.java` and `MarketRows.java`, which
+the step 2 and 5 commits used but missed: those two commits alone do not compile), drishti-engine `4151887`, `68a9f2b`.
+
+**Done (code, unit tests):**
+- Step 2: constant `descriptor()`; `Tables.Builder` one-pass check of ordered rows; `VarBook.anyWhole` looks only at the books a set
+  touches; node and whole-position measures and each visibility's rows kept with the built book (`MarketDerived`, session state); parts
+  read as in-tree's (node whole: aggregate; position whole: its row).
+- Step 5: the date opens with its small inputs; vector inputs read in one pass straight into the builder (`MarketRows`); extras at first
+  need; `LakeInputs`: stamps composed from data versions without a read and fixed once taken, a scan's rows released after it, outline kept.
+- Step 7: `Kept`, `Image`, `ImageWriter`, `HeapImage` (engine-api); `KeptImages` (engine-host: plain-I/O write, part-by-part map through
+  the host's `Mapper`, host key incl. the session's own input stamps and visibility, one builder per key, leases, superseded/over-limit
+  release); Drishti `HostedEngine` wires it under `<data>/engines/<id>/kept` with the kernel's `FileMaps`; Admin, Caches `engines.kept`
+  (`EngineKeptImages`); kit law `image`. `KeptImagesTest` green.
+- Step 8: mapped-tier books on their image (`VarHotFile.write(Sink)`/`open(Parts)`, `MarketImage`); removed: `zero-copy` option,
+  `HostRows`, `withFloat32Rows(Vectors...)`, `VarVectorViews`, kernel SPI `VectorViews`, `vectorView` in `KindData`/`LakeInputs`/
+  `RouterKindData`, the `var.zero-copy` setting. `VarHotFileTest` (layout via parts to the bit) green; kit case `headline-mapped-by-hand`.
+- Step 9: `on: start` + `data-version` prepare asks (`config/engines/market-risk.yaml`), `Sessions` opens on a host thread with
+  `ENG-5025` after `limits.open-wait-seconds`, stale-until-successor with a note, `preparing` tracked by the host (`awaitPrepared`),
+  `ENG-5025` → 503 `DRS-1024` `EnginePreparing` (busy problem: the console's one busy message), card `sessionStates`/`preparing`;
+  `inputsChanged` (r2/vres) now runs the data-version look (one staleness mechanism: each open session's fixed stamps vs the sources' now).
+  `SessionsTest`, `EngineFileTest`, `EngineHostTest`, `HostPartsTest` green.
+
+**Runs (100,000 positions, mapped; in-tree same run in brackets):**
+
+| | before (design) | RUN 2 (steps 2+5) | RUN 3 (2+5+7+8+9) |
+|---|---:|---:|---:|
+| figures_differ | 0 | 0 | 0 |
+| inner warm p50 / p99 ms | 141 / 284 | 60 / 118 (10 / 20) | 45 / 90 (8 / 15) |
+| leaf first ask p50 / p99 ms | 405 / 670 | 68 / 120 (9 / 15) | 52 / 87 (8 / 13) |
+| tree p50 ms | 4,677 | 1,512 (186) | 1,275 (181) |
+| first engine ask of the date | 46 s | 19.5 s | 22.1 s (the start prepare failed, below) |
+| RSS after the engine's open | +2.0 GB | +1.47 GB | +1.65 GB |
+
+RUN 2: `RiskSideBySideTest` 0 differences in all 12 sections, one test red (below); `ConsumersSideBySideTest` 59 answers 0 differences,
+red only on the var-result count (fixed by r2/vres). RUN 3: `ConsumersSideBySideTest` **green**; `MarketRecordedIT` green; market-risk kit:
+the same pre-existing failure kinds only, every law held incl. `image` 18/18; `PreparedDateTest` **failed at 11:38**; `RiskSideBySideTest`
+stopped unfinished at the hand-over.
+
+**PreparedDateTest diagnosis.** The start trigger's prepare ask failed: `the parameter window is not a int: For input string: "all"`
+(server log of `server-prepared-mapped`): the test servers set `DRISHTI_VAR_SCENARIO_WINDOW=all`, so the ask's
+`window: ${drishti.module.banking.var.window:250}` resolved to `all`. Nothing was prepared; the first server became ready only by user
+asks, and after the restart no ask was made, so `awaitReady` timed out (600 s). Fix: give the prepare ask the window the engine path
+itself asks with (`VarEnginePath.dateWindow()` maps `all` to the whole set): a numeric property for the engine (0 = the whole set) or the
+module resolving it; keep the params identical to the users' asks so the cache key matches.
+
+**Remaining:**
+- Step 6 is **blocked**: the kit writes a certificate only for a passing run and the market-risk kit fails on pre-existing groups (delivery:
+  7 openblas preset references; scan: 338 findings in the shaded hostcompat classes; `absence` law; explain; 3 case expectations: the same
+  lines as on `r2/exposure-routes`). `filter-equivalence` and `interleaving` hold. Isolation stays `per-viewer`, `hot: 1`. Until it is
+  certified, prepared dates and kept images serve the viewers whose signature equals `system`'s (no row rules); a restricted viewer still
+  builds its own book in its first ask (no "preparing" for that wait).
+- Step 9: the prepare window fix above; rerun `PreparedDateTest` (scripted ask at start, ready, first ask, reload while asking, restart
+  with the image) and measure READY-after-commit; spill of the heap build to `workDir()` not done (the heap book is transient, then written
+  to the image and released).
+- Step 8: the engine heap held for the date (histogram) and reopen-from-image timings are not measured yet (they need the prepare fix).
+- `RiskSideBySideTest.theContributionsOfEveryScopeKindAreTheSameOnBothPaths` (RUN 2) fails on `TRD:MX-20000081` (2026-09-28): a supplied
+  position's trade id is its position id, so the engine resolves no trade, `hostPositions` returns no parts and `VarEnginePath.positionParts`
+  still sends `parts` with `scope-var` alone, which the host refuses (`ENG-3003`, DRS-1022) instead of the expected "ask it in-tree".
+  `VarEnginePath` is S1's file: send `parts` only when there are parts, or refuse that scope kind in words.
+
+**Traps:** the risk commits 31eef9f and 132633b do not build alone (see above). A stale session answers with a note until its successor
+is ready: a test that asks right after a publish may see the previous version once. The kit `SampleKitIT` health-time check flakes under
+load. `MarketKitIT`/`MarketRecordedIT` need the module's own `verify` (combo's `-Dit.test` filter loses their properties).
+
+### Status, speed lane S2b (engine side; 2026-11-28 13:xx; branch `r2/speed-engine` in drishti, drishti-risk and drishti-engine)
+
+Owner direction (13:0x): i8 in decent shape, pages within about 1.2 to 2 s; deeper speed work and step 6 move to i9.
+
+**Prepared dates, finished.** The start trigger's prepare asks are the requests the VaR pages make (an answer is kept under its
+request's stamp): `config/engines/market-risk.yaml` runs `ask: [ prepare-words, prepare-index, prepare-nodes, prepare-pnodes ]` (the
+date's stamp look, the index's six outputs, `node-var`, `node-pvar`), each with `window` and `currency` read from the same settings as
+the pages (`drishti.module.banking.var.window`, whose `all` the engine takes as a word for 0: parameter `words`, ENGINE_SPEC 3.2;
+`.reporting-currency`). A trigger's `ask` may be a list; consecutive prepare asks of a date are one preparation (the date shows
+"preparing" until the last is cached). A preparation of a stale date runs on its successor, held back from other callers, who keep the
+stale session's noted answers until it ends (7.2 rule 4): before this, the preparation was answered by the stale session and the first
+user ask after a load built the new book itself (16 to 21 s, seen in thread dumps). Data-version watching is every running engine's,
+trigger or not (9.3 rule 5); an input's stamp names the version read: every read of one version, a read finding a newer version than
+the session's stamp marks it stale and is answered "preparing", never served under the old stamp (5.2 rule 8; one stamp form, read or
+not). Tests: `EngineHostTest` (a commit to a bound kind with no trigger: the next answers are the new data under a new key; a read of a
+newer version refused), `HostPartsTest`, `SessionsTest` (a held successor), `ParamsTest`, `EngineFileTest`.
+
+PreparedDateTest (100,000 positions, mapped; 13:07) **green**: an ask at start "preparing" (503, DRS-1024) in 2.1 s; ready 4.8 s
+later; first ask after ready 1.47 s (the parts it asks are not prepared); a var-limit load committed while asking: 254 asks, every one
+200 (the stale version, noted), the longest 1.43 s; stale seen 76 s after the commit (the external loader: the host's poll), ready 90 s
+after it; first ask after the load 63 ms; restart with the kept image: ready 46 ms, first ask 2.0 s; the engine's sessions hold 280 MB,
+kept image 320 MB on disk. Same build (12:1x, before the held successor): RiskSpeedCheckTest 0 differences (inner p50 29 ms, leaf
+33, tree 653; engine open 6.5 s), ConsumersSideBySideTest green (117 answers), RiskSideBySideTest 15 of 16 with 0 differences (the
+red is `TRD:MX-20000081`, S1b's), MarketRecordedIT green.
+
+**Step 6 (shared isolation): moved to i9, not done.** Isolation stays `per-viewer`, `hot: 1`. Kit work done in this lane (drishti-risk
+`2363d11`, drishti-engine `fe6ddf0`): workbooks in the functions the three spreadsheets share over whole ranges; node-pvar names at the
+answer's first row; period high/low formulas `$.rows[*].VALUE`; `needs-any: [ pnl-vector, scenario-pv ]` with the kit's absence law for
+alternatives (every law now holds: 260 of 260); three hand cases in their outputs' key order; summation on the host's executor; Java
+linear algebra in the engine (option `linear-algebra` removed: it changed nothing); FRTB parameters read with StrictYaml (no Jackson
+in risk-kernel or risk-market main; unused Arrow, SLF4J and Jackson dependencies removed). Kit: 27 failed lines to 4; scan 338 to 58.
+**i9: the remaining kit work** for a certificate (then `isolation: shared`, `hot: 2`, visibility as a RowSet selection, the
+desk-limited second viewer's first ask under 0.5 s):
+1. Delivery and scan (58 findings): the native-library holder (`Blas`, `NativeBlas`, `Canary`, `GuardedBlas` and the bytedeco
+   dependencies in risk-kernel: the engine no longer uses them; remove them from what the engine JAR carries, SPLIT_EXEMPTIONS K6);
+   `MappedMatrix`/`FileMaps` (reflection; an engine maps no file: VarBook.Hot and VarHotFile's file paths split from the image layout,
+   K5/K6); `ShardedVectors`/`ShardGather` (threads; K8); `VarBook.positionCacheLimit`, `VarBook.Builder` nanoTime, `VarHotFile`
+   currentTimeMillis and byte-array constants, `OrdinalSet.NO_RUNS`, `PlaygroundWorkbook.MARGINS`, `Branding.current`; `SumPool` (test
+   support in main, as `FeedFiles`).
+2. Explain: a defined name per measure of node-pvar (`OUT_NODE_PVAR_HVAR` missing) and whatever the next run shows behind it.
+3. Coverage (139 gaps): 23 outputs no case asks (node-var, node-components, basket-var, node-pvar-components, the official outputs,
+   frtb-sa, frtb-contributions, the fourteen scope-* outputs), the enum values of curvature-source, girr-correlation, measure, scenario,
+   ten-day-method and of the options rank-rule, pvar-weighting, backtest-count; the declared columns no case reads (every scenario-pv
+   column: no case feeds scenario-pv; most identity columns of pnl-vector; default-risk, residual-risk, fx-spot, ...: trim what the
+   engine never reads or add the cases that read it); a NOT_FOUND case for fx-scenario; `market-risk.codes.yaml` with a case per own
+   code (RSK-3120 to RSK-3144). By hand, with sources, as the existing cases.
+
+**Not in this lane**: `VarEnginePath.positionParts` (`TRD:MX-20000081`, RiskSideBySideTest's one red) is S1b's.
+### Status, speed lane S3: the `ccr` engine and the exposure and SIMM paths (2026-11-28 10:2x, branch `r2/speed-ccr`; drishti-risk `r2/speed-ccr`)
+
+R2_ENGINE_SPEED_DESIGN applied to the other Drishti Risk engine. The general capabilities (EngineAnswer and the one cache, kept images,
+prepared dates, row sets, host fixed cost) are lanes S1 and S2's; this lane moves the ccr paths onto them as they land and removed the
+ccr-specific waste first. Every switch default unchanged (`in-tree`); nothing removed from in-tree; no tolerance loosened.
+
+**(A) The market-risk causes, found again in ccr by reading (no run).** Engine (drishti-risk `risk-engine-ccr`):
+
+| Cause (design 1.x) | Where in ccr | State |
+|---|---|---|
+| descriptor re-parse (1.3) | `CcrEngine.descriptor()` was `Descriptors.of`: the YAML read and parsed for every table of every request, and once more for each `CcrSimm`, `CcrPreDeal`, `CcrWhatIf`, `CcrOfficial`, `CcrCollateral` made per output (a SIMM page: about 16 parses for two asks) | fixed: read once per engine object |
+| open copying every row (1.4) | `CcrDay.read`: each path row into a `HashMap` (numbers boxed), a second `HashMap` of every vector under a `trade\0grid` text with `Arrays.copyOf`, then `PathRow` records sorted; the run's grid parsed from text on every use | fixed: one pass each, columns by batch into one array a column, each vector one copy shared by its rows; the grid once |
+| per-part planners, whole-table pass per ask (1.3) | `CcrSession.paths(ids)`: a pass over every path row (trades x grid points) and a grid parse for each cut netting set, each trade or asset contribution, each what-if or pre-deal candidate, and each of the 76 netting sets of `exposure-trade-ee` (one official capture: 76 passes) | fixed: a trade index built once (O(the trades asked)) |
+| inputs read whether needed (2.2) | `CcrExtras.read` at every session open: credit limits and buckets, every sensitivity element, the risk factors, every SIMM parameter file and the FX mids, for an exposure-only session too | fixed: two groups (limits; SIMM's inputs) read at the first output that needs them |
+| re-derived per ask what the session could keep (2.5) | SIMM: the version's parameter file parsed on every ask (two a page: collect and post) and every file on every `simm-versions`; the factor map rebuilt from every risk-factor row per ask; a host-resolved scope matched by a loop of every element row times every member scope | fixed: session state (parsed parameters per version, factors by name, elements by sensitivity id); overrides still parsed per ask (a what-if) |
+| `memoryBytes` (1.5) | walked every path row on each call | fixed: constant cost |
+| one book per viewer signature (1.4, 2.2) | `CcrSession.book` keyed by the visibility signature: per-viewer isolation opens a book per viewer | general: shared isolation, visibility as a selection (S2 step 6) |
+| engine-built image on the heap (2.3) | the exposure book's set matrices built from the paths at every session open; in-tree keeps them in `ExposureHotFile` (float32, mapped) | general: kept image with the hot file's sections (S2 steps 7, 8) |
+| no prepared date (2.6) | the first exposure ask of a date opens the session | general: `prepare` asks in `config/engines/ccr.yaml` (S2 step 9) |
+
+Module (drishti `ExposureEnginePath`, `SimmEnginePath`, `ExposureLoader`):
+
+| Cause (design 1.x) | Where | State |
+|---|---|---|
+| bean lookup per ask (1.1, 1.2) | `engines.getIfAvailable()` on every `call`/`running`, `svc.getObject()`/`getIfAvailable()` and `views.getObject()` per request (exposure); `engines` per ask (SIMM) | fixed: resolved once at first use |
+| reference re-read per request (1.2, `VarLoader.names`) | `ExposureLoader.reference(date)` read the run, netting sets, CSAs, balances, valuations, counterparties, groups and limits documents on every engine-path tree and every netting-set or counterparty page | fixed: kept once per date and data version of every kind it reads (`exposure.reference`, Admin, Caches; purged with `exposure.views`) |
+| a loop per tree row (1.1) | the tree's `home(counterparty)`: a pass over every netting set per counterparty node | fixed: counted once a tree |
+| cached answers re-boxed per use (1.2) | every ask boxed whole (`AnswerShapes.plain`), then `ExposureEnginePath.rows` builds a map a row, called again on the same answer (the audit line 4 times; SIMM's `simm` table twice and its post rows searched per row) | EngineAnswer (S1 step 3) |
+| row lists as parameters (1.2, 2.4) | SIMM `simm-members` (a map a record; the bank's analytic scope: every record) and the official capture's `scope-members` (a map a trade), boxed, hashed into the stamp and written into the audit line | row sets (step 10), audit by digest (step 4) |
+| an extra ask per page | `SimmEnginePath.defaultVersion` asks `simm-versions` on each page when no default version is configured (a host cache hit, re-boxed) | a shaped value of the version answer with EngineAnswer |
+
+**(B) The harness**: `ExposureSpeedCheckTest` (drishti-modules-it, `-Dspeed.exposure=true`): one packaged server, in-tree and engine in the
+same run: the cold open (the bank's scope; in-tree's official captures at start off), the exposure tree (first ask and p50 of two warm
+rounds), every netting set with paths (p50, p99), the SIMM total of every netting set (first ask apart, p50, p99), engine asks and cache
+misses per ask of each phase, the ccr engine's card, resident memory, the figures compared. The exposure inputs are not in the shared
+100,000-position VaR lake (`~/drishti-bench-scratch/lake-100k`: P&L vectors, scenario set, FX, limits, reference) and a local run holds
+at most 10,000 trades: the check reads the counterparty-risk sample day the SIMM side by side builds (523 trades, 7,540 path rows of 200
+paths, 76 netting sets), or `-Dspeed.ccr-lake`.
+
+**RUN A (2026-11-28 10:46 to 11:22, mapped tier, `r2/speed-ccr` 600c75835, drishti-risk f03837e)**: `CcrRecordedIT` green (the recorder's
+bits); `SimmSideBySideTest` 230 + 156 + the routes, 0 differences; `ExposureSideBySideTest` 12 cases (scope 204, distribution 408, tree,
+captures 296, what-if 163, pre-deal 46 + 69, groups 230, contributions 762), 0 differences; `ExposureHomesSideBySideTest` 8,377 tables and
+pages and 8,274 official scopes and trades, 0 differences. `ExposureSpeedCheckTest` twice on one build, the engine JAR before (lane A2's)
+and after this lane's engine fixes, p50/p99 in ms, figures equal in both:
+
+| Ask | In-tree | Engine before | Engine after |
+|---|---:|---:|---:|
+| Cold open (the bank's scope) | 81 to 94 | **55,611** | **5,027** |
+| First SIMM ask (SIMM's inputs read) | 172 to 274 | 399 | 4,971 (read at first need, no longer at open) |
+| Open and first SIMM together | | 56,010 | 9,998 |
+| Tree (123 nodes), first / warm p50 | 87 to 111 / 60 to 70 | 388 / 22 | 327 / 27 |
+| Netting set p50 / p99 | 9 to 13 / 28 to 33 | 27 / 110 | 24 / 69 |
+| SIMM total p50 / p99 | 9 to 12 / 47 to 59 | 52 / 148 | 26 / 88 |
+| Engine asks per tree / netting set / SIMM page | | 1 / 1 / 3 | 1 / 1 / 3 |
+
+Still open (general capabilities): the cold open's 5 s and the first SIMM read's 5 s (the session reads every path row and every
+sensitivity element through the host; kept image and prepared date), `isolation: per-viewer` (a book per viewer), the warm asks' host cost
+(EngineAnswer: merged on `r2/speed-ccr` after RUN A, proved by RUN B), SIMM's 3 asks a page (the default version's ask).
+
+### Status, R2 lane A2: SIMM and VaR leftovers (2026-11-28 09:2x, paused by the owner; branch `r2/exposure-routes`; drishti-risk `r2/exposure-routes` 3c508fe + the steps fix)
+
+Every switch default unchanged (`in-tree`); nothing removed; no tolerance loosened. A fresh lane continues from here.
+
+- **Regression, mapped tier, lane heads after a full reactor install (exec JAR and .dmod 08:00, after the last code change)**:
+  `PackagedVarGoldenTest` 2/2 (BANK VaR 167,372,692, ES 210,131,972), `RiskSideBySideTest` 14/14 cases unchanged (headline 1,572 answers,
+  3,918 raw bits; tree 786 rows; contributions 1,572; path 786; horizons 1,441; other confidences 1,572; parametric 2,023,570 numbers
+  within 1e-12; history 864; statistics 2,144; backtesting 402; captures 786 pairs; what-ifs 393 + 39; scope kinds 300, 678 raw bits),
+  `HomesSideBySideTest` (12 tables, 1,054 rows), `ExposureSideBySideTest` and `ExposureHomesSideBySideTest` (all cases 0 differences),
+  `RiskMaxPartsSideBySideTest` (786, 540 cut, 0 differences), drishti-risk `CcrRecordedIT` and `MarketRecordedIT` green.
+  `ConsumersSideBySideTest`: 2 differences on the report runs (`annual-report-var`: the engine server answers no report record), lane B's
+  VRES/consumers work, not this lane's code; to recheck on lane B's branch. **Heap tier not run** (paused before it).
+  drishti-risk kit ITs (`MarketKitIT`, `CcrKitIT`): delivery/scan findings (bytedeco links, hostcompat static state), failing already on
+  2026-11-27, not from this lane.
+- **SIMM, done and proved (mapped tier)**: `GET /simm` 230 answers equal (as before); **parameter overrides and the hand-built examples**
+  (engine params `simm-overrides`, `simm-scope: EXAMPLE`): 156 asks (76 netting sets x 2 override sets, the examples 3 ways, an analytic
+  scope) every field equal, 2 refused overrides refused on both paths in the same words; **`/netting-sets`** (3 lists) and **`/against`**
+  (76 netting sets) every field equal; **`/versions`** (engine output `simm-versions`) version, installed, effective date, SHA-256, problem
+  and the default equal (where the file lives differs by design: the lake table against the parameter folder).
+- **SIMM, built, not yet proved**: `/explain` (engine outputs `simm-charge`, `simm-bucket`, `simm-factor`, `simm-group`, `simm-addon`): the
+  run refused it (the bucket's member list was given as int[] to a list column; fixed after the pause, unproved); the CSA's **add-ons**
+  (params `simm-addon-fixed`, `-multipliers`, `-factors`, `-lines`): on the engine path, **no proof possible on the sample** (no CSA carries
+  IM add-on terms and no `simm-addon` line is served); a proof needs a test CSA with IM_FIXED_ADDON / IM_PRODUCT_MULTIPLIERS /
+  IM_ADDON_FACTORS and simm-addon lines.
+- **SIMM stays in the module**: the playground (workbook, recipes, compare) reads `Simm.Result` internals; it moves only with the
+  playground family (owner's list), so `compute/simm` stays until it does.
+- **VaR leftovers, done and proved (mapped tier)**: the **tree through a lens** (`node-var-horizon` for every node; 10-day both methods,
+  USD and EUR, the stress set at 1 and 10 days, offered confidences): 51 trees, 2,227 node rows, 0 differences, 306 engine VaR and ES
+  equal to the in-tree headline's raw bits.
+- **VaR leftovers, built, 3 differences**: the **parts of an expression of terms** (`VarEnginePath.termParts`: each positive term's
+  allocated rows by `scope-contributions`, the term alone by `scope-var`): 144 answers (12 more than before), 3 differ by one unit in
+  EUR `diversification` (in-tree 9,482,775, engine 9,482,776): the in-tree sums the parts' standalone in another order; to align
+  before it counts as proved.
+- **VaR leftovers, remaining (each needs engine work, said in words on the engine path)**: matured items (the engine's index holds no
+  matured rows); `within` trees (each node's part of a basket: one `scope-var` per node, labels from the host's book); the P&L path,
+  contributions, history and captures through a lens (`scope-path`, `scope-contributions`, `scope-backtest` take no lens params);
+  the P&L path of an expression of terms.
+- **For the gate brief's removal list** (lane B's section): add `banking-service/simm`: `SimmService.run`, `assemble`, `input`,
+  `params`, `resolve`, `version`, the parameter-folder install (`versions`), `SimmAnswer.result`/`explain`/`against(Run)` in-tree halves,
+  `SimmRecipes` replay (with the playground), and `compute/simm` once the playground moves; kept host-side: `SimmData`, `SimmEnginePath`,
+  `SimmAnswer` shaping (`against(Side)`), the controller's switch parse. VaR: the in-tree tree walk through a lens (`VarViews.tree`
+  with a lens) and `VarSelection.parts` (vectors) go; `VarSelection.terms`/`label` stay host-side (words).
+
+### Status, R2 SIMM and VaR leftovers (2026-11-28 05:4x, branch `r2/exposure-routes`; drishti-risk `r2/exposure-routes` c341cc3)
+
+R2 split by the owner (2026-11-28): this lane owns SIMM on the engine and the VaR leftovers; the remaining consumers, the zero-copy
+handover, the speed check and the R2 gate brief are lane B's (`r2/consumers-speed`).
+
+- **SIMM on the engine path** (`drishti.module.banking.simm.route`, `DRISHTI_SIMM_ROUTE`, default `in-tree`; Appendix A row): every SIMM
+  input is a lake table known by its kind and bound in `config/engines/ccr.yaml` (`sensitivity-element` = the items of
+  `position-sensitivity`'s SENSITIVITIES, `risk-factor`, `fx-spot`, `simm-parameters`). The licensed parameter files are the new kind
+  `simm-parameters` of the counterparty-risk pack (command SIMMP, contract checked, lake table `collateral.simm-parameters` declared in
+  `config/lakes/demo.yaml` and the pack's lake block in today's form: the table catalogue of `i8/catalogue` (TableCatalogue, lake-file uri
+  entries) is not in this branch yet, so the symbolic name resolves by today's lake files). Test data: the TOY file as one dated row
+  (`data/testdata/counterparty-risk/simm-parameters/simm-parameters.2026-09-30.jsonl.gz`, written by `make_sensitivity_data.py`, listed in
+  `testdata.yaml`). The in-tree path still reads its host folder (`parameters-dir`) until the default flips. drishti-risk: param
+  `simm-members` (the host's records of a scope) and outputs `simm-product`, `simm-version`; `CcrRecordedIT` green (tolerance unchanged);
+  `CcrKitIT`'s coverage finding now also names the two new outputs (the SIMM outputs had no kit case before either).
+- **Proof**: `SimmSideBySideTest`: 76 netting sets x 3 switch sets + 2 analytic scopes = **230 answers, every field equal, both tiers**.
+- **VaR leftovers done**: the override (`confidence` outside the offered lists, `es-confidence`, `window`): 1,572 answers, 3,144 raw bits
+  (both tiers); a leaf over `max-parts` (the largest by the host's gross size, sums over all: `RiskMaxPartsSideBySideTest`, 786 answers,
+  540 cut, every field equal, both tiers); contributions of an ad-hoc scope of positions (`theContributionsOfEveryScopeKindAreTheSameOnBothPaths`: 132
+  answers equal, 18 refused in words, both tiers). **Not done**: matured items, `within` trees, captures through a lens, the parts of an expression of terms.
+- **Regression at this stop**: targeted only (the new side-by-side cases above); the full `RiskSideBySideTest` (14 cases), the goldens,
+  Homes, Consumers and the exposure side-by-sides were not rerun after these changes (they touch the engine path only: the override is a
+  new branch, a leaf's contributions now measure every position and cut only above `max-parts` 5000, which no golden node reaches). Lane
+  repository from 06:1x: `~/drishti-bench-scratch/i8-m2-r2a` (the shared `i8-m2` had another lane's kernel SNAPSHOTs).
+- Defaults unchanged; nothing removed from in-tree; no tolerance loosened.
+
+### Status, R2 lane B (2026-11-28 07:1x, branch `r2/consumers-speed`; drishti-risk `r2/consumers-speed`)
+
+- **(3) Consumers, done**: the system-basket and position pages behind `var.consumers.route` (Appendix A row; new host class
+  `VarEngineParts`). `ConsumersSideBySideTest`: 59 answers (2 report runs, 10 desks, 4 entities, 28 system baskets, 15 positions; 22,868
+  page items), **0 differences on the mapped tier and on the heap tier** (and on the mapped tier with `-Dsbs.zero-copy=on` before the bridge fix, so with the engine's own rows: the zero-copy page proof is still to run). `VarResultEngine` (VRES) figures from the engine are built behind the same switch (`fd54365b0`) and read by the test on both servers with `-Dsbs.vres=true`: **red, 45 differences** (and the run then also differed on the report runs, not yet understood: under study, off by default in the test, which is green without it as before). VRES is not proven. The parts'
+  labels, sizes and the `max-parts` cut are the host's (read from the in-tree book of the date, as lane G's `hostPositions`: no vector
+  is read for them, but the date is loaded: at removal they come from the engine's index, `EngineScopeBook.positionValue`).
+  **Not done (in-tree only, gate brief below)**: the pivot and MR cube readers, `VarFlightForm`, the explain readers; VRES proven by lane V (below).
+- **(4) Zero copy, built behind `var.zero-copy` (off)**: Appendix A row. drishti-risk `VarHotFileTest` 8/8 (the new case: the hot file's
+  own matrices swapped in equal the built rows to the bit; another book's ids refused). **Not yet seen end to end**: the first server
+  runs never reached the banking module's `VarVectorViews` (a module bean is not a kernel bean: fixed by the module bridge, `528217414`,
+  with the kernel API surface regenerated); after the fix, `ConsumersSideBySideTest -Dsbs.zero-copy=on` still logged neither "served" nor "not served": the host's view is still
+  not reached (next: log in `LakeInputs.vectorView` whether the row rule or where cut it, and the engine's `zero-copy` option as read). The engine takes the host's rows only when the
+  host holds the date open before the engine's session reads it (the speed check opens it in-tree first); otherwise it builds them, as
+  before, and the host logs why it did not serve them.
+- **Speed check (100,000 positions, mapped tier, engine building its own rows)**: figures equal (bank, desk, book: exact doubles), but
+  **the engine path is slower**: warm headline of the bank 1.5 to 2.1 s against 0.3 to 0.4 s in-tree, a desk 0.7 to 2.2 s against under
+  0.03 s, a book (leaf) 1.2 to 1.6 s against about 0.01 s, the tree 4.3 to 5.2 s against 0.4 s; resident memory 5.9 GB with both paths
+  open (heap in use 2.1 GB). Cause (thread dump): `node-var` computes every node's VaR on each ask (no per-session table), and the leaf
+  headline adds `scope-contributions` over its positions. The scripted run (p50/p99, zero copy on/off, heap tier) did not finish in the
+  time box; BENCHMARK.md section 23 has the figures and what is still to measure. **Gate input**: the engine must cache the date's
+  node table in its session before any default flips.
+- **Regression at this stop**: `ConsumersSideBySideTest` green, mapped (twice) and heap (59 answers, 0 differences); drishti-risk
+  `VarHotFileTest` 8/8. Not rerun by this lane after its changes: `PackagedVarGoldenTest`, `RiskSideBySideTest`, `HomesSideBySideTest`,
+  `ExposureSideBySideTest`, `ExposureHomesSideBySideTest`, `MarketRecordedIT` (this lane's changes leave their paths untouched with the
+  defaults: `var.zero-copy` off, the engine option `zero-copy` off; `VarEnginePath` only widened to package visibility; the kernel's
+  `vectorView` answers only the new view name). They must run before the gate. No tolerance loosened.
+- **Infrastructure**: from 05:4x this lane builds into its own Maven repository (`~/drishti-bench-scratch/i8-m2-r2b`, the lead's
+  instruction after this lane's kernel SNAPSHOTs replaced lane A's in the shared `i8-m2`).
+
+### R2 gate brief, i8 flip (speed lane S1c, 2026-11-28 17:2x; supersedes the lane B brief below where they differ)
+
+**Branches:** drishti `r2/speed-host` (S1c plus `origin/r2/guards` merged), drishti-engine `r2/speed-host` a7fc6db, drishti-risk
+`r2/speed-host` 1623ffd (the engine JARs exactly as tested). **One build** (16:28 to 16:33), then the gate list (RUN 6, 16:33 to 17:16;
+pruned by the owner: CCR heap and every `blas=java` variant dropped, see below) and the heap tier of the VaR flip (RUN 7).
+
+**Owner decisions (2026-11-28), taken into this brief:**
+
+1. The F2 readers stay on the in-tree code through i8, said openly here and in the release notes: BI pivot and MR cube
+   (`VarPivotProvider`, `VarPivotLens`, `VarPivotCodes`, `MrCubeExtras`), `VarFlightForm`, explain (`VarExplain`, `VarNumberExplainer`,
+   `VarWhyPanels`) and the official VaR capture (`VarOfficial`, `VarSyntheticHistory`, `VarPvStream`: the official record is computed
+   in-tree and read back by the engine, bit-equal by the side by sides). All move to the engine in i9.
+2. The 29 engine-path refusals that end "ask it in-tree (path=in-tree)" (18 VaR, 11 exposure) are accepted for i8 in plain words and
+   listed in the release notes; closed in i9.
+3. A restricted viewer: the engine's behaviour is the correct one: figures from exactly the rows the viewer's access rule allows (in-tree
+   limits a viewer by node level). The side by side compares the desk-limited viewer's engine bank with in-tree's desk node (the same
+   rows); 0 differences. A restricted viewer's very first ask of a date builds its own book (per-viewer isolation, 3.8 s at 100,000
+   positions); a shared book is i9.
+4. CCR flips in i9. In i8 only `var.route` and `var.consumers.route` flip to `engine`; `exposure.route` and `simm.route` stay `in-tree`
+   by default (the engine path stays behind the switch). The CCR side by sides are green on the mapped tier (below).
+5. Linear algebra: in i8 the engine computes with Java. `auto` falls back to Java in the packaged server (the bundled OpenBLAS does not
+   load from the engine JAR: `NoClassDefFoundError` in javacpp's tools package, logged once with the reason and on the engine card); every
+   figure of the gate is Java's, equal to in-tree's to the bit. OpenBLAS in the server, and a guard that `auto` binds it in the packaged
+   JAR, are i9. The `blas=java` reruns were dropped as identical runs.
+
+**The i8 bar: met** (`RiskSpeedCheckTest -Dspeed.gate=true -Dspeed.pages=true`, 100,000 positions, mapped): `page_bar` **2s**, every
+family within the owner's aspirational goals too (BENCHMARK.md section 23): bank p99 56 ms, desk 27, book 19, tree 37, a book's positions
+52, position pages 165, role Homes 84; two viewers of one date in turn (20 asks, `hot: 1` as shipped) max 31 ms; warm repeat 0 misses;
+figures 0 differences. `PreparedDateTest` green: the ask at start told "preparing" in 2.1 s; first ask after ready 246 ms; 403 asks during
+an external reload all 200, slowest 734 ms; first ask after the reload 26 ms. Two dates in turn could not be measured: the 100,000-position
+lake holds one date of P&L vectors (the mechanism is the same as for two viewers: answers served before any session; `EngineHostTest`).
+
+**Proof (RUN 6 and RUN 7):**
+
+| Proof | Mapped | Heap |
+|---|---|---|
+| `ConsumersSideBySideTest` (117 answers, 58 VRES records, 57 pages) | green, 0 differences | green, 0 differences |
+| `HomesSideBySideTest` (12 tables, 1,054 rows) | green | green |
+| `PackagedVarGoldenTest` (BANK VaR 167,372,692, ES 210,131,972) | green | green |
+| `RiskSideBySideTest` (17 cases: tree, contributions, scope kinds, lenses, what-ifs, history, statistics, backtesting, path, captures) | green, 0 differences | green, 0 differences (statistics 2,144 answers, history 462,723 numbers within 1e-12) |
+| `RiskSideBySideCadTest`, `RiskMaxPartsSideBySideTest` | green | |
+| `ExposureSideBySideTest` (12), `ExposureHomesSideBySideTest`, `SimmSideBySideTest` | Exposure and ExposureHomes green; SIMM green in RUN 4 (not rerun: CCR flips in i9) | dropped (owner) |
+| `RiskSpeedCheckTest` gate, `PreparedDateTest` | green (above) | |
+| drishti-risk `MarketRecordedIT` | green | |
+| Guards: `KernelNamesNoEngineTest`, `ShapedAnswersGuardTest`, `CachesWeighedInBytesTest`, `ArchitectureRulesTest`, kernel-api `ApiSurfaceTest`, `ModuleSettingsSiteSetsTest`, `EngineHostTest` (18), `HostPartsTest`, `InputBinderTest`, `DeltaSourcePluginTest` (24); drishti-engine `SessionsTest`, `AnswerCacheTest`, `ApiSurfaceTest` | green | |
+| `RiskOffTest` | green after two test fixes (a clean server folder; the VaR status page answers its settings). Finding: SIMM on the engine route refuses on its missing input (DRS-1002, no position sensitivities in this lake) before naming the missing engine: a refusal in words, CCR is i9 | |
+| Known red, accepted: drishti-risk `MarketKitIT` | the same four checks as on 2363d11 (delivery links closed, scan findings, explain workbook `OUT_NODE_PVAR_HVAR`, gates coverage); kit work, i9 | |
+
+**Fixes since the pre-read (R2_GATE_PREREAD section 5, I8_REDS_ROOT_CAUSES items 1 and 2), each with its test:**
+
+1. *No unknown version in a kept stamp*: a source that names no version is never part of a kept stamp; such an answer is neither kept nor
+   served from the cache (`EngineHostTest.anAnswerOverASourceWithNoVersionIsNeverKept`).
+2. *The official records* (the third recurrence, root cause I8_REDS 1): the publisher tells the kind's connectors first
+   (`SourceRegistry.written`: a failing connector retried, a working one drops its cached layout, as the data-load signal does), then
+   `Engines.inputsChanged`, which is the data-version look only (S1b's forced stale and S1c's write count removed: one staleness
+   mechanism). A read refused because its input moved surfaces as `ENG-5025` ("preparing") and that session is discarded, never answered
+   as an absent input nor served stale. Tests: `DeltaSourcePluginTest.aCommitByAnotherWriterIsSeenAtOnceAfterRefreshVersionsAndNotBefore`,
+   `EngineHostTest.aWriteSeenThroughTheConnectorThenTheLookMakesTheNextAnswersTheWrittenData` (a fixture whose rows and stamp lag
+   together until refreshed), `...aReadRefusedBecauseItsInputMovedIsPreparingNeverAbsentAndTheNextAskReadsTheNewVersion`; end to end
+   `ConsumersSideBySideTest` and `RiskSideBySideTest` statistics and backtesting green.
+3. *Whole-history stamp*: an input read across every date is stamped by its table's own version (any date's commit, a corrected older
+   date included, is a new stamp); the count and newest date only when the source names no table version.
+4. *The reload ask* (2.8 s in RUN 4): answers are looked up by the stamp the question has over the data as it is now, before any session
+   is opened; the prepared version's index is served as soon as the preparation keeps it. RUN 6: slowest ask during a reload 734 ms.
+   No share was raised and the index was not slimmed (not needed for the bar; the 118 MB index answer remains an i9 memory item).
+5. *The 6.5 s book headline*: explained: `hot: 1` counted session keys, so the second viewer's alternation closed the administrator's
+   session and the next computation reopened it (the alternation itself took 4 to 12 s an ask). Now `hot` counts business dates (every
+   viewer's session of a hot date stays, `snapshot.viewers` per date, 8) and kept answers outlive their session: alternation max 31 ms,
+   book max 20 ms. A preparation also prepares each viewer with a session open, so a restricted viewer reading before a load finds the new
+   version ready.
+6. *Guards*: `KernelNamesNoEngineTest` (one listed exception: the kernel `application.yaml` imports three banking engine files by name,
+   i9), `RiskOffTest` (no engine JAR, the routes on `engine`: the server starts and every risk figure route answers one sentence naming
+   the engine; the VaR status page answers its settings), retired R2 keys refused at start through `RetiredNames` (removal item 6: no
+   aliases).
+7. *Zero-copy leftovers and this brief*: removed (guards lane).
+
+Also: single flight re-reads the cache as the owner and hands a failed computation to its waiters (no herd; an owner stopped on its own
+deadline hands nothing, the next waiter owns it); `ExposureLoader` references weighed in bytes (128 MB, no count-only cache); the kept
+images bounded by default (`disk-gb` 20 for `market-risk` and `ccr`); javacpp's process-wide system properties stated in `Blas.choose`
+(a JNI library loads once per JVM; JavaCPP 1.5 reads its unpack folder and memory check only from system properties, set once when
+absent; no `maxBytes`).
+
+**Not met, stated (i9):** an external writer's commit (a loader outside the server) is seen at the connector's `refresh-seconds` plus the
+host's poll (stale 10.6 s, ready 21 s after the commit in RUN 6; the pre-read's bar was 15 s); a load through the server's load signal
+and a capture's publish are seen at once. The R2_ENGINE_SPEED_DESIGN section 6 targets not met (inner p99, leaf p50, second viewer's
+first ask, resident memory, engine heap for the date): BENCHMARK.md section 23.
+
+**Removal list at the i8 flip:** nothing of in-tree VaR is deleted (pre-read section 2): `banking-compute`, `VarService`/`VarLoader`/
+`VarBook` and the rest stay, because the engine path itself reads `VarService.scoped` and `VarBook` for positions' order, labels and the
+largest parts (`VarEnginePath`, `VarEngineParts`; step 10, i9) and every F2 reader above is in-tree; the switches and `path=` stay as the
+rollback; the side by sides stay while in-tree code exists. Exposure's compute half can go once exposure flips and soaks (i9). Removal
+item 6: retired keys refused at start (done). Already removed on this branch: `var.zero-copy`, the engine option `zero-copy`,
+`HostRows`, `VarVectorViews`, the kernel SPI `VectorViews`, the count `drishti.engine-lib.answers`, `VarEnginePath.indexes`.
+
+### Status, speed lane S1b (2026-11-28 15:1x, branch `r2/speed-host` in drishti, drishti-engine and drishti-risk; handed over on the owner's word)
+
+**Merged:** `origin/r2/speed-engine` (S2, S2b) and `origin/r2/speed-ccr` (S3) into `r2/speed-host` in all three repositories (drishti
+6b36ea3c1, engine d4945b6, risk 0a63f2a); Fable review 3: GO on the merge (single flight with data versions, successor swap, per-viewer
+safety, memory). `VarEnginePath.indexes` is gone (audit F2 c).
+
+**Built and committed since S1 (unit tests green):** the answer cache's miss storm fixed at its cause (the 100K index answer was heavier
+than the cache's even sixth of the `engine.answers` pool: every put flushed the cache; now a fair split of the pool, an answer heavier than
+the cache is never kept nor flushes it, shared texts weighed once, `EngineScopeBook` reads position values in place through `EngineColumn`;
+measured after: warm repeat 0 misses, cache 116 of 140 MB); single flight per stamp (`EngineHostTest` two callers compute once; a waiter
+past its deadline is `ENG-5011`, never computing late); shaped values keyed by the output gate's masks; `positionParts` without `parts`
+for a supplied position; the speed check fails fast on a cache miss, records the cache, the phases and page timings, and asserts the i8
+gate; `PackagedServer` retries keep the bearer token. drishti-risk ed7b6c6: **OpenBLAS restored** in `market-risk` (owner): option
+`linear-algebra: auto|java` (Drishti maps `drishti.native.blas.mode`; `exact-path` true is Java too), bound once per instance at start
+from the engine's own JAR behind `GuardedBlas`, Java with the reason when the native library is missing or does not load (logged once, on
+the engine card), gemm thresholds restored as options; `BlasResilienceTest` covers the fallback.
+
+**RUN 4 (13:35 to 15:1x, stopped at the hand-over before its heap and `java` rounds), mapped tier, OpenBLAS `auto`:**
+
+| Test | Result | Why |
+|---|---|---|
+| `HomesSideBySideTest`, `ExposureSideBySideTest`, `ExposureHomesSideBySideTest`, `SimmSideBySideTest`, `PackagedVarGoldenTest` | **green** | |
+| drishti-risk `VarHotFileTest`, `BlasResilienceTest`, `MultiSumsTest`, `ManyScopeVectorsTest`, `MarketRecordedIT` | **green** | |
+| drishti-risk `MarketKitIT` | red, **pre-existing** | the same four checks fail on S2b's head 2363d11 without S1b's change (checked): delivery "links closed" (javacpp `tools.Info` from the openblas presets), scan (58 findings, javacpp and `Blas` statics), explain workbook `OUT_NODE_PVAR_HVAR`, gates coverage (S1b adds "no case runs linear-algebra = java") |
+| `ConsumersSideBySideTest` | red: report `var-backtesting-chart` 0 days on the engine path | lane V's regression is back: `inputsChanged("var-official")` after a capture became S2b's data-version look, which sees no version change when the `var-results` connector has just come up (its stamp `?` before and after), so a session opened before the capture keeps its 0 official records. **Fix (uncommitted, below 1)** |
+| `RiskSideBySideTest` | red: (a) statistics 404 "not found: risk/var-official@1" (same cause as above); (b) contributions of scope kinds, 3 diversification differences of 1 unit (EUR `DESK:RATES + DESK:FX`, a position list + `TRD:`) | (b): for a term of an expression the engine path summed the allocated rows' standalone, in-tree sums the term alone (rounded) (`VarViews.standalone`). **Fix (uncommitted, below 2)**. Every other section 0 differences (tree, contributions, scope kinds, lenses, what-ifs, history, path, captures) |
+| `RiskSpeedCheckTest` (gate, pages) | red | (a) the second viewer's comparison was wrong in the harness: in-tree limits a viewer by node levels (`drishti.var.access`), never by a kind's row rule, so in-tree's bank for the desk viewer is all 100,000 trades; the engine's (1,000 rows) is the desk's: compare with in-tree's `MGMT~DESK-000` (harness fix 3); (b) position pages refused: the harness encoded `~` (harness fix 3); (c) one book headline 6,533 ms (`MGMT~BOOK-025-0`, cause not found yet: candidates a session restaled by a connector flapping between down and up, or a pause). Pages otherwise: bank p95 48 / p99 113, desk 24 / 27, book 31 / 42 (max 6,533), tree 52, book positions 56 / 99, Homes 87 ms. Cold engine open 6,070 ms (in-tree 56) |
+| `PreparedDateTest` | red on one ask | an ask during a reload 2,823 ms (> 2.5 s; S2b measured 1.43 s): the first ask after the swap missed the cache. At `-Xmx6g` the host's cache (140 MB) holds one version of the 100K index answer (about 118 MB), so the prepared new version's index can be evicted by users touching the stale one. No ask waited on an open (all 200) |
+
+**Uncommitted at the hand-over, now committed as wip (unproven: one build, then the targeted run):**
+
+1. `HostedEngine.inputsChanged(kind)`: a write this server made (a capture's publish) stales every open session of an engine binding
+   the kind through `Sessions.stale` (the one staleness path; prepared when a prepare trigger is due) and drops their kept answers (the
+   successor may stamp the same versions), then runs the data-version look for the rest.
+2. `VarEnginePath.positionParts`: a term's standalone is the term alone from the host's attrs (as in-tree), a position's the engine's.
+3. `RiskSpeedCheckTest`: the second viewer compared with in-tree's desk node; position page URLs keep `~`.
+
+**What remains:** (1) one build with all of the above; one targeted run: `ConsumersSideBySideTest`, `RiskSideBySideTest` (mapped),
+drishti-risk unit tests and `MarketRecordedIT`, `RiskSpeedCheckTest`, `PreparedDateTest`; (2) then the full gate list once on both tiers
+with `-Dsbs.blas=auto` and the VaR side by sides and goldens again with `-Dsbs.blas=java` (the harness: `~/drishti-bench-scratch/speedA/run4b.specs`,
+`combo.sh`; risk tests split into surefire and failsafe names); (3) the cache room for two index versions during a reload (above;
+candidates: the index answer's long-form position values slimmed, or the engine cache's share) and the 6.5 s book outlier: decide
+before the gate or move to i9 with the owner; (4) `MarketKitIT`'s pre-existing failures to the kit lane; (5) BENCHMARK.md section 23
+and the gate brief (i8 flip gate: 0 differences both tiers; page families p99 and max within 2 s, else p99 within 3 s; no ask waits on
+an open; aspirational p95 300 / p99 600 / max 1.5 s reported; section 6 as i9 targets; figures with OpenBLAS `auto` and `java`).
+**Moved to i9 (owner):** step 10 (row sets: `rows`, `row-groups`, `RowSet.digest`, scope outputs' `group-by`, `hostPositions` from the
+index). **Watch item for i9 (Fable review 3):** `sessionClosed` removes the shared key from `inputsByKey` (it drops a live successor's
+entry); the fallback in `inputStamps` that reads it is unreachable while a lease is held: delete it in i9. **Audit F2 for the gate
+brief (not yet written into it):** (a) the in-tree-only readers (pivot, MR cube, Flight, explain, VaR leftovers) need an explicit owner
+decision item: each gets its engine path before the VaR flip, or the VaR flip waits (no silent second mechanism); (b) removal item 6:
+retired keys refused at start through `RetiredNames`, no aliases; (c) done.
+
+### Status, speed lane S1 (2026-11-28 11:4x, branch `r2/speed-host`; drishti-engine `r2/speed-host`; handed over to a fresh lane)
+
+Builds R2_ENGINE_SPEED_DESIGN steps 0, 1, 3, 4, 10, 11 (host, module, kernel API). The owner's rules held: layered (the kernel names no
+engine), one cache (the host's), no section 4 hack, no tolerance, no default flipped, nothing in-tree removed.
+
+**Done (committed, pushed; proof not yet green, see RUN 1):**
+
+- **Step 0** (ae560aff6, harness 2 uncommitted then committed as wip, below): `RiskSpeedCheckTest` opens both paths cold (in-tree's
+  start-up capture and preload off), counts the host's engine asks and cache misses per headline of each phase (`engines.answers`
+  counters), records the engine card, a desk-limited second viewer with sign-in on (`-Dspeed.second-viewer`, default on: tokens minted
+  in the test), `-Dspeed.gate=true` asserts section 6 (an unmeasured criterion fails the gate), `-Dspeed.lake=<folder>` reads one shared
+  read-only lake (`~/drishti-bench-scratch/lake-100k`: lake/ and vargen/, never rebuilt per run); `-Dspeed.pages=true` (wip) times the
+  risk page families on the engine path (bank, desk and book headlines, the tree, a book's positions, position pages, the role Homes:
+  p95, p99, max, pages over 1.5 s) for the owner's page goals (95 % within 300 ms, 99 % within 600 ms, none over 1.5 s; not a gate).
+- **Step 1** (8502ec004): `VarEnginePath` resolves the engines, the VaR service and the risk limits once (`SingletonSupplier`); the
+  date's index once per request (a request attribute keyed by person, date, currency); the tree reads the hierarchies, the limits rule and
+  the lens once; node names kept once per date, hierarchies and reference-data version (`VarLoader.names(date, hs)`, `KeptNames`
+  weighed in bytes, Admin, Caches `var.names` in the small pool, purged with `var.views`).
+- **Steps 3 and 4** (12b3199f8, 2cd9e2c79; drishti-engine f4730dc, 8a162e6): `Engines.ask` returns `EngineAnswer` (`EngineTable` read
+  in place, `find`, `shaped`, `Sized`); the host's ONE answer cache (`EngineHost.answers`, drishti-engine `AnswerCache`): bytes
+  (`drishti.engine-lib.answers-mb` 256, replacing the count `drishti.engine-lib.answers`; CONFIGURATION.md regenerated), joined to the
+  memory budget's `engine.answers` pool, keyed by the stamp (the inputs' lake data versions and the caller's visibility), dropped by the
+  data-version look (stale), when a snapshot's last session closes (`Sessions` closed callback), at an instance's start and shutdown, by
+  Admin whole or per business date; shaped values live in the cache entry. `VarEnginePath.indexes` deleted (it was a second cache AND a
+  session-isolation defect: it served the administrator's 100,000-row index to a desk-limited viewer of the same date and data, whose
+  engine book has 1,000 rows; the step 0 harness found it: `DRS-1022 row 1000 is not a row of this date's book (0 to 999)`). The index
+  is a shaped `EngineScopeBook`, node-var rows by `find`, parametric figures shaped once per answer. Exposure and SIMM paths moved.
+  Step 4: request hashed once and carried (`Request.hash`, `HostContext.stamp` reuses it), options hashed once, input stamps from data
+  versions without a read (`LakeInputs.Table.stamp`, fixed per session), audit line names a list over 32 items by its count, log read
+  from an index, session inputs released at close. Guards: `ShapedAnswersGuardTest` (no shape function reads the caller),
+  `CachesWeighedInBytesTest`, `ArchitectureRulesTest` green; `EngineHostTest`, `AnswerCacheTest`, `SessionsTest`, `ApiSurfaceTest`
+  (surface regenerated) green. Spec text (drishti-engine SPEC 3.2, 3.3, 5.2 rule 8, 13 rule 6), ENGINES_IN_DRISHTI.md, EN-76 and EN-77
+  written. origin/r2/vres merged (72551491f; `inputsChanged` now drops the engine's entries of the one cache).
+- **Not done in step 4, with the reason**: signature and visibility "per entitlements version": the kernel has no entitlements version
+  (roles, packs and the user directory each change it); adding one is a kernel change outside the host, for under 1 % of a warm ask.
+
+**RUN 1** (11:17; incremental reactor build, risk JARs rebuilt): `ConsumersSideBySideTest` **green** (117 answers, 0 differences, mapped).
+`RiskSpeedCheckTest` 100K mapped **failed in the harness, not in a figure**: `404 ... the engine market-risk has no node MGMT~DESK-047 on
+2026-09-30` at the second viewer's alternation (it asked a node the desk-limited viewer cannot see; fixed in the wip harness: the
+alternation asks MGMT~BANK). Every phase before it ran (cold opens, inner, leaf, tree: their differ list was empty, else the test would
+have failed on them later); but the JSON is written only at the end, so RUN 1 has **no figures**. The test took 2,615 s, far longer than
+lane B2's runs: not yet explained (the wip harness now writes a partial JSON with `inner_done_ms`, `leaf_done_ms`, `phases_done_ms`
+before the second viewer, so the next run says which phase). `RiskSideBySideTest` was stopped by the hand-over (not run to the end).
+
+**What remains:** (1) rerun the light proof (RiskSpeedCheckTest 100K mapped with `-Dspeed.lake`, RiskSideBySideTest mapped) on this
+branch and read the phase times; if the 2,615 s is the engine path, profile (`PROF=1` in `~/drishti-bench-scratch/speedA/combo.sh`).
+(2) Step 10 (rows, row-groups, RowSet.digest; scope outputs `group-by`; `hostPositions` from the index) after S2's step 8 is merged.
+(3) Step 11: the gate run, both tiers, `-Dspeed.gate=true -Dspeed.pages=true`, the full proof P, BENCHMARK.md section 23 rewritten
+(before: lane B2's figures in section 23 today).
+
+**Traps:** the harness `combo.sh` copies is `~/drishti-bench-scratch/speedA/combo.sh` (Maven repo `i8-m2-speedA`; `--engine` installs
+drishti-engine `r2/speed-host`, which Drishti and drishti-risk compile against: `Request` gained a component, its 7-argument constructor
+kept); the test log name is cut at 90 characters, so two runs of the speed check share one log file; `target/g14` of this worktree is a
+link to `~/drishti-bench-scratch/speedA/g14` (never `mvn clean` it without `-Dspeed.lake`); the settings catalogue needs
+`DRISHTI_TOOLS_HOME=~/IdeaProjects/drishti-lanes/tools-111` (never the platform folder). EN numbers 76 and 77 are taken: S2 starts at 78.
+
+### Status, R2 lane V (2026-11-28 10:2x, branch `r2/vres`; drishti-risk `r2/vres`)
+
+- **VRES side by side: green on both tiers, now part of the default run** (the `-Dsbs.vres` gate dropped). Built fresh (full reactor
+  install: the exec jar and the `.dmod` newer than the last change; lane B's red run had read an older build). The 45 differences of
+  lane B's run were: 43 `var-result` records differing **only in run keys** (the request id, the stamp's `computedAt`, the cached
+  result's `generation`, the provenance's `COMPUTED_AT`, `COMPUTE_MS`, `LOADED_MS`, `CACHE` hit or miss, and the stamp's `resultHash`,
+  a digest of the record's rows, which carry those provenance clocks: two in-tree servers differ there too), and the 2 report runs
+  (below). Every figure, part (`CHILDREN`), P&amp;L vector (`PNL`, raw doubles), `WORST`, `K`, `ES_COUNT` and word was already equal: no
+  computation change was needed. `ConsumersSideBySideTest` now leaves out exactly those run keys (`RUN_KEYS`) and compares the rest,
+  the provenance's words included (before, the whole provenance and the result's meta were left out). Proof after merging
+  `r2/consumers-speed` (`22e9aea05`): 58 `var-result` records each tier (43 answered, 15 refused in-tree and on the engine alike),
+  **0 differences** on the mapped and on the heap tier; `PackagedVarGoldenTest` green (2/2, mapped).
+- **The two other reds, fixed at their cause (10:2x)**: (1) the report runs on the engine path (`annual-report-var` refused "not found:
+  risk/var-official@1 for date 2026-09-30", `var-backtesting-chart` 0 days tested against 2): the role Home's snapshot asks the engine at
+  start, before the official captures are published, and the engine session it opened kept the 0 published records it read (the
+  engine file declares no `data-version` trigger, so nothing made it stale). Now each capture's publish calls `Engines.inputsChanged("var-official")`
+  (kernel API, a default method; `EngineHost`/`HostedEngine.inputsChanged`): every engine that binds the kind stales its open sessions
+  and drops its kept answers, so the next ask reads the published records again. The table read is unchanged (kind `var-official`,
+  connector `var-results`, the same one both paths read). (2) The position page's trade links `pending` against `resolved`: a page answers
+  within its link budget and marks a link not yet fetched `pending` (the console fills it in); the test now asks a page again while a
+  link is pending (bounded, 60 s), the figures untouched.
+- **Proof (full reactor install, exec jar 10:15, `.dmod` 10:15)**: `ConsumersSideBySideTest` **117 answers, 0 differences on the mapped
+  tier and on the heap tier** (2 report runs, 57 pages, 22,868 page items, 58 VRES records); `PackagedVarGoldenTest` 2/2 (VaR
+  167,372,692, ES 210,131,972); kernel-api `ApiSurfaceTest` 3/3 (surface regenerated with `Engines.inputsChanged`).
+- Maven: `~/drishti-bench-scratch/i8-m2-r2vres`, `i8-m2-r2vres2` (removed at the stop).
+
+### Status, R2 lane B2: engine speed (2026-11-28 09:4x, branch `r2/consumers-speed`; drishti-risk `r2/consumers-speed`)
+
+- **Built**: the host's answer cache (engine specification 13 rule 6) in the kernel's engine host: a final answer kept by its stamp (the
+  asking session's own input stamps, options, the request with its visibility signature); a start or an options change empties it; Admin,
+  Caches `engines.answers`; `drishti.engine-lib.answers` (256, 0 off). The engine keeps no cache. An engine's own log lines reach the
+  server log. Zero copy logs why a view is not served (host) and whether the rows were read in place (engine).
+- **Zero copy reached end to end**: the host served the hot file's float32 rows of the date and the engine read them in place; figures the
+  same bits as with it off. (The earlier runs never reached it because the test server ran the 06:13 exec jar and `.dmod`: a partial
+  build does not repackage them.)
+- **Speed (BENCHMARK.md section 23)**: every figure equal on both tiers; the engine path is still outside the bound: inner node p50 141 ms
+  against 22 in-tree, a leaf's first ask 405 against 18, the tree 4,677 against 550 (mapped; heap: 150/23, 528/20, 1,479/144). The cache
+  answered 2,295 of 2,605 asks.
+- **Profile** (JFR, mapped, zero copy off; detail for the design in `~/drishti-bench-scratch/r2b/PROFILE_SUMMARY.md`): engine headline
+  samples: 47 % the date's first open in the engine (index tables 18 %, input reads 17 %, book 13 %), 27 % summing each part's rows (a
+  leaf's positions), 7 % shaping cached answers; host side of warm asks: 38 % one bean lookup per tree row (`VarEnginePath.tree`,
+  `limits.getIfAvailable()`), 26 % shaping whole cached tables to read one node (`AnswerShapes.plain`), 7 % the index per ask, 6 %
+  row maps; the stamp and parameters under 1 %; GC 5.9 s in 229 s. The fixes are designed in `R2_ENGINE_SPEED_DESIGN.md` (Fable) and
+  built by another lane; nothing of them is built here.
+- **Regression**: `EngineHostTest` 9/9 (a new case: hits, viewers apart, purge); `RiskSpeedCheckTest` three runs, 0 differences. Not
+  rerun after the cache: the side by sides and `PackagedVarGoldenTest` (the next lane's, with its changes). No default flipped, nothing
+  removed, no tolerance loosened.
+
+### R2 gate brief (lane B, 2026-11-28; for the Fable R2 gate)
+
+Every switch below defaults to in-tree (or off); nothing is removed yet. "Proof" is the side by side that runs both paths over one lake
+(two servers, or `path=` on one) and compares every field; figures are raw bits unless a tolerance is named. Tiers: mapped (default,
+float32 position rows) and heap (`-Dsbs.tier=heap`, float64).
+
+**Switches.**
+
+| Switch (`drishti.module.banking.`...) | Env | Default | What it routes |
+|---|---|---|---|
+| `var.route` | `DRISHTI_VAR_ROUTE` | `in-tree` | every `/api/v1/risk/var/*` route listed in Appendix A (a request may name `path=`) |
+| `var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` | `in-tree` | what reads VaR inside Drishti: role Homes, Home backtest, regulatory report runs, desk / legal-entity / system-basket / position pages |
+| `exposure.route` | `DRISHTI_EXPOSURE_ROUTE` | `in-tree` | every `/api/v1/risk/exposure/*` route in Appendix A, the exposure Home panels and pages |
+| `simm.route` | `DRISHTI_SIMM_ROUTE` | `in-tree` | the SIMM routes (lane A) |
+
+**Routes and consumers, with proof and counts** (Appendix A has the detail of each row).
+
+| Family | Proven on the engine path | Proof (counts) | Tiers |
+|---|---|---|---|
+| VaR headline, tree, contributions (nodes, leaf positions), P&L path, horizons and stress set, other confidences, overrides, every scope kind, what-if (nodes and any scope), history (replay and official), statistics, backtesting, captures and compare, parametric (within relative 1e-12, owner 6.6 (4)), reporting currency (CAD) | `RiskSideBySideTest` 14/14 + overrides, `RiskSideBySideCadTest`, `RiskMaxPartsSideBySideTest` (lane A) | headline 1,572 answers, 3,918/3,918 raw bits; tree 786 rows; contributions 1,572; path 786 (1,572 raw bits); scope kinds 300; what-ifs 393 + 39; history 864; statistics 2,144 (15,946 numbers); backtesting 402 (14,187 numbers); captures 786 pairs; parametric 2,023,570 numbers within 1e-12 | both |
+| VaR goldens | `PackagedVarGoldenTest` | BANK VaR 167,372,692, ES 210,131,972; 12 cases, > 1,500 scopes; 9 EUR answers re-recorded by owner decision 6.6 (2) | mapped |
+| VaR consumers: role Homes, Home backtest | `HomesSideBySideTest` | 12 tables, 1,054 rows | mapped |
+| VaR consumers: report runs, desk and legal-entity pages, **system-basket and position pages (lane B)** | `ConsumersSideBySideTest` | 59 answers, 0 differences (2 report runs, 10 desks, 4 entities, 28 system baskets, 15 positions; 22,868 page items) | both |
+| Exposure: scope, profile, collateral, uncollateralised, counterparty grain, pre-deal (exact, proxy, supplied MtM), contributions, tree, page figures, audit line, distribution, what-if, GROUP: scopes, official record, captures and compare; exposure Home panels and pages | `ExposureSideBySideTest` 12/12, `ExposureHomesSideBySideTest`; drishti-risk `CcrRecordedIT` | 204 + 408 answers (560 recorder raw bits on heap), 46 counterparty rows, 762 contribution answers (2,380 rows), tree 5,448 values, 100 pages, 408 distributions (54,672 values), 163 what-ifs, 230 group answers, 69 proxy checks | both |
+| SIMM | `SimmSideBySideTest` (lane A) | 230 answers | mapped |
+
+**What stays in-tree only** (a reader of VaR figures with no engine path yet; each keeps working on in-tree):
+
+| Reader | Why not yet | What the engine path needs |
+|---|---|---|
+| `VarResultEngine` (`var-result`, VRES: FORM results, blotters, AI tools); **figures from the engine built (lane B, `fd54365b0`); side by side green on both tiers (lane V: 43 records, 0 differences; in the default run)** | the record carries the headline's words (kind, label, scenarios, horizon, method, set, provenance, backtest block) and the raw vector beside the figures; the engine headline answers the figures only | a host-only "words" function (no in-tree vector), the figures from `node-var`/`scope-var`, `scope-path` (k, ES count, worst, raw PNL), the children from `scope-contributions` (VarEngineParts for trades and positions), `scope-backtest`; a side by side over `/api/v1/entities/var-result/<id>` |
+| `VarPivotProvider`, `VarPivotLens`, `VarPivotCodes`, `MrCubeExtras` (BI pivot, MR cube) | a VaR per pivot cell (any grouping of rows) at pivot scale: one `scope-var` per cell is one ask per cell | a batched row-set output (many row sets, one ask: `scope-var` over `parts` without the contributions), then the pivot side by side |
+| `VarFlightForm` (`var.scenarios`, `var.parts`; live stream) | the engine gives no vectors out except a scope's P&L in `scope-path`; parts' vectors are one ask each; the stream follows the in-tree intraday stamp | `var.scenarios` from `scope-path` (PNL, VaR, ES) is direct; `var.parts` needs a parts-vectors output (or the zero-copy views read out through Flight, 3a.2); a Java Flight client in `drishti-modules-it` for the side by side |
+| `VarNumberExplainer`, `VarWhyPanels`, `VarExplain` ("?" and the explain routes) | they read the scope's internals (k, the tail scenarios, the parts) from the in-tree scoped answer | the same outputs as VRES (`scope-path`, `scope-contributions`) and the explain book over them; side by side of the explain answers |
+| The headline's matured items, `within` trees, captures through a lens, terms parts, ad-hoc position scopes' parts | VaR leftovers (lane A) | see lane A's status |
+| Producers: `VarOfficial`, `VarSyntheticHistory`, `VarPvStream` (intraday) | they write records and P&L, they do not read figures | R2 later: capture from the engine |
+
+**Removal list** (to delete in the commit that flips a family's default, after the owner's word; each line is the in-tree half the
+switch replaces; Drishti keeps the host halves named after it):
+
+1. `modules/banking/java/banking-compute` **whole module** (moved to drishti-risk `risk-market`/`risk-ccr`/`risk-kernel`): `compute/var/*`
+   (`VarBook`, `VarCalc`, `VarMath`, `VarHotFile`, `CurrencyBook`, `CurrencyTotals`, `ScenarioFx`, `ParametricVar`, `Backtest`,
+   `StressWindows`, `VarWhatIfMath`, `VarIntraday`, `MappedAggregates`, `OverlayVectors`, `ShardAssembly`, `ShardSkeleton`, `IdIndex`,
+   `Cells`, `Columns`, `HierarchySpec`, `PositionRule(s)`, `ScopeExpr`, `ScopeResolver`, `VarLens`), `compute/ccr/*`, `compute/frtb/*`,
+   `compute/simm/*`, `compute/analytics/*`, `MethodChoices`; except what the host keeps for itself (`ScopeExpr`, `ScopeResolver`,
+   `VarLens`, `Cells.Names` move into banking-service or are read from the engine's index: decided at the cut).
+2. banking-service `var/` in-tree compute half: `VarService` (scoped vectors, loads, caches), `VarLoader`, `VarIntake`, `VarInputs`,
+   `VarIntradayRows`, `VarDate`, `VarTier`, `VarPartTotals`, `VarNodeParts`, `VarMatured*`, `VarShard*`, `VarSharding*`, `VarMeasure`,
+   `VarCaches` (VaR part), `VarCapacityFigures` (VaR rows), `VarExplainBook`, `VarExplainMath`, `VarPlaygroundModel` (if the playground
+   moves), and in `VarViews` every figure computation (headline, tree, contributions, path, history, statistics, backtesting, what-if:
+   `VarViews` shrinks to the shaping of the engine's answers that `VarEnginePath` and `VarEngineParts` already do), `VarWhatIf`,
+   `VarBacktesting` (in-tree engine half), `VarPeriodStats` (in-tree half), `VarVectorViews` (no in-tree hot file left to hand over: the
+   engine's own mapped store replaces it).
+3. banking-service `exposure/` in-tree compute half: `ExposureService` (figures), `ExposureLoader` (paths; the reference read stays),
+   `ExposureIntake`, `ExposureDate`, `ExposureTier`, `ExposureWhatIf`, `ExposureWhatIfPaths`, the figure half of `ExposureViews`,
+   `ExposureExplorer` (in-tree half).
+4. The switches themselves and the `path=` parameter (`VarEnginePath.engine`, `consumers`, `ExposureEnginePath` equivalents), the
+   in-tree branches in `VarController`, `ExposureController`, `VarFigures`, `VarHomeMeasures`, `VarHomeBacktest`, `VarReports`,
+   `ExposureHomeMeasures`, `ExposureFigures`.
+5. Tests: the banking unit tests of moved classes (6.4 row 1), the side-by-side tests (they compare against in-tree; the goldens and
+   the recorder stay as the proof), `VarHotFileTest`'s Drishti copy; benchmarks `VarTierBenchmark`, `VarScaleBenchmark`,
+   `ExposureTierBenchmark` (BENCHMARK.md 2.4, 2.5 rewritten over the engine).
+6. Config: `config/engines/var.yaml` and `exposure.yaml` keys that only the in-tree engines read (`threads`, `hot-dates`, `tier.*`, the
+   in-tree memory budgets), refused at start through `RetiredNames` (no aliases: owner), each with its `market-risk.yaml`/`ccr.yaml` option named where one exists (6.5 row 2).
+
+Not to remove at the flip (host halves): `VarEnginePath`, `VarEngineParts`, `EngineScopeBook`, `ExposureEnginePath`, `SimmEnginePath`,
+the saved and system baskets (`VarSaved`, `VarSystemBaskets*`, `VarBasket*`), captures (`VarCaptures`), the official store and publisher,
+the regulatory report definitions and approvals, the access rules (`VarAccess`), the kinds (`VarPositionsProvider`,
+`VarSystemBasketsProvider`), and the readers still in-tree above until each has its engine path.
 
 ### Status, exposure part 3 (2026-11-27 20:4x, branch `r2/exposure-routes`; drishti-risk `r2/exposure-routes` 4f904f6)
 

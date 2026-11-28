@@ -188,6 +188,37 @@ class DeltaSourcePluginTest extends DatedSourceContract {
     }
 
     /**
+     * A commit by another writer (an official capture's publish commits its results table itself) is not seen while the cached latest
+     * layout lives ({@code refresh-seconds}): version and dates alike; {@code refreshVersions} (what {@code SourceRegistry.written} and
+     * the data-load signal call) makes the next read see it at once (I8_REDS_ROOT_CAUSES 1.6 test 1).
+     */
+    @Test
+    void aCommitByAnotherWriterIsSeenAtOnceAfterRefreshVersionsAndNotBefore() throws Exception {
+        Path root = Files.createTempDirectory("drishti-lake-written");
+        Path table = root.resolve("desk").resolve("trade");
+        copy(Path.of(TestRoots.module(), "src", "test", "resources", "lake", "desk", "trade"), table);
+        Path correction = table.resolve("_delta_log").resolve("00000000000000000001.json");
+        byte[] restate = Files.readAllBytes(correction);
+        Files.delete(correction);
+        DeltaSourcePlugin p = new DeltaSourcePlugin();
+        p.start(context(Map.of("root", root.toString(), "domain", "desk", "source-name", "written", "refresh-seconds", "3600", "warm-dates", "0",
+                "engine", engine())));
+        try {
+            LocalDate d30 = LocalDate.of(2026, 9, 30);
+            String table0 = p.dataVersion("trade").orElseThrow();
+            String day30 = p.dataVersion("trade", d30).orElseThrow();
+            Files.write(correction, restate);                                      // another writer commits
+            assertThat(p.dataVersion("trade")).as("the cached layout: the commit before").contains(table0);
+            assertThat(p.dataVersion("trade", d30)).contains(day30);
+            p.refreshVersions();                                                   // the connector told
+            assertThat(p.dataVersion("trade").orElseThrow()).as("seen at once").isNotEqualTo(table0);
+            assertThat(p.dataVersion("trade", d30).orElseThrow()).isNotEqualTo(day30);
+        } finally {
+            p.close();
+        }
+    }
+
+    /**
      * QA2-23: a stopped (disabled) connector is quiet. Its reindex was still scheduled after the close and read through the closed
      * loaders: "trade log cannot be read: RejectedExecutionException" per stopped connector.
      */

@@ -35,7 +35,9 @@ import org.junit.jupiter.api.Test;
  * after the official records of the three dates are captured and published. Now: the regulatory VaR report runs (every report of the
  * reports folder for its current period: the table's period statistics, its facts' backtest, the backtesting chart) and the VaR figures
  * of the desk and legal-entity pages (VarFigures' {@code VAR_ENGINE}: the headline, and each of an entity's books' VaR), the whole page
- * as the view answers it (its figures as the page renders them: the bits are RiskSideBySideTest's, the node headline). Every field equal,
+ * as the view answers it (its figures as the page renders them: the bits are RiskSideBySideTest's, the node headline), and (R2 lane B) the
+ * system-basket and position pages (the headline of the row set, its parts by position or by trade with the engine's components, the
+ * position's book VaR and component, the P&amp;L series): every system basket of the seed and three member positions of each. Every field equal,
  * every number to the bit, but the clocks (a run's {@code frozenAt}, a view's {@code fetchedAt} and {@code timings}) and each server's
  * own folder in the texts (written {@code <server>}). Skipped when no folder of Risk JARs is given (-Ddrishti.risk.jars).
  */
@@ -66,10 +68,16 @@ class ConsumersSideBySideTest {
         System.out.println("side by side, consumers: " + inTree.size() + " answers (" + refused + " refused in-tree), keys " + inTree.keySet()
                 + "; differences " + differences.size() + ": " + differences);
         assertThat(inTree.size() - refused).as("answers compared").isGreaterThan(0);
-        long pages = inTree.entrySet().stream().filter(e -> !e.getKey().startsWith("report ") && figures(e.getValue()) > 0).count();
-        int items = inTree.entrySet().stream().filter(e -> !e.getKey().startsWith("report ")).mapToInt(e -> figures(e.getValue())).sum();
-        System.out.println("side by side, desk and legal-entity pages: " + pages + " with the engine's VaR figures, " + items + " items shown");
-        assertThat(pages).as("desk and legal-entity pages with VaR figures compared").isEqualTo(inTree.size() - 2L);
+        long vres = inTree.keySet().stream().filter(k -> k.startsWith("var-result ")).count();
+        long vresRefused = inTree.entrySet().stream().filter(e -> e.getKey().startsWith("var-result ") && e.getValue().has("refused")).count();
+        System.out.println("side by side, var-result records: " + vres + " (" + vresRefused + " refused in-tree)");
+        long pages = inTree.entrySet().stream().filter(e -> !e.getKey().startsWith("report ") && !e.getKey().startsWith("var-result ")
+                && figures(e.getValue()) > 0).count();
+        int items = inTree.entrySet().stream().filter(e -> !e.getKey().startsWith("report ") && !e.getKey().startsWith("var-result "))
+                .mapToInt(e -> figures(e.getValue())).sum();
+        System.out.println("side by side, desk, legal-entity, system-basket and position pages: " + pages + " with the engine's VaR figures, " + items + " items shown");
+        assertThat(pages).as("desk and legal-entity pages with VaR figures compared").isEqualTo(inTree.size() - 2L - vres);
+        assertThat(vresRefused).as("var-result records refused in-tree").isLessThan(vres);
         assertThat(differences).as("consumer answers that differ between in-tree and engine").isEmpty();
     }
 
@@ -97,7 +105,14 @@ class ConsumersSideBySideTest {
         Path work = FOLDER.resolve("server-" + path);
         RiskSideBySideTest.deleteTree(work);
         SideBySide.dropJars(Path.of(jars), work);
-        PackagedServer server = PackagedServer.start(work, lake, "2026-09-30", Map.of("DRISHTI_VAR_CONSUMERS_ROUTE", path));
+        Map<String, String> env = new LinkedHashMap<>();
+        env.put("DRISHTI_VAR_CONSUMERS_ROUTE", path);
+        if (RiskSideBySideTest.HEAP) {                                 // -Dsbs.tier=heap: float64 rows on both paths
+            env.put("DRISHTI_VAR_TIER", "heap");
+            env.put("DRISHTI_VAR_MEMORY_MB", "900");
+            env.put("DRISHTI_VAR_OPEN_HEAP_MB", "700");
+        }
+        PackagedServer server = PackagedServer.start(work, lake, "2026-09-30", env);
         try {
             RiskSideBySideTest.captureThreeDates(server);
             if (path.equals("engine")) {                              // the engine answers once its day is read: wait for it, once
@@ -117,16 +132,42 @@ class ConsumersSideBySideTest {
                 String id = r.path("report").asText();
                 out.put("report " + id, run(server, "/api/v1/risk/var/reports/" + id + "/runs", work.toString()));
             }
-            for (String kind : List.of("desk", "legal-entity")) {   // the pages' VaR figures (VarFigures, VAR_ENGINE), every desk and entity
-                for (String id : ids(kind)) {
+            // the pages' VaR figures (VarFigures, VAR_ENGINE): every desk and entity, every system basket, and three positions of each
+            for (String kind : List.of("desk", "legal-entity", "system-basket", "position")) {
+                for (String id : kind.startsWith("system") || kind.equals("position") ? seeded(kind) : ids(kind)) {
                     JsonNode v;
                     try {
-                        v = server.get("/api/v1/views/" + kind + "/" + id + "?asOf=2026-09-30");
+                        v = settled(server, "/api/v1/views/" + kind + "/" + id + "?asOf=2026-09-30");
                         strip(v, work.toString());
                     } catch (IllegalStateException e) {
                         v = PackagedServer.JSON.readTree("{\"refused\":" + PackagedServer.JSON.writeValueAsString(e.getMessage()) + "}");
                     }
                     out.put(kind + " " + id, v);
+                }
+            }
+            // the computed kind var-result (VRES: FORM results, blotters): the bank, every desk and entity, every system basket, the positions
+            List<String> vres = new ArrayList<>(List.of("BANK"));
+            ids("desk").forEach(d -> vres.add("DESK:" + d));
+            ids("legal-entity").forEach(e -> vres.add("LE:" + e));
+            seeded("system-basket").forEach(b -> vres.add("PORT:" + b));
+            seeded("position").forEach(x -> vres.add("POS:" + x));
+            for (String id : vres) {
+                JsonNode v;
+                try {
+                    v = server.get("/api/v1/entities/var-result/" + java.net.URLEncoder.encode(id, java.nio.charset.StandardCharsets.UTF_8)
+                            .replace("%3A", ":") + "/raw?asOf=2026-09-30");
+                    strip(v, work.toString());
+                    dropKeys(v, RUN_KEYS);
+                } catch (IllegalStateException e) {
+                    v = PackagedServer.JSON.readTree("{\"refused\":" + PackagedServer.JSON.writeValueAsString(e.getMessage()) + "}");
+                }
+                out.put("var-result " + id, v);
+            }
+            if (Boolean.getBoolean("sbs.dump")) {                     // -Dsbs.dump=true: every answer of this server, one file each
+                Path d = Files.createDirectories(FOLDER.resolve("dump-" + path));
+                for (var e : out.entrySet()) {
+                    Files.writeString(d.resolve(e.getKey().replaceAll("[^A-Za-z0-9._-]", "_") + ".json"),
+                            PackagedServer.JSON.writerWithDefaultPrettyPrinter().writeValueAsString(e.getValue()));
                 }
             }
             if (path.equals("engine")) {                              // the runs were the engine's (the switch reached the reports)
@@ -136,6 +177,38 @@ class ConsumersSideBySideTest {
         } finally {
             server.close();
         }
+    }
+
+    /**
+     * A view once its links have settled: a page answers within its link budget and marks a link it has not fetched yet {@code pending}
+     * (the console fills it in later); under load that differs from run to run, so a page with a pending link is asked again (a poll
+     * interval) until none is pending, within 60 s. The figures are not touched: the page is the same page, asked again.
+     */
+    private static JsonNode settled(PackagedServer server, String url) throws IOException, InterruptedException {
+        long end = System.currentTimeMillis() + 60_000;
+        JsonNode v = server.get(url);
+        while (pendingLinks(v) && System.currentTimeMillis() < end) {
+            Thread.sleep(500);                                        // a poll interval, not a wait for something to happen
+            v = server.get(url);
+        }
+        return v;
+    }
+
+    /** True when a links panel of the view holds a link still {@code pending}. */
+    static boolean pendingLinks(JsonNode n) {
+        if (n.isObject() && n.path("links").isArray()) {
+            for (JsonNode l : n.path("links")) {
+                if ("pending".equals(l.path("status").asText())) {
+                    return true;
+                }
+            }
+        }
+        for (JsonNode x : n) {
+            if (pendingLinks(x)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The ids of a kind's records of the date in the lake's test data (core/desk, core/legal-entity). */
@@ -152,6 +225,31 @@ class ConsumersSideBySideTest {
         return out;
     }
 
+    /**
+     * The system baskets of the seed the server imports (market-risk seeds/system-baskets.yaml) and the first three member positions
+     * of each (unique, in the file's order).
+     */
+    private static List<String> seeded(String kind) throws IOException {
+        List<String> out = new ArrayList<>();
+        int taken = 0;
+        for (String line : Files.readAllLines(PackagedServer.REPO.resolve("modules/banking/packs/market-risk/seeds/system-baskets.yaml"))) {
+            String t = line.trim();
+            if (t.startsWith("- id: ")) {
+                taken = 0;
+                if (kind.equals("system-basket")) {
+                    out.add(t.substring(6).trim());
+                }
+            } else if (kind.equals("position") && t.startsWith("- position: ") && taken < 3) {
+                String id = t.substring(12).trim();
+                taken++;
+                if (!out.contains(id)) {
+                    out.add(id);
+                }
+            }
+        }
+        return out;
+    }
+
     /** How many of a view's items show the engine's VaR figures (their {@code path} under {@code $.VAR_ENGINE}). */
     static int figures(JsonNode n) {
         int c = n.isTextual() && n.asText().startsWith("$.VAR_ENGINE") ? 1 : 0;
@@ -159,6 +257,26 @@ class ConsumersSideBySideTest {
             c += figures(x);
         }
         return c;
+    }
+
+    /**
+     * A computed record's keys that belong to its request and its clocks, not to its figures or words: the request's id, when it was
+     * computed ({@code computedAt}, the provenance's {@code COMPUTED_AT}, {@code COMPUTE_MS}, {@code LOADED_MS}), whether the host's
+     * own cache held the scope ({@code CACHE}: the engine server has not asked it in-tree before), the cached result's
+     * {@code generation}, and the stamp's {@code resultHash}, a digest of the record's rows that include those provenance clocks (two
+     * in-tree servers differ there too). Every other field, the provenance's words included, is compared.
+     */
+    static final java.util.Set<String> RUN_KEYS = java.util.Set.of("requestId", "computedAt", "generation", "resultHash", "COMPUTED_AT",
+            "COMPUTE_MS", "LOADED_MS", "CACHE");
+
+    /** Removes the named keys at any depth. */
+    private static void dropKeys(JsonNode n, java.util.Set<String> keys) {
+        if (n instanceof ObjectNode o) {
+            keys.forEach(o::remove);
+            o.forEach(x -> dropKeys(x, keys));
+        } else if (n.isArray()) {
+            n.forEach(x -> dropKeys(x, keys));
+        }
     }
 
     /** A run generated now, without its clock ({@code frozenAt}); a refusal as its words. */

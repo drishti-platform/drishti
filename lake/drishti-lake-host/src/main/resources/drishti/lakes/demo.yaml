@@ -53,6 +53,12 @@ tables:
   collateral.collateral-balance: {uri: "${lake.root}/collateral/collateral-balance", format: delta, contract: collateral-balance@1, id: BALANCE_ID}
   collateral.margin-call: {uri: "${lake.root}/collateral/margin-call", format: delta, contract: margin-call@1, id: CALL_ID}
   collateral.simm: {uri: "${lake.root}/collateral/simm", format: delta, contract: simm@1, id: CALC_ID}
+  collateral.simm-parameters:
+    uri: "${lake.root}/collateral/simm-parameters"
+    format: delta
+    contract: simm-parameters@1
+    promote: [VERSION, EFFECTIVE_FROM]
+    id: VERSION
   risk.simulation-run:
     uri: "${lake.root}/risk/simulation-run"
     format: delta

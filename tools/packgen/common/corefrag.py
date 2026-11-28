@@ -113,7 +113,7 @@ def _convert_item(block: list[str], ind: int, report: list, where: str):
         return None
     out = [" " * ind + f"- use: {frag}"]
     if pid and pid != default_id:
-        out.append(" " * (ind + 2) + f"as: {pid}")
+        out.append(" " * (ind + 2) + "as: " + re.sub(r"(?<=[a-z0-9])([A-Z])", lambda m: "-" + m.group(1).lower(), pid).lower())   # a use's as: is a kebab word (DRS-2116); the panel keeps its id through with: id:
     elif not pid:
         pass
     for k in ("area", "source", "waits"):

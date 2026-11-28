@@ -84,7 +84,7 @@ panels:
         - { label: Unit, bind: "@.UNIT" }
   - { use: field-list@1, with: { id: profile, title: Profile, area: right, rows: $.PROFILE } }
   - use: core/data-table@1
-    as: partiesListed
+    as: parties-listed
     with:
       id: partiesListed
       title: Political parties (as published)

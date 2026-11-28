@@ -23,7 +23,7 @@ designer's second mode): a source PACK, the shape of the six shipped ones (modul
    required canonical fields left without a native field and the native fields left without a canonical one are printed.
    --map-edits (JSON: {CANONICAL: null | {from} | {value} | {values}}) is the person's fixes; --dry-run stops here.
 2. Writes the pack folder (--out; default <the kind's module>/packs/<system>, i.e. modules/trading-systems/packs/<system>, and the
-   pack is added to that module's packs list, off by default): pack.yaml (extends the kind's pack, owns no kind; connectors: the read connector,
+   pack is added to that module's packs list, on like every pack): pack.yaml (extends the kind's pack, owns no kind; connectors: the read connector,
    the lake table its own or a shared one with where:, set: SOURCE_SYSTEM, map: ${pack.dir}/...; --live: a Kafka listener, off until the site
    turns it on; --write-back: its writes: block; dataload:, mappings:, an example role by SOURCE_SYSTEM), mappings/<sys>-<kind>.yaml,
    dataload.yaml (the inbox rule) and config/about.yaml (the README's intro: write it with tools/packgen/readme.py). The native fields with
@@ -194,16 +194,14 @@ def write_pack(a, n: dict, m: dict, pack: pathlib.Path, say=print) -> dict:
 
 
 def add_to_module(host: pathlib.Path, name: str, say=print) -> None:
-    """Lists the new pack in its module's manifest (packs.list, and packs.off-by-default: a site switches a source system on)."""
+    """Lists the new pack in its module's manifest (packs.list: every pack is on by default; a site switches one off in Admin -> Artifacts)."""
     f = host / "module.yaml"
     text = f.read_text(encoding="utf-8")
     if re.search(rf"^  - {re.escape(name)}$", text, re.M):
         return
     text = re.sub(r"(^packs:\n(?:  .*\n)*?  list:\n(?:  - .*\n)+)", lambda mm: mm.group(1) + f"  - {name}\n", text, count=1, flags=re.M)
-    if re.search(r"^  off-by-default:", text, re.M):
-        text = re.sub(r"(^  off-by-default:.*\n(?:  - .*\n)+)", lambda mm: mm.group(1) + f"  - {name}\n", text, count=1, flags=re.M)
     f.write_text(text, encoding="utf-8")
-    say(f"listed the pack {name} in {f} (packs.list and packs.off-by-default)")
+    say(f"listed the pack {name} in {f} (packs.list)")
 
 
 def intro(a, n: dict, m: dict) -> str:

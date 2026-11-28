@@ -54,8 +54,6 @@ packs:
   list:
   - core
   - gleif
-  off-by-default:
-  - gleif
 data:
   needs: data/needs.yaml
 functions:

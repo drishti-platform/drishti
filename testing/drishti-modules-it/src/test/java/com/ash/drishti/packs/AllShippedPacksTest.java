@@ -48,11 +48,9 @@ class AllShippedPacksTest {
     static final Path EXAMPLES = Path.of(TestRoots.repo(), "examples", "packs").toAbsolutePath().normalize();
 
     /** Shipped but not on by default: switched on with DRISHTI_PACKS (their READMEs say how). */
-    static final List<String> OPT_IN = List.of("us-equities", "gleif", "funds", "compute-demo",
+    static final List<String> OPT_IN = List.of("us-equities", "funds", "compute-demo",
             // the public-sector module's packs, filled by their daily feeds (docs/guides/WORLD_DATA_GUIDE.md)
-            "world-development", "central-banks", "national-statistics", "oecd", "official-news", "gdelt-events",
-            // the six source-system packs of trading-systems (off by default; the demo profile switches endur, calypso and murex on)
-            "endur", "calypso", "murex", "wss", "swapone", "ici");
+            "world-development", "central-banks", "national-statistics", "oecd", "official-news", "gdelt-events");
 
     @Test
     void theShippedPacksAreTheDefaultOnesPlusTheOptInOnesAndLoadTogether() {

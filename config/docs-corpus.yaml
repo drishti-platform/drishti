@@ -378,6 +378,8 @@ files:
   - {path: 'modules/banking/packs/counterparty-risk/guides/counterparty-risk.md', class: merge, lane: A}
   - {path: 'modules/banking/packs/market-risk/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
   - {path: 'modules/banking/packs/market-risk/guides/market-risk.md', class: merge, lane: A}
+  - {path: 'modules/banking/packs/trading/guides/trading-products.md', class: merge, lane: A}
+  - {path: 'modules/banking/packs/trading/guides/trading.md', class: merge, lane: A}
   - {path: 'modules/capital-markets/packs/funds/guides/funds.md', class: merge, lane: A}
   - {path: 'modules/capital-markets/packs/us-equities/guides/us-equities.md', class: merge, lane: A}
   - {path: 'modules/economy/packs/central-banks/guides/central-banks.md', class: merge, lane: A}
@@ -428,8 +430,6 @@ files:
   - {path: 'modules/trading-systems/packs/murex/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
   - {path: 'modules/trading-systems/packs/swapone/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
   - {path: 'modules/trading-systems/packs/trading/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/banking/packs/trading/guides/trading-products.md', class: merge, lane: A}
-  - {path: 'modules/banking/packs/trading/guides/trading.md', class: merge, lane: A}
   - {path: 'modules/trading-systems/packs/wss/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
   - {path: 'modules/trading/docs/guide.md', class: merge, lane: A}
   - {path: 'plugins/drishti-connectors/src/test/resources/RECORDED.md', class: notdoc, lane: C}

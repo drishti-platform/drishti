@@ -1821,6 +1821,31 @@ Habits that keep the suite fast and reliable:
 - Prefer one assertion chain that reads like the behaviour (`assertThat(p99).as("warm p99 ms").isLessThan(50)`).
 - Name tests as sentences: `aMissingFigureIsAnEmptyPanelNotAnError`.
 
+### 6.1 Testing the engine path
+
+VaR runs on Drishti Risk's `market-risk` engine ([ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host)), and the
+module's own code stays as the other path, so every test of it asks both. They live in `testing/drishti-modules-it` and need the folder of Risk's
+engine JARs (`-Ddrishti.risk.jars=<folder>`, copied into the test server's `lib/engines`); without it they skip with that reason. Run them with
+`./mvnw -o verify -pl testing/drishti-modules-it -Dtest=<names>` (one Maven run, every name in it) after the products are installed ([QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md) section 2).
+
+| Test | What it proves |
+|---|---|
+| `RiskSideBySideTest`, `RiskSideBySideCadTest`, `RiskMaxPartsSideBySideTest` | one packaged server asked each VaR route twice, `path=in-tree` and `path=engine` (tree, contributions, scope kinds, lenses, what-ifs, history, statistics, backtesting, captures, another reporting currency, the largest-parts cut): the named fields are equal, VaR and ES to the last bit. Any difference is listed with its words and fails the test |
+| `ConsumersSideBySideTest`, `HomesSideBySideTest` | the same for what reads VaR inside Drishti: the role Homes' tables and the reports' records |
+| `ExposureSideBySideTest`, `ExposureHomesSideBySideTest`, `SimmSideBySideTest` | the same for exposure and SIMM (their default stays in-tree; these keep the engine path proven) |
+| `PackagedVarGoldenTest` | the headline figures of the committed sample lake, asserted by name |
+| `RiskSpeedCheckTest` (`-Dspeed.gate=true -Dspeed.pages=true`) | a lake of 100,000 positions: the engine's figures equal in-tree's, the page families' timings (bank, desk, book, tree, positions, role Homes) against the page bar, two viewers of one date in turn, a warm repeat with no cache miss. Figures and method: [BENCHMARK.md](../admin/BENCHMARK.md) |
+| `PreparedDateTest` | an ask at start is told "preparing", the date is ready shortly after, a load committed while people ask never produces an error or a stale figure, and the first ask after it is answered from the cache |
+| `RiskOffTest` | no engine JAR in `lib/engines`: the server starts, and every VaR route answers one sentence naming the missing engine |
+| the guards | `KernelNamesNoEngineTest` (the kernel names no engine), `ShapedAnswersGuardTest`, `CachesWeighedInBytesTest`, `ArchitectureRulesTest`, `ModuleSettingsSiteSetsTest` (retired settings stop the start), the engine host's own `EngineHostTest` |
+
+Both tiers of the engine's rows are run (`-Dsbs.tier=mapped|heap`). The speed check and the side-by-sides start a server and build lakes with
+the Python that has Drishti's libraries (`-Dspeed.python=<python>` or `-Ddrishti.python=<python>`); keep the lakes small unless you are measuring ([the
+rule](#6-testing-strategy): thousands of trades on a laptop, 100,000 positions only for the speed check, one heavy job at a time).
+
+The browser and PDF tests need Playwright with Chromium in that Python: the check and the install commands are in [QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment). A test that needs it
+skips, with the reason, when it is absent; nothing installs it.
+
 ## 7. Debugging
 
 ### 7.1 Where to look

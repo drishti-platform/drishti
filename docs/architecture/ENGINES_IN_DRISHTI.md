@@ -31,7 +31,7 @@ server's engine lib folder and writing its engine file. Nothing is compiled into
 | `server.enginehost` | the server | the ports wired to the router, the access rules, the EL compiler, the packs and the audit log; the REST API; the `engineHost` health entry; the metrics; each engine attached to the engine switches |
 
 The server provides `engine-api`, `engine-host`, drishti-tools, Drishti Lake and Rachana to every engine JAR. `GET /api/v1/engines/platform`
-and Admin → Engines state the versions in one line: "provides engine API 0.1, tools 1.1, Lake 0.9, Rachana 1.0".
+and Admin → Engines state the versions in one line: "provides engine API 0.1, tools 1.1, Lake 0.9, Rachana 1.1".
 
 ## 2. At start
 
@@ -242,3 +242,48 @@ comes with module licensing, and modules and engines then share one licence file
 The folder is read at start only. Adding, replacing or removing a JAR takes effect at the next start of that node. On a cluster this is
 done node by node, and the engine gate routes requests to a node that runs the engine. Live, without a restart: the switch, the lifecycle
 transitions, and a restart of an engine (`shutdown` then `start`).
+
+## 9. Drishti Risk on the host
+
+[Drishti Risk](https://github.com/drishti-platform/drishti-risk) is part of the platform: its repository builds the engines `market-risk` and
+`ccr` as two engine JARs, and the Drishti build puts both in `<home>/lib/engines` of a release (no Maven dependency: the JARs are files).
+Their engine files are `config/engines/market-risk.yaml` and `config/engines/ccr.yaml`. The banking module's VaR pages and the readers
+inside Drishti (the role Homes, the reports) ask `market-risk` through the host.
+
+| Setting | Environment variable | Default | Chooses |
+|---|---|---|---|
+| `drishti.module.banking.var.route` | `DRISHTI_VAR_ROUTE` | `engine` | `engine`: every `/api/v1/risk/var/*` route is answered by `market-risk`; `in-tree`: by the module's own code. A request may name `path=engine` or `path=in-tree` for one call |
+| `drishti.module.banking.var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` | `engine` | the same choice for what reads VaR figures inside Drishti |
+| `drishti.module.banking.exposure.route`, `...simm.route` | `DRISHTI_EXPOSURE_ROUTE`, `DRISHTI_SIMM_ROUTE` | `in-tree` | exposure and SIMM stay on the module's code; the engine path (`ccr`) is behind the switch |
+
+**Rollback is a setting.** `DRISHTI_VAR_ROUTE=in-tree` (and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`) at the next start puts every VaR figure
+back on the module's code, with no JAR change. Both paths give the same figure to the last bit; the side-by-side tests prove it
+([DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md) section on tests).
+
+**Without the JARs** the server starts and every VaR route answers one sentence naming the missing engine (and the Home tiles say so); the
+rest of Drishti is unaffected. `RiskOffTest` holds this.
+
+**Linear algebra.** The engine option `linear-algebra: auto|java` (in `market-risk.yaml`, set from `drishti.native.blas.mode`) is bound
+once per engine instance at start. `auto` uses the OpenBLAS the engine's JAR bundles and falls back to Java when it does not load; the
+reason is logged once and shown on the engine's card (Admin → Engines). `java` never loads it. The two give the same figures. Where the
+native library does not load (a JAR without its platform library, Windows without the runtime) the fallback is normal, not a fault.
+
+**Answers, prepared dates, kept images.**
+
+- *Answers cache.* The host keeps one answer cache for every engine: Admin → Caches, `engines.answers`, sized by
+  `drishti.engine-lib.answers-mb` (default 256). An answer is kept under the stamp of the data it read, so a load makes the next ask compute
+  again and nothing stale is served. Its hits, misses and bytes are on that page.
+- *Prepared dates.* `market-risk.yaml` has an `on: start` trigger and a data-version trigger: the newest date is opened and its
+  headline answers cached at start and after every load, so the first person to ask is answered from a ready date. While a date is being
+  prepared an ask is told "preparing" (HTTP 503, `DRS-1024`; `ENG-5025` from the engine) and the console shows one busy message; the
+  previous version answers until the new one is ready.
+- *Kept images.* The engine keeps each date's books as files under `<data>/engines/<engine>/kept`; `limits.disk-gb` (default 20 for
+  `market-risk` and `ccr`; 0 is no limit) bounds them, least recently used first.
+
+**Retired settings.** The VaR and exposure settings that moved to the module's own keys (`drishti.var.*`, `drishti.ccr.exposure.*`,
+`drishti.module.banking.var.path` and the like) are not read: a site that sets one stops the start with the new key named
+([CONFIGURATION.md](../admin/CONFIGURATION.md) lists each key's old name).
+
+Build, install and test: [QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md) section 2; verify on a release:
+[DEPLOYMENT_AND_QA_GUIDE.md](../DEPLOYMENT_AND_QA_GUIDE.md) section on VaR on the engine; install and roll back:
+[OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md) section 6.5.

@@ -928,6 +928,18 @@ and secrets and embedded applications declared in configuration; Python and Java
   Admin pages and brand; check with `curl -s http://<server>/public/about` (`"edition": {"name": "drishti.risk", ...}`). A lens is a
   workspace each person opens for their own session; it arranges and hides nothing: [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
+#### Engine JARs: where they live, upgrade and rollback
+
+Drishti Risk's two engines (`market-risk` and `ccr`) are two JARs in the release's engine lib folder, `releases/<version>/lib/engines`
+(`<home>/lib/engines` on a single machine; `drishti.engine-lib.path`). A release carries the pair it was tested with, so installing a release
+installs its engines. **Upgrade**: the release switch of [section 11](#11-upgrade-and-rollback) of the production guide moves the engine JARs with
+the release; an engine JAR is read at start only, so a node picks up a new one at its next start. **Rollback**: switch the release link back (the
+previous release's JARs come with it), or keep the release and set `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree` to put VaR
+back on the module's code without touching a JAR. A JAR copied into `lib/ext` is not loaded; Admin → Health says where it belongs. Check an
+installation: Admin → Engines shows each engine's JAR, state and card (sessions, prepared dates, the linear algebra in use and why).
+The routes, the answers cache, prepared dates, kept images and the retired settings are described once, in
+[ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host).
+
 ### 6.6 Connectors: where a pack reads its data
 
 A pack does not carry connection settings: it **names** the connectors it reads through (`connectors:` in `pack.yaml`) and says which answers
@@ -2410,6 +2422,10 @@ one thread per call (no `OPENBLAS_NUM_THREADS`). The settings: `drishti.native.b
 warning; `java`: Java, chosen, silent, and the switch cannot turn it on), `drishti.native.cache-dir` (`<data>/native-cache`, must be writable),
 `max-bytes-mb`, `blas.max-call-mb` and `blas.canary-interval` (the self-test against Java, `6h`) ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
 
+The risk engines bind their own linear algebra (`linear-algebra: auto|java` in `config/engines/market-risk.yaml`), once at start, and fall back to
+Java with the reason on the engine's card: [ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host). Java is the
+same figures to the bit.
+
 **How to verify**: the start-up log says `BLAS: mode auto, native (bundled OpenBLAS 0.3.26), 1 thread per call` (or `BLAS: mode java, …`); Admin →
 Health, *Native libraries*, with every cluster member's binding (`GET /api/v1/admin/health` → `native.blas`); `python3 tools/drishti.py server blas
 status`; the metric `drishti_native_blas{path,reason}`. Switch it live from the command line: `server blas java --reason "..."`, `server blas native
@@ -2871,7 +2887,7 @@ Run it from cron as the `drishti` user (`30 1 * * * /opt/drishti/backup.sh`) and
 2. **Back up** ([17.1](#171-a-nightly-backup)) and keep the old jar: `cp drishti-server.jar drishti-server-$(date +%F).jar`.
 3. **Build or fetch** the release: `./mvnw -B clean package -DskipTests` (the jar and the modules).
 4. **Stop** both: `sudo systemctl stop drishti-console drishti-server` (or `python tools/drishti.py stop all`; Windows `py -3.13 tools\drishti.py stop all`).
-5. **Replace** the jar, `bin/`, `modules/`, `config/` (keep your own files in it: overrides in `config/connectors/`, module switches you
+5. **Replace** the jar, the engine JARs in `lib/engines` (the pair of this release; `lib/ext` stays), `bin/`, `modules/`, `config/` (keep your own files in it: overrides in `config/connectors/`, module switches you
    changed), `drishti-console/`, `tools/` and `docs/` (keep your settings files and your local files), then
    the two pip commands with the new release's wheel pack **into a Python of its own when the pins changed** (never into the one the running release uses: `python tools/drishti.py upgrade check <new release folder>` says which case it is) ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)), then `python3 tools/drishti.py setup`, which only checks.
    **Coming from a release that generated connector files or installed modules into the data folder**, move that state aside first: the

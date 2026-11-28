@@ -35,8 +35,9 @@ is [QUICKSTART_DEVELOPERS.pdf](QUICKSTART_DEVELOPERS.pdf).
 
 ## 1. Get the code and set up the machine
 
-Drishti is one of five repositories of the **Drishti platform** (github.com/drishti-platform). The four products Drishti is built on are
-their own repositories with their own versions and gates; Drishti uses them as jars and as JavaScript bundles. Which version of each goes
+Drishti is one of seven repositories of the **Drishti platform** (github.com/drishti-platform). The products Drishti is built on are
+their own repositories with their own versions and gates; Drishti uses most as jars (and the Elements as a JavaScript bundle), and Drishti Risk as
+two engine JARs it loads from `lib/engines`. Which version of each goes
 with which Drishti is stated in one place, the index repository's
 [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md); this page never repeats a version.
 
@@ -45,6 +46,8 @@ with which Drishti is stated in one place, the index repository's
 | [drishti-tools](https://github.com/drishti-platform/drishti-tools) | the shared Java utilities (settings and placeholders, TLS and the outbound proxy, single flight, the load guard, the one `.xlsx` writer) | Java 21 | jars in `~/.m2` |
 | [drishti-rachana](https://github.com/drishti-platform/drishti-rachana) | the Rachana language (Sutras, the expression language and the compiler, the live tables, the data protocol and its SDKs) | Java 21, Python, JavaScript | jars in `~/.m2` |
 | [drishti-lake](https://github.com/drishti-platform/drishti-lake) | Drishti Lake: the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox | Java 21, Python | jars in `~/.m2` |
+| [drishti-engine](https://github.com/drishti-platform/drishti-engine) | the engine API (JDK only), its host library and the kit that proves an engine; Drishti hosts engines through it ([ENGINES_IN_DRISHTI.md](architecture/ENGINES_IN_DRISHTI.md)) | Java 21 | jars in `~/.m2` |
+| [drishti-risk](https://github.com/drishti-platform/drishti-risk) | Drishti Risk: the engines `market-risk` and `ccr` (VaR and ES, exposure, FRTB-SA, SIMM, with explanations and workbooks), built on the engine API | Java 21 | two engine JARs (`risk-engine-market`, `risk-engine-ccr`) |
 | [drishti-elements](https://github.com/drishti-platform/drishti-elements) | Drishti Elements, the JavaScript libraries every screen is made of | JavaScript | the release bundles (a WebJar) |
 | [drishti](https://github.com/drishti-platform/drishti) | the server, the console, the modules and the demo data | Java 21, Python | `lib/` and `modules/` |
 
@@ -76,7 +79,7 @@ The platform lives in one folder, every repository a sibling of the index reposi
 
 ```
 ~/IdeaProjects/drishti-platform/                           (Windows: C:\Users\<you>\IdeaProjects\drishti-platform\)
-    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/
+    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-engine/  drishti-risk/
 ```
 
 **A. From the source bundle** (no git needed): download the bundle ZIP from the index repository's release and unpack it into
@@ -106,7 +109,7 @@ cd ~/IdeaProjects/drishti-platform/drishti
 #   uv build --wheel ../drishti-lake/python --out-dir lib/wheels
 python3 tools/lake/lakewheel.py                                        # exit 0 and (ok): lib/wheels holds exactly the pinned wheel
 # first YOU install the libraries with the two pip commands and run `drishti.py setup` (Drishti runs no pip): see the line below the block
-python3 -m playwright install chromium        # the browser tests' Chromium, once
+python3 -m playwright install chromium        # the browser tests' Chromium, once (YOU run it; Drishti never installs a package or a browser by itself)
 python3 tools/drishti.py doctor
 ```
 
@@ -117,6 +120,17 @@ environment: the Python you run it with holds the libraries, which you install w
 `-r drishti-console/requirements-test.txt` (`requirements.txt` plus pytest, pytest-xdist and Playwright) into the same Python. Playwright's browsers go into the
 user's profile, no administrator rights needed.
 
+**Playwright is required for the browser tests and for the PDFs** (`*_browser.py`, `tools/docs/md_to_pdf.py`, the screenshots). Check it before you
+rely on it; nothing installs it for you, and a test that needs it skips with the reason when it is missing:
+
+```bash
+python3 -c "import playwright; print('playwright', playwright.__version__)"        # the library (requirements-test.txt pins 1.64.x)
+python3 -c "from playwright.sync_api import sync_playwright as s; p = s().start(); import os; print(os.path.exists(p.chromium.executable_path)); p.stop()"   # True: Chromium is installed
+```
+
+Missing: install it yourself into the Python you run Drishti with (`pip install -r drishti-console/requirements-test.txt`, then `python3 -m playwright install
+chromium`); `md_to_pdf.py --check` and the other file checks of section 5 need neither.
+
 **You should see** `doctor` end with `doctor: all clear` (the Java, the Python and its libraries, the ports 18480 and 17480 free).
 
 **Your settings file**, once: `python tools/drishti.py setup` makes `~/drishti-envs/dev.ini` for you (one that names this checkout is kept; one from another copy is moved into `~/drishti-envs/replaced-<date>` and a fresh one written), and `tools/drishti.py` takes it with `--settings` ([DEPLOYMENT_AND_QA_GUIDE.md › The settings file](DEPLOYMENT_AND_QA_GUIDE.md#51-the-settings-file)); the IDE launchers need it too ([IDE_GUIDE.md](guides/IDE_GUIDE.md#21-the-settings-file-drishti-envsdevini)).
@@ -125,7 +139,9 @@ user's profile, no administrator rights needed.
 ## 2. Build
 
 The products install into `~/.m2` at the versions the root `pom.xml` pins (`drishti.tools.version`, `drishti.rachana.version`,
-`drishti.lake.version`), in this order: **tools, Rachana, Lake, then Drishti** (each builds on the one before). The index repository does the Maven part:
+`drishti.lake.version`, `drishti.engine.version`), in this order: **tools, Rachana, Lake, the engine API (drishti-engine), then Drishti** (each builds on
+the one before). **Drishti Risk** is built from its own tag the same way (`cd ../drishti-risk/java && ./mvnw -q clean verify`); its two engine JARs are
+files, never a Maven dependency of Drishti, and the Drishti build copies them into `lib/engines` (below). The index repository does the Maven part:
 
 ```bash
 cd ~/IdeaProjects/drishti-platform/drishti-platform
@@ -133,8 +149,8 @@ python3 build_all.py --release <release> [--skip-tests] [--repo-local]       # W
 ```
 
 `build_all.py` checks that each repository is at the release's tag (it stops and says so if not: `clone_all.py --release <release>` puts them there), then runs
-`mvnw -B clean install` in `drishti-tools/java`, `drishti-rachana/java` and `drishti-lake/java` in that order (their tests included unless `--skip-tests`),
-and then `mvnw -B clean verify` in `drishti`: the whole Drishti suite, not `build all`. It repeats what is already built (nothing is skipped), builds neither the
+`mvnw -B clean install` in `drishti-tools/java`, `drishti-rachana/java`, `drishti-lake/java`, `drishti-engine/java` and `drishti-risk/java` in the order
+`platform.yaml` lists (their tests included unless `--skip-tests`), and then `mvnw -B clean verify` in `drishti`: the whole Drishti suite, not `build all`. It repeats what is already built (nothing is skipped), builds neither the
 Elements bundles (Drishti vendors them, [ELEMENTS_IN_DRISHTI.md](architecture/THIN_CONSOLE_DESIGN.md)) nor the Lake wheel, and does not start Drishti.
 `--repo-local` installs into `<parent>/.m2-drishti` instead of `~/.m2`; `--dry-run` prints the commands. For the Drishti jar and modules alone, with the products already
 installed, use `python tools/drishti.py build all` below. By hand, per repository, the same order (each repository's README, section *Build and run in the IDE*,
@@ -144,6 +160,8 @@ names its launchers):
 cd ~/IdeaProjects/drishti-platform/drishti-tools/java && git checkout <tag> && ./mvnw -q install -DskipTests
 cd ../../drishti-rachana/java                 && git checkout <tag> && ./mvnw -q install -DskipTests
 cd ../../drishti-lake/java                    && git checkout <tag> && ./mvnw -q install -DskipTests
+cd ../../drishti-engine/java                  && git checkout <tag> && ./mvnw -q install -DskipTests
+cd ../../drishti-risk/java                    && git checkout <tag> && ./mvnw -q install -DskipTests
 cd ../../drishti                              && python tools/drishti.py build all
 ```
 
@@ -170,7 +188,12 @@ python tools/drishti.py build all        # Windows: py -3.13 tools\drishti.py bu
 ls lib/*-exec.jar modules/*.dmod
 ```
 
-**You should see** Maven's progress, then `lib/drishti-server-<version>-exec.jar` and one `modules/<id>-<version>.dmod` per module with `modules/first-party.yaml`: `build all` runs one `mvnw clean package` for the server and the modules, and the Maven build itself installs the exec jar into `lib/`, where every start finds it, and the packages into `modules/` (the same command with no Python: `./mvnw clean package -DskipTests -pl :drishti-app,:drishti-modules -am`, or IntelliJ's **Drishti: build all**). The jar holds no module; `build jar` alone builds only the jar, `build modules` only the packages; a start refuses packages older than their module folder and names the one to rebuild; `--offline` builds without the network. The first build downloads
+**Drishti Risk's engines.** The same build puts Risk's two engine JARs in `lib/engines/` (the folder an engine is read from at start; `lib/ext` is not
+read for engines). VaR then runs on them by default: `drishti.module.banking.var.route` and `.var.consumers.route` are `engine`, exposure and SIMM stay
+in the module (their switches exist), and `DRISHTI_VAR_ROUTE=in-tree` is the rollback. What each setting does, the answers cache, prepared dates, kept
+images and the linear-algebra fallback: [ENGINES_IN_DRISHTI.md section 9](architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host).
+
+**You should see** Maven's progress, then `lib/drishti-server-<version>-exec.jar`, `lib/engines/` with the two Risk JARs, and one `modules/<id>-<version>.dmod` per module with `modules/first-party.yaml`: `build all` runs one `mvnw clean package` for the server and the modules, and the Maven build itself installs the exec jar into `lib/`, where every start finds it, and the packages into `modules/` (the same command with no Python: `./mvnw clean package -DskipTests -pl :drishti-app,:drishti-modules -am`, or IntelliJ's **Drishti: build all**). The jar holds no module; `build jar` alone builds only the jar, `build modules` only the packages; a start refuses packages older than their module folder and names the one to rebuild; `--offline` builds without the network. The first build downloads
 its libraries (several minutes); later ones take about a minute. Every Maven command and
 what it builds: [DEVELOPER_GUIDE.md › Maven commands](guides/DEVELOPER_GUIDE.md#22-maven-commands).
 
@@ -293,6 +316,7 @@ Run these before every commit; each takes seconds to a few minutes. The whole te
 | The Elements unit tests | `node --test drishti-console/tests/elements/` (or `pytest drishti-console/tests/test_elements_node.py`) | the libraries in Node, no browser |
 | One browser file | `python3 -m pytest -q drishti-console/tests/test_elements_gallery_browser.py` | Chromium on a real console; name the file of the screen you changed |
 | One Java module | `./mvnw -q verify -pl :drishti-registry -am` | that module's tests and the rules it must keep |
+| The VaR engine path against in-tree | `./mvnw -o verify -pl testing/drishti-modules-it -Dtest='HomesSideBySideTest,ConsumersSideBySideTest,RiskSideBySideTest' -Ddrishti.risk.jars=<folder with the two Risk JARs>` | the same asks answered by the module's code and by `market-risk`, every figure equal to the bit; skipped without the folder ([DEVELOPER_GUIDE.md › Testing the engine path](guides/DEVELOPER_GUIDE.md#61-testing-the-engine-path)) |
 | Several targeted tests together | `./mvnw -q verify -pl :drishti-registry,:drishti-engine -am -Dtest='A*Test,B*Test' -Dsurefire.failIfNoSpecifiedTests=false` | build once, name every test you need in one Maven run, never one Maven run per test |
 | What your branch touched | `tools/drill.sh --affected` (`--base REF`, default `origin/develop`; `--dry-run` lists the selection) | only the Maven modules and test files the diff can reach; shared infrastructure selects more; never a release proof |
 | The gate | `tools/drill.sh --gate` | everything the release drill checks first (headers, generated files, docs, static tests, the rule tests and one build); a few minutes, on any branch, no push |

@@ -63,11 +63,11 @@ drishti:
         prepare-words: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ scope-words ] }
         prepare-index: { prepare: true, as: system, snapshot: { date: latest },
                          outputs: [ scope-index, scope-positions, scope-position-values, scope-nodes, scope-words, scope-limits ],
-                         params: { window: ${drishti.module.banking.var.window:250}, currency: ${drishti.module.banking.var.reporting-currency:USD} } }
+                         params: { window: "${drishti.module.banking.var.window:250}", currency: "${drishti.module.banking.var.reporting-currency:USD}" } }
         prepare-nodes: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ node-var ],
-                         params: { window: ${drishti.module.banking.var.window:250}, currency: ${drishti.module.banking.var.reporting-currency:USD} } }
+                         params: { window: "${drishti.module.banking.var.window:250}", currency: "${drishti.module.banking.var.reporting-currency:USD}" } }
         prepare-pnodes: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ node-pvar ],
-                          params: { window: ${drishti.module.banking.var.window:250}, currency: ${drishti.module.banking.var.reporting-currency:USD} } }
+                          params: { window: "${drishti.module.banking.var.window:250}", currency: "${drishti.module.banking.var.reporting-currency:USD}" } }
       snapshot: { hot: 1, viewers: 8 }   # one business date kept open, every viewer's session of it (at most 8, the least recently used leaving first); another date's answers stay in the host's cache
       limits:
         memory-mb: ${DRISHTI_MARKET_RISK_MEMORY_MB:768}   # the books of one date: every window and currency asked of it (the speed check sets more)

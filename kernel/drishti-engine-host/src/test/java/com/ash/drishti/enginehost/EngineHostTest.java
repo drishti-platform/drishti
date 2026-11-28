@@ -295,6 +295,127 @@ class EngineHostTest {
         }
     }
 
+    /**
+     * A write this server made (a capture's publish) reaches the engine through the one staleness path: the connector is told first
+     * ({@code SourceRegistry.written}: its cached layout dropped, here {@code refresh()}), then {@code inputsChanged} looks at the data
+     * versions; the session that read the kind before is stale, and once its successor is ready the answers are of the new commit, under
+     * its version (I8_REDS_ROOT_CAUSES 1.6 test 2). Without the connector told, {@code inputsChanged} alone sees nothing: the statement of
+     * why the publisher tells the connector first.
+     */
+    @Test
+    void aWriteSeenThroughTheConnectorThenTheLookMakesTheNextAnswersTheWrittenData(@TempDir Path root) throws Exception {
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);
+        Fixtures.Lagging data = new Fixtures.Lagging();
+        data.sets.putAll(Fixtures.items().sets);
+        data.stamps.putAll(Fixtures.items().stamps);
+        try (EngineHost host = Fixtures.host(s, data)) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            Answer before = gt.ask(TOTALS, ANN);
+            data.commit("item", new ColumnSet(new String[] {"i1", "i2"}, Map.of("QTY", new double[] {10, 20}, "AMOUNT", new double[] {1.0, 3.0}),
+                    Map.of("GROUP", new String[] {"A", "B"}), LocalDate.of(2026, 11, 20)), "v2");
+            assertThat(gt.inputsChanged("item")).isTrue();
+            assertThat(rows(gt.ask(TOTALS, ANN))).as("the connector not told: the version before, rows and stamp alike")
+                    .containsExactlyElementsOf(rows(before));
+            data.refresh();                                             // the publisher tells the connector (SourceRegistry.written) ...
+            assertThat(gt.inputsChanged("item")).isTrue();              // ... then the engines
+            Answer after = gt.ask(TOTALS, ANN);
+            for (int i = 0; i < 100 && !after.notes().isEmpty(); i++) {  // the stale session answers, noted, until its successor is ready
+                assertThat(after.stamp().text()).isEqualTo(before.stamp().text());
+                Thread.sleep(20);
+                after = gt.ask(TOTALS, ANN);
+            }
+            assertThat(after.notes()).isEmpty();
+            assertThat(after.stamp().inputs()).containsEntry("items", "item=v2");
+            assertThat(rows(after)).containsExactly(new Object[] {"A", 1L, 10L, 1.0}, new Object[] {"B", 1L, 20L, 3.0});
+            assertThat(gt.inputsChanged("other-kind")).as("a kind it does not bind").isFalse();
+        }
+    }
+
+    /**
+     * A read refused because its input moved after the session fixed its stamp (another writer's commit between the open and the read)
+     * ends the ask as "preparing" (ENG-5025), never as an answer over an absent input; nothing is kept; that session is out of service,
+     * and the next ask answers from the new version (I8_REDS_ROOT_CAUSES 1.6 test 3).
+     */
+    @Test
+    void aReadRefusedBecauseItsInputMovedIsPreparingNeverAbsentAndTheNextAskReadsTheNewVersion(@TempDir Path root) throws Exception {
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);
+        java.util.concurrent.atomic.AtomicBoolean moveOnRead = new java.util.concurrent.atomic.AtomicBoolean(true);
+        Fixtures.Kinds data = new Fixtures.Kinds() {
+            @Override
+            public java.util.Optional<ColumnSet> columns(String kind, java.util.Collection<String> paths, LocalDate date) {
+                if (moveOnRead.getAndSet(false)) {                      // another writer commits while the session's first read runs
+                    put("item", new ColumnSet(new String[] {"i1"}, Map.of("QTY", new double[] {99}, "AMOUNT", new double[] {9.0}),
+                            Map.of("GROUP", new String[] {"A"}), LocalDate.of(2026, 11, 20)));
+                    stamps.put("item", "v2");
+                }
+                return super.columns(kind, paths, date);
+            }
+        };
+        data.sets.putAll(Fixtures.items().sets);
+        data.stamps.putAll(Fixtures.items().stamps);
+        try (EngineHost host = Fixtures.host(s, data)) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            assertThatThrownBy(() -> gt.ask(TOTALS, ANN)).isInstanceOf(EngineException.class)
+                    .satisfies(e -> assertThat(((EngineException) e).code()).isEqualTo("ENG-5025"));
+            assertThat(gt.answerCache()[0]).as("nothing kept").isZero();
+            Answer next = null;
+            for (int i = 0; i < 100 && next == null; i++) {
+                try {
+                    next = gt.ask(TOTALS, ANN);
+                } catch (EngineException e) {
+                    assertThat(e.code()).isEqualTo("ENG-5025");
+                    Thread.sleep(20);
+                }
+            }
+            assertThat(next).isNotNull();
+            assertThat(next.notes()).as("never the refused session's stale answer").isEmpty();
+            assertThat(next.stamp().inputs()).containsEntry("items", "item=v2");
+            assertThat(rows(next)).containsExactly(new Object[] {"A", 1L, 99L, 9.0});
+        }
+    }
+
+    /** A source that names no version: the answer is neither kept nor served from the cache (two contents could share the stamp; fix 1). */
+    @Test
+    void anAnswerOverASourceWithNoVersionIsNeverKept(@TempDir Path root) throws Exception {
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);
+        Fixtures.Kinds data = Fixtures.items();
+        data.stamps.remove("item");
+        try (EngineHost host = Fixtures.host(s, data)) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            gt.ask(TOTALS, ANN);
+            gt.ask(TOTALS, ANN);
+            host.poll();
+            assertThat(gt.stats().sinceStart().asked()).as("asked each time").isEqualTo(2);
+            assertThat(gt.answerCache()[0]).as("nothing kept").isZero();
+        }
+    }
+
+    /**
+     * {@code hot} counts snapshots: two viewers of one date in turn (hot 1) keep both sessions open and answer from the cache, never
+     * reopening a session (fix 5); the kept answers stay when a session closes and are served without a session while the data is the same.
+     */
+    @Test
+    void twoViewersInTurnOnOneDateNeverEvictEachOther(@TempDir Path root) throws Exception {
+        String hot1 = Fixtures.GROUP_TOTALS.replace("      access:", "      snapshot: { hot: 1 }\n      access:");
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", hot1), null);
+        try (EngineHost host = Fixtures.host(s, Fixtures.items())) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            ViewerAccess bob = Fixtures.viewer("bob", Map.of("item", Fixtures.eq("GROUP", "A")), Set.of());
+            for (int i = 0; i < 3; i++) {
+                assertThat(rows(gt.ask(TOTALS, ANN))).hasSize(2);
+                assertThat(rows(gt.ask(TOTALS, bob))).hasSize(1);
+            }
+            assertThat(gt.sessionsOpen()).as("both viewers' sessions of the date").isEqualTo(2);
+            host.poll();
+            assertThat(gt.stats().sinceStart().asked()).as("each viewer's question computed once").isEqualTo(2);
+            assertThat(gt.answerCache()[2]).as("hits").isEqualTo(4L);
+        }
+    }
+
     @Test
     void aReadThatFindsANewerVersionThanTheSessionsStampIsRefusedAsPreparingNeverServedUnderTheOldStamp(@TempDir Path root) throws Exception {
         EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);

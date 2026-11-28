@@ -332,38 +332,15 @@ public final class HostedEngine implements AutoCloseable {
         }
     }
 
-    /** Drops this engine's kept answers of one session's snapshot (closed, gone stale, retired). */
-    private void dropAnswers(Snapshot snapshot) {
-        if (answers != null) {
-            String text = snapshot.text();
-            answers.removeIf(k -> k.engine().equals(id) && k.snapshot().equals(text));
-        }
-    }
-
     /**
-     * Data of {@code kind} was written by this server (a capture's publish): when this engine binds the kind, every open session that read
-     * through it is stale now, whatever versions the sources report at this instant (a connector that has just come up, or a store whose
-     * version lags its own commit, would hide the write from the data-version look: lane V's regression, the backtest of a Home opened
-     * before the capture reading 0 official records). The one staleness path: {@link Sessions#stale} (the stale session answers, noted,
-     * until its successor is ready, prepared when a prepare trigger is due) and its kept answers dropped (the successor may stamp the same
-     * versions); then the data-version look runs for anything else that moved. True when it binds the kind.
+     * Data of {@code kind} was written by this server (a capture's publish): when this engine binds the kind, the data-version look runs now
+     * instead of at its next poll (ENGINE_SPEC 9.3 rule 5), the one way the host learns that inputs changed. The writer tells the kind's
+     * connectors first ({@code SourceRegistry.written}), so the sources report the new commit's version: a session that read the kind
+     * before is stale by that look (it answers, noted, until its successor is ready). True when it binds the kind.
      */
-    public synchronized boolean inputsChanged(String kind) {
+    public boolean inputsChanged(String kind) {
         if (binding.inputs().values().stream().noneMatch(b -> b.kinds().contains(kind))) {
             return false;
-        }
-        Sessions s = sessions;
-        if (s != null) {
-            boolean prepareNow = false;
-            for (Snapshot snap : s.keys().stream().map(Sessions.Key::snapshot).distinct().toList()) {
-                boolean due = preparationDue(snap);
-                s.stale(snap, due);
-                dropAnswers(snap);
-                prepareNow |= due;
-            }
-            if (prepareNow) {
-                prepareOn("data-version", null);
-            }
         }
         lookAtDataVersions();
         return true;
@@ -424,7 +401,7 @@ public final class HostedEngine implements AutoCloseable {
             context = ctx;
             admission = new Admission(file.limits().concurrent());
             instance = inst;
-            sessions = new Sessions(inst, file.snapshot().hot(), this::inputsFor, this::sessionClosed);
+            sessions = new Sessions(inst, file.snapshot().hot(), file.snapshot().viewers(), this::inputsFor, this::sessionClosed);
             Sessions pool = sessions;
             kept = new KeptImages(settings.workRoot().getParent().resolve(id).resolve("kept"), d.id(), d.version(), ctx.descriptorHash(),
                     com.ash.engine.host.Stamping.options(options), session -> keyed(pool, session), HostedEngine::map,
@@ -637,59 +614,51 @@ public final class HostedEngine implements AutoCloseable {
         Duration timeout = Duration.ofSeconds(Math.max(1, file.limits().requestSeconds()));
         HostControl control = new HostControl(Instant.now().plus(timeout), Clock.systemUTC(), false);
         Preparing mine = PREPARER.get();
-        if (mine != null) {
-            mine.control().set(control);                                // the stage the engine names while it prepares, for those who wait
-        } else if (!sessions.servesStale(key)) {
-            awaitPrepared(snapshot, ask.requestClass());                // no stale version answers meanwhile: wait (briefly) for the preparation
-        }
-        Answer answer;
+        AnswerCache cache = ask.publish() ? null : answers;             // a published ask always runs (its tables are written)
+        Answer answer = null;
         AnswerCache.Kept entry = null;
-        try (Admission.Permit permit = admission.admit(ask.requestClass(), id); Sessions.Lease lease = sessions.lease(key, control, openWait(ask.requestClass()), mine != null)) {
-            LakeInputs.CURRENT.set(control);
-            ASKING.set(key);
-            ASKING_SESSION.set(lease.session());
-            try {
-                AnswerCache cache = ask.publish() ? null : answers;     // a published ask always runs (its tables are written)
-                // the stamp after the lease: the session is open, so the stamp names the input versions it holds
-                String stamp = cache == null ? null : context.stamp(snapshot, request).text();
-                entry = stamp == null ? null : cache.get(stamp);
-                Flight shared = entry != null || stamp == null ? null : joinFlight(stamp, control);
-                if (entry != null) {
-                    answerHits.incrementAndGet();
-                    answer = entry.answer();
-                } else if (shared != null) {                            // another caller computed this very stamp meanwhile
-                    answerHits.incrementAndGet();
-                    entry = shared.kept();
-                    answer = shared.answer();
-                } else {
-                    // single flight: one caller of a stamp computes it, the others asking it meanwhile wait for its answer (joinFlight)
-                    java.util.concurrent.CompletableFuture<Flight> flight = stamp == null ? null : new java.util.concurrent.CompletableFuture<>();
-                    boolean owner = flight != null && inFlight.putIfAbsent(stamp, flight) == null;
-                    Flight done = null;
-                    try {
-                        answer = i.request(() -> lease.session().ask(request, control));
+        if (cache != null && mine == null) {
+            // the answer of this question over the data as it is now, kept by whoever asked it (a preparation, another session of the
+            // date, a session since closed): served without opening a session (two dates or two viewers in turn never reopen a book)
+            String now = currentStamp(key, snapshot, request);
+            entry = now == null ? null : cache.get(now);
+            if (entry != null) {
+                answerHits.incrementAndGet();
+                answer = entry.answer();
+            }
+        }
+        if (answer == null) {
+            if (mine != null) {
+                mine.control().set(control);                            // the stage the engine names while it prepares, for those who wait
+            } else if (!sessions.servesStale(key)) {
+                awaitPrepared(snapshot, ask.requestClass());            // no stale version answers meanwhile: wait (briefly) for the preparation
+            }
+            try (Admission.Permit permit = admission.admit(ask.requestClass(), id); Sessions.Lease lease = sessions.lease(key, control, openWait(ask.requestClass()), mine != null)) {
+                LakeInputs.CURRENT.set(control);
+                ASKING.set(key);
+                ASKING_SESSION.set(lease.session());
+                try {
+                    // the stamp after the lease: the session is open, so the stamp names the input versions it holds; a stamp naming a
+                    // source with no version is never kept nor served (two contents could share it)
+                    String stamp = cache == null || unversioned(lease.session()) ? null : context.stamp(snapshot, request).text();
+                    Flight got = stamp == null ? null : singleFlight(stamp, cache, control, () -> askSession(i, lease, request, control), snapshot);
+                    if (got == null) {
+                        answer = askSession(i, lease, request, control);
                         forwardLog();
-                        if (cache != null) {
-                            answerMisses.incrementAndGet();
-                            entry = cache.put(answer, id, snapshot.text());   // under its own stamp; an interim answer is never kept
-                            done = answer.status() == com.ash.engine.Status.INTERIM ? null : new Flight(answer, entry);
-                        }
-                    } finally {
-                        if (owner) {
-                            inFlight.remove(stamp, flight);
-                            flight.complete(done);                        // null (failed, interim): a waiter asks itself
-                        }
+                    } else {
+                        answer = got.answer();
+                        entry = got.kept();
                     }
+                    if (lease.note() != null) {                         // a stale session answering while its successor opens (7.2 rule 4)
+                        List<String> notes = new ArrayList<>(answer.notes());
+                        notes.add(lease.note());
+                        answer = new Answer(answer.status(), answer.tables(), answer.missing(), answer.stamp(), notes);
+                    }
+                } finally {
+                    ASKING.remove();
+                    ASKING_SESSION.remove();
+                    LakeInputs.CURRENT.remove();
                 }
-                if (lease.note() != null) {                             // a stale session answering while its successor opens (7.2 rule 4)
-                    List<String> notes = new ArrayList<>(answer.notes());
-                    notes.add(lease.note());
-                    answer = new Answer(answer.status(), answer.tables(), answer.missing(), answer.stamp(), notes);
-                }
-            } finally {
-                ASKING.remove();
-                ASKING_SESSION.remove();
-                LakeInputs.CURRENT.remove();
             }
         }
         Answer gated = OutputGate.apply(d, answer, viewer, binding);   // on every answer, kept or not
@@ -716,15 +685,95 @@ public final class HostedEngine implements AutoCloseable {
             new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
-     * The answer of a stamp another caller is computing now, waited for within this ask's own deadline; null when none is in flight or it
-     * ended without a final answer (failed, interim: this caller then asks itself). A waiter whose deadline passes is refused as any ask
-     * past its deadline ({@code ENG-5011}), never starting the computation again late; an interrupted one {@code ENG-5010}.
+     * The session's answer to {@code request}; when a read it made in the call was refused (an input moved past the version its stamp
+     * names: {@link LakeInputs#refused}), the answer is not of one version, whatever the engine made of the refusal (an engine reading
+     * through {@code present()} takes it for an absent input): the session is taken out of service ({@link Sessions#discard}) and the
+     * ask is refused as "preparing" ({@code ENG-5025}), never answered, kept or served stale.
      */
-    private Flight joinFlight(String stamp, HostControl control) throws EngineException {
-        java.util.concurrent.CompletableFuture<Flight> f = inFlight.get(stamp);
-        if (f == null) {
-            return null;
+    private Answer askSession(EngineInstance i, Sessions.Lease lease, Request request, HostControl control) throws EngineException {
+        com.ash.engine.Session session = lease.session();
+        try {
+            Answer a = i.request(() -> session.ask(request, control));
+            EngineException refused = refusedIn(session);
+            if (refused != null) {
+                throw refused;
+            }
+            return a;
+        } catch (EngineException e) {
+            if (refusedIn(session) != null) {
+                sessions.discard(session);
+            }
+            throw e;
         }
+    }
+
+    private EngineException refusedIn(com.ash.engine.Session session) {
+        Sessions pool = sessions;
+        return pool != null && pool.inputsOf(session) instanceof LakeInputs own ? own.refused() : null;
+    }
+
+    /** One computation of an engine answer (the call into the session). */
+    @FunctionalInterface
+    private interface Compute {
+        Answer run() throws EngineException;
+    }
+
+    /**
+     * The answer of {@code stamp}, computed once however many callers ask it at the same time (single flight): kept already, it is
+     * served; another caller computing it now, this one waits within its own deadline ({@code ENG-5011} past it, never computing again
+     * late; {@code ENG-5010} interrupted) and takes its answer, or its failure (no herd after a failed computation); else this caller
+     * computes, after looking at the cache once more as the owner (an answer put between the first look and the ownership is served).
+     * An owner that ended past its own deadline or interrupted hands nothing on: the next waiter becomes the owner.
+     */
+    private Flight singleFlight(String stamp, AnswerCache cache, HostControl control, Compute compute, Snapshot snapshot) throws EngineException {
+        while (true) {
+            AnswerCache.Kept have = cache.get(stamp);
+            if (have != null) {
+                answerHits.incrementAndGet();
+                return new Flight(have.answer(), have);
+            }
+            java.util.concurrent.CompletableFuture<Flight> flight = new java.util.concurrent.CompletableFuture<>();
+            java.util.concurrent.CompletableFuture<Flight> other = inFlight.putIfAbsent(stamp, flight);
+            if (other != null) {
+                Flight f = awaitFlight(other, control);
+                if (f != null) {
+                    answerHits.incrementAndGet();
+                    return f;
+                }
+                continue;                                               // its owner stopped on its own deadline: one waiter owns it next
+            }
+            try {
+                have = cache.get(stamp);                                // put by an owner that ended between the first look and now
+                if (have != null) {
+                    answerHits.incrementAndGet();
+                    Flight f = new Flight(have.answer(), have);
+                    flight.complete(f);
+                    return f;
+                }
+                Answer a = compute.run();
+                forwardLog();
+                answerMisses.incrementAndGet();
+                AnswerCache.Kept kept = cache.put(a, id, snapshot.text());   // under its own stamp; an interim answer is never kept
+                Flight f = new Flight(a, kept);
+                flight.complete(f);                                     // an interim answer too: the same question, the same answer
+                return f;
+            } catch (EngineException | RuntimeException e) {
+                flight.completeExceptionally(e);
+                throw e;
+            } finally {
+                inFlight.remove(stamp, flight);
+                if (!flight.isDone()) {
+                    flight.complete(null);
+                }
+            }
+        }
+    }
+
+    /**
+     * Waits within this ask's deadline for another caller's computation of the same stamp: its answer; null when its owner stopped on
+     * its own deadline or was interrupted (this caller may own it next); its failure rethrown otherwise.
+     */
+    private static Flight awaitFlight(java.util.concurrent.CompletableFuture<Flight> f, HostControl control) throws EngineException {
         try {
             if (control.deadline().equals(Instant.MAX)) {
                 return f.get();
@@ -735,11 +784,49 @@ public final class HostedEngine implements AutoCloseable {
             Thread.currentThread().interrupt();
             throw new EngineException("ENG-5010", Kind.CANCELLED, "interrupted while waiting for the same question asked by another caller");
         } catch (java.util.concurrent.ExecutionException e) {
+            if (e.getCause() instanceof EngineException ee && !Set.of("ENG-5010", "ENG-5011").contains(ee.code())) {
+                throw ee;                                               // the question's own failure: every waiter is told it, once computed
+            }
+            if (e.getCause() instanceof RuntimeException re) {
+                throw re;
+            }
             return null;
         } catch (java.util.concurrent.TimeoutException e) {
             control.check();                                            // past the deadline: ENG-5011, as any ask
             throw new EngineException("ENG-5011", Kind.TIMED_OUT, "the deadline passed while the same question was computed for another caller");
         }
+    }
+
+    /** A look-up's input stamps, on this thread only (no session asked yet): {@link #inputStamps} returns them. */
+    private static final ThreadLocal<SortedMap<String, String>> PROBE = new ThreadLocal<>();
+
+    /**
+     * The stamp {@code request} would have over the data as the sources hold it now, without a session: the key's inputs' versions now
+     * (the open session's inputs, or a reading of the versions for a key with none open), or null when any source names no version.
+     */
+    private String currentStamp(Sessions.Key key, Snapshot snapshot, Request request) {
+        LakeInputs in = inputsByKey.get(key);
+        if (in == null) {
+            String date = snapshot.dimensions().get("date");
+            ViewerAccess v = key.signature() == null ? null : viewers.get(key.signature());
+            in = new LakeInputs(descriptor(), binding.inputs(), data, v, date == null ? null : LocalDate.parse(date), compiledWheres, rowsIn);
+        }
+        SortedMap<String, String> now = in.currentStamps();
+        if (LakeInputs.unversioned(now)) {
+            return null;
+        }
+        PROBE.set(now);
+        try {
+            return context.stamp(snapshot, request).text();
+        } finally {
+            PROBE.remove();
+        }
+    }
+
+    /** True when the session's own input stamps name a source with no version (its answers are neither kept nor served from the cache). */
+    private boolean unversioned(com.ash.engine.Session session) {
+        Sessions pool = sessions;
+        return pool != null && pool.inputsOf(session) instanceof LakeInputs own && LakeInputs.unversioned(own.stamps());
     }
 
     /** The longest list an audit line writes out item by item (specification 3.2); a longer one is named by its count. */
@@ -764,11 +851,17 @@ public final class HostedEngine implements AutoCloseable {
         return b.append('}').toString();
     }
 
-    /** A session closed (evicted, retired, the instance shut down): its inputs and its kept answers go with it. */
+    /**
+     * A session closed (evicted, retired, the instance shut down): its inputs go with it, unless the key's live session now is its
+     * successor (whose inputs stay). Its kept answers stay: each is valid for the data versions its stamp names, served without a session
+     * ({@link #currentStamp}) while the sources are at those versions, and leaves the cache least recently used first.
+     */
     private void sessionClosed(Sessions.Key key) {
-        inputsByKey.remove(key);
-        if (sessions == null || sessions.keys().stream().noneMatch(k -> k.snapshot().equals(key.snapshot()))) {
-            dropAnswers(key.snapshot());
+        Sessions s = sessions;
+        if (s != null && s.inputsOf(key) instanceof LakeInputs live) {
+            inputsByKey.put(key, live);
+        } else {
+            inputsByKey.remove(key);
         }
     }
 
@@ -939,6 +1032,10 @@ public final class HostedEngine implements AutoCloseable {
 
     /** The input stamps an answer's stamp names: those of the session being asked (the inputs it read). */
     private SortedMap<String, String> inputStamps(Snapshot snapshot) {
+        SortedMap<String, String> probe = PROBE.get();
+        if (probe != null) {
+            return probe;                                               // a look-up before any session (currentStamp)
+        }
         com.ash.engine.Session session = ASKING_SESSION.get();
         Sessions pool = sessions;
         if (session != null && pool != null && pool.inputsOf(session) instanceof LakeInputs own && session.snapshot().equals(snapshot)) {
@@ -1042,6 +1139,17 @@ public final class HostedEngine implements AutoCloseable {
             if (failed != null) {
                 throw failed;
             }
+            // per viewer: each other viewer with a session open (a restricted viewer reading before a load) gets this snapshot prepared
+            // too, so no viewer who was reading builds its book in an ask after the load
+            for (ViewerAccess v : otherViewers(snapshot, group.get(0).as())) {
+                for (Named n : group) {
+                    try {
+                        ask(n.request(), v);
+                    } catch (EngineException e) {
+                        LOG.warn("engine {}: preparing {} for {}: {} failed: {}", id, snapshot.text(), v.actor(), n.request().outputs(), e.getMessage());
+                    }
+                }
+            }
             return out;
         } finally {
             PREPARER.remove();
@@ -1052,6 +1160,20 @@ public final class HostedEngine implements AutoCloseable {
             preparing.remove(snapshot, p);
             p.done().complete(null);
         }
+    }
+
+    /**
+     * The viewers (per-viewer isolation) with a session open now, of any snapshot, other than {@code as}'s: those a preparation of
+     * {@code snapshot} covers too (a viewer reading the date before a load, or the date before when a new one arrives).
+     */
+    private List<ViewerAccess> otherViewers(Snapshot snapshot, ViewerAccess as) {
+        Sessions s = sessions;
+        if (s == null || "shared".equals(isolation)) {
+            return List.of();
+        }
+        String mine = signature(as);
+        return s.keys().stream().filter(k -> k.signature() != null && !k.signature().equals(mine))
+                .map(k -> viewers.get(k.signature())).filter(java.util.Objects::nonNull).distinct().toList();
     }
 
     /**

@@ -36,9 +36,10 @@ public interface Engines {
     EngineAnswer ask(Person p, String engine, List<String> outputs, Map<String, Object> params, Map<String, String> snapshot);
 
     /**
-     * Data of {@code kind} was just written by this server (an official capture published): every engine that reads the kind drops its
-     * open sessions and the answers kept from them, so the next ask reads the kind again (a session keeps the rows it read). Returns how
-     * many engines read it.
+     * Data of {@code kind} was just written by this server (an official capture published), after its connectors were told
+     * ({@code SourceRegistry.written}): every engine that reads the kind looks at its inputs' data versions now instead of at its next
+     * poll, so a session that read the kind before the write is stale (it answers, noted, until its successor is ready) and the answers
+     * of the new version are kept under a new stamp. Returns how many engines read it.
      */
     default int inputsChanged(String kind) {
         return 0;

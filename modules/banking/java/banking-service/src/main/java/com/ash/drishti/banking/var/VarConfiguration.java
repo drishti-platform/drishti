@@ -261,9 +261,10 @@ public class VarConfiguration {
             l.onDeleted(r -> o.onDeleted(r.kind(), r.businessDate()));     // a date deleted from the lake: dropped, never captured
         }
         o.onPublished(() -> {
-            sources.ifAvailable(r -> r.retryFailingFor("var-official"));   // the var-results connector
-            // R2: an engine session opened before this capture (a role Home's snapshot at start) keeps the published records it read: the
-            // engines that read var-official (market-risk's var-history) open fresh sessions, so backtests, statistics and reports see it
+            // the var-results connector serves the new commit from now on (its cached layout dropped; a failing one tried), then the
+            // engines that read var-official (market-risk's var-history) look at its data version: a session that read the records before
+            // this capture is stale by the one staleness path, so backtests, statistics and reports read the published records
+            sources.ifAvailable(r -> r.written("var-official"));
             engines.ifAvailable(e -> e.inputsChanged("var-official"));
         });
         return o;

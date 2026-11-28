@@ -96,6 +96,43 @@ final class LakeInputs implements Inputs {
         moved = r == null ? () -> { } : r;
     }
 
+    /** A read this session was refused (its input moved past the version its stamp names), or null. */
+    private volatile EngineException refused;
+
+    /**
+     * The refusal of a read in this session, kept for the host: an engine may read an input through {@code present()} or
+     * {@code columns()}, which cannot throw, and would take the refusal for an absent input; the host turns it into the ask's own
+     * refusal ({@code ENG-5025}, "preparing") and closes the session instead of serving or keeping that answer.
+     */
+    EngineException refused() {
+        return refused;
+    }
+
+    private EngineException refuse(EngineException e) {
+        refused = e;
+        return e;
+    }
+
+    /** The version word of a source that names no version: an answer stamped with it is never kept (two contents could share it). */
+    static final String UNKNOWN = "?";
+
+    /**
+     * True when any input stamp of {@code stamps} has a kind whose source named no version ({@link #UNKNOWN}): such a stamp cannot tell
+     * two contents apart, so nothing is kept or served from the answer cache under it.
+     */
+    static boolean unversioned(Map<String, String> stamps) {
+        for (String st : stamps.values()) {
+            for (String part : st.split(";")) {
+                int eq = part.indexOf('=');
+                String v = eq < 0 ? part : part.substring(eq + 1);
+                if (v.equals(UNKNOWN) || v.endsWith(":" + UNKNOWN)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     @Override
     public Set<String> names() {
         return descriptor.inputs().keySet();
@@ -264,17 +301,17 @@ final class LakeInputs implements Inputs {
             String fixed = stamp;
             if (fixed != null && !fixed.equals(version)) {
                 moved.run();
-                throw new EngineException("ENG-5025", Kind.UNAVAILABLE, name + " moved from " + fixed + " to " + version
+                throw refuse(new EngineException("ENG-5025", Kind.UNAVAILABLE, name + " moved from " + fixed + " to " + version
                         + " since the session opened: its new version is being prepared; ask again in a few seconds",
-                        Map.of("input", name, "stage", "a new version of " + name, "retry-after-seconds", "2"), null);
+                        Map.of("input", name, "stage", "a new version of " + name, "retry-after-seconds", "2"), null));
             }
         }
 
         private EngineException movedWhileReading(String before, String after) {
             moved.run();
-            return new EngineException("ENG-5025", Kind.UNAVAILABLE, name + " kept changing while it was read (" + before + " to " + after
+            return refuse(new EngineException("ENG-5025", Kind.UNAVAILABLE, name + " kept changing while it was read (" + before + " to " + after
                     + "): its new version is being prepared; ask again in a few seconds",
-                    Map.of("input", name, "stage", "a new version of " + name, "retry-after-seconds", "2"), null);
+                    Map.of("input", name, "stage", "a new version of " + name, "retry-after-seconds", "2"), null));
         }
 
         private Loaded readOnce(List<String> contractColumns, String version) throws EngineException {
@@ -431,8 +468,9 @@ final class LakeInputs implements Inputs {
 
         /**
          * The input's version from the sources' data versions alone, without reading a row (one form for a read and for a look): per kind
-         * its version on the date, {@code ?} when the source names none, or for an input read across dates the count of dates and the
-         * newest one's version; {@code absent} when no kind is bound (or the caller may open none).
+         * its version on the date, {@link #UNKNOWN} when the source names none; for an input read across dates the table's own version
+         * (any date's commit moves it: a corrected older date is a new stamp), or, when the source names no table version, the count of
+         * dates and the newest one's version; {@code absent} when no kind is bound (or the caller may open none).
          */
         private String versions() {
             if (kinds.isEmpty()) {
@@ -443,9 +481,11 @@ final class LakeInputs implements Inputs {
                 out.append(out.length() == 0 ? "" : ";").append(kind).append('=');
                 java.util.NavigableSet<LocalDate> held = !input.open() && whole() ? data.dates(kind).orElse(null) : null;
                 if (held != null && !held.isEmpty()) {
-                    out.append(held.size()).append(" dates to ").append(held.last()).append(':').append(data.stamp(kind, held.last()).orElse("?"));
+                    Optional<String> table = data.stamp(kind, null);
+                    out.append(table.isPresent() ? "table:" + table.get()
+                            : held.size() + " dates to " + held.last() + ':' + data.stamp(kind, held.last()).orElse(UNKNOWN));
                 } else {
-                    out.append(data.stamp(kind, date).orElse("?"));
+                    out.append(data.stamp(kind, date).orElse(UNKNOWN));
                 }
             }
             return out.toString();

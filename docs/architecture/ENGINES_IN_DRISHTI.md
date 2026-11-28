@@ -91,9 +91,16 @@ The schema is the engine specification's section 9. The file never names a JAR o
 **The host's answer cache** (engine specification 13 rule 6): one cache for every engine of the host. It keeps each final answer by its
 stamp (the engine's version, descriptor and options, the input stamps of the session that answered, which are the inputs' lake data
 versions, and the request with the caller's visibility signature), so a question asked again over the same data, by a caller who sees the
-same rows, is answered from the cache without asking the engine. A new commit of an input is a new data version: the session goes stale,
-its kept answers are dropped by the data-version look, and the next ask opens a session whose stamps differ; a start or an options change
-drops the engine's answers, and a snapshot's answers leave when its last session closes. It is bounded in **bytes**
+same rows, is answered from the cache without asking the engine. The look-up comes first and needs no session: the host composes the
+stamp the question would have over the data as the sources hold it now (their data versions, no row read) and serves a kept answer under
+it, so two viewers or two dates asked in turn never reopen a book for a question asked before. A new commit of an input is a new data
+version, so a new stamp: the session goes stale and the next asks open a session whose stamps differ. A write this server makes to a kind
+(a capture's publish, `Engines.inputsChanged(kind)`) is part of the stamp too (the kind's write count), so it is a new stamp even when the
+source reports the same version. A source that names no version is never part of a kept stamp: such an answer is neither kept nor served
+from the cache. An input read across every date (an official-records history) is stamped by its table's own version, so a corrected older
+date is a new stamp. A start or an options change drops the engine's answers; a closed session's answers stay (each is valid for the
+versions its stamp names) and leave least recently used first. Single flight: one caller computes a stamp, the others asking it meanwhile
+wait within their own deadline for its answer or its failure. It is bounded in **bytes**
 (`drishti.engine-lib.answers-mb`, 256; 0 off) and joins the memory budget's `engine.answers` pool like every other answer cache of the
 server; Admin → Caches lists it as `engines.answers` (bytes, entries, hits and misses per engine) and purges it whole or per business date.
 An engine keeps no answer cache of its own, and a module keeps none either: what a module derives from an answer (an index of the date,
@@ -127,6 +134,10 @@ someone asks:
   then. A session whose inputs' versions moved since it opened is stale. An input's stamp is fixed when the session opens and every
   read is of the version it names: a read that finds a newer version (a commit the look has not seen yet) marks the session stale and
   is answered "preparing", never with the new rows under the old stamp.
+- Sessions kept open (`snapshot.hot`) count business dates, not viewers: every viewer's session of a hot date stays open, at most
+  `snapshot.viewers` (8) per date, the least recently used viewer's leaving first. A preparation (start, data version) prepares the
+  date as its `as` identity and then as each viewer with a session open, so a viewer reading before a load finds the new version ready;
+  a viewer's very first ask of a date opens its own book (per-viewer isolation; a shared book is i9).
 - A stale session keeps answering, each answer noted ("a newer version of 2026-09-30 is being prepared; this answer is of the version
   before"), while its successor opens from the new data; the host swaps when the successor is ready. A snapshot the lake has moved past is
   never served without that note.

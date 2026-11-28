@@ -322,7 +322,7 @@ class RiskSpeedCheckTest {
         out.put("viewer2_trades", e.path("trades").asLong());
         List<Long> alternate = new ArrayList<>();
         String node = "MGMT~BANK";                                     // a node both viewers see (each sees their own rows of it)
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 20; i++) {                                // two viewers in turn (hot: 1 as shipped): never a reopen
             long t1 = System.nanoTime();
             if (i % 2 == 0) {
                 server.get(headline(node, "engine"), desk);
@@ -440,6 +440,16 @@ class RiskSpeedCheckTest {
                 three = false;
             }
             ((Map<String, Object>) m).put("aspirational", ((Number) m.get("p95")).longValue() <= 300 && p99.longValue() <= 600 && max <= 1_500);
+        }
+        if (o.get("viewer2_alternate_ms") instanceof List<?> alt && !alt.isEmpty()) {   // two viewers of one date in turn (gate pre-read 5)
+            long max = alt.stream().mapToLong(x -> ((Number) x).longValue()).max().orElse(0);
+            if (max > 2_000) {
+                two = false;
+                slow.add("two viewers in turn: max " + max + " ms");
+            }
+            if (max > 3_000) {
+                three = false;
+            }
         }
         o.put("page_bar", two ? "2s" : three ? "3s" : "none");
         if (!three) {

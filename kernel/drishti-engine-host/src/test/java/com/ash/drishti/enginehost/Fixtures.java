@@ -156,6 +156,29 @@ final class Fixtures {
         }
     }
 
+    /**
+     * Kinds whose commits are seen only after {@link #refresh()}, as a lake connector serves its cached latest layout (version, dates
+     * and rows together) until it is told or its refresh time passes.
+     */
+    static class Lagging extends Kinds {
+        final Map<String, ColumnSet> pendingSets = new TreeMap<>();
+        final Map<String, String> pendingStamps = new HashMap<>();
+
+        /** A commit by another writer: not seen until {@link #refresh()}. */
+        void commit(String kind, ColumnSet set, String stamp) {
+            pendingSets.put(kind, set);
+            pendingStamps.put(kind, stamp);
+        }
+
+        /** The connector told (SourceRegistry.written): it serves the newest commit from now on. */
+        void refresh() {
+            sets.putAll(pendingSets);
+            stamps.putAll(pendingStamps);
+            pendingSets.clear();
+            pendingStamps.clear();
+        }
+    }
+
     /** {@code FIELD == 'value'} (the only form these tests write). */
     static RowRule where(String text) {
         String[] p = text.split("==");

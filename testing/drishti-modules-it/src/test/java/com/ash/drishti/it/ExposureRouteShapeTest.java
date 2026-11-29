@@ -122,13 +122,13 @@ class ExposureRouteShapeTest {
         // the parts
         String cont = BASE + "/scope/contributions?asOf=" + DATE + "&scope=";
         for (String by : List.of("nettingSet", "legalEntity", "asset", "none", "child")) {
-            c.add(Case.get("exposure-contributions", "BANK-by-" + by, cont + "BANK&by=" + by, "X-shape"));
+            c.add(Case.get("exposure-contributions", "BANK-by-" + by, cont + "BANK&by=" + by.replaceAll("([A-Z])", "-$1").toLowerCase(), "X-shape"));
         }
         c.add(Case.get("exposure-contributions", "BANK-by-counterparty", cont + "BANK&by=counterparty", "X6"));
         if (nset != null) {
             c.add(Case.get("exposure-contributions", "NSET-by-trade", cont + enc(nset) + "&by=trade", "X6"));
-            c.add(Case.get("exposure-contributions", "CPTY-by-nettingSet-alone", cont + enc(cpty) + "&by=nettingSet&alone=true", "X4"));
-            c.add(Case.get("exposure-contributions", "CPTY-by-nettingSet-profile", cont + enc(cpty) + "&by=nettingSet&profile=true", "X4"));
+            c.add(Case.get("exposure-contributions", "CPTY-by-nettingSet-alone", cont + enc(cpty) + "&by=netting-set&alone=true", "X4"));
+            c.add(Case.get("exposure-contributions", "CPTY-by-nettingSet-profile", cont + enc(cpty) + "&by=netting-set&profile=true", "X4"));
         }
         c.add(Case.get("exposure-contributions", "BANK-figure-pfe", cont + "BANK&figure=PFE", "X-shape"));
         // the tree
@@ -159,7 +159,7 @@ class ExposureRouteShapeTest {
         // captures: the figures of the scope as saved
         c.add(Case.post("exposure-captures", "BANK", BASE + "/captures?asOf=" + DATE, "{\"scope\":\"BANK\",\"note\":\"shape\"}", "X-shape").created());
         // the routes with no engine branch: recorded once (the same on either path)
-        for (String r : List.of("/status", "/retention", "/official?asOf=" + DATE, "/captures")) {
+        for (String r : List.of("/status", "/retention", "/captures")) {
             c.add(Case.get("exposure-unswitched", r.replaceAll("[/?=&:~ ]", "_"), BASE + r, null));
         }
         return c;

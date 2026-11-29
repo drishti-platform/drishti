@@ -68,7 +68,7 @@ class NoVarBookOutsideEngineTest {
         m.put(BS + "VarPlayground.java", "D6: the playground workbooks stay in-tree in i9a");
         m.put(BS + "VarBasketCheck.java", "D6: /basket/sheet stays in-tree in i9a");
         String v5 = "V5: parts and dimension codes from the host book until the engine's scope-positions carries the attribute columns";
-        for (String c : List.of("VarEnginePath", "VarEngineParts", "VarCaptures", "VarPivotCodes", "VarPivotProvider")) {
+        for (String c : List.of("VarEnginePath", "VarEngineHeadline", "VarEngineParts", "VarCaptures", "VarPivotCodes", "VarPivotProvider")) {
             m.put(BS + c + ".java", v5);
         }
         m.put(BS + "VarPivotLens.java", "the view's members, codes and node limits are the host book's; its vectors are the engine's on var.route=engine");

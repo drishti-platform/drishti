@@ -704,7 +704,7 @@ drishti:
     # the built-in roles: kinds ("*" all), raw (see unmasked JSON), author, approve, admin, calc, layout, edit and bi powers; packs add roles
     # of their own
     roles:
-      viewer:  { kinds: ["*"], layout: false, bi: [bi] }   # packs add domain roles (trading: trader; market-risk, counterparty-risk); layout: may arrange views (default true)
+      viewer:  { kinds: ["*"], layout: false, bi: [bi] }   # packs add domain roles (trading: trader; the risk packs); layout: may arrange views (default true)
       author:  { kinds: ["*"], raw: true, author: true, calc: true, bi: [bi, bi-author] }   # calc: may use Calc, Python in the browser (USER_GUIDE.md)
       approver: { kinds: ["*"], raw: true, author: true, approve: true, calc: true, bi: [bi, bi-author] }   # reviews proposed Sutras (admins may too)
       pivot-approver: { kinds: ["*"], bi: [bi] }   # approves custom pivot functions someone else wrote (four eyes; drishti.pivot.functions.approver-role)
@@ -716,7 +716,7 @@ drishti:
       username-claim: preferred_username  # the claim that becomes the user name (email is common)
       display-claim: name  # the claim shown as the user's name
       groups-claim: groups             # a dotted path works too: realm_access.roles
-      role-map: {}                     # provider group -> Drishti roles, e.g. { desk-rates: [trader], market-risk: [risk] }
+      role-map: {}                     # provider group -> Drishti roles, e.g. { desk-rates: [trader], risk-desk: [risk] }
       default-roles: []                # roles when no group maps; empty refuses such users
       roles-from-provider: true        # the provider's groups replace the roles at every sign-in
       algorithms: [RS256, ES256]  # accepted signature algorithms: RS256/384/512, PS256/384/512, ES256/384/512; anything else stops start-up

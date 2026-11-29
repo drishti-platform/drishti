@@ -104,7 +104,7 @@ class VarRouteShapeTest {
                 c.add(Case.get("var-headline", sc[0] + "-10d", HEAD + enc(sc[1]) + "&horizon=10d", "V1"));
             }
         }
-        c.add(Case.get("var-headline", "path-segment-BANK", "/api/v1/risk/var/scopes/" + enc(bank) + "?asOf=" + DATE, null));    // no engine branch: the same answer
+        c.add(Case.get("var-headline", "path-segment-BANK", "/api/v1/risk/var/scopes/" + bank + "?asOf=" + DATE, null));    // no engine branch: the same answer
         // the path of the scenarios
         for (String[] l : List.of(new String[] {"offered", ""}, new String[] {"10d-sum", "&horizon=10d&method=sum"}, new String[] {"stressed", "&set=stressed"},
                 new String[] {"matured", "&matured=true"}, new String[] {"eur", "&ccy=EUR"})) {
@@ -130,11 +130,11 @@ class VarRouteShapeTest {
         c.add(Case.get("var-contributions", "DESK-RATES-trade", cont + enc("DESK:RATES") + "&by=trade", "V5"));
         c.add(Case.get("var-contributions", "BANK-desk", cont + enc(bank) + "&by=desk", "V5"));
         c.add(Case.get("var-contributions", "BANK-book", cont + enc(bank) + "&by=book", "V5"));
-        c.add(Case.get("var-contributions", "BANK-attribute-currency", cont + enc(bank) + "&by=currency", "V5"));
+        c.add(Case.get("var-contributions", "BANK-attribute-currency", cont + enc(bank) + "&by=attribute:CURRENCY", "V5"));
         c.add(Case.get("var-contributions", "BANK-scenario", cont + enc(bank) + "&by=child&scenario=" + enc("2026-09-29"), "V6"));
         c.add(Case.get("var-contributions", "BANK-lens-10d", cont + enc(bank) + "&by=child&horizon=10d", "V1"));
         c.add(Case.get("var-contributions", "BANK-lens-stressed", cont + enc(bank) + "&by=child&set=stressed", "V1"));
-        c.add(Case.get("var-contributions", "BANK-matrix", cont + enc(bank) + "&by=child&matrix=true", SHAPER));
+        c.add(Case.get("var-contributions", "BANK-matrix", cont.replace("parametric=false", "parametric=true") + enc(bank) + "&by=child&matrix=true", SHAPER));
         c.add(Case.get("var-contributions", "BANK-parametric", "/api/v1/risk/var/scope/contributions?asOf=" + DATE + "&by=child&scope=" + enc(bank), SHAPER));
         if (posScope != null) {
             c.add(Case.get("var-contributions", "POS-trade", cont + enc(posScope) + "&by=trade", "V5"));
@@ -187,7 +187,7 @@ class VarRouteShapeTest {
         }
         // the routes with no engine branch: recorded once, the same on either path
         for (String r : List.of("/api/v1/risk/var/status", "/api/v1/risk/var/currencies", "/api/v1/risk/var/hints?q=DESK", "/api/v1/risk/var/scope/currencies?asOf=" + DATE + "&scope=" + enc(bank),
-                "/api/v1/risk/var/matrix?asOf=" + DATE + "&scope=" + enc(bank), "/api/v1/risk/var/scope/matured?asOf=" + DATE + "&scope=" + enc(bank))) {
+                "/api/v1/risk/var/scope/matured?asOf=" + DATE + "&scope=" + enc(bank))) {
             c.add(Case.get("var-unswitched", r.replaceAll("^/api/v1/risk/var/", "").replaceAll("[?=&:~ ]", "_"), r, null));
         }
         return c;

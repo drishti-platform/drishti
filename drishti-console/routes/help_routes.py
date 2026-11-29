@@ -15,6 +15,7 @@
 """Help centre (catalogue, guides, search) and the About page."""
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -338,7 +339,7 @@ async def help_guide(request: Request, slug: str):
         return render(request, "help/search.html", status_code=404, q=slug.replace("-", " "),
                       hits=await help_pages(request, slug.replace("-", " ")), missing=slug, screen="help")
     g = lib.guides[slug]
-    page = lib.render(slug)
+    page = await asyncio.to_thread(lib.render, slug)               # a big page (the Elements API reference) renders off the event loop, once per source version
     if uc.help_marked(slug):
         page = {**page, "html": Markup('<p class="drishti_uc-banner">') + under_construction.CHIP
                 + Markup(" What this page describes depends on work not built yet; its figures are not shown in the console.</p>") + Markup(page["html"])}

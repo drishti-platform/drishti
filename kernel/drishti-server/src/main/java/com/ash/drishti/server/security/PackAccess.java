@@ -265,11 +265,13 @@ public final class PackAccess {
         com.ash.drishti.packs.PackLifecycles l = lifecycles;
         List<String> changed = new ArrayList<>();
         Set<String> here = new java.util.HashSet<>(installed());
+        boolean named = false;
         if (l != null) {
             for (String p : packs) {
                 if (!here.contains(p)) {
                     continue;
                 }
+                named = true;
                 try {
                     changed.addAll(l.follow(p, states.enabled(p), actor));
                 } catch (RuntimeException e) {
@@ -278,7 +280,7 @@ public final class PackAccess {
                 }
             }
         }
-        if (!changed.isEmpty()) {
+        if (named || !changed.isEmpty()) {                              // a pack's lifecycle already in the switch's state still leaves its listeners to follow
             fireSwitchListeners();                                      // a switch that came from another node moves this node's source systems too
         }
         return changed;

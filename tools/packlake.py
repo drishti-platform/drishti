@@ -153,9 +153,9 @@ def settings_view(manifest: dict, connector: dict) -> dict:
 _PACK_YAML: dict[pathlib.Path, tuple[tuple[int, int], dict]] = {}
 
 
-def _pack_yaml(path: pathlib.Path) -> dict:
+def _pack_yaml(path: pathlib.Path, copy_: bool = True) -> dict:
     """A pack manifest, parsed once per process while its file is unchanged (size and modification time): a tool that views many
-    templates asks for every pack's manifest each time."""
+    templates asks for every pack's manifest each time. ``copy_=False``: the cached one itself, for a caller that only reads it."""
     import yaml
     st = path.stat()
     stamp = (st.st_mtime_ns, st.st_size)
@@ -163,7 +163,7 @@ def _pack_yaml(path: pathlib.Path) -> dict:
     if hit is None or hit[0] != stamp:
         hit = (stamp, yaml.safe_load(path.read_text(encoding="utf-8")) or {})
         _PACK_YAML[path] = hit
-    return copy.deepcopy(hit[1])                      # the caller's own copy: the cached one is never changed
+    return copy.deepcopy(hit[1]) if copy_ else hit[1]                      # the caller's own copy: the cached one is never changed
 
 
 def with_modules(manifest: dict | None) -> dict:
@@ -189,7 +189,7 @@ def with_modules(manifest: dict | None) -> dict:
         mf = pathlib.Path(p.dir) / "pack.yaml"
         if not mf.is_file():
             continue
-        x = _pack_yaml(mf)
+        x = _pack_yaml(mf, copy_=False)                  # read only: what is taken from it is copied (dict(c)) or shared as read only
         if m["pack"] not in (x.get("extends") or []):
             continue
         for name, c in (x.get("connectors") or {}).items():

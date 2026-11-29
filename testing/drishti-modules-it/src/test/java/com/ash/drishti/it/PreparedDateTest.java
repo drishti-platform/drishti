@@ -47,7 +47,7 @@ class PreparedDateTest {
         int positions = Integer.getInteger("speed.positions", 0);
         assumeTrue(positions > 0, "no speed check asked (-Dspeed.positions)");
         String jars = SideBySide.riskJars();
-        assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
+        SideBySide.requireRiskJars(jars);
         Path folder = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("speed-" + positions);
         Path lake = folder.resolve("lake");
         assumeTrue(Files.isDirectory(lake.resolve("delta")), "the speed check's lake is built by RiskSpeedCheckTest first: " + lake);

@@ -13,6 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 """Driving a <drishti-select> (drishti-inputs' Select) from a screen's browser test the way a person does: open it with a click, then
 click the option. The component is tested deeply against its harness (test_elements_inputs_browser.py); screens test their wiring."""
+import functools
 import os
 
 
@@ -167,6 +168,27 @@ def install_playwright_shim():
 DEFAULT_WAIT_MS = int(os.environ.get("DRISHTI_BROWSER_DEFAULT_WAIT_MS", "60000"))
 
 
+def _live_url(url: str) -> bool:
+    """True for an address of the owner's live stack (a node or the console, by loopback, host name or LAN address): liveports.py."""
+    import liveports
+    from urllib.parse import urlsplit
+    try:
+        parts = urlsplit(url)
+        return parts.port in liveports.LIVE_PORTS and liveports.is_local(parts.hostname or "", _local_names())
+    except ValueError:
+        return False
+
+
+def _refuse_live(route):
+    route.abort("connectionrefused")
+
+
+@functools.lru_cache(maxsize=1)
+def _local_names():
+    import liveports
+    return liveports.local_names()
+
+
 def install_playwright_timeouts():
     """Sets the default and the navigation timeout on every new context (sync and async API); a test that sets its own overrides it."""
     try:
@@ -180,6 +202,7 @@ def install_playwright_timeouts():
     def arm(ctx):
         ctx.set_default_timeout(DEFAULT_WAIT_MS)
         ctx.set_default_navigation_timeout(2 * DEFAULT_WAIT_MS)
+        ctx.route(_live_url, _refuse_live)       # the browser a test drives never reaches the owner's live ports either (live_ports_guard covers this process)
         return ctx
 
     new_context, new_page = Browser.new_context, Browser.new_page

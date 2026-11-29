@@ -16,6 +16,7 @@
 grow, exclusion with layout mode, and a phone (390 px, touch) where the close button is finger-sized and nothing scrolls sideways.
 The console runs in-process against a stand-in server whose view ticks (a strip cell every 200 ms, the `leg2` panel replaced every
 third frame); skipped when Playwright's Chromium is not installed."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import asyncio
 import json
 import threading
@@ -83,7 +84,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

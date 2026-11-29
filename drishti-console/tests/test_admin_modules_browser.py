@@ -15,6 +15,7 @@
 """Admin -> Modules (mock-up C) in Chromium, over the server's recorded answer (tests/answers/admin-modules.json, served by the stand-in
 backend): the tiles, the nodes-disagree banner and its copy button, the differing cell in red, a module's detail on a click, the filter chips
 on the grid's own filter box, the install steps; and on a phone (390 wide) no sideways page scroll, the matrix scrolling inside its card."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import threading
 import time
 
@@ -55,7 +56,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed
-            pytest.skip(f"Chromium is not installed: {e}")
+            testenv.missing(f"Chromium is not installed: {e}")
         yield b
         b.close()
 

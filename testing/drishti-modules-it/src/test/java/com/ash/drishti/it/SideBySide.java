@@ -41,6 +41,29 @@ final class SideBySide {
         return given.isBlank() ? PackagedServer.REPO.resolve("lib").resolve("engines").toString() : given;
     }
 
+    /**
+     * The engine tests' one precondition. Without the JARs a developer's run skips with the reason; a drill ({@code DRILL_REQUIRE_ENGINES} set by
+     * {@code tools/drill.sh}) fails with it, so a lane that ran no engine test at all is never green.
+     */
+    static void requireRiskJars(String jars) {
+        boolean present = false;
+        if (!jars.isBlank() && Files.isDirectory(Path.of(jars))) {
+            try (var list = Files.list(Path.of(jars))) {
+                present = list.anyMatch(x -> x.getFileName().toString().endsWith(".jar"));
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        if (present) {
+            return;
+        }
+        String why = "no Drishti Risk engine JARs in '" + jars + "' (the Drishti build places them in <repo>/lib/engines; or -Ddrishti.risk.jars=<folder>)";
+        if (System.getenv("DRILL_REQUIRE_ENGINES") != null) {
+            org.junit.jupiter.api.Assertions.fail(why + ": the drill needs them, this lane would run no engine test");
+        }
+        org.junit.jupiter.api.Assumptions.assumeTrue(false, why);
+    }
+
     /** Copies every {@code *.jar} of {@code jars} into {@code <home>/lib/engines}, as a site copies them. */
     static void dropJars(Path jars, Path home) throws IOException {
         Path engines = Files.createDirectories(home.resolve("lib").resolve("engines"));

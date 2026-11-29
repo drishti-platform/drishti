@@ -22,6 +22,7 @@ the visual, a text field dropped on a table joins its columns and a field alread
 over several datasets went with the version 1 datasets: a report reads one model.)
 
 Skipped when Playwright, Chromium or the built server jar is missing, or a scratch port is in use."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import os
 import re
 
@@ -59,7 +60,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
         yield b
         b.close()
 

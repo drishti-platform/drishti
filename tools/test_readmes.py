@@ -31,6 +31,7 @@ pytestmark = pytest.mark.static   # a quick file check: the drill's gate runs it
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer)
 
 
 def _load(name: str, path: Path):
@@ -100,7 +101,7 @@ def test_the_validator_catches_what_the_standard_forbids(tmp_path):
 
 
 def test_a_pack_readme_data_structure_table_names_fields_types_and_nested_lists():
-    text = (ROOT / "modules" / "trading-systems" / "packs" / "trading" / "README.md").read_text(encoding="utf-8")
+    text = (pack_dir("trading") / "README.md").read_text(encoding="utf-8")
     meta, body = R.split(text)
     assert meta["pack"] == "trading" and "trade" in meta["kinds"] and meta["commands"]["TRD"] == "trade"
     data = R.sections(body)["Data structures"]

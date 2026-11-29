@@ -15,6 +15,7 @@
 """Query by form in a real browser (Chromium): FORM trading, the criteria, the results, the key cell to the view and Alt+Left back with the
 criteria kept; a regex and its refusal; the controls that change with the operator; a phone (390 px, 44 px targets); keyboard only.
 The console runs in-process against a stand-in server; skipped when Playwright's Chromium is missing."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import threading
 import time
 
@@ -74,7 +75,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

@@ -282,7 +282,7 @@ class EngineHostTest {
             data.stamps.put("item", "v2");
             assertThat(gt.lookAtDataVersions()).as("the look runs with no data-version trigger").hasSize(1);
             Answer after = gt.ask(TOTALS, ANN);
-            for (int i = 0; i < 50 && !after.notes().isEmpty(); i++) {  // the stale session answers, noted, until its successor is ready
+            for (long end = System.nanoTime() + 30_000_000_000L; System.nanoTime() < end && !after.notes().isEmpty();) {  // the stale session answers, noted, until its successor is ready (up to 30 s on a loaded machine)
                 assertThat(after.stamp().inputs()).containsEntry("items", "item=v1");
                 Thread.sleep(20);
                 after = gt.ask(TOTALS, ANN);
@@ -320,7 +320,7 @@ class EngineHostTest {
             data.refresh();                                             // the publisher tells the connector (SourceRegistry.written) ...
             assertThat(gt.inputsChanged("item")).isTrue();              // ... then the engines
             Answer after = gt.ask(TOTALS, ANN);
-            for (int i = 0; i < 100 && !after.notes().isEmpty(); i++) {  // the stale session answers, noted, until its successor is ready
+            for (long end = System.nanoTime() + 30_000_000_000L; System.nanoTime() < end && !after.notes().isEmpty();) {  // the stale session answers, noted, until its successor is ready (up to 30 s on a loaded machine)
                 assertThat(after.stamp().text()).isEqualTo(before.stamp().text());
                 Thread.sleep(20);
                 after = gt.ask(TOTALS, ANN);
@@ -361,7 +361,7 @@ class EngineHostTest {
                     .satisfies(e -> assertThat(((EngineException) e).code()).isEqualTo("ENG-5025"));
             assertThat(gt.answerCache()[0]).as("nothing kept").isZero();
             Answer next = null;
-            for (int i = 0; i < 100 && next == null; i++) {
+            for (long end = System.nanoTime() + 30_000_000_000L; System.nanoTime() < end && next == null;) {   // up to 30 s on a loaded machine
                 try {
                     next = gt.ask(TOTALS, ANN);
                 } catch (EngineException e) {

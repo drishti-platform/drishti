@@ -142,7 +142,7 @@ def test_a_connector_made_tested_previewed_bound_and_approved_by_a_second_admini
         assert not [p for p in after["proposals"] if p["kind"] == KIND]
         ctx.close()
     finally:
-        shutil.rmtree(ROOT / "data" / "cdui-test", ignore_errors=True)
+        shutil.rmtree(folder, ignore_errors=True)   # its own folder only: parallel workers share data/cdui-test
 
 
 def test_a_typed_secret_is_refused_and_the_old_new_connector_button_comes_here(browser, designer):

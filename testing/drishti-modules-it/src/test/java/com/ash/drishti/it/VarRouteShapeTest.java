@@ -16,12 +16,10 @@
 package com.ash.drishti.it;
 
 import static com.ash.drishti.it.RouteShapes.enc;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.ash.drishti.it.RouteShapes.Case;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +46,7 @@ class VarRouteShapeTest {
     @BeforeAll
     static void start() throws Exception {
         String jars = SideBySide.riskJars();
-        assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
+        SideBySide.requireRiskJars(jars);
         Path lake = FOLDER.resolve("lake");
         PackagedServer.buildLake(lake, PackagedVarGoldenTest.ONLY);
         Path work = FOLDER.resolve("server");

@@ -17,6 +17,7 @@ values (aria-valuemin / -max / -now), every key (arrows, PageUp, PageDown, Home,
 cannot cross, the value in the address and restored from it, only the panel that reads the control re-requested, and a 44 px thumb on a
 phone. The console runs in-process against a stand-in server that evaluates the controls as the real one does; skipped when Playwright's
 Chromium is missing."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import asyncio  # noqa: F401 - the stand-in's stream is an async generator
 import json
 import threading
@@ -124,7 +125,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

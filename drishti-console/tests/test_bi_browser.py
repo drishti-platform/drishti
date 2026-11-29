@@ -17,6 +17,7 @@ its type-ahead, the BI menu (shown to people with the bi power only), the home, 
 shared from the page, publishing with review, the keys, a phone (390 px, finger-sized), both themes, and no policy violation anywhere.
 
 Skipped when Playwright, Chromium or the built server jar is missing, or a scratch port is in use. Never run with pytest -n (the ports are fixed)."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import re
 import pytest
 
@@ -46,7 +47,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
         yield b
         b.close()
 

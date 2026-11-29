@@ -24,6 +24,8 @@ from __future__ import annotations
 import glob
 import json
 import os
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
+from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import subprocess
 import sys
 import urllib.error
@@ -168,7 +170,7 @@ class Stack:
             # which connector serves a kind is the site's bindings file (a connector file's kinds: is no longer read)
             (work / "config" / "bindings.yaml").write_text("format: 1\nbindings:\n  trade: { read: [trade-endur] }\n  desk: { read: [reference-store] }\n"
                                                            "  book: { read: [reference-store] }\n  trade-valuation: { read: [risk-store] }\n")
-            env = dict(os.environ, DRISHTI_PACKS=with_source_packs("trading,core,market-risk"), DRISHTI_LAKE_ENABLED="false",   # the packs' lakes off (the empty Calypso and Murex lakes would make every trade column text)
+            env = clean_env(DRISHTI_PACKS=with_source_packs("trading,core,market-risk"), DRISHTI_LAKE_ENABLED="false",   # the packs' lakes off (the empty Calypso and Murex lakes would make every trade column text)
                        DRISHTI_SECURITY_ENABLED="true",
                        DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_BI_DIR=str(work / "config" / "bi"), DRISHTI_DATA_DIR=str(work / "data"))
             self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false",
@@ -182,7 +184,7 @@ class Stack:
                 s, r = admin("POST", "/admin/users", {"username": user, "displayName": user.capitalize(), "email": f"{user}@desk.test", "desk": desk, "roles": [role],
                                                     "packs": ["trading", "core", "market-risk"], "password": PASSWORD, "mustChangePassword": False})
                 assert s in (200, 201, 409), r
-            cenv = dict(os.environ, DRISHTI_AUTH_ENABLED="true", DRISHTI_SESSION_SECRET="s" * 40, DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_SECURE_COOKIE="false",
+            cenv = clean_env(DRISHTI_AUTH_ENABLED="true", DRISHTI_SESSION_SECRET="s" * 40, DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_SECURE_COOKIE="false",
                         DRISHTI_SESSION_RECHECK_SECONDS="1")
             self.procs["console"] = subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}", f"--backend.url={SERVER}"],
                                                      env=cenv, stdout=open(self.tmp / "console.log", "ab"), stderr=subprocess.STDOUT)
@@ -222,7 +224,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
         yield b
         b.close()
 

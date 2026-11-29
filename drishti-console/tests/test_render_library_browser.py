@@ -18,6 +18,7 @@ VIEWMODEL.md draws with no page error, no CSP violation, no request off the cons
 and the console's raw stream are applied in place by the painter; in-place navigation with its own back stack and the navigate event,
 which the host may take; a row with a pick says so; the playground. Every page runs under the console's CSP on one made-up origin, and
 window.open is never called in place. The panels themselves (tables, sorting, tabs, charts, formats) are tested by Drishti Elements."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import json
 
 import pytest
@@ -35,7 +36,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

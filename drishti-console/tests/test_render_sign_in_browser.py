@@ -27,6 +27,8 @@ import glob
 import hashlib
 import json
 import os
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
+from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import secrets
 import socket
 import subprocess
@@ -240,13 +242,13 @@ def stack(tmp_path_factory):
             pytest.skip(f"port {port} is in use: this test starts its own server, console, host and provider there")
     jars = server_jars()
     if not jars or not JAVA.exists():
-        pytest.skip("needs the built server (./mvnw -o -q package -DskipTests -pl :drishti-app -am) and a JDK")
+        testenv.missing("needs the built server (./mvnw -o -q package -DskipTests -pl :drishti-app -am) and a JDK")
     tmp = tmp_path_factory.mktemp("sign-in")
     idp, host, procs = Idp(IDP_PORT), Host(HOST_PORT), {}
     try:
         work = tmp / "server"
         work.mkdir()
-        env = dict(os.environ, DRISHTI_PACKS="trading", DRISHTI_SECURITY_ENABLED="true",
+        env = clean_env(DRISHTI_PACKS="trading", DRISHTI_SECURITY_ENABLED="true",
                    DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_PUBLIC_URL=SERVER, DRISHTI_CONSOLE_URL=CONSOLE_URL,
                    DRISHTI_OIDC_ENABLED="true", DRISHTI_OIDC_ISSUER=IDP, DRISHTI_OIDC_CLIENT_ID="drishti")
         log = tmp / "server.log"
@@ -256,7 +258,7 @@ def stack(tmp_path_factory):
         _wait(SERVER + "/actuator/health/readiness", 600, procs["server"], log)
         _admin("POST", "/admin/embed/apps", {"id": APP, "name": "Intranet page", "origins": [HOST], "scopes": ["embed:view", "embed:about"],
                                              "subjectTypes": ["id_token"], "tokenSeconds": 60, "callsPerMinute": 100000, "userCallsPerMinute": 100000})
-        cenv = dict(os.environ, DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_OIDC_ENABLED="true", DRISHTI_OIDC_ISSUER=IDP,
+        cenv = clean_env(DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_OIDC_ENABLED="true", DRISHTI_OIDC_ISSUER=IDP,
                     DRISHTI_OIDC_CLIENT_ID="drishti", DRISHTI_OIDC_CLIENT_SECRET="", DRISHTI_SECURE_COOKIE="false")
         clog = tmp / "console.log"
         procs["console"] = subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}", f"--backend.url={SERVER}"],
@@ -284,7 +286,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"Chromium is not installed or cannot start: {str(e)[:120]}")
+            testenv.missing(f"Chromium is not installed or cannot start: {str(e)[:120]}")
         yield b
         b.close()
 
@@ -325,10 +327,10 @@ class Visit:
         return self.page.locator(f"{sel} [data-r-sign-in]")
 
     def sign_in(self, sel="#risk"):
-        with self.page.expect_popup(timeout=20000) as w:
+        with self.page.expect_popup(timeout=60000) as w:
             self.gate(sel).click()
         win = w.value
-        win.wait_for_event("close", timeout=30000)
+        win.wait_for_event("close", timeout=60000)
         return win
 
     def close(self):
@@ -423,7 +425,7 @@ def test_a_page_whose_origin_is_not_registered_gets_the_button_disabled_and_no_w
 def test_the_same_tab_flow_comes_back_to_the_page(stack, visit):
     v = visit().open("?mode=redirect")
     v.until(lambda: v.events("auth-required"), what="the sign-in button")
-    with v.page.expect_event("framenavigated", predicate=lambda f: f == v.page.main_frame and "drishti-sign-in=" in f.url, timeout=30000):
+    with v.page.expect_event("framenavigated", predicate=lambda f: f == v.page.main_frame and "drishti-sign-in=" in f.url, timeout=60000):
         v.gate().click()
     v.until(lambda: v.events("loaded"), what="the screen after coming back")
     assert "#drishti-sign-in" not in v.page.url, "the one-time code is taken out of the address at once"

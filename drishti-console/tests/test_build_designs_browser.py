@@ -17,6 +17,7 @@ rest, the tree by keyboard, the filter, a download, and the set surviving a relo
 
 Runs Chromium through Playwright; skipped when Playwright or its Chromium is not installed (`pip install playwright`
 and `playwright install chromium`). The console runs in-process on a free port against the stand-in server."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import json
 import shutil
 import tempfile
@@ -66,7 +67,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed: skip, do not fail
-            pytest.skip(f"needs Playwright's Chromium (playwright install chromium): {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium (playwright install chromium): {str(e).splitlines()[0]}")
         yield b
         b.close()
 

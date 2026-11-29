@@ -22,6 +22,7 @@ Runs Chromium through Playwright; skipped when Playwright or its Chromium is not
 whose views tick every 200 ms. To run it against a real console and server instead (the QA reproduction), set
 DRISHTI_LIVE_E2E_URL=http://127.0.0.1:17974 and DRISHTI_LIVE_E2E_VIEWS=trade/MX-20000001,trade/MX-20000002,... (live
 entities of that server)."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import asyncio
 import json
 import os
@@ -112,7 +113,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed: skip, do not fail
-            pytest.skip(f"needs Playwright's Chromium (playwright install chromium): {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium (playwright install chromium): {str(e).splitlines()[0]}")
         yield b
         b.close()
 

@@ -552,6 +552,15 @@ copy_verify() {   # name, JDK, Drishti*net test ports, whether the copy's data/ 
   mkdir -p "$copy/lib" && cp "$REPO"/lib/drishti-server-*-exec.jar "$copy/lib/"
   # the pinned Drishti Lake wheel beside it (git ignores lib/wheels): the Python lake tools and DeltaAfterMaintenanceTest need it there
   [[ -d "$REPO/lib/wheels" ]] && { mkdir -p "$copy/lib/wheels" && cp "$REPO"/lib/wheels/* "$copy/lib/wheels/" || return 1; }
+  # Drishti Risk's engine JARs (git ignores lib/engines): the engine tests (*SideBySideTest, *RouteShapeTest, RefusalsClosedTest, ...) find them in the
+  # copy's lib/engines. Without them each of those 18 classes would skip and the lane would be green having run none: DRILL_REQUIRE_ENGINES makes
+  # them fail with the reason (testing/drishti-modules-it SideBySide.requireRiskJars).
+  if compgen -G "$REPO/lib/engines/*.jar" >/dev/null; then
+    mkdir -p "$copy/lib/engines" && cp "$REPO"/lib/engines/*.jar "$copy/lib/engines/" || return 1
+  else
+    echo "drill: $name: no engine JARs in $REPO/lib/engines: every engine test of testing/drishti-modules-it will FAIL (build them, python tools/drishti.py build all)" >&2
+  fi
+  export DRILL_REQUIRE_ENGINES=1
   # the modules beside the jar (the gate built them): the copy's tests that start a server over packages find them where the install does
   cp "$REPO"/modules/*.dmod "$REPO"/modules/first-party.yaml "$copy/modules/" || return 1
   cd "$copy"
@@ -572,6 +581,12 @@ copy_verify() {   # name, JDK, Drishti*net test ports, whether the copy's data/ 
   local wpid=""
   python3 "$REPO/$JOURNAL_PY" java-watch --root "$copy" --lane "$name" & wpid=$!
   DRISHTI_NET_IT_PORTS="$ports" JAVA_HOME="$jdk" ./mvnw -q -o "${goals[@]}" --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "$@" ${DRILL_MVN_ARGS:-} || rc=$?
+  # the cases the route-shape tests excused (EXPECTED-RED: a skipped test) and the ones that pass now (NOW GREEN: a cause to remove): in the lane's
+  # log, never only in a file the copy's removal deletes (testing/drishti-modules-it RouteShapes.report)
+  local rep
+  for rep in i9a-expected-red i9a-now-green; do
+    [[ -s "testing/drishti-modules-it/target/$rep.txt" ]] && { echo "drill: $name: $rep: $(wc -l < "testing/drishti-modules-it/target/$rep.txt") cases"; sed 's/^/  /' "testing/drishti-modules-it/target/$rep.txt"; }
+  done
   if [[ -n "${TIMING_AFTER:-}" ]]; then   # the tests that measure time (tag timing), alone on the machine: once the lanes named have finished
     after 14400 "${TIMING_AFTER[@]}" || true; echo "drill: $name timing tests start at $(date +%T)"
     JAVA_HOME="$jdk" ./mvnw -q -o test-compile surefire:test@timing-budget-tests -Dsurefire.rerunFailingTestsCount=1 ${DRILL_MVN_ARGS:-} || rc=1

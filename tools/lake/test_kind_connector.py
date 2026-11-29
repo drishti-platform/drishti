@@ -20,7 +20,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "lake")]
 import build  # noqa: E402
 
-PACK = ROOT / "modules" / "banking" / "packs" / "counterparty-risk"
+from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer)
+
+PACK = pack_dir("counterparty-risk")
 
 
 def test_each_kind_goes_to_its_own_connectors_domain():

@@ -19,6 +19,7 @@ with its reason, "Remove the not found" drops them, Start from the whole bank go
 text), the saved basket opens back into the sheet column by column in a fresh browser, Edit keeps its name as a new version, Delete
 removes it, a portfolio opens as a copy. The console computes nothing: every figure on the screen is the stand-in's. Skipped without
 Playwright or Chromium."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import os
 import threading
 import time
@@ -164,7 +165,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed
-            pytest.skip(f"Chromium is not installed: {e}")
+            testenv.missing(f"Chromium is not installed: {e}")
         yield b
         b.close()
 

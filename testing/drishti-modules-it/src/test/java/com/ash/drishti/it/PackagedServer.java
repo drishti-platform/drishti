@@ -31,6 +31,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -151,10 +152,30 @@ final class PackagedServer implements AutoCloseable {
         Files.writeString(stamp, "built\n");
     }
 
+    /**
+     * What a process the test starts must not inherit from its caller (the owner's stack and shell): every {@code DRISHTI_*} and {@code LAKE_*}
+     * but {@code keep}, and the home folder (so {@code ~/drishti-envs/dev.ini} and {@code ~/.cache} are not read or written). The Python's own
+     * user site stays where it was ({@code PYTHONUSERBASE}), because the lake tools' Python may have its libraries there.
+     */
+    static void isolate(Map<String, String> env, Path home, Set<String> keep) {
+        env.keySet().removeIf(k -> (k.startsWith("DRISHTI_") && !keep.contains(k)) || k.startsWith("LAKE_"));
+        String real = env.getOrDefault("HOME", System.getProperty("user.home"));
+        env.putIfAbsent("PYTHONUSERBASE", Path.of(real, ".local").toString());
+        env.putIfAbsent("UV_CACHE_DIR", Path.of(real, ".cache", "uv").toString());
+        try {
+            Files.createDirectories(home);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        env.put("HOME", home.toString());
+        env.put("USERPROFILE", home.toString());
+    }
+
     private static void runLake(List<String> cmd, Path log) throws IOException, InterruptedException {
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(REPO.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
         // the lake build boots the modules (the resolver): into the lake folder's own data and temp folders, never the checkout's data/
         Path data = log.getParent().resolve("data");
+        isolate(pb.environment(), log.getParent().resolve("home"), Set.of("DRISHTI_PYTHON", "DRISHTI_JAVA_HOME", "DRISHTI_RESOLVED_CACHE", "DRISHTI_LAKE_CACHE"));
         pb.environment().put("DRISHTI_DATA_DIR", data.toString());
         pb.environment().put("DRISHTI_TMP_DIR", log.getParent().resolve("tmp").toString());
         Process p = pb.start();
@@ -229,7 +250,7 @@ final class PackagedServer implements AutoCloseable {
         List<String> cmd = List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx" + System.getProperty("sbs.xmx", "1536m"), "-Djava.io.tmpdir=" + jvmTmp,
                 "-Ddrishti.home=" + work, "-Ddrishti.data.dir=" + work.resolve("data"), "-Ddrishti.modules.home=" + modules, "-jar", execJar().toString());
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(work.toFile()).redirectErrorStream(true).redirectOutput(work.resolve("server.log").toFile());
-        pb.environment().keySet().removeIf(k -> k.startsWith("DRISHTI_"));
+        isolate(pb.environment(), work.resolve("home"), Set.of());
         Map<String, String> env = pb.environment();
         env.put("DRISHTI_PORT", Integer.toString(port));
         env.put("DRISHTI_DELTA_ROOT", lake.resolve("delta").toString());

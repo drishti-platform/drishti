@@ -16,6 +16,7 @@
 the area filter keeps one area, the address keeps the search, an administrator is pointed to Admin → Configuration; on a phone (375 px) every
 theme draws the page, searched or not, with no sideways scroll. The console runs in-process against a stand-in server, with its data
 folder in a scratch directory."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import os
 import threading
 import time
@@ -76,7 +77,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed
-            pytest.skip(f"Chromium is not installed: {e}")
+            testenv.missing(f"Chromium is not installed: {e}")
         yield b
         b.close()
 

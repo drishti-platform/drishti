@@ -36,6 +36,15 @@ def test_connection_to_live_port_is_refused(port):
         s.connect(("127.0.0.1", port))
 
 
+def test_connection_to_live_port_by_lan_address_or_host_name_is_refused():
+    import liveports
+    extra = sorted(n for n in liveports.local_names() if n not in {"127.0.0.1", "localhost", "::1", "0.0.0.0", "::", ""})
+    assert extra, "no LAN address or host name found: the guard cannot be checked here"
+    for name in extra:
+        with socket.socket(socket.AF_INET6 if ":" in name else socket.AF_INET) as s, pytest.raises(LivePortRefused):
+            s.connect((name, 18480))
+
+
 def test_no_test_config_names_a_live_port_on_loopback():
     """Test settings files and env values: no `127.0.0.1:<live port>` / `localhost:<live port>` (a test that must show one builds it from a name)."""
     pat = re.compile(r"(?:127\.0\.0\.1|localhost):(%s)\b" % "|".join(str(p) for p in LIVE_PORTS))
@@ -47,3 +56,9 @@ def test_no_test_config_names_a_live_port_on_loopback():
             if pat.search(line) and "FORBIDDEN" not in line and "--base" not in line:
                 bad.append(f"{f.name}:{n}")
     assert not bad, bad
+
+
+def test_the_browsers_refuse_the_live_ports_too():
+    import select_helpers
+    assert select_helpers._live_url("http://127.0.0.1:18480/x") and select_helpers._live_url("http://localhost:17480")
+    assert not select_helpers._live_url("http://127.0.0.1:20000/") and not select_helpers._live_url("http://10.0.0.5:18480/")

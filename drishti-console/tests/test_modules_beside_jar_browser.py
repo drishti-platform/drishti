@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+from testenv import install_env  # noqa: E402
 import shutil
 import socket
 import subprocess
@@ -55,9 +56,8 @@ class Node:
         self.data, self.modules = work / "data", modules
         (self.data / "run").mkdir(parents=True, exist_ok=True)   # what setup makes of a data folder (start makes no root: serverstart.require_set_up)
         self.port = free_port()
-        # E8: scrubbed of every DRISHTI_* but the ones the drill sets for the interpreter, the Java and the caches (as tools/drillkit/dropin.clean_env)
-        keep = {"DRISHTI_JAVA_HOME", "DRISHTI_LAKE_CACHE", "DRISHTI_PYTHON", "DRISHTI_RESOLVED_CACHE"}
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith("DRISHTI_") or k in keep}
+        # E8: scrubbed of every DRISHTI_* but the interpreter, the Java and the caches the drill sets, with a home folder of its own (tools/testenv.install_env)
+        self.env = install_env(work / "home")
         self.env.update(DRISHTI_MODULES_HOME=str(modules), DRISHTI_DEMO_ENABLED="false", DRISHTI_OFFLINE="true", DRISHTI_PACKS="core",
                         DRISHTI_PORT=str(self.port))
         self.cli = [sys.executable, str(ROOT / "tools" / "drishti.py")]
@@ -93,8 +93,9 @@ def work(tmp_path):
 
 def _genomics_package(tmp: Path, version: str) -> Path:
     """genomics at `version`: the shipped package's jar and the module folder with its version changed, packed by the one packer."""
-    shipped = ROOT / "modules" / "genomics-0.1.0.dmod"
-    if not shipped.is_file():
+    built = sorted((ROOT / "modules").glob("genomics-*.dmod"))      # whatever version the build made
+    shipped = built[-1] if built else ROOT / "modules" / "genomics-<version>.dmod"
+    if not built:
         pytest.fail("no genomics package in modules/ (python tools/drishti.py build modules)")
     folder = tmp / f"genomics-{version}-src"
     shutil.copytree(ROOT / "modules" / "genomics", folder, ignore=shutil.ignore_patterns("target", "__pycache__"))

@@ -24,8 +24,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, not a literal path that a module move would break)
 GEN = ROOT / "tools" / "packgen" / "gleif"
-PACK = ROOT / "modules" / "reference-data" / "packs" / "gleif"
+PACK = pack_dir("gleif")
 FX = ROOT / "tools" / "loaders" / "common" / "tests" / "fixtures" / "gleif"
 sys.path[:0] = [str(ROOT / "tools" / "loaders" / "external"), str(ROOT / "tools" / "loaders" / "common")]
 from gleif import F  # noqa: E402  (the generator's fetch.py by path: other packs have a fetch module too)

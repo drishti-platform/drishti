@@ -16,6 +16,7 @@
 tab shows its count, a tab switches in place and puts ?kind= in the address, back and forward walk the tabs, the search works inside the tab, the last
 tab is remembered, All groups by kind under small headings, the arrow keys move along the tabs, every theme draws them, a phone scrolls the tabs sideways
 with no page scroll and 16 px gutters. Skipped when Playwright's Chromium is not installed."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import os
 
 import pytest
@@ -42,7 +43,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

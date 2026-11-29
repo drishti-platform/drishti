@@ -22,8 +22,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, not a literal path that a module move would break)
 GEN = ROOT / "tools" / "packgen" / "us_equities"
-PACK = ROOT / "modules" / "external-data" / "packs" / "us-equities"
+PACK = pack_dir("us-equities")
 sys.path[:0] = [str(ROOT / "tools" / "loaders" / "external"), str(ROOT / "tools" / "loaders" / "common")]
 from us_equities import F  # noqa: E402  (the generator's fetch.py by path: tools/realdata has a fetch module too)
 sys.path.insert(0, str(ROOT / "tools" / "testdata"))

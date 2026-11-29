@@ -28,6 +28,7 @@ versions that differ from the lock: ``GET /bi/python/runtime`` says why), and wh
 missing, or a scratch port is in use. Never run with pytest -n (the ports are fixed)."""
 from __future__ import annotations
 
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import os
 import sys
 
@@ -73,7 +74,7 @@ def stack(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("pyanswers")
     lake = bi_report_stack.make_lake(tmp / "lake")
     if not lake:
-        pytest.skip("needs a Delta lake: DRISHTI_BI_DELTA_ROOT, or uv with deltalake, pyarrow and pyyaml (tools/packgen/banking/make_data.py --lake)")
+        testenv.missing("needs a Delta lake: DRISHTI_BI_DELTA_ROOT, or uv with deltalake, pyarrow and pyyaml (tools/packgen/banking/make_data.py --lake)")
     try:
         s = Stack(tmp, delta_root=lake).start()
     except FileNotFoundError as e:

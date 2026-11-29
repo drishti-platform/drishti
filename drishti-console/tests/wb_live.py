@@ -21,6 +21,8 @@ tests that need it are skipped, never failed."""
 import atexit
 import json
 import os
+import testenv  # noqa: E402 - the one environment scrub and the drill-aware skip (tools/testenv.py)
+from testenv import clean_env  # noqa: E402
 import re
 from pathlib import Path
 import socket
@@ -341,7 +343,7 @@ def _console_in_process(backend: str, auth: bool):
 
 def _start_stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m"):
     if jar() is None or not JAVA.exists():
-        pytest.skip("needs the server jar (python tools/drishti.py build jar) and JDK 25")
+        testenv.missing("needs the server jar (python tools/drishti.py build jar) and JDK 25")
     port = free_port("DRISHTI_WB_SERVER_PORT")
     work = work or tmp_path_factory.mktemp("wb-server")
     _prepare_work(work)
@@ -367,7 +369,7 @@ def _start_stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m"
 #: the lane server's heap: one server serves every worker, so it gets room (DRILL_TEST_SERVER_HEAP, default 12g; 16g allowed)
 LANE_HEAP = os.environ.get("DRILL_TEST_SERVER_HEAP") or os.environ.get("DRISHTI_LANE_HEAP", "12g")
 #: the environment as the test run set it, before any file changed it for a console of its own: the lane console's
-_BASE_ENV = dict(os.environ)
+_BASE_ENV = clean_env()
 #: the lane server's room for Designs: with sign-in off every worker's test is the one desk user, so the whole lane's designs count against
 #: ONE person's limits (drishti.builder.designs: 50 named, 10 scratch with the oldest evicted, 250 MB). The lane gives that user the room of
 #: every test of the lane, as its heap is the room of every worker (drill of 2026-11-22: the 51st named design of the lane was refused,
@@ -439,7 +441,7 @@ def lane_stack(tmp_path_factory, extra_env=None, auth=False, heap=None, ready=No
     """The lane's server (and console) of this set-up, started by the first worker that asks, attached to by every other."""
     import lane_servers
     if jar() is None or not JAVA.exists():
-        pytest.skip("needs the server jar (python tools/drishti.py build jar) and JDK 25")
+        testenv.missing("needs the server jar (python tools/drishti.py build jar) and JDK 25")
     extra_env = dict(extra_env or {})
     heap = heap or LANE_HEAP
     key = lane_servers.key_of("wb", sorted(extra_env.items()), auth, heap)

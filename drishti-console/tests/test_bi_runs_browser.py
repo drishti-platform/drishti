@@ -19,6 +19,7 @@ drawn from the stored result; a slicer redraws a covered visual at once and offe
 run with as-of, data version, estimate and actual, re-run on the same data reuses it, a cancelled run says Cancelled by you; a run shared with a viewer
 shows the viewer's mask; the tabs, rows and drawer work by keyboard and say each change in a live region; every theme draws the tab; a phone at 16 px
 gutters. Skipped when Playwright's Chromium is not installed."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import pytest
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
@@ -44,7 +45,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

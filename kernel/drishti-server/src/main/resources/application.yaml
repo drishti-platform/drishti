@@ -630,6 +630,7 @@ drishti:
           - POST /api/v1/admin/ai/test
     token-never:                       # never for a token, whatever its scopes: tokens, users, sign-in, personal and collaboration state
       - PUT /api/v1/homes/me             # the caller's own start Home: a person's choice in the console
+      - POST /api/v1/homes/state         # the person's Home layout state (what they moved, hid or collapsed): personal state, saved from the console
       - POST /api/v1/homes/admin/snapshot   # Role Homes: take the snapshot now (an administrator in the console)
       - POST /api/v1/homes/admin/reload     # Role Homes: read the Home files again (an administrator in the console)
       - POST /api/v1/bi/python/cell      # a Notebook cell: code a person writes, run on the compute pool from the console only

@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server;
 
+import com.ash.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
@@ -48,7 +49,7 @@ class SiteFolderGuardTest {
             "kernel/drishti-server/src/main/java/com/ash/drishti/server/cli/");   // command-line tools of the developer's checkout (no server, no release)
 
     static Path root() {
-        Path p = Path.of("").toAbsolutePath();
+        Path p = Path.of(TestRoots.repo()).toAbsolutePath().normalize();
         while (p != null && !Files.isRegularFile(p.resolve("kernel/drishti-api/src/main/java/com/ash/drishti/api/Roots.java"))) {
             p = p.getParent();
         }

@@ -78,7 +78,7 @@ class ModuleSettingsSiteSetsTest {
 
     @Test
     void theRetiredR2RouteAndZeroCopyNamesStopTheStart() throws Exception {
-        java.nio.file.Path manifest = java.nio.file.Path.of("..", "..", "modules", "banking", "module.yaml");
+        java.nio.file.Path manifest = java.nio.file.Path.of(com.ash.lake.tck.TestRoots.repo(), "modules", "banking", "module.yaml");
         com.fasterxml.jackson.databind.JsonNode m = new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(java.nio.file.Files.readAllBytes(manifest));
         ModuleSettingsSchema schema = ModuleSettingsSchema.of("banking", m);
         Map<String, String> set = Map.of(

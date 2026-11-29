@@ -74,7 +74,7 @@ class RunConfigs(unittest.TestCase):
         for f in [*CONFIGS, ROOT / "drishti.code-workspace"]:
             self.assertNotIn("." + "venv", f.read_text(encoding="utf-8"), f"{f.name}: names a virtual environment")
         self.assertEqual([p for p in ROOT.rglob("*.run.xml") if p.parent not in (JAVA_DIR, PYTHON_DIR)
-                          and not {"node_modules", "target", "vendor", ".git"} & set(p.parts)], [])
+                          and not {"node_modules", "target", "vendor", ".git", "data"} & set(p.parts)], [])
 
     def test_launchers_are_grouped_by_folder(self):
         """Every Maven and JAR Application launcher is in an IntelliJ-drishti-<purpose> folder, every Python one in a PyCharm-console-<purpose> folder."""

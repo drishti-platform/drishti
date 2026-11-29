@@ -140,6 +140,13 @@ elif [[ "$MODE" == docs && -n "$non_docs" ]]; then
 fi
 echo "drill: mode = $MODE$([[ $GATE_ONLY == 1 ]] && echo ' (gate only)')$([[ $PUSH == 0 ]] && echo ' (no push)')$([[ $KEEP_GOING == 1 ]] && echo ' (keep going)')"
 
+# the i9a drill's exact arguments (risk home, recorded file, -Dspeed.exposure, absolute DRISHTI_PYTHON): tools/drill-i9a.env, or DRILL_ENV_FILE
+DRILL_ENV_FILE="${DRILL_ENV_FILE:-$(pwd -P)/tools/drill-i9a.env}"
+if [[ -f "$DRILL_ENV_FILE" ]]; then
+  # shellcheck disable=SC1090
+  . "$DRILL_ENV_FILE"; echo "drill: arguments from $DRILL_ENV_FILE (DRILL_MVN_ARGS=$DRILL_MVN_ARGS)"
+fi
+
 # the Python of the tests: DRISHTI_PYTHON (passed in from outside: any interpreter with drishti-console/requirements-test.txt), else
 # python3 on the PATH; the drill makes no environment and names none
 PY="${DRISHTI_PYTHON:-python3}"
@@ -810,6 +817,8 @@ t=$SECONDS
 GATE_MARKER="$LOGS/gate-passed.json"; GATE_PY=tools/drillkit/gate_marker.py
 rm -f "$LOGS/gate-jar.ready" "$LOGS/gate-java.secs"
 # a gate that passed at this exact commit with a clean tree is not run again by --lanes (--regate forces it)
+# the gate marker does not look at lib/engines: an engine JAR newer than it forces the gate
+if [[ -f "$GATE_MARKER" && -n "$(find "$REPO/lib/engines" -name '*.jar' -newer "$GATE_MARKER" 2>/dev/null | head -1)" ]]; then REGATE=1; echo "drill: an engine JAR is newer than the gate marker: --regate"; fi
 if [[ -n $ONLY_LANES && $MODE != docs && $REGATE == 0 && $GATE_ONLY == 0 ]] && gate_why=$(python3 "$GATE_PY" check --file "$GATE_MARKER" --commit "$DRILL_COMMIT"); then
   echo "drill: gate skipped: $gate_why (--regate runs it again)"
   : > "$LOGS/gate-jar.ready"

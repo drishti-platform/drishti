@@ -15,7 +15,7 @@
 module registry (tests/module_parts_fake.py, the SDK archetype as the module ``greeter``): installed, its page, menu entry, Home card, Help
 and AI tool appear and its word opens its page; removed, every one goes, its paths answer 410 with the Module removed A page and saved work
 that uses it says "needs module greeter"; switched off, 404; reinstalled, all of it is back. A part that carries a copy of Drishti Elements,
-code, or a template reaching past ``kernel/`` is refused; the economy module's World page is served from its own folder."""
+code, or a template reaching past ``kernel/`` is refused; the external-data module's World page is served from its own folder."""
 from __future__ import annotations
 
 import re

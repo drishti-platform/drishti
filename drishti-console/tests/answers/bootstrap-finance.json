@@ -1063,7 +1063,7 @@
               "stats" : false,
               "views" : false
             },
-            "template" : "economy:world_landing.html",
+            "template" : "external-data:world_landing.html",
             "titles" : {
               "desk" : "World desk",
               "explorer" : "Explorer",

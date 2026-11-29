@@ -15,6 +15,12 @@
 -->
 # Changelog
 
+## i9a (unreleased)
+
+- **OpenBLAS provided by the host (owner decision D4):** `org.bytedeco.*` (JavaCPP, OpenBLAS) is a platform package of the engine API: one copy per
+  JVM, the server's, parent-first; the Drishti Risk engine JARs no longer carry it, so `linear-algebra: auto` binds OpenBLAS in the packaged server
+  (it fell back to Java before). `GET /api/v1/engines/platform` states it (`native`). Test `OpenBlasBoundTest`.
+
 ## 2.9.11.i8 (2026-11-28)
 
 The production release: a standard layout and a profile that refuses an unsafe start, a role Home for every user, one catalogue of

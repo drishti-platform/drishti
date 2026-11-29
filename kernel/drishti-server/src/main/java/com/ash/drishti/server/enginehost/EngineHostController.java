@@ -116,6 +116,13 @@ public class EngineHostController {
         m.put("tools", pr.tools());
         m.put("lake", pr.lake());
         m.put("rachana", pr.rachana());
+        // org.bytedeco (JavaCPP, the OpenBLAS preset) is provided to engines too, one copy per JVM (engine SPEC 17.1): what the server bound
+        com.ash.drishti.compute.linalg.Blas.Status blas = com.ash.drishti.compute.linalg.Blas.status();
+        Map<String, Object> nat = new LinkedHashMap<>();
+        nat.put("provided", "org.bytedeco.* (JavaCPP, OpenBLAS), parent-first, one copy per JVM");
+        nat.put("openblas", blas.isNative() ? blas.version() : null);
+        nat.put("linearAlgebra", blas.summary());
+        m.put("native", nat);
         return m;
     }
 

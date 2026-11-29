@@ -32,6 +32,8 @@ server's engine lib folder and writing its engine file. Nothing is compiled into
 
 The server provides `engine-api`, `engine-host`, drishti-tools, Drishti Lake and Rachana to every engine JAR. `GET /api/v1/engines/platform`
 and Admin → Engines state the versions in one line: "provides engine API 0.1, tools 1.1, Lake 0.9, Rachana 1.1".
+The server also provides its JavaCPP and OpenBLAS (`org.bytedeco.*`) to every engine, parent-first, one copy per JVM: the page's `native`
+entry says which OpenBLAS the server bound. An engine JAR never carries them (a JNI library loads in one class loader only).
 
 ## 2. At start
 
@@ -267,9 +269,9 @@ back on the module's code, with no JAR change. Both paths give the same figure t
 rest of Drishti is unaffected. `RiskOffTest` holds this.
 
 **Linear algebra.** The engine option `linear-algebra: auto|java` (in `market-risk.yaml`, set from `drishti.native.blas.mode`) is bound
-once per engine instance at start. `auto` uses the OpenBLAS the engine's JAR bundles and falls back to Java when it does not load; the
+once per engine instance at start. `auto` uses the OpenBLAS the host provides (the server's own copy) and falls back to Java when it does not load; the
 reason is logged once and shown on the engine's card (Admin → Engines). `java` never loads it. The two give the same figures. Where the
-native library does not load (a JAR without its platform library, Windows without the runtime) the fallback is normal, not a fault.
+native library does not load (a host without its platform library, Windows without the runtime) the fallback is normal, not a fault.
 
 **Answers, prepared dates, kept images.**
 

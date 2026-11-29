@@ -38,6 +38,7 @@ from playwright.sync_api import expect, sync_playwright  # noqa: E402
 from bi_stack import FORBIDDEN, listening, wait  # noqa: E402
 from scratch_ports import worker_ports  # noqa: E402
 from java_launch import java_cmd, server_jars
+from pack_views import with_source_packs  # noqa: E402  (kind trade's routes are the source-system packs')
 
 ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"
@@ -167,7 +168,7 @@ class Stack:
             # which connector serves a kind is the site's bindings file (a connector file's kinds: is no longer read)
             (work / "config" / "bindings.yaml").write_text("format: 1\nbindings:\n  trade: { read: [trade-endur] }\n  desk: { read: [reference-store] }\n"
                                                            "  book: { read: [reference-store] }\n  trade-valuation: { read: [risk-store] }\n")
-            env = dict(os.environ, DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_PACKS="trading,core,market-risk", DRISHTI_LAKE_ENABLED="false",   # the packs' lakes off (the empty Calypso and Murex lakes would make every trade column text)
+            env = dict(os.environ, DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_PACKS=with_source_packs("trading,core,market-risk"), DRISHTI_LAKE_ENABLED="false",   # the packs' lakes off (the empty Calypso and Murex lakes would make every trade column text)
                        DRISHTI_SECURITY_ENABLED="true",
                        DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_BI_DIR=str(work / "config" / "bi"), DRISHTI_DATA_DIR=str(work / "data"))
             self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false",

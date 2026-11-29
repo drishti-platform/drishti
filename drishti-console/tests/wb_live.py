@@ -214,6 +214,9 @@ def _stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", shar
     next file asking the same, when ``shared``) when the caller's fixture ends. ``ready(stack)``: run once after a start, before a shared
     server's folder is fingerprinted (what the server does by itself at start is never counted against the file)."""
     import lane_servers
+    if "trading" in (extra_env.get("DRISHTI_PACKS") or ""):          # kind trade's routes are the source-system packs' (pack_views)
+        from pack_views import with_source_packs
+        extra_env = {**extra_env, "DRISHTI_PACKS": with_source_packs(extra_env["DRISHTI_PACKS"])}
     if lane_servers.enabled() and work is None and (shared or lane or (not extra_env and not auth)):
         # one server per lane (TEST_HARNESS.md, "Lane servers"): the default set-up and every read-only shared one; the file keeps its own
         # names on it. own_console: the file's console reads settings from this process's environment (a console of its own, in front of

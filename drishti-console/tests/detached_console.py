@@ -40,7 +40,8 @@ REPO = CONSOLE.parent
 #: what ships beside the console in every install, as the console images copy it (deploy/docker/console.Dockerfile,
 #: deploy/docker/ecs/console.Dockerfile; test_console_ships_its_help.py holds them to this list): the documents Help renders
 #: (``help.docs_dir``: ``../docs``) and the root documents Help and the footer show. ``docs/contracts`` is the server's (S0) and stays out.
-SHIPPED = ("docs", "LICENSE", "CHANGELOG.md", "RELEASE_NOTES.md", "THIRD-PARTY-NOTICES.md")
+#: and the one list of profile names the console's start check reads (core/production.py: ``<install>/config/profiles/profile-names.json``).
+SHIPPED = ("docs", "LICENSE", "CHANGELOG.md", "RELEASE_NOTES.md", "THIRD-PARTY-NOTICES.md", "config/profiles/profile-names.json")
 
 #: the audit hook, written as sitecustomize.py into a folder on PYTHONPATH: every process of the console (each worker) loads it
 HOOK = r'''
@@ -115,6 +116,7 @@ def copy_console(dst: Path) -> Path:
         if src.is_dir():
             shutil.copytree(src, dst / name, ignore=lambda d, names, top=str(src): ["contracts"] if d == top and "contracts" in names else [])
         else:
+            (dst / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst / name)
     return target
 

@@ -45,7 +45,7 @@ An upgrade keeps this folder; Drishti's server jar never goes here (one found he
 
 ## lib/engines: engine JARs
 
-The build and the release bundle put Drishti Risk's two engine JARs (`drishti-risk-market-<version>.jar`, `drishti-risk-ccr-<version>.jar`) here: VaR is answered by the market-risk engine by default, so without them every VaR figure is refused in one sentence. An upgrade replaces these two (any older `drishti-risk-*.jar` goes) and keeps every other JAR. To run VaR in the server's own code instead: `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`.
+The build and the release bundle put Drishti Risk's two engine JARs (`drishti-risk-market-<version>.jar`, `drishti-risk-ccr-<version>.jar`) here: the role Homes read VaR from the market-risk engine by default (the VaR routes stay in the module as shipped). An upgrade replaces these two (any older `drishti-risk-*.jar` goes) and keeps every other JAR. To run VaR in the server's own code instead: `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`.
 
 An engine JAR is built outside Drishti against drishti-engine's `engine-api`, read once at start in a class loader of its own, and sees
 only the platform packages the server provides and its own classes. Each engine is bound from `config/engines/<id>.yaml`; Admin → Engines

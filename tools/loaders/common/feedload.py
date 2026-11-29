@@ -71,7 +71,11 @@ def has_pack(name: str) -> bool:
 
 
 def lake_build_args(f: dict, lake: str, engine: str | None, summary: Path, opts: dict) -> list[str]:
-    args = [sys.executable, str(DRISHTI), "lake", "build", "--from", f["path"], "--lake", lake]
+    # the data folder this run resolved, handed on: the child never resolves another one (drishti.py's trust rule drops a DRISHTI_DATA_DIR
+    # outside the checkout and the temp folder, which would put the lake and its BI stamp in the checkout's data/ while the feed's files
+    # are in the folder this run named)
+    import pullkit
+    args = [sys.executable, str(DRISHTI), "lake", "build", "--from", f["path"], "--lake", lake, "--data-dir", str(pullkit.data_dir())]
     if has_pack(f["pack"]):
         args += ["--pack", str(pack_dir(f["pack"], packs_dir()))]
     else:

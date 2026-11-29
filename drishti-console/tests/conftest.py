@@ -309,6 +309,10 @@ class FakeBackend:
     async def settings(self, ident=None):
         return {}
 
+    async def patch_settings(self, changes: dict, ident=None) -> dict:
+        """PATCH /me/settings (the theme menu, the Home picker): the server's answer is the changed settings."""
+        return dict(changes)
+
     async def studio_settings(self, ident=None):
         return {"save": False}
 

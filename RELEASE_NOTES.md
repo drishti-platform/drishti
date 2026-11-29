@@ -57,10 +57,11 @@ Read these before you stop the running release. The upgrade is a side-by-side sw
 9. **Reporting currency.** A request in a currency other than the reporting one is answered by converting the book first; a few figures in
    another currency move by a unit or two against i7n. `drishti.module.banking.var.reporting-currency` (USD as shipped) is the installation's
    one currency setting.
-10. **VaR is answered by the market-risk engine.** `drishti.module.banking.var.route` and `...var.consumers.route` are `engine` as shipped;
-    exposure and SIMM stay `in-tree` (`...exposure.route`). `lib/engines` must hold the two Drishti Risk JARs (`market-risk`, `ccr`): the
-    release and the container images carry them, and a server without them refuses every VaR figure (`DRS-1022`). **Rollback:**
-    `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`. Carry the two JARs into `lib/engines` of a release you assemble yourself.
+10. **The role Homes read VaR from the market-risk engine.** `drishti.module.banking.var.consumers.route` is `engine` as shipped; the VaR
+    routes (`...var.route`), exposure and SIMM stay `in-tree`, so every VaR page and API call answers every shape it answered in i7n
+    (`DRISHTI_VAR_ROUTE=engine` or `path=engine` asks the engine; it still refuses some shapes and answers fewer keys: i9). `lib/engines`
+    must hold the two Drishti Risk JARs (`market-risk`, `ccr`): the release and the container images carry them. **Rollback:**
+    `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`. Carry the two JARs into `lib/engines` of a release you assemble yourself.
 11. **Every pack is on by default.** The eight that were off in i7n (`us-equities`, `funds` and the six public-sector packs) are on, so their
     menus, words and data load at start; switch a pack off in Admin, Artifacts.
 12. **More retired ids.** The module ids `trading` and the six `source-*` are retired too (use `trading-systems` and its source packs) and

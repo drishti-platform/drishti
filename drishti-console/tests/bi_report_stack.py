@@ -35,6 +35,7 @@ from pathlib import Path
 from bi_stack import FORBIDDEN, call, listening, wait, wait_ready  # noqa: F401  (call is re-created below for this stack's port)
 from java_launch import java_cmd, server_jars
 from scratch_ports import worker_port
+from pack_views import with_source_packs  # noqa: E402  (kind trade's routes are the source-system packs')
 
 ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"
@@ -198,10 +199,10 @@ class ReportStack:
                    # Python (a Python item's check, its tests, Python measures) runs on the server's compute pool, in the interpreter running this test
                    DRISHTI_COMPUTE_ENABLED="true", DRISHTI_PYTHON=os.environ.get("DRISHTI_PYTHON") or sys.executable, DRISHTI_COMPUTE_FILE=str(ROOT / "config" / "compute" / "compute.yaml"))
         if self.delta_root:
-            env["DRISHTI_PACKS"] = "trading,counterparty-risk,market-risk"
+            env["DRISHTI_PACKS"] = with_source_packs("trading,counterparty-risk,market-risk")
             env["DRISHTI_DELTA_ROOT"] = self.delta_root
         else:
-            env["DRISHTI_PACKS"] = "trading,market-risk"                    # the valuations are market-risk's kind (2.3.0)
+            env["DRISHTI_PACKS"] = with_source_packs("trading,market-risk")                    # the valuations are market-risk's kind (2.3.0)
             lake = self.tmp / "lake"
             write_lake(lake)
             (work / "config" / "connectors").mkdir(parents=True, exist_ok=True)

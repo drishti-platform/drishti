@@ -70,7 +70,7 @@ public class VarEnginePath {
 
     /** True when this request is answered by the engine: its own {@code path}, else the family's switch. */
     public boolean engine(String requested) {
-        String p = requested != null && !requested.isBlank() ? requested : env.getProperty(SETTING, "engine");
+        String p = requested != null && !requested.isBlank() ? requested : env.getProperty(SETTING, "in-tree");
         return switch (p.trim().toLowerCase(Locale.ROOT)) {
             case "engine" -> true;
             case "in-tree" -> false;

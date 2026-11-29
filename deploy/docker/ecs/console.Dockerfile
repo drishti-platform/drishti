@@ -34,6 +34,7 @@ COPY --from=pyodide /src/drishti-console/web/static/vendor/pyodide/ web/static/v
 COPY docs/ /opt/drishti/docs/
 COPY config/lenses/ /opt/drishti/config/lenses/
 COPY config/distributions/ /opt/drishti/config/distributions/
+COPY config/profiles/profile-names.json /opt/drishti/config/profiles/profile-names.json
 COPY tools/packbundle.py /opt/drishti/tools/packbundle.py
 COPY .mvn/maven.config /opt/drishti/.mvn/maven.config
 COPY LICENSE CHANGELOG.md RELEASE_NOTES.md THIRD-PARTY-NOTICES.md /opt/drishti/

@@ -57,7 +57,7 @@
 #      recorded (<data>/drill/durations.json). The browser lane's memory is sampled (<data>/drill/monitor-browser.csv) and every
 #      browser file over the per-file time budget is flagged (<data>/drill/budget-browser.txt; tools/drill-budgets.txt lists the
 #      files allowed over it, each with its reason); every page a browser test opens is timed (<data>/drill/pageloads.jsonl), and
-#      after the lanes p95 and median per page are printed, slowest first, and written to docs/admin/BENCHMARK.md 18.2;
+#      after the lanes p95 and median per page are printed, slowest first, and kept in <data>/drill/.../pageloads.txt (release prep copies them into BENCHMARK.md 18.2);
 #    - the Python tool tests;
 #    - the Java 21 verify (clean verify -P api-docs, every test but the container tests) in a copy of the committed tree, so it
 #      cannot touch the jar the console runs; and the Java 25 lane, in a copy too: the whole tree compiled on Java 25 and the tests of
@@ -844,8 +844,9 @@ else
       $( [[ ${RC[$n]} != stopped ]] && cat "$LOGS/failed-$lane.txt" 2>/dev/null )
     fi
   done
-  # p95 and median per page, slowest first; the latest into BENCHMARK.md 18.2 (reported, never failed: the tests' budget is 10 s)
-  python3 tools/drillkit/pageloads.py "$LOGS/pageloads.jsonl" --top 25 --write docs/admin/BENCHMARK.md || true
+  # p95 and median per page, slowest first (reported, never failed: the tests' budget is 10 s)
+  # the table stays under the drill's logs (a drill never edits the tree); release prep copies it with --write docs/admin/BENCHMARK.md
+  python3 tools/drillkit/pageloads.py "$LOGS/pageloads.jsonl" --top 25 | tee "$LOGS/pageloads.txt" || true
   # the visual snapshots: each changed page (its test failed the lane) and the goldens this commit refreshed (TEST_HARNESS.md)
   python3 drishti-console/tests/snapshots.py "$LOGS/snapshots.jsonl" || true
   refreshed=$(git diff --name-only HEAD~1 HEAD -- drishti-console/tests/snapshots/ 2>/dev/null | cut -d/ -f4 | sort -u | tr '\n' ' ')

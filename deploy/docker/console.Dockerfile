@@ -22,6 +22,7 @@ COPY --from=pyodide /src/drishti-console/web/static/vendor/pyodide/ web/static/v
 COPY docs/ /opt/drishti/docs/
 COPY config/lenses/ /opt/drishti/config/lenses/
 COPY config/distributions/ /opt/drishti/config/distributions/
+COPY config/profiles/profile-names.json /opt/drishti/config/profiles/profile-names.json
 # Build -> New pack makes its bundle with the same module as `drishti.py pack bundle` (builder.tools_dir, ../tools from the console).
 COPY tools/packbundle.py /opt/drishti/tools/packbundle.py
 COPY .mvn/maven.config /opt/drishti/.mvn/maven.config

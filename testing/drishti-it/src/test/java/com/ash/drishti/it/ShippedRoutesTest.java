@@ -26,9 +26,10 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * The shipped route defaults (R2, i8): VaR and what reads VaR inside Drishti ask the market-risk engine ({@code engine}); exposure and SIMM stay
- * {@code in-tree} until i9. The two engine files (the repository's {@code config/engines} and the banking module's copy) say the same, and
- * the rollback names ({@code DRISHTI_VAR_ROUTE=in-tree}) stay the settings' environment names.
+ * The shipped route defaults (R2, i8): what reads VaR inside Drishti (the role Homes) asks the market-risk engine ({@code engine}); the VaR
+ * routes, exposure and SIMM stay {@code in-tree} until each route's engine answer has the in-tree shape (i9: the engine path still refuses
+ * or answers fewer keys for some shapes; refactoring never changes an answer). The two engine files (the repository's {@code config/engines}
+ * and the banking module's copy) say the same.
  */
 class ShippedRoutesTest {
 
@@ -44,9 +45,9 @@ class ShippedRoutesTest {
     }
 
     @Test
-    void varAndItsConsumersDefaultToTheEngineAndExposureAndSimmStayInTree() throws IOException {
+    void varConsumersDefaultToTheEngineAndTheVarExposureAndSimmRoutesStayInTree() throws IOException {
         for (Path dir : new Path[] {CONFIG, MODULE}) {
-            assertThat(defaultOf(dir.resolve("var.yaml"), "DRISHTI_VAR_ROUTE")).as("var.route in " + dir).isEqualTo("engine");
+            assertThat(defaultOf(dir.resolve("var.yaml"), "DRISHTI_VAR_ROUTE")).as("var.route in " + dir).isEqualTo("in-tree");
             assertThat(defaultOf(dir.resolve("var.yaml"), "DRISHTI_VAR_CONSUMERS_ROUTE")).as("var.consumers.route in " + dir).isEqualTo("engine");
             assertThat(defaultOf(dir.resolve("exposure.yaml"), "DRISHTI_EXPOSURE_ROUTE")).as("exposure.route in " + dir).isEqualTo("in-tree");
             assertThat(defaultOf(dir.resolve("simm.yaml"), "DRISHTI_SIMM_ROUTE")).as("simm.route in " + dir).isEqualTo("in-tree");

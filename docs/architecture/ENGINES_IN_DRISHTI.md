@@ -253,11 +253,13 @@ inside Drishti (the role Homes, the reports) ask `market-risk` through the host.
 
 | Setting | Environment variable | Default | Chooses |
 |---|---|---|---|
-| `drishti.module.banking.var.route` | `DRISHTI_VAR_ROUTE` | `engine` | `engine`: every `/api/v1/risk/var/*` route is answered by `market-risk`; `in-tree`: by the module's own code. A request may name `path=engine` or `path=in-tree` for one call |
+| `drishti.module.banking.var.route` | `DRISHTI_VAR_ROUTE` | `in-tree` | `engine`: every `/api/v1/risk/var/*` route is answered by `market-risk`; `in-tree`: by the module's own code. A request may name `path=engine` or `path=in-tree` for one call |
 | `drishti.module.banking.var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` | `engine` | the same choice for what reads VaR figures inside Drishti |
 | `drishti.module.banking.exposure.route`, `...simm.route` | `DRISHTI_EXPOSURE_ROUTE`, `DRISHTI_SIMM_ROUTE` | `in-tree` | exposure and SIMM stay on the module's code; the engine path (`ccr`) is behind the switch |
 
-**Rollback is a setting.** `DRISHTI_VAR_ROUTE=in-tree` (and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`) at the next start puts every VaR figure
+**The VaR routes stay in the module as shipped:** the engine path still refuses some shapes (other parts, a lens on contributions, `within`
+trees, a synthetic demo history) and answers fewer keys, so the routes keep the module's answers until each has the same shape.
+**Rollback is a setting.** `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree` at the next start puts every VaR figure
 back on the module's code, with no JAR change. Both paths give the same figure to the last bit; the side-by-side tests prove it
 ([DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md) section on tests).
 

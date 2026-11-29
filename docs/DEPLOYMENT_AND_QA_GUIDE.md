@@ -1286,8 +1286,8 @@ The figures and how they are computed: [VAR_GUIDE.md](guides/VAR_GUIDE.md).
 
 ### 9.6a VaR on the engine
 
-VaR pages, the Homes and the reports are answered by Drishti Risk's `market-risk` engine as shipped (`var.route` and `var.consumers.route` are `engine`; exposure
-and SIMM stay in the module). This is how QA proves it, on the demo lake, in four checks. The design and every setting: [ENGINES_IN_DRISHTI.md section 9](architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host).
+The role Homes read VaR from Drishti Risk's `market-risk` engine as shipped (`var.consumers.route` is `engine`); the VaR pages and API (`var.route`), exposure
+and SIMM stay in the module as shipped, and `DRISHTI_VAR_ROUTE=engine` (or `?path=engine` on one call) asks the engine. This is how QA proves it, on the demo lake, in four checks. The design and every setting: [ENGINES_IN_DRISHTI.md section 9](architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host).
 
 **1. The engine card.** In the UI: **Admin → Engines**: `market-risk` and `ccr` each show *running*, the JAR (file name and SHA-384), the date prepared ("ready", or "preparing"
 for a moment after a start or a load), and the linear algebra in use. On Linux and macOS with the engine's OpenBLAS loaded it says `native`; where it did not load (always possible
@@ -1531,7 +1531,7 @@ Tick one column per operating system tested. *Expected* is what section 9 shows.
 | 9 | Home through Risk and through World | each lens's Home with its cards | ☐ | ☐ | ☐ |
 | 10 | Admin → Lakes | the demo lake's tables with rows and dates | ☐ | ☐ | ☐ |
 | 11 | `VAR BANK`, `VAR DESK RATES`; Explain ›, Why it moved | the bank's VaR 167,372,692 and ES 210,131,972 on 2026-11-06 (`VAR DESK RATES` 74,633,680 and 79,246,576), the scope tree; one desk; the change in steps that add up | ☐ | ☐ | ☐ |
-| 11a | Admin → Engines; `GET /api/v1/admin/engines/host` (9.6a) | `market-risk` and `ccr` running with their JARs; the linear algebra `native`, or `java` with its reason (normal on Windows); `var.route` and `var.consumers.route` `engine` | ☐ | ☐ | ☐ |
+| 11a | Admin → Engines; `GET /api/v1/admin/engines/host` (9.6a) | `market-risk` and `ccr` running with their JARs; the linear algebra `native`, or `java` with its reason (normal on Windows); `var.consumers.route` `engine`, `var.route` `in-tree` | ☐ | ☐ | ☐ |
 | 11b | `DRISHTI_VAR_ROUTE=in-tree` (and the consumers' variable), restart, `VAR BANK`; then unset, restart | the same figures to the digit on both paths | ☐ | ☐ | ☐ |
 | 11c | the two JARs moved out of `lib/engines`, restart | the server `UP`, both engines *not installed*, VaR pages answer one sentence naming the engine; BI and exposure work; JARs back, VaR again | ☐ | ☐ | ☐ |
 | 12 | `EXP BANK`, Pre-deal check | the exposure explorer; the check's form | ☐ | ☐ | ☐ |

@@ -18,10 +18,10 @@ cash-flow table; a floating flow opens to its resets while a fixed leg has none;
 source system's trade does not tick (its valuation does, in market-risk), so the live-tick checks live with the valuations' tests.
 Skipped when Playwright, Chromium, the built server jar or a JDK is missing (wb_live.py)."""
 import json
+from pathlib import Path
 
 import pytest
 
-from conftest import CONSOLE
 from test_workbench_browser import browser, page, wait  # noqa: F401 - fixtures and helpers
 from wb_live import _stack
 
@@ -32,12 +32,15 @@ def live_console(tmp_path_factory):
     yield from _stack(tmp_path_factory, {"DRISHTI_PACKS": "core,market-data,trading"})
 
 
-SAMPLES = CONSOLE.parent / "modules" / "banking" / "packs" / "trading" / "samples" / "trade.jsonl"
+def samples() -> Path:
+    """The trading pack's sample trades, wherever the resolver finds the pack (tools/resolved.py)."""
+    from resolved import pack_dir
+    return pack_dir("trading") / "samples" / "trade.jsonl"
 
 
 def commodity_swap(legs: int) -> dict:
     """A sample ENDUR ComSwap with that many legs (the generator fixes them: see tools/packgen/trades/endur.py)."""
-    for line in SAMPLES.read_text().splitlines():
+    for line in samples().read_text().splitlines():
         d = json.loads(line)
         if d["SOURCE_SYSTEM"] == "ENDUR" and d["PRODUCT_TYPE"] == "ComSwap" and len(d["LEGS"]) == legs:
             return d

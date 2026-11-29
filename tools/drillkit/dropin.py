@@ -284,7 +284,9 @@ def find(obj: object, key: str):
 
 def table_of(answer: object) -> dict | None:
     """The answer's table of the recorded output as {columns, rows}; None when the answer holds none."""
-    t = find(answer, PIN["output"])
+    tables = find(answer, "tables")                 # the engine answer: {"status", "tables": [{"name", "columns", "key", "rows"}], "stamp", ...}
+    t = next((x for x in tables if isinstance(x, dict) and x.get("name") == PIN["output"]), None) if isinstance(tables, list) else None
+    t = t or find(answer, PIN["output"])
     if isinstance(t, dict) and "rows" in t:
         return {"columns": t.get("columns"), "rows": t["rows"]}
     return None
@@ -437,7 +439,8 @@ def step4_version(rep: Report, inst: Install, jar: Path, scratch: Path) -> None:
     rep.add(s, "blocked with ENG-1002", e is not None and "ENG-1002" in words(e), words(e)[:300])
     one = len(re.findall(r"[.!?](\s|$)", w.strip())) <= 3 and "\n" not in w.strip()
     rep.add(s, "refused in words: both versions and what to do", "0.9" in w and PIN["engineApi"] in w and "Install" in w and one, w[:300])
-    n = engine_entry(inst, PIN["neighbour"])
+    st, host = inst.call("GET", API["host"])                          # the host's own list: every engine of the JAR, with or without an engine file
+    n = next((x for x in (host.get("engines") if isinstance(host, dict) else None) or [] if isinstance(x, dict) and x.get("id") == PIN["neighbour"]), None)
     # the neighbour has no engine file here (its input, sample/item@1, is no kind of the drop-in pack): it waits for one, as any engine does
     rep.add(s, "nothing else fails: the other engine of the JAR is not blocked by it", n is not None and str(n.get("state", "")).lower() in ("running", "not configured"), words(n)[:200])
     bad.unlink(missing_ok=True)

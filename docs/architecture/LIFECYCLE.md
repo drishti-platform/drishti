@@ -199,6 +199,8 @@ The routes take the shape the i8 drop-in lane proposed, and we adopted it unchan
 | `GET /api/v1/admin/{modules,packs,connectors}/{name}/health` | `ComponentHealth` |
 | `GET /api/v1/admin/{modules,packs,connectors}/{name}/stats` | `ComponentStats` |
 
+A name that is not on this server (a pack removed, a connector never dropped in) answers `404` on every one of these routes.
+
 Engines stay on the engine specification's paths: `/api/v1/engines/{id}/health`, `/stats` and `/output`. They also have
 `/api/v1/admin/engines/{id}/...`.
 

@@ -246,7 +246,7 @@ def stack(tmp_path_factory):
     try:
         work = tmp / "server"
         work.mkdir()
-        env = dict(os.environ, DRISHTI_PACKS="trading", DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_SECURITY_ENABLED="true",
+        env = dict(os.environ, DRISHTI_PACKS="trading", DRISHTI_SECURITY_ENABLED="true",
                    DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_PUBLIC_URL=SERVER, DRISHTI_CONSOLE_URL=CONSOLE_URL,
                    DRISHTI_OIDC_ENABLED="true", DRISHTI_OIDC_ISSUER=IDP, DRISHTI_OIDC_CLIENT_ID="drishti")
         log = tmp / "server.log"

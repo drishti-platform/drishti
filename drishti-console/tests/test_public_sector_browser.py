@@ -86,7 +86,7 @@ def stack(tmp_path_factory):
 
     cached = _lake_cache().cached("publicsector-feeds|" + ",".join(FEEDS), build)
     shutil.copytree(cached / "data", data)  # the server writes its own state in its data folder: a copy (small: the recorded fixtures)
-    senv = dict(os.environ, DRISHTI_PACKS=PACKS, DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_DEMO_ENABLED="false",
+    senv = dict(os.environ, DRISHTI_PACKS=PACKS, DRISHTI_DEMO_ENABLED="false",
                 DRISHTI_SECURITY_ENABLED="false", DRISHTI_DATA_DIR=str(data), LAKE_LAKES_DIR=str(ROOT / "config" / "lakes"),
                 DRISHTI_OFFLINE="true", DRISHTI_LENSES="world,publicsector",
                 DRISHTI_BUSINESS_TODAY=FEED_DAY.isoformat())   # the recorded feeds end on their day: a later clock reads a day with no data

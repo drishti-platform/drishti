@@ -112,7 +112,7 @@ class NetStack:
         work = self.prepare(name)
         port = SERVER_PORTS[NAMES.index(name)]
         env = dict(os.environ, DRISHTI_NET_SECRET=KEY, DRISHTI_TOKEN_SECRET=TOKEN_SECRET, DRISHTI_SECURITY_ENABLED="false",
-                   DRISHTI_DATA_DIR=str(work / "data"), DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_PACKS="finance",
+                   DRISHTI_DATA_DIR=str(work / "data"), DRISHTI_PACKS="finance",
                    DRISHTI_PACKS_EXTRA_DIRS=str(ROOT / "examples" / "packs"), DRISHTI_NET_DIR=str(work / "net"))
         (work / "connectors").mkdir(parents=True, exist_ok=True)
         (work / "connectors" / "finance-lake.yaml").write_text("enabled: false\n", encoding="utf-8")      # the template's switch, as a connector file

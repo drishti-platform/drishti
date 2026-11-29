@@ -101,7 +101,7 @@ def stack(tmp_path_factory):
     shutil.copy(ROOT / "modules/external-data/packs/world-economy/samples/economy.jsonl", day / "economy.jsonl")
     (work / "config" / "connectors").mkdir(parents=True)
     (work / "config" / "connectors" / "macro-store.yaml").write_text(MACRO_STORE.format(root=tmp / "macro"))
-    env = dict(os.environ, DRISHTI_PACKS_DIR=str(ROOT / "config/packs"), DRISHTI_PACKS="world-economy", DRISHTI_BI_DIR=str(work / "config/bi"),
+    env = dict(os.environ, DRISHTI_PACKS="world-economy", DRISHTI_BI_DIR=str(work / "config/bi"),
                DRISHTI_DATA_DIR=str(work / "data"))
     procs = []
     try:

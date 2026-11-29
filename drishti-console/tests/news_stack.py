@@ -131,7 +131,7 @@ class Stack:
         work = self.tmp / "server"
         work.mkdir(parents=True)
         on = "true" if self.connectors_on else "false"
-        env = dict(os.environ, DRISHTI_PACKS="news-and-markets", DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_PACKS_SAMPLES="visible",
+        env = dict(os.environ, DRISHTI_PACKS="news-and-markets", DRISHTI_PACKS_SAMPLES="visible",
                    DRISHTI_NEWS_ENABLED=on, DRISHTI_NEWS_URL=base + "/rss/search", DRISHTI_YFINANCE_ENABLED=on, DRISHTI_YFINANCE_URL=base + "/v8/finance/chart",
                    DRISHTI_CONNECTORS_DIR=str(work / "connectors"), DRISHTI_GRAPH_LINK_BUDGET="3s")
         if self.lake:

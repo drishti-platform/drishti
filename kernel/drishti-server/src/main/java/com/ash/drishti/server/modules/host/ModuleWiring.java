@@ -171,7 +171,7 @@ public final class ModuleWiring {
         String where = f.toAbsolutePath().toString().replace('\\', '/');
         // the kernel's own engine files (and the ones application.yaml imports) already hold the site's file at its place above the jar's: never added again
         for (org.springframework.core.env.PropertySource<?> held : env.getPropertySources()) {
-            if (held.getName().contains(where)) {
+            if (held.getName().replace('\\', '/').contains(where)) {
                 return;
             }
         }

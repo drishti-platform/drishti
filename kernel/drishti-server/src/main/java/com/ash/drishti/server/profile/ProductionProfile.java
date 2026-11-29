@@ -134,6 +134,10 @@ public final class ProductionProfile {
         if (bool(env, "drishti.sources.plugins.demo.enabled", false)) {
             out.add("drishti.sources.plugins.demo.enabled is on: the demo source would serve sample data. Fix: set DRISHTI_DEMO_ENABLED=false (or remove it: production defaults to off)");
         }
+        if (bool(env, "drishti.regulatory.synthetic-history", false)) {   // i9a D1: the kind var-official-synthetic is a demo server's
+            out.add("drishti.regulatory.synthetic-history is on: synthetic demo VaR records would be published (var-official-synthetic) and read by the "
+                    + "market-risk engine beside the official ones. Fix: remove DRISHTI_SYNTHETIC_HISTORY (production never seeds)");
+        }
         if (bool(env, "drishti.modules.dev", false)) {
             out.add("drishti.modules.dev is on: unverified module folders would load. Fix: remove DRISHTI_MODULES_DEV");
         }

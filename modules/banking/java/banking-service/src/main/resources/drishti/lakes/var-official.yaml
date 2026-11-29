@@ -27,3 +27,9 @@ tables:
     contract: var-official@1
     promote: [HIERARCHY, NODE_ID, NODE_NAME, PARENT_ID, LEVEL, CAPTURE_ID, RESULT_VERSION, VAR, ES, LIMIT, LIMIT_USE, DIVERSIFICATION, HYPO_PNL,
       EXCEPTIONS_250, TRAFFIC_LIGHT, CONFIDENCE, ES_CONFIDENCE, BACKTEST_CONFIDENCE, BACKTEST_VAR]
+  risk-results.var-official-synthetic:
+    uri: "${lake.root}/risk-results/var-official-synthetic"
+    format: "${lake.var.official.format:delta}"
+    contract: var-official-synthetic@1
+    promote: [HIERARCHY, NODE_ID, NODE_NAME, PARENT_ID, LEVEL, CAPTURE_ID, RESULT_VERSION, VAR, ES, LIMIT, LIMIT_USE, DIVERSIFICATION, HYPO_PNL,
+      EXCEPTIONS_250, TRAFFIC_LIGHT, CONFIDENCE, ES_CONFIDENCE, BACKTEST_CONFIDENCE, BACKTEST_VAR, SYNTHETIC]

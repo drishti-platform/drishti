@@ -41,9 +41,19 @@ final class VarPublisher {
     static final String CONTRACT_VERSION = "1.6";                   // 1.4: HORIZON and METHOD; 1.5: SVAR, SES and STRESS_SET_ID; 1.6: BACKTEST_*
     static final String FOLDER = com.ash.drishti.banking.official.OfficialSink.FOLDER;
     static final String TABLE = "var-official";
+    /**
+     * The synthetic demo history's own table (i9a, owner decision D1): the same columns and {@code SYNTHETIC} (always true), published by
+     * {@link VarSyntheticHistory} on a demo server only, so a bank's {@code var-official} never holds a synthetic row; the market-risk
+     * engine reads it as the second kind of its {@code var-history} input only when {@code drishti.regulatory.synthetic-history} is true.
+     */
+    static final String SYNTHETIC_TABLE = "var-official-synthetic";
+    /** The synthetic kind's contract version (its contract file, modules/banking/packs/market-risk/contracts). */
+    static final String SYNTHETIC_CONTRACT_VERSION = "1.0";
 
     /** The published columns and their types, in order (VAR_GUIDE.md section 19; BUSINESS_DATE is the partition column business_date). */
     static final Map<String, String> COLUMNS = java.util.Collections.unmodifiableMap(columns());
+    /** The synthetic table's columns: {@link #COLUMNS} and {@code SYNTHETIC}. */
+    static final Map<String, String> SYNTHETIC_COLUMNS = syntheticColumns();
 
     private final com.ash.drishti.banking.official.OfficialSink sink;
     private final boolean jsonl;
@@ -93,6 +103,12 @@ final class VarPublisher {
         return java.util.Collections.unmodifiableMap(c);
     }
 
+    private static Map<String, String> syntheticColumns() {
+        Map<String, String> c = new LinkedHashMap<>(COLUMNS);
+        c.put("SYNTHETIC", "boolean");
+        return java.util.Collections.unmodifiableMap(c);
+    }
+
     /** Where the table is ({@code <root>/risk-results/var-official}, a folder or a URI), or null when nothing is published. */
     String where() {
         return sink == null ? null : sink.where(TABLE);
@@ -114,11 +130,11 @@ final class VarPublisher {
                 FOLDER + "/jsonl", TABLE)).resolve(date.toString()).resolve(TABLE + "-v" + version + ".jsonl");
     }
 
-    private static List<Map<String, Object>> docs(LocalDate date, List<Map<String, Object>> rows) {
+    private static List<Map<String, Object>> docs(LocalDate date, List<Map<String, Object>> rows, Map<String, String> columns) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, Object> r : rows) {
             Map<String, Object> doc = new LinkedHashMap<>();
-            COLUMNS.keySet().forEach(c -> doc.put(c, r.get(c)));
+            columns.keySet().forEach(c -> doc.put(c, r.get(c)));
             doc.put("BUSINESS_DATE", date.toString());
             out.add(doc);
         }
@@ -127,13 +143,37 @@ final class VarPublisher {
 
     /** Appends one date's rows (each a map of {@link #COLUMNS}) in one commit; returns the version written. */
     long publish(LocalDate date, List<Map<String, Object>> rows) throws IOException {
+        return publish(TABLE, COLUMNS, date, rows);
+    }
+
+    /**
+     * Appends one date's synthetic demo rows (each a map of {@link #COLUMNS}; {@code SYNTHETIC} is set here, always true) to
+     * {@link #SYNTHETIC_TABLE} in one commit; returns the version written. Never the official table.
+     */
+    long publishSynthetic(LocalDate date, List<Map<String, Object>> rows) throws IOException {
+        List<Map<String, Object>> marked = new ArrayList<>(rows.size());
+        for (Map<String, Object> r : rows) {
+            Map<String, Object> m = new LinkedHashMap<>(r);
+            m.put("CONTRACT_VERSION", SYNTHETIC_CONTRACT_VERSION);
+            m.put("SYNTHETIC", Boolean.TRUE);
+            marked.add(m);
+        }
+        return publish(SYNTHETIC_TABLE, SYNTHETIC_COLUMNS, date, marked);
+    }
+
+    private long publish(String table, Map<String, String> columns, LocalDate date, List<Map<String, Object>> rows) throws IOException {
         if (sink == null) {
             throw new IOException("nowhere to publish to (drishti.var.official.root)");
         }
-        long version = sink.append(TABLE, date, COLUMNS, rows, r -> r.get("NODE_ID") + "@" + date + "#v" + r.get("RESULT_VERSION"));
+        long version = sink.append(table, date, columns, rows, r -> r.get("NODE_ID") + "@" + date + "#v" + r.get("RESULT_VERSION"));
         if (jsonl) {                                                // the same rows as JSON Lines beside the table (2.9.4)
-            sink.writeJsonl(TABLE, date, version, docs(date, rows));
+            sink.writeJsonl(table, date, version, docs(date, rows, columns));
         }
         return version;
+    }
+
+    /** "risk-results/var-official-synthetic (Delta version 4)": where a synthetic commit went, as the record says it. */
+    String describeSynthetic(long version) {
+        return FOLDER + "/" + SYNTHETIC_TABLE + " (" + describe(version) + ")";
     }
 }

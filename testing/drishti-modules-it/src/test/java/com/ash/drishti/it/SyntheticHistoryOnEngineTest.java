@@ -15,85 +15,91 @@
  */
 package com.ash.drishti.it;
 
-import static com.ash.drishti.it.RouteShapes.enc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
-import org.junit.jupiter.api.BeforeAll;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * T5 of i9a lane T (docs/plans/I9A_ANALYSIS.md, sections 3.3 and 6): a demo server with the synthetic official history seeded (259 days) and
- * {@code var.consumers.route=engine}: the role Homes' {@code home_backtest}, {@code /backtesting} and {@code /statistics} answer as they do in-tree,
- * {@code synthetic} counted. Today the engine reads only the published kind and refuses the synthetic days (D1); reported expected-red with that
- * reason until lane F, then it must pass. The second half of the analysis' case (the official kind holds no synthetic row) is the lane F
- * unit test of the publisher: this one reads the answers only.
+ * i9a T5 (I9A_ANALYSIS.md section 3.3, owner decision D1): on a demo server ({@code DRISHTI_SYNTHETIC_HISTORY=true}) the seeded synthetic
+ * history is published to its own kind {@code var-official-synthetic}, which the market-risk engine reads as the second kind of its
+ * {@code var-history} input; the backtest and the period statistics then answer on the engine path as in-tree, the synthetic days counted,
+ * and the official table {@code var-official} holds no synthetic row. Red until lane H drops the engine path's refusal of synthetic
+ * records (I9A_STEP10_MAP.md section F, item 1) and the engine reads the second kind (E1).
  */
 class SyntheticHistoryOnEngineTest {
 
     static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("synthetic-on-engine");
-    static final String DATE = "2026-09-30";
-    static final List<String> HOMES = List.of("risk-manager", "risk-officer", "quant", "trader");
-    static PackagedServer server;
 
-    @BeforeAll
-    static void start() throws Exception {
+    @Test
+    void theSyntheticHistoryIsItsOwnKindAndTheEngineAnswersAsInTree() throws Exception {
         String jars = SideBySide.riskJars();
         assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
         Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, PackagedVarGoldenTest.ONLY);
+        PackagedServer.buildLake(lake, PackagedVarGoldenTest.ONLY + ",market-risk/desk-pnl");
         Path work = FOLDER.resolve("server");
         RiskSideBySideTest.deleteTree(work);
         SideBySide.dropJars(Path.of(jars), work);
-        Map<String, String> env = new LinkedHashMap<>(PackagedServer.routes("in-tree", "engine", "in-tree", "in-tree"));
-        env.put("DRISHTI_SYNTHETIC_HISTORY", "true");
-        env.put("DRISHTI_HOMES_ROLES_*", String.join(",", HOMES));
-        server = PackagedServer.start(work, lake, DATE, env);
-        server.post("/api/v1/risk/var/official?asOf=" + DATE, "{}");
-        server.post("/api/v1/risk/var/official/synthetic-history?days=259", "{}");
-    }
-
-    @AfterAll
-    static void stop() throws IOException {
-        if (server != null) {
+        PackagedServer server = PackagedServer.start(work, lake, "2026-09-30", Map.of("DRISHTI_SYNTHETIC_HISTORY", "true"));
+        try {
+            RiskSideBySideTest.captureThreeDates(server);
+            JsonNode seeded = server.post("/api/v1/risk/var/official/synthetic-history?days=259", "{}");
+            assertThat(seeded.path("written").asInt()).as("synthetic records seeded").isGreaterThan(0);
+            assertThat(seeded.path("published").asInt()).as("each seeded date published to var-official-synthetic").isEqualTo(seeded.path("written").asInt());
+            // the official table never holds a synthetic date; the synthetic table holds them all
+            Set<String> official = dates(work.resolve("var-official/risk-results/jsonl/var-official"));
+            Set<String> synthetic = dates(work.resolve("var-official/risk-results/jsonl/var-official-synthetic"));
+            assertThat(synthetic).as("dates published to var-official-synthetic").hasSize(seeded.path("written").asInt());
+            assertThat(official).as("var-official holds official dates only").doesNotContainAnyElementsOf(synthetic);
+            Map<String, JsonNode> inTree = answers(server, "in-tree");
+            Map<String, JsonNode> engine = answers(server, "engine");
+            List<String> differences = new ArrayList<>();
+            for (var e : inTree.entrySet()) {
+                JsonNode b = engine.get(e.getKey());
+                F2ReadersOnEngineTest.drop(e.getValue());
+                F2ReadersOnEngineTest.drop(b);
+                if (!e.getValue().equals(b)) {
+                    List<String> where = new ArrayList<>();
+                    ConsumersSideBySideTest.diff("", e.getValue(), b, where);
+                    differences.add(e.getKey() + ": " + where.subList(0, Math.min(20, where.size())));
+                }
+            }
+            System.out.println("synthetic history side by side: " + inTree.keySet() + "; differences " + differences.size() + ": " + differences);
+            assertThat(inTree.get("backtesting BANK").path("synthetic").asInt()).as("synthetic days counted in-tree").isGreaterThan(0);
+            assertThat(differences).as("answers over the synthetic history that differ between in-tree and the engine").isEmpty();
+        } finally {
             server.close();
         }
     }
 
-    @Test
-    void theHomesAndTheReportsReadTheSyntheticHistoryOnTheEngine() throws Exception {
-        List<String> short_ = new ArrayList<>();
-        for (String h : HOMES) {
-            PackagedServer.Answer a = server.exchange("GET", "/api/v1/homes/" + h + "/tables/home_backtest", null);
-            if (a.status() != 200 || a.json().path("rows").isEmpty() || a.json().has("refused")) {
-                short_.add("home_backtest of " + h + ": " + a.status() + " " + a.text().substring(0, Math.min(120, a.text().length())));
-            }
+    private static Map<String, JsonNode> answers(PackagedServer server, String path) throws Exception {
+        Map<String, JsonNode> out = new LinkedHashMap<>();
+        out.put("backtesting BANK", server.get("/api/v1/risk/var/backtesting?scope=NODE:MGMT~BANK&asOf=2026-09-30&path=" + path));
+        for (String measure : List.of("var", "svar", "es", "ses")) {
+            out.put("statistics " + measure, server.get("/api/v1/risk/var/statistics?scope=NODE:MGMT~BANK&measure=" + measure + "&path=" + path));
         }
-        String bank = enc("NODE:MGMT~BANK");
-        for (String route : List.of("/api/v1/risk/var/backtesting?asOf=" + DATE + "&scope=" + bank,
-                "/api/v1/risk/var/statistics?measure=var&scope=" + bank, "/api/v1/risk/var/statistics?measure=svar&scope=" + bank)) {
-            PackagedServer.Answer in = server.exchange("GET", route + "&path=in-tree", null);
-            PackagedServer.Answer en = server.exchange("GET", route + "&path=engine", null);
-            List<String> d = RouteShapes.differences(RouteShapes.snapshot(in), en, new ArrayList<>());
-            if (in.status() != 200 || !d.isEmpty() || in.json().path("synthetic").asBoolean() != en.json().path("synthetic").asBoolean()) {
-                short_.add(route.substring(0, Math.min(70, route.length())) + ": in-tree " + in.status() + ", engine " + en.status() + " " + d.stream().limit(3).toList()
-                        + (en.status() != 200 ? " " + en.text().substring(0, Math.min(120, en.text().length())) : ""));
-            }
+        return out;
+    }
+
+    /** The business dates of a JSON Lines folder ({@code <table>/<yyyy-MM-dd>/...}); none when it is not there. */
+    private static Set<String> dates(Path folder) throws Exception {
+        Set<String> out = new TreeSet<>();
+        if (!Files.isDirectory(folder)) {
+            return out;
         }
-        if (!short_.isEmpty()) {
-            RouteShapes.report("i9a-expected-red.txt", "synthetic-history [D1, lane F] " + short_);
-            Assumptions.abort("EXPECTED-RED [D1, lane F] " + short_);
+        try (Stream<Path> s = Files.list(folder)) {
+            s.filter(Files::isDirectory).forEach(d -> out.add(d.getFileName().toString()));
         }
-        assertThat(short_).isEmpty();
+        return out;
     }
 }

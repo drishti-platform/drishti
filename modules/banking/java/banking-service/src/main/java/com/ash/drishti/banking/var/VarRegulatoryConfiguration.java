@@ -44,6 +44,6 @@ public class VarRegulatoryConfiguration {
                 }
             });
         }
-        return new VarRegulatory(pnl, bt, stats, reports, new VarReportSignoff(reports), new VarSyntheticHistory(svc, props));
+        return new VarRegulatory(pnl, bt, stats, reports, new VarReportSignoff(reports), new VarSyntheticHistory(svc, props, official));
     }
 }

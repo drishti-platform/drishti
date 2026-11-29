@@ -132,7 +132,7 @@ class LiveStack:
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false",
                                                  "--drishti.sources.plugins.demo.settings.tick-ms=200", f"--drishti.bi.query.store-dir={self.tmp / 'store'}", *self.extra], tmp=self.tmp / "jvm-tmp", cwd=work, env=env),
                                                 cwd=work, env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
-        wait(SERVER + "/actuator/health", proc=self.procs["server"])
+        wait(SERVER + "/actuator/health/readiness", proc=self.procs["server"])
         seed()
         self._start_console()
         return self

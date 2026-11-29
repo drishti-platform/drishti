@@ -123,7 +123,7 @@ class NetStack:
             args.append("--drishti.sources.plugins.demo.enabled=false")       # the demo's trades (and their ticks) are on b only
         cmd = java_cmd(java, args, tmp=work / "jtmp", cwd=work, env=env)                     # its native libraries unpack in its own folder, not /tmp
         self.procs[name] = subprocess.Popen(cmd, cwd=work, env=env, stdout=open(self.tmp / f"server-{name}.log", "ab"), stderr=subprocess.STDOUT)
-        wait(url(name) + "/actuator/health", proc=self.procs[name])
+        wait(url(name) + "/actuator/health/readiness", proc=self.procs[name])
 
     def start_console(self, urls: str | None = None) -> None:
         cenv = dict(os.environ, DRISHTI_AUTH_ENABLED="false", DRISHTI_BACKEND_URLS=urls or url("a"), DRISHTI_BACKEND_URL=url("a"),

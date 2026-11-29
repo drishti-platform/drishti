@@ -71,6 +71,10 @@ class ExposureSideBySideTest {
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
         String rec = System.getProperty("drishti.risk.recorded", "");
+        if (System.getenv("DRILL_REQUIRE_ENGINES") != null) {          // as requireRiskJars: the drill needs it, a skip would prove nothing
+            org.junit.jupiter.api.Assertions.assertTrue(!rec.isBlank() && Files.isRegularFile(Path.of(rec)),
+                    "no recorder file of the ccr cases given (-Ddrishti.risk.recorded): the drill needs it");
+        }
         assumeTrue(!rec.isBlank() && Files.isRegularFile(Path.of(rec)), "no recorder file of the ccr cases given (-Ddrishti.risk.recorded)");
         try (Reader r = Files.newBufferedReader(Path.of(rec))) {
             recorded = (List<Map<String, Object>>) ((Map<String, Object>) new Yaml().load(r)).get("cases");

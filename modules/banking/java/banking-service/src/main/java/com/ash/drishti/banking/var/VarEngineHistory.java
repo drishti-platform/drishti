@@ -57,6 +57,33 @@ abstract class VarEngineHistory extends VarEngineParametric {
      */
     public Map<String, Object> history(Principal p, String scope, LocalDate date, String ccy,
             java.util.function.IntFunction<Map<String, Object>> lens) {
+        return history(p, scope, date, ccy, null, lens);
+    }
+
+    /** The engine's lens words for a request: the stress set, the horizon, the 10-day method and the offered confidences (i9a V1). */
+    void lensParams(Map<String, Object> params, com.ash.drishti.banking.compute.var.VarLens lens) {
+        params.put("stressed", lens.stressed());
+        params.put("horizon", lens.tenDay() ? "10d" : "1d");
+        params.put("ten-day-method", lens.method() == com.ash.drishti.banking.compute.var.VarLens.Method.SUM ? "sum" : "sqrt10");
+        lensConfidences(params, lens);
+    }
+
+    /** True when the lens changes the vector the answer is read from: the 10-day horizon or the stress set (another confidence does not). */
+    static boolean reshapes(com.ash.drishti.banking.compute.var.VarLens lens) {
+        return lens != null && (lens.stressed() || lens.tenDay());
+    }
+
+    /**
+     * {@link #history(Principal, String, LocalDate, String, java.util.function.IntFunction)} through a lens (i9a V1, the in-tree
+     * {@code VarViews.history} of a lens): at the 10-day horizon or on the stress set the engine's {@code scope-backtest} replays the
+     * newest {@code history-days} entries of the lens's vector (a 10-day window labelled with its last day) against the lens's VaR and ES
+     * and counts no exception ({@code backtest.applicable} false, the reason in words); the stress set's answer carries the
+     * {@code stressAverage} of the node's official records. Another confidence on the 1-day normal set is answered by the default
+     * backtest (the Basel light is defined at the configured confidence), as in-tree.
+     */
+    public Map<String, Object> history(Principal p, String scope, LocalDate date, String ccy, com.ash.drishti.banking.compute.var.VarLens through,
+            java.util.function.IntFunction<Map<String, Object>> lens) {
+        boolean lensed = reshapes(through);
         if (date == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path needs the business date: give asOf");
         }
@@ -71,7 +98,7 @@ abstract class VarEngineHistory extends VarEngineParametric {
         // a node's official records (two days or more) are its history, in-tree from its store, here from the engine's var-history (the
         // published records: USD, the one currency published); the replay otherwise, and when the caller does not see the whole node
         int stored = 0;
-        if (res.node() != null) {
+        if (res.node() != null && !lensed) {
             VarOfficialStore.NodeHistory h = svc.official().history(res.node(), date, svc.props().historyDays(), currency);
             stored = h == null ? 0 : h.dates().length;
             if (stored > 1 && !VarDate.USD.equals(currency)) {
@@ -84,6 +111,9 @@ abstract class VarEngineHistory extends VarEngineParametric {
         params.put("rows", ordinals(res.set()));
         params.put("node", res.node() == null ? "" : res.node());
         params.put("days", svc.props().historyDays());
+        if (lensed) {
+            lensParams(params, through);
+        }
         EngineAnswer a = ask(p, officialToo ? List.of("scope-backtest", "official-history", "official-backtest") : List.of("scope-backtest"),
                 params, Map.of("date", date.toString()));
         List<Map<String, Object>> r = rows(a, "scope-backtest");
@@ -96,9 +126,17 @@ abstract class VarEngineHistory extends VarEngineParametric {
         double[] flags = doubles(x.get("FLAGS"));
         int first = ((Number) x.get("FIRST")).intValue();
         List<String> dates = new ArrayList<>();
-        for (Map<String, Object> d : rows(ask(p, List.of("scope-scenarios"), Map.of("window", window), Map.of("date", date.toString())),
+        Map<String, Object> scenarioParams = new LinkedHashMap<>();
+        scenarioParams.put("window", window);
+        if (lensed && through.stressed()) {
+            scenarioParams.put("stressed", true);
+        }
+        for (Map<String, Object> d : rows(ask(p, List.of("scope-scenarios"), scenarioParams, Map.of("date", date.toString())),
                 "scope-scenarios")) {
             dates.add(String.valueOf(d.get("DATE")));
+        }
+        if (lensed) {
+            return lensedReplay(res, date, currency, through, lens, x, dates, pnl);
         }
         if (officialToo && res.set().size() == ((Number) x.get("MEMBERS")).intValue()) {
             List<Map<String, Object>> days = rows(a, "official-history");
@@ -139,6 +177,86 @@ abstract class VarEngineHistory extends VarEngineParametric {
         out.put("rows", rows);
         out.put("path", "engine");
         return out;
+    }
+
+    /**
+     * The replay through the 10-day horizon or the stress set, shaped as the in-tree {@code replayHistory}: the newest entries of the lens's
+     * vector (a 10-day window under its last day, the stress set's own days), today's VaR and ES beside each, no exception counted.
+     */
+    private Map<String, Object> lensedReplay(ScopeResolver.Resolution res, LocalDate date, String currency,
+            com.ash.drishti.banking.compute.var.VarLens through, java.util.function.IntFunction<Map<String, Object>> lens,
+            Map<String, Object> x, List<String> scenarioDates, double[] pnl) {
+        boolean sum = through.method() == com.ash.drishti.banking.compute.var.VarLens.Method.SUM;
+        int offset = sum ? scenarioDates.size() - pnl.length : 0;       // a window is labelled with its last day
+        int first = ((Number) x.get("FIRST")).intValue();
+        if (sum && offset < 0 || first + pnl.length + offset > scenarioDates.size()) {
+            throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " replayed " + pnl.length + " " + through.label()
+                    + " entries from " + first + " over " + scenarioDates.size() + " scenario dates for " + res.canonical());
+        }
+        double var = num(x.get("VAR"));
+        double es = num(x.get("ES"));
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (int i = 0; i < pnl.length; i++) {
+            rows.add(VarViews.historyRow(LocalDate.parse(scenarioDates.get(first + i + offset)), var, es, pnl[i], false));
+        }
+        Map<String, Object> note = new LinkedHashMap<>(lens.apply(scenarioDates.size()));
+        if (sum) {
+            note.put("windows", pnl.length);
+        }
+        if (through.stressed()) {
+            Map<String, Object> set = new LinkedHashMap<>();
+            set.put("from", scenarioDates.get(0));
+            set.put("to", scenarioDates.get(scenarioDates.size() - 1));
+            set.put("scenarios", scenarioDates.size());
+            note.put("stressSet", set);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("currency", currency);
+        out.put("lens", note);
+        if (through.stressed()) {
+            out.put("stressAverage", stressAverage(res, date, ((Number) x.get("MEMBERS")).intValue(), through));
+        }
+        String what = through.stressed()
+                ? " stress days" + (sum ? " (10-day windows)" : through.tenDay() ? " \u00d7 \u221a10" : "") + " of the stress set against today's stressed VaR"
+                : (sum ? " 10-day windows" : " scenario days \u00d7 \u221a10") + " against today's 10-day VaR; backtesting is 1-day: no exceptions are counted at 10 days";
+        out.put("mode", "replay");
+        out.put("note", "today's members over the newest " + pnl.length + what);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("applicable", false);
+        m.put("days", 0);
+        m.put("exceptions", null);
+        m.put("light", null);
+        m.put("note", through.stressed() ? "stressed VaR is not backtested: choose the normal set to see exceptions"
+                : "backtesting is 1-day: choose the 1-day horizon to see exceptions");
+        out.put("backtest", m);
+        out.put("rows", rows);
+        out.put("path", "engine");
+        return out;
+    }
+
+    /**
+     * The 12-week average of stressed VaR over a node's official records ({@code drishti.var.stress.average-weeks}), as the in-tree
+     * {@code VarViews.stressAverage}: kept for the hierarchies' nodes the caller sees whole; any other scope says so.
+     */
+    Map<String, Object> stressAverage(ScopeResolver.Resolution res, LocalDate date, int seen, com.ash.drishti.banking.compute.var.VarLens through) {
+        VarService svc = service.get();
+        int weeks = svc.props().stress().averageWeeks();
+        String node = res.node();
+        boolean whole = node != null && seen == res.set().size();
+        if (!whole) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("weeks", weeks);
+            m.put("average", null);
+            m.put("note", node == null ? "the " + weeks + "-week average is kept for the hierarchies' nodes (their official records)"
+                    : "the official records cover trades outside your entitlement");
+            return m;
+        }
+        Map<String, Object> m = svc.official().stressAverage(node, date, weeks);
+        if (!through.equals(svc.props().defaultLens().withStressed(true))) {
+            m.put("lens", "the official records' stressed VaR is " + svc.props().defaultLens().withStressed(true).label() + " at "
+                    + com.ash.drishti.banking.compute.var.VarLens.pct(svc.props().confidence()));
+        }
+        return m;
     }
 
     /** The history of a node with official records, shaped as the in-tree route shapes it ({@code mode: official}). */

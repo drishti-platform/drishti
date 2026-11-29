@@ -51,11 +51,29 @@ final class VarCaptures {
 
     /** A capture in a reporting currency: every amount in it, and {@code currency} says which (a compare with now reads it the same way). */
     /** The engine path of a capture: {@link VarEnginePath}, and the contributions with their parametric columns as the route shapes them. */
-    record Engine(VarEnginePath path, Contributions contributions) {}
+    record Engine(VarEnginePath path, Contributions contributions, Lensed lensed) {}
 
-    /** A node's child contributions on the engine path, shaped as {@code GET /scope/contributions} answers them. */
+    /**
+     * A scope's child contributions on the engine path, shaped as {@code GET /scope/contributions} answers them, through a lens
+     * ({@code null}: the offered one).
+     */
     interface Contributions {
-        Map<String, Object> of(Principal p, String scope, LocalDate date, String ccy);
+        /** The contributions of {@code scope} on {@code date} in {@code ccy} through {@code lens} (null: the offered lens). */
+        Map<String, Object> of(Principal p, String scope, LocalDate date, String ccy, com.ash.drishti.banking.compute.var.VarLens lens);
+    }
+
+    /** The headline and the P&amp;L path of a scope through a lens other than the offered one, from the engine (i9a V1). */
+    interface Lensed {
+        /** The headline of {@code scope} through {@code lens}. */
+        Map<String, Object> headline(Principal p, String scope, LocalDate date, String ccy, com.ash.drishti.banking.compute.var.VarLens lens);
+
+        /** The first page (25 scenarios) of the P&amp;L path of {@code scope} through {@code lens}. */
+        Map<String, Object> path(Principal p, String scope, LocalDate date, String ccy, com.ash.drishti.banking.compute.var.VarLens lens);
+    }
+
+    /** True when the lens is not the offered one: its figures are the engine's through the lens, not the date's. */
+    private boolean lensed(com.ash.drishti.banking.compute.var.VarLens lens) {
+        return lens != null && !lens.equals(svc.props().defaultLens());
     }
 
     Map<String, Object> capture(Principal p, String scope, LocalDate date, String note, String ccy) {
@@ -75,23 +93,22 @@ final class VarCaptures {
      * A capture whose figures come from the engine when {@code engine} is given (R2, decision 6.6 (6): {@code var.route} / {@code path}
      * selects where the figures come from; the capture itself stays Drishti's): the headline, the child contributions and the P&amp;L path
      * (its worst scenarios, the rounded vector, the scenario dates, k) from {@link VarEnginePath}; the host's fields (scope, label, kind,
-     * members, data version, provenance, the lens's words) from Drishti as in-tree. A lens other than the offered one, and a scope whose
-     * parts are terms or positions of a scope that is not a node, are refused in words by the engine path (capture them in-tree); a leaf node's positions are the host's parts measured by the engine (lane G part 6).
+     * members, data version, provenance, the lens's words) from Drishti as in-tree. A lens other than the offered one is the engine's
+     * headline, parts and path through that lens (i9a V1); a leaf node's positions are the host's parts measured by the engine (lane G part 6).
      */
     Map<String, Object> capture(Principal p, String scope, LocalDate date, String note, String ccy, com.ash.drishti.banking.compute.var.VarLens lens,
             Engine engine) {
-        if (engine != null && lens != null && !lens.equals(svc.props().defaultLens())) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path captures the offered lens (1-day, the default confidences) for "
-                    + "now: capture " + lens.label() + " in-tree (path=in-tree)");
-        }
+        boolean through = engine != null && lensed(lens);
         VarService.Scoped s = svc.scoped(p, scope, date, ccy, lens);
         String c0 = s.date().currency();
         VarBook b = s.date().book();
         LocalDate day = s.date().date();
-        Map<String, Object> head = engine == null ? views.headline(p, scope, date, c0, lens) : engine.path().headline(p, scope, day, c0, (String) null);
+        Map<String, Object> head = engine == null ? views.headline(p, scope, date, c0, lens)
+                : through ? engine.lensed().headline(p, scope, day, c0, lens) : engine.path().headline(p, scope, day, c0, (String) null);
         Map<String, Object> contrib = engine == null ? views.contributions(p, scope, date, "child", null, c0, lens)
-                : engine.contributions().of(p, scope, day, c0);
-        Map<String, Object> path = engine == null ? views.path(p, scope, date, 0, 25, c0, lens) : engine.path().path(p, scope, day, 0, 25, c0);
+                : engine.contributions().of(p, scope, day, c0, through ? lens : null);
+        Map<String, Object> path = engine == null ? views.path(p, scope, date, 0, 25, c0, lens)
+                : through ? engine.lensed().path(p, scope, day, c0, lens) : engine.path().path(p, scope, day, 0, 25, c0);
         if (engine != null) {                                          // the lens's words and the provenance are the host's, as in-tree
             com.ash.drishti.banking.compute.var.VarLens l = views.lens(s);
             head = new LinkedHashMap<>(head);
@@ -126,8 +143,8 @@ final class VarCaptures {
         c.put("set", head.get("set"));                                 // NORMAL or STRESSED (VAR_GUIDE.md section 18.8)
         c.put("lens", views.lens(s).label());
         c.put("limit", head.get("limit"));
-        c.put("sumStandalone", head.get("sumStandalone"));
-        c.put("diversification", head.get("diversification"));
+        c.put("sumStandalone", head.get("sumStandalone") != null ? head.get("sumStandalone") : contrib.get("sumStandalone"));
+        c.put("diversification", head.get("diversification") != null ? head.get("diversification") : contrib.get("diversification"));
         c.put("components", contrib.get("rows"));
         c.put("componentsBy", contrib.get("by"));
         c.put("componentsTruncated", contrib.get("truncated"));           // max-parts lists the largest; the sums are over all of them
@@ -239,14 +256,12 @@ final class VarCaptures {
         if (b == null || b.isBlank() || b.equalsIgnoreCase("now")) {
             String scope = String.valueOf(ca.get("scope"));
             com.ash.drishti.banking.compute.var.VarLens lens = lensOf(ca);
-            if (engine != null && lens != null) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path compares a capture of the offered lens with now: compare "
-                        + a + " in-tree (path=in-tree)");
-            }
+            boolean through = engine != null && lensed(lens);   // now through the capture's own lens (i9a V1)
             LocalDate newest = engine == null ? null : svc.scoped(p, scope, null, ccy).date().date();
-            Map<String, Object> head = engine == null ? views.headline(p, scope, null, ccy, lens) : engine.path().headline(p, scope, newest, ccy, (String) null);
+            Map<String, Object> head = engine == null ? views.headline(p, scope, null, ccy, lens)
+                    : through ? engine.lensed().headline(p, scope, newest, ccy, lens) : engine.path().headline(p, scope, newest, ccy, (String) null);
             Map<String, Object> contrib = engine == null ? views.contributions(p, scope, null, "child", null, ccy, lens)
-                    : engine.contributions().of(p, scope, newest, ccy);
+                    : engine.contributions().of(p, scope, newest, ccy, through ? lens : null);
             cb = new LinkedHashMap<>();
             cb.put("id", "now");
             cb.put("scope", scope);

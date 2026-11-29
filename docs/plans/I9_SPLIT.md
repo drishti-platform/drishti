@@ -47,5 +47,9 @@ done after the drill instead of before. For every i9 release:
 4. **Lane exit checklist (no hand-off without it):** `tools/drill.sh --gate` green (docs, PDFs, guards, contracts), the lane's
    targeted tests green, goldens unchanged, docs + PDFs regenerated. One build + one test run; hard cap two; else stop and report.
 5. **Behaviour diff before the drill:** answers of every endpoint vs the previous release (key sets + golden numbers); additions only.
+5a. **Test-script and drill-script review before the drill (owner 11-29: most i8 reds were test-script problems).** A read-only
+   review of drill.sh, drillkit, conftests, stack fixtures and harnesses against the release's product rules: env leakage (owner
+   env ini, TMPDIR, caller's Python), servers started without setup, hard-coded pack/sample paths, pack lists after module moves,
+   writes under the checkout or tracked files, fixed sleeps/timeouts under load, fixtures behind the API surface. Fixed before the drill.
 6. **Mid-release mini-drill:** gate + the affected browser files on the integration branch before the one full drill.
 7. **One drill**, staged (browser alone, then the rest), only after 1–6; reds sorted CORE/NON-CORE, one fix lane, one rerun.

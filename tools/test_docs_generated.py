@@ -19,6 +19,7 @@ changed YAML, contract, mapping or registry that was not followed by its generat
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -37,7 +38,10 @@ CHECKS = [(what, chk) for what, _write, chk in G.GENERATORS]
 
 @pytest.mark.parametrize("what,cmd", CHECKS, ids=[c[0] for c in CHECKS])
 def test_a_generated_reference_is_current(what, cmd):
-    r = subprocess.run([sys.executable, *cmd], cwd=ROOT, capture_output=True, text=True, timeout=600)
+    # the Help map imports the console's own modules: run the generators with the console's Python when the caller names it (the drill's uv
+    # environment has the tools' libraries only)
+    py = os.environ.get("DRISHTI_PYTHON") or sys.executable
+    r = subprocess.run([py, *cmd], cwd=ROOT, capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, f"{what} is stale: run  python3 tools/drishti.py docs generate\n{(r.stdout + r.stderr)[-1500:]}"
 
 

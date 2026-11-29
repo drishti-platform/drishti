@@ -57,6 +57,17 @@ class Person:
         return mo.net(self.tmp) + mo.calls(self.tmp)
 
 
+def _console_python_ready() -> bool:
+    """Whether the Python running these tests has the libraries (and the Lake pin) the console needs: ``start console`` checks them before
+    anything else, so a row that reaches a later check needs them. A caller's Python without them (the drill's uv environment, an older
+    release's environment) skips those rows, with the reason; the rows that stop before the console are not skipped."""
+    import pylibs
+    return not pylibs.verify(sys.executable, ROOT, lock=False)
+
+
+needs_console_libs = pytest.mark.skipif(not _console_python_ready(), reason="this Python lacks the console's libraries or the Lake pin: start console stops there first")
+
+
 @pytest.fixture()
 def person(tmp_path):
     assert not ({PORT, CPORT} & set(mo.OWNER_PORTS))
@@ -65,8 +76,10 @@ def person(tmp_path):
 
 # ---- row 04 / R3: start before setup makes nothing and starts nothing --------------------------------------------------------------
 
-@pytest.mark.parametrize("what", [["start", "server", "--port", str(PORT)], ["start", "console", "--port", str(CPORT)],
-                                  ["start", "all", "--server-port", str(PORT), "--console-port", str(CPORT)]], ids=["server", "console", "all"])
+@pytest.mark.parametrize("what", [["start", "server", "--port", str(PORT)],
+                                  pytest.param(["start", "console", "--port", str(CPORT)], marks=needs_console_libs),
+                                  pytest.param(["start", "all", "--server-port", str(PORT), "--console-port", str(CPORT)], marks=needs_console_libs)],
+                         ids=["server", "console", "all"])
 def test_row04_start_before_setup_is_one_fail_with_the_setup_line_and_makes_nothing(person, what):
     fresh = person.tmp / "fresh data"
     before = mo.snapshot(person.tmp, skip=("/oracle/",))
@@ -137,6 +150,7 @@ def test_row13_start_console_with_a_gone_drishti_python_is_one_fail(tmp_path):
 
 # ---- row 49: a port held by another program: start all checks both first -----------------------------------------------------------------
 
+@needs_console_libs
 def test_row49_a_held_console_port_stops_start_all_before_the_server(person):
     person.set_up()
     with socket.socket() as s:

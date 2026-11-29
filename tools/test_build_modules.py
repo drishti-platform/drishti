@@ -97,7 +97,9 @@ def test_no_python_packer_is_left():
     assert not (ROOT / "tools" / "modulepack.py").exists()
     for pom in ("packaging/dist/pom.xml", "packaging/drishti-app/pom.xml", "testing/drishti-modules-it/pom.xml", "drishti-sdk/drishti-module-parent/pom.xml"):
         text = (ROOT / pom).read_text(encoding="utf-8")
-        assert "drishti.python" not in text and ".py</argument>" not in text and "modulepack" not in text, pom
+        # the modules-it pom hands the interpreter path to its tests as a property (ExposureSideBySideTest builds a lake with it); Maven itself runs no Python
+        python_ok = pom == "testing/drishti-modules-it/pom.xml"
+        assert (python_ok or "drishti.python" not in text) and ".py</argument>" not in text and "modulepack" not in text, pom
 
 
 def test_a_newer_version_replaces_the_older_file_of_the_same_module_and_no_other(tmp_path, jar):

@@ -201,7 +201,7 @@ def main(argv=None) -> int:
                     doc["COUNTERPARTY"], doc["LEGAL_ENTITY"] = f"CP-{c:05d}", le
                     members.setdefault(f"NS-{c:05d}-{le[3:]}", []).append(doc["TRADE_ID"])
                     out.write(json.dumps(doc, separators=(",", ":")) + "\n")
-            build(a, path, d, "trading", connector)
+            build(a, path, d, s, connector)          # the connector is the source system's own pack's (endur, calypso ...)
         cps, nss = tmp / f"cp-{d}.jsonl", tmp / f"ns-{d}.jsonl"
         with open(cps, "w", encoding="utf-8") as out:
             for c in range(n_cp):

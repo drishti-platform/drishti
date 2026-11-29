@@ -30,7 +30,21 @@ import time
 
 ENV = "DRISHTI_PYTEST_TMP"
 _STARTED = time.time()
-_BASE = tempfile.gettempdir()
+_ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+
+def _base() -> str:
+    """The folder the session's folder is made in: the caller's temp folder, unless that is inside this checkout (a drill's TMPDIR is its
+    data/tmp/drill). The product trusts every folder inside the checkout, so the tests' "another clone" / "elsewhere" folders must be
+    outside it: then the session folder is made under ``~/.cache/drishti-test-tmp`` instead, whatever TMPDIR the caller has."""
+    base = os.path.realpath(tempfile.gettempdir())
+    if base == _ROOT or base.startswith(_ROOT + os.sep):
+        base = os.path.join(os.path.expanduser("~"), ".cache", "drishti-test-tmp")
+        os.makedirs(base, exist_ok=True)
+    return base
+
+
+_BASE = _base()
 _OWNER = False
 
 

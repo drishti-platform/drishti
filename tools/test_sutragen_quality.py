@@ -51,7 +51,15 @@ sys.path.insert(0, str(ROOT / "tools" / "packgen"))
 sys.path.insert(0, str(ROOT / "tools"))
 import yaml  # noqa: E402  (PyYAML)
 
-HAND = ROOT / "modules" / "trading-systems" / "packs" / "trading" / "sutras"
+HAND = ROOT / "modules" / "trading-systems" / "packs" / "trading" / "sutras"       # the trade kind's common fragments
+
+
+def hand_sutra(hand: str) -> pathlib.Path:
+    """A hand-built sutra "<system>/<name>": each source system's own pack holds its sutras (packs/<system>/sutras/<name>.v1.sutra.yaml)."""
+    system, _, name = hand.partition("/")
+    return HAND.parents[1] / system / "sutras" / f"{name}.v1.sutra.yaml"
+
+
 KIT = ROOT / "config" / "ui-kit" / "fragments"
 WORK = ROOT / "data" / "tmp" / "sutragen-quality"
 BAR = 0.90
@@ -301,7 +309,7 @@ def score(pack: pathlib.Path) -> tuple[float, list[tuple[str, int, int, list[str
     for system, product, hand, _ in PRODUCTS:
         name = f"trade-{system.lower()}-{re.sub('[^a-z0-9]+', '-', product.lower()).strip('-')}"
         made = yaml.safe_load((pack / "sutras" / "trade" / f"{name}.v1.sutra.yaml").read_text(encoding="utf-8"))
-        h = yaml.safe_load((HAND / f"{hand}.v1.sutra.yaml").read_text(encoding="utf-8"))
+        h = yaml.safe_load(hand_sutra(hand).read_text(encoding="utf-8"))
         g, t, miss = compare(structure(h), structure(made))
         rows.append((hand, g, t, miss))
         got, total = got + g, total + t
@@ -341,7 +349,7 @@ class GeneratedSutraQuality(unittest.TestCase):
         self.assertGreaterEqual(share, BAR, "\n".join(lines))
 
     def test_the_fixture_structure_reader(self):
-        h = structure(yaml.safe_load((HAND / "endur/endur-comswap.v1.sutra.yaml").read_text(encoding="utf-8")))
+        h = structure(yaml.safe_load(hand_sutra("endur/endur-comswap").read_text(encoding="utf-8")))
         self.assertTrue({"kv", "tabs", "table", "line", "hbar", "timeline", "provenance", "links"} <= h["kinds"])
         self.assertTrue({"$.LEGS", "$.LEGS.CASH_FLOWS", "$.LEGS.CASH_FLOWS.RESETS", "$.EVENTS"} <= h["tables"], h["tables"])
         self.assertTrue({"$.LEGS.CASH_FLOWS", "$.EVENTS"} <= h["charts"], h["charts"])

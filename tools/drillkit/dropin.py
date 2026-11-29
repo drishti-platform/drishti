@@ -168,6 +168,7 @@ class Install:
         self.base = f"http://127.0.0.1:{self.port}"
         for p in (self.home, self.data, self.cwd):
             p.mkdir(parents=True, exist_ok=True)
+        (self.data / "run").mkdir(exist_ok=True)         # what setup makes of a data folder (start makes no root: serverstart.require_set_up)
 
     def unpack(self) -> str:
         """git archive of HEAD + the gate's server jar and modules, as tests/test_release_from_other_folder.py does; returns the server jar's sha256."""

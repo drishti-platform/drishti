@@ -54,7 +54,7 @@ nodes:
     port: 18791
     heap: 1536m
     lake: shared
-    packs: trading
+    packs: trading,endur,calypso,murex,wss,ici,swapone   # the trade kind's routes come from the source-system packs beside the trading pack
     settings: member.ini            # after the profile: no data inbox on this node (drishti-main runs it)
     off: [trade-murex]
     args: [--drishti.security.registered-users-only=false]
@@ -64,7 +64,7 @@ nodes:
     port: 18792
     heap: 1536m
     lake: murex
-    packs: trading,counterparty-risk,market-risk
+    packs: trading,endur,calypso,murex,wss,ici,swapone,counterparty-risk,market-risk
     settings: member.ini
     off: [trade-endur, trade-calypso]
     args: [--drishti.security.registered-users-only=false]

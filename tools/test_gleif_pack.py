@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / "tools" / "packgen" / "gleif"
-PACK = ROOT / "config" / "packs" / "core" / "gleif"
+PACK = ROOT / "modules" / "reference-data" / "packs" / "gleif"
 FX = ROOT / "tools" / "loaders" / "common" / "tests" / "fixtures" / "gleif"
 sys.path[:0] = [str(ROOT / "tools" / "loaders" / "external"), str(ROOT / "tools" / "loaders" / "common")]
 from gleif import F  # noqa: E402  (the generator's fetch.py by path: other packs have a fetch module too)

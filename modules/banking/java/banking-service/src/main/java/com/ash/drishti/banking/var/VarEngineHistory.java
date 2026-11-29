@@ -285,6 +285,11 @@ abstract class VarEngineHistory extends VarEngineParametric {
         return out;
     }
 
+    /** True when the demo synthetic history is on: the engine then reads {@code var-official-synthetic} as a second kind of var-history. */
+    private boolean syntheticBound() {
+        return Boolean.parseBoolean(env.getProperty("drishti.regulatory.synthetic-history", "false").trim());
+    }
+
     /**
      * A node's period statistics through the engine ({@code GET /statistics}, {@code path=engine}): the engine's {@code official-statistics}
      * over {@code var-history} (the published records) on the newest official date, shaped as {@link VarPeriodStats#stats} shapes them.
@@ -303,11 +308,15 @@ abstract class VarEngineHistory extends VarEngineParametric {
         }
         LocalDate newest = store.dates().last();
         int stored = 0;
+        long syntheticSeen = 0;
         for (LocalDate d : store.dates().subSet(period.from(), true, period.to(), true)) {
             Map<String, Object> rec = store.index(d).orElse(null);
             if (rec != null && Boolean.TRUE.equals(rec.get("synthetic"))) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, "the official records of " + period.name() + " hold a synthetic demo history, "
+                if (!syntheticBound()) {
+                    throw new DrishtiException(ErrorCode.BAD_REQUEST, "the official records of " + period.name() + " hold a synthetic demo history, "
                         + "which is never published: the engine reads the published records; ask it in-tree (path=in-tree)");
+                }
+                syntheticSeen++;
             }
             if (rec != null && rec.get("nodes") instanceof Map<?, ?> nodes && nodes.get(node) instanceof Map<?, ?> f
                     && Double.isFinite(VarOfficialStore.num(f.get(measure)))) {
@@ -352,7 +361,7 @@ abstract class VarEngineHistory extends VarEngineParametric {
                     + "; the run of record is made on the period end");
         }
         out.put("records", records);
-        out.put("synthetic", 0L);                                       // never published: refused above when the period holds one
+        out.put("synthetic", syntheticSeen);                            // counted when the engine is bound to var-official-synthetic; else refused above
         if (records == 0) {
             out.put("note", "no official " + measure + " of " + node + " in " + period.name());
             out.put("path", "engine");
@@ -418,7 +427,7 @@ abstract class VarEngineHistory extends VarEngineParametric {
         List<LocalDate> span = new ArrayList<>(store.dates().headSet(last, true));
         for (LocalDate d : span.subList(Math.max(0, span.size() - (window + 31)), span.size())) {
             Map<String, Object> rec = store.index(d).orElse(null);
-            if (rec != null && Boolean.TRUE.equals(rec.get("synthetic"))) {
+            if (rec != null && Boolean.TRUE.equals(rec.get("synthetic")) && !syntheticBound()) {
                 throw new DrishtiException(ErrorCode.BAD_REQUEST, "the official records to " + last + " hold a synthetic demo history (" + d
                         + "), which is never published: the engine reads the published records; ask it in-tree (path=in-tree)");
             }

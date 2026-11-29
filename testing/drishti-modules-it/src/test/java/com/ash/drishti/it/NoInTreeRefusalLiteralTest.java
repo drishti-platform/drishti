@@ -23,13 +23,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
  * The source guard of T4 (docs/plans/I9A_ANALYSIS.md, section 6): no refusal sentence of the banking module sends the person to
- * "path=in-tree" but the rollback sentence listed below (none today). Reported expected-red with the number of lines left until the lanes H, F and C2 close them
- * (the count only falls); then it fails the build that adds one.
+ * "path=in-tree" but the rollback sentence listed below (none today). Fails when a line is left or added.
  */
 class NoInTreeRefusalLiteralTest {
 
@@ -61,10 +59,6 @@ class NoInTreeRefusalLiteralTest {
             }
         }
         assertThat(left.size()).as("refusal sentences naming path=in-tree (only falls from %s): %s", MAX_LEFT, left).isLessThanOrEqualTo(MAX_LEFT);
-        if (!left.isEmpty()) {
-            RouteShapes.report("i9a-expected-red.txt", "source guard [H, F, C2]: " + left.size() + " refusal sentences still name path=in-tree");
-            Assumptions.abort("EXPECTED-RED [H, F, C2] " + left.size() + " refusal sentences name path=in-tree: " + left.stream().limit(5).toList() + "...");
-        }
         assertThat(left).isEmpty();
     }
 }

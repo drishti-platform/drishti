@@ -14,7 +14,7 @@
 
 """The role Homes' risk measures on a server with ``var.consumers.route`` (and the families) on the engine and the synthetic official history seeded
 (docs/plans/I9A_ANALYSIS.md, section 6, T8; D1): each Home's tables (the KPIs, the desk limits, the backtest) answer with rows, no table refused.
-Red until lane F (the synthetic history on the engine, V12/V13) and lane B (the shaper): xfailed now, xpassed the day it passes. The Homes' sutras are
+Must pass on the engine path. The Homes' sutras are
 the ones the shipped modules carry; the roles are those the owner's Homes ship (HOMES below)."""
 import json
 import urllib.error
@@ -22,7 +22,7 @@ import urllib.request
 
 import pytest
 
-from risk_engine_stack import engine_stack, expected_red
+from risk_engine_stack import engine_stack
 from test_var_explorer_browser import _engine_ready
 
 HOMES = ("risk-manager", "risk-officer", "quant", "trader")
@@ -54,7 +54,6 @@ def _seed(server):
     _SEEDED.append(server)
 
 
-@expected_red("V12", "the engine reads only the published kind: the synthetic demo history is refused (D1)")
 @pytest.mark.parametrize("home", HOMES)
 def test_every_homes_tables_have_rows_on_the_engine(stack, home):
     base = str(stack)

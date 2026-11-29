@@ -109,7 +109,7 @@ class SimmRouteShapeTest {
         return c;
     }
 
-    /** The carry-in of the analysis (section 1.4): the engine's absence is named first, not a missing input of it. Red until lane C1. */
+    /** The carry-in of the analysis (section 1.4): the engine's absence is named first, not a missing input of it. */
     @Test
     void anEngineMissingIsNamedFirst() throws Exception {
         Path lake = FOLDER.resolve("lake");
@@ -118,11 +118,7 @@ class SimmRouteShapeTest {
         try (PackagedServer bare = PackagedServer.start(work, lake, DATE, PackagedServer.routes("in-tree", "in-tree", "in-tree", "engine"), null, false)) {
             PackagedServer.Answer a = bare.exchange("GET", BASE + "?asOf=" + DATE + "&scope=BANK", null);
             boolean ok = a.status() >= 400 && a.text().toLowerCase().contains("engine") && !a.text().contains("DRS-1002");
-            if (!ok) {
-                RouteShapes.report("i9a-expected-red.txt", "simm/engine-missing [carry-in] " + a.status() + ": " + a.text().substring(0, Math.min(160, a.text().length())));
-                org.junit.jupiter.api.Assumptions.abort("EXPECTED-RED [carry-in] simm.route=engine with no engine JAR answers: " + a.status() + " " + a.text());
-            }
-            assertThat(ok).isTrue();
+            assertThat(ok).as("simm.route=engine with no engine JAR answers: " + a.status() + " " + a.text()).isTrue();
         }
     }
 }

@@ -23,7 +23,7 @@ import urllib.request
 
 import pytest
 
-from risk_engine_stack import Faults, engine_stack, expected_red
+from risk_engine_stack import Faults, engine_stack
 from test_exposure_explorer_browser import PAINT_S, SET, _engine_ready, painted
 from test_var_explorer_browser import open_var
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
@@ -39,7 +39,6 @@ def _api(base, path):
         return json.loads(r.read())
 
 
-@expected_red("X-shape", "the engine's headline lacks keys of the in-tree one (canonical kind label runId flags provenance ...)")
 def test_the_bank_opens_without_a_console_error(stack, browser):
     base = str(stack)
     _engine_ready(base)
@@ -52,7 +51,6 @@ def test_the_bank_opens_without_a_console_error(stack, browser):
     pg.close()
 
 
-@expected_red("X6", "contributions by counterparty are asked of the in-tree path")
 def test_the_contributions_by_counterparty_and_the_profile_files(stack):
     base = str(stack)
     _engine_ready(base)
@@ -61,7 +59,6 @@ def test_the_contributions_by_counterparty_and_the_profile_files(stack):
         assert r.status == 200
 
 
-@expected_red("X5", "a role's exposure access levels are applied in-tree only")
 def test_a_netting_set_opens_its_tabs(stack, browser):
     base = str(stack)
     _engine_ready(base)

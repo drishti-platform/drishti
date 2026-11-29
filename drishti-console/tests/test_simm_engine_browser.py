@@ -14,7 +14,7 @@
 
 """The SIMM page on a server with the routes on the engine (docs/plans/I9A_ANALYSIS.md, sections 1.4 and 6, T7): /simm opens without a console error,
 its netting-set list and a netting set's record answer with the keys the page reads, and the playground (in-tree only in i9a, D6) still opens.
-The cases the engine is short for are marked expected-red; xfailed now, xpassed the day each passes.
+Every case must pass on the engine path.
 
 Skipped when Playwright, Chromium, the built server jar or a JDK is missing."""
 import json
@@ -22,7 +22,7 @@ import urllib.request
 
 import pytest
 
-from risk_engine_stack import Faults, engine_stack, expected_red
+from risk_engine_stack import Faults, engine_stack
 from test_exposure_explorer_browser import _engine_ready
 from test_var_explorer_browser import open_var
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
@@ -38,7 +38,6 @@ def _api(base, path):
         return json.loads(r.read())
 
 
-@expected_red("C1", "the first SIMM ask is cold and the keys of the page's record differ")
 def test_the_page_lists_the_netting_sets_and_opens_a_record_without_a_console_error(stack, browser):
     base = str(stack)
     _engine_ready(base)

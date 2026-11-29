@@ -23,7 +23,7 @@ import urllib.request
 
 import pytest
 
-from risk_engine_stack import Faults, engine_stack, expected_red
+from risk_engine_stack import Faults, engine_stack
 from test_var_explorer_browser import open_var, painted
 from test_var_lens_browser import TILE, lens_painted, money
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
@@ -40,7 +40,6 @@ def _api(base, path):
         return json.loads(r.read())
 
 
-@expected_red("V14")
 def test_the_bank_opens_without_a_console_error_and_the_tiles_show_the_figures(stack, browser):
     base = str(stack)
     api = _api(base, "/api/var/scope?scope=BANK")
@@ -53,7 +52,6 @@ def test_the_bank_opens_without_a_console_error_and_the_tiles_show_the_figures(s
     pg.close()
 
 
-@expected_red("V14")
 def test_the_tabs_open_without_a_console_error(stack, browser):
     base = str(stack)
     for tab in ("hist", "contrib", "captures"):
@@ -65,7 +63,6 @@ def test_the_tabs_open_without_a_console_error(stack, browser):
         pg.close()
 
 
-@expected_red("V1", "the lens (horizon, stress set, offered confidence) is asked of a node only")
 def test_the_lens_picker_redraws_the_page(stack, browser):
     pg = open_var(browser, str(stack), "/var?scope=BANK&h=10d&m=sqrt10")
     faults = Faults(pg)
@@ -74,7 +71,6 @@ def test_the_lens_picker_redraws_the_page(stack, browser):
     pg.close()
 
 
-@expected_red("V4", "the tree within a basket (within=) is asked of the in-tree path")
 def test_the_tree_within_a_basket_and_the_contributions_by_position(stack):
     base = str(stack)
     assert _api(base, "/api/var/tree?within=PORT:PF-USD-RATES")["within"] == "PORT:PF-USD-RATES"

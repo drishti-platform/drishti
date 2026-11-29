@@ -25,7 +25,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
@@ -33,8 +32,8 @@ import org.junit.jupiter.api.TestFactory;
 /**
  * T4 of i9a lane T (docs/plans/I9A_ANALYSIS.md, sections 3.1, 3.2 and 6): one case for each of the 39 sites that end a refusal in
  * "path=in-tree" (29 VaR, 10 exposure), named by file, line (at ef4a02f82a) and cause: the request that reaches the site, asked on
- * {@code path=engine}, must answer 200 and name no "path=in-tree" in its body. Reported expected-red with the cause until the lane that closes it
- * lands (the site list only shrinks). A site that no request of the tables can reach (a setting, an internal disagreement of the engine's records
+ * {@code path=engine}, must answer 200 and name no "path=in-tree" in its body. Every site must be closed: a site that is not fails (the cause is only the request that reaches
+ * it; RouteShapes.ALLOWED_RED lists the excused ones, none; the site list only shrinks). A site that no request of the tables can reach (a setting, an internal disagreement of the engine's records
  * and the host's) asks the representative request of its cause and is kept by {@link NoInTreeRefusalLiteralTest}, the source guard.
  */
 class RefusalsClosedTest {
@@ -80,7 +79,7 @@ class RefusalsClosedTest {
             case "V12", "V13" -> new String[] {"GET", V + "/backtesting?asOf=" + DATE + "&scope=" + bank};
             case "X1" -> new String[] {"GET", X + "/scope?asOf=" + DATE + "&scope=BANK&strict=true"};
             case "X2" -> new String[] {"GET", X + "/scope/profile?asOf=" + DATE + "&scope=BANK&format=csv"};
-            case "X3" -> new String[] {"POST", X + "/predeal?asOf=" + DATE, "{\"counterparty\":\"CPTY-1\",\"assetClass\":\"Rates\",\"notional\":\"50m\",\"maturity\":\"2031-09-30\"}"};
+            case "X3" -> new String[] {"POST", X + "/predeal?asOf=" + DATE, "{\"counterparty\":\"CP-ALDERSHOT\",\"assetClass\":\"Rates\",\"notional\":\"50m\",\"maturity\":\"2031-09-30\"}"};
             case "X4" -> new String[] {"GET", X + "/scope/contributions?asOf=" + DATE + "&scope=BANK&by=netting-set&alone=true"};
             case "X5" -> new String[] {"GET", X + "/scope/contributions?asOf=" + DATE + "&scope=BANK&by=nettingSet"};
             case "X6" -> new String[] {"GET", X + "/scope/contributions?asOf=" + DATE + "&scope=BANK&by=counterparty"};
@@ -115,7 +114,7 @@ class RefusalsClosedTest {
         assertThat(SITES.length).as("29 VaR sites and 10 exposure sites").isEqualTo(39);
         List<DynamicTest> out = new ArrayList<>();
         for (String[] s : SITES) {
-            out.add(DynamicTest.dynamicTest(s[0] + ":" + s[1] + " " + s[2] + " [expected-red]", () -> site(s)));
+            out.add(DynamicTest.dynamicTest(s[0] + ":" + s[1] + " " + s[2] + "", () -> site(s)));
         }
         return out;
     }
@@ -136,9 +135,7 @@ class RefusalsClosedTest {
         boolean closed = a.status() == 200 && !a.text().contains("path=in-tree");
         String what = s[0] + ":" + s[1] + " [" + s[2] + "]";
         if (!closed) {
-            RouteShapes.report("i9a-expected-red.txt", "refusal " + what + " " + a.status() + " " + a.text().substring(0, Math.min(140, a.text().length())));
-            Assumptions.abort("EXPECTED-RED " + what + ": " + a.status() + " " + a.text().substring(0, Math.min(200, a.text().length())));
+            RouteShapes.excuse(s[2], "refusal " + what, a.status() + " " + a.text().substring(0, Math.min(200, a.text().length())));
         }
-        RouteShapes.report("i9a-now-green.txt", "refusal " + what + " answers 200 with no in-tree sentence");
-    }
+            }
 }

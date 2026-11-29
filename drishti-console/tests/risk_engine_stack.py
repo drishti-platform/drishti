@@ -17,8 +17,7 @@ file asks for ``var.route``, ``var.consumers.route``, ``exposure.route`` and ``s
 ``in-tree``), so the harness cases of T13 are one function. The environment is the settings the shipped ``config/engines/*.yaml`` read; nothing else
 is overridden and no shipped default is changed to make a test pass.
 
-A case the engine is still short for is marked :data:`EXPECTED_RED` (a ``pytest.mark.xfail``, not a skip): a run reports it as ``xfailed``
-(expected-red) with the cause, and as ``xpassed`` the day it passes (the lane that closes the cause removes the marker). The drill reads both."""
+Every engine case must pass; only a cause listed in :data:`ALLOWED_RED` (empty) excuses one, as a strict xfail."""
 from __future__ import annotations
 
 import pytest
@@ -49,10 +48,16 @@ def _red_errors() -> tuple[type[BaseException], ...]:
     return tuple(errors)
 
 
+#: The causes a case may still carry: cause -> written reason. EMPTY: every gap lane has closed its cause, so every engine case must pass.
+ALLOWED_RED: dict[str, str] = {}
+
+
 def expected_red(cause: str, what: str = "the engine path is short of the in-tree answer's keys"):
-    """The marker of a case red until its lane lands: ``@expected_red("V14")``; the drill's lane log lists every case it excused
-    (tools/drillkit/drill_timings.py)."""
-    return pytest.mark.xfail(strict=False, raises=_red_errors(), reason=f"EXPECTED-RED [{cause}] {what} (docs/plans/I9A_ANALYSIS.md)")
+    """The marker of a case red until its lane lands. Only a cause of :data:`ALLOWED_RED` excuses a case (a strict xfail: it passing fails as
+    NOW GREEN, the cause must be removed); a cause not listed raises at import, so a case cannot be excused without a written reason."""
+    if cause not in ALLOWED_RED:
+        raise AssertionError(f"expected_red({cause!r}) is not in ALLOWED_RED: the case must pass, remove the marker")
+    return pytest.mark.xfail(strict=True, raises=_red_errors(), reason=f"EXPECTED-RED [{cause}] {ALLOWED_RED[cause]}: {what}")
 
 
 def engine_stack(tmp_path_factory, **more: str):

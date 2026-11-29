@@ -16,6 +16,7 @@
 package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -45,10 +46,9 @@ import org.junit.jupiter.api.DynamicTest;
  * is the one deliberate exception, for the design gate); a code lane never edits one.
  *
  * <p><b>Checked.</b> On {@code path=engine} the answer must have the recorded status, every recorded key (additions are allowed and listed)
- * with a compatible type, and the recorded figures. A case a lane still has to close carries a cause ({@code red}, "V1", "X5"...): while its
- * answer is short it is reported as <b>EXPECTED-RED</b> (a skipped test that names the cause and the first differences, and a line in
- * {@code target/i9a-expected-red.txt}); the day it passes it is reported as <b>NOW GREEN</b> (a line in {@code target/i9a-now-green.txt}:
- * the lane removes the cause from the table). A case with no cause must be green.
+ * with a compatible type, and the recorded figures. Every case must be green. Only a cause listed in {@link #ALLOWED_RED} (empty, each with a
+ * written reason) excuses a case (EXPECTED-RED, a skipped test, a line in {@code target/i9a-expected-red.txt}); such a case that passes fails
+ * as <b>NOW GREEN</b> (the cause is removed), and a cause not listed fails like no cause.
  */
 final class RouteShapes {
 
@@ -234,16 +234,32 @@ final class RouteShapes {
         PackagedServer.Answer en = server.exchange(c.method(), c.withPath("engine"), c.body());
         List<String> added = new ArrayList<>();
         List<String> diff = differences(rec, en, added);
-        if (c.red() == null) {
-            assertThat(diff).as(c.family() + "/" + c.id() + " on path=engine (" + c.url() + ")").isEmpty();
+        if (c.red() == null || !ALLOWED_RED.containsKey(c.red())) {
+            assertThat(diff).as(c.family() + "/" + c.id() + " on path=engine (" + c.url() + ")" + (c.red() == null ? "" : ": cause " + c.red() + " is not in ALLOWED_RED, remove it"))
+                    .isEmpty();
             return;
         }
         if (diff.isEmpty()) {
-            report("i9a-now-green.txt", c.family() + "/" + c.id() + " [" + c.red() + "] passes: the lane removes the cause from the table");
-            return;
+            report("i9a-now-green.txt", c.family() + "/" + c.id() + " [" + c.red() + "] passes: remove the cause");
+            fail("NOW GREEN: " + c.family() + "/" + c.id() + " passes with the cause [" + c.red() + "]: remove the cause from the case");
         }
-        report("i9a-expected-red.txt", c.family() + "/" + c.id() + " [" + c.red() + "] " + diff.stream().limit(6).toList());
-        Assumptions.abort("EXPECTED-RED [" + c.red() + "] " + c.family() + "/" + c.id() + ": " + diff.stream().limit(4).toList());
+        excuse(c.red(), c.family() + "/" + c.id(), diff.stream().limit(6).toList().toString());
+    }
+
+    /**
+     * The causes a case may still carry (cause, reason). EMPTY: every gap lane has closed its cause, so every case must pass on path=engine.
+     * A cause is added here only with a written reason; a case that carries a cause not listed fails like a case with none, a listed one
+     * that passes fails as NOW GREEN, and {@link #excuse} refuses any cause not listed.
+     */
+    static final Map<String, String> ALLOWED_RED = Map.of();
+
+    /** The one way a test is excused: only for a cause of {@link #ALLOWED_RED}; anything else fails the test. */
+    static void excuse(String cause, String what, String detail) {
+        if (cause == null || !ALLOWED_RED.containsKey(cause)) {
+            fail("RED without an allowed cause [" + cause + "] " + what + ": " + detail);
+        }
+        report("i9a-expected-red.txt", what + " [" + cause + ": " + ALLOWED_RED.get(cause) + "] " + detail);
+        Assumptions.abort("EXPECTED-RED [" + cause + "] " + what + ": " + detail);
     }
 
     /** The case of {@code cases} as dynamic tests, each by its family and name. */

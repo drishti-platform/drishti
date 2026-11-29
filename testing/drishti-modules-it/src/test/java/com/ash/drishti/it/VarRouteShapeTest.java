@@ -40,7 +40,7 @@ class VarRouteShapeTest {
     static final String DATE = "2026-09-30";
     static final String HEAD = "/api/v1/risk/var/scope?asOf=" + DATE + "&scope=";
     /** The headline's keys the engine path does not build (finding 3 of the analysis): the one shaper of lane B closes them. */
-    static final String SHAPER = "V14";
+    static final String SHAPER = null;
     static PackagedServer server;
 
     @BeforeAll
@@ -99,7 +99,7 @@ class VarRouteShapeTest {
         for (String[] sc : new String[][] {{"POS", posScope}, {"TRD", trdScope}}) {
             if (sc[1] != null) {
                 c.add(Case.get("var-headline", sc[0] + "-offered", HEAD + enc(sc[1]), SHAPER));
-                c.add(Case.get("var-headline", sc[0] + "-10d", HEAD + enc(sc[1]) + "&horizon=10d", "V1"));
+                c.add(Case.get("var-headline", sc[0] + "-10d", HEAD + enc(sc[1]) + "&horizon=10d", null));
             }
         }
         c.add(Case.get("var-headline", "path-segment-BANK", "/api/v1/risk/var/scopes/" + bank + "?asOf=" + DATE, null));    // no engine branch: the same answer
@@ -107,7 +107,7 @@ class VarRouteShapeTest {
         for (String[] l : List.of(new String[] {"offered", ""}, new String[] {"10d-sum", "&horizon=10d&method=sum"}, new String[] {"stressed", "&set=stressed"},
                 new String[] {"matured", "&matured=true"}, new String[] {"eur", "&ccy=EUR"})) {
             c.add(Case.get("var-path", "BANK-" + l[0], "/api/v1/risk/var/scope/path?asOf=" + DATE + "&parametric=false&size=20&scope=" + enc(bank) + l[1],
-                    l[0].equals("offered") || l[0].equals("eur") ? SHAPER : l[0].equals("matured") ? "V3" : "V1"));
+                    l[0].equals("offered") || l[0].equals("eur") ? SHAPER : l[0].equals("matured") ? null : null));
         }
         c.add(Case.get("var-path", "DESK-RATES-offered", "/api/v1/risk/var/scope/path?asOf=" + DATE + "&parametric=false&size=20&scope=" + enc("DESK:RATES"), SHAPER));
         c.add(Case.get("var-path", "BANK-exact", "/api/v1/risk/var/scope/path?asOf=" + DATE + "&parametric=false&size=20&exact=true&scope=" + enc(bank), SHAPER));
@@ -117,43 +117,43 @@ class VarRouteShapeTest {
         // the history
         c.add(Case.get("var-history", "BANK-replay", "/api/v1/risk/var/scope/history?asOf=" + DATE + "&scope=" + enc(bank), SHAPER));
         c.add(Case.get("var-history", "DESK-RATES-replay", "/api/v1/risk/var/scope/history?asOf=" + DATE + "&scope=" + enc("DESK:RATES"), SHAPER));
-        c.add(Case.get("var-history", "BANK-official-eur", "/api/v1/risk/var/scope/history?asOf=" + DATE + "&ccy=EUR&scope=" + enc(bank), "V11"));
-        c.add(Case.get("var-history", "BANK-lens-10d", "/api/v1/risk/var/scope/history?asOf=" + DATE + "&horizon=10d&scope=" + enc(bank), "V1"));
-        c.add(Case.get("var-history", "BANK-lens-stressed", "/api/v1/risk/var/scope/history?asOf=" + DATE + "&set=stressed&scope=" + enc(bank), "V1"));
+        c.add(Case.get("var-history", "BANK-official-eur", "/api/v1/risk/var/scope/history?asOf=" + DATE + "&ccy=EUR&scope=" + enc(bank), null));
+        c.add(Case.get("var-history", "BANK-lens-10d", "/api/v1/risk/var/scope/history?asOf=" + DATE + "&horizon=10d&scope=" + enc(bank), null));
+        c.add(Case.get("var-history", "BANK-lens-stressed", "/api/v1/risk/var/scope/history?asOf=" + DATE + "&set=stressed&scope=" + enc(bank), null));
         // the parts: by x lens
         String cont = "/api/v1/risk/var/scope/contributions?asOf=" + DATE + "&parametric=false&scope=";
         c.add(Case.get("var-contributions", "BANK-child", cont + enc(bank) + "&by=child", SHAPER));
         c.add(Case.get("var-contributions", "BANK-default", cont + enc(bank), SHAPER));
-        c.add(Case.get("var-contributions", "DESK-RATES-position", cont + enc("DESK:RATES") + "&by=position", "V5"));
-        c.add(Case.get("var-contributions", "DESK-RATES-trade", cont + enc("DESK:RATES") + "&by=trade", "V5"));
-        c.add(Case.get("var-contributions", "BANK-desk", cont + enc(bank) + "&by=desk", "V5"));
-        c.add(Case.get("var-contributions", "BANK-book", cont + enc(bank) + "&by=book", "V5"));
-        c.add(Case.get("var-contributions", "BANK-attribute-currency", cont + enc(bank) + "&by=attribute:CURRENCY", "V5"));
-        c.add(Case.get("var-contributions", "BANK-scenario", cont + enc(bank) + "&by=child&scenario=" + enc("2026-09-29"), "V6"));
-        c.add(Case.get("var-contributions", "BANK-lens-10d", cont + enc(bank) + "&by=child&horizon=10d", "V1"));
-        c.add(Case.get("var-contributions", "BANK-lens-stressed", cont + enc(bank) + "&by=child&set=stressed", "V1"));
+        c.add(Case.get("var-contributions", "DESK-RATES-position", cont + enc("DESK:RATES") + "&by=position", null));
+        c.add(Case.get("var-contributions", "DESK-RATES-trade", cont + enc("DESK:RATES") + "&by=trade", null));
+        c.add(Case.get("var-contributions", "BANK-desk", cont + enc(bank) + "&by=desk", null));
+        c.add(Case.get("var-contributions", "BANK-book", cont + enc(bank) + "&by=book", null));
+        c.add(Case.get("var-contributions", "BANK-attribute-currency", cont + enc(bank) + "&by=attribute:CURRENCY", null));
+        c.add(Case.get("var-contributions", "BANK-scenario", cont + enc(bank) + "&by=child&scenario=" + enc("2026-09-29"), null));
+        c.add(Case.get("var-contributions", "BANK-lens-10d", cont + enc(bank) + "&by=child&horizon=10d", null));
+        c.add(Case.get("var-contributions", "BANK-lens-stressed", cont + enc(bank) + "&by=child&set=stressed", null));
         c.add(Case.get("var-contributions", "BANK-matrix", cont.replace("parametric=false", "parametric=true") + enc(bank) + "&by=child&matrix=true", SHAPER));
         c.add(Case.get("var-contributions", "BANK-parametric", "/api/v1/risk/var/scope/contributions?asOf=" + DATE + "&by=child&scope=" + enc(bank), SHAPER));
         if (posScope != null) {
-            c.add(Case.get("var-contributions", "POS-trade", cont + enc(posScope) + "&by=trade", "V5"));
+            c.add(Case.get("var-contributions", "POS-trade", cont + enc(posScope) + "&by=trade", null));
         }
-        c.add(Case.get("var-contributions", "PORT-position", cont + enc("PORT:PF-USD-RATES") + "&by=position", "V5"));
-        c.add(Case.get("var-contributions", "list-position", cont + enc("DESK:RATES + DESK:FX") + "&by=position", "V5"));
+        c.add(Case.get("var-contributions", "PORT-position", cont + enc("PORT:PF-USD-RATES") + "&by=position", null));
+        c.add(Case.get("var-contributions", "list-position", cont + enc("DESK:RATES + DESK:FX") + "&by=position", null));
         // the tree
         String tree = "/api/v1/risk/var/tree?asOf=" + DATE + "&parametric=false";
         for (String h : List.of("MGMT", "LEGAL", "LL")) {
             c.add(Case.get("var-tree", h, tree + "&hierarchy=" + h, SHAPER));
         }
-        c.add(Case.get("var-tree", "MGMT-within-basket", tree + "&hierarchy=MGMT&within=" + enc("PORT:PF-USD-RATES"), "V4"));
-        c.add(Case.get("var-tree", "MGMT-lens-10d", tree + "&hierarchy=MGMT&horizon=10d", "V1"));
-        c.add(Case.get("var-tree", "MGMT-lens-stressed", tree + "&hierarchy=MGMT&set=stressed", "V1"));
-        c.add(Case.get("var-tree", "MGMT-matured", tree + "&hierarchy=MGMT&matured=true", "V3"));
+        c.add(Case.get("var-tree", "MGMT-within-basket", tree + "&hierarchy=MGMT&within=" + enc("PORT:PF-USD-RATES"), null));
+        c.add(Case.get("var-tree", "MGMT-lens-10d", tree + "&hierarchy=MGMT&horizon=10d", null));
+        c.add(Case.get("var-tree", "MGMT-lens-stressed", tree + "&hierarchy=MGMT&set=stressed", null));
+        c.add(Case.get("var-tree", "MGMT-matured", tree + "&hierarchy=MGMT&matured=true", null));
         c.add(Case.get("var-tree", "MGMT-eur", tree + "&hierarchy=MGMT&ccy=EUR", SHAPER));
         c.add(Case.get("var-tree", "default-hierarchy", "/api/v1/risk/var/tree?asOf=" + DATE, SHAPER));
         // the what-if
         String items = "\"items\":[{\"copyOf\":\"DESK:FX\",\"factor\":-1},{\"copyOf\":\"DESK:RATES\",\"factor\":0.5}]";
         c.add(Case.post("var-what-if", "BANK-usd", "/api/v1/risk/var/what-if?asOf=" + DATE, "{\"scope\":\"" + bank + "\"," + items + "}", SHAPER));
-        c.add(Case.post("var-what-if", "BANK-eur", "/api/v1/risk/var/what-if?asOf=" + DATE + "&ccy=EUR", "{\"scope\":\"" + bank + "\"," + items + "}", "V10"));
+        c.add(Case.post("var-what-if", "BANK-eur", "/api/v1/risk/var/what-if?asOf=" + DATE + "&ccy=EUR", "{\"scope\":\"" + bank + "\"," + items + "}", null));
         c.add(Case.post("var-what-if", "DESK-RATES-usd", "/api/v1/risk/var/what-if?asOf=" + DATE, "{\"scope\":\"DESK:RATES\"," + items + "}", SHAPER));
         JsonNode first = s.get("/api/v1/risk/var/scope/path?asOf=" + DATE + "&parametric=false&size=1&scope=" + enc(bank) + "&path=in-tree");
         int width = first.path("series").size();
@@ -178,7 +178,7 @@ class VarRouteShapeTest {
         String cap = "{\"scope\":\"" + bank + "\",\"ccy\":\"USD\",\"note\":\"shape\"}";
         c.add(Case.post("var-captures", "BANK-offered", "/api/v1/risk/var/captures?asOf=" + DATE, cap, null).created());
         c.add(Case.post("var-captures", "DESK-RATES-offered", "/api/v1/risk/var/captures?asOf=" + DATE, "{\"scope\":\"DESK:RATES\",\"ccy\":\"USD\",\"note\":\"shape\"}", null).created());
-        c.add(Case.post("var-captures", "BANK-lens-10d", "/api/v1/risk/var/captures?asOf=" + DATE, "{\"scope\":\"" + bank + "\",\"ccy\":\"USD\",\"horizon\":\"10d\",\"note\":\"shape\"}", "V1").created());
+        c.add(Case.post("var-captures", "BANK-lens-10d", "/api/v1/risk/var/captures?asOf=" + DATE, "{\"scope\":\"" + bank + "\",\"ccy\":\"USD\",\"horizon\":\"10d\",\"note\":\"shape\"}", null).created());
         PackagedServer.Answer made = s.exchange("POST", "/api/v1/risk/var/captures?asOf=" + DATE + "&path=in-tree", cap);
         if (made.status() == 201 && !made.json().path("id").asText().isEmpty()) {
             c.add(Case.get("var-captures", "compare-with-now", "/api/v1/risk/var/compare?a=" + made.json().path("id").asText() + "&b=now", null));
@@ -194,9 +194,6 @@ class VarRouteShapeTest {
     /** The cause the engine is short for on a headline of this lens: the node's own lenses work (offered, window, node 10-day), the rest are named. */
     private static String headlineCause(String lens, boolean node) {
         return switch (lens) {
-            case "matured" -> "V3";
-            case "10d-sqrt", "10d-sum", "stressed" -> node ? SHAPER : "V1";
-            case "conf975", "esconf" -> node ? SHAPER : "V2";
             default -> SHAPER;
         };
     }

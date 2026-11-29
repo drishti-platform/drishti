@@ -25,10 +25,12 @@ a sharded date's remote rows without ids) is refused in words with `path=in-tree
 | `BS/VarPivotProvider` | 5 | every cell's and total's 1-day vector (`var es comp_var comp_es incr_var limit_use pvar`, the right rail) | dimension codes, drill rows, the catalogue: the engine's `scope-positions` has no attribute columns yet (V5); stays listed |
 | `BS/VarPivotLens` | 6 | the base vector, the batch of cell vectors, one cell's vector (`oneDay`, `vectors`, `vector`) | the node limit (`limitNode`), PV, sensitivities, provenance from the host book; stressed VaR per cell (`svar`): stress set, engine has no lens params until E1 |
 | `BS/VarExplain` | 18 | the two dates' scope vectors and every churn, group and part vector (`Vectors` seam: one ask per set) | the trades told apart by id on two dates, the groupings by child node: the host's book of each date (no engine output lists two dates' churn) |
-| `BS/VarOfficial` | 11 | the capture's node figures on the engine path: VaR, ES, k, esCount, vector, hypothetical P&L, `varAt` (the engine's vector through the same `VarMath`) | the node walk and membership record (the published record's structure), components, worst scenarios, stressed VaR: in-tree until E1 (lens) and V5 (parts) |
+| `BS/VarOfficial` | 11 | the capture's node figures on the engine path (asked as `EngineVectors.SYSTEM`, every row): VaR, ES, limit use, sum of parts, diversification (engine headline), k, esCount, vector, hypothetical P&L, `varAt` (the engine's vector, same rank rule), components (engine contributions), worst scenarios (engine path) | the node walk and membership record (structure); the words (confidences, horizon, limit, provenance) from the host headline until lane B's one shaper, then from the engine headline alone; stressed VaR in-tree until E1 |
 | `BS/VarFlightForm` | 0 | `var.scenarios` vector and its VaR/ES metadata from the engine | parts (`views.parts`): V5 |
 | `BS/VarNumberExplainer` | 0 | the headline it explains (`VarEnginePath.headline`, lane B's one shaper) and the VaR scenario from the engine's vector | words |
 | `BS/VarSyntheticHistory` | 0 | the synthetic records published to the separate kind `var-official-synthetic` (D1), bound to the engine only when `drishti.regulatory.synthetic-history` is true | the seed's node vectors (in-tree `scoped`): a demo-only feature, the records are the same either way |
+
+| `BS/EngineVectors` (new) | 2 | the bridge every reader above uses: host ordinals → trade id → engine ordinals (ascending), `scope-var`, a whole node its aggregate; refuses in words a missing trade, a hidden row, another window, the stress set | names `VarBook` for the trade ids only: listed, goes with the in-tree engine |
 
 ## B. Stays in i9a, by D6 (named openly by the guard)
 
@@ -70,8 +72,8 @@ run a release; not before the owner's word).
 
 ## E. Counts
 
-39 classes today; after lane F part 1: **38** (MR cube extras off). Floor for i9a: 38 unless V5 lands (then `VarEnginePath`,
-`VarEngineParts`, `VarCaptures`, `VarPivotCodes`, `VarPivotProvider` can go: 33). The guard fails on a new name and on a listed class
+39 classes at the start; after lane F part 1: **39** (MR cube extras off, the bridge `EngineVectors` on: the guard's `CEILING`).
+Floor for i9a: 39 unless V5 lands (then `VarEnginePath`, `VarEngineParts`, `VarCaptures`, `VarPivotCodes`, `VarPivotProvider` can go: 34). The guard fails on a new name and on a listed class
 that no longer names `VarBook` (so the list is shrunk in the same commit).
 
 ## F. For lanes B and H (exact changes, not made here)
@@ -85,3 +87,16 @@ that no longer names `VarBook` (so the list is shrunk in the same commit).
    `businessDate` from `VarEnginePath.headline`; T9's explain case is green only once B's shaper returns the i7n key set.
 4. **Engine (drishti-risk, E1):** `var-history` bound to a list of two kinds (`InputBinder`), contract `risk/var-official` 1.7 optional
    `SYNTHETIC`; until then the binding line for the demo is ignored by an engine that reads the first kind only.
+
+## G. Lane F part 1, as committed (`i9a/step10`)
+
+1. `8b0e801530` D1: kind `var-official-synthetic` (contract VOFS 1.0, `SYNTHETIC` true; lake table, pack, module, needs, policy);
+   `VarSyntheticHistory` publishes each seeded date there (`VarOfficial.publishSynthetic`, `VarPublisher.publishSynthetic`); the
+   `var-history` binding line is `${drishti.regulatory.history-kinds.${drishti.regulatory.synthetic-history:false}:var-official}`
+   (`engines/var.yaml` holds the two texts); `ProductionProfile` refuses `drishti.regulatory.synthetic-history`.
+2. `11951178c2` F2: `EngineVectors`; pivot (`VarPivotLens.oneDay/vectors/vector/measures`), MR cube extras (headline, what-if via the
+   engine's `what-if`), Flight (`var.scenarios`, `var.parts`), `VarExplain` (`Sums` seam), `VarNumberExplainer`, `VarOfficial` capture.
+3. `aaaf28fd9a` guard `NoVarBookOutsideEngineTest`. 4. `4844834e61` T5 `SyntheticHistoryOnEngineTest`, T9 `F2ReadersOnEngineTest`.
+
+Generated files to refresh in the build (Python, needs the built jar): `drishti.py contract docs` (the VOFS page) and the configuration
+document (the two `drishti.regulatory.history-kinds.*` keys).

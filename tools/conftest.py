@@ -69,11 +69,12 @@ import pytest  # noqa: E402
 @pytest.fixture(autouse=True)
 def _tests_home(tmp_path_factory, monkeypatch):
     """E7: the tools' tests run with their own HOME and USERPROFILE, so ``drishti.py`` never reads the caller's ``~/drishti-envs/dev.ini``
-    or writes ``~/.cache/drishti``. The caches the tests still want from the real home (uv, Playwright) are pointed at it first."""
-    real = os.environ.get("HOME") or os.path.expanduser("~")
-    if real and os.path.isdir(real):
-        monkeypatch.setenv("UV_CACHE_DIR", os.environ.get("UV_CACHE_DIR") or os.path.join(real, ".cache", "uv"))
-        monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or os.path.join(real, ".cache", "ms-playwright"))
+    or writes ``~/.cache/drishti``. The caches the tests still want (uv, Playwright) are the caller's own, named in the environment."""
+    # the caches the tests still want from the real home (uv, Playwright) come from the caller's environment only: the drill's env file sets
+    # UV_CACHE_DIR and PLAYWRIGHT_BROWSERS_PATH explicitly; nothing here builds a hidden path
+    for name in ("UV_CACHE_DIR", "PLAYWRIGHT_BROWSERS_PATH"):
+        if os.environ.get(name):
+            monkeypatch.setenv(name, os.environ[name])
     home = tmp_path_factory.mktemp("home")
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("USERPROFILE", str(home))

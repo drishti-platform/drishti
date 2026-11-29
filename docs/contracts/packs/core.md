@@ -604,7 +604,7 @@ A trading book: owner desk, trades and risk.
 
 | Field | Type | Presence | Unit | Description | Example or values | Link |
 |---|---|---|---|---|---|---|
-| `BOOK_ID` | id | required |  | The record's id (the business key) | `BOOK-COMM-1` (pattern `^BOOK-`) | `path-book` |
+| `BOOK_ID` | id | required |  | The record's id (the business key) | `BOOK-COMM-1` (pattern `^BOOK-`) |  |
 | `NAME` | text | required |  | The book's display name: its desk's name and the book's number (Commodities · book 1). | `Commodities · book 1` |  |
 | `DESK_NAME` | text | derived |  | The name of the desk the book sits under (the desk's NAME). *the NAME of the book's DESK, looked up by Drishti; a master file does not carry it* | `Commodities` |  |
 | `TRADE_COUNT` | integer | derived |  | How many trades are booked in the book. *a roll-up Drishti computes from the book's trade valuations; a master file does not carry it and an upstream value is ignored* | `28` |  |
@@ -631,14 +631,13 @@ A trading book: owner desk, trades and risk.
 | `MATURITY_BUCKET` | text | required |  | The remaining maturity bucket of the trade: 0-1Y, 1-2Y, 2-5Y, 5-10Y or 10Y+. | `0-1Y` |  |
 | `MTM` | amount | required | USD | The trade's MTM, in the bank's reporting currency (USD in the demo). | `3656838` |  |
 
-**Links:** `BOOK_ID` → `path-book`, `DESK` → `desk`, `TOP_TRADES[].TRADE_ID` → `trade`.
+**Links:** `DESK` → `desk`, `TOP_TRADES[].TRADE_ID` → `trade`.
 
 **Validation**
 
 - required: fields `BOOK_ID`, `NAME`, `DESK`
 - unique: key `BOOK_ID`; per business_date
 - pattern: field BOOK_ID; pattern ^BOOK-
-- link: field BOOK_ID; kind path-book
 - range: field TRADE_COUNT; min 0
 - link: field DESK; kind desk
 - link: field TOP_TRADES[].TRADE_ID; kind trade

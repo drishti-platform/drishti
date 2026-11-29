@@ -16,7 +16,7 @@
 # Drishti 2.9.11.i8: release notes
 
 *The production release.* A layout every site shares, a profile that refuses an unsafe start, a Home for every role (opt-in; the lens landings stay the default), one table catalogue,
-loaders with a page per load type, and VaR answered by the Drishti Risk market-risk engine.
+loaders with a page per load type, and VaR in-tree as shipped (the Drishti Risk market-risk and ccr engines are bundled and one switch away).
 
 ## What changes for users
 
@@ -63,8 +63,15 @@ Read these before you stop the running release. The upgrade is a side-by-side sw
     every shape it answered in i7n. `DRISHTI_VAR_ROUTE=engine`, `DRISHTI_VAR_CONSUMERS_ROUTE=engine` or `path=engine` asks the engine; it
     still refuses some shapes and answers fewer keys (i9a switches both once each route's engine answer has the in-tree shape). Carry the two
     JARs into `lib/engines` of a release you assemble yourself.
+    The JARs are Drishti Risk 0.1.0 (branch `release/0.1.0`, commit 1623ffd plus the version); SHA-256: `drishti-risk-market-0.1.0.jar`
+    `102233c34dc4a16a778ae002d105aaa0183bc4665bf6ee12b80d72119f981b70`, `drishti-risk-ccr-0.1.0.jar`
+    `0839f3e3fd35d581ae66fbfcf0b89bc8a31210c0770790fb5b61b6b22b372746`. Two kit findings of the market JAR are known and fixed in the next
+    release (`delivery / links closed`: javacpp `Slf4jLogger`; `scan / closed`: 72 hostcompat findings); the recorded bit-for-bit runs pass.
 11. **Every pack is on by default.** The eight that were off in i7n (`us-equities`, `funds` and the six public-sector packs) are on, so their
     menus, words and data load at start; switch a pack off in Admin, Artifacts.
+12a. **Pack lists: `includes` and `-name`.** `DRISHTI_PACKS` (`drishti.packs.enabled`) accepts `-name` to switch a pack off, also when another pack
+    includes it (`default,-wss`); a pack whose manifest says `includes` brings those packs (`trading` brings `endur`, `calypso`, `murex`, `ici`,
+    `swapone`, `wss`). An include that does not load is listed in Health `packsNotLoaded`; it never stops the start.
 12. **More retired ids.** The module ids `trading` and the six `source-*` are retired too (use `trading-systems` and its source packs) and
     refuse the start with the name to use.
 13. **The loader scripts moved.** `tools/mrloader/*.py` and `tools/feeds/*` are under `tools/loaders/`; nothing is left at the old paths

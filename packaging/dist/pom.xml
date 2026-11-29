@@ -248,8 +248,8 @@
       </plugin>
       <plugin>
         <!-- Drishti Risk's two engine JARs (market-risk, ccr) into <home>/lib/engines, from the pinned drishti-risk build (drishti.risk.version, drishti.risk.home):
-             the default VaR route is the engine, so a default start needs them. An older drishti-risk JAR there is replaced; the build stops when a JAR is missing.
-             -Ddrishti.install.skip=true leaves lib/engines alone. Rollback at run time: DRISHTI_VAR_ROUTE=in-tree, DRISHTI_VAR_CONSUMERS_ROUTE=in-tree -->
+             VaR is in-tree by default; the engines are bundled and one switch away (var.route = engine). An older drishti-risk JAR there is replaced; the build stops when a JAR is missing.
+             -Ddrishti.install.skip=true leaves lib/engines alone. Ask the engine at run time: DRISHTI_VAR_ROUTE=engine, DRISHTI_VAR_CONSUMERS_ROUTE=engine -->
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-antrun-plugin</artifactId>
         <version>3.1.0</version>

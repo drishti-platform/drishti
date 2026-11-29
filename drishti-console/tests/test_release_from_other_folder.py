@@ -108,7 +108,7 @@ def install(tmp_path_factory) -> Path:
     target = dest / "lib"
     target.mkdir(parents=True, exist_ok=True)
     shutil.copy2(jar, target / jar.name)
-    # the engine JARs the build places in lib/engines (Drishti Risk's market-risk and ccr: the default VaR route is the engine), as a release ships them
+    # the engine JARs the build places in lib/engines (Drishti Risk's market-risk and ccr: bundled; VaR is in-tree by default), as a release ships them
     engines = sorted((ROOT / "lib" / "engines").glob("*.jar"))
     if not engines:
         pytest.fail("no engine JARs in lib/engines (python tools/drishti.py build all places Drishti Risk's; the drill's gate builds them)")

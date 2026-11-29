@@ -93,7 +93,16 @@ public class EngineHostConfiguration {
                 Long.class, 60L))), KindContracts.of(manifests), PackUses.of(manifests), new ElWhere(), outputs, auditor, VISIBILITY_RULES,
                 env::resolvePlaceholders, id -> catalogue.get(id).isPresent() || registry.getIfAvailable() != null && registry.getIfAvailable().known(id),
                 EngineHostConfiguration::nextCron);
-        return new EngineHost(settings, EngineHost.class.getClassLoader(), ports);
+        EngineHost host = new EngineHost(settings, EngineHost.class.getClassLoader(), ports);
+        host.hostNotes(EngineHostConfiguration::linearAlgebraNotes);
+        return host;
+    }
+
+    /** The linear-algebra binding as a health reason line when {@code auto} fell back to Java (the engines stay serving: DEGRADED never down). */
+    static List<String> linearAlgebraNotes() {
+        com.ash.drishti.compute.linalg.Blas.Status b = com.ash.drishti.compute.linalg.Blas.status();
+        return b.degraded() ? List.of("linear algebra: Java path serves, OpenBLAS not bound" + (b.reason() == null || b.reason().isBlank() ? "" : " (" + b.reason() + ")"))
+                : List.of();
     }
 
     static Instant nextCron(String cron, String zone, Instant now) {

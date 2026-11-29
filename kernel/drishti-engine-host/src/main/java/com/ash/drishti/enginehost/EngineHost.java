@@ -91,6 +91,13 @@ public final class EngineHost implements AutoCloseable {
     /**
      * @param platform the loader of the platform classes the engines share (engine-api, tools, Lake, Rachana): the server's own
      */
+    /** Reason lines every hosted engine's health carries besides its own (the linear-algebra binding when it fell back to Java). */
+    public void hostNotes(java.util.function.Supplier<List<String>> notes) {
+        for (HostedEngine h : engines.values()) {
+            h.hostNotes(notes);
+        }
+    }
+
     public EngineHost(EngineHostSettings settings, ClassLoader platform, Ports ports) {
         this.answers = settings.answersBytes() > 0 ? new AnswerCache(settings.answersBytes()) : null;
         this.settings = settings;

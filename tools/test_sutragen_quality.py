@@ -52,7 +52,9 @@ sys.path.insert(0, str(ROOT / "tools" / "packgen"))
 sys.path.insert(0, str(ROOT / "tools"))
 import yaml  # noqa: E402  (PyYAML)
 
-HAND = ROOT / "modules" / "trading-systems" / "packs" / "trading" / "sutras"       # the trade kind's common fragments
+from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer)
+
+HAND = pack_dir("trading") / "sutras"       # the trade kind's common fragments
 
 
 def hand_sutra(hand: str) -> pathlib.Path:

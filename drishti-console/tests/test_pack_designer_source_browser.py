@@ -43,7 +43,7 @@ def pick(page, host, label):
 def test_a_source_for_the_trade_kind_is_mapped_edited_placed_and_made(browser, designer, tmp_path):
     import swapone_synth
     base = str(designer)
-    folder = ROOT / "data" / "pdui-test" / ("source-" + tmp_path.name)
+    folder = tmp_path / "source"
     f = swapone_synth.write(folder / "swapone_trades.2026-11-13.jsonl", 400, "2026-11-13")
     try:
         ctx = browser.new_context(viewport={"width": 1500, "height": 950})

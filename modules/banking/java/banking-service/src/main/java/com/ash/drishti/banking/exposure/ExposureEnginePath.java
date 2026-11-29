@@ -25,6 +25,7 @@ import com.ash.drishti.kernel.api.services.Engines;
 import com.ash.drishti.kernel.api.services.Kernel;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -283,22 +284,9 @@ public class ExposureEnginePath {
         out.put("calibration", ref.run().get("CALIBRATION"));
         out.put("mporDays", ref.run().get("LOOKBACK_DAYS"));
         List<Map<String, Object>> summary = rows(a, "exposure-summary");
-        Object engineHorizon = summary == null || summary.isEmpty() ? null : summary.get(0).get("HORIZON_YEARS");   // the engine's own, when its table carries it
+        Object engineHorizon = summary == null || summary.isEmpty() ? null : summary.get(0).get("HORIZON_YEARS");   // the engine's own
         if (engineHorizon instanceof Number h) {
             out.put("horizonYears", ExposureViews.round4(h.doubleValue()));
-            return;
-        }
-        List<Map<String, Object>> bySet = rows(a, "exposure-by-netting-set");
-        double life = 0;
-        for (Map<String, Object> r : bySet == null ? List.<Map<String, Object>>of() : bySet) {
-            Double l = ref.setLife().get(String.valueOf(r.get("NETTING_SET")));
-            if (l == null || l.isNaN() || Boolean.TRUE.equals(r.get("PARTIAL"))) {
-                return;
-            }
-            life = Math.max(life, l);
-        }
-        if (bySet != null && !bySet.isEmpty()) {
-            out.put("horizonYears", ExposureViews.round4(Math.min(1.0, life)));
         }
     }
 
@@ -600,7 +588,14 @@ public class ExposureEnginePath {
         if (alone) {
             prm.put("alone", true);
         }
-        EngineAnswer c = call(p, profile ? List.of("exposure-contributions", "exposure-contributions-profile") : List.of("exposure-contributions"), prm, date);
+        List<String> asks = new ArrayList<>(List.of("exposure-contributions"));
+        if (profile) {
+            asks.add("exposure-contributions-profile");
+        }
+        if (mode.equals("trade")) {
+            asks.add("exposure-contributions-trades");                       // the trade columns, the engine's (joined by KEY)
+        }
+        EngineAnswer c = call(p, asks, prm, date);
         List<Map<String, Object>> cs = rows(c, "exposure-contributions");
         if (cs == null) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " has no contributions of " + scope + " on " + date + missing(c));
@@ -631,8 +626,8 @@ public class ExposureEnginePath {
             }
             rows.add(x);
         }
-        if (mode.equals("trade") && es != null) {
-            tradeWords(es, date, rows(a, "exposure-run"), rows);
+        if (mode.equals("trade")) {
+            tradeWords(rows(c, "exposure-contributions-trades"), rows);
         }
         Map<String, Object> s = summary.get(0);
         double[] ee = points.stream().mapToDouble(r -> ((Number) r.get("EE")).doubleValue()).toArray();
@@ -658,32 +653,29 @@ public class ExposureEnginePath {
     }
 
     /**
-     * The trade columns of parts by trade ({@code nettingSet, product, desk, book, assetClass, notional, maturity, mtm}), joined by trade id: the
-     * columns from the paths' rows of the run ({@link ExposureLoader#tradeColumns}, only the trades shown), the MtM today from the date's
-     * reference. A trade the run's rows do not hold keeps its engine columns only.
+     * The trade columns of parts by trade ({@code nettingSet, product, desk, book, assetClass, notional, maturity, mtm}), from the engine's
+     * {@code exposure-contributions-trades} rows, joined by KEY; notional and MtM rounded to whole units as in-tree. A trade the engine's rows
+     * do not hold keeps its contribution columns only.
      */
-    private static void tradeWords(ExposureService es, LocalDate date, List<Map<String, Object>> run, List<Map<String, Object>> rows) {
-        if (rows.isEmpty() || run == null || run.isEmpty()) {
+    private static void tradeWords(List<Map<String, Object>> cols, List<Map<String, Object>> rows) {
+        if (rows.isEmpty() || cols == null || cols.isEmpty()) {
             return;
         }
-        ExposureLoader.ExposureReference ref = es.loader().reference(date);
-        List<String> ids = new ArrayList<>();
-        rows.forEach(r -> ids.add(String.valueOf(r.get("key"))));
-        Map<String, ExposureLoader.TradeColumns> cols = es.loader().tradeColumns(date, String.valueOf(run.get(0).get("RUN_ID")), ids);
+        Map<String, Map<String, Object>> byKey = new HashMap<>();
+        cols.forEach(c -> byKey.put(String.valueOf(c.get("KEY")), c));
         for (Map<String, Object> r : rows) {
-            String id = String.valueOf(r.get("key"));
-            ExposureLoader.TradeColumns c = cols.get(id);
+            Map<String, Object> c = byKey.get(String.valueOf(r.get("key")));
             if (c == null) {
                 continue;
             }
-            r.put("nettingSet", c.nettingSet());
-            r.put("product", c.product());
-            r.put("desk", c.desk());
-            r.put("book", c.book());
-            r.put("assetClass", c.assetClass());
-            r.put("notional", Math.round(c.notional()));
-            r.put("maturity", c.maturity());
-            r.put("mtm", Math.round(ref.mtm0().getOrDefault(id, 0.0)));
+            r.put("nettingSet", c.get("NETTING_SET"));
+            r.put("product", c.get("PRODUCT"));
+            r.put("desk", c.get("DESK"));
+            r.put("book", c.get("BOOK"));
+            r.put("assetClass", c.get("ASSET_CLASS"));
+            r.put("notional", c.get("NOTIONAL") instanceof Number n ? Math.round(n.doubleValue()) : 0L);
+            r.put("maturity", c.get("MATURITY"));
+            r.put("mtm", c.get("MTM") instanceof Number n ? Math.round(n.doubleValue()) : 0L);
         }
     }
 
@@ -1883,8 +1875,13 @@ public class ExposureEnginePath {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " is not running here (drishti-risk-ccr in lib/engines and "
                     + "config/engines/ccr.yaml); the exposure routes answer nothing on the engine path without it");
         }
+        Map<String, Object> asked = params;
+        if (params.containsKey("dates") && !outputs.contains("exposure-profile")) {        // dates all belongs to the profile only (the engine refuses it elsewhere)
+            asked = new LinkedHashMap<>(params);
+            asked.remove("dates");
+        }
         try {
-            return e.ask(p, ENGINE, outputs, params, Map.of("date", date.toString()), levelRows(p, date));
+            return e.ask(p, ENGINE, outputs, asked, Map.of("date", date.toString()), levelRows(p, date));
         } catch (Kernel.Refused r) {
             if (r.status() != 403 && (params.containsKey("run") || params.containsKey("strict"))) {      // a run the date lacks, a run not consistent: in-tree's words
                 String why = String.valueOf(r.getMessage());

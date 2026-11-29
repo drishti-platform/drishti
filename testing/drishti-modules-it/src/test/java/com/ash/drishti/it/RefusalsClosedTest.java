@@ -81,7 +81,7 @@ class RefusalsClosedTest {
             case "X1" -> new String[] {"GET", X + "/scope?asOf=" + DATE + "&scope=BANK&strict=true"};
             case "X2" -> new String[] {"GET", X + "/scope/profile?asOf=" + DATE + "&scope=BANK&format=csv"};
             case "X3" -> new String[] {"POST", X + "/predeal?asOf=" + DATE, "{\"counterparty\":\"CPTY-1\",\"assetClass\":\"Rates\",\"notional\":\"50m\",\"maturity\":\"2031-09-30\"}"};
-            case "X4" -> new String[] {"GET", X + "/scope/contributions?asOf=" + DATE + "&scope=BANK&by=nettingSet&alone=true"};
+            case "X4" -> new String[] {"GET", X + "/scope/contributions?asOf=" + DATE + "&scope=BANK&by=netting-set&alone=true"};
             case "X5" -> new String[] {"GET", X + "/scope/contributions?asOf=" + DATE + "&scope=BANK&by=nettingSet"};
             case "X6" -> new String[] {"GET", X + "/scope/contributions?asOf=" + DATE + "&scope=BANK&by=counterparty"};
             default -> throw new IllegalArgumentException(cause);

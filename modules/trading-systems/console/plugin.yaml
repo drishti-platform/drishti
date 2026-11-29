@@ -12,11 +12,36 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# The trading-systems module's console part (plugin.yaml format 2): its menu. The blotter's page is the kernel's page for any declaration,
-# /live/<id> (the live mode of drishti-grid), so the module declares no route of its own; the menu entry links to it.
+# The trading-systems module's console part (plugin.yaml format 2): the routes of its function words (TRD and the derived trade lists) and
+# its menu. The blotter's page is the kernel's page for any declaration, /live/<id> (the live mode of drishti-grid); the menu entry links to it.
 format: 2
 module: trading-systems
 title: Trading systems
-routes: []
+routes:
+- id: trd
+  path: /trading/trade/{id}
+  sutra: trading/trade
+  function: TRD
+  title: Trade
+- id: ctrd
+  path: /trading/counterparty-trades/{id}
+  sutra: trading/counterparty-trades
+  function: CTRD
+  title: Counterparty trades (derived from trades)
+- id: ptrd
+  path: /trading/portfolio-trades/{id}
+  sutra: trading/portfolio-trades
+  function: PTRD
+  title: Portfolio trades (derived from trades)
+- id: ltrd
+  path: /trading/legal-entity-trades/{id}
+  sutra: trading/legal-entity-trades
+  function: LTRD
+  title: Legal entity trades (derived from trades)
+- id: itrd
+  path: /trading/index-trades/{id}
+  sutra: trading/index-trades
+  function: ITRD
+  title: Index trades (derived from trades)
 menus:
   - {menu: blotter, column: Trades, label: "Trade blotter", href: /live/trade, icon: table, desc: "Trades ticking as they arrive, edited with a reason, written back to the source"}

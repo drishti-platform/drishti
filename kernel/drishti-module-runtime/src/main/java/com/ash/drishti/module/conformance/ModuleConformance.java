@@ -419,12 +419,32 @@ public final class ModuleConformance {
         // secret is the site's: a ${...} placeholder, never a value
         String folder = str(map(m.section("connectors")).get("folder"));
         String templates = folder == null ? null : folder.endsWith("/") ? folder : folder + "/";
+        // a pack carries the same two as a source module, by the pack's own rules: its examples to copy (packs/<pack>/connectors/examples/,
+        // as ModuleTemplates reads them) and the inbox rules its manifest names (pack.yaml dataload:)
+        Set<String> rules = new TreeSet<>();
+        String dataload = str(m.section("dataload"));
+        if (dataload != null) {
+            rules.add(dataload);
+        }
+        for (String f : files) {
+            if (PACK_MANIFEST.matcher(f).matches()) {
+                try {
+                    String r = str(yaml(dir, f).get("dataload"));
+                    if (r != null) {
+                        rules.add(f.substring(0, f.lastIndexOf('/') + 1) + r);
+                    }
+                } catch (IllegalArgumentException e) {
+                    // a manifest that does not read as YAML is reported below (packManifest)
+                }
+            }
+        }
         for (String f : files) {
             if (!isText(f) || f.startsWith("META-INF/")) {
                 continue;
             }
             String text = text(dir, f);
-            if (templates != null && f.startsWith(templates) && (f.endsWith(".yaml") || f.endsWith(".yml"))) {
+            boolean example = PACK_EXAMPLE.matcher(f).matches();
+            if ((example || templates != null && f.startsWith(templates)) && (f.endsWith(".yaml") || f.endsWith(".yml"))) {
                 Matcher t = SECRET.matcher(text);
                 if (t.find()) {
                     out.add(f + " has \"" + t.group().trim() + "\": a connector template keeps no secret; the site's secret store does");
@@ -447,7 +467,7 @@ public final class ModuleConformance {
             // the parsed document, so a sentence that says "the prices connector: off as shipped" is not one
             // a source module's connector templates and inbox rules (connectors/, dataload.yaml) name connectors by design: the site copies
             // a template to its connector folder; secrets are still refused in them
-            boolean tpl = f.equals(str(m.section("dataload")));
+            boolean tpl = rules.contains(f);
             boolean yaml = !tpl && !DmodManifest.FILE.equals(f) && (f.endsWith(".yaml") || f.endsWith(".yml"));
             String found = s.find() ? s.group() : yaml ? connectorKey(dir, f, text) : null;
             if (found != null) {
@@ -464,6 +484,9 @@ public final class ModuleConformance {
 
     /** A pack's manifest inside a package ({@code packs/<pack>/pack.yaml}). */
     private static final Pattern PACK_MANIFEST = Pattern.compile("packs/[^/]+/pack\\.ya?ml");
+
+    /** A pack's connector examples to copy ({@code packs/<pack>/connectors/examples/}): connector templates, as a source module's are. */
+    private static final Pattern PACK_EXAMPLE = Pattern.compile("packs/[^/]+/connectors/examples/.+");
 
     /** A pack manifest: its {@code connectors:} templates keep the site's values as placeholders; nothing else in it names a connector. */
     private static List<String> packManifest(Path dir, String f, String text) {

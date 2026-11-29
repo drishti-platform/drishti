@@ -42,6 +42,7 @@ kinds:
 - risk-factor
 - var-result
 - var-official
+- var-official-synthetic
 - stress-scenario-pnl
 sutras: sutras
 formats: config/formats.yaml
@@ -100,6 +101,9 @@ mnemonics:
   VOFF:
     kind: var-official
     label: VaR official results (published)
+  VOFS:
+    kind: var-official-synthetic
+    label: VaR synthetic demo history (published; demo servers only)
   SSPNL:
     kind: stress-scenario-pnl
     label: Stress P&L of a scenario across desks (derived from the stress results)
@@ -237,9 +241,10 @@ connectors:
       an engine''s input'
     kinds:
     - var-official
+    - var-official-synthetic
     settings:
       lake: var-official
-      lake-tables: risk-results.var-official
+      lake-tables: risk-results.var-official,risk-results.var-official-synthetic
   var-positions:
     plugin: var-positions
     enabled: ${DRISHTI_VAR_ENABLED:true}
@@ -344,6 +349,7 @@ routes:
   risk-factor: risk-store
   var-result: var-engine
   var-official: var-results
+  var-official-synthetic: var-results
   stress-scenario-pnl: mr-derived
 form:
   stress-scenario:
@@ -615,6 +621,25 @@ form:
   - path: TRAFFIC_LIGHT
     label: Traffic light
     type: text
+  var-official-synthetic:
+  - path: NODE_ID
+    label: Node id
+    type: id
+  - path: HIERARCHY
+    label: Hierarchy
+    type: text
+  - path: LEVEL
+    label: Level
+    type: enum
+  - path: NODE_NAME
+    label: Node name
+    type: text
+  - path: RESULT_VERSION
+    label: Result version
+    type: text
+  - path: TRAFFIC_LIGHT
+    label: Traffic light
+    type: text
   stress-scenario-pnl:
   - path: SCENARIO_ID
     label: Scenario id
@@ -840,6 +865,28 @@ lake:
       - ES_CONFIDENCE
       - BACKTEST_CONFIDENCE
       - BACKTEST_VAR
+    risk-results.var-official-synthetic:
+      promote:
+      - HIERARCHY
+      - NODE_ID
+      - NODE_NAME
+      - PARENT_ID
+      - LEVEL
+      - CAPTURE_ID
+      - RESULT_VERSION
+      - VAR
+      - ES
+      - LIMIT
+      - LIMIT_USE
+      - DIVERSIFICATION
+      - HYPO_PNL
+      - EXCEPTIONS_250
+      - TRAFFIC_LIGHT
+      - CONFIDENCE
+      - ES_CONFIDENCE
+      - BACKTEST_CONFIDENCE
+      - BACKTEST_VAR
+      - SYNTHETIC
 
 # History queries (TRD 1000015 30, docs/architecture/DATA_ARCHITECTURE.md › History queries: an entity over time, section 6): how this pack's kinds look over time.
 # Only the shape: any dated kind has a history without an entry here.

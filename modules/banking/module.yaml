@@ -56,6 +56,7 @@ provides:
     - risk-factor
     - var-result
     - var-official
+    - var-official-synthetic
     - stress-scenario-pnl
     counterparty-risk:
     - agreement

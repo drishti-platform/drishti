@@ -27,7 +27,10 @@ drishti:
         scenario-set: { kinds: [ scenario-set ] }   # the kind the scenario sets are read from
         fx-scenario: { kinds: [ fx-scenario ] }   # the kind the FX scenarios are read from
         var-limit: { kinds: [ var-limit ] }   # the kind the VaR limits are read from
-        var-history: { kinds: [ var-official ] }   # the kind the official VaR history is read from
+        # the kinds the official VaR history is read from: var-official; on a demo server (drishti.regulatory.synthetic-history true) also
+        # var-official-synthetic, the seeded demo history in its own table (i9a D1), the line made from the setting by
+        # drishti.regulatory.history-kinds.<true|false> (engines/var.yaml); the production profile refuses the setting
+        var-history: { kinds: [ ${drishti.regulatory.history-kinds.${drishti.regulatory.synthetic-history:false}:var-official} ] }
         desk-pnl: { kinds: [ desk-pnl ] }   # the kind the desk P&L is read from
         pnl-history: { kinds: [ pnl-history ] }   # the kind the P&L history is read from
         risk-factor: { kinds: [ risk-factor ] }   # the kind the risk factors are read from

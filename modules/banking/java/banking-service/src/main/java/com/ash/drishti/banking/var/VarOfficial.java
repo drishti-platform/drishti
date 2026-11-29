@@ -73,11 +73,11 @@ final class VarOfficial implements AutoCloseable {
 
     /** Run after each commit to the published tables: the results connectors that read them are tried at once (a fresh lake has no tables
      * until the first capture, and a connector that found none waits for its back-off). */
-    private volatile Runnable published = () -> { };
+    private volatile java.util.function.Consumer<String> published = kind -> { };
 
-    /** See {@link #published}. */
-    void onPublished(Runnable r) {
-        this.published = r == null ? () -> { } : r;
+    /** See {@link #published}: told the kind (the table's name) a commit went to, {@code var-official} or {@code var-official-synthetic}. */
+    void onPublished(java.util.function.Consumer<String> r) {
+        this.published = r == null ? kind -> { } : r;
     }
 
     VarOfficial(VarService svc, VarViews views, VarPublisher publisher) {
@@ -301,7 +301,7 @@ final class VarOfficial implements AutoCloseable {
             try {
                 long v = publisher.publish(date, rows);
                 index.put("published", com.ash.drishti.banking.official.OfficialSink.FOLDER + "/" + VarPublisher.TABLE + " (" + publisher.describe(v) + ")");   // never the server's own folder
-                published.run();
+                published.accept(VarPublisher.TABLE);
             } catch (java.io.IOException | RuntimeException e) {
                 String fmt = publisher.sink().format();
                 index.put("publishError", fmt + " table " + publisher.where() + ": " + e.getMessage());
@@ -336,6 +336,75 @@ final class VarOfficial implements AutoCloseable {
             y.remove(k);
         }
         return x.equals(y);
+    }
+
+    /**
+     * Publishes one synthetic demo record (i9a D1, {@link VarSyntheticHistory}) to its own table, {@code var-official-synthetic}, never to
+     * {@code var-official}: one row per node, as {@link #row} writes an official one, from the record's node figures; then the readers of
+     * the kind are told (the results connector and the market-risk engine's {@code var-history}, bound to it on a demo server only).
+     * Returns where it went, or why it was not published (the record is kept in the store either way).
+     */
+    @SuppressWarnings("unchecked")
+    String publishSynthetic(LocalDate date, Map<String, Object> index) {
+        if (!svc.props().official().publish() || publisher.where() == null) {
+            return "not published: drishti.var.official.publish is off or has no root";
+        }
+        Map<String, Map<String, Object>> nodes = (Map<String, Map<String, Object>>) index.get("nodes");
+        Map<String, Object> inputs = index.get("inputs") instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
+        long version = ((Number) index.getOrDefault("resultVersion", 1)).longValue();
+        String computedAt = String.valueOf(index.get("computedAt"));
+        String set = index.get("scenarioSet") == null ? null : String.valueOf(index.get("scenarioSet"));
+        long window = index.get("scenarioWindow") instanceof Number w ? w.longValue() : VarSyntheticHistory.WINDOW;
+        List<Map<String, Object>> rows = new ArrayList<>(nodes.size());
+        for (Map.Entry<String, Map<String, Object>> e : nodes.entrySet()) {
+            Map<String, Object> f = e.getValue();
+            Map<String, Object> r = new LinkedHashMap<>();
+            r.put("HIERARCHY", f.get("hierarchy"));
+            r.put("NODE_ID", e.getKey());
+            r.put("NODE_NAME", f.get("name"));
+            r.put("PARENT_ID", f.get("parent"));
+            r.put("LEVEL", f.get("level"));
+            r.put("CAPTURE_ID", null);                                  // a synthetic record has no capture
+            r.put("RESULT_VERSION", version);
+            try {
+                r.put("INPUT_VERSIONS", ContentDocs.JSON.writeValueAsString(inputs));
+            } catch (com.fasterxml.jackson.core.JsonProcessingException x) {
+                r.put("INPUT_VERSIONS", String.valueOf(inputs));
+            }
+            r.put("COMPUTED_AT", computedAt);
+            r.put("VAR", f.get("var"));
+            r.put("ES", f.get("es"));
+            r.put("CONFIDENCE", index.get("confidence"));
+            r.put("ES_CONFIDENCE", index.get("esConfidence"));
+            r.put("HORIZON", "1D");
+            r.put("METHOD", null);
+            r.put("SVAR", f.get("svar"));
+            r.put("SES", f.get("ses"));
+            r.put("STRESS_SET_ID", f.get("svar") == null ? null : index.get("stressSet"));
+            Map.Entry<?, ?> other = f.get("varAt") instanceof Map<?, ?> va && !va.isEmpty() ? va.entrySet().iterator().next() : null;
+            r.put("BACKTEST_CONFIDENCE", other == null ? null : Double.valueOf(String.valueOf(other.getKey())));
+            r.put("BACKTEST_VAR", other == null ? null : other.getValue());
+            r.put("SCENARIO_SET_ID", set);
+            r.put("SCENARIO_WINDOW", window);
+            r.put("STANDALONE_SUM", null);
+            r.put("DIVERSIFICATION", null);
+            r.put("HYPO_PNL", f.get("hypoPnl"));
+            r.put("LIMIT", f.get("limit"));
+            r.put("LIMIT_USE", f.get("limitUse"));
+            r.put("TRADE_COUNT", f.get("trades"));
+            r.put("POSITION_COUNT", f.get("positions"));
+            r.put("EXCEPTIONS_250", null);
+            r.put("TRAFFIC_LIGHT", null);
+            rows.add(r);
+        }
+        try {
+            long v = publisher.publishSynthetic(date, rows);
+            published.accept(VarPublisher.SYNTHETIC_TABLE);
+            return publisher.describeSynthetic(v);
+        } catch (java.io.IOException | RuntimeException x) {
+            LOG.warn("the synthetic demo record of {} could not be published to {}: {}", date, VarPublisher.SYNTHETIC_TABLE, x.getMessage());
+            return "not published: " + x.getMessage();
+        }
     }
 
     /** Every node, hierarchy by hierarchy, parents before children. */

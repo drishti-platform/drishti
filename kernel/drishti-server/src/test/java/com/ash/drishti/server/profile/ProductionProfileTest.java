@@ -154,6 +154,11 @@ class ProductionProfileTest {
     }
 
     @Test
+    void theSyntheticDemoHistoryIsRefused() {                              // i9a D1: var-official-synthetic never on a bank's server
+        assertOne(refusals(m -> m.put("drishti.regulatory.synthetic-history", "true")), "drishti.regulatory.synthetic-history");
+    }
+
+    @Test
     void aShortOrMissingTokenSecretIsRefused() {
         assertOne(refusals(m -> m.put("drishti.security.secret", "short")), "drishti.security.secret");
         assertOne(refusals(m -> m.remove("drishti.security.secret")), "drishti.security.secret");

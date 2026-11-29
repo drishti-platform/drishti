@@ -53,6 +53,7 @@ needs:
 
   # ---- what it produces: written where the site binds them (write: {lake, table}); unbound means not published
   - { kind: var-official,           contract: ">=1.0 <2", use: [write], required: false, demo: true, used-by: [VOFF] }
+  - { kind: var-official-synthetic, contract: ">=1.0 <2", use: [write], required: false, demo: true, used-by: [VOFS] }   # demo servers only (drishti.regulatory.synthetic-history)
   - { kind: exposure-official-cpty, contract: ">=1.0 <2", use: [write], required: false, demo: true, used-by: [XOFC] }
 
 computed:                       # the module's KindProviders and engines: not needs, never bound

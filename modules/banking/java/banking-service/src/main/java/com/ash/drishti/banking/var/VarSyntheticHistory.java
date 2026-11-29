@@ -31,17 +31,29 @@ import java.util.Map;
  * newest official record gets the VaR and ES of today's members over the scenarios {@code s_(j-250) .. s_(j-1)}, the same at each
  * backtesting confidence, its risk-theoretical P&amp;L the scenario P&amp;L of {@code s_(j-1)} (the official record's convention), and its
  * stressed VaR and ES scaled by the day's VaR against today's. Off unless {@code drishti.regulatory.synthetic-history} is true: a bank's
- * server never seeds.
+ * server never seeds (the production profile refuses the setting).
+ *
+ * <p>i9a (owner decision D1): each seeded record is also <b>published</b>, to its own table {@code risk-results/var-official-synthetic}
+ * (kind {@code var-official-synthetic}, every row {@code SYNTHETIC} true), never to {@code var-official}; on a demo server the market-risk
+ * engine reads that kind as the second kind of its {@code var-history} input, so the backtest, the period statistics and the reports
+ * answer the same on the engine path as in-tree.
  */
 final class VarSyntheticHistory {
 
     static final int WINDOW = 250;
     private final VarService svc;
     private final RegulatoryProperties props;
+    /** Publishes each seeded record to {@code var-official-synthetic} (null: kept in the store only, as before i9a). */
+    private final VarOfficial official;
 
     VarSyntheticHistory(VarService svc, RegulatoryProperties props) {
+        this(svc, props, null);
+    }
+
+    VarSyntheticHistory(VarService svc, RegulatoryProperties props, VarOfficial official) {
         this.svc = svc;
         this.props = props;
+        this.official = official;
     }
 
     /** Seeds the records of up to {@code days} business days before the oldest official record; says what it wrote. */
@@ -74,6 +86,8 @@ final class VarSyntheticHistory {
         double esConf = svc.props().esConfidence();
         String at = Instant.now().toString();
         int written = 0;
+        int publishedDays = 0;
+        String publishNote = null;
         LocalDate first = null;
         int lo = Math.max(WINDOW, n - Math.max(1, days));
         for (int j = lo; j < n; j++) {
@@ -90,7 +104,7 @@ final class VarSyntheticHistory {
                 double[] w = java.util.Arrays.copyOfRange(v, j - WINDOW, j);
                 double var = VarMath.var(w, conf);
                 Map<String, Object> f = new LinkedHashMap<>();
-                for (String k : List.of("hierarchy", "level", "name", "parent", "limit")) {
+                for (String k : List.of("hierarchy", "level", "name", "parent", "limit", "trades", "positions")) {
                     f.put(k, e.getValue().get(k));
                 }
                 f.put("captureId", null);
@@ -129,8 +143,17 @@ final class VarSyntheticHistory {
             index.put("confidence", conf);
             index.put("esConfidence", esConf);
             index.put("stressSet", rec.get("stressSet"));
-            index.put("published", "not published: synthetic demo history");
+            index.put("scenarioSet", d.book().scenarioSet());
+            index.put("scenarioWindow", WINDOW);
+            index.put("inputs", rec.get("inputs"));
             index.put("nodes", out);
+            String where = official == null ? "not published: synthetic demo history" : official.publishSynthetic(day, index);
+            index.put("published", where);                         // risk-results/var-official-synthetic (...), never var-official
+            if (where.startsWith("not published")) {
+                publishNote = where;
+            } else {
+                publishedDays++;
+            }
             store.putIndex(day, index, VarDate.USD);
             written++;
             first = first == null ? day : first;
@@ -141,8 +164,12 @@ final class VarSyntheticHistory {
         m.put("from", first == null ? null : first.toString());
         m.put("to", oldest.toString());
         m.put("records", store.dates().size());
+        m.put("published", publishedDays);                          // dates published to var-official-synthetic (i9a D1)
+        if (publishNote != null) {
+            m.put("publishNote", publishNote);
+        }
         m.put("note", written == 0 ? "nothing to seed: every scenario day with a full " + WINDOW + "-day window before it has a record"
-                : "synthetic demo records, marked synthetic and never published");
+                : "synthetic demo records, marked synthetic, published to " + VarPublisher.SYNTHETIC_TABLE + " only (never " + VarPublisher.TABLE + ")");
         return m;
     }
 }

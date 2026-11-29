@@ -255,18 +255,20 @@ public class VarConfiguration {
         var off = props.official();                                      // a folder or s3://, Delta (the default) or Iceberg (2.9.5)
         VarOfficial o = new VarOfficial(svc, views, new VarPublisher(com.ash.drishti.banking.official.OfficialSink.of(off.format(), off.root(),
                 off.storage(), off.retentionYears(),
-                com.ash.drishti.banking.official.OfficialSink.uris("var-official", java.util.List.of(VarPublisher.TABLE))), off.jsonl()));
+                com.ash.drishti.banking.official.OfficialSink.uris("var-official", java.util.List.of(VarPublisher.TABLE,
+                        VarPublisher.SYNTHETIC_TABLE))), off.jsonl()));
         LoadService l = loads.getIfAvailable();
         if (l != null) {
             l.onReady(r -> o.onLoad(r.kind(), r.businessDate()));          // the data-load signal reloads the date, then captures it
             l.onDeleted(r -> o.onDeleted(r.kind(), r.businessDate()));     // a date deleted from the lake: dropped, never captured
         }
-        o.onPublished(() -> {
+        o.onPublished(kind -> {
             // the var-results connector serves the new commit from now on (its cached layout dropped; a failing one tried), then the
-            // engines that read var-official (market-risk's var-history) look at its data version: a session that read the records before
-            // this capture is stale by the one staleness path, so backtests, statistics and reports read the published records
-            sources.ifAvailable(r -> r.written("var-official"));
-            engines.ifAvailable(e -> e.inputsChanged("var-official"));
+            // engines that read the kind (market-risk's var-history: var-official, and var-official-synthetic on a demo server) look at its
+            // data version: a session that read the records before this commit is stale by the one staleness path, so backtests,
+            // statistics and reports read the published records
+            sources.ifAvailable(r -> r.written(kind));
+            engines.ifAvailable(e -> e.inputsChanged(kind));
         });
         return o;
     }

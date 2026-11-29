@@ -255,7 +255,7 @@ inside Drishti (the role Homes, the reports) ask `market-risk` through the host.
 |---|---|---|---|
 | `drishti.module.banking.var.route` | `DRISHTI_VAR_ROUTE` | `in-tree` | `engine`: every `/api/v1/risk/var/*` route is answered by `market-risk`; `in-tree`: by the module's own code. A request may name `path=engine` or `path=in-tree` for one call |
 | `drishti.module.banking.var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` | `in-tree` | the same choice for what reads VaR figures inside Drishti |
-| `drishti.module.banking.exposure.route`, `...simm.route` | `DRISHTI_EXPOSURE_ROUTE`, `DRISHTI_SIMM_ROUTE` | `in-tree` | exposure and SIMM stay on the module's code; the engine path (`ccr`) is behind the switch |
+| `drishti.module.banking.exposure.route`, `...simm.route` | `DRISHTI_EXPOSURE_ROUTE`, `DRISHTI_SIMM_ROUTE` | `engine` | exposure and SIMM ask the `ccr` engine; `in-tree` keeps the module's code (the switch, or path=in-tree on a request) |
 
 **The VaR routes stay in the module as shipped:** the engine path still refuses some shapes (other parts, a lens on contributions, `within`
 trees, a synthetic demo history) and answers fewer keys, so the routes keep the module's answers until each has the same shape.

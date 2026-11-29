@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The shipped route defaults (R2, i8): what reads VaR inside Drishti (the role Homes) asks the market-risk engine ({@code engine}); the VaR
- * routes, exposure and SIMM stay {@code in-tree} until each route's engine answer has the in-tree shape (i9: the engine path still refuses
- * or answers fewer keys for some shapes; refactoring never changes an answer). The two engine files (the repository's {@code config/engines}
+ * routes stay {@code in-tree} until each route's engine answer has the in-tree shape; exposure and SIMM ask the {@code ccr} engine (i9a, the D3 speed
+ * bars met at 10,000 trades; refactoring never changes an answer). The two engine files (the repository's {@code config/engines}
  * and the banking module's copy) say the same.
  */
 class ShippedRoutesTest {
@@ -49,8 +49,8 @@ class ShippedRoutesTest {
         for (Path dir : new Path[] {CONFIG, MODULE}) {
             assertThat(defaultOf(dir.resolve("var.yaml"), "DRISHTI_VAR_ROUTE")).as("var.route in " + dir).isEqualTo("in-tree");
             assertThat(defaultOf(dir.resolve("var.yaml"), "DRISHTI_VAR_CONSUMERS_ROUTE")).as("var.consumers.route in " + dir).isEqualTo("in-tree");
-            assertThat(defaultOf(dir.resolve("exposure.yaml"), "DRISHTI_EXPOSURE_ROUTE")).as("exposure.route in " + dir).isEqualTo("in-tree");
-            assertThat(defaultOf(dir.resolve("simm.yaml"), "DRISHTI_SIMM_ROUTE")).as("simm.route in " + dir).isEqualTo("in-tree");
+            assertThat(defaultOf(dir.resolve("exposure.yaml"), "DRISHTI_EXPOSURE_ROUTE")).as("exposure.route in " + dir).isEqualTo("engine");
+            assertThat(defaultOf(dir.resolve("simm.yaml"), "DRISHTI_SIMM_ROUTE")).as("simm.route in " + dir).isEqualTo("engine");
         }
     }
 }

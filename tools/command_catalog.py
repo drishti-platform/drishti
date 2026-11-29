@@ -32,7 +32,6 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 from resolved import manifests  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
-PACKS = ROOT / "config" / "packs"
 BUILTIN = Path(__file__).resolve().parent / "commands.builtin.yaml"
 OUT = ROOT / "docs" / "guides" / "COMMAND_CATALOG.md"
 CLASSES = {"fundamental": "fundamental", "input": "engine input", "drishti-owned": "Drishti's own", "computed": "computed"}
@@ -74,7 +73,7 @@ def _change(contract: dict) -> str:
 def packs() -> list[dict]:
     """Each pack with a mnemonic: its code, title, description, examples and, per mnemonic, its kind, label and contract."""
     out = []
-    for path in manifests(PACKS):
+    for path in manifests():
         pack = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         mnemonics = pack.get("mnemonics") or {}
         if not mnemonics:

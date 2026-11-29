@@ -98,9 +98,13 @@ def python_check() -> list[dict]:
 
 
 def layout_check(root: pathlib.Path) -> list[dict]:
-    out = [item("ok" if (root / "config" / "packs").is_dir() else "fail", "repo config/packs/", str(root / "config" / "packs"),
-                "" if (root / "config" / "packs").is_dir() else "run from a Drishti checkout (config/packs/ holds the shipped packs)")]
-    return out
+    """P3: the shipped packs live in ``modules/<module>/packs/<pack>`` (a site's own folder is ``config/packs``): either layout passes."""
+    mods = sorted(p.parent for p in (root / "modules").glob("*/packs") if p.is_dir())
+    legacy = (root / "config" / "packs").is_dir()
+    ok = bool(mods) or legacy
+    where = str(root / "modules" / "<module>" / "packs") if mods else str(root / "config" / "packs")
+    return [item("ok" if ok else "fail", "repo packs/", where,
+                 "" if ok else "run from a Drishti checkout (modules/<module>/packs/ holds the shipped packs)")]
 
 
 def dir_check(env) -> list[dict]:

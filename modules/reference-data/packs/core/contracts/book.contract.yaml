@@ -43,7 +43,6 @@ fields:
   description: The record's id (the business key)
   example: BOOK-COMM-1
   pattern: ^BOOK-
-  link: path-book
 - name: NAME
   type: text
   presence: required
@@ -158,8 +157,6 @@ nested:
     description: 'The trade''s MTM, in the bank''s reporting currency (USD in the demo).'
     example: 3656838
 links:
-- field: BOOK_ID
-  kind: path-book
 - field: DESK
   kind: desk
 - field: TOP_TRADES[].TRADE_ID
@@ -177,9 +174,6 @@ validation:
 - rule: pattern
   field: BOOK_ID
   pattern: ^BOOK-
-- rule: link
-  field: BOOK_ID
-  kind: path-book
 - rule: range
   field: TRADE_COUNT
   min: 0

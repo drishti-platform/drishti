@@ -56,3 +56,30 @@ async def method(self, method_, path, ident, /, body=None, raw=False, accept="",
     """The engine call of a fake backend class: each module path to the class's own ``var``, ``exposure``, ``frtb``, ``simm`` or ``pivot``."""
     fns = {n: getattr(self, n) for n in ("var", "exposure", "frtb", "simm", "pivot") if hasattr(self, n)}
     return await _call(fns, method_, path, ident, body, raw, accept, timeout, **params)
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------- i9a lane T
+#: the recorded in-tree answer shapes of i7n (testing/drishti-modules-it/src/test/resources/shapes/i7n/<family>/<case>.json): what a fake of the engine
+#: returns when a test wants "the answer the pages were written against"
+SHAPES = None
+
+
+def recorded_answer(family: str, case: str) -> dict:
+    """A fake's answer built from the recorded shape of ``family``/``case`` (docs/plans/I9A_ANALYSIS.md, T13): every recorded key, a placeholder of its
+    type (0, "", False, one element in each array, an empty object for a null); a test that needs a figure sets it on the result. The files are
+    recorded once from the i8 packaged server and never edited by a code lane."""
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2] / "testing" / "drishti-modules-it" / "src" / "test" / "resources" / "shapes" / "i7n"
+    rec = json.loads((root / family / f"{case}.json").read_text())
+    return _build(rec["shape"])
+
+
+def _build(shape):
+    if isinstance(shape, dict):
+        if "[]" in shape:
+            inner = shape["[]"]
+            return [] if inner == "empty" else [_build(inner)]
+        return {k: _build(v) for k, v in shape.items()}
+    kinds = str(shape).split("|")
+    return 0 if "number" in kinds else False if "boolean" in kinds else "" if "string" in kinds else None

@@ -363,6 +363,61 @@ final class PackagedServer implements AutoCloseable {
         return new Answer(r.statusCode(), body, r.body());
     }
 
+    /**
+     * Any request, any status, as the answer reads (T13, i9a): the waits a page makes for a date being opened (DRS-9502) or an engine preparing
+     * it (DRS-1024) are made here, then the answer of the last try is returned whatever its status (a refusal is an answer a shape test records).
+     * {@code json} is the body of a POST; null sends none.
+     */
+    Answer exchange(String method, String pathAndQuery, String json) throws IOException, InterruptedException {
+        Answer a = once(method, pathAndQuery, json);
+        for (int i = 0; i < 6 && a.status() == 503 && a.text().contains("DRS-9502"); i++) {
+            Thread.sleep(15_000);
+            a = once(method, pathAndQuery, json);
+        }
+        for (int i = 0; i < 600 && a.status() == 503 && a.text().contains("DRS-1024"); i++) {
+            Thread.sleep(2_000);
+            a = once(method, pathAndQuery, json);
+        }
+        return a;
+    }
+
+    private Answer once(String method, String pathAndQuery, String json) throws IOException, InterruptedException {
+        HttpRequest.Builder b = request(pathAndQuery).timeout(Duration.ofMinutes(5));
+        if (json != null) {
+            b.header("Content-Type", "application/json");
+        }
+        HttpResponse<String> r = http.send(b.method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json)).build(),
+                HttpResponse.BodyHandlers.ofString());
+        JsonNode body;
+        try {
+            body = JSON.readTree(r.body().isBlank() ? "{}" : r.body());
+        } catch (IOException e) {
+            body = JSON.createObjectNode();
+        }
+        return new Answer(r.statusCode(), body, r.body());
+    }
+
+    /**
+     * The route switches of a server (T13, i9a): {@code engine} or {@code in-tree} for each family, as the settings the shipped
+     * {@code config/engines/*.yaml} read ({@code null}: the shipped default stays). For {@link #start(Path, Path, String, Map)}'s overrides.
+     */
+    static Map<String, String> routes(String var, String consumers, String exposure, String simm) {
+        Map<String, String> m = new java.util.LinkedHashMap<>();
+        if (var != null) {
+            m.put("DRISHTI_VAR_ROUTE", var);
+        }
+        if (consumers != null) {
+            m.put("DRISHTI_VAR_CONSUMERS_ROUTE", consumers);
+        }
+        if (exposure != null) {
+            m.put("DRISHTI_EXPOSURE_ROUTE", exposure);
+        }
+        if (simm != null) {
+            m.put("DRISHTI_SIMM_ROUTE", simm);
+        }
+        return m;
+    }
+
     /** A status, the body as JSON and as text. */
     record Answer(int status, JsonNode json, String text) {}
 

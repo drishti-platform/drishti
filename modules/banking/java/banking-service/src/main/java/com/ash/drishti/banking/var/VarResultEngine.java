@@ -84,8 +84,8 @@ public final class VarResultEngine implements ComputeEngine {
         }
         Principal p = new Principal(req.viewer().user(), req.viewer().roles());
         LocalDate date = req.asOf() == null ? null : req.asOf().businessDate();
-        Object asked = req.params().get("ccy");
-        String ccy = asked == null || String.valueOf(asked).isBlank() ? null : String.valueOf(asked);
+        Object askedCcy = req.params().get("ccy");
+        String ccy = askedCcy == null || String.valueOf(askedCcy).isBlank() ? null : String.valueOf(askedCcy);
         Map<String, Object> head;
         Map<String, Object> parts;
         Map<String, Object> path;

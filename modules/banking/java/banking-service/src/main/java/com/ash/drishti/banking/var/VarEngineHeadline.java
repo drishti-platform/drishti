@@ -25,17 +25,14 @@ import com.ash.drishti.kernel.api.security.Principal;
 import com.ash.drishti.kernel.api.services.EngineAnswer;
 import com.ash.drishti.kernel.api.services.EngineTable;
 import com.ash.drishti.kernel.api.services.Engines;
-import com.ash.drishti.kernel.api.services.Kernel;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Component;
 
 /** Headlines, path, tree, contributions and the scope parts through the engine. */
 abstract class VarEngineHeadline extends VarEngineAsk {

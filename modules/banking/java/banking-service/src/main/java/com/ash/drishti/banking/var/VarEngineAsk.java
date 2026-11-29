@@ -20,7 +20,6 @@ import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.banking.compute.var.ScopeExpr;
 import com.ash.drishti.banking.compute.var.ScopeResolver;
-import com.ash.drishti.compute.vector.OrdinalSet;
 import com.ash.drishti.kernel.api.security.Principal;
 import com.ash.drishti.kernel.api.services.EngineAnswer;
 import com.ash.drishti.kernel.api.services.EngineTable;
@@ -30,12 +29,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Component;
 
 /** The one place a VaR route asks the market-risk engine: the collaborators, the ask, the rows read from an answer, the request parameters, the scope index and resolver, and the small value helpers. Base of the VarEngine* chain (Ask, Parametric, Headline, History, WhatIf, Path); VarEnginePath is the one bean. */
 abstract class VarEngineAsk {

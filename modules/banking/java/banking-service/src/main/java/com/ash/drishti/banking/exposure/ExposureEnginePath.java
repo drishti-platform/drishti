@@ -549,16 +549,14 @@ public class ExposureEnginePath {
      * {@code exposure-contributions}), as the in-tree {@code /scope/contributions} answers them: {@code scope}, {@code canonical},
      * {@code businessDate}, {@code by} (child: the scope kind's child, as in-tree), {@code figure}, {@code date}, {@code total}, {@code rows}
      * (key, scope, label, kind, value, pct, incremental; the first {@code max-parts}), {@code parts}, {@code truncated}, {@code path: engine}.
-     * Parts by counterparty carry the reference's names; parts by trade carry the trade columns ({@link #tradeWords}). Refused in words, answered in-tree: a viewer whose row rules on the paths kind do not carry their access levels (D2, EXPOSURE_GUIDE.md section 9).
+     * Parts by counterparty carry the reference's names; parts by trade carry the trade columns ({@link #tradeWords}). A viewer with access levels is answered from the rows they may see (D2: the levels are their row rule on the paths kind, EXPOSURE_GUIDE.md section 9).
      */
     public Map<String, Object> contributions(Principal p, String scope, LocalDate date, Measures m, String by, String figure, String at, boolean alone,
             boolean profile) {
         ExposureService es = svc.get();
         Map<String, Integer> setLevels = Map.of();
         if (es != null && p != null && date != null && !es.access().levels(p).isEmpty()) {   // D2: the levels are the viewer's row rules on the paths kind
-            ExposureDate rd = es.loader().reference(date).date();
-            es.access().requireRowRules(p, rd);
-            setLevels = es.access().setLevels(p, rd);
+            setLevels = es.access().setLevels(p, es.loader().reference(date).date());
         }
         long t0 = System.nanoTime();
         EngineAnswer a = ask(p, scope, date, m, List.of("scope-resolution", "exposure-summary", "exposure-profile", "exposure-flags", "exposure-run"));
@@ -708,8 +706,8 @@ public class ExposureEnginePath {
      * The tree's figures through the engine ({@code exposure-tree}, {@code exposure-tree-ee}, {@code exposure-run}): each netting set's,
      * counterparty's, the bank's and each legal entity's EPE, peak PFE and its tenor, peak EE, EE line and flags, the run's id; each
      * counterparty's limit use at the limit's confidence ({@code counterparty-summary} at that confidence when the tree's is another).
-     * The tree's shape, names, groups, reference netting sets and the viewer's rules stay the host's ({@link ExposureViews#tree}). Refused
-     * in words, answered in-tree: a viewer whose row rules do not carry their access levels (D2).
+     * The tree's shape, names, groups, reference netting sets and the viewer's rules stay the host's ({@link ExposureViews#tree}). A viewer
+     * with access levels is answered from the rows they may see (D2).
      */
     Map<String, Object> tree(Principal p, LocalDate asked, String q) {
         ExposureService es = service();
@@ -722,7 +720,6 @@ public class ExposureEnginePath {
         ExposureDate accessDate = null;
         if (p != null && !es.access().levels(p).isEmpty()) {            // D2: the levels are the viewer's row rules on the paths kind
             accessDate = es.loader().reference(date).date();
-            es.access().requireRowRules(p, accessDate);
         }
         Map<String, Integer> levelOf = accessDate == null ? Map.of() : es.access().setLevels(p, accessDate);
         ExposureService.Ask ask = ExposureService.Ask.of(es.props(), q, null, null, null);
@@ -1219,16 +1216,13 @@ public class ExposureEnginePath {
      * host's, its figures the path's): over the host's answer {@code head} (its kind, label, run, provenance, the grid's dates and times), the
      * engine's CE, EPE, EEPE, peak EE, peak PFE with its date and tenor, peak PFE at 99%, the IMM EAD, the profile's figures (EE, ENE, effective
      * EE, PFE at the asked confidence, at 95% and 99%, uncollateralised EE) at every primary date, each netting set's figures
-     * ({@code exposure-by-netting-set}) and the flags; {@code figuresFrom: engine}. Refused in words: a viewer whose row rules do not carry their
-     * access levels (D2; answered in-tree).
+     * ({@code exposure-by-netting-set}) and the flags; {@code figuresFrom: engine}. A viewer with access levels is
+     * answered from the rows they may see (D2).
      */
     @SuppressWarnings("unchecked")
     Map<String, Object> overlay(Principal p, String scope, LocalDate date, ExposureService.Ask ask, Map<String, Object> head) {
         ExposureService es = service();
         LocalDate d = LocalDate.parse(String.valueOf(head.get("businessDate")));
-        if (p != null && !es.access().levels(p).isEmpty()) {            // D2: the levels are the viewer's row rules on the paths kind
-            es.access().requireRowRules(p, es.loader().reference(d).date());
-        }
         Map<String, Object> prm = new LinkedHashMap<>();
         prm.put("scope", scope);
         prm.put("standalone", false);
@@ -1651,7 +1645,7 @@ public class ExposureEnginePath {
      * A what-if through the engine ({@code exposure-what-if}, {@code exposure-what-if-profile}), as the in-tree {@code POST /what-if} answers
      * it ({@link ExposureWhatIf}: method {@code addon}, the proxy; {@link ExposureWhatIfPaths}: method {@code paths}, exact): the request's
      * candidates as the engine's {@code candidates} rows (a copy of a booked trade, or supplied paths; maturity dates as years from the
-     * business date, as in-tree), the figures rounded to whole units as in-tree. Refused in words, answered in-tree: a viewer whose row rules do not carry their access levels (D2).
+     * business date, as in-tree), the figures rounded to whole units as in-tree. A viewer with access levels is answered from the rows they may see (D2).
      */
     @SuppressWarnings("unchecked")
     Map<String, Object> whatIf(Principal p, Map<String, Object> body, LocalDate date, boolean audited) {
@@ -1673,9 +1667,6 @@ public class ExposureEnginePath {
         }
         if (!method.equals("paths") && !method.equals("addon")) {
             throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "method is addon or paths, not " + method);
-        }
-        if (p != null && !es.access().levels(p).isEmpty()) {            // D2: the levels are the viewer's row rules on the paths kind
-            es.access().requireRowRules(p, es.loader().reference(date).date());
         }
         RunShape shape = null;                                              // the date's run grid and paths, asked once for an Arrow candidate
         List<Map<String, Object>> rows = new ArrayList<>();
@@ -1893,7 +1884,7 @@ public class ExposureEnginePath {
                     + "config/engines/ccr.yaml); the exposure routes answer nothing on the engine path without it");
         }
         try {
-            return e.ask(p, ENGINE, outputs, params, Map.of("date", date.toString()));
+            return e.ask(p, ENGINE, outputs, params, Map.of("date", date.toString()), levelRows(p, date));
         } catch (Kernel.Refused r) {
             if (r.status() != 403 && (params.containsKey("run") || params.containsKey("strict"))) {      // a run the date lacks, a run not consistent: in-tree's words
                 String why = String.valueOf(r.getMessage());
@@ -1906,6 +1897,18 @@ public class ExposureEnginePath {
             }
             throw new DrishtiException(r.status() == 403 ? ErrorCode.FORBIDDEN : ErrorCode.ENGINE_BLOCKED, r.getMessage());
         }
+    }
+
+    /**
+     * The viewer's access levels as the row rule the engine reads the paths kind under (D2: {@link ExposureAccess#engineRows}); none for
+     * the server itself and for a viewer without levels.
+     */
+    private Map<String, String> levelRows(Principal p, LocalDate date) {
+        ExposureService es = svc.get();
+        if (es == null || p == null || es.access().levels(p).isEmpty()) {
+            return Map.of();
+        }
+        return es.access().engineRows(p, es.loader().reference(date).date());
     }
 
     /** The run of a date as the host needs it to decode a candidate's Arrow paths: its grid dates, its paths and its id. */

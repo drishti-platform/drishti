@@ -16,54 +16,59 @@
 package com.ash.drishti.banking.exposure;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.ash.drishti.api.DataNode;
+import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.engine.source.RowPredicate;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
- * Decision D2 (i9a): a role's exposure access levels reach the engine as its row rules on the paths kind. The check that the rule and the
- * levels agree, set by set, and its words.
+ * Decision D2 (i9a): a role's exposure access levels reach the engine as the module's row rule on the paths kind. The rule built from the
+ * levels passes the rows of the sets the levels show (aggregate or trades) and no other: the in-tree view's sets are the reference.
  */
 class ExposureAccessRowRulesTest {
 
-    private static final Map<String, ExposureDate.Known> KNOWN = new LinkedHashMap<>();
-    private static final Map<String, Integer> LEVELS = new LinkedHashMap<>();
-
-    static {
-        KNOWN.put("NS-A1", new ExposureDate.Known("NS-A1", "CP-A", "LE-1", null, 1));
-        KNOWN.put("NS-A2", new ExposureDate.Known("NS-A2", "CP-A", "LE-2", null, 1));
-        KNOWN.put("NS-B1", new ExposureDate.Known("NS-B1", "CP-B", "LE-1", null, 1));
-        LEVELS.put("NS-A1", ExposureAccess.TRADES);
-        LEVELS.put("NS-A2", ExposureAccess.AGGREGATE);
-        LEVELS.put("NS-B1", ExposureAccess.NONE);
+    private static Map<String, Integer> levels() {
+        Map<String, Integer> lv = new LinkedHashMap<>();
+        lv.put("NS-A1", ExposureAccess.TRADES);
+        lv.put("NS-A2", ExposureAccess.AGGREGATE);
+        lv.put("NS-B1", ExposureAccess.NONE);
+        return lv;
     }
 
-    private static String gap(String rule) {
-        return ExposureAccess.gap("exposure-path", LEVELS, rule == null ? Optional.empty() : Optional.of(RowPredicate.parse(rule)), KNOWN);
+    private static boolean passes(RowPredicate r, String set) {
+        return r.test(DataNode.of(Map.of("NETTING_SET", set)));
     }
 
     @Test
-    void aRuleThatPassesExactlyTheSetsTheLevelsShowIsAccepted() {
-        assertThat(gap("COUNTERPARTY = 'CP-A'")).isEmpty();
-        assertThat(gap("NETTING_SET in ('NS-A1', 'NS-A2')")).isEmpty();
+    void theRulePassesExactlyTheSetsTheLevelsShow() {
+        String rule = ExposureAccess.rule(levels());
+        assertThat(rule).isEqualTo("NETTING_SET in ('NS-A1', 'NS-A2')");
+        RowPredicate r = RowPredicate.parse(rule);
+        levels().forEach((id, l) -> assertThat(passes(r, id)).as(id).isEqualTo(l >= ExposureAccess.AGGREGATE));
+        assertThat(passes(r, "NS-UNKNOWN")).isFalse();
     }
 
     @Test
-    void noRuleIsRefusedWithTheRuleToWrite() {
-        assertThat(gap(null)).contains("no row rule").contains("NETTING_SET in ('NS-A1', 'NS-A2')").contains("exposure-path");
+    void aViewerWhoSeesNoSetGetsARuleNoRowPasses() {
+        Map<String, Integer> lv = new LinkedHashMap<>();
+        lv.put("NS-A1", ExposureAccess.NONE);
+        RowPredicate r = RowPredicate.parse(ExposureAccess.rule(lv));
+        assertThat(passes(r, "NS-A1")).isFalse();
     }
 
     @Test
-    void aRuleThatShowsMoreOrLessIsRefusedNamingTheSets() {
-        assertThat(gap("LEGAL_ENTITY = 'LE-1'")).contains("differs from the levels on 2 netting sets").contains("NS-A2").contains("NS-B1");
-        assertThat(gap("COUNTERPARTY = 'CP-A' and LEGAL_ENTITY = 'LE-1'")).contains("NS-A2");
+    void theRuleIsAFilterTheEngineHostCanHandOver() {
+        assertThat(RowPredicate.parse(ExposureAccess.rule(levels())).pushdown()).hasSize(1);
     }
 
     @Test
-    void aRuleOnAnotherFieldCannotBeCheckedPerSetAndIsRefused() {
-        assertThat(gap("DESK = 'DESK-SFT'")).contains("only on NETTING_SET, COUNTERPARTY and LEGAL_ENTITY");
+    void aNettingSetIdWithAQuoteIsRefusedInWords() {
+        Map<String, Integer> lv = new LinkedHashMap<>();
+        lv.put("NS-'X", ExposureAccess.TRADES);
+        assertThatThrownBy(() -> ExposureAccess.rule(lv)).isInstanceOf(DrishtiException.class).hasMessageContaining("NS-'X");
     }
 }

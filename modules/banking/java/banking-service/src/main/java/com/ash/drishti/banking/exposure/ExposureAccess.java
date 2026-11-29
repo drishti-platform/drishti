@@ -36,7 +36,7 @@ import java.util.Map;
  * {@code NAME} mask shows a counterparty's id in place of its name.
  *
  * <p>On the engine path (i9a, decision D2) the levels are the person's row rules on the paths kind: the engine counts only the rows the viewer
- * may see ({@link #requireRowRules}); the host hides the netting-set rows and trades of the sets at {@code aggregate} ({@link #setLevels}).
+ * may see ({@link #engineRows}, handed to the kernel with each ask); the host hides the netting-set rows and trades of the sets at {@code aggregate} ({@link #setLevels}).
  */
 final class ExposureAccess {
 
@@ -172,79 +172,42 @@ final class ExposureAccess {
         return out;
     }
 
-    /** The verdicts of {@link #rowRuleGap}, per date, version, levels and rule: bounded, idle an hour. */
-    private final com.github.benmanes.caffeine.cache.Cache<String, String> gaps = com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+    /** The rules of {@link #engineRows}, per date, version and levels: bounded, idle an hour. */
+    private final com.github.benmanes.caffeine.cache.Cache<String, String> rules = com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
             .maximumSize(512).expireAfterAccess(java.time.Duration.ofHours(1)).build();
-    private static final String OK = "";
 
     /**
-     * Decision D2 (i9a): a role's exposure access levels reach the engine as the person's row rules on the paths kind, so the engine's figures
-     * are those of the rows the viewer may see. The rule is the role's {@code rows:} on the kind (the server's one access model). This checks,
-     * from the date's reference, that the rule passes the rows of every netting set the levels show (aggregate or trades) and none of the
-     * others, reading only {@code NETTING_SET}, {@code COUNTERPARTY} and {@code LEGAL_ENTITY} (a rule that reads another field cannot be
-     * checked per netting set and is refused). Null when the rule and the levels agree (or the viewer has no levels); else the refusal's words
-     * with the rule to write.
+     * Decision D2 (i9a): a role's exposure access levels are the person's row rule on the paths kind, supplied by this module to the kernel
+     * with each engine ask ({@code Engines.ask(..., rowRules)}): the kernel combines it with the role's own {@code rows:} (both must pass), the
+     * engine counts only the rows the viewer may see, and another set of visible rows is another session's answers, as for VaR. The rule
+     * passes the rows of every netting set the levels show (aggregate or trades) and no other; the sets are the date's reference's
+     * ({@link #setLevels}), so nothing of the paths is read to build it. Empty when the viewer has no levels (they see every set).
      */
-    String rowRuleGap(Principal p, ExposureDate d) {
+    Map<String, String> engineRows(Principal p, ExposureDate d) {
         Map<String, Integer> lv = setLevels(p, d);
         if (lv.isEmpty()) {
-            return null;
+            return Map.of();
         }
-        java.util.Optional<com.ash.drishti.engine.source.RowPredicate> rule = entitlements.rowRule(p, props.kinds().paths());
-        String key = d.date() + "@" + d.version() + "|" + new java.util.TreeMap<>(levels(p)) + "|" + rule.map(com.ash.drishti.engine.source.RowPredicate::text).orElse("*");
-        String v = gaps.get(key, k -> gap(props.kinds().paths(), lv, rule, d.known()));
-        return v.isEmpty() ? null : v;
+        String key = d.date() + "@" + d.version() + "|" + new java.util.TreeMap<>(levels(p));
+        return Map.of(props.kinds().paths(), rules.get(key, k -> rule(lv)));
     }
 
-    static String gap(String kind, Map<String, Integer> lv, java.util.Optional<com.ash.drishti.engine.source.RowPredicate> rule,
-            Map<String, ExposureDate.Known> known) {
-        List<String> shown = new java.util.ArrayList<>();
-        lv.forEach((id, l) -> {
-            if (l >= AGGREGATE) {
-                shown.add(id);
+    /** The row rule that passes the rows of the netting sets at {@code aggregate} or {@code trades} and no other. */
+    static String rule(Map<String, Integer> lv) {
+        java.util.StringJoiner in = new java.util.StringJoiner(", ", "NETTING_SET in (", ")");
+        boolean any = false;
+        for (Map.Entry<String, Integer> e : lv.entrySet()) {
+            if (e.getValue() >= AGGREGATE) {
+                String id = e.getKey();
+                if (id.indexOf('\'') >= 0 || id.indexOf('"') >= 0 || id.indexOf('\\') >= 0) {
+                    throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "the netting set id " + id
+                            + " holds a quote or a backslash: the access levels cannot be handed to the engine as a row rule");
+                }
+                in.add("'" + id + "'");
+                any = true;
             }
-        });
-        List<String> head = shown.size() > 12 ? shown.subList(0, 12) : shown;
-        String want = "rows: { " + kind + ": \"NETTING_SET in (" + head.stream().map(x -> "'" + x + "'").collect(java.util.stream.Collectors.joining(", "))
-                + (shown.size() > 12 ? ", ... " + (shown.size() - 12) + " more" : "") + ")\" }";
-        String lead = "your role's exposure access levels reach the engine as your row rules on the kind " + kind + " (figures from the rows "
-                + "you may see), and ";
-        if (rule.isEmpty()) {
-            return lead + "your roles give no row rule there; write one on the role, for example " + want + " (or path=in-tree)";
         }
-        com.ash.drishti.engine.source.RowPredicate r = rule.get();
-        if (!java.util.Set.of("NETTING_SET", "COUNTERPARTY", "LEGAL_ENTITY").containsAll(r.fields())) {
-            return lead + "the rule reads " + r.fields() + ": it can be checked against the levels only on NETTING_SET, COUNTERPARTY and LEGAL_ENTITY; "
-                    + "write it on those, for example " + want + " (or path=in-tree)";
-        }
-        List<String> off = new java.util.ArrayList<>();
-        lv.forEach((id, l) -> {
-            ExposureDate.Known k = known.get(id);
-            Map<String, Object> row = new java.util.HashMap<>();
-            row.put("NETTING_SET", id);
-            if (k != null && k.counterparty() != null) {
-                row.put("COUNTERPARTY", k.counterparty());
-            }
-            if (k != null && k.legalEntity() != null) {
-                row.put("LEGAL_ENTITY", k.legalEntity());
-            }
-            if (r.test(com.ash.drishti.api.DataNode.of(row)) != l >= AGGREGATE) {
-                off.add(id);
-            }
-        });
-        if (off.isEmpty()) {
-            return OK;
-        }
-        return lead + "the rule \"" + r.text() + "\" differs from the levels on " + off.size() + " netting sets (" + String.join(", ", off.subList(0, Math.min(5, off.size())))
-                + (off.size() > 5 ? ", ..." : "") + "); make it pass the sets the levels show and no other, for example " + want + " (or path=in-tree)";
-    }
-
-    /** Refuses in words when the viewer's row rules do not carry their levels to the engine ({@link #rowRuleGap}). */
-    void requireRowRules(Principal p, ExposureDate d) {
-        String gap = rowRuleGap(p, d);
-        if (gap != null) {
-            throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, gap);
-        }
+        return any ? in.toString() : "NETTING_SET in ('<no netting set>')";      // no set shown: a rule no row passes
     }
 
     private static View build(Map<String, String> levels, ExposureDate d, String sig) {

@@ -43,11 +43,25 @@ final class PrincipalAccess implements ViewerAccess {
     private final Entitlements entitlements;
     private final PackRegistry packs;
     private final Map<String, RowRule> rules = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Row rules a module supplies for this one ask, by kind (rule text): they narrow the role's own rule, never widen it. */
+    private final Map<String, String> moduleRows;
 
     PrincipalAccess(Principal principal, Entitlements entitlements, PackRegistry packs) {
+        this(principal, entitlements, packs, Map.of());
+    }
+
+    /**
+     * As above, with row rules a module supplies for this ask ({@code moduleRows}: kind to rule text, as a role's {@code rows:}). The
+     * person's rule on the kind is the role's rule and the module's together (both must pass): the one access model, one more author.
+     *
+     * @throws IllegalArgumentException when a rule is not a row predicate
+     */
+    PrincipalAccess(Principal principal, Entitlements entitlements, PackRegistry packs, Map<String, String> moduleRows) {
         this.principal = principal;
         this.entitlements = entitlements;
         this.packs = packs;
+        this.moduleRows = moduleRows == null ? Map.of() : Map.copyOf(moduleRows);
+        this.moduleRows.forEach((k, t) -> RowPredicate.parse(t));          // refused here, in words, never half way through an ask
     }
 
     @Override
@@ -77,7 +91,58 @@ final class PrincipalAccess implements ViewerAccess {
 
     @Override
     public RowRule rows(String kind) {
-        return rules.computeIfAbsent(kind, k -> entitlements.rowRule(principal, k).<RowRule>map(Predicate::new).orElse(RowRule.ALL));
+        return rules.computeIfAbsent(kind, k -> {
+            RowRule role = entitlements.rowRule(principal, k).<RowRule>map(Predicate::new).orElse(RowRule.ALL);
+            String module = moduleRows.get(k);
+            return module == null || module.isBlank() ? role : new Both(role, new Predicate(RowPredicate.parse(module)));
+        });
+    }
+
+    /** Two rules that must both pass: the role's own and the module's. */
+    static final class Both implements RowRule {
+
+        private final RowRule a;
+        private final RowRule b;
+
+        Both(RowRule a, RowRule b) {
+            this.a = a;
+            this.b = b;
+        }
+
+        @Override
+        public boolean all() {
+            return a.all() && b.all();
+        }
+
+        @Override
+        public Set<String> fields() {
+            Set<String> out = new HashSet<>(a.fields());
+            out.addAll(b.fields());
+            return out;
+        }
+
+        @Override
+        public boolean test(Function<String, Object> row) {
+            return a.test(row) && b.test(row);
+        }
+
+        @Override
+        public String text() {
+            return a.all() ? b.text() : b.all() ? a.text() : "(" + a.text() + ") and (" + b.text() + ")";
+        }
+
+        @Override
+        public Optional<Filter> asFilter() {
+            if (a.all()) {
+                return b.asFilter();
+            }
+            if (b.all()) {
+                return a.asFilter();
+            }
+            Optional<Filter> fa = a.asFilter();
+            Optional<Filter> fb = b.asFilter();
+            return fa.isPresent() && fb.isPresent() ? Optional.of(new Filter.And(List.of(fa.get(), fb.get()))) : Optional.empty();
+        }
     }
 
     @Override

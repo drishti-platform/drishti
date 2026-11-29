@@ -48,4 +48,16 @@ public interface Engines {
     /** As {@link #ask(Person, String, List, Map, Map)}, for a module's request in hand (its {@code Principal}). */
     EngineAnswer ask(com.ash.drishti.kernel.api.security.Principal p, String engine, List<String> outputs, Map<String, Object> params,
             Map<String, String> snapshot);
+
+    /**
+     * As {@link #ask(com.ash.drishti.kernel.api.security.Principal, String, List, Map, Map)}, with row rules the module supplies for this ask:
+     * {@code rowRules} maps a kind to a rule as a role's {@code rows:} writes it ({@code NETTING_SET in ('NS-1', 'NS-2')}). The engine reads the
+     * kind's rows the person's role rule and this rule both pass: the one mechanism roles use, with the module as one more author. A module
+     * whose own access levels decide what a person sees (the exposure access levels) hands them here instead of asking the operator to
+     * write the same rule on the role; the answer is the figures of the visible rows, and another rule is another session's answers.
+     *
+     * @throws IllegalArgumentException a rule is not a row predicate
+     */
+    EngineAnswer ask(com.ash.drishti.kernel.api.security.Principal p, String engine, List<String> outputs, Map<String, Object> params,
+            Map<String, String> snapshot, Map<String, String> rowRules);
 }

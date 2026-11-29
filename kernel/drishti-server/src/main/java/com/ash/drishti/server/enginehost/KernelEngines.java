@@ -68,11 +68,17 @@ public class KernelEngines implements Engines {
     @Override
     public EngineAnswer ask(com.ash.drishti.kernel.api.security.Principal p, String engine, List<String> outputs, Map<String, Object> params,
             Map<String, String> snapshot) {
+        return ask(p, engine, outputs, params, snapshot, Map.of());
+    }
+
+    @Override
+    public EngineAnswer ask(com.ash.drishti.kernel.api.security.Principal p, String engine, List<String> outputs, Map<String, Object> params,
+            Map<String, String> snapshot, Map<String, String> rowRules) {
         try {
             HostedEngine h = host.require(engine);
             try (AutoCloseable counted = registry.known(engine) ? registry.enter(engine) : () -> { }) {
                 return new HostedAnswer(h.answer(new HostedEngine.Ask(outputs, params, snapshot, RequestClass.INTERACTIVE, false),
-                        new PrincipalAccess(p, entitlements, packs)));
+                        new PrincipalAccess(p, entitlements, packs, rowRules)));
             }
         } catch (EngineException e) {
             if ("ENG-5025".equals(e.code())) {

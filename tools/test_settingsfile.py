@@ -15,6 +15,8 @@
 import sys
 import tempfile
 import unittest
+
+import pytest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -114,6 +116,10 @@ def test_a_settings_file_naming_another_checkout_is_a_warning(tmp_path):
     assert sf.other_home({"drishti.home": str(here)}, here) is None
     assert sf.other_home({"drishti.home": str(here) + "/"}, here) is None
     assert sf.other_home({}, here) is None
+    assert sf.names_home({"drishti.home": str(here)}, here) and not sf.names_home({"drishti.home": str(other)}, here)
+    assert not sf.names_home({}, here), "a file naming no home is not this checkout's"
+    # the console's entry module imports uvicorn when loaded: the tools lane's Python carries no console libraries, so the entry's two helpers are checked where they can load
+    pytest.importorskip("uvicorn", reason="the console's libraries are not in this Python")
     ini = tmp_path / "dev.ini"
     ini.write_text(f"drishti.home={other}\n", encoding="utf-8")
     _sys.path.insert(0, str(here / "drishti-console"))
@@ -125,5 +131,3 @@ def test_a_settings_file_naming_another_checkout_is_a_warning(tmp_path):
     assert web.drop_settings(argv) == ["--profile", "demo"]
     ini.write_text(f"drishti.home={here}\n", encoding="utf-8")
     assert web.foreign_settings([f"--settings={ini}"]) is None
-    assert sf.names_home({"drishti.home": str(here)}, here) and not sf.names_home({"drishti.home": str(other)}, here)
-    assert not sf.names_home({}, here), "a file naming no home is not this checkout's"

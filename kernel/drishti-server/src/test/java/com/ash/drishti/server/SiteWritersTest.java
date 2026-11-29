@@ -46,6 +46,7 @@ class SiteWritersTest {
     Path site;
     String savedHome;
     String savedSite;
+    String savedConfig;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -53,6 +54,8 @@ class SiteWritersTest {
         site = Files.createDirectories(dir.resolve("etc-drishti"));
         savedHome = System.getProperty(Roots.HOME);
         savedSite = System.getProperty(Roots.SITE);
+        savedConfig = System.getProperty(Roots.CONFIG);
+        System.setProperty(Roots.CONFIG, release.toString());      // an earlier test's server start publishes its own config folder into the JVM: the release here is this one
         System.setProperty(Roots.HOME, dir.resolve("release").toString());
         System.setProperty(Roots.SITE, site.toString());
     }
@@ -61,6 +64,7 @@ class SiteWritersTest {
     void tearDown() {
         restore(Roots.HOME, savedHome);          // the test JVM's own roots (TestRun) stay for the tests that follow
         restore(Roots.SITE, savedSite);
+        restore(Roots.CONFIG, savedConfig);
     }
 
     private static void restore(String key, String value) {

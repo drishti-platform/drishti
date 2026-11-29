@@ -64,7 +64,8 @@ def copy_samples(bi_dir: Path, names) -> list[str]:
             return (config / rel).read_text()
         src, dst = ROOT / "config" / rel, config / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(src, dst)
+        if not (dst.exists() and dst.samefile(src)):        # a stack whose config links the committed tables already holds the file: never copy it onto itself
+            shutil.copy(src, dst)
         copied.append(rel)
         return src.read_text()
 
@@ -73,7 +74,9 @@ def copy_samples(bi_dir: Path, names) -> list[str]:
         rel = f"bi/python/{name}.python.yaml"
         if rel not in copied:
             (config / "bi" / "python").mkdir(parents=True, exist_ok=True)
-            shutil.copy(shipped("python", f"{name}.python.yaml"), config / rel)
+            src, dst = shipped("python", f"{name}.python.yaml"), config / rel
+            if not (dst.exists() and dst.samefile(src)):    # the stack's config may link the committed folder
+                shutil.copy(src, dst)
             copied.append(rel)
 
     def table(name: str) -> str:

@@ -711,7 +711,7 @@
     "rows of nodes" : {
       "count" : 4,
       "masked" : [ ],
-      "sha256" : "1cafe2baffd14f8cd0170af91303c3eacd386817d062b0727c4d20f3589d9301"
+      "sha256" : "52deb9612f7a1e9db109933e723f464d6f04ac25b6871bdb3fb5d84229196d5f"
     }
   },
   "analyst" : {
@@ -1426,7 +1426,7 @@
     "rows of nodes" : {
       "count" : 4,
       "masked" : [ ],
-      "sha256" : "1cafe2baffd14f8cd0170af91303c3eacd386817d062b0727c4d20f3589d9301"
+      "sha256" : "52deb9612f7a1e9db109933e723f464d6f04ac25b6871bdb3fb5d84229196d5f"
     }
   },
   "desk-head-no-desks" : {
@@ -2141,7 +2141,7 @@
     "rows of nodes" : {
       "count" : 4,
       "masked" : [ ],
-      "sha256" : "1cafe2baffd14f8cd0170af91303c3eacd386817d062b0727c4d20f3589d9301"
+      "sha256" : "52deb9612f7a1e9db109933e723f464d6f04ac25b6871bdb3fb5d84229196d5f"
     }
   },
   "desk-head-two-desks" : {
@@ -2856,7 +2856,7 @@
     "rows of nodes" : {
       "count" : 4,
       "masked" : [ ],
-      "sha256" : "1cafe2baffd14f8cd0170af91303c3eacd386817d062b0727c4d20f3589d9301"
+      "sha256" : "52deb9612f7a1e9db109933e723f464d6f04ac25b6871bdb3fb5d84229196d5f"
     }
   },
   "no-raw-power" : {
@@ -3571,7 +3571,7 @@
     "rows of nodes" : {
       "count" : 4,
       "masked" : [ ],
-      "sha256" : "1cafe2baffd14f8cd0170af91303c3eacd386817d062b0727c4d20f3589d9301"
+      "sha256" : "52deb9612f7a1e9db109933e723f464d6f04ac25b6871bdb3fb5d84229196d5f"
     }
   },
   "risk" : {
@@ -4286,7 +4286,7 @@
     "rows of nodes" : {
       "count" : 4,
       "masked" : [ ],
-      "sha256" : "1cafe2baffd14f8cd0170af91303c3eacd386817d062b0727c4d20f3589d9301"
+      "sha256" : "52deb9612f7a1e9db109933e723f464d6f04ac25b6871bdb3fb5d84229196d5f"
     }
   },
   "unnamed-role" : {
@@ -5001,7 +5001,7 @@
     "rows of nodes" : {
       "count" : 4,
       "masked" : [ ],
-      "sha256" : "1cafe2baffd14f8cd0170af91303c3eacd386817d062b0727c4d20f3589d9301"
+      "sha256" : "52deb9612f7a1e9db109933e723f464d6f04ac25b6871bdb3fb5d84229196d5f"
     }
   }
 }

@@ -1,13 +1,12 @@
 # i9 split: i9a · i9b · i9c (owner 2026-11-29)
 
-Rule: each release has one drill and a Fable gate. Risk is finished in ONE release (i9a).
+Rule: each release has one drill and a Fable gate. The three are kept about even in size (owner: CCR in i9b).
 
-## i9a — risk complete + i8 hardening
+## i9a — VaR on the engine + i8 hardening
 1. i8 carry-in (docs/plans/I8_CARRY_IN.md): genomics contracts/tables/Home-as-person, `drishti.py stop --data-dir`, maps/BI/pivot
    timeouts, console image verified, snapshots re-recorded after review, skipped setup/start rows back on.
-2. R2 risk complete:
+2. R2 VaR complete:
    - VaR: per-route shape tests against the engine, then `var.route` back to `engine`.
-   - CCR: flip exposure + SIMM with prepare triggers, 10K speed check, SIMM heap.
    - F2 readers (BI pivot, MR cube, Flight, explain) + official capture to the engine; close the 29 in-tree refusals; step 10
      (remove the in-tree VarBook dependency); speed beyond the i8 bar; OpenBLAS in the packaged server (bit-identical proof).
    - Kernel application.yaml engine imports → module host; KernelNamesNoEngineTest exceptions removed.
@@ -19,7 +18,8 @@ Rule: each release has one drill and a Fable gate. Risk is finished in ONE relea
    test_run_configs ignores data/.
 7. Windows CI remaining steps.
 
-## i9b — platform depth
+## i9b — platform depth + CCR
+0. CCR on the engine: flip exposure + SIMM with prepare triggers, 10K speed check, SIMM heap.
 1. Microkernel hardening (I9_MICROKERNEL_HARDENING.md) + common engine behaviour in the engine API interfaces.
 2. Platform engines wired: python, genomics-workbench, indicators; capacity + query.
 3. One-way audit rows: Lake 0.9.3 (two Python loaders, three delta-rs writers, VectorBatches), four switch stores, Jinja entity

@@ -24,6 +24,12 @@ import tmpguard
 from tmpguard import pytest_sessionfinish  # noqa: F401 - the session end: its temp folder removed (tools/tmpguard.py)
 
 tmpguard.install()      # first: every temp path of this session, its workers and its children is inside one folder removed at the end
+import testenv  # noqa: E402
+
+import liveports  # noqa: E402
+
+testenv.scrub()         # E6: the caller's DRISHTI_* (the owner's stack) never reach a test or a tool it starts (tools/testenv.py)
+liveports.install()      # a test never connects to the owner's live ports, also by the LAN address (tools/liveports.py)
 
 if not os.environ.get("DRISHTI_RESOLVED_CACHE"):
     _RESOLVED = tempfile.mkdtemp(prefix="drishti-resolved-")

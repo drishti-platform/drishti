@@ -36,6 +36,15 @@ def test_connection_to_live_port_is_refused(port):
         s.connect(("127.0.0.1", port))
 
 
+def test_connection_to_live_port_by_lan_address_or_host_name_is_refused():
+    import liveports
+    extra = sorted(n for n in liveports.local_names() if n not in {"127.0.0.1", "localhost", "::1", "0.0.0.0", "::", ""})
+    assert extra, "no LAN address or host name found: the guard cannot be checked here"
+    for name in extra:
+        with socket.socket(socket.AF_INET6 if ":" in name else socket.AF_INET) as s, pytest.raises(LivePortRefused):
+            s.connect((name, 18480))
+
+
 def test_no_test_config_names_a_live_port_on_loopback():
     """Test settings files and env values: no `127.0.0.1:<live port>` / `localhost:<live port>` (a test that must show one builds it from a name)."""
     pat = re.compile(r"(?:127\.0\.0\.1|localhost):(%s)\b" % "|".join(str(p) for p in LIVE_PORTS))

@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import glob
 import os
+from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import subprocess
 import sys
 from datetime import date
@@ -79,14 +80,14 @@ def stack(tmp_path_factory):
     from var_stack import _lake_cache
 
     def build(folder):                      # the recorded feeds loaded by the Java route, once per source hash (lake_cache)
-        env = dict(os.environ, DRISHTI_DATA_DIR=str(folder / "data"), DRISHTI_FRED_API_KEY="recorded")
+        env = clean_env(DRISHTI_DATA_DIR=str(folder / "data"), DRISHTI_FRED_API_KEY="recorded")
         loaded = subprocess.run([sys.executable, "-c", LOADER, str(ROOT), ",".join(FEEDS), FEED_DAY.isoformat()], env=env, capture_output=True, text=True, timeout=900)
         if loaded.returncode != 0:
             raise RuntimeError(loaded.stdout[-3000:] + loaded.stderr[-3000:])
 
     cached = _lake_cache().cached("publicsector-feeds|" + ",".join(FEEDS), build)
     shutil.copytree(cached / "data", data)  # the server writes its own state in its data folder: a copy (small: the recorded fixtures)
-    senv = dict(os.environ, DRISHTI_PACKS=PACKS, DRISHTI_DEMO_ENABLED="false",
+    senv = clean_env(DRISHTI_PACKS=PACKS, DRISHTI_DEMO_ENABLED="false",
                 DRISHTI_SECURITY_ENABLED="false", DRISHTI_DATA_DIR=str(data), LAKE_LAKES_DIR=str(ROOT / "config" / "lakes"),
                 DRISHTI_OFFLINE="true", DRISHTI_LENSES="world,publicsector",
                 DRISHTI_BUSINESS_TODAY=FEED_DAY.isoformat())   # the recorded feeds end on their day: a later clock reads a day with no data
@@ -95,7 +96,7 @@ def stack(tmp_path_factory):
     try:
         NS.wait(SERVER + "/actuator/health/readiness", proc=procs[0])
         procs.append(subprocess.Popen([sys.executable, str(ROOT / "drishti-console" / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}",
-                                       f"--backend.url={SERVER}"], env=dict(os.environ), stdout=open(tmp / "console.log", "ab"),
+                                       f"--backend.url={SERVER}"], env=clean_env(), stdout=open(tmp / "console.log", "ab"),
                                       stderr=subprocess.STDOUT))
         NS.wait(CONSOLE + "/healthz")
         yield tmp

@@ -27,6 +27,7 @@ import glob
 import hashlib
 import json
 import os
+from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import secrets
 import socket
 import subprocess
@@ -246,7 +247,7 @@ def stack(tmp_path_factory):
     try:
         work = tmp / "server"
         work.mkdir()
-        env = dict(os.environ, DRISHTI_PACKS="trading", DRISHTI_SECURITY_ENABLED="true",
+        env = clean_env(DRISHTI_PACKS="trading", DRISHTI_SECURITY_ENABLED="true",
                    DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_PUBLIC_URL=SERVER, DRISHTI_CONSOLE_URL=CONSOLE_URL,
                    DRISHTI_OIDC_ENABLED="true", DRISHTI_OIDC_ISSUER=IDP, DRISHTI_OIDC_CLIENT_ID="drishti")
         log = tmp / "server.log"
@@ -256,7 +257,7 @@ def stack(tmp_path_factory):
         _wait(SERVER + "/actuator/health/readiness", 600, procs["server"], log)
         _admin("POST", "/admin/embed/apps", {"id": APP, "name": "Intranet page", "origins": [HOST], "scopes": ["embed:view", "embed:about"],
                                              "subjectTypes": ["id_token"], "tokenSeconds": 60, "callsPerMinute": 100000, "userCallsPerMinute": 100000})
-        cenv = dict(os.environ, DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_OIDC_ENABLED="true", DRISHTI_OIDC_ISSUER=IDP,
+        cenv = clean_env(DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_OIDC_ENABLED="true", DRISHTI_OIDC_ISSUER=IDP,
                     DRISHTI_OIDC_CLIENT_ID="drishti", DRISHTI_OIDC_CLIENT_SECRET="", DRISHTI_SECURE_COOKIE="false")
         clog = tmp / "console.log"
         procs["console"] = subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}", f"--backend.url={SERVER}"],

@@ -21,6 +21,7 @@ tests that need it are skipped, never failed."""
 import atexit
 import json
 import os
+from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import re
 from pathlib import Path
 import socket
@@ -367,7 +368,7 @@ def _start_stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m"
 #: the lane server's heap: one server serves every worker, so it gets room (DRILL_TEST_SERVER_HEAP, default 12g; 16g allowed)
 LANE_HEAP = os.environ.get("DRILL_TEST_SERVER_HEAP") or os.environ.get("DRISHTI_LANE_HEAP", "12g")
 #: the environment as the test run set it, before any file changed it for a console of its own: the lane console's
-_BASE_ENV = dict(os.environ)
+_BASE_ENV = clean_env()
 #: the lane server's room for Designs: with sign-in off every worker's test is the one desk user, so the whole lane's designs count against
 #: ONE person's limits (drishti.builder.designs: 50 named, 10 scratch with the oldest evicted, 250 MB). The lane gives that user the room of
 #: every test of the lane, as its heap is the room of every worker (drill of 2026-11-22: the 51st named design of the lane was refused,

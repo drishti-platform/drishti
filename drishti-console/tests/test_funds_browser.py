@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import glob
 import os
+from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import subprocess
 import sys
 from pathlib import Path
@@ -54,7 +55,7 @@ def stack(tmp_path_factory):
     from var_stack import SHARED_TODAY, shared_connectors, shared_folder, shared_lake
     lake = shared_lake(tmp_path_factory, needs="funds/fund")                        # the ONE shared read-only lake and its connector files
     shared_connectors(shared_folder(tmp_path_factory), work / "connectors")
-    env = dict(os.environ, DRISHTI_PACKS="us-equities,funds", DRISHTI_DEMO_ENABLED="false",
+    env = clean_env(DRISHTI_PACKS="us-equities,funds", DRISHTI_DEMO_ENABLED="false",
                DRISHTI_SECURITY_ENABLED="false", DRISHTI_CONNECTORS_DIR=str(work / "connectors"), DRISHTI_DELTA_ROOT=str(lake),
                DRISHTI_DATA_DIR=str(work / "data"), DRISHTI_OFFLINE="true", **SHARED_TODAY)   # its today: the lake's last date
     procs = [subprocess.Popen(java_cmd(java, ["-Xmx1500m", "-jar", jars[0], f"--server.port={SERVER_PORT}"], tmp=tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,
@@ -62,7 +63,7 @@ def stack(tmp_path_factory):
     try:
         NS.wait(SERVER + "/actuator/health/readiness", proc=procs[0])
         procs.append(subprocess.Popen([sys.executable, str(ROOT / "drishti-console" / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}",
-                                       f"--backend.url={SERVER}"], env=dict(os.environ), stdout=open(tmp / "console.log", "ab"), stderr=subprocess.STDOUT))
+                                       f"--backend.url={SERVER}"], env=clean_env(), stdout=open(tmp / "console.log", "ab"), stderr=subprocess.STDOUT))
         NS.wait(CONSOLE + "/healthz")
         yield tmp
     finally:

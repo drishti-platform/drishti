@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import glob
 import os
+from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import subprocess
 import sys
 import time
@@ -57,7 +58,7 @@ def start_server(tmp: Path):
         pytest.skip("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
     work = tmp / "server"
     work.mkdir(exist_ok=True)
-    env = dict(os.environ, DRISHTI_PACKS="trading", DRISHTI_SECURITY_ENABLED="false",
+    env = clean_env(DRISHTI_PACKS="trading", DRISHTI_SECURITY_ENABLED="false",
                DRISHTI_DATA_DIR=str(work / "data"))
     p = subprocess.Popen(java_cmd(java, ["-Xmx512m", "-jar", jar, f"--server.port={SERVER_PORT}"], tmp=tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,
                          stdout=open(tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
@@ -88,7 +89,7 @@ def test_banner_appears_recovers_and_returns(tmp_path):
         assert port not in FORBIDDEN
         if listening(port):
             pytest.skip(f"port {port} is in use: stop whatever listens there")
-    cenv = dict(os.environ, DRISHTI_AUTH_ENABLED="false", DRISHTI_CONSOLE_BACKEND_CHECK_SECONDS="1")
+    cenv = clean_env(DRISHTI_AUTH_ENABLED="false", DRISHTI_CONSOLE_BACKEND_CHECK_SECONDS="1")
     console = subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}", f"--backend.url={SERVER}"],
                                env=cenv, stdout=open(tmp_path / "console.log", "ab"), stderr=subprocess.STDOUT)
     server = None

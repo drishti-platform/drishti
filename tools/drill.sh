@@ -134,6 +134,7 @@ echo "drill: mode = $MODE$([[ $GATE_ONLY == 1 ]] && echo ' (gate only)')$([[ $PU
 # the Python of the tests: DRISHTI_PYTHON (passed in from outside: any interpreter with drishti-console/requirements-test.txt), else
 # python3 on the PATH; the drill makes no environment and names none
 PY="${DRISHTI_PYTHON:-python3}"
+export DRISHTI_PYTHON="$PY"      # the lanes (Java ITs, PackagedServer, the servers the tests start) use this one interpreter too
 if ! command -v "$PY" >/dev/null; then
   echo "drill: no Python at $PY: set DRISHTI_PYTHON to a Python with drishti-console/requirements-test.txt installed" >&2
   exit 1
@@ -161,7 +162,8 @@ if [[ -n "$pins_off" ]]; then
   echo "       install the pins into it: $PY -m pip install -r drishti-console/requirements-test.txt (or set DRISHTI_PYTHON to a Python that has them)" >&2
   exit 1
 fi
-DATA="${DRISHTI_DATA_DIR:-data}"; mkdir -p "$DATA/drill"; LOGS=$(cd "$DATA/drill" && pwd -P)
+unset DRISHTI_DATA_DIR            # the caller's data folder (the owner's stack) is never the drill's: logs, tmp and the stale-state step live in <repo>/data
+DATA="data"; mkdir -p "$DATA/drill"; LOGS=$(cd "$DATA/drill" && pwd -P)
 # the previous run's failure logs are kept in runs/<when>/ (the last 20 runs), so a flake's traceback is not lost to the next run
 if compgen -G "$LOGS/console-*.txt" >/dev/null || compgen -G "$LOGS/rerun-*.log" >/dev/null || compgen -G "$LOGS/*.log" >/dev/null; then
   prev="$LOGS/runs/$(date -r "$LOGS/durations.json" +%Y%m%d-%H%M%S 2>/dev/null || date +%Y%m%d-%H%M%S)"; mkdir -p "$prev"
@@ -555,7 +557,7 @@ copy_verify() {   # name, JDK, Drishti*net test ports, whether the copy's data/ 
   # each finished test class reaches the journal as Surefire writes its report (a watcher; the last scan after Maven ends)
   local wpid=""
   python3 "$REPO/$JOURNAL_PY" java-watch --root "$copy" --lane "$name" & wpid=$!
-  DRISHTI_NET_IT_PORTS="$ports" JAVA_HOME="$jdk" ./mvnw -q -o "${goals[@]}" -Dsurefire.rerunFailingTestsCount=1 "$@" ${DRILL_MVN_ARGS:-} || rc=$?
+  DRISHTI_NET_IT_PORTS="$ports" JAVA_HOME="$jdk" ./mvnw -q -o "${goals[@]}" --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "$@" ${DRILL_MVN_ARGS:-} || rc=$?
   if [[ -n "${TIMING_AFTER:-}" ]]; then   # the tests that measure time (tag timing), alone on the machine: once the lanes named have finished
     after 14400 "${TIMING_AFTER[@]}" || true; echo "drill: $name timing tests start at $(date +%T)"
     JAVA_HOME="$jdk" ./mvnw -q -o test-compile surefire:test@timing-budget-tests -Dsurefire.rerunFailingTestsCount=1 ${DRILL_MVN_ARGS:-} || rc=1

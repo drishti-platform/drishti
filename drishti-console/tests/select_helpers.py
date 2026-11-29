@@ -13,6 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 """Driving a <drishti-select> (drishti-inputs' Select) from a screen's browser test the way a person does: open it with a click, then
 click the option. The component is tested deeply against its harness (test_elements_inputs_browser.py); screens test their wiring."""
+import os
 
 
 
@@ -159,3 +160,50 @@ def install_playwright_shim():
     Locator.select_option, Locator.input_value, Page.select_option, Page.input_value = select_option, input_value, page_select_option, page_input_value
     ALocator.select_option, ALocator.input_value, APage.select_option, APage.input_value = aselect_option, ainput_value, apage_select_option, apage_input_value
     Locator._drishti_select = True
+
+
+#: the default wait of every Playwright action on a context a test opens (DRISHTI_BROWSER_DEFAULT_WAIT_MS): generous, as a lane runs up to
+#: 52 Chromium processes and the 30 s default of Playwright is too short for the heavy pages; navigations wait twice as long
+DEFAULT_WAIT_MS = int(os.environ.get("DRISHTI_BROWSER_DEFAULT_WAIT_MS", "60000"))
+
+
+def install_playwright_timeouts():
+    """Sets the default and the navigation timeout on every new context (sync and async API); a test that sets its own overrides it."""
+    try:
+        from playwright.sync_api import Browser, BrowserContext
+        from playwright.async_api import Browser as ABrowser
+    except ImportError:
+        return
+    if getattr(Browser, "_drishti_timeouts", False):
+        return
+
+    def arm(ctx):
+        ctx.set_default_timeout(DEFAULT_WAIT_MS)
+        ctx.set_default_navigation_timeout(2 * DEFAULT_WAIT_MS)
+        return ctx
+
+    new_context, new_page = Browser.new_context, Browser.new_page
+    anew_context, anew_page = ABrowser.new_context, ABrowser.new_page
+
+    def b_new_context(self, *a, **kw):
+        return arm(new_context(self, *a, **kw))
+
+    def b_new_page(self, *a, **kw):
+        page = new_page(self, *a, **kw)
+        arm(page.context)
+        return page
+
+    async def ab_new_context(self, *a, **kw):
+        ctx = await anew_context(self, *a, **kw)
+        ctx.set_default_timeout(DEFAULT_WAIT_MS)
+        ctx.set_default_navigation_timeout(2 * DEFAULT_WAIT_MS)
+        return ctx
+
+    async def ab_new_page(self, *a, **kw):
+        page = await anew_page(self, *a, **kw)
+        page.context.set_default_timeout(DEFAULT_WAIT_MS)
+        page.context.set_default_navigation_timeout(2 * DEFAULT_WAIT_MS)
+        return page
+
+    Browser.new_context, Browser.new_page, ABrowser.new_context, ABrowser.new_page = b_new_context, b_new_page, ab_new_context, ab_new_page
+    Browser._drishti_timeouts = True

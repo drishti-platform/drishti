@@ -30,7 +30,7 @@ if not os.environ.get("DRISHTI_RESOLVED_CACHE"):
     os.environ["DRISHTI_RESOLVED_CACHE"] = _RESOLVED
     atexit.register(shutil.rmtree, _RESOLVED, True)
 _OWNER = "DRISHTI_TEST_DATA_DIR_PID"
-if not os.environ.get("DRISHTI_DATA_DIR") or os.environ.get(_OWNER, str(os.getpid())) != str(os.getpid()):
+if os.environ.get(_OWNER) != str(os.getpid()):   # a caller's DRISHTI_DATA_DIR is never honoured
     # the module boot of every Java command the tests start unpacks the packages into <data>/cache/modules: that data folder is this
     # process's own (also when the drill has set DRISHTI_RESOLVED_CACHE), never the repository's data/, which the drill checks is left unchanged
     _DATA = tempfile.mkdtemp(prefix="drishti-data-")

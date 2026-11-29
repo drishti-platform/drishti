@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import datetime
 import glob
+import json
 import os
 import shutil
 import socket
@@ -40,23 +41,22 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = ROOT / "drishti-console"
 from scratch_ports import worker_ports  # noqa: E402
-from java_launch import java_cmd, server_jars
+import wb_live  # noqa: E402
 
 SERVER_PORT, CONSOLE_PORT = worker_ports(18941, 17941)
 BASE = f"http://127.0.0.1:{CONSOLE_PORT}"
 REPORT = BASE + "/bi/r/file:report:world-economics"
-JAVA = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
 
 
-MACRO_STORE = """plugin: file
-kinds: [economy]
+CONNECTOR = """plugin: file
+kinds: [{kind}]
 settings:
   root: {root}
-  id-field: ECONOMY_ID
+  id-field: {idf}
   rescan-seconds: 3600
   layout:
-    economy:
-      columns: [ECONOMY_ID, NAME, ISO3, REGION_NAME, INCOME_NAME, GDP_USD_BN, GDP_PER_CAPITA, GROWTH, INFLATION, UNEMPLOYMENT, POPULATION_M]
+    {kind}:
+      columns: [{cols}]
 """
 
 
@@ -80,34 +80,38 @@ def wait(url: str, seconds: int = 150) -> None:
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    jars = server_jars()
-    if not jars or not Path(JAVA).exists():
+    if wb_live.jar() is None or not Path(wb_live.JAVA).exists():
         pytest.skip("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
     for port in (SERVER_PORT, CONSOLE_PORT):
         if listening(port):
             pytest.skip(f"port {port} is in use")
     tmp = tmp_path_factory.mktemp("maps")
     work = tmp / "server"
+    work.mkdir()
+    wb_live._prepare_work(work)                                         # the shared stack's set-up: config linked in, modules/ and lib/ beside it
     for kind in ("datasets", "reports"):
-        (work / "config" / "bi" / kind).mkdir(parents=True)
+        (work / "config" / "bi" / kind).mkdir(parents=True, exist_ok=True)
     from bi_samples import copy_samples
     copy_samples(work / "config/bi", ["world-economics"])               # the model and the dataset it reads
     shutil.copy(ROOT / "config/bi/reports/world-economics.report.yaml", work / "config/bi/reports")
     # the dataset reads its own connector only (2.4.0), the pack's macro-store lake, which a scratch server has not built: a site file of that name
     # replaces the template with a file connector over the pack's sample economies, as one business date: five days back, on or before any
-    # business date the console asks for today and within the file connector's lookback (lookback-days, 10), never a fixed date that ages out
-    day = tmp / "macro" / (datetime.date.today() - datetime.timedelta(days=5)).isoformat()
-    day.mkdir(parents=True)
-    shutil.copy(ROOT / "modules/external-data/packs/world-economy/samples/economy.jsonl", day / "economy.jsonl")
-    (work / "config" / "connectors").mkdir(parents=True)
-    (work / "config" / "connectors" / "macro-store.yaml").write_text(MACRO_STORE.format(root=tmp / "macro"))
-    env = dict(os.environ, DRISHTI_PACKS_DIR=str(ROOT / "config/packs"), DRISHTI_PACKS="world-economy", DRISHTI_BI_DIR=str(work / "config/bi"),
-               DRISHTI_DATA_DIR=str(work / "data"))
+    # business date the console asks for today and within the file connector's lookback (lookback-days, 10), never a fixed date that ages out.
+    # The jurisdiction pages are served by the pack's civic-store (a delta lake, unbuilt here): the same replacement over the sample jurisdictions
+    day = datetime.date.today() - datetime.timedelta(days=5)
+    pack = ROOT / "modules/external-data/packs/world-economy/samples"
+    for name, kind, sample, idf in (("macro-store", "economy", "economy.jsonl", "ECONOMY_ID"), ("civic-store", "jurisdiction", "jurisdiction.jsonl", "JURISDICTION_ID")):
+        folder = tmp / name / day.isoformat()
+        folder.mkdir(parents=True)
+        shutil.copy(pack / sample, folder / sample)
+        cols = [k for k in json.loads((pack / sample).read_text().splitlines()[0]) if not k.startswith("_")]
+        (work / "config" / "connectors" / f"{name}.yaml").write_text(CONNECTOR.format(root=tmp / name, kind=kind, idf=idf, cols=", ".join(cols)))
+    env = {"DRISHTI_PACKS": "world-economy", "DRISHTI_BI_DIR": str(work / "config/bi"), "DRISHTI_DATA_DIR": str(work / "data"),
+           "DRISHTI_BI_QUERY_STORE_DIR": str(tmp / "store")}   # a scrubbed environment (wb_live._launch_server)
     procs = []
     try:
-        procs.append(subprocess.Popen(java_cmd(JAVA, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", f"--drishti.bi.query.store-dir={tmp / 'store'}"], tmp=tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,
-                                      stdout=open(tmp / "server.log", "ab"), stderr=subprocess.STDOUT))
-        wait(f"http://127.0.0.1:{SERVER_PORT}/actuator/health")
+        procs.append(wb_live._launch_server(work, SERVER_PORT, env, "768m"))
+        wb_live._wait_server(procs[0], SERVER_PORT, work)                 # readiness, not health: the modules are installed
         procs.append(subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}", f"--backend.url=http://127.0.0.1:{SERVER_PORT}"],
                                       stdout=open(tmp / "console.log", "ab"), stderr=subprocess.STDOUT))
         wait(BASE + "/healthz")

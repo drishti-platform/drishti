@@ -54,6 +54,7 @@ REFUSED = re.compile(r"not available to you|not part of|not active|is not in |no
                      r"permission|may not open|may not |not enabled|switched off|turned off|DRS-1016|DRS-1020|DRS-4023|"
                      r"requires (the )?(role|admin)|administrator|no access to any kind of pack|no access to|is not running on this server", re.I)
 EXPLAINED_CODE = re.compile(r"(?:is|are) refused \( DRS-\d+ \)")
+ALERT_TITLE = re.compile(r"\d+\s+server\s+errors?\s+in\s+\d+\s+minutes?", re.I)
 FAULT = re.compile(r"DRS-\d+|not found|no such|has no columns|Traceback|Internal Server Error|Server error|Unhandled exception|cannot read command", re.I)
 #: a connector's failure (DRS-5034 ...) as an Admin page lists it: the connector's own state, which the config sweep owns; one message: its connector, its reason, the parenthesis that follows
 CONNECTOR_ALERT = re.compile(r"DRS-5034 connector [^:]+:[^()]*(?:\([^)]*\))?")
@@ -258,6 +259,7 @@ def check(c: Client, word: str, cmd: str, has_data: bool, expect_off: bool) -> d
         own = EXPLAINED_CODE.sub(" ", own)                                                  # a help sentence that names the code of a refusal ("is refused ( DRS-9196 ): migrate it ...") is not a refusal
     if path.path == "/admin/audit":                                                         # the audit trail lists past requests and their errors: data, not this page failing
         own = ""
+    own = ALERT_TITLE.sub(" ", own)                                                         # the Health page's alert title "15 server errors in 5 minutes" names a rule, it is not an answer
     hit = FAULT.search(own)
     if hit:
         found = re.search(r".{0,60}" + re.escape(hit.group(0)) + r".{0,100}", own)

@@ -75,7 +75,7 @@ def test_sign_in_from_the_public_nav_returns_to_the_page_and_sign_out_works_from
     page.fill("#lu", "drishti-dev-admin")
     page.fill("#lp", "drishti-dev-admin123")
     page.click(".login-box button[type=submit]")
-    page.wait_for_url("**/t")
+    page.wait_for_url(lambda u: "/login" not in u)                 # sign-in lands on /home now
     page.goto(secure_url + "/")
     page.click(".tbar-tools .user")
     page.click(".user-menu button:has-text('Sign out')")

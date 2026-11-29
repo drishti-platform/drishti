@@ -86,9 +86,7 @@ def test_genomics_shows_its_one_domain_by_name(backend, monkeypatch):
     here = modules.module_on                                                    # this distribution runs the genomics module only (and the stand-in)
     monkeypatch.setattr(modules, "module_on", lambda m: here(m) and str(m or "core") in {"core", "genomics", "greeter"})
     old = app.state.module_parts
-    tmp = Path(__file__).resolve().parents[2] / "data" / "tmp"
-    tmp.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=tmp) as d:
+    with tempfile.TemporaryDirectory() as d:                                    # the session's own temp folder, never the checkout's data/
         parts = ModuleParts(Path(d) / "parts", old.web, 0.0)
         monkeypatch.setattr(app.state, "module_parts", parts)
         monkeypatch.setattr(app.state.editions.modules, "parts", parts)

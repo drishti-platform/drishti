@@ -157,6 +157,7 @@ class ConsumersSideBySideTest {
                             .replace("%3A", ":") + "/raw?asOf=2026-09-30");
                     strip(v, work.toString());
                     dropKeys(v, RUN_KEYS);
+                    keepKeysOnly(v, INTAKE_KEYS);
                 } catch (IllegalStateException e) {
                     v = PackagedServer.JSON.readTree("{\"refused\":" + PackagedServer.JSON.writeValueAsString(e.getMessage()) + "}");
                 }
@@ -267,11 +268,29 @@ class ConsumersSideBySideTest {
      */
     static final java.util.Set<String> RUN_KEYS = java.util.Set.of("requestId", "computedAt", "generation", "resultHash", "COMPUTED_AT",
             "COMPUTE_MS", "LOADED_MS", "CACHE",
-            // the in-tree route's own intake facts (what its VarDate loader read: the intraday rejections, the scenario window it cut, the
-            // inputs per source system, the FX rates it applied): the engine route reads the lake's vectors and never loads that book
-            "INTRADAY_REJECTIONS", "SCENARIO_WINDOW", "INPUTS_BY_SYSTEM", "FX",
             // who computed the figures: the in-tree VaR engine's words against the market-risk engine's (the words of the route, never of a figure)
             "ENGINE", "TIER");
+
+    /**
+     * The in-tree route's own intake facts (what its VarDate loader read: the intraday rejections, the scenario window it cut, the inputs per
+     * source system, the FX it applied). When the engine route holds no open date it does not read them and writes null or "not read on the
+     * engine path", never a fact of its own: the KEYS must be there on both routes (compared), the values only when the date is held.
+     */
+    static final java.util.Set<String> INTAKE_KEYS = java.util.Set.of("INTRADAY_REJECTIONS", "SCENARIO_WINDOW", "INPUTS_BY_SYSTEM", "FX");
+
+    /** Leaves each named key present and its value out, at any depth: the comparison is of the keys. */
+    private static void keepKeysOnly(JsonNode n, java.util.Set<String> keys) {
+        if (n instanceof ObjectNode o) {
+            for (String k : keys) {
+                if (o.has(k)) {
+                    o.put(k, "<present>");
+                }
+            }
+            o.forEach(x -> keepKeysOnly(x, keys));
+        } else if (n.isArray()) {
+            n.forEach(x -> keepKeysOnly(x, keys));
+        }
+    }
 
     /** Removes the named keys at any depth. */
     private static void dropKeys(JsonNode n, java.util.Set<String> keys) {

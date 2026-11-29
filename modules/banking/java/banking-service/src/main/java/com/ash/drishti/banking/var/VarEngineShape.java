@@ -356,6 +356,9 @@ final class VarEngineShape {
         return new VarViews(svc).provenance(f.who(), s);
     }
 
+    /** What the provenance says of a fact it did not read: never an invented one. */
+    private static final String NOT_READ = "not read on the engine path";
+
     /** The provenance's keys from what the host knows without the date's rows: the lake's versions, the engine's window and counts. */
     private Map<String, Object> bare(Facts f) {
         VarLens l = f.lens();
@@ -377,7 +380,7 @@ final class VarEngineShape {
         m.put("scope", res.canonical());
         m.put("currency", f.currency());
         m.put("intraday", null);
-        m.put("intradayRejections", List.of());
+        m.put("intradayRejections", null);                              // not read on the engine path (the date's intake is not open here)
         Map<String, Object> w = new LinkedHashMap<>();
         w.put("setting", svc.props().scenarioWindow());
         w.put("used", dates.size());
@@ -391,29 +394,29 @@ final class VarEngineShape {
         m.put("horizon", l.horizon());
         m.put("tenDayMethod", l.methodName());
         m.put("lens", l.describe(f.scenarios() == null ? 0 : f.scenarios()));
-        m.put("inputsBySystem", Map.of());
+        m.put("inputsBySystem", null);                                  // not read on the engine path
         Map<String, Object> fx = new LinkedHashMap<>();
         fx.put("reporting", f.currency());
         fx.put("crosses", "through USD");
-        fx.put("rates", Map.of());
-        fx.put("scenarioFx", "none needed (every trade in USD)");
+        fx.put("rates", null);                                          // not read on the engine path
+        fx.put("scenarioFx", NOT_READ);
         m.put("fx", fx);
         m.put("resolved", res.notes());
         m.put("trades", res.set().size());
         m.put("positions", positions[0]);
-        m.put("failed", 0);
+        m.put("failed", null);                                          // not read on the engine path
         m.put("hidden", f.hidden());                                    // the engine's count of the rows the viewer may not see
         m.put("unknown", res.unknown());
-        m.put("notices", List.of());
+        m.put("notices", null);
         String version = svc.loader().version(f.date());
         m.put("vectors", svc.props().kinds().vector() + " · data version " + version);
         Map<String, Object> inputs = new LinkedHashMap<>(svc.loader().versions(f.date()));
         inputs.put("batchIds", List.of());
         inputs.put("positionRules", svc.loader().rules().digest());
         m.put("inputs", inputs);
-        m.put("rejected", 0);
-        m.put("rejections", List.of());
-        m.put("scenarioPvTrades", 0);
+        m.put("rejected", null);                                        // not read on the engine path
+        m.put("rejections", null);
+        m.put("scenarioPvTrades", null);
         m.put("excluded", 0);
         m.put("positionRules", svc.loader().rules().toString());
         m.put("warnings", new ArrayList<>(res.warnings()));
@@ -427,9 +430,9 @@ final class VarEngineShape {
         m.put("components", "Euler on the " + svc.props().componentWindow() + " scenarios around the VaR rank"
                 + (svc.props().componentScaleToVar() ? ", scaled to add up to the VaR" : ""));
         m.put("view", f.hidden() == 0 ? "every node at positions level" : "restricted by node (" + f.hidden() + " trades outside your entitlement)");
-        m.put("input", "P&L vectors (USD)");
+        m.put("input", NOT_READ);
         m.put("membershipHash", res.set().digest());
-        m.put("loadedMs", 0);
+        m.put("loadedMs", null);
         return m;
     }
 

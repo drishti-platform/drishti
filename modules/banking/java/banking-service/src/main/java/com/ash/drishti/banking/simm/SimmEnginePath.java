@@ -114,6 +114,7 @@ public class SimmEnginePath {
         List<String> post = List.of("NONE");
         SimmData.Csa csa = null;
         int missing = 0;
+        String canonical = null;
         Map<String, Object> prm = new LinkedHashMap<>();
         if (example) {
             kind = SimmService.EXAMPLE;
@@ -147,7 +148,9 @@ public class SimmEnginePath {
             Set<String> covered = day.tradesWithRecords().getOrDefault(ns.id(), Set.of());
             missing = (int) ns.trades().stream().filter(t -> !covered.contains(t)).count();
         } else {
-            recs.addAll(svc.analyticRecords(p, day, s).records());
+            SimmService.Analytic an = svc.analyticRecords(p, day, s);
+            recs.addAll(an.records());
+            canonical = an.canonical();
             kind = SimmService.ANALYTIC;
             calc = "USD";
             version = asked;
@@ -294,6 +297,9 @@ public class SimmEnginePath {
                 pv.put("Regimes not recognised (ignored)", unknown);
             }
         }
+        if (canonical != null) {                                        // an analytic scope: the words the in-tree run gives
+            pv.put("Scope", s + " (" + canonical + "): " + SimmService.ANALYTIC + ", the default version, no regime");
+        }
         pv.put("SIMM version", ver.get("DESCRIPTION"));
         pv.put("Parameter file", "simm-parameters " + ver.get("VERSION") + " · SHA-256 " + ver.get("PARAMETER_SHA256"));
         pv.put("Calculation currency", calc);
@@ -304,12 +310,61 @@ public class SimmEnginePath {
         if (example) {
             pv.put("Inputs", "the hand-built examples (SIMM.md section 15, the swaption of the explanation, case 11), no data read");
         }
+        int left = ((Number) tc.get("REFUSED")).intValue();
+        pv.put("Left out by the method", left + (left == 0 ? "" : " elements the method does not take (their reasons: the explanation's steps)"));
+        List<String> notes = example ? List.of() : notes(svc, day, recs, calc);
+        if (!notes.isEmpty()) {
+            pv.put("Notes", notes);
+        }
         pv.put("Engine", ENGINE + " (" + Branding.current().feature("Risk") + "), through the host");
         m.put("PROVENANCE", pv);
         m.put("path", "engine");
         List<Map<String, Object>> cc = collectRows.stream().filter(r -> s.equals(r.get("SCOPE"))).toList();
         List<Map<String, Object>> pc = postRows.stream().filter(r -> s.equals(r.get("SCOPE"))).toList();
         return new Answer(m, cc, pc, c, po);
+    }
+
+    /**
+     * The method's notes on what it did not read, from the scope's records as the method reads them (the host's input, the engine's rule):
+     * the curvature revaluations and gammas (SIMM's curvature comes from the vegas) and the FX sensitivities to the calculation currency
+     * (paragraph 8). An element the method refuses first (no factor, no SIMM risk or product class, no FX rate) is not counted, as in-tree.
+     */
+    private static List<String> notes(SimmService svc, SimmData.Day day, List<FrtbData.Record> recs, String calc) {
+        Map<String, Double> fx = day.sens().usdPer();
+        int curvature = 0;
+        int calcFx = 0;
+        for (FrtbData.Record r : recs) {
+            String pc = svc.props().productClass(r.attributes().get("PRODUCT_GROUP"));
+            for (FrtbData.Element e : r.elements()) {
+                String ccy = e.currency() == null ? calc : e.currency().toUpperCase(Locale.ROOT);
+                if (fx.get(ccy) == null) {
+                    continue;                                           // refused when converted, before the method
+                }
+                String m = e.measure() == null ? "" : e.measure().toUpperCase(Locale.ROOT);
+                if (m.equals("CURVATURE_UP") || m.equals("CURVATURE_DOWN") || m.equals("GAMMA")) {
+                    curvature++;
+                    continue;
+                }
+                com.ash.drishti.banking.compute.simm.SimmInput.Factor f = day.factors().get(e.factor());
+                if (f == null || f.riskClass() == null || !com.ash.drishti.banking.compute.simm.SimmParams.RISK_CLASSES.contains(f.riskClass())
+                        || !com.ash.drishti.banking.compute.simm.SimmParams.PRODUCT_CLASSES.contains(pc)) {
+                    continue;
+                }
+                String type = f.type() == null ? "" : f.type().toUpperCase(Locale.ROOT);
+                boolean toCalc = f.qualifier() != null && f.qualifier().toUpperCase(Locale.ROOT).equals(calc);
+                if (f.riskClass().equals("FX") && toCalc && !m.equals("BASE_CORR") && (m.equals("VEGA") || type.equals("SPOT"))) {
+                    calcFx++;
+                }
+            }
+        }
+        List<String> out = new ArrayList<>();
+        if (curvature > 0) {
+            out.add(curvature + " curvature revaluations or gammas not read: SIMM's curvature comes from the vegas");
+        }
+        if (calcFx > 0) {
+            out.add(calcFx + " FX sensitivities to the calculation currency " + calc + " left out (paragraph 8)");
+        }
+        return out;
     }
 
     /** {@code GET /simm/netting-sets} with each computed set's figures from the engine (the list, stored figures and calls the host's). */

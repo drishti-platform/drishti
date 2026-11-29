@@ -170,36 +170,54 @@ class ExposureSpeedCheckTest {
             out.put("nset_p50_ms_" + path, pct(nset.get(path), 0.50));
             out.put("nset_p99_ms_" + path, pct(nset.get(path), 0.99));
         }
-        // the SIMM total of every netting set: the first ask of each path apart (SIMM's inputs read), then two rounds
+        // the SIMM total of every netting set: the first ask of each path apart (SIMM's inputs read), then two rounds. Only an answered ask
+        // (status 200 on both paths) is timed: a refusal is not a SIMM figure, and a bar over refusals would be vacuous (C22).
         Map<String, List<Long>> simm = new LinkedHashMap<>();
         int simmAnswered = 0;
+        String simmWhy = null;
         before = answers();
         for (int round = 0; round < 2; round++) {
             for (String s : sets) {
                 String[] text = new String[2];
+                long[] ms = new long[2];
                 int i = 0;
                 for (String path : List.of("in-tree", "engine")) {
                     long t1 = System.nanoTime();
                     PackagedServer.Answer r = server.send("GET", "/api/v1/risk/simm?asOf=" + DATE + "&nettingSet=" + enc(s) + "&path=" + path);
-                    long ms = (System.nanoTime() - t1) / 1_000_000;
+                    ms[i] = (System.nanoTime() - t1) / 1_000_000;
+                    text[i] = r.status() == 200 ? r.json().path("IM_COLLECT").asText() + "/" + r.json().path("IM_POST").asText()
+                            : "status " + r.status() + " " + r.text().substring(0, Math.min(120, r.text().length()));
+                    i++;
+                }
+                boolean answered = !text[0].startsWith("status") && !text[1].startsWith("status");
+                if (!answered && simmWhy == null) {
+                    simmWhy = s + ": in-tree " + text[0] + "; engine " + text[1];
+                }
+                if (!answered) {
+                    continue;
+                }
+                i = 0;
+                for (String path : List.of("in-tree", "engine")) {
                     if (!out.containsKey("simm_first_ms_" + path)) {
-                        out.put("simm_first_ms_" + path, ms);
+                        out.put("simm_first_ms_" + path, ms[i]);
                     } else {
-                        simm.computeIfAbsent(path, x -> new ArrayList<>()).add(ms);
+                        simm.computeIfAbsent(path, x -> new ArrayList<>()).add(ms[i]);
                     }
-                    text[i++] = r.status() == 200 ? r.json().path("IM_COLLECT").asText() + "/" + r.json().path("IM_POST").asText() : "status " + r.status();
+                    i++;
                 }
                 if (round == 0) {
+                    simmAnswered++;
                     if (!text[0].equals(text[1])) {
                         differ.add("SIMM " + s + ": in-tree " + text[0] + ", engine " + text[1]);
-                    } else if (!text[0].startsWith("status")) {
-                        simmAnswered++;
                     }
                 }
             }
         }
         perAsk(out, "simm", before, 2 * Math.max(1, sets.size()));
         out.put("simm_answered", simmAnswered);
+        if (simmWhy != null) {
+            out.put("simm_first_refusal", simmWhy);
+        }
         for (String path : List.of("in-tree", "engine")) {
             out.put("simm_p50_ms_" + path, pct(simm.get(path), 0.50));
             out.put("simm_p99_ms_" + path, pct(simm.get(path), 0.99));
@@ -241,7 +259,12 @@ class ExposureSpeedCheckTest {
         bar(missed, "warm netting set p99 (nset_p99_ms_engine)", num(out, "nset_p99_ms_engine"), BAR_NSET_P99_MS);
         bar(missed, "tree (tree_p50_ms_engine, the warm rounds' median)", num(out, "tree_p50_ms_engine"), BAR_TREE_MS);
         ratio(missed, "netting set p50", num(out, "nset_p50_ms_engine"), num(out, "nset_p50_ms_in-tree"));
-        ratio(missed, "SIMM total p50", num(out, "simm_p50_ms_engine"), num(out, "simm_p50_ms_in-tree"));
+        if (num(out, "simm_answered") <= 0) {                           // C22: no SIMM figure was answered, so no SIMM bar was measured: say it
+            missed.add("SIMM total p50 not measured: no netting set answered SIMM on both paths (the lake needs the sensitivities and DRISHTI_SIMM_PARAMETERS; first "
+                    + "refusal " + out.get("simm_first_refusal") + ")");
+        } else {
+            ratio(missed, "SIMM total p50", num(out, "simm_p50_ms_engine"), num(out, "simm_p50_ms_in-tree"));
+        }
         return missed;
     }
 

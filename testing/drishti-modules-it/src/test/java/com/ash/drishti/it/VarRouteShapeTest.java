@@ -107,7 +107,7 @@ class VarRouteShapeTest {
         for (String[] l : List.of(new String[] {"offered", ""}, new String[] {"10d-sum", "&horizon=10d&method=sum"}, new String[] {"stressed", "&set=stressed"},
                 new String[] {"matured", "&matured=true"}, new String[] {"eur", "&ccy=EUR"})) {
             c.add(Case.get("var-path", "BANK-" + l[0], "/api/v1/risk/var/scope/path?asOf=" + DATE + "&parametric=false&size=20&scope=" + enc(bank) + l[1],
-                    l[0].equals("offered") || l[0].equals("eur") ? SHAPER : l[0].equals("matured") ? null : null));
+                    SHAPER));
         }
         c.add(Case.get("var-path", "DESK-RATES-offered", "/api/v1/risk/var/scope/path?asOf=" + DATE + "&parametric=false&size=20&scope=" + enc("DESK:RATES"), SHAPER));
         c.add(Case.get("var-path", "BANK-exact", "/api/v1/risk/var/scope/path?asOf=" + DATE + "&parametric=false&size=20&exact=true&scope=" + enc(bank), SHAPER));

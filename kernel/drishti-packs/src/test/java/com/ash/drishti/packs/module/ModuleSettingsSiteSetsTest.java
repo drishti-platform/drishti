@@ -78,8 +78,18 @@ class ModuleSettingsSiteSetsTest {
 
     @Test
     void theRetiredR2RouteAndZeroCopyNamesStopTheStart() throws Exception {
-        java.nio.file.Path manifest = java.nio.file.Path.of(com.ash.lake.tck.TestRoots.repo(), "modules", "banking", "module.yaml");
-        com.fasterxml.jackson.databind.JsonNode m = new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(java.nio.file.Files.readAllBytes(manifest));
+        String yaml = """
+                settings:
+                  items:
+                  - { key: var.route, type: string, retired: drishti.module.banking.var.path }
+                  - { key: var.consumers.route, type: string, retired: drishti.module.banking.var.consumers.path }
+                  - { key: exposure.route, type: string, retired: drishti.module.banking.exposure.path }
+                  gone:
+                  - var.zero-copy
+                  - drishti.var.path
+                  - drishti.var.zero-copy
+                """;                                        // a fixture shaped like a module's manifest: the kernel's tests never open modules/
+        com.fasterxml.jackson.databind.JsonNode m = new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(yaml);
         ModuleSettingsSchema schema = ModuleSettingsSchema.of("banking", m);
         Map<String, String> set = Map.of(
                 "drishti.module.banking.var.path", "engine", "drishti.module.banking.var.consumers.path", "engine",

@@ -1271,7 +1271,7 @@ public final class HostedEngine implements AutoCloseable {
      * the trigger's inputs is new (a newer date, or a new version of it: the lake's commit), after the trigger's quiet period (at most its
      * max-wait) its ask runs (a {@code prepare} ask: the new snapshot opened and cached before users ask). Returns the snapshots found stale.
      */
-    public synchronized List<Snapshot> lookAtDataVersions() {
+    public synchronized List<Snapshot> lookAtDataVersions() {   // pinning-ok: the only Thread.sleep is in a separate virtual thread it starts, outside this lock
         Sessions s = sessions;
         EngineInstance i = instance;
         if (s == null || i == null || i.state() != LifecycleState.RUNNING) {

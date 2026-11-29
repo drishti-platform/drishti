@@ -132,3 +132,102 @@ engine route answers ENG-3005. That belongs in the flip conditions.
    collateral), and the release notes say that access levels are row rules (D2).
 8. `OpenBlasBoundTest` asking `path=engine`; the health card naming OpenBLAS in the packaged server.
 9. The official table holds no rows the pinned engine version would misread (F4), and the docs no longer carry the refusal sentences.
+
+## Re-check (Fable, 2026-11-29 18:30)
+
+Read-only again: git and reading, nothing built, started or run. Drishti `i9a/c20` `40f7604643` (11 commits after `ca00f5ab7c`),
+drishti-risk `i9a/c20-engine` `53aa3a4` (2 commits after `7ea3c8c`), drishti-engine `i9a/integration` `b29ceda` (develop `a7fc6db` plus the
+bytedeco commit; local equals origin). All three worktrees clean and pushed. None of the fix commits has been through javac or Maven.
+
+### Verdict
+
+**GO for the one i9a build**, after the two small edits of "Before the build" (both change JAR content, so they cost a second build if
+left). Every blocker is closed in the code; what is left of B2 is closed by the build order below, not by a commit.
+
+### Items
+
+| # | State | Where | Note |
+|---|---|---|---|
+| B1 | closed | `.gitignore:91-92`; `git ls-files` holds no `.jqwik-database` | |
+| B2a | closed by procedure | drishti-engine `i9a/integration` `b29ceda` (`java/engine-host/.../Platform.java`) | Not on `develop`: the build must install engine-api and engine-host from this branch first. `.github/workflows/fast.yml:27` builds `ENGINE_REF: develop`: merge the branch to develop before any push that CI builds. |
+| B2b | closed | `tools/drill-i9a.env:24-30` (`-Ddrishti.risk.home`), read by `tools/drill.sh:143-148`, reaching the gate build (`:422-423`) and the lanes (`:584, 590, 599`) | The plain build outside the drill must pass `-Ddrishti.risk.home` itself. |
+| B2c | open until the risk build runs | `RISK/java/risk-engine-market/pom.xml:78-90` | `verify` runs `MarketKitIT` and `CcrKitIT` on the merged JAR. At 0.1.0 the kit's scan findings (links closed, scan closed) failed `MarketKitIT` and the release build went without it (`RISK/CHANGELOG.md`, 0.1.0 section). Rule for this build: unit tests, `*RecordedIT` and every kit case law must pass; the two scan findings known at 0.1.0 are the only failure accepted, and they are written down. |
+| B3 | closed | `IT/RouteShapes.java:237-262` (`ALLOWED_RED` empty `:254`, `excuse` `:257`, NOW GREEN fails); `IT/VarRouteShapeTest.java:43` (`SHAPER = null`); `IT/RefusalsClosedTest.java:135-139`; `IT/NoInTreeRefusalLiteralTest.java:61-62`; `IT/SimmRouteShapeTest.java:121`; `drishti-console/tests/risk_engine_stack.py:52-60` (strict xfail, unlisted cause raises) | The engine path can now fail the drill. Expect real reds here: these cases have never run strict. |
+| F1 | partly | `kernel/drishti-server/.../modules/host/ModuleWiring.java:171-178` | Closed on Linux by reading. `where` has forward slashes, Spring's name of a file resource has the platform's: on Windows the `contains` never matches and the old behaviour returns. Still no test. Edit 2 below. |
+| F2 | closed | `BS/var/VarReports.java:74, 85` | |
+| F3 | closed | `BS/var/VarEngineShape.java:360, 383-435`; `IT/ConsumersSideBySideTest.java:160, 271-293` | Keys compared on both routes again, values masked. Two fixed values left, NOTE: `inputs.batchIds: []` (`:414`), `excluded: 0` (`:420`). |
+| F4 | closed (owner: USD only) | `BS/var/VarOfficial.java:309, 332-334, 351`; `BS/var/VarPublisher.java:103` (no CURRENCY); `BS/var/VarEngineHistory.java:89-92` (non-USD official history in-tree by design); contracts and table files hold no CURRENCY | The stale-words list is true again as written. The engine reads an absent CURRENCY as USD (`RISK/.../MarketExtras.java:137`, descriptor `:64`). |
+| F5 | closed | `RISK/.../MarketScopes.java:200, 618, 707, 734`; kit case in `scope-lens-by-hand.yaml` | Host side (`BS/var/VarEngineParts.java:778-783`) unchanged and now right. |
+| F6 | closed | `RISK/.../MarketHistory.java:383-385`; kit case in `synthetic-history-by-hand.yaml` | |
+| F7 | closed for the artifact, open for the identity | `RISK/java/pom.xml:21` and every module pom `0.2.0-SNAPSHOT`; `RISK/CHANGELOG.md` keeps 0.1.0; Drishti `pom.xml:118` | See the answer below. Stale words: `pom.xml:116-117` still describe 0.1.0; `RISK/CHANGELOG.md:18` still says the two synthetic skips stay. |
+| F8 | closed | `tools/packgen/banking/var_kinds.py:70, 79, 115, 121, 191`; `modules/banking/module.yaml:416` | Not regenerated here: `make_packs --check` in the tools lane proves it. |
+| T1 | closed | `IT/ExposureSideBySideTest.java:74-77` (fails under `DRILL_REQUIRE_ENGINES`, `tools/drill.sh:570`) | |
+| T2 | closed | `IT/SyntheticHistoryOnEngineTest.java:65-74` | |
+| T3 | closed | `RISK/tck/cases/ccr/today-mtm-from-stored-members-by-hand.yaml:49` | |
+| T4 | closed | `IT/RefusalsClosedTest.java:82` | |
+| T5 | closed | `tools/drill-i9a.env`; `tools/drill.sh:143-148, 820-821` (an engine JAR newer than the marker forces the gate) | `-Dspeed.ccr-lake` is not set (optional). The JARs' sha is still checked by hand. `DRISHTI_PYTHON` defaults to `command -v python3`: it must be the interpreter with the test requirements. |
+| Explain skips | closed | `RISK/.../MarketAnswered.java` (new, 407 lines), `MarketSession.java`; no `skip` left in `tck/cases/market-risk` (33 removed) | The only law skip left in the kit is T3's `absence`, reasoned. `MarketAnswered` is the largest unread-by-javac addition: the risk build is its first compile. |
+
+### The open question: the engines' `version: 0.1.0`
+
+**Move both descriptors to `0.2.0` in i9a, before the build.** `market-risk.engine.yaml:5` and `ccr.engine.yaml:5` are the identity the
+host uses, and 0.1.0 is a released JAR with fewer params and columns. Keeping it means: a site's `engine.version: 0.1.0` pin accepts the
+new JAR (`StartChecks.java:62`, only the sha would refuse it); every answer's stamp says 0.1.0 (`HostContext.java:142`); the health card,
+the licence message (`Licence.java:48`) and the generated config template (`EngineTemplate.java:32, 37`) name the wrong engine. It is F7
+at the identity level. Caches are safe either way (the stamp also carries the descriptor's hash). No test, recorded kit file or Drishti
+file expects the literal (searched both repositories), so it is two lines. The identity is the release number without `-SNAPSHOT`.
+
+### Lake
+
+Drishti pins **Drishti Lake 0.9.2** (`pom.xml:111`, `drishti.lake.version`); tag `v0.9.2` exists. `OfficialSink.java:69` calls `uri()` of
+that version, so the javac errors against an older Lake jar are the scratch repository's, not the code's: the build's repository must hold
+0.9.2 (`i9a-risk-m2` holds both 0.9.1 and 0.9.2). NOTE: drishti-risk pins Lake 0.9.1 (`RISK/java/pom.xml:59`), used for `lake-tck` only:
+no JAR content, align it at the release.
+
+### Before the build (two edits, then no code change until the drill ends)
+
+1. drishti-risk: `version: 0.2.0` in the two engine descriptors; correct `CHANGELOG.md:18`.
+2. Drishti `ModuleWiring.java:174`: compare with both slashes normalised (`held.getName().replace('\\', '/').contains(where)`); correct
+   the comment of `pom.xml:116-117`.
+
+Owner's call, not a code blocker: `.mvn/maven.config` still says `-Drevision=2.9.11.i8`, so the build makes `drishti-server-2.9.11.i8`
+artifacts unless the revision is set for i9a.
+
+### The build's exact inputs
+
+One scratch repository for all three, never `~/.m2`: `M2=$HOME/drishti-bench-scratch/i9a-m2` (holding Tools 1.1.0, Rachana 1.1.2, Lake
+0.9.2, Elements 3.3.2 from their tags). Java 21. Each step through `~/.cache/drishti-lanes/heavy.sh`, `clean` every time.
+
+1. **drishti-engine** `i9a/integration` `b29ceda`, version `0.1.0-SNAPSHOT`:
+   `cd java && ./mvnw clean install -Dmaven.repo.local=$M2`
+2. **drishti-risk** `i9a/c20-engine` (`53aa3a4` plus edit 1), version `0.2.0-SNAPSHOT`, in `~/IdeaProjects/drishti-lanes/i9a-c20-engine`:
+   `cd java && ./mvnw clean verify -Dmaven.repo.local=$M2`. Result: `java/risk-engine-market/target/drishti-risk-market-0.2.0-SNAPSHOT.jar`
+   and `java/risk-engine-ccr/target/drishti-risk-ccr-0.2.0-SNAPSHOT.jar`; record their sha256. B2c's rule applies.
+3. **Drishti** `i9a/c20` (`40f7604643` plus edit 2), in `~/IdeaProjects/drishti-lanes/i9a-c20`:
+   `./mvnw clean package -DskipTests -Dmaven.repo.local=$M2 -Ddrishti.risk.home=$HOME/IdeaProjects/drishti-lanes/i9a-c20-engine`.
+   Check `lib/engines` holds exactly the two 0.2.0-SNAPSHOT JARs with the recorded sha, and that the packaged engine-host is the one of
+   step 1 (`org.bytedeco.` in `Platform`).
+4. Tests and drill: `tools/drill-i9a.env` as committed (`DRISHTI_RISK_HOME`, `-Ddrishti.risk.home`, `-Ddrishti.risk.recorded=
+   $DRISHTI_RISK_HOME/tck/recorded/ccr/recorder-2026-09-30.yaml`, `-Dspeed.exposure=true`, `UV_CACHE_DIR`, `PLAYWRIGHT_BROWSERS_PATH`),
+   with `DRISHTI_PYTHON` set to the absolute test interpreter and `DRILL_MVN_ARGS="-Dmaven.repo.local=$M2"` in the caller's environment
+   (the file appends to it). Run `git status` once after the gate.
+
+### The combined test list (targeted, before the drill's full run)
+
+- drishti-risk (step 2): the unit tests, `MarketRecordedIT`, `CcrRecordedIT`, `MarketKitIT`, `CcrKitIT` (8 market-risk and 6 ccr case
+  files, every law).
+- Drishti, kernel and module unit tests touched by i9a: `EngineHostTest`, `ModuleChildContextGuardTest`, `UnknownPackProductionTest`,
+  `ProductionProfileTest`, `PackLifecycleServerTest`, `PrincipalAccessModuleRowsTest`, `ExposureAccessRowRulesTest`,
+  `NoVarBookOutsideEngineTest`, `VarApiTest`, `VarComputeFirstGuardTest`.
+- Drishti, `testing/drishti-modules-it` with the engine JARs and `DRILL_REQUIRE_ENGINES=1`: `RiskSideBySideTest`, `RiskSideBySideCadTest`,
+  `RiskMaxPartsSideBySideTest`, `ConsumersSideBySideTest`, `HomesSideBySideTest`, `ExposureSideBySideTest`,
+  `ExposureHomesSideBySideTest`, `SimmSideBySideTest`, `F2ReadersOnEngineTest`, `VarRouteShapeTest`, `ExposureRouteShapeTest`,
+  `SimmRouteShapeTest`, `RefusalsClosedTest`, `NoInTreeRefusalLiteralTest`, `SyntheticHistoryOnEngineTest`, `PreparedDateTest`,
+  `OpenBlasBoundTest`, `BehaviourDiffTest`; timing, alone on the machine: `RiskSpeedCheckTest`, `ExposureSpeedCheckTest`.
+- Console: `test_var_explorer_engine_browser.py`, `test_exposure_explorer_engine_browser.py`, `test_simm_engine_browser.py`,
+  `test_role_home_engine.py`, `test_risk_key_contracts.py`, `test_var_explorer_browser.py`.
+- Tools: `test_no_hidden_names.py`, `test_drill_lanes.py`, `test_drill_staging.py`, `test_drill_timings_xfail.py`,
+  `test_kind_connector.py`, `test_table_catalogue.py`, `test_readmes.py`, and the pack generator's check (F8).
+
+A red in the strict route-shape, refusal or console engine cases is a finding to fix in product code, never a cause to add back without a
+written reason in `ALLOWED_RED`.

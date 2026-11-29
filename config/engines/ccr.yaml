@@ -39,10 +39,37 @@ drishti:
       options:
         # the netting-set matrices as the exposure tier keeps them (drishti.ccr.exposure.tier): mapped = float32 rows as the hot file, so the two paths agree to the bit
         vector-tier: ${drishti.ccr.exposure.tier:${DRISHTI_EXPOSURE_TIER:mapped}}
+      # prepared dates (ENGINE_SPEC 9.3 rules 4 and 5, as market-risk.yaml): the newest date opened and its headline answers cached at start and
+      # whenever a load commits a new date or a new version of one, so the first exposure or SIMM ask is not the one that reads the paths and the
+      # sensitivities (5 s at 523 trades). Each prepare ask is a request the exposure and SIMM routes make (modules/banking ExposureEnginePath,
+      # SimmEnginePath): the tree and the counterparty summary at the limit confidence and the collateral model the routes default to, the bank
+      # scope, and every netting set's SIMM total for each side. An ask during the open waits at most limits.open-wait-seconds, then is told
+      # "preparing" (ENG-5025); a stale date answers, noted, until its successor is ready.
+      triggers:
+        - { on: request }
+        - { on: start, ask: [ prepare-tree, prepare-bank, prepare-simm-collect, prepare-simm-post ] }
+        - { on: data-version, inputs: [ simulation-run, exposure-path, netting-set, csa, collateral-balance, credit-limit, credit-limit-bucket,
+                                        sensitivity-element, risk-factor, simm-parameters, fx-spot ],
+            ask: [ prepare-tree, prepare-bank, prepare-simm-collect, prepare-simm-post ], quiet: 5s, max-wait: 60s }
+      asks:
+        # prepare-tree: the exposure tree and every counterparty of the latest date (the explorer's left column, the Exposure Home)
+        prepare-tree: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ exposure-tree, exposure-tree-ee, exposure-run, counterparty-summary ],
+                        params: { confidence: "${drishti.module.banking.exposure.limit-confidence:0.95}", collateral: "${drishti.ccr.exposure.collateral-model:lagged}" } }
+        # prepare-bank: the bank scope's figures, profile, flags and netting sets (the explorer's first answer)
+        prepare-bank: { prepare: true, as: system, snapshot: { date: latest },
+                        outputs: [ scope-resolution, exposure-summary, exposure-profile, exposure-flags, exposure-by-netting-set ],
+                        params: { scope: BANK, standalone: false, confidence: "${drishti.module.banking.exposure.limit-confidence:0.95}",
+                                  collateral: "${drishti.ccr.exposure.collateral-model:lagged}" } }
+        # prepare-simm-collect, prepare-simm-post: every netting set's SIMM (no simm-scope: every set of the sensitivities) for each side
+        prepare-simm-collect: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ simm-total, simm-version ],
+                                params: { direction: collect, calculation-currency: USD } }
+        prepare-simm-post: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ simm-total, simm-version ],
+                             params: { direction: post, calculation-currency: USD } }
       snapshot: { hot: 1, viewers: 8 }   # one business date kept open, every viewer's session of it (at most 8, the least recently used leaving first); another date's answers stay in the host's cache
       limits:              # one date's paths and the book built from them for each visibility asked; the first ask of a date reads its paths
         memory-mb: 768     # the engine's memory budget
         request-seconds: 300   # the longest one request may take
+        open-wait-seconds: 2   # an interactive ask waits at most this for an opening date, then "preparing" (ENG-5025)
         disk-gb: ${DRISHTI_CCR_KEPT_GB:20}   # the paths kept on disk (a number: block style, so the placeholder stays unquoted and reads as a number)
       access:
         visibility: row-rules   # who sees which rows: row-rules (the row rules of the person)

@@ -114,6 +114,10 @@ public class ExposureConfiguration {
         if (l != null) {
             l.onReady(r -> o.onLoad(r.kind(), r.businessDate()));          // the data-load signal reloads the date, then captures it
             l.onDeleted(r -> o.onDeleted(r.kind(), r.businessDate()));     // a date deleted from the lake: dropped, never captured
+            // the load signal tells the engines at once (the connectors were refreshed by the load before its listeners run): the ones that read the
+            // kind look at its data version now, not at their next poll (up to 10 s), so a load is seen within the bar (ENGINE_SPEC 9.3 rule 5)
+            l.onReady(r -> engines.ifAvailable(e -> e.inputsChanged(r.kind())));
+            l.onDeleted(r -> engines.ifAvailable(e -> e.inputsChanged(r.kind())));
         }
         o.onPublished(() -> {                                           // the exposure-results connector serves the new commit from now on
             sources.ifAvailable(r -> r.written(ExposurePublisher.CPTY));

@@ -267,9 +267,42 @@ public class SimmEnginePath {
         m.put("refused", ((Number) tc.get("REFUSED")).intValue());
         Map<String, Object> pv = new LinkedHashMap<>();
         pv.put("Business date", String.valueOf(day.date()));
-        pv.put("Records in scope", recs.size());
+        if (!example) {                                                 // the words the in-tree run gives from the day it read (the host's data), in its order
+            pv.put("Known at", "latest");
+            pv.put("Sensitivity batches", new ArrayList<>(new java.util.TreeSet<>(day.sens().batches())));
+            pv.put("Records in scope", recs.size());
+            pv.put("Factor dictionary", day.sens().dictionary().version() + " (" + day.sens().dictionary().size() + " factors)");
+            pv.put("Refused on load (with DRS codes)", day.sens().refusals());
+            if (day.spanning() > 0) {
+                pv.put("Records whose trades span netting sets (DRS-5335, left out of SIMM)", day.spanning() + " " + day.spanningIds());
+            }
+        } else {
+            pv.put("Records in scope", recs.size());
+        }
+        if (ns != null) {
+            pv.put("Netting set", ns.id() + " · counterparty " + ns.counterparty() + " · CSA " + ns.csa() + " · " + ns.trades().size() + " trades");
+            pv.put("Trades without sensitivities", missing + (missing > 0 ? " (incomplete: SIMM of the trades that have them)" : ""));
+            pv.put("CSA terms", csa == null ? "no CSA record: the default version, regime NONE, USD, no add-on"
+                    : "version " + (csa.version() == null ? "(none: the default)" : csa.version()) + ", collect " + collect + ", post " + post
+                    + ", calculation currency " + csa.calculationCurrency() + ", add-ons: fixed " + csa.fixed() + ", multipliers " + csa.multipliers()
+                    + ", notional factors " + csa.factors());
+            pv.put("Regimes", "every regime's trades are the netting set's SIMM trades (no per-regime eligibility on the trade master yet); binding: collect "
+                    + cr + ", post " + pr);
+        }
+        if (!regimes.isEmpty()) {
+            List<String> unknown = new ArrayList<>();
+            for (String r : java.util.stream.Stream.concat(collect.stream(), post.stream()).distinct().toList()) {
+                if (!regimes.contains(r)) {
+                    unknown.add("DRS-5334 regime " + r + " is not recognised by SIMM " + ver.get("VERSION"));
+                }
+            }
+            if (!unknown.isEmpty()) {
+                pv.put("Regimes not recognised (ignored)", unknown);
+            }
+        }
         pv.put("SIMM version", ver.get("DESCRIPTION"));
         pv.put("Parameter file", "simm-parameters " + ver.get("VERSION") + " · SHA-256 " + ver.get("PARAMETER_SHA256"));
+        pv.put("Calculation currency", calc);
         pv.put("Choices", ch.asMap());
         if (!overrides.isEmpty()) {
             pv.put("Overrides (not the regulatory figure)", overrides);

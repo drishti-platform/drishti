@@ -1,0 +1,41 @@
+{
+  "family" : "exposure-contributions",
+  "case" : "NSET-by-trade",
+  "request" : "GET /api/v1/risk/exposure/scope/contributions?asOf=2026-09-30&scope=NSET%3ANS-ALDERSHOT-FRA&by=trade",
+  "status" : 200,
+  "figures" : {
+    "canonical" : "NSET:NS-ALDERSHOT-FRA",
+    "businessDate" : "2026-09-30",
+    "total" : 30534120
+  },
+  "shape" : {
+    "scope" : "string",
+    "canonical" : "string",
+    "businessDate" : "string",
+    "by" : "string",
+    "figure" : "string",
+    "date" : "string",
+    "total" : "number",
+    "rows" : {
+      "[]" : {
+        "key" : "string",
+        "scope" : "string",
+        "label" : "string",
+        "kind" : "string",
+        "value" : "number",
+        "pct" : "number",
+        "incremental" : "number",
+        "nettingSet" : "string",
+        "product" : "string",
+        "desk" : "string",
+        "book" : "string",
+        "assetClass" : "string",
+        "notional" : "number",
+        "maturity" : "string",
+        "mtm" : "number"
+      }
+    },
+    "parts" : "number",
+    "truncated" : "boolean"
+  }
+}

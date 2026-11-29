@@ -1,0 +1,182 @@
+{
+  "family" : "exposure-scope",
+  "case" : "NSET-collateral-none",
+  "request" : "GET /api/v1/risk/exposure/scope?asOf=2026-09-30&scope=NSET%3ANS-ALDERSHOT-FRA&collateral=none",
+  "status" : 200,
+  "figures" : {
+    "peakEe" : 5854651,
+    "canonical" : "NSET:NS-ALDERSHOT-FRA",
+    "eepe" : 5561742,
+    "confidence" : 0.95,
+    "businessDate" : "2026-09-30",
+    "ce" : 0,
+    "peakPfe" : 15282747,
+    "kind" : "netting-set",
+    "epe" : 1197276
+  },
+  "shape" : {
+    "scope" : "string",
+    "canonical" : "string",
+    "kind" : "string",
+    "label" : "string",
+    "businessDate" : "string",
+    "runId" : "string",
+    "paths" : "number",
+    "calibration" : "string",
+    "confidence" : "number",
+    "ce" : "number",
+    "epe" : "number",
+    "eepe" : "number",
+    "peakEe" : "number",
+    "peakPfe" : "number",
+    "peakPfeDate" : "string",
+    "peakPfeTenor" : "string",
+    "peakPfe99" : "number",
+    "eadImm" : "number",
+    "alpha" : "number",
+    "horizonYears" : "number",
+    "mporDays" : "number",
+    "collateralModel" : "string",
+    "profile" : {
+      "[]" : {
+        "tenor" : "string",
+        "date" : "string",
+        "t" : "number",
+        "role" : "string",
+        "ee" : "number",
+        "ene" : "number",
+        "eee" : "number",
+        "pfe" : "number",
+        "pfe95" : "number",
+        "pfe99" : "number",
+        "eeUncoll" : "number"
+      }
+    },
+    "byNettingSet" : {
+      "[]" : "empty"
+    },
+    "flags" : {
+      "[]" : "empty"
+    },
+    "provenance" : {
+      "scope" : "string",
+      "resolved" : {
+        "[]" : "empty"
+      },
+      "unknown" : {
+        "[]" : "empty"
+      },
+      "nettingSets" : "number",
+      "wholeSets" : "number",
+      "partialSets" : "number",
+      "trades" : "number",
+      "hiddenSets" : "number",
+      "hiddenTrades" : "number",
+      "runId" : "string",
+      "model" : "string",
+      "modelVersion" : "string",
+      "seed" : "string",
+      "calibration" : "string",
+      "valueBasis" : "string",
+      "precision" : "string",
+      "paths" : "number",
+      "gridDates" : "number",
+      "primaryDates" : "number",
+      "lookbackDays" : "number",
+      "inputs" : {
+        "simulation-run" : "string",
+        "collateral-balance" : "string",
+        "credit-limit" : "string",
+        "trade-valuation" : "string",
+        "runId" : "string",
+        "exposure-path" : "string",
+        "netting-set" : "string",
+        "csa" : "string",
+        "batchId" : "string"
+      },
+      "intake" : {
+        "rows" : "number",
+        "trades" : "number",
+        "sets" : "number",
+        "rejected" : "number",
+        "rejections" : {
+          "[]" : "empty"
+        },
+        "otherRuns" : "number",
+        "failed" : "number",
+        "proxied" : "number",
+        "membershipCorrected" : "number",
+        "incompleteTrades" : "number",
+        "incomplete" : {
+          "[]" : "empty"
+        },
+        "t0Departures" : "number",
+        "t0" : {
+          "[]" : "empty"
+        },
+        "setsWithoutPaths" : "number",
+        "setsWithoutPathsListed" : {
+          "[]" : "string"
+        },
+        "batchIds" : {
+          "[]" : "string"
+        }
+      },
+      "failedTrades" : "number",
+      "proxiedTrades" : "number",
+      "warnings" : {
+        "[]" : "empty"
+      },
+      "method" : "string",
+      "contributions" : "string",
+      "engine" : "string",
+      "view" : "string",
+      "tier" : "string",
+      "membershipHash" : "string",
+      "computedAt" : "string",
+      "computeMs" : "number",
+      "cache" : "string",
+      "loadedMs" : "number"
+    },
+    "collateral" : {
+      "csa" : "string",
+      "margined" : "boolean",
+      "label" : "string",
+      "thresholdThem" : "number",
+      "thresholdUs" : "number",
+      "mtaThem" : "number",
+      "mtaUs" : "number",
+      "independentAmount" : "number",
+      "rounding" : "number",
+      "mporDays" : "number",
+      "frequencyDays" : "number",
+      "effectiveMporDays" : "number",
+      "lookbackDays" : "number",
+      "mporMismatch" : "boolean",
+      "lookbackUsed" : "string",
+      "heldToday" : "number",
+      "imHeld" : "number",
+      "netMtm" : "number",
+      "trades" : "number",
+      "model" : "string",
+      "todaysCollateralAt" : {
+        "[]" : "string"
+      },
+      "atPeak" : {
+        "tenor" : "string",
+        "date" : "string",
+        "ee" : "number",
+        "eeUncoll" : "number",
+        "collateralMean" : "number",
+        "benefit" : "number"
+      }
+    },
+    "ancestors" : {
+      "[]" : {
+        "scope" : "string",
+        "label" : "string",
+        "kind" : "string"
+      }
+    }
+  }
+}

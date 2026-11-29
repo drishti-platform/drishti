@@ -1,0 +1,68 @@
+{
+  "family" : "var-contributions",
+  "case" : "list-position",
+  "request" : "GET /api/v1/risk/var/scope/contributions?asOf=2026-09-30&parametric=false&scope=DESK%3ARATES+%2B+DESK%3AFX&by=position",
+  "status" : 200,
+  "figures" : {
+    "total" : 2522,
+    "var" : 75064197,
+    "es" : 79055854,
+    "currency" : "USD",
+    "canonical" : "DESK:FX + DESK:RATES"
+  },
+  "shape" : {
+    "canonical" : "string",
+    "currency" : "string",
+    "intraday" : "null",
+    "by" : "string",
+    "lens" : {
+      "horizon" : "string",
+      "method" : "null",
+      "label" : "string",
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "default" : "boolean",
+      "scenarios" : "number",
+      "windows" : "null",
+      "describe" : "string",
+      "set" : "string"
+    },
+    "var" : "number",
+    "es" : "number",
+    "sumStandalone" : "number",
+    "sumComponent" : "number",
+    "diversification" : "number",
+    "truncated" : "boolean",
+    "total" : "number",
+    "shown" : "number",
+    "rows" : {
+      "[]" : {
+        "key" : "string",
+        "scope" : "string",
+        "label" : "string",
+        "kind" : "string",
+        "standaloneVar" : "number",
+        "standaloneEs" : "number",
+        "componentVar" : "number",
+        "componentEs" : "number",
+        "pct" : "number",
+        "incrementalVar" : "number",
+        "marginalPer1m" : "null|number",
+        "instrument" : "string",
+        "direction" : "string",
+        "quantity" : "number",
+        "marketValue" : "number",
+        "currency" : "string",
+        "tradeCurrency" : "string",
+        "book" : "string",
+        "productType" : "string",
+        "securityId" : "null|string",
+        "rule" : "string",
+        "trades" : "number",
+        "partial" : "boolean",
+        "level" : "string"
+      }
+    },
+    "computeMs" : "number"
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "family" : "exposure-predeal",
+  "case" : "like-reverse-100m",
+  "request" : "POST /api/v1/risk/exposure/predeal?asOf=2026-09-30",
+  "status" : 200,
+  "figures" : {
+    "confidence" : 0.95,
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "checkId" : "string",
+    "command" : "string",
+    "counterparty" : "string",
+    "scope" : "string",
+    "label" : "string",
+    "businessDate" : "string",
+    "runId" : "string",
+    "confidence" : "number",
+    "audited" : "boolean",
+    "decision" : "string",
+    "reason" : "string",
+    "reasons" : {
+      "[]" : "string"
+    },
+    "method" : {
+      "id" : "string",
+      "exact" : "boolean",
+      "name" : "string",
+      "text" : "string"
+    },
+    "template" : {
+      "tradeId" : "string",
+      "product" : "string",
+      "assetClass" : "string",
+      "notional" : "number",
+      "maturity" : "string",
+      "counterparty" : "string",
+      "nettingSet" : "string",
+      "mtm" : "number",
+      "factor" : "number",
+      "side" : "string",
+      "candidateNotional" : "number",
+      "candidateMtm" : "number"
+    },
+    "nettingSet" : {
+      "id" : "string",
+      "how" : "string",
+      "sets" : {
+        "[]" : "string"
+      }
+    },
+    "limit" : {
+      "id" : "string",
+      "measure" : "string",
+      "confidence" : "number",
+      "limit" : "number",
+      "before" : "number",
+      "after" : "number",
+      "increment" : "number",
+      "useBefore" : "number",
+      "useAfter" : "number",
+      "headroomBefore" : "number",
+      "headroomAfter" : "number",
+      "near" : "number",
+      "buckets" : {
+        "[]" : {
+          "bucket" : "string",
+          "limit" : "number",
+          "before" : "null|number",
+          "after" : "null|number",
+          "increment" : "null|number",
+          "useBefore" : "null|number",
+          "useAfter" : "null|number",
+          "headroomAfter" : "null|number",
+          "status" : "string"
+        }
+      },
+      "status" : "string"
+    },
+    "exposure" : {
+      "base" : {
+        "epe" : "number",
+        "eepe" : "number",
+        "peakPfe" : "number",
+        "peakEe" : "number",
+        "ce" : "number",
+        "peakPfeTenor" : "string",
+        "ead" : "number"
+      },
+      "with" : {
+        "epe" : "number",
+        "eepe" : "number",
+        "peakPfe" : "number",
+        "peakEe" : "number",
+        "ce" : "number",
+        "peakPfeTenor" : "string",
+        "ead" : "number"
+      },
+      "incremental" : {
+        "epe" : "number",
+        "eepe" : "number",
+        "peakPfe" : "number",
+        "peakEe" : "number",
+        "ce" : "number",
+        "profile" : {
+          "[]" : {
+            "tenor" : "string",
+            "date" : "string",
+            "t" : "number",
+            "eeBase" : "number",
+            "ee" : "number",
+            "pfeBase" : "number",
+            "pfe" : "number",
+            "incrementalEe" : "number",
+            "incrementalPfe" : "number"
+          }
+        },
+        "ead" : "number"
+      },
+      "alpha" : "number"
+    },
+    "saCcr" : {
+      "status" : "string",
+      "release" : "string",
+      "note" : "string"
+    },
+    "flags" : {
+      "[]" : "string"
+    },
+    "engine" : "string"
+  }
+}

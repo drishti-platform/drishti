@@ -1,0 +1,100 @@
+{
+  "family" : "var-backtesting",
+  "case" : "NODE-MGMT~BANK",
+  "request" : "GET /api/v1/risk/var/backtesting?asOf=2026-09-30&scope=NODE%3AMGMT%7EBANK",
+  "status" : 200,
+  "figures" : {
+    "var" : 112041646
+  },
+  "shape" : {
+    "node" : "string",
+    "name" : "string",
+    "hierarchy" : "string",
+    "level" : "string",
+    "asOf" : "string",
+    "var" : "number",
+    "applicable" : "boolean",
+    "window" : "number",
+    "days" : "number",
+    "from" : "null",
+    "to" : "string",
+    "counts" : {
+      "[]" : {
+        "confidence" : "number",
+        "expected" : "number",
+        "days" : "number",
+        "actual" : "null",
+        "hypothetical" : "null",
+        "riskTheoretical" : "null",
+        "note" : "string"
+      }
+    },
+    "counted" : "number",
+    "zone" : "null",
+    "multiplier" : "null",
+    "full" : "boolean",
+    "short" : "string",
+    "synthetic" : "number",
+    "spark" : {
+      "[]" : "empty"
+    },
+    "rule" : "string",
+    "configuration" : {
+      "multipliers" : {
+        "[]" : "number"
+      },
+      "amber" : "number",
+      "green" : "number",
+      "count" : "string",
+      "window" : "number",
+      "confidences" : {
+        "[]" : "number"
+      }
+    },
+    "tests" : {
+      "kupiecLr" : "number",
+      "kupiecP" : "number",
+      "christoffersenLr" : "number",
+      "christoffersenP" : "number"
+    },
+    "rows" : {
+      "[]" : "empty"
+    },
+    "exceptions" : {
+      "[]" : "empty"
+    },
+    "untested" : {
+      "[]" : {
+        "date" : "string",
+        "reason" : "string"
+      }
+    },
+    "source" : "string",
+    "parts" : {
+      "[]" : {
+        "node" : "string",
+        "name" : "string",
+        "level" : "string",
+        "applicable" : "boolean",
+        "var" : "number",
+        "days" : "number",
+        "counts" : {
+          "[]" : {
+            "confidence" : "number",
+            "expected" : "number",
+            "days" : "number",
+            "actual" : "null",
+            "hypothetical" : "null",
+            "riskTheoretical" : "null",
+            "note" : "string"
+          }
+        },
+        "zone" : "null",
+        "multiplier" : "null",
+        "spark" : {
+          "[]" : "empty"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "family" : "simm-explain",
+  "case" : "NS-ALDERSHOT-LDN",
+  "request" : "GET /api/v1/risk/simm/explain?asOf=2026-09-30&nettingSet=NS-ALDERSHOT-LDN",
+  "status" : 200,
+  "figures" : { },
+  "shape" : {
+    "scope" : "string",
+    "direction" : "string",
+    "version" : "string",
+    "charges" : {
+      "[]" : {
+        "productClass" : "string",
+        "riskClass" : "string",
+        "measure" : "string",
+        "margin" : "number",
+        "root" : "number",
+        "residual" : "number",
+        "buckets" : {
+          "[]" : {
+            "bucket" : "string",
+            "residual" : "boolean",
+            "K" : "number",
+            "net" : "number",
+            "S" : "number",
+            "cr" : "number",
+            "factors" : {
+              "[]" : {
+                "factor" : "string",
+                "s" : "number",
+                "rw" : "number",
+                "rwKey" : "null|string",
+                "hvr" : "number",
+                "cr" : "number",
+                "ws" : "number",
+                "trades" : "number"
+              }
+            }
+          }
+        },
+        "theta" : "number",
+        "lambda" : "number",
+        "sumCvr" : "number",
+        "scale" : "number"
+      }
+    },
+    "truncated" : "boolean",
+    "concentration" : {
+      "[]" : {
+        "cr" : "number",
+        "group" : "string",
+        "riskClass" : "string",
+        "productClass" : "string",
+        "measure" : "string",
+        "threshold" : "number",
+        "sum" : "number"
+      }
+    },
+    "addOns" : {
+      "fixed" : "number",
+      "multipliers" : "number",
+      "notional" : "number",
+      "lines" : { }
+    }
+  }
+}

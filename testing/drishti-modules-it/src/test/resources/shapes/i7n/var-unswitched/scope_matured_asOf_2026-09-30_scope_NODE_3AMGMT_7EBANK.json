@@ -1,0 +1,21 @@
+{
+  "family" : "var-unswitched",
+  "case" : "scope/matured_asOf_2026-09-30_scope_NODE%3AMGMT%7EBANK",
+  "request" : "GET /api/v1/risk/var/scope/matured?asOf=2026-09-30&scope=NODE%3AMGMT%7EBANK",
+  "status" : 200,
+  "figures" : {
+    "size" : 25,
+    "total" : 0,
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "businessDate" : "string",
+    "page" : "number",
+    "size" : "number",
+    "total" : "number",
+    "rows" : {
+      "[]" : "empty"
+    },
+    "more" : "boolean"
+  }
+}

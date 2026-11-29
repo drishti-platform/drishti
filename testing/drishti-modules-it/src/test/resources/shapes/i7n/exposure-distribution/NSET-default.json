@@ -1,0 +1,35 @@
+{
+  "family" : "exposure-distribution",
+  "case" : "NSET-default",
+  "request" : "GET /api/v1/risk/exposure/scope/distribution?asOf=2026-09-30&scope=NSET%3ANS-ALDERSHOT-FRA",
+  "status" : 200,
+  "figures" : {
+    "canonical" : "NSET:NS-ALDERSHOT-FRA",
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "scope" : "string",
+    "canonical" : "string",
+    "businessDate" : "string",
+    "date" : "string",
+    "tenor" : "string",
+    "histogram" : {
+      "edges" : {
+        "[]" : "number"
+      },
+      "counts" : {
+        "[]" : "number"
+      }
+    },
+    "quantiles" : {
+      "0.5" : "number",
+      "0.9" : "number",
+      "0.95" : "number",
+      "0.975" : "number",
+      "0.99" : "number"
+    },
+    "mean" : "number",
+    "zeroShare" : "number",
+    "paths" : "number"
+  }
+}

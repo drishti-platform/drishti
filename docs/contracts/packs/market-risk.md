@@ -39,6 +39,7 @@ One section per command of the pack: the shape of its data, how it is stored and
 | [RFAC](#rfac-risk-factor-dictionary-risk-factor) | `risk-factor` | fundamental | active | 27 | 1 |
 | [VRES](#vres-var-of-a-scope-computed-var-result) | `var-result` | computed | active | 44 | 0 |
 | [VOFF](#voff-var-official-results-published-var-official) | `var-official` | computed | active | 33 | 0 |
+| [VOFS](#vofs-var-official-results-synthetic-demo-history-published-var-official-synthetic) | `var-official-synthetic` | computed | active | 34 | 0 |
 | [SSPNL](#sspnl-stress-pl-of-a-scenario-across-desks-derived-from-the-stress-results-stress-scenario-pnl) | `stress-scenario-pnl` | computed | active | 11 | 0 |
 
 ## SCN: Stress scenario (`stress-scenario`)
@@ -1820,6 +1821,75 @@ The official end-of-day VaR and ES of every node of the MGMT and LEGAL hierarchi
 - Append only (delta.appendOnly), 7 years of log and removed files: a restated date adds rows with the next RESULT_VERSION; nothing is overwritten. The BI model market-risk-var keeps the latest version of each node and date.
 - No engine reads it: the only connector over risk-results is this read-only one (tools/test_contracts.py).
 - The id is <NODE_ID>@<date>#v<RESULT_VERSION>; VAR NODE:<NODE_ID> opens the explorer at the node.
+
+## VOFS: VaR official results, synthetic demo history (published) (`var-official-synthetic`)
+
+The synthetic demo history a demo server seeds before its oldest official record (drishti.regulatory.synthetic-history), published beside the official results in their own table, one row per node, business date and result version, every row SYNTHETIC true; read by BI and, on a demo server only, by the market-risk engine's var-history input as its second kind. A bank's server never has it.
+
+|  |  |
+|---|---|
+| Contract | [var-official-synthetic.contract.yaml](../../../modules/banking/packs/market-risk/contracts/var-official-synthetic.contract.yaml) · version 1.0 |
+| Class | computed |
+| Status | active |
+| Source | computed by Drishti: the synthetic demo history (VarSyntheticHistory), appended by VarPublisher to risk-results/var-official-synthetic |
+| Grain | One row per hierarchy node per BUSINESS_DATE and RESULT_VERSION, keyed by NODE_ID and RESULT_VERSION; the latest version of a date is the date's figure. |
+| Key | `NODE_ID`, `RESULT_VERSION` |
+| Id pattern | — |
+| Dated by | `BUSINESS_DATE` |
+| Cadence | daily (due: when an administrator seeds the synthetic history of a demo server (POST /api/v1/risk/var/official/synthetic-history)) |
+| Binding hint | lake table `risk-results.var-official-synthetic`; the site binds it (`config/bindings.yaml`, Admin → Data bindings) |
+| Columns | `HIERARCHY`, `NODE_ID`, `NODE_NAME`, `PARENT_ID`, `LEVEL`, `CAPTURE_ID`, `RESULT_VERSION`, `VAR`, `ES`, `LIMIT`, `LIMIT_USE`, `DIVERSIFICATION`, `HYPO_PNL`, `EXCEPTIONS_250`, `TRAFFIC_LIGHT`, `CONFIDENCE`, `ES_CONFIDENCE`, `BACKTEST_CONFIDENCE`, `BACKTEST_VAR`, `SYNTHETIC` |
+| Partitioned by | `business_date` |
+
+**Fields**
+
+| Field | Type | Presence | Unit | Description | Example or values | Link |
+|---|---|---|---|---|---|---|
+| `BUSINESS_DATE` | date | required |  | The business date (the partition column business_date). |  |  |
+| `HIERARCHY` | text | required |  | The hierarchy of the node (MGMT or LEGAL). | `MGMT`, `LEGAL` |  |
+| `NODE_ID` | id | required |  | The node, <HIERARCHY>~<id>, as the engine builds it from the trades' promoted columns (VAR_GUIDE.md section 15.14). | `MGMT~DESK-RATES` |  |
+| `NODE_NAME` | text | required |  | The node's display name. |  |  |
+| `PARENT_ID` | id | optional |  | The parent node (none for the bank). |  |  |
+| `LEVEL` | text | required |  | The node's level in its hierarchy (bank, division, legal-entity, desk, book). | `bank`, `legal-entity`, `division`, `desk`, `book` |  |
+| `CAPTURE_ID` | id | optional |  | None for a synthetic row (no capture was taken). |  |  |
+| `RESULT_VERSION` | integer | required |  | 1, then 2, 3 ... on a restatement. |  |  |
+| `INPUT_VERSIONS` | text | required |  | The inputs' versions, batch ids and position rules' digest, as JSON text. |  |  |
+| `COMPUTED_AT` | timestamp | required |  | When the official capture computed the row, ISO-8601 UTC. |  |  |
+| `CONTRACT_VERSION` | text | required |  | The version of the published table's contract the row carries. | `1.5` |  |
+| `VAR` | amount | required | USD | VaR at CONFIDENCE, positive for a loss. Not additive across nodes. |  |  |
+| `ES` | amount | required | USD | Expected shortfall at ES_CONFIDENCE, positive for a loss. Not additive across nodes. |  |  |
+| `CONFIDENCE` | rate | required |  | The VaR confidence level, as a fraction (0.99). | `0.99` |  |
+| `ES_CONFIDENCE` | rate | required |  | The expected shortfall confidence level, as a fraction (0.975). | `0.975` |  |
+| `HORIZON` | text | optional |  | The horizon of VAR and ES (contract version 1.4): 1D. Official records are 1-day at CONFIDENCE; a 10-day official record, when one is built, says 10D and its METHOD, so the two are never mixed up. Rows published before the column existed lack it (they are 1-day), and an older table has no such column (the document of a newer row still carries it). | `1D`, `10D` |  |
+| `METHOD` | text | optional |  | How a 10-day record is made: null for 1D; SQRT10 (the 1-day figures × √10), SUM (10 consecutive 1-day scenario P&Ls) or FULL (a full 10-day revaluation: a second vector set marked HORIZON 10D in the inputs; designed, not built, VAR_GUIDE.md section 18.6). | `SQRT10`, `SUM`, `FULL` |  |
+| `SVAR` | amount | optional | USD | Stressed VaR at CONFIDENCE and HORIZON: the node on the date's stress scenario set (STRESS_SET_ID), positive for a loss (VAR_GUIDE.md section 18.8; contract version 1.5). Null when the date has no stress set, never zero. Not additive across nodes. |  |  |
+| `SES` | amount | optional | USD | Stressed ES at ES_CONFIDENCE on the same stress set; null when the date has none. |  |  |
+| `STRESS_SET_ID` | id | optional |  | The stress scenario set SVAR and SES are of (HS-STRESS-2008 in the demo); null when the date has none. | `HS-STRESS-2008` |  |
+| `BACKTEST_CONFIDENCE` | rate | optional |  | The regulatory backtest's other confidence (contract version 1.6): the first of drishti.regulatory.backtesting.confidences other than CONFIDENCE (0.975 as shipped), as a fraction. Null when none is configured; rows published before the column existed lack it, and a backtest at it does not test their dates. | `0.975` |  |
+| `BACKTEST_VAR` | amount | optional | USD | VaR at BACKTEST_CONFIDENCE (1-day, the same vector and scenarios as VAR), positive for a loss, kept for the regulatory backtest at both confidences (VAR_GUIDE.md section 18.11). Not additive across nodes. |  |  |
+| `SCENARIO_SET_ID` | id | required |  | The scenario set the date's vectors were valued over (HS-509). | `HS-509` |  |
+| `SCENARIO_WINDOW` | integer | optional |  | The scenarios the record was computed on: the newest N of the scenario set (drishti.module.banking.var.window; the set's length, for all). Records captured before a change keep theirs; older records lack it. | `509` |  |
+| `STANDALONE_SUM` | amount | optional | USD | The sum of the children's VaR (positions for a book). |  |  |
+| `DIVERSIFICATION` | amount | optional | USD | STANDALONE_SUM minus VAR. |  |  |
+| `HYPO_PNL` | amount | optional | USD | The node's hypothetical P&L for the date (the backtest's input). |  |  |
+| `LIMIT` | amount | optional | USD | The node's VaR limit from the hierarchy. |  |  |
+| `LIMIT_USE` | rate | optional |  | VAR / LIMIT. |  |  |
+| `TRADE_COUNT` | integer | required |  | The number of trades counted in the node. |  |  |
+| `POSITION_COUNT` | integer | required |  | The number of positions counted in the node. |  |  |
+| `EXCEPTIONS_250` | integer | optional |  | Backtest exceptions over the official history (up to 250 days). |  |  |
+| `TRAFFIC_LIGHT` | text | optional |  | The Basel backtest zone over the official history: green up to 4 exceptions in 250 days, amber 5 to 9, red 10 or more. | `green`, `amber`, `red` |  |
+| `SYNTHETIC` | boolean | required |  | Always true: the row is synthetic demo history, never an official record of a bank. | `True` |  |
+
+**Validation**
+
+- required: fields `NODE_ID`, `RESULT_VERSION`, `VAR`, `ES`
+- unique: key `NODE_ID`, `RESULT_VERSION`; per BUSINESS_DATE
+
+**Notes**
+
+- Append only, as var-official: a seed run adds the dates it seeds, nothing is overwritten.
+- Bound to the market-risk engine's var-history input (beside var-official) only when drishti.regulatory.synthetic-history is true (config/engines/market-risk.yaml); the production profile refuses the setting, so a bank's official kind never holds a synthetic row.
+- The id is <NODE_ID>@<date>#v<RESULT_VERSION>, as var-official.
 
 ## SSPNL: Stress P&L of a scenario across desks (derived from the stress results) (`stress-scenario-pnl`)
 

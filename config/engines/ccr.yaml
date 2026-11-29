@@ -63,7 +63,7 @@ drishti:
         # prepare-simm-collect, prepare-simm-post: every netting set's SIMM (no simm-scope: every set of the sensitivities) for each side
         prepare-simm-collect: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ simm-total, simm-version ],
                                 params: { direction: collect, calculation-currency: USD } }
-        prepare-simm-post: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ simm-total, simm-version ],
+        prepare-simm-post: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ simm-total, simm-version ],   # the posted side of every netting set's SIMM
                              params: { direction: post, calculation-currency: USD } }
       snapshot: { hot: 1, viewers: 8 }   # one business date kept open, every viewer's session of it (at most 8, the least recently used leaving first); another date's answers stay in the host's cache
       limits:              # one date's paths and the book built from them for each visibility asked; the first ask of a date reads its paths

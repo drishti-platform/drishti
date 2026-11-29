@@ -1,0 +1,87 @@
+{
+  "family" : "var-tree",
+  "case" : "default-hierarchy",
+  "request" : "GET /api/v1/risk/var/tree?asOf=2026-09-30",
+  "status" : 200,
+  "figures" : {
+    "currency" : "USD",
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "hierarchy" : "string",
+    "maturedSwitch" : {
+      "grain" : "string",
+      "on" : "boolean",
+      "kept" : "number"
+    },
+    "currency" : "string",
+    "intraday" : "null",
+    "hierarchies" : {
+      "[]" : "string"
+    },
+    "hierarchyInfo" : {
+      "[]" : {
+        "id" : "string",
+        "title" : "string",
+        "levels" : {
+          "[]" : "string"
+        },
+        "emptyLabel" : "string",
+        "word" : "string"
+      }
+    },
+    "title" : "string",
+    "businessDate" : "string",
+    "asOfNotice" : "null",
+    "nodes" : {
+      "[]" : {
+        "id" : "string",
+        "scope" : "string",
+        "name" : "string",
+        "level" : "string",
+        "parent" : "null|string",
+        "depth" : "number",
+        "var" : "number",
+        "es" : "number",
+        "limit" : "number",
+        "limitUse" : "number",
+        "limitStatus" : "string",
+        "limitComparable" : "boolean",
+        "trades" : "number",
+        "hidden" : "number",
+        "expandable" : "boolean",
+        "parametric" : {
+          "var" : "number",
+          "es" : "number",
+          "gap" : "number",
+          "gapPct" : "number",
+          "esGap" : "number",
+          "describe" : {
+            "[]" : "string"
+          }
+        }
+      }
+    },
+    "limitsNoPositions" : {
+      "[]" : "empty"
+    },
+    "lens" : {
+      "horizon" : "string",
+      "method" : "null",
+      "label" : "string",
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "set" : "string"
+    },
+    "portfolios" : {
+      "[]" : {
+        "id" : "string",
+        "scope" : "string",
+        "name" : "string",
+        "type" : "string",
+        "owner" : "string",
+        "description" : "string"
+      }
+    }
+  }
+}

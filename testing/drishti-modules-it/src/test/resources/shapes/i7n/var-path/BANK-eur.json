@@ -1,0 +1,76 @@
+{
+  "family" : "var-path",
+  "case" : "BANK-eur",
+  "request" : "GET /api/v1/risk/var/scope/path?asOf=2026-09-30&parametric=false&size=20&scope=NODE%3AMGMT%7EBANK&ccy=EUR",
+  "status" : 200,
+  "figures" : {
+    "k" : 6,
+    "total" : 509,
+    "var" : 111837044,
+    "es" : 137631546,
+    "currency" : "EUR",
+    "canonical" : "NODE:MGMT~BANK",
+    "esCount" : 13
+  },
+  "shape" : {
+    "canonical" : "string",
+    "currency" : "string",
+    "intraday" : "null",
+    "var" : "number",
+    "es" : "number",
+    "k" : "number",
+    "esCount" : "number",
+    "lens" : {
+      "horizon" : "string",
+      "method" : "null",
+      "label" : "string",
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "default" : "boolean",
+      "scenarios" : "number",
+      "windows" : "null",
+      "describe" : "string",
+      "set" : "string"
+    },
+    "histogram" : {
+      "edges" : {
+        "[]" : "number"
+      },
+      "counts" : {
+        "[]" : "number"
+      }
+    },
+    "worst" : {
+      "[]" : {
+        "rank" : "number",
+        "index" : "number",
+        "date" : "string",
+        "pnl" : "number"
+      }
+    },
+    "series" : {
+      "[]" : "number"
+    },
+    "dates" : {
+      "[]" : "string"
+    },
+    "scenarioDates" : {
+      "[]" : "string"
+    },
+    "page" : "number",
+    "pageSize" : "number",
+    "total" : "number",
+    "rows" : {
+      "[]" : {
+        "rank" : "number",
+        "index" : "number",
+        "date" : "string",
+        "pnl" : "number",
+        "from" : "string",
+        "fromScope" : "string",
+        "fromPnl" : "number"
+      }
+    },
+    "computeMs" : "number"
+  }
+}

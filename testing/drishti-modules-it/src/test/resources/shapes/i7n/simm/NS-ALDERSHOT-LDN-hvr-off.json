@@ -1,0 +1,83 @@
+{
+  "family" : "simm",
+  "case" : "NS-ALDERSHOT-LDN-hvr-off",
+  "request" : "GET /api/v1/risk/simm?asOf=2026-09-30&nettingSet=NS-ALDERSHOT-LDN&hvr=off&concentration=off",
+  "status" : 200,
+  "figures" : { },
+  "shape" : {
+    "SCOPE" : "string",
+    "KIND" : "string",
+    "ANALYTIC" : "boolean",
+    "NETTING_SET" : "string",
+    "COUNTERPARTY" : "string",
+    "CSA" : "string",
+    "BUSINESS_DATE" : "string",
+    "SIMM_VERSION" : "string",
+    "PARAMETER_SHA256" : "string",
+    "CALCULATION_CURRENCY" : "string",
+    "IM_COLLECT" : "number",
+    "IM_POST" : "number",
+    "COLLECT_REGIME" : "string",
+    "POST_REGIME" : "string",
+    "SIMM_COLLECT" : "number",
+    "ADDON_COLLECT" : "number",
+    "SIMM_POST" : "number",
+    "ADDON_POST" : "number",
+    "BY_PRODUCT_CLASS" : {
+      "[]" : {
+        "PRODUCT_CLASS" : "string",
+        "COLLECT" : "number",
+        "POST" : "number"
+      }
+    },
+    "BY_RISK_CLASS" : {
+      "[]" : {
+        "PRODUCT_CLASS" : "string",
+        "RISK_CLASS" : "string",
+        "DELTA" : "number",
+        "VEGA" : "number",
+        "CURVATURE" : "number",
+        "BASE_CORR" : "number",
+        "TOTAL" : "number",
+        "POST_TOTAL" : "number"
+      }
+    },
+    "TRADES" : "number",
+    "MISSING_TRADES" : "number",
+    "SWITCHES" : {
+      "concentration" : "string",
+      "hvr" : "string"
+    },
+    "OVERRIDES" : { },
+    "REGULATORY" : "boolean",
+    "notRegulatory" : "string",
+    "refused" : "number",
+    "PROVENANCE" : {
+      "Business date" : "string",
+      "Known at" : "string",
+      "Sensitivity batches" : {
+        "[]" : "string"
+      },
+      "Records in scope" : "number",
+      "Factor dictionary" : "string",
+      "Refused on load (with DRS codes)" : { },
+      "Records whose trades span netting sets (DRS-5335, left out of SIMM)" : "string",
+      "Netting set" : "string",
+      "Trades without sensitivities" : "string",
+      "CSA terms" : "string",
+      "Regimes" : "string",
+      "SIMM version" : "string",
+      "Parameter file" : "string",
+      "Calculation currency" : "string",
+      "Choices" : {
+        "concentration" : "string",
+        "hvr" : "string"
+      },
+      "Left out by the method" : "string",
+      "Notes" : {
+        "[]" : "string"
+      },
+      "Engine" : "string"
+    }
+  }
+}

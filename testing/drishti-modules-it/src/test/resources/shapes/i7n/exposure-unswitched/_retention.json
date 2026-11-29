@@ -1,0 +1,28 @@
+{
+  "family" : "exposure-unswitched",
+  "case" : "_retention",
+  "request" : "GET /api/v1/risk/exposure/retention",
+  "status" : 200,
+  "figures" : { },
+  "shape" : {
+    "tradePathsDays" : "number",
+    "tradePathsMonthEndYears" : "number",
+    "setMatricesYears" : "number",
+    "setMatricesMonthEndYears" : "number",
+    "statisticsYears" : "number",
+    "tradeContributionsYears" : "number",
+    "dates" : {
+      "[]" : {
+        "businessDate" : "string",
+        "monthEnd" : "boolean",
+        "tradePaths" : "string",
+        "setMatrices" : "string",
+        "statistics" : "string",
+        "tradeContributions" : "string"
+      }
+    },
+    "tradePathsBeyond" : {
+      "[]" : "empty"
+    }
+  }
+}

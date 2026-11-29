@@ -30,7 +30,7 @@ drishti:
         # the kinds the official VaR history is read from: var-official; on a demo server (drishti.regulatory.synthetic-history true) also
         # var-official-synthetic, the seeded demo history in its own table (i9a D1), the line made from the setting by
         # drishti.regulatory.history-kinds.<true|false> (engines/var.yaml); the production profile refuses the setting
-        var-history: { kinds: [ ${drishti.regulatory.history-kinds.${drishti.regulatory.synthetic-history:false}:var-official} ] }
+        var-history: { kinds: [ "${drishti.regulatory.history-kinds.${drishti.regulatory.synthetic-history:false}:var-official}" ] }
         desk-pnl: { kinds: [ desk-pnl ] }   # the kind the desk P&L is read from
         pnl-history: { kinds: [ pnl-history ] }   # the kind the P&L history is read from
         risk-factor: { kinds: [ risk-factor ] }   # the kind the risk factors are read from

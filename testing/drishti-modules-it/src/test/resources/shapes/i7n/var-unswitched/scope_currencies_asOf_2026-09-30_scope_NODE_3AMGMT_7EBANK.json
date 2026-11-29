@@ -1,0 +1,50 @@
+{
+  "family" : "var-unswitched",
+  "case" : "scope/currencies_asOf_2026-09-30_scope_NODE%3AMGMT%7EBANK",
+  "request" : "GET /api/v1/risk/var/scope/currencies?asOf=2026-09-30&scope=NODE%3AMGMT%7EBANK",
+  "status" : 200,
+  "figures" : {
+    "var" : 112041646,
+    "currency" : "USD",
+    "canonical" : "NODE:MGMT~BANK",
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "canonical" : "string",
+    "label" : "string",
+    "businessDate" : "string",
+    "asOfNotice" : "null",
+    "currency" : "string",
+    "var" : "number",
+    "lens" : {
+      "horizon" : "string",
+      "method" : "null",
+      "label" : "string",
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "default" : "boolean",
+      "scenarios" : "number",
+      "windows" : "null",
+      "describe" : "string",
+      "set" : "string"
+    },
+    "rows" : {
+      "[]" : {
+        "currency" : "string",
+        "shown" : "boolean",
+        "listed" : "boolean",
+        "var" : "number",
+        "es" : "number",
+        "rate" : "number",
+        "varInPage" : "number",
+        "difference" : "null|number",
+        "differencePct" : "null|number"
+      }
+    },
+    "tradeCurrencies" : {
+      "[]" : "string"
+    },
+    "note" : "string",
+    "computeMs" : "number"
+  }
+}

@@ -1,0 +1,245 @@
+{
+  "family" : "var-headline",
+  "case" : "TRD-offered",
+  "request" : "GET /api/v1/risk/var/scope?asOf=2026-09-30&scope=TRD%3APOS-BOOK-RATES-1%7EMX-20000081",
+  "status" : 200,
+  "figures" : {
+    "k" : 6,
+    "trades" : 1,
+    "kind" : "adhoc",
+    "var" : 2197630,
+    "es" : 2954756,
+    "currency" : "USD",
+    "scenarios" : 509,
+    "canonical" : "TRD:POS-BOOK-RATES-1~MX-20000081",
+    "esConfidence" : 0.975,
+    "confidence" : 0.99,
+    "businessDate" : "2026-09-30",
+    "esCount" : 13
+  },
+  "shape" : {
+    "scope" : "string",
+    "currency" : "string",
+    "intraday" : "null",
+    "canonical" : "string",
+    "kind" : "string",
+    "label" : "string",
+    "node" : "null",
+    "businessDate" : "string",
+    "asOfNotice" : "null",
+    "var" : "number",
+    "es" : "number",
+    "k" : "number",
+    "esCount" : "number",
+    "scenarios" : "number",
+    "confidence" : "number",
+    "esConfidence" : "number",
+    "horizon" : "string",
+    "method" : "null",
+    "set" : "string",
+    "lens" : {
+      "horizon" : "string",
+      "method" : "null",
+      "label" : "string",
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "default" : "boolean",
+      "scenarios" : "number",
+      "windows" : "null",
+      "describe" : "string",
+      "set" : "string"
+    },
+    "parametric" : {
+      "var" : "number",
+      "es" : "number",
+      "gap" : "number",
+      "gapPct" : "number",
+      "esGap" : "number",
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "mu" : "number",
+      "sigma" : "number",
+      "n" : "number",
+      "z" : "number",
+      "zEs" : "number",
+      "esFactor" : "number",
+      "zSigma" : "number",
+      "weighting" : "string",
+      "lambda" : "null",
+      "horizonRule" : "string",
+      "skew" : "number",
+      "excessKurtosis" : "number",
+      "beyond" : "number",
+      "expectedBeyond" : "number",
+      "official" : "boolean",
+      "notes" : {
+        "[]" : "empty"
+      },
+      "describe" : {
+        "[]" : "string"
+      }
+    },
+    "trades" : "number",
+    "empty" : "boolean",
+    "terms" : {
+      "[]" : {
+        "op" : "string",
+        "scope" : "string",
+        "word" : "string"
+      }
+    },
+    "children" : "number",
+    "childKind" : "string",
+    "sumStandalone" : "number",
+    "diversification" : "null",
+    "limit" : "null",
+    "limitBasis" : "null",
+    "limitComparable" : "null",
+    "limitUse" : "null",
+    "limitStatus" : "null",
+    "limitNear" : "number",
+    "backtest" : {
+      "days" : "number",
+      "exceptions" : "number",
+      "light" : "string",
+      "kupiecLr" : "number",
+      "kupiecPValue" : "number",
+      "christoffersenLr" : "number",
+      "christoffersenPValue" : "number"
+    },
+    "ancestors" : {
+      "[]" : "empty"
+    },
+    "provenance" : {
+      "scope" : "string",
+      "currency" : "string",
+      "intraday" : "null",
+      "intradayRejections" : {
+        "[]" : "empty"
+      },
+      "scenarioWindow" : {
+        "setting" : "string",
+        "used" : "number",
+        "of" : "number",
+        "from" : "string",
+        "to" : "string",
+        "note" : "string"
+      },
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "horizon" : "string",
+      "tenDayMethod" : "null",
+      "lens" : "string",
+      "inputsBySystem" : {
+        "CALYPSO" : {
+          "form" : "string",
+          "grain" : "string",
+          "rows" : "number",
+          "decidedBy" : "string",
+          "tradesWithoutPv" : "number"
+        },
+        "ENDUR" : {
+          "form" : "string",
+          "grain" : "string",
+          "rows" : "number",
+          "decidedBy" : "string",
+          "tradesWithoutPv" : "number"
+        },
+        "MUREX" : {
+          "form" : "string",
+          "grain" : "string",
+          "rows" : "number",
+          "decidedBy" : "string",
+          "tradesWithoutPv" : "number"
+        }
+      },
+      "fx" : {
+        "reporting" : "string",
+        "crosses" : "string",
+        "rates" : {
+          "CAD" : {
+            "base" : "number",
+            "source" : "string"
+          },
+          "EUR" : {
+            "base" : "number",
+            "source" : "string"
+          },
+          "USD" : {
+            "base" : "number",
+            "source" : "string"
+          }
+        },
+        "scenarioFx" : "string"
+      },
+      "resolved" : {
+        "[]" : "string"
+      },
+      "trades" : "number",
+      "positions" : "number",
+      "failed" : "number",
+      "hidden" : "number",
+      "unknown" : {
+        "[]" : "empty"
+      },
+      "notices" : {
+        "[]" : "string"
+      },
+      "vectors" : "string",
+      "inputs" : {
+        "scenarioSet" : "string",
+        "var-limit" : "string",
+        "pnl-vector" : "string",
+        "scenario-pv" : "string",
+        "scenario-set" : "string",
+        "fx-scenario" : "string",
+        "batchIds" : {
+          "[]" : "string"
+        },
+        "positionRules" : "string"
+      },
+      "rejected" : "number",
+      "rejections" : {
+        "[]" : "empty"
+      },
+      "scenarioPvTrades" : "number",
+      "excluded" : "number",
+      "positionRules" : "string",
+      "warnings" : {
+        "[]" : "empty"
+      },
+      "scenarioSet" : "string",
+      "method" : "string",
+      "es" : "string",
+      "components" : "string",
+      "engine" : "string",
+      "view" : "string",
+      "tier" : "string",
+      "input" : "string",
+      "membershipHash" : "string",
+      "computedAt" : "string",
+      "computeMs" : "number",
+      "cache" : "string",
+      "loadedMs" : "number",
+      "matured" : {
+        "date" : "string",
+        "inside" : {
+          "status" : "string",
+          "positions" : "number",
+          "trades" : "number",
+          "notNamed" : "number",
+          "positionsNotChecked" : "number",
+          "tradesNotChecked" : "number",
+          "wholeDate" : "boolean",
+          "sentences" : {
+            "[]" : "string"
+          },
+          "rows" : {
+            "[]" : "empty"
+          },
+          "more" : "boolean"
+        }
+      }
+    }
+  }
+}

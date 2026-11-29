@@ -1,0 +1,138 @@
+{
+  "family" : "exposure-unswitched",
+  "case" : "_status",
+  "request" : "GET /api/v1/risk/exposure/status",
+  "status" : 200,
+  "figures" : { },
+  "shape" : {
+    "enabled" : "boolean",
+    "confidence" : {
+      "[]" : "number"
+    },
+    "limitConfidence" : "number",
+    "rankRule" : "string",
+    "collateralModel" : "string",
+    "imModel" : "string",
+    "alpha" : "number",
+    "contributionWindow" : "number",
+    "hotDates" : "number",
+    "memory" : {
+      "openDates" : "number",
+      "hotDates" : "number",
+      "protected" : {
+        "[]" : "string"
+      },
+      "openHeapBytes" : "number",
+      "openHeapLimitBytes" : "number",
+      "openHeapMb" : "string"
+    },
+    "refusalTtlSeconds" : "number",
+    "refusedForRoom" : {
+      "[]" : "empty"
+    },
+    "pinned" : {
+      "fiscalYearEnd" : "string",
+      "calendar" : "string",
+      "rules" : {
+        "month-end" : {
+          "keep" : "string",
+          "back" : "number"
+        },
+        "quarter-end" : {
+          "keep" : "string",
+          "back" : "number"
+        },
+        "year-end" : {
+          "keep" : "string",
+          "back" : "number"
+        },
+        "fiscal-year-end" : {
+          "keep" : "string",
+          "back" : "number"
+        },
+        "stress-window" : {
+          "keep" : "string",
+          "back" : "number"
+        },
+        "dates" : {
+          "dates" : {
+            "[]" : "empty"
+          },
+          "keep" : "string"
+        }
+      },
+      "dates" : {
+        "[]" : "empty"
+      }
+    },
+    "memoryBudgetGb" : "number",
+    "maxScopeNettingSets" : "number",
+    "tier" : {
+      "mode" : "string",
+      "folder" : "string",
+      "diskDates" : "number",
+      "keepOnShutdown" : "boolean",
+      "built" : "number",
+      "reopened" : "number",
+      "files" : "number",
+      "open" : "number",
+      "diskBytes" : "number",
+      "maxDiskBytes" : "number"
+    },
+    "kinds" : {
+      "[]" : "string"
+    },
+    "official" : {
+      "dates" : "number",
+      "publish" : "boolean",
+      "retentionYears" : "number",
+      "enabled" : "boolean"
+    },
+    "loaded" : {
+      "[]" : {
+        "businessDate" : "string",
+        "runId" : "string",
+        "paths" : "number",
+        "gridDates" : "number",
+        "primaryDates" : "number",
+        "nettingSets" : "number",
+        "trades" : "number",
+        "tier" : "string",
+        "matrixBytes" : "number",
+        "heapBytes" : "number",
+        "lastUsed" : "number",
+        "hotFile" : "string",
+        "loadMs" : "number",
+        "version" : "string",
+        "intake" : {
+          "rows" : "number",
+          "trades" : "number",
+          "sets" : "number",
+          "rejected" : "number",
+          "rejections" : {
+            "[]" : "empty"
+          },
+          "otherRuns" : "number",
+          "failed" : "number",
+          "proxied" : "number",
+          "membershipCorrected" : "number",
+          "incompleteTrades" : "number",
+          "incomplete" : {
+            "[]" : "empty"
+          },
+          "t0Departures" : "number",
+          "t0" : {
+            "[]" : "empty"
+          },
+          "setsWithoutPaths" : "number",
+          "setsWithoutPathsListed" : {
+            "[]" : "string"
+          },
+          "batchIds" : {
+            "[]" : "string"
+          }
+        }
+      }
+    }
+  }
+}

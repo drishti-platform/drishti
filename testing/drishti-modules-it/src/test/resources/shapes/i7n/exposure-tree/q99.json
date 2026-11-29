@@ -1,0 +1,118 @@
+{
+  "family" : "exposure-tree",
+  "case" : "q99",
+  "request" : "GET /api/v1/risk/exposure/tree?asOf=2026-09-30&q=0.99",
+  "status" : 200,
+  "figures" : {
+    "confidence" : 0.99,
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "businessDate" : "string",
+    "runId" : "string",
+    "confidence" : "number",
+    "bank" : "string",
+    "tenors" : {
+      "[]" : "string"
+    },
+    "bankNode" : {
+      "scope" : "string",
+      "id" : "string",
+      "label" : "string",
+      "epe" : "number",
+      "peakPfe" : "number",
+      "peakPfeTenor" : "string",
+      "peakEe" : "number",
+      "ee" : {
+        "[]" : "number"
+      },
+      "flags" : {
+        "[]" : "string"
+      },
+      "nettingSets" : "number"
+    },
+    "legalEntities" : {
+      "[]" : {
+        "scope" : "string",
+        "id" : "string",
+        "label" : "string",
+        "epe" : "number",
+        "peakPfe" : "number",
+        "peakPfeTenor" : "string",
+        "peakEe" : "number",
+        "ee" : {
+          "[]" : "number"
+        },
+        "flags" : {
+          "[]" : "string"
+        },
+        "nettingSets" : "number",
+        "counterparties" : {
+          "[]" : "string"
+        }
+      }
+    },
+    "groups" : {
+      "[]" : {
+        "scope" : "string",
+        "id" : "string",
+        "children" : {
+          "[]" : {
+            "scope" : "string",
+            "id" : "string",
+            "label" : "string",
+            "group" : "string",
+            "children" : {
+              "[]" : {
+                "scope" : "string",
+                "id" : "string",
+                "legalEntity" : "string",
+                "members" : "number",
+                "csa" : "string",
+                "epe" : "number",
+                "peakPfe" : "number",
+                "peakPfeTenor" : "string",
+                "peakEe" : "number",
+                "ee" : {
+                  "[]" : "number"
+                },
+                "flags" : {
+                  "[]" : "string"
+                },
+                "noPaths" : "boolean"
+              }
+            },
+            "legalEntities" : {
+              "[]" : "string"
+            },
+            "epe" : "number",
+            "peakPfe" : "number",
+            "peakPfeTenor" : "string",
+            "peakEe" : "number",
+            "ee" : {
+              "[]" : "number"
+            },
+            "flags" : {
+              "[]" : "string"
+            },
+            "homeLegalEntity" : "string",
+            "limit" : {
+              "id" : "string",
+              "limit" : "number",
+              "measure" : "string",
+              "confidence" : "number",
+              "used" : "number",
+              "use" : "number",
+              "status" : "string",
+              "near" : "number",
+              "note" : "string"
+            },
+            "noPaths" : "boolean"
+          }
+        }
+      }
+    },
+    "nettingSetsWithPaths" : "number",
+    "nettingSetsKnown" : "number"
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "family" : "var-contributions",
+  "case" : "BANK-matrix",
+  "request" : "GET /api/v1/risk/var/scope/contributions?asOf=2026-09-30&parametric=true&scope=NODE%3AMGMT%7EBANK&by=child&matrix=true",
+  "status" : 200,
+  "figures" : {
+    "var" : 112041646,
+    "total" : 2,
+    "canonical" : "NODE:MGMT~BANK",
+    "currency" : "USD",
+    "es" : 160143809
+  },
+  "shape" : {
+    "canonical" : "string",
+    "currency" : "string",
+    "intraday" : "null",
+    "by" : "string",
+    "lens" : {
+      "horizon" : "string",
+      "method" : "null",
+      "label" : "string",
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "default" : "boolean",
+      "scenarios" : "number",
+      "windows" : "null",
+      "describe" : "string",
+      "set" : "string"
+    },
+    "var" : "number",
+    "es" : "number",
+    "sumStandalone" : "number",
+    "sumComponent" : "number",
+    "diversification" : "number",
+    "truncated" : "boolean",
+    "total" : "number",
+    "shown" : "number",
+    "rows" : {
+      "[]" : {
+        "pComponentVar" : "number",
+        "pComponentEs" : "number",
+        "pStandaloneVar" : "number",
+        "pIncrementalVar" : "number",
+        "pMarginalPer1m" : "null",
+        "pMarginalPer1pct" : "number",
+        "pPct" : "number",
+        "rho" : "number",
+        "sigma" : "number",
+        "mu" : "number",
+        "cov" : "number",
+        "zCovOverSigma" : "number",
+        "describe" : {
+          "[]" : "string"
+        },
+        "key" : "string",
+        "scope" : "string",
+        "label" : "string",
+        "kind" : "string",
+        "standaloneVar" : "number",
+        "standaloneEs" : "number",
+        "componentVar" : "number",
+        "componentEs" : "number",
+        "pct" : "number",
+        "incrementalVar" : "number",
+        "marginalPer1m" : "null",
+        "level" : "string"
+      }
+    },
+    "parametric" : {
+      "var" : "number",
+      "es" : "number",
+      "pSumComponent" : "number",
+      "pSumStandalone" : "number",
+      "pDiversification" : "number",
+      "addsUp" : "boolean",
+      "official" : "boolean",
+      "matrix" : {
+        "keys" : {
+          "[]" : "string"
+        },
+        "labels" : {
+          "[]" : "string"
+        },
+        "correlation" : {
+          "[]" : {
+            "[]" : "number"
+          }
+        },
+        "covariance" : {
+          "[]" : {
+            "[]" : "number"
+          }
+        },
+        "truncated" : "boolean",
+        "sigmaCheck" : "number",
+        "sigma" : "number",
+        "engine" : "string"
+      }
+    },
+    "computeMs" : "number"
+  }
+}

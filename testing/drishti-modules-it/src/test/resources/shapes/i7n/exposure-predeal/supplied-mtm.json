@@ -1,0 +1,113 @@
+{
+  "family" : "exposure-predeal",
+  "case" : "supplied-mtm",
+  "request" : "POST /api/v1/risk/exposure/predeal?asOf=2026-09-30",
+  "status" : 200,
+  "figures" : {
+    "confidence" : 0.95,
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "checkId" : "string",
+    "command" : "string",
+    "counterparty" : "string",
+    "scope" : "string",
+    "label" : "string",
+    "businessDate" : "string",
+    "runId" : "string",
+    "confidence" : "number",
+    "audited" : "boolean",
+    "decision" : "string",
+    "reason" : "string",
+    "reasons" : {
+      "[]" : "string"
+    },
+    "method" : {
+      "id" : "string",
+      "exact" : "boolean",
+      "name" : "string",
+      "text" : "string"
+    },
+    "template" : {
+      "tradeId" : "null",
+      "assetClass" : "string",
+      "candidateNotional" : "number",
+      "maturity" : "string",
+      "candidateMtm" : "number",
+      "side" : "string",
+      "note" : "string"
+    },
+    "nettingSet" : {
+      "id" : "null",
+      "how" : "null",
+      "sets" : {
+        "[]" : "string"
+      }
+    },
+    "limit" : {
+      "id" : "string",
+      "measure" : "string",
+      "confidence" : "number",
+      "limit" : "number",
+      "before" : "number",
+      "after" : "number",
+      "increment" : "number",
+      "useBefore" : "number",
+      "useAfter" : "number",
+      "headroomBefore" : "number",
+      "headroomAfter" : "number",
+      "near" : "number",
+      "buckets" : {
+        "[]" : {
+          "bucket" : "string",
+          "limit" : "number",
+          "before" : "null|number",
+          "after" : "null|number",
+          "increment" : "null|number",
+          "useBefore" : "null|number",
+          "useAfter" : "null|number",
+          "headroomAfter" : "null|number",
+          "status" : "string"
+        }
+      },
+      "status" : "string"
+    },
+    "exposure" : {
+      "base" : {
+        "epe" : "number",
+        "peakPfe" : "number",
+        "peakEe" : "number"
+      },
+      "with" : {
+        "epe" : "number",
+        "peakPfe" : "number",
+        "peakEe" : "number"
+      },
+      "incremental" : {
+        "epe" : "number",
+        "peakPfe" : "number",
+        "profile" : {
+          "[]" : {
+            "tenor" : "string",
+            "date" : "string",
+            "t" : "number",
+            "eeBase" : "number",
+            "ee" : "number",
+            "pfeBase" : "number",
+            "pfe" : "number",
+            "incrementalPfe" : "number"
+          }
+        }
+      }
+    },
+    "saCcr" : {
+      "status" : "string",
+      "release" : "string",
+      "note" : "string"
+    },
+    "flags" : {
+      "[]" : "string"
+    },
+    "engine" : "string"
+  }
+}

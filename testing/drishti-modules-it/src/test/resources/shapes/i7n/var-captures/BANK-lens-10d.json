@@ -1,0 +1,24 @@
+{
+  "family" : "var-captures",
+  "case" : "BANK-lens-10d",
+  "request" : "POST /api/v1/risk/var/captures?asOf=2026-09-30",
+  "status" : 201,
+  "figures" : {
+    "var" : 354306794,
+    "es" : 506419190,
+    "currency" : "USD",
+    "confidence" : 0.99
+  },
+  "shape" : {
+    "id" : "string",
+    "currency" : "string",
+    "capturedAt" : "string",
+    "var" : "number",
+    "es" : "number",
+    "horizon" : "string",
+    "method" : "string",
+    "set" : "string",
+    "confidence" : "number",
+    "memberCount" : "number"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "family" : "var-statistics",
+  "case" : "BANK-var-quarter",
+  "request" : "GET /api/v1/risk/var/statistics?scope=NODE%3AMGMT%7EBANK&measure=var&period=FY2026Q4",
+  "status" : 200,
+  "figures" : { },
+  "shape" : {
+    "node" : "string",
+    "measure" : "string",
+    "period" : "string",
+    "from" : "string",
+    "to" : "string",
+    "preview" : "boolean",
+    "previewNote" : "string",
+    "records" : "number",
+    "synthetic" : "number",
+    "periodEnd" : {
+      "date" : "string",
+      "value" : "number",
+      "resultVersion" : "number",
+      "captureId" : "string"
+    },
+    "average" : "number",
+    "high" : {
+      "date" : "string",
+      "value" : "number",
+      "resultVersion" : "number",
+      "captureId" : "string"
+    },
+    "low" : {
+      "date" : "string",
+      "value" : "number",
+      "resultVersion" : "number",
+      "captureId" : "string"
+    },
+    "missing" : {
+      "[]" : "string"
+    },
+    "average60" : {
+      "days" : "number",
+      "records" : "number",
+      "from" : "string",
+      "to" : "string",
+      "average" : "number",
+      "note" : "string"
+    },
+    "stressedAverage" : {
+      "weeks" : "number",
+      "from" : "string",
+      "to" : "string",
+      "records" : "number",
+      "average" : "number",
+      "dates" : {
+        "[]" : "string"
+      },
+      "withoutStressedVar" : {
+        "[]" : "string"
+      },
+      "note" : "string"
+    },
+    "fiscalYearEnd" : "string"
+  }
+}

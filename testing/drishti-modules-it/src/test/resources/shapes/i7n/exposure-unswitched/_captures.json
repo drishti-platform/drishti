@@ -1,0 +1,22 @@
+{
+  "family" : "exposure-unswitched",
+  "case" : "_captures",
+  "request" : "GET /api/v1/risk/exposure/captures",
+  "status" : 200,
+  "figures" : { },
+  "shape" : {
+    "[]" : {
+      "id" : "string",
+      "scope" : "string",
+      "canonical" : "string",
+      "label" : "string",
+      "businessDate" : "string",
+      "capturedAt" : "string",
+      "owner" : "string",
+      "note" : "string",
+      "confidence" : "number",
+      "epe" : "number",
+      "peakPfe" : "number"
+    }
+  }
+}

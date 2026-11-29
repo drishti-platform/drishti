@@ -6,13 +6,7 @@
 # PROPRIETARY AND CONFIDENTIAL. See the LICENSE file in the root of this repository for the full terms.
 #
 # The key contract of the risk answers (docs/plans/I9A_ANALYSIS.md, section 2 and 6, T6; checked by tests/test_risk_key_contracts.py).
-#   answers:  per answer (a family of recorded shapes under testing/drishti-modules-it/src/test/resources/shapes/i7n/<family>), the keys its readers
-#             read (section 2 of the analysis, by file) and the readers; ``conditional`` keys exist only on some answers (a basket, a matured switch).
-#   readers:  per reader file, the variables its code holds an answer in (``vars``: the scan reads ``<var>.<key>``; the tools' ``.get("key")``)
-#             and ``reads``, the scan's baseline of the keys it reads. A NEW read is not in ``reads``: declare it here (and in its answer's keys) in the
-#             same change; ``ignore`` holds names the scan finds that are not answer keys (DOM and library members).
-#             The scan is a baseline, not a parser: it can over-list a name two answers share; it cannot miss a read written the usual way.
-answers:
+#   answers:
   var-headline:
     family: var-headline
     readers:
@@ -340,7 +334,72 @@ readers:
   drishti_var-explorer.js:
     vars:
     - d
-    reads: []
+    reads:
+    - a
+    - ancestors
+    - asOfNotice
+    - available
+    - b
+    - backtest
+    - banner
+    - basket
+    - businessDate
+    - by
+    - canonical
+    - childKind
+    - children
+    - components
+    - confidence
+    - currency
+    - dates
+    - diversification
+    - empty
+    - es
+    - esChange
+    - esConfidence
+    - esCount
+    - excludes
+    - hierarchies
+    - hierarchy
+    - hierarchyInfo
+    - histogram
+    - intraday
+    - k
+    - kind
+    - label
+    - lens
+    - limit
+    - limitComparable
+    - limitNote
+    - limitStatus
+    - limitUse
+    - listed
+    - matured
+    - membersAdded
+    - membersRemoved
+    - mode
+    - node
+    - nodes
+    - note
+    - page
+    - pageSize
+    - parametric
+    - provenance
+    - rows
+    - scenarioDates
+    - scenarioPnl
+    - scenarioRank
+    - scenarios
+    - series
+    - shown
+    - stressAverage
+    - sumComponent
+    - sumStandalone
+    - total
+    - tradeCurrencies
+    - truncated
+    - varChange
+    - worst
     ignore:
     - appendChild
     - length
@@ -423,7 +482,46 @@ readers:
     - info
     - a
     - b
-    reads: []
+    reads:
+    - cells
+    - code
+    - columns
+    - computeMs
+    - confidence
+    - currency
+    - cut
+    - description
+    - detail
+    - diversification
+    - download
+    - editable
+    - empty
+    - es
+    - esConfidence
+    - flagged
+    - found
+    - fromSheet
+    - node
+    - notFound
+    - notice
+    - own
+    - owner
+    - partsAdded
+    - rollsUpId
+    - rollsUpKind
+    - rollsUpTo
+    - rows
+    - rule
+    - scope
+    - sharedWith
+    - sig
+    - sumOfParts
+    - takenAway
+    - trades
+    - validFrom
+    - validTo
+    - version
+    - wholeBank
     ignore:
     - appendChild
     - length
@@ -506,7 +604,31 @@ readers:
     - data
     - d
     - r
-    reads: []
+    reads:
+    - applicable
+    - asOf
+    - configuration
+    - counts
+    - date
+    - days
+    - exceptions
+    - head
+    - level
+    - multiplier
+    - node
+    - note
+    - rows
+    - rule
+    - short
+    - source
+    - spark
+    - synthetic
+    - tests
+    - to
+    - untested
+    - var
+    - which
+    - zone
     ignore:
     - appendChild
     - length
@@ -588,7 +710,33 @@ readers:
     - st
     - l
     - j
-    reads: []
+    reads:
+    - average
+    - captureId
+    - computed
+    - date
+    - definition
+    - detail
+    - fiscalYearEnd
+    - from
+    - high
+    - inputs
+    - low
+    - measure
+    - missing
+    - node
+    - note
+    - period
+    - periodEnd
+    - previewNote
+    - record
+    - records
+    - reports
+    - resultVersion
+    - stressedAverage
+    - synthetic
+    - to
+    - version
     ignore:
     - appendChild
     - length
@@ -669,7 +817,52 @@ readers:
     vars:
     - d
     - f
-    reads: []
+    reads:
+    - businessDate
+    - canonical
+    - checks
+    - col
+    - confidences
+    - currency
+    - diversification
+    - engine
+    - es
+    - figures
+    - formulas
+    - fx
+    - h
+    - headlineEs
+    - headlineVar
+    - hi
+    - ids
+    - incrementalPositions
+    - k
+    - k10
+    - kEs
+    - label
+    - lens
+    - lo
+    - m
+    - mark
+    - measure
+    - parametric
+    - pnl
+    - portfolio
+    - positions
+    - rank
+    - rest
+    - row
+    - scale
+    - scenarios
+    - scope
+    - shown
+    - smoothed
+    - total
+    - var10sqrt
+    - var10sum
+    - varScenario
+    - varScenarioDate
+    - windows
     ignore:
     - appendChild
     - length
@@ -749,7 +942,18 @@ readers:
   drishti_var-parametric.js:
     vars:
     - p
-    reads: []
+    reads:
+    - confidence
+    - es
+    - esConfidence
+    - esFactor
+    - excessKurtosis
+    - gap
+    - gapPct
+    - mu
+    - sigma
+    - skew
+    - z
     ignore:
     - appendChild
     - length
@@ -828,7 +1032,59 @@ readers:
     - left
   drishti_var-layout.js:
     vars: []
-    reads: []
+    reads:
+    - Drishti
+    - ResizeObserver
+    - VarExplorer
+    - VarLayout
+    - acts
+    - baskets
+    - btn
+    - call
+    - chip
+    - closest
+    - com
+    - createElement
+    - createTextNode
+    - cur
+    - desc
+    - el
+    - every
+    - find
+    - getBoundingClientRect
+    - group
+    - hi
+    - html
+    - items
+    - js
+    - key
+    - keys
+    - label
+    - list
+    - loaded
+    - max
+    - md
+    - meta
+    - mine
+    - n
+    - nextElementSibling
+    - pop
+    - preventDefault
+    - prototype
+    - py
+    - q
+    - register
+    - relatedTarget
+    - round
+    - scope
+    - scrollIntoView
+    - setProperty
+    - stopPropagation
+    - system
+    - target
+    - tbar
+    - toLowerCase
+    - vxPick
     ignore:
     - appendChild
     - length
@@ -907,7 +1163,72 @@ readers:
     - left
   drishti_var-basket-sheet.js:
     vars: []
-    reads: []
+    reads:
+    - Drishti
+    - VarBasketGrid
+    - __empty
+    - __i
+    - assign
+    - c
+    - changed
+    - clipboardData
+    - col
+    - colId
+    - columns
+    - columnsOf
+    - com
+    - count
+    - createElement
+    - cur
+    - defineProperty
+    - draw
+    - edited
+    - editing
+    - editor
+    - edits
+    - el
+    - elements
+    - ensure
+    - field
+    - flag
+    - focusCell
+    - gridRows
+    - headings
+    - js
+    - key
+    - keys
+    - max
+    - md
+    - min
+    - mode
+    - navigator
+    - 'on'
+    - op
+    - paste
+    - preventDefault
+    - prototype
+    - py
+    - r
+    - reason
+    - risk
+    - riskGrid
+    - root
+    - row
+    - rowCount
+    - rowId
+    - rows
+    - setFocus
+    - setRows
+    - shift
+    - sig
+    - source
+    - stopEditing
+    - stopPropagation
+    - test
+    - toLowerCase
+    - toUpperCase
+    - vbCell
+    - vbSheet
     ignore:
     - appendChild
     - length
@@ -989,7 +1310,62 @@ readers:
     - d
     - c
     - head
-    reads: []
+    reads:
+    - a
+    - alpha
+    - ancestors
+    - atPeak
+    - b
+    - bankNode
+    - businessDate
+    - byNettingSet
+    - canonical
+    - capturedAt
+    - change
+    - collateral
+    - csa
+    - eadImm
+    - eepe
+    - epe
+    - frequencyDays
+    - heldToday
+    - horizonYears
+    - imHeld
+    - independentAmount
+    - kind
+    - label
+    - legalEntities
+    - limit
+    - lookbackUsed
+    - memberCount
+    - membersAdded
+    - membersRemoved
+    - mporDays
+    - mporMismatch
+    - mtaThem
+    - mtaUs
+    - netMtm
+    - note
+    - owner
+    - paths
+    - peakPfe
+    - peakPfeDate
+    - peakPfeTenor
+    - pfeProfile
+    - profile
+    - provenance
+    - rounding
+    - row
+    - rows
+    - runId
+    - t
+    - tenor
+    - tenors
+    - thresholdThem
+    - thresholdUs
+    - todaysCollateralAt
+    - trade
+    - trades
     ignore:
     - appendChild
     - length
@@ -1071,7 +1447,37 @@ readers:
     - a
     - lim
     - inc
-    reads: []
+    reads:
+    - after
+    - before
+    - buckets
+    - businessDate
+    - checkId
+    - command
+    - confidence
+    - counterparty
+    - decision
+    - ead
+    - epe
+    - exposure
+    - headroomAfter
+    - headroomBefore
+    - increment
+    - label
+    - limit
+    - measure
+    - method
+    - near
+    - nettingSet
+    - peakPfe
+    - profile
+    - reason
+    - reasons
+    - runId
+    - saCcr
+    - template
+    - useAfter
+    - useBefore
     ignore:
     - appendChild
     - length
@@ -1151,7 +1557,22 @@ readers:
   drishti_simm.js:
     vars:
     - l
-    reads: []
+    reads:
+    - alternative
+    - base
+    - bucket
+    - computed
+    - date
+    - defaultVersion
+    - difference
+    - measure
+    - notice
+    - productClass
+    - riskClass
+    - rows
+    - step
+    - sumCollect
+    - sumPost
     ignore:
     - appendChild
     - length
@@ -1232,7 +1653,38 @@ readers:
     vars:
     - a
     - c
-    reads: []
+    reads:
+    - __format
+    - __tail
+    - basePv
+    - batch
+    - code
+    - currency
+    - dataVersion
+    - date
+    - dates
+    - entity
+    - esCount
+    - fx
+    - gap
+    - k
+    - kind
+    - label
+    - labels
+    - link
+    - note
+    - rank
+    - scenario
+    - scenarioSet
+    - scenarios
+    - scope
+    - source
+    - sourceNote
+    - supplied
+    - tail
+    - total
+    - valueType
+    - var
     ignore:
     - appendChild
     - length
@@ -1311,7 +1763,254 @@ readers:
     - left
   tools/varcli.py:
     vars: []
-    reads: []
+    reads:
+    - Api
+    - BATCH_ID
+    - BUSINESS_DATE
+    - COPY_OF
+    - CliError
+    - FACTOR
+    - GRAIN
+    - LABEL
+    - PNL
+    - POSITION_ID
+    - RUN_KIND
+    - TRADE_ID
+    - VALUE_TYPE
+    - action
+    - actual
+    - add
+    - added
+    - addsUp
+    - after
+    - alert
+    - amended
+    - answer
+    - applicable
+    - applied
+    - apps
+    - asOf
+    - average
+    - backtest
+    - base
+    - basePv
+    - baskets
+    - batchCount
+    - batches
+    - before
+    - beforeMorningIgnored
+    - businessDate
+    - by
+    - byNode
+    - cache
+    - cancelled
+    - candidates
+    - canonical
+    - ccy
+    - change
+    - changes
+    - checkedOn
+    - checks
+    - childKind
+    - children
+    - choices
+    - christoffersenLr
+    - christoffersenPValue
+    - componentAfter
+    - componentBefore
+    - componentEs
+    - componentVar
+    - computeMs
+    - confidence
+    - coordinatorOnly
+    - copyOf
+    - correlation
+    - count
+    - counts
+    - crosses
+    - currency
+    - current
+    - currentNote
+    - currentPeriod
+    - date
+    - dates
+    - day
+    - days
+    - decidedBy
+    - depth
+    - describe
+    - digest
+    - diversification
+    - draining
+    - drivers
+    - effect
+    - effects
+    - enabled
+    - engine
+    - es
+    - esConfidence
+    - esCount
+    - evidence
+    - exception
+    - exceptions
+    - expected
+    - factor
+    - field
+    - figures
+    - first
+    - form
+    - from
+    - fromPnl
+    - frozenAt
+    - frozenBy
+    - fx
+    - gap
+    - gapPct
+    - held
+    - hidden
+    - hierarchy
+    - high
+    - history
+    - how
+    - hypothetical
+    - inTail
+    - inView
+    - incrementalVar
+    - intraday
+    - invalid
+    - k
+    - keptNotInFile
+    - key
+    - kind
+    - kupiecLr
+    - kupiecPValue
+    - label
+    - labels
+    - last
+    - lastAt
+    - layout
+    - length
+    - lens
+    - light
+    - limit
+    - limitComparable
+    - limitNote
+    - limitUse
+    - lines
+    - loaded
+    - low
+    - map
+    - matrix
+    - measure
+    - members
+    - method
+    - missing
+    - mode
+    - mu
+    - multiplier
+    - node
+    - nodes
+    - note
+    - ok
+    - olderIgnored
+    - orderFree
+    - origin
+    - override
+    - owner
+    - owners
+    - pComponentVar
+    - pDiversification
+    - pSumComponent
+    - parametric
+    - parts
+    - pct
+    - period
+    - periodEnd
+    - pnl
+    - positions
+    - previewNote
+    - problem
+    - proposed
+    - proposedBy
+    - provenance
+    - raised
+    - range
+    - rank
+    - rates
+    - ready
+    - reason
+    - recalc
+    - records
+    - refused
+    - rejections
+    - replicas
+    - report
+    - reports
+    - rest
+    - restLabel
+    - rho
+    - riskTheoretical
+    - rows
+    - run
+    - safeToStop
+    - same
+    - say_json
+    - scenario
+    - scenarios
+    - scope
+    - self
+    - sentences
+    - set
+    - shard
+    - shards
+    - short
+    - shown
+    - sigma
+    - signoff
+    - size
+    - source
+    - standaloneVar
+    - state
+    - states
+    - status
+    - steps
+    - stressAverage
+    - stressedAverage
+    - sumComponent
+    - sumStandalone
+    - synthetic
+    - tail
+    - targetShardMb
+    - threshold
+    - tier
+    - title
+    - to
+    - total
+    - trades
+    - truncated
+    - unknown
+    - updates
+    - value
+    - var
+    - var10sqrt
+    - var10sum
+    - var990
+    - varFrom
+    - varScenario
+    - varScenarioDate
+    - varTo
+    - vectors
+    - version
+    - vsCurrent
+    - warnings
+    - weeks
+    - what
+    - which
+    - why
+    - worst
+    - worstFirst
+    - z
+    - zone
     ignore:
     - get
     - items
@@ -1322,7 +2021,104 @@ readers:
     - id
   tools/expcli.py:
     vars: []
-    reads: []
+    reads:
+    - Api
+    - CliError
+    - after
+    - asOf
+    - assetClass
+    - bands
+    - bankNode
+    - base
+    - before
+    - bucket
+    - buckets
+    - businessDate
+    - by
+    - cache
+    - candidateNotional
+    - candidates
+    - canonical
+    - ce
+    - checkId
+    - children
+    - collateral
+    - collateralModel
+    - command
+    - computeMs
+    - confidence
+    - date
+    - decision
+    - eadImm
+    - ee
+    - eeUncoll
+    - eee
+    - eepe
+    - ene
+    - epe
+    - exact
+    - factor
+    - figure
+    - flags
+    - format
+    - groups
+    - hiddenSets
+    - horizonYears
+    - incremental
+    - key
+    - kind
+    - label
+    - legalEntities
+    - limit
+    - maturity
+    - mean
+    - measure
+    - method
+    - mtm
+    - nettingSet
+    - nettingSets
+    - nettingSetsKnown
+    - nettingSetsWithPaths
+    - noPaths
+    - note
+    - notional
+    - parts
+    - paths
+    - pct
+    - peakEe
+    - peakPfe
+    - peakPfe99
+    - peakPfeDate
+    - peakPfeTenor
+    - pfe
+    - pfe99
+    - product
+    - profile
+    - provenance
+    - q
+    - quantiles
+    - reasons
+    - release
+    - rows
+    - runId
+    - saCcr
+    - say_json
+    - side
+    - status
+    - template
+    - tenor
+    - text
+    - tier
+    - total
+    - tradeId
+    - trades
+    - truncated
+    - use
+    - useAfter
+    - value
+    - warnings
+    - with
+    - zeroShare
     ignore:
     - get
     - items
@@ -1333,7 +2129,72 @@ readers:
     - id
   tools/simmcli.py:
     vars: []
-    reads: []
+    reads:
+    - ADDON_COLLECT
+    - ADDON_POST
+    - Api
+    - BUSINESS_DATE
+    - BY_PRODUCT_CLASS
+    - BY_RISK_CLASS
+    - CALCULATION_CURRENCY
+    - COLLECT
+    - COLLECT_REGIME
+    - COUNTERPARTY
+    - CURVATURE
+    - CliError
+    - DELTA
+    - IM_COLLECT
+    - IM_POST
+    - KIND
+    - MISSING_TRADES
+    - NETTING_SET
+    - POST
+    - POST_REGIME
+    - PRODUCT_CLASS
+    - REGULATORY
+    - RISK_CLASS
+    - SCOPE
+    - SIMM_VERSION
+    - TOTAL
+    - VEGA
+    - choices
+    - command
+    - compare
+    - computed
+    - counterparty
+    - date
+    - default
+    - defaultVersion
+    - difference
+    - direction
+    - drishti
+    - file
+    - imCollect
+    - imPost
+    - installed
+    - knownAt
+    - label
+    - licence
+    - nettingSet
+    - notRegulatory
+    - note
+    - notice
+    - parametersDir
+    - play_subparsers
+    - problem
+    - reproduced
+    - rows
+    - rule
+    - say_json
+    - sha256
+    - status
+    - sumCollect
+    - sumPost
+    - theirs
+    - value
+    - version
+    - versions
+    - words
     ignore:
     - get
     - items

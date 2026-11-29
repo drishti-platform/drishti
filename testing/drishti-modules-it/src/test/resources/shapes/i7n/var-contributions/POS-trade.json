@@ -1,0 +1,66 @@
+{
+  "family" : "var-contributions",
+  "case" : "POS-trade",
+  "request" : "GET /api/v1/risk/var/scope/contributions?asOf=2026-09-30&parametric=false&scope=POS%3APOS-BOOK-RATES-1%7EMX-20000081&by=trade",
+  "status" : 200,
+  "figures" : {
+    "total" : 1,
+    "var" : 2197630,
+    "es" : 2954756,
+    "currency" : "USD",
+    "canonical" : "POS:POS-BOOK-RATES-1~MX-20000081"
+  },
+  "shape" : {
+    "canonical" : "string",
+    "currency" : "string",
+    "intraday" : "null",
+    "by" : "string",
+    "lens" : {
+      "horizon" : "string",
+      "method" : "null",
+      "label" : "string",
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "default" : "boolean",
+      "scenarios" : "number",
+      "windows" : "null",
+      "describe" : "string",
+      "set" : "string"
+    },
+    "var" : "number",
+    "es" : "number",
+    "sumStandalone" : "number",
+    "sumComponent" : "number",
+    "diversification" : "number",
+    "truncated" : "boolean",
+    "total" : "number",
+    "shown" : "number",
+    "rows" : {
+      "[]" : {
+        "key" : "string",
+        "scope" : "string",
+        "label" : "string",
+        "kind" : "string",
+        "standaloneVar" : "number",
+        "standaloneEs" : "number",
+        "componentVar" : "number",
+        "componentEs" : "number",
+        "pct" : "number",
+        "incrementalVar" : "number",
+        "marginalPer1m" : "number",
+        "tradeCurrency" : "string",
+        "tradeCurrencyFrom" : "string",
+        "direction" : "string",
+        "quantity" : "number",
+        "productType" : "string",
+        "counterparty" : "string",
+        "position" : "string",
+        "book" : "string",
+        "pv" : "number",
+        "note" : "string",
+        "level" : "string"
+      }
+    },
+    "computeMs" : "number"
+  }
+}

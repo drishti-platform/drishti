@@ -98,13 +98,30 @@ public class ExposureEnginePath {
      * The measure parameters a request may give, as the engine takes them: {@code confidence} (q, the PFE confidence; absent: the engine's)
      * and {@code collateral} (lagged, current or none; absent: the engine's model). Checked as the in-tree route checks them.
      */
-    record Measures(String q, String collateral, String run, Boolean strict) {
+    record Measures(String q, String collateral, String run, Boolean strict, boolean allDates) {
         Measures(String q, String collateral) {
-            this(q, collateral, null, null);
+            this(q, collateral, null, null, false);
+        }
+
+        Measures(String q, String collateral, String run, Boolean strict) {
+            this(q, collateral, run, strict, false);
+        }
+
+        /** The same measures, the profile at every grid date ({@code dates=all}: the look-back points too). */
+        Measures all() {
+            return new Measures(q, collateral, run, strict, true);
+        }
+
+        /** The same measures at another confidence (the run and strictness kept). */
+        Measures at(double confidence) {
+            return new Measures(String.valueOf(confidence), collateral, run, strict, allDates);
         }
 
         Map<String, Object> params() {
             Map<String, Object> m = new LinkedHashMap<>();
+            if (allDates) {
+                m.put("dates", "all");                       // the engine's exposure-profile answers every grid date (primary and look-back)
+            }
             if (run != null && !run.isBlank()) {
                 m.put("run", run.trim());                    // the engine refuses a run the date does not hold (RSK-3104)
             }
@@ -153,7 +170,8 @@ public class ExposureEnginePath {
         if (s == null) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " has no exposure of " + scope + " on " + date + missing(a));
         }
-        List<Map<String, Object>> profile = profileRows(a);
+        Map<Double, EngineAnswer> at = atConfidences(p, scope, date, m, a, List.of("exposure-summary", "exposure-profile"));
+        List<Map<String, Object>> profile = profileFull(date, a, at);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("scope", scope);
         out.put("businessDate", date.toString());
@@ -167,11 +185,15 @@ public class ExposureEnginePath {
         out.put("peakPfeDate", peakDate == null ? null : peakDate.toString());
         out.put("peakPfeTenor", peakDate == null ? null : profile.stream().filter(r -> peakDate.toString().equals(r.get("date")))
                 .map(r -> r.get("tenor")).findFirst().orElse(null));
+        EngineAnswer a99 = at.get(0.99);
+        List<Map<String, Object>> s99 = a99 == null ? null : rows(a99, "exposure-summary");
+        out.put("peakPfe99", s99 == null || s99.isEmpty() ? null : Math.round(((Number) s99.get(0).get("PEAK_PFE")).doubleValue()));   // as in-tree: the 99% peak when held
         out.put("profile", profile);
         if (set != null) {
             out.put("collateral", collateral(a, set));
         }
         words(p, scope, date, m, a, out);
+        runWords(date, a, out);
         out.put("path", "engine");
         return out;
     }
@@ -250,6 +272,36 @@ public class ExposureEnginePath {
         out.put("provenance", prov);
     }
 
+    /**
+     * The run's own words of the in-tree {@code /scope} answer that the engine's tables do not carry, from the host's reference of the date
+     * ({@link ExposureLoader#reference}: the run's record and the netting sets' maturities): {@code calibration}, {@code horizonYears} (the
+     * scope's longest life in years, at most one: the span EPE and EEPE average over; left out when the reference cannot say, as when the scope
+     * holds only part of a netting set or a live trade has no maturity date) and {@code mporDays} (the run's look-back days).
+     */
+    private void runWords(LocalDate date, EngineAnswer a, Map<String, Object> out) {
+        ExposureLoader.ExposureReference ref = service().loader().reference(date);
+        out.put("calibration", ref.run().get("CALIBRATION"));
+        out.put("mporDays", ref.run().get("LOOKBACK_DAYS"));
+        List<Map<String, Object>> summary = rows(a, "exposure-summary");
+        Object engineHorizon = summary == null || summary.isEmpty() ? null : summary.get(0).get("HORIZON_YEARS");   // the engine's own, when its table carries it
+        if (engineHorizon instanceof Number h) {
+            out.put("horizonYears", ExposureViews.round4(h.doubleValue()));
+            return;
+        }
+        List<Map<String, Object>> bySet = rows(a, "exposure-by-netting-set");
+        double life = 0;
+        for (Map<String, Object> r : bySet == null ? List.<Map<String, Object>>of() : bySet) {
+            Double l = ref.setLife().get(String.valueOf(r.get("NETTING_SET")));
+            if (l == null || l.isNaN() || Boolean.TRUE.equals(r.get("PARTIAL"))) {
+                return;
+            }
+            life = Math.max(life, l);
+        }
+        if (bySet != null && !bySet.isEmpty()) {
+            out.put("horizonYears", ExposureViews.round4(Math.min(1.0, life)));
+        }
+    }
+
     /** A scope's label as the in-tree service words it (names from the reference, masked per viewer); a trade's is its canonical text. */
     private static String label(ExposureService es, ExposureDate d, String kind, String id, String canonical, Principal p) {
         return switch (kind) {
@@ -301,12 +353,17 @@ public class ExposureEnginePath {
 
     /**
      * A pre-deal check through the engine ({@code pre-deal}, {@code pre-deal-buckets}): the exact method only (a template trade, LIKE
-     * {@code <trade>}), as the in-tree check's keys it holds: {@code counterparty}, {@code businessDate}, {@code command}, {@code decision},
-     * {@code reasons}, {@code template} ({@code tradeId}, {@code factor}), {@code nettingSet.id}, {@code limit} (id, measure, limit, before,
-     * after, increment, use before and after, status and the tenor buckets; null without a limit), {@code exposure} (the IMM EAD before
-     * and with the trade), {@code path: engine}. A proxy (no template) and a supplied MtM are answered in-tree.
+     * {@code <trade>}), with the in-tree check's keys: {@code checkId}, {@code command}, {@code counterparty}, {@code scope}, {@code label},
+     * {@code businessDate}, {@code runId}, {@code confidence} (the limit's), {@code audited}, {@code decision}, {@code reason}, {@code reasons},
+     * {@code method}, {@code template} (the trade's columns as the run's rows carry them, the scale factor, the candidate's notional and MtM),
+     * {@code nettingSet} ({@code id}, {@code how}, the counterparty's whole sets), {@code limit} (id, measure, confidence, limit, before, after,
+     * increment, use and headroom before and after, the near share, status and the tenor buckets; null without a limit), {@code exposure} (the
+     * what-if's base, with the trade and increment, with the IMM EAD), {@code saCcr}, {@code flags}, {@code engine}, {@code path: engine}.
+     * The decision, its reasons and the limit's figures are the engine's; the what-if beside them is the engine's too ({@link #whatIf}).
+     * A proxy (no template) and a supplied MtM are answered by the in-tree check over the engine's what-if (ExposurePreDealController).
+     * Audited ({@code ccr-predeal}) as the in-tree check is; {@code near} is the module's near share of a limit.
      */
-    public Map<String, Object> preDeal(Principal p, Map<String, Object> body, LocalDate date) {
+    public Map<String, Object> preDeal(Principal p, Map<String, Object> body, LocalDate date, double near) {
         ExposurePreDealCommand cmd = ExposurePreDealCommand.of(body);
         if (date == null) {
             throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "the engine path needs the business date: give asOf");
@@ -324,24 +381,107 @@ public class ExposureEnginePath {
                     + date + missing(a));
         }
         Map<String, Object> r = rows.get(0);
+        ExposureService es = service();
+        ExposureLoader.ExposureReference ref = es.loader().reference(date);
+        String cp = cmd.counterparty();
+        ExposureDate.Limit stored = ref.date().limits().get(cp);
+        ExposurePreDeal.Measure measure = stored == null ? null : ExposurePreDeal.Measure.of(stored.measure(), es.props().limitConfidence());
+        double q = measure == null ? es.props().limitConfidence() : measure.q();
+        String checkId = "PDC-" + java.util.UUID.randomUUID().toString().substring(0, 13).toUpperCase(Locale.ROOT);
+        // the counterparty's own words (its scope, label, run, flags, whole netting sets), at the limit's confidence as the in-tree check reads them
+        Map<String, Object> words = new LinkedHashMap<>();
+        List<Map<String, Object>> bySet = null;
+        String scope = "CPTY:" + cp;
+        try {
+            EngineAnswer base = ask(p, scope, date, new Measures(String.valueOf(q), null), List.of("scope-resolution", "exposure-run", "exposure-flags",
+                    "exposure-by-netting-set"));
+            if (rows(base, "scope-resolution") != null && !rows(base, "scope-resolution").isEmpty()) {
+                words(p, scope, date, new Measures(String.valueOf(q), null), base, words);
+                bySet = rows(base, "exposure-by-netting-set");
+            }
+        } catch (DrishtiException e) {
+            if (e.errorCode() != ErrorCode.ENTITY_NOT_FOUND) {
+                throw e;
+            }
+        }
+        List<String> sets = new ArrayList<>();
+        List<Map<String, Object>> ordered = new ArrayList<>(bySet == null ? List.of() : bySet);
+        ordered.sort(java.util.Comparator.comparingLong(x -> ((Number) x.get("RANK")).longValue()));
+        for (Map<String, Object> x : ordered) {
+            if (!Boolean.TRUE.equals(x.get("PARTIAL"))) {
+                sets.add(String.valueOf(x.get("NETTING_SET")));
+            }
+        }
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("counterparty", cmd.counterparty());
-        out.put("businessDate", date.toString());
+        out.put("checkId", checkId);
         out.put("command", cmd.text());
+        out.put("counterparty", cp);
+        if (words.get("canonical") != null) {
+            out.put("scope", words.get("canonical"));
+            out.put("label", words.get("label"));
+        }
+        out.put("businessDate", date.toString());
+        if (words.get("runId") != null) {
+            out.put("runId", words.get("runId"));
+            out.put("confidence", q);
+        }
+        out.put("audited", true);
         out.put("decision", r.get("DECISION"));
+        out.put("reason", String.valueOf(r.get("REASONS")));
         out.put("reasons", List.of(String.valueOf(r.get("REASONS"))));
+        // the template: the booked trade copied, its columns from the run's rows, its MtM from the reference
+        String tid = String.valueOf(r.get("TEMPLATE"));
+        double factor = ((Number) r.get("FACTOR")).doubleValue();
+        String runId = words.get("runId") != null ? String.valueOf(words.get("runId")) : ref.runId();
+        ExposureLoader.TradeColumns tc = es.loader().tradeColumns(date, runId, List.of(tid)).get(tid);
+        double mtm0 = ref.mtm0().getOrDefault(tid, 0.0);
         Map<String, Object> template = new LinkedHashMap<>();
-        template.put("tradeId", r.get("TEMPLATE"));
-        template.put("factor", r.get("FACTOR"));
+        template.put("tradeId", tid);
+        if (tc != null) {
+            template.put("product", tc.product());
+            template.put("assetClass", tc.assetClass());
+            template.put("notional", Math.abs(tc.notional()));
+            template.put("maturity", tc.maturity());
+            template.put("counterparty", tc.counterparty());
+            template.put("nettingSet", tc.nettingSet());
+            template.put("mtm", Math.round(mtm0));
+        }
+        template.put("factor", factor);
+        template.put("side", cmd.reverse() ? "reverse" : "same");
+        double notional = cmd.notional() == null ? tc == null ? 0 : Math.abs(tc.notional()) : cmd.notional();
+        template.put("candidateNotional", notional);
+        template.put("candidateMtm", Math.round(factor * mtm0));
         out.put("template", template);
+        // the netting set the trade goes into, and how it was found (as the in-tree check words it)
+        String set = r.get("NETTING_SET") == null ? null : String.valueOf(r.get("NETTING_SET"));
+        String how = cmd.nettingSet() != null && !cmd.nettingSet().isBlank() ? "named" : tc != null && cp.equals(tc.counterparty()) ? "the template's"
+                : sets.size() == 1 ? "the counterparty's only" : "its own";
         Map<String, Object> ns = new LinkedHashMap<>();
-        ns.put("id", r.get("NETTING_SET"));
+        ns.put("id", set);
+        ns.put("how", how);
+        ns.put("sets", sets);
         out.put("nettingSet", ns);
+        // the what-if beside it: the template's paths added to that netting set, as the in-tree check asks it
+        Map<String, Object> cand = new LinkedHashMap<>();
+        cand.put("tradeId", "CANDIDATE-1");
+        cand.put("label", (tc == null ? "trade" : tc.product()) + " like " + tid + " × " + ExposureViews.round4(factor));
+        cand.put("paths", Map.of("copyOf", tid, "factor", factor));
+        if (!how.equals("its own") && set != null) {
+            cand.put("nettingSet", set);
+        }
+        Map<String, Object> req = new LinkedHashMap<>();
+        req.put("scope", scope);
+        req.put("method", "paths");
+        req.put("q", q);
+        req.put("candidates", List.of(cand));
+        Map<String, Object> w = whatIf(p, req, date, false);
+        out.put("method", ExposurePreDeal.method("paths", w));
         Map<String, Object> lim = null;
         if (r.get("LIMIT_ID") != null && r.get("LIMIT") instanceof Number amount) {
             lim = new LinkedHashMap<>();
             lim.put("id", r.get("LIMIT_ID"));
             lim.put("measure", r.get("MEASURE"));
+            lim.put("confidence", measure != null && measure.figure().equals("peakPfe") ? measure.q() : null);
             lim.put("limit", Math.round(amount.doubleValue()));
             // the in-tree check reads the what-if's figures in whole units: the use is the whole-unit figure over the limit
             long before = Math.round(((Number) r.get("BEFORE")).doubleValue());
@@ -351,15 +491,24 @@ public class ExposureEnginePath {
             lim.put("increment", after - before);
             lim.put("useBefore", before / amount.doubleValue());
             lim.put("useAfter", after / amount.doubleValue());
+            lim.put("headroomBefore", Math.round(amount.doubleValue() - before));
+            lim.put("headroomAfter", Math.round(amount.doubleValue() - after));
+            lim.put("near", near);
             List<Map<String, Object>> buckets = new ArrayList<>();
             List<Map<String, Object>> bs = rows(a, "pre-deal-buckets");
             for (Map<String, Object> b : bs == null ? List.<Map<String, Object>>of() : bs) {
+                double limit = ((Number) b.get("LIMIT")).doubleValue();
+                Long b0 = b.get("BEFORE") instanceof Number n ? Math.round(n.doubleValue()) : null;
+                Long b1 = b.get("AFTER") instanceof Number n ? Math.round(n.doubleValue()) : null;
                 Map<String, Object> x = new LinkedHashMap<>();
                 x.put("bucket", b.get("BUCKET"));
-                x.put("limit", Math.round(((Number) b.get("LIMIT")).doubleValue()));
-                x.put("before", b.get("BEFORE") instanceof Number n ? Math.round(n.doubleValue()) : null);
-                x.put("after", b.get("AFTER") instanceof Number n ? Math.round(n.doubleValue()) : null);
-                x.put("useAfter", b.get("AFTER") instanceof Number n ? Math.round(n.doubleValue()) / ((Number) b.get("LIMIT")).doubleValue() : null);
+                x.put("limit", Math.round(limit));
+                x.put("before", b0);
+                x.put("after", b1);
+                x.put("increment", b0 == null || b1 == null ? null : b1 - b0);
+                x.put("useBefore", b0 == null ? null : b0 / limit);
+                x.put("useAfter", b1 == null ? null : b1 / limit);
+                x.put("headroomAfter", b1 == null ? null : Math.round(limit - b1));
                 x.put("status", b.get("STATUS"));
                 buckets.add(x);
             }
@@ -373,13 +522,25 @@ public class ExposureEnginePath {
         }
         out.put("limit", lim);
         Map<String, Object> exp = new LinkedHashMap<>();
-        // EAD = alpha x EEPE, the EEPE in whole units as the in-tree what-if gives it (the engine's EAD over alpha is that EEPE)
-        ExposureService es = svc.get();
-        double alpha = es == null ? 1.4 : es.props().alpha();
-        exp.put("base", Map.of("ead", Math.round(alpha * Math.round(((Number) r.get("EAD_BEFORE")).doubleValue() / alpha))));
-        exp.put("with", Map.of("ead", Math.round(alpha * Math.round(((Number) r.get("EAD_AFTER")).doubleValue() / alpha))));
+        exp.put("base", w.get("base"));
+        exp.put("with", w.get("with"));
+        exp.put("incremental", w.get("incremental"));
+        ExposurePreDeal.ead(exp, es.props().alpha());                // EAD = alpha x EEPE, the EEPE in whole units as the in-tree what-if gives it
         out.put("exposure", exp);
+        out.put("saCcr", ExposurePreDeal.saCcr());
+        List<Object> flags = new ArrayList<>();
+        if (words.get("flags") instanceof List<?> f) {
+            flags.addAll(f);
+        }
+        if (w.get("flags") instanceof List<?> wf) {
+            flags.addAll(wf);
+        }
+        out.put("flags", flags);
+        out.put("engine", "ccr (" + Branding.current().feature("Risk") + ")");
         out.put("path", "engine");
+        es.audit(p == null ? ExposureOfficialStore.OWNER : p.user(), "ccr-predeal", scope, "check=" + checkId + " decision=" + r.get("DECISION")
+                + " method=paths command=\"" + cmd.text() + "\"" + (lim == null ? " limit=none" : " limit=" + lim.get("id") + " after=" + lim.get("after")
+                + " use=" + Math.round(((Number) lim.get("useAfter")).doubleValue() * 100) + "%") + " path=engine");
         return out;
     }
 
@@ -388,8 +549,7 @@ public class ExposureEnginePath {
      * {@code exposure-contributions}), as the in-tree {@code /scope/contributions} answers them: {@code scope}, {@code canonical},
      * {@code businessDate}, {@code by} (child: the scope kind's child, as in-tree), {@code figure}, {@code date}, {@code total}, {@code rows}
      * (key, scope, label, kind, value, pct, incremental; the first {@code max-parts}), {@code parts}, {@code truncated}, {@code path: engine}.
-     * Parts by counterparty carry the reference's names. Refused in words, answered in-tree: parts by trade (the trade columns are not an engine
-     * output yet), and a viewer whose row rules on the paths kind do not carry their access levels (D2, EXPOSURE_GUIDE.md section 9).
+     * Parts by counterparty carry the reference's names; parts by trade carry the trade columns ({@link #tradeWords}). Refused in words, answered in-tree: a viewer whose row rules on the paths kind do not carry their access levels (D2, EXPOSURE_GUIDE.md section 9).
      */
     public Map<String, Object> contributions(Principal p, String scope, LocalDate date, Measures m, String by, String figure, String at, boolean alone,
             boolean profile) {
@@ -415,10 +575,6 @@ public class ExposureEnginePath {
         }
         if (!List.of("netting-set", "counterparty", "legal-entity", "trade", "asset", "none").contains(mode)) {
             throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "by is child, netting-set, counterparty, legal-entity, trade or asset, not " + by);
-        }
-        if (mode.equals("trade")) {
-            throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "the engine path does not give parts by trade yet (the trade columns: product, "
-                    + "desk, book, asset class, notional, maturity and MtM are not an engine output); they are answered in-tree (path=in-tree)");
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("scope", scope);
@@ -477,6 +633,9 @@ public class ExposureEnginePath {
             }
             rows.add(x);
         }
+        if (mode.equals("trade") && es != null) {
+            tradeWords(es, date, rows(a, "exposure-run"), rows);
+        }
         Map<String, Object> s = summary.get(0);
         double[] ee = points.stream().mapToDouble(r -> ((Number) r.get("EE")).doubleValue()).toArray();
         Object peakDate = s.get("PEAK_PFE_DATE");
@@ -498,6 +657,36 @@ public class ExposureEnginePath {
         out.put("path", "engine");
         audit(es, p, a, date, m, "contributions by=" + mode + " figure=" + fig, t0);
         return out;
+    }
+
+    /**
+     * The trade columns of parts by trade ({@code nettingSet, product, desk, book, assetClass, notional, maturity, mtm}), joined by trade id: the
+     * columns from the paths' rows of the run ({@link ExposureLoader#tradeColumns}, only the trades shown), the MtM today from the date's
+     * reference. A trade the run's rows do not hold keeps its engine columns only.
+     */
+    private static void tradeWords(ExposureService es, LocalDate date, List<Map<String, Object>> run, List<Map<String, Object>> rows) {
+        if (rows.isEmpty() || run == null || run.isEmpty()) {
+            return;
+        }
+        ExposureLoader.ExposureReference ref = es.loader().reference(date);
+        List<String> ids = new ArrayList<>();
+        rows.forEach(r -> ids.add(String.valueOf(r.get("key"))));
+        Map<String, ExposureLoader.TradeColumns> cols = es.loader().tradeColumns(date, String.valueOf(run.get(0).get("RUN_ID")), ids);
+        for (Map<String, Object> r : rows) {
+            String id = String.valueOf(r.get("key"));
+            ExposureLoader.TradeColumns c = cols.get(id);
+            if (c == null) {
+                continue;
+            }
+            r.put("nettingSet", c.nettingSet());
+            r.put("product", c.product());
+            r.put("desk", c.desk());
+            r.put("book", c.book());
+            r.put("assetClass", c.assetClass());
+            r.put("notional", Math.round(c.notional()));
+            r.put("maturity", c.maturity());
+            r.put("mtm", Math.round(ref.mtm0().getOrDefault(id, 0.0)));
+        }
     }
 
     /** A part's EE contribution at every primary point (exposure-contributions-profile), each rounded to whole units as in-tree. */
@@ -1319,36 +1508,54 @@ public class ExposureEnginePath {
         out.put("businessDate", date.toString());
         out.put("runId", w.get("runId"));
         out.put("confidence", w.get("confidence"));
-        out.put("profile", profileFull(p, scope, date, m, a));
+        out.put("profile", profileFull(date, a, atConfidences(p, scope, date, m, a, List.of("exposure-profile"))));
         out.put("flags", w.get("flags"));
         out.put("path", "engine");
         return out;
     }
 
-    /** The profile rows with the in-tree file's columns: {@code t} (years from the business date, four places), {@code pfe95}, {@code pfe99}. */
-    private List<Map<String, Object>> profileFull(Principal p, String scope, LocalDate date, Measures m, EngineAnswer a) {
-        List<Map<String, Object>> rows = profileRows(a);
+    /**
+     * The answers at the 95% and 99% confidences the profile's {@code pfe95} and {@code pfe99} read: the request's own answer where it is that
+     * confidence, another ask of {@code outputs} where the configured confidences hold it, none where they do not (the in-tree calculation's rule).
+     */
+    private Map<Double, EngineAnswer> atConfidences(Principal p, String scope, LocalDate date, Measures m, EngineAnswer a, List<String> outputs) {
         ExposureService es = service();
         ExposureService.Ask ask = ExposureService.Ask.of(es.props(), m.q(), m.collateral(), null, null);
-        Map<Double, List<Map<String, Object>>> at = new LinkedHashMap<>();
+        Map<Double, EngineAnswer> at = new LinkedHashMap<>();
         for (double q : new double[] {0.95, 0.99}) {
-            boolean held = Math.abs(ask.q() - q) < 1e-12 || java.util.Arrays.stream(es.props().confidences()).anyMatch(c -> Math.abs(c - q) < 1e-12);
-            if (!held) {
-                continue;
-            }
-            if (Math.abs(ask.q() - q) < 1e-12) {
-                at.put(q, rows(a, "exposure-profile"));
-            } else {
-                at.put(q, rows(ask(p, scope, date, new Measures(String.valueOf(q), m.collateral()), List.of("exposure-profile")), "exposure-profile"));
+            boolean own = Math.abs(ask.q() - q) < 1e-12;
+            if (own || java.util.Arrays.stream(es.props().confidences()).anyMatch(c -> Math.abs(c - q) < 1e-12)) {
+                at.put(q, own ? a : ask(p, scope, date, m.at(q), outputs));
             }
         }
+        return at;
+    }
+
+    /**
+     * The profile rows with the in-tree file's columns: {@code t} (years from the business date, four places), {@code pfe95}, {@code pfe99}
+     * where the configured confidences hold them. A look-back row of {@code dates=all} keeps its date, {@code t}, role and uncollateralised EE.
+     */
+    private static List<Map<String, Object>> profileFull(LocalDate date, EngineAnswer a, Map<Double, EngineAnswer> at) {
+        List<Map<String, Object>> rows = profileRows(a);
+        Map<Double, List<Map<String, Object>>> pfe = new LinkedHashMap<>();
+        at.forEach((q, ans) -> pfe.put(q, rows(ans, "exposure-profile")));
         for (int i = 0; i < rows.size(); i++) {
             Map<String, Object> r = rows.get(i);
-            r.put("t", ExposureViews.round4(java.time.temporal.ChronoUnit.DAYS.between(date, LocalDate.parse(String.valueOf(r.get("date")))) / 365.0));
-            for (double q : new double[] {0.95, 0.99}) {
-                List<Map<String, Object>> pts = at.get(q);
-                r.put(q == 0.95 ? "pfe95" : "pfe99", pts == null || i >= pts.size() ? null : Math.round(((Number) pts.get(i).get("PFE")).doubleValue()));
+            Map<String, Object> full = new LinkedHashMap<>();
+            for (Map.Entry<String, Object> e : r.entrySet()) {              // t after the date, as in-tree's column order
+                full.put(e.getKey(), e.getValue());
+                if (e.getKey().equals("date")) {
+                    full.put("t", ExposureViews.round4(java.time.temporal.ChronoUnit.DAYS.between(date, LocalDate.parse(String.valueOf(e.getValue()))) / 365.0));
+                }
             }
+            if (!"LOOKBACK".equals(r.get("role"))) {
+                for (double q : new double[] {0.95, 0.99}) {
+                    List<Map<String, Object>> pts = pfe.get(q);
+                    full.put(q == 0.95 ? "pfe95" : "pfe99", pts == null || i >= pts.size() ? null : Math.round(((Number) pts.get(i).get("PFE")).doubleValue()));
+                }
+            }
+            r.clear();
+            r.putAll(full);
         }
         return rows;
     }
@@ -1360,7 +1567,7 @@ public class ExposureEnginePath {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " has no exposure profile of " + scope + " on " + date
                     + missing(a));
         }
-        List<Map<String, Object>> rows = profileFull(p, scope, date, m, a);
+        List<Map<String, Object>> rows = profileFull(date, a, atConfidences(p, scope, date, m, a, List.of("exposure-profile")));
         if (!csv) {
             return ExposureCaptures.profileJsonl(rows);
         }
@@ -1378,16 +1585,24 @@ public class ExposureEnginePath {
     /** The profile column and the route's key of each figure. */
     private static final String[][] POINTS = {{"EE", "ee"}, {"ENE", "ene"}, {"EEE", "eee"}, {"PFE", "pfe"}, {"EE_UNCOLL", "eeUncoll"}};
 
-    /** The in-tree profile rows' keys the engine holds ({@code tenor, date, role, ee, ene, eee, pfe, eeUncoll}), each figure's exact double beside. */
+    /**
+     * The in-tree profile rows' keys the engine holds ({@code tenor, date, role, ee, ene, eee, pfe, eeUncoll}), each figure's exact double
+     * beside. A row the engine marks {@code LOOKBACK} (or, without a role column, holds no EE) is a look-back point of {@code dates=all}: its
+     * date and uncollateralised EE only, as in-tree.
+     */
     private static List<Map<String, Object>> profileRows(EngineAnswer a) {
         List<Map<String, Object>> rows = new ArrayList<>();
         List<Map<String, Object>> t = rows(a, "exposure-profile");
         for (Map<String, Object> r : t == null ? List.<Map<String, Object>>of() : t) {
+            boolean look = r.containsKey("ROLE") ? "LOOKBACK".equalsIgnoreCase(String.valueOf(r.get("ROLE"))) : r.get("EE") == null;
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("tenor", r.get("TENOR"));
+            m.put("tenor", look ? null : r.get("TENOR"));
             m.put("date", String.valueOf(r.get("DATE")));
-            m.put("role", "PRIMARY");
+            m.put("role", look ? "LOOKBACK" : "PRIMARY");
             for (String[] f : POINTS) {
+                if (look && !f[0].equals("EE_UNCOLL") || r.get(f[0]) == null) {
+                    continue;
+                }
                 double x = ((Number) r.get(f[0])).doubleValue();
                 m.put(f[1], Math.round(x));
                 m.put(f[1] + "Exact", x);

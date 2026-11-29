@@ -121,10 +121,6 @@ public class ExposureController {
             AsOf asOf, @RequestParam(required = false) String path, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         if (enginePath.engine(path)) {
             var measures = new ExposureEnginePath.Measures(q, collateral, run, null);
-            if ("all".equalsIgnoreCase(dates)) {                           // the look-back grid points: an engine output not yet there (E2)
-                throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "the engine path answers the profile at the primary dates "
-                        + "for now; dates=all (the look-back dates) is answered in-tree (path=in-tree)");
-            }
             if ("csv".equalsIgnoreCase(format)) {
                 return ResponseEntity.ok().contentType(new MediaType("text", "csv"))
                         .header("Content-Disposition", "attachment; filename=\"exposure-profile.csv\"")
@@ -134,6 +130,9 @@ public class ExposureController {
                 return ResponseEntity.ok().contentType(MediaType.parseMediaType(com.ash.drishti.server.dist.JsonlWriter.MEDIA_TYPE))
                         .header("Content-Disposition", "attachment; filename=\"exposure-profile.jsonl\"")
                         .body(enginePath.profileFile(p, scope(scope), date(asOf), measures, false));
+            }
+            if ("all".equalsIgnoreCase(dates)) {                           // the look-back grid points too: the engine's exposure-profile with dates=all
+                measures = measures.all();                                 // (the files are the primary dates, as in-tree)
             }
             return ResponseEntity.ok(enginePath.profile(p, scope(scope), date(asOf), measures));
         }

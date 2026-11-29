@@ -226,6 +226,7 @@ final class ExposureLoader {
         for (List<String> f : r.flags().values()) {
             b += 96L + 56L * f.size();
         }
+        b += 96L * r.mtm0().size() + 80L * r.setLife().size() + 128L * r.run().size();
         return b;
     }
 
@@ -239,11 +240,17 @@ final class ExposureLoader {
         Reference ref = reference(date, asOf, run);
         ExposureDate d = new ExposureDate(date, null, ref.known, ref.names, ref.groups, ref.limits, version(date), java.time.Instant.now(), 0, Map.of(),
                 Map.of(), List.of());
-        return new ExposureReference(d, text(run, "RUN_ID"), grid(date, run), Map.copyOf(ref.terms), Map.copyOf(ref.flags));
+        return new ExposureReference(d, text(run, "RUN_ID"), grid(date, run), Map.copyOf(ref.terms), Map.copyOf(ref.flags), runRecord(run),
+                Map.copyOf(ref.mtm0), Map.copyOf(ref.setLife));
     }
 
-    /** A date's reference without its paths: the date (no book), its run, grid, each known netting set's CSA terms and data-quality flags. */
-    record ExposureReference(ExposureDate date, String runId, ExposureGrid grid, Map<String, CsaTerms> terms, Map<String, List<String>> flags) {}
+    /**
+     * A date's reference without its paths: the date (no book), its run, grid, each known netting set's CSA terms and data-quality flags, the
+     * run's own record (its calibration and look-back), each trade's MtM today and each netting set's longest life in years (NaN: a live member
+     * without a maturity date, so unknown), the host's words the engine's tables do not carry.
+     */
+    record ExposureReference(ExposureDate date, String runId, ExposureGrid grid, Map<String, CsaTerms> terms, Map<String, List<String>> flags,
+            Map<String, Object> run, Map<String, Double> mtm0, Map<String, Double> setLife) {}
 
     /** Streams the run's rows into a new book, then writes its hot file (or keeps it on the heap). */
     private ExposureBook build(LocalDate date, AsOf asOf, DataNode run, Reference ref, String digest) {
@@ -367,6 +374,7 @@ final class ExposureLoader {
         final Map<String, String> names = new HashMap<>();
         final Map<String, List<String>> groups = new LinkedHashMap<>();
         final Map<String, List<String>> liveMembers = new HashMap<>();
+        final Map<String, Double> setLife = new HashMap<>();
         final Map<String, ExposureDate.Limit> limits = new HashMap<>();
 
         @Override
@@ -449,6 +457,7 @@ final class ExposureLoader {
             String id = e.getKey();
             List<String> live = new ArrayList<>();
             int past = 0;
+            double life = 0;
             for (Member m : members.getOrDefault(id, List.of())) {
                 r.memberOf.put(m.id(), id);
                 if (!Double.isNaN(m.mtm())) {
@@ -456,11 +465,13 @@ final class ExposureLoader {
                 }
                 if (m.maturity() == null || m.maturity().isBlank() || m.maturity().substring(0, Math.min(10, m.maturity().length())).compareTo(date.toString()) >= 0) {
                     live.add(m.id());
+                    life = Math.max(life, lifeYears(date, m.maturity()));          // as the book's: a trade's years to its maturity date
                 } else {
                     past++;                                             // a live status past its maturity date: in no figure, flagged
                 }
             }
             r.liveMembers.put(id, live);
+            r.setLife.put(id, life);
             r.known.put(id, new ExposureDate.Known(id, text(s, "COUNTERPARTY"), text(s, "LEGAL_ENTITY"), text(s, "CSA"), live.size()));
             List<String> flags = new ArrayList<>();
             if (past > 0) {
@@ -644,6 +655,64 @@ final class ExposureLoader {
             throw new DrishtiException(ErrorCode.SOURCE_FAILED, "the trades' exposure paths of " + d.date() + " could not be read: " + e.getMessage());
         }
         return out;
+    }
+
+    /** A trade's years from the business date to its maturity date (as the book's life, 365 days a year); NaN when it has none (or not a date). */
+    private static double lifeYears(LocalDate date, String maturity) {
+        if (maturity == null || maturity.length() < 10) {
+            return Double.NaN;
+        }
+        try {
+            return Math.max(0, java.time.temporal.ChronoUnit.DAYS.between(date, LocalDate.parse(maturity.substring(0, 10))) / 365.0);
+        } catch (java.time.format.DateTimeParseException e) {
+            return Double.NaN;
+        }
+    }
+
+    /** A trade's columns on the date's run, as the paths' rows carry them (a name absent from the table: null). */
+    record TradeColumns(String counterparty, String nettingSet, String desk, String book, String assetClass, String product, String maturity, double notional) {}
+
+    /**
+     * The columns of the wanted trades (counterparty, netting set, desk, book, asset class, product, maturity, notional) from the paths' rows of the run, for the
+     * parts by trade and the pre-deal template: the date's rows streamed once, the first row of each wanted trade kept (the columns repeat on every
+     * grid row of a trade); no path value is kept. A trade the run does not hold is absent from the answer.
+     */
+    Map<String, TradeColumns> tradeColumns(LocalDate date, String runId, java.util.Collection<String> ids) {
+        java.util.Set<String> want = new java.util.HashSet<>(ids);
+        Map<String, TradeColumns> out = new HashMap<>();
+        if (want.isEmpty()) {
+            return out;
+        }
+        List<String> cols = columns();
+        int run = cols.indexOf("RUN_ID");
+        try {
+            router.vectors(props.kinds().paths(), "MTM", cols, AsOf.of(date), (id, values, len, row) -> {
+                String trade = row[0] == null ? id : row[0];
+                if (!want.contains(trade) || out.containsKey(trade) || run >= 0 && row[run] != null && !row[run].isEmpty() && !row[run].equals(runId)) {
+                    return;
+                }
+                double n = Double.NaN;
+                String ns = cell(row, cols, "NOTIONAL");
+                if (ns != null) {
+                    try {
+                        n = Double.parseDouble(ns);
+                    } catch (NumberFormatException e) {
+                        n = Double.NaN;
+                    }
+                }
+                out.put(trade, new TradeColumns(cell(row, cols, "COUNTERPARTY"), cell(row, cols, "NETTING_SET"), cell(row, cols, "DESK"), cell(row, cols, "TT_BOOK"),
+                        cell(row, cols, "ASSET_CLASS"), cell(row, cols, "PRODUCT"), cell(row, cols, "MATURITY_DATE"), Double.isNaN(n) ? 0 : n));
+            });
+        } catch (Exception e) {
+            throw new DrishtiException(ErrorCode.SOURCE_FAILED, "the trades' columns of " + date + " could not be read: " + e.getMessage());
+        }
+        return out;
+    }
+
+    private static String cell(String[] row, List<String> columns, String name) {
+        int i = columns.indexOf(name);
+        String v = i < 0 || i >= row.length ? null : row[i];
+        return v == null || v.isEmpty() ? null : v;
     }
 
     static String text(DataNode n, String field) {

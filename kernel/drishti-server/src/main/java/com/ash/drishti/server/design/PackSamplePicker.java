@@ -92,14 +92,53 @@ public class PackSamplePicker {
         }
     }
 
-    /** {@code <pack>/samples} of a Sutra file under {@code <pack>/sutras/}, when that folder exists. */
+    /**
+     * {@code <pack>/samples} of a Sutra file under {@code <pack>/sutras/}, when that folder exists; a pack with none of its own (a source
+     * system's pack, which brings screens for another pack's kind) reads the samples of the pack it {@code extends:}, beside it.
+     */
     static Optional<Path> samplesOf(Path sutraFile) {
         for (Path p = sutraFile.toAbsolutePath().normalize().getParent(); p != null && p.getParent() != null; p = p.getParent()) {
             if (p.getFileName() != null && "sutras".equals(p.getFileName().toString())) {
-                Path samples = p.getParent().resolve("samples");
-                return Files.isDirectory(samples) ? Optional.of(samples) : Optional.empty();
+                Path pack = p.getParent();
+                Path samples = pack.resolve("samples");
+                if (Files.isDirectory(samples)) {
+                    return Optional.of(samples);
+                }
+                for (String base : extendedPacks(pack.resolve("pack.yaml"))) {
+                    Path inBase = pack.resolveSibling(base).resolve("samples");
+                    if (Files.isDirectory(inBase)) {
+                        return Optional.of(inBase);
+                    }
+                }
+                return Optional.empty();
             }
         }
         return Optional.empty();
+    }
+
+    /** The pack ids a pack's {@code pack.yaml} lists under {@code extends:} (a plain list); none when the file is missing or unreadable. */
+    private static java.util.List<String> extendedPacks(Path packYaml) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (!Files.isRegularFile(packYaml)) {
+            return out;
+        }
+        try {
+            boolean in = false;
+            for (String line : Files.readAllLines(packYaml)) {
+                if (line.startsWith("extends:")) {
+                    in = true;
+                    continue;
+                }
+                String t = line.strip();
+                if (in && t.startsWith("- ")) {
+                    out.add(t.substring(2).strip());
+                } else if (in && !t.isEmpty() && !t.startsWith("#")) {
+                    break;
+                }
+            }
+        } catch (IOException e) {
+            LOG.warn("cannot read {}: {}", packYaml, e.getMessage());
+        }
+        return out;
     }
 }

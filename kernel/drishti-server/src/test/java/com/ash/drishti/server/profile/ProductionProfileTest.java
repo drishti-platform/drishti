@@ -58,6 +58,7 @@ class ProductionProfileTest {
                 "drishti.identity.database-url", "jdbc:postgresql://db.bank.internal:5432/drishti",
                 "drishti.production.tls", "proxy"));
         safe.put("drishti.home", dir.resolve("release").toString());
+        safe.put("drishti.config.dir", dir.resolve("release/config").toString());     // named here: an earlier test's server start publishes its own into the JVM's system properties
         safe.put("drishti.site.dir", dir.resolve("etc-drishti").toString());
         safe.put("drishti.data.dir", dir.resolve("srv-data").toString());
     }
@@ -232,13 +233,15 @@ class ProductionProfileTest {
 
     @Test
     void plainHttpMustBeStated() {
-        assertOne(refusals(m -> m.remove("drishti.site.dir")), "drishti.site.dir is not set");
+        assertOne(refusals(m -> m.put("drishti.site.dir", "")), "drishti.site.dir is not set");
         assertOne(refusals(m -> {
             m.put("drishti.home", dir.resolve("rel").toString());
+            m.put("drishti.config.dir", dir.resolve("rel/config").toString());
             m.put("drishti.site.dir", dir.resolve("rel/config").toString());
         }), "release's configuration folder");
         assertOne(refusals(m -> {
             m.put("drishti.home", dir.resolve("rel/drishti").toString());
+            m.put("drishti.config.dir", dir.resolve("rel/drishti/config").toString());
             m.put("drishti.site.dir", dir.resolve("rel/drishti/site").toString());
         }), "inside the release folder");
         assertOne(refusals(m -> m.remove("drishti.production.tls")), "TLS is not stated");

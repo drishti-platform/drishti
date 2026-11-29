@@ -47,6 +47,17 @@ class ViewPipelineTest {
         return v.panels().stream().filter(p -> p.id().equals(id)).findFirst().orElseThrow();
     }
 
+    /** A tab's facts: its own fields, or those of the key-value panels it holds (the core/tabbed-views fragment puts them in the tab's panels). */
+    static java.util.List<Cell> tabFields(PanelData.Tab tab) {
+        java.util.List<Cell> out = new java.util.ArrayList<>(tab.fields());
+        for (PanelView p : tab.panels()) {
+            if (p.data() instanceof PanelData.Fields f) {
+                out.addAll(f.fields());
+            }
+        }
+        return out;
+    }
+
     /** An augmenter of a kind adds to every view of it (an engine's figures computed as the page opens); the stored document never has it. */
     @Test
     void anAugmenterAddsToTheViewNeverToTheStoredDocument() {
@@ -93,7 +104,7 @@ class ViewPipelineTest {
 
         var legs = (PanelData.Tabs) panel(v, "legs").data();
         assertThat(legs.tabs()).extracting(PanelData.Tab::title).containsExactly("Leg 1 · Pay fixed 3.8500%", "Leg 2 · Receive SOFR compounded");
-        assertThat(legs.tabs().get(0).fields()).extracting(Cell::text).contains("USD", "50,000,000", "3.8500% fixed", "ACT/360");
+        assertThat(tabFields(legs.tabs().get(0))).extracting(Cell::text).contains("USD", "50,000,000", "3.8500% fixed", "ACT/360");
 
         var flows = (PanelData.Table) panel(v, "cashflows").data();
         assertThat(flows.rows()).hasSize(5);
@@ -127,7 +138,7 @@ class ViewPipelineTest {
         ViewModel fx = pipeline.view(EntityRef.of("trade", "FXS-20931"));
         var legs = (PanelData.Tabs) panel(fx, "legs").data();
         assertThat(legs.layout()).isEqualTo("columns");
-        assertThat(legs.tabs().get(0).fields()).extracting(Cell::text).contains("EUR 25,000,000.00", "USD 29,350,000.00", "1.17400", "CLS");
+        assertThat(tabFields(legs.tabs().get(0))).extracting(Cell::text).contains("EUR 25,000,000.00", "USD 29,350,000.00", "1.17400", "CLS");
         assertThat(((PanelData.Table) panel(fx, "cashflows").data()).total().cells()).extracting(Cell::text).contains("+18,420");
 
         ViewModel fut = pipeline.view(EntityRef.of("trade", "CFT-77120"));

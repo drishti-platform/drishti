@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import datetime
 import glob
+import gzip
 import json
 import os
 import shutil
@@ -49,7 +50,6 @@ REPORT = BASE + "/bi/r/file:report:world-economics"
 
 
 CONNECTOR = """plugin: file
-kinds: [{kind}]
 settings:
   root: {root}
   id-field: {idf}
@@ -93,19 +93,24 @@ def stack(tmp_path_factory):
         (work / "config" / "bi" / kind).mkdir(parents=True, exist_ok=True)
     from bi_samples import copy_samples
     copy_samples(work / "config/bi", ["world-economics"])               # the model and the dataset it reads
-    shutil.copy(ROOT / "config/bi/reports/world-economics.report.yaml", work / "config/bi/reports")
+    report = ROOT / "config/bi/reports/world-economics.report.yaml"
+    if not (work / "config/bi/reports" / report.name).exists():     # the stack's config links the committed folder: the report is already there
+        shutil.copy(report, work / "config/bi/reports")
     # the dataset reads its own connector only (2.4.0), the pack's macro-store lake, which a scratch server has not built: a site file of that name
     # replaces the template with a file connector over the pack's sample economies, as one business date: five days back, on or before any
     # business date the console asks for today and within the file connector's lookback (lookback-days, 10), never a fixed date that ages out.
     # The jurisdiction pages are served by the pack's civic-store (a delta lake, unbuilt here): the same replacement over the sample jurisdictions
     day = datetime.date.today() - datetime.timedelta(days=5)
-    pack = ROOT / "modules/external-data/packs/world-economy/samples"
+    data = ROOT / "data/testdata/world-economy"          # the pack's own samples are two rows: the public data is the committed test data
     for name, kind, sample, idf in (("macro-store", "economy", "economy.jsonl", "ECONOMY_ID"), ("civic-store", "jurisdiction", "jurisdiction.jsonl", "JURISDICTION_ID")):
         folder = tmp / name / day.isoformat()
         folder.mkdir(parents=True)
-        shutil.copy(pack / sample, folder / sample)
-        cols = [k for k in json.loads((pack / sample).read_text().splitlines()[0]) if not k.startswith("_")]
+        with gzip.open(sorted((data / kind).glob(f"{kind}.*.jsonl.gz"))[-1], "rt", encoding="utf-8") as gz:
+            (folder / sample).write_text(gz.read(), encoding="utf-8")
+        cols = [k for k in json.loads((folder / sample).read_text().splitlines()[0]) if not k.startswith("_")]
         (work / "config" / "connectors" / f"{name}.yaml").write_text(CONNECTOR.format(root=tmp / name, kind=kind, idf=idf, cols=", ".join(cols)))
+    # which connector serves a kind is the site's bindings file (a connector file's kinds: is no longer read)
+    (work / "config" / "bindings.yaml").write_text("format: 1\nbindings:\n  economy: { read: [macro-store] }\n  jurisdiction: { read: [civic-store] }\n")
     env = {"DRISHTI_PACKS": "world-economy", "DRISHTI_BI_DIR": str(work / "config/bi"), "DRISHTI_DATA_DIR": str(work / "data"),
            "DRISHTI_BI_QUERY_STORE_DIR": str(tmp / "store")}   # a scrubbed environment (wb_live._launch_server)
     procs = []

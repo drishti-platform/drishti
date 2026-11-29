@@ -47,8 +47,6 @@ class KernelNamesNoEngineTest {
 
     /** File (below the repository root) to the reason it still names an engine. */
     static final java.util.Map<String, String> KNOWN = java.util.Map.of(
-            "kernel/drishti-server/src/main/resources/application.yaml",
-            "imports the banking module's engine files (frtb-sa, simm, mr-cube) by name; the module host should add its own engine files (i9)",
             "kernel/drishti-server/src/main/java/com/ash/drishti/server/cli/CliLauncher.java",
             "the command line's offline defaults name the exposure engine's settings and its data/ccr/hot folder; the module should bring its CLI defaults (i9)",
             "kernel/drishti-server/src/main/java/com/ash/drishti/server/profile/DemoAccounts.java",

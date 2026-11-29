@@ -147,11 +147,40 @@ public final class ModuleWiring {
                 env.getPropertySources().addLast(ps);
                 ctx.getEnvironment().getPropertySources().addLast(ps);
                 names.add(name);
+                siteFile(res.getFilename(), yaml, names, ctx, ps.getName());
             }
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(c.id() + ": its engines' defaults do not read", e);
         }
         defaults.put(c.id(), names);
+    }
+
+    /**
+     * The site's own copy of a module engine's file ({@code config/engines/<file>}, DRISHTI_ENGINES_DIR): the kernel's application.yaml names no
+     * module engine, so the module host reads the site's file for each engine file its module ships. It joins just above the module's shipped
+     * copy (the site's file wins over it), named as Spring names an imported file so Admin, Engines still calls it an engine file.
+     */
+    private void siteFile(String file, org.springframework.boot.env.YamlPropertySourceLoader yaml, List<String> names,
+                          org.springframework.context.support.GenericApplicationContext ctx, String shippedName) throws java.io.IOException {
+        String dir = env.resolvePlaceholders("${DRISHTI_ENGINES_DIR:${drishti.site.dir:${drishti.config.dir:${drishti.home}/config}}/engines}");
+        java.nio.file.Path f = java.nio.file.Path.of(dir).resolve(file);
+        if (dir.contains("${") || !java.nio.file.Files.isRegularFile(f)) {
+            return;
+        }
+        String name = "Config resource 'file [" + f.toAbsolutePath().toString().replace('\\', '/') + "]' via location 'optional:file:" + f + "'";
+        Map<String, Object> flat = new java.util.LinkedHashMap<>();
+        for (org.springframework.core.env.PropertySource<?> ps : yaml.load(name, new org.springframework.core.io.FileSystemResource(f))) {
+            if (ps instanceof org.springframework.core.env.EnumerablePropertySource<?> e) {
+                for (String k : e.getPropertyNames()) {
+                    Object v = e.getProperty(k);
+                    flat.putIfAbsent(k, v == null ? null : String.valueOf(v));
+                }
+            }
+        }
+        org.springframework.core.env.MapPropertySource site = new org.springframework.core.env.MapPropertySource(name, flat);
+        env.getPropertySources().addBefore(shippedName, site);
+        ctx.getEnvironment().getPropertySources().addBefore(shippedName, site);
+        names.add(name);
     }
 
     /** A module started: its contributions connected, then its entry started. A failure fails the module's start (nothing stays). */

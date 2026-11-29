@@ -116,10 +116,26 @@ def _packlake():
 
 def manifests(packs_dir: Path = PACKS) -> "OrderedDict[str, dict]":
     """Pack name to its manifest (pack.yaml), sorted by name."""
-    out = OrderedDict()
-    for name, d in PP.pack_dirs(packs_dir).items():
-        out[name] = _packlake().view(_yaml(d / "pack.yaml") or {})   # a template in the lake form read with its pack's lake: entries
-    return out
+    dirs = PP.pack_dirs(packs_dir)
+    stamp = (id(PP.repository()), tuple((n, str(d), _stat_of(d / "pack.yaml")) for n, d in dirs.items()))
+    hit = _MANIFESTS.get(str(packs_dir))
+    if hit is None or hit[0] != stamp:                            # one view per pack while no pack.yaml and no resolution changed
+        built = OrderedDict()
+        for name, d in dirs.items():
+            built[name] = _packlake().view(_yaml(d / "pack.yaml") or {})   # a template in the lake form read with its pack's lake: entries
+        hit = _MANIFESTS[str(packs_dir)] = (stamp, built)
+    return OrderedDict((n, dict(m)) for n, m in hit[1].items())   # the caller's own top level; the nested parts are read only, as _yaml's are
+
+
+_MANIFESTS: dict = {}
+
+
+def _stat_of(f: Path):
+    try:
+        st = f.stat()
+        return st.st_mtime_ns, st.st_size
+    except OSError:
+        return None
 
 
 def mnemonics(packs_dir: Path = PACKS) -> list[dict]:

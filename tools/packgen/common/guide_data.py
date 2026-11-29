@@ -56,7 +56,7 @@ def _refresh(e: dict) -> str:
 def _lake(feed: str) -> str:
     """The lake a data feed loads (config/feeds/<feed>.yaml)."""
     f = ROOT / "config" / "feeds" / f"{feed}.yaml"
-    return str((yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("lake") or "?") if f.is_file() else "?"
+    return str((_load(f.read_text(encoding="utf-8")) or {}).get("lake") or "?") if f.is_file() else "?"
 
 def _cell(s) -> str:
     return str(s if s is not None else "").replace("|", "\\|").replace("\n", " ").strip()
@@ -67,28 +67,41 @@ def table(head: list[str], rows: list[list]) -> list[str]:
 
 
 def spec() -> dict:
-    return yaml.safe_load(SPEC.read_text(encoding="utf-8"))
+    return _load(SPEC.read_text(encoding="utf-8"))
 
 
 def contracts(pack_dir: Path) -> list[dict]:
     """The pack's contracts, in the order of its manifest's kinds (then any other)."""
     found = {}
     for f in sorted((pack_dir / "contracts").glob("*.contract.yaml")):
-        c = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        c = _load(f.read_text(encoding="utf-8")) or {}
         if c.get("status") == "planned":          # an input designed before its data: on the contract pages, not in the pack's guide
             continue
         c["_file"] = f.name
         found[c.get("kind")] = c
-    order = (yaml.safe_load((pack_dir / "pack.yaml").read_text(encoding="utf-8")) or {}).get("kinds") or [] if (pack_dir / "pack.yaml").is_file() else []
+    order = (_load((pack_dir / "pack.yaml").read_text(encoding="utf-8")) or {}).get("kinds") or [] if (pack_dir / "pack.yaml").is_file() else []
     return [found[k] for k in order if k in found] + [c for k, c in found.items() if k not in order]
 
 
+def _load(text):
+    """One YAML text, parsed with libyaml's loader when the install has it (the same data as ``yaml.safe_load``, several times faster)."""
+    return yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+
+
+_TESTDATA: dict = {}
+
+
 def _testdata() -> dict[str, list[dict]]:
-    """data/testdata/testdata.yaml's datasets by kind (a kind may have several: the trading pack's trade has one a booking system)."""
+    """data/testdata/testdata.yaml's datasets by kind (a kind may have several: the trading pack's trade has one a booking system).
+    The file is parsed once while it is unchanged (read only: the datasets are shared)."""
     if not TESTDATA.is_file():
         return {}
+    st = TESTDATA.stat()
+    stamp = (st.st_mtime_ns, st.st_size)
+    if _TESTDATA.get("stamp") != stamp:
+        _TESTDATA.update(stamp=stamp, datasets=(_load(TESTDATA.read_text(encoding="utf-8")) or {}).get("datasets") or [])
     out: dict[str, list[dict]] = {}
-    for d in (yaml.safe_load(TESTDATA.read_text(encoding="utf-8")) or {}).get("datasets") or []:
+    for d in _TESTDATA["datasets"]:
         if isinstance(d, dict) and d.get("kind"):
             out.setdefault(d["kind"], []).append(d)
     return out
@@ -130,7 +143,7 @@ def all_contracts() -> dict[str, dict]:
     out: dict[str, dict] = {}
     for d in PP.pack_dirs().values():
         for f in sorted((d / "contracts").glob("*.contract.yaml")) if (d / "contracts").is_dir() else ():
-            c = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+            c = _load(f.read_text(encoding="utf-8")) or {}
             if c.get("kind"):
                 c["_pack"], c["_file"] = d.name, f.name
                 out[c["kind"]] = c
@@ -223,7 +236,7 @@ def _table_path(c: dict) -> str:
 def _feed_lake(o: dict, c: dict, conn: str | None) -> str:
     """How a feed-filled kind reaches Drishti: its feed, its lake's table, its connector, and the committed snapshot of the same data
     (data/testdata/<pack>/<kind>/: the standard data pattern; the packs' samples/ hold a few reference documents only, never served)."""
-    feed = yaml.safe_load((ROOT / "config" / "feeds" / f"{o['feed']}.yaml").read_text(encoding="utf-8"))
+    feed = _load((ROOT / "config" / "feeds" / f"{o['feed']}.yaml").read_text(encoding="utf-8"))
     domain = _table_path(c).split("/", 1)[0]
     snap = [x for x in _testdata().get(c["kind"], []) if x.get("snapshot") and x.get("folder")]
     shot = ""
@@ -364,12 +377,12 @@ def story(pack_dir: Path) -> tuple[str, str] | None:
     if not pack_dir.resolve().is_relative_to(ROOT) or not MOVED.is_file():
         return None
     old = f"{pack_dir.resolve().relative_to(ROOT).as_posix()}/guides/{pack_dir.name}.md"
-    rows = (yaml.safe_load(MOVED.read_text(encoding="utf-8")) or {}).get("moved") or []
+    rows = (_load(MOVED.read_text(encoding="utf-8")) or {}).get("moved") or []
     tail = f"/{pack_dir.name}/guides/{pack_dir.name}.md"      # the row is under the pack's folder when the guide was merged (its module's or the kernel's then)
     to = next((r.get("to") for r in rows if isinstance(r, dict) and r.get("to") and (r.get("from") == old or str(r.get("from")).endswith(tail))), None)
     if not to or not (ROOT / to).is_file():
         return None
-    title = str((yaml.safe_load((pack_dir / "pack.yaml").read_text(encoding="utf-8")) or {}).get("title") or "").lower() \
+    title = str((_load((pack_dir / "pack.yaml").read_text(encoding="utf-8")) or {}).get("title") or "").lower() \
         if (pack_dir / "pack.yaml").is_file() else ""
     names = [f"{pack_dir.name} pack"] + ([f"{title} pack"] if title else [])
     for line in (ROOT / to).read_text(encoding="utf-8").splitlines():

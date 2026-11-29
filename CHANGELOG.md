@@ -15,6 +15,17 @@
 -->
 # Changelog
 
+## Unreleased (i9a)
+
+- **Production refuses an unknown pack name**: under the production profile a name in `DRISHTI_PACKS` (`drishti.packs.enabled`) that no
+  layer has stops the start with one line; development and demo still start and report it in Health.
+- **A pack switch from a peer reaches the listeners**: `PackAccess.reconcile` now runs the switch listeners (source systems) for every
+  pack the switch names, also when the pack's lifecycle already follows it.
+- **The kernel names no banking engine file**: `application.yaml` no longer imports `frtb-sa`, `simm` and `mr-cube`; the module host
+  reads the module's shipped file and the site's `config/engines/<file>`, as before.
+- **Help**: a big guide (the Elements API reference) renders once per version of its source, off the event loop, however many ask at once.
+- **README generator**: `tools/packgen/readme.py --all` takes about 15 s again (it re-read the same YAML for every pack); output unchanged.
+
 ## 2.9.11.i8 (2026-11-28)
 
 The production release: a standard layout and a profile that refuses an unsafe start, a role Home for every role (opt-in), one catalogue of

@@ -45,8 +45,8 @@ abstract class VarEngineHistory extends VarEngineParametric {
      * of the date, each day tested against the VaR before it; in-sample) and {@code scope-scenarios} (the days' dates), shaped as the
      * in-tree route shapes them: {@code currency}, {@code lens}, {@code mode: replay}, {@code note}, {@code backtest}, {@code rows}. A node
      * with official records (two days or more) that the caller sees whole is answered from them ({@code mode: official}): the engine's
-     * {@code official-history} and {@code official-backtest} over {@code var-history}, the published records of the currency asked (each
-     * currency's records are its own, never converted).
+     * {@code official-history} and {@code official-backtest} over {@code var-history}, the published records (USD); a node with official
+     * records in another currency is answered in-tree by design ({@link InTreeShape}).
      */
     public Map<String, Object> history(Principal p, String scope, LocalDate date, String ccy,
             java.util.function.IntFunction<Map<String, Object>> lens) {
@@ -81,11 +81,15 @@ abstract class VarEngineHistory extends VarEngineParametric {
         EngineScopeBook book = index(p, date, currency);
         ScopeResolver.Resolution res = resolve(p, book, scope, date);
         // a node's official records (two days or more) are its history, in-tree from its store, here from the engine's var-history (the
-        // published records, each currency's its own); the replay otherwise, and when the caller does not see the whole node
+        // published records: USD, the one currency published); the replay otherwise, and when the caller does not see the whole node
         int stored = 0;
         if (res.node() != null && !lensed) {
             VarOfficialStore.NodeHistory h = svc.official().history(res.node(), date, svc.props().historyDays(), currency);
             stored = h == null ? 0 : h.dates().length;
+            if (stored > 1 && !VarDate.USD.equals(currency)) {
+                throw new InTreeShape("the published official records are USD: " + res.canonical() + " has official records in " + currency
+                        + " (" + stored + " days), kept in the host's store");
+            }
         }
         boolean officialToo = stored > 1;
         Map<String, Object> params = params(window, currency);

@@ -100,7 +100,6 @@ final class VarPublisher {
         c.put("STRESS_SET_ID", "string");
         c.put("BACKTEST_CONFIDENCE", "double");                        // 1.6: the backtest's other confidence (0.975) and the VaR at it
         c.put("BACKTEST_VAR", "double");
-        c.put("CURRENCY", "string");                                   // the reporting currency of the record (absent: USD)
         return java.util.Collections.unmodifiableMap(c);
     }
 

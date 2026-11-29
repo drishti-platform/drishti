@@ -259,11 +259,11 @@ inside Drishti (the role Homes, the reports) ask `market-risk` through the host.
 | `drishti.module.banking.var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` | `in-tree` | the same choice for what reads VaR figures inside Drishti |
 | `drishti.module.banking.exposure.route`, `...simm.route` | `DRISHTI_EXPOSURE_ROUTE`, `DRISHTI_SIMM_ROUTE` | `in-tree` | exposure and SIMM stay on the module's code; the engine path (`ccr`) is behind the switch |
 
-**Answered in-tree by design.** Three shapes of the engine path have no engine counterpart, because the host's own store holds what no engine
+**Answered in-tree by design.** Four shapes of the engine path have no engine counterpart, because the host's own store holds what no engine
 reads. They are answered by the module's code through the one router (`VarEnginePath.orInTree`; the engine path throws `InTreeShape`), with no
 refusal sentence and no second mechanism: (1) **no official VaR record yet** (regulatory backtesting and statistics before the first record);
 (2) **a synthetic demo history** in the official records (never published, so the engine cannot read it); (3) **official records published
-before contract 1.6** (no `BACKTEST_VAR` at every backtest confidence). The guard `NoInTreeRefusalLiteralTest` allows no sentence for them. A
+before contract 1.6** (no `BACKTEST_VAR` at every backtest confidence); (4) **official records in a currency other than USD** (only USD is published, so `var-history` holds no other currency; publishing the others needs a contract version and a BI key design: later). The guard `NoInTreeRefusalLiteralTest` allows no sentence for them. A
 disagreement between what the engine reads and what the host's store holds (a record count, a figure, a row the host shows and the engine
 hides) is a fault, reported as `ENGINE_BLOCKED` in words, not a shape.
 

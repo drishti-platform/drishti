@@ -44,7 +44,10 @@ from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ("data/testdata", "tools/testdata", "tools/pvgen", "tools/lake", "tools/drishti.py", "tools/build_demo_lakes.py", "tools/demonames.py", "config/demo",
-           "config/packs", "config/lakes", "tools/packgen", "lake/drishti-lake-host/src/main")
+           "config/packs", "config/lakes", "tools/packgen", "lake/drishti-lake-host/src/main",
+           # D5: where every pack lives now, and the loaders that fill the lake from them
+           "modules/*/packs/*", "modules/*/module.yaml", "tools/loaders", "tools/packlake.py", "tools/ingest_jsonl.py", "tools/dataloadcli.py",
+           "tools/storeload.py", "tools/resolved.py", "tools/entitypath.py")
 DONE = "BUILT"
 KEEP = 3
 

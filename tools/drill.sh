@@ -164,12 +164,16 @@ fi
 DATA="${DRISHTI_DATA_DIR:-data}"; mkdir -p "$DATA/drill"; LOGS=$(cd "$DATA/drill" && pwd -P)
 # the previous run's failure logs are kept in runs/<when>/ (the last 20 runs), so a flake's traceback is not lost to the next run
 if compgen -G "$LOGS/console-*.txt" >/dev/null || compgen -G "$LOGS/rerun-*.log" >/dev/null || compgen -G "$LOGS/*.log" >/dev/null; then
-  prev="$LOGS/runs/$(date -r "$LOGS/durations.json" +%Y%m%d-%H%M%S 2>/dev/null || date +%Y%m%d-%H%M%S)"; mkdir -p "$prev"
+  # D9: named by the previous run's start (last-start.txt, written below), never by durations.json's mtime, which a run that died before
+  # rewriting it leaves unchanged (that run's logs would then overwrite the folder of the one before)
+  prev="$LOGS/runs/$(cat "$LOGS/last-start.txt" 2>/dev/null || date -r "$LOGS/durations.json" +%Y%m%d-%H%M%S 2>/dev/null || date +%Y%m%d-%H%M%S)"
+  [[ -e "$prev" ]] && prev="$prev-$(date +%H%M%S)"; mkdir -p "$prev"
   cp -p "$LOGS"/*.log "$LOGS"/console-*.txt "$LOGS"/*.secs "$LOGS"/budget-*.txt "$LOGS"/snapshots.jsonl "$prev"/ 2>/dev/null || true
   [[ -d "$LOGS/snapshot-diffs" ]] && cp -rp "$LOGS/snapshot-diffs" "$prev"/ 2>/dev/null || true   # a failed snapshot's images outlive the next run
   rm -f "$prev/flakes.log"
   ls -1d "$LOGS"/runs/*/ 2>/dev/null | sort | head -n -20 | xargs -r rm -rf
 fi
+date +%Y%m%d-%H%M%S > "$LOGS/last-start.txt"
 rm -f "$LOGS"/*.secs "$LOGS"/timings-*.json "$LOGS"/rerun-*.log "$LOGS"/console-*.txt "$LOGS"/monitor-*.csv "$LOGS"/budget-*.txt   # this run's own; durations.json and flakes.log stay
 # Every temporary file of the drill goes to a folder on disk under the data folder (git-ignored with the rest of data/), never the
 # system /tmp: on a machine whose /tmp is a RAM disk, parallel suites would fill it and take memory from the test servers.
@@ -319,7 +323,7 @@ gate_static() {   # most of these run the server jar (resolve --json): they wait
     "python3 tools/api_docs.py check-python")          # every public Python function, class and method has a docstring and type hints
   # (tools/test_no_hidden_names.py runs in the tool tests only: its pack-make case needs the server jar, which the gate runs before)
   local gen
-  for gen in $(grep -l -- "--check" config/packs/*/*/tools/make_*.py modules/*/packs/*/tools/make_*.py tools/packgen/*/make*.py 2>/dev/null); do
+  for gen in $(grep -l -- "--check" modules/*/packs/*/tools/make_*.py tools/packgen/*/make*.py 2>/dev/null); do
     checks+=("python3 $gen --check")   # generated pack content is current
   done   # generated pack content is current
   all_of "${checks[@]}"
@@ -679,6 +683,7 @@ DRILL_MARK=$(mktemp "$DRILL_TMP/drill-mark.XXXXXX")
 drill_cleanup() {
   stop_jobs 2>/dev/null || true
   python3 tools/drillkit/lake_cache.py prune >/dev/null 2>&1 || true
+  find "$DATA/tmp" -maxdepth 1 -type d -name 'stale-*' -mtime +7 -exec rm -rf {} + 2>/dev/null || true   # D3: the moved-aside server states of earlier drills, after a week
   python3 "$PLAN" merge --durations "$DURATIONS" "$LOGS"/timings-*.json 2>/dev/null || true
   local tmp="$DRILL_TMP"   # never the system /tmp: only the drill's own folder
   # || true: a folder already gone (or none made) is not a failure; under set -e it would turn a green drill's exit into 1

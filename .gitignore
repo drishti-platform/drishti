@@ -87,3 +87,6 @@ dependency-reduced-pom.xml
 modules/*.dmod
 modules/first-party.yaml
 /sdk/
+
+# jqwik writes its database at the working directory; not tracked
+.jqwik-database

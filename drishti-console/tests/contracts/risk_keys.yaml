@@ -6,7 +6,13 @@
 # PROPRIETARY AND CONFIDENTIAL. See the LICENSE file in the root of this repository for the full terms.
 #
 # The key contract of the risk answers (docs/plans/I9A_ANALYSIS.md, section 2 and 6, T6; checked by tests/test_risk_key_contracts.py).
-#   answers:
+#   answers:  per answer (a family of recorded shapes under testing/drishti-modules-it/src/test/resources/shapes/i7n/<family>), the keys its readers
+#             read (section 2 of the analysis, by file) and the readers; ``conditional`` keys exist only on some answers (a basket, a matured switch).
+#   readers:  per reader file, the variables its code holds an answer in (``vars``: the scan reads ``<var>.<key>``; the tools' ``.get("key")``)
+#             and ``reads``, the scan's baseline of the keys it reads. A NEW read is not in ``reads``: declare it here (and in its answer's keys) in the
+#             same change; ``ignore`` holds names the scan finds that are not answer keys (DOM and library members).
+#             The scan is a baseline, not a parser: it can over-list a name two answers share; it cannot miss a read written the usual way.
+answers:
   var-headline:
     family: var-headline
     readers:
@@ -63,42 +69,8 @@
     - trades
     - parametric
     conditional:
-    - banner
-    - excludes
-    - matured
-    - intraday
-    - stressAverage
-    - basket
-    - override
-    - lens.set
-    - lens.scenarios
-    - lens.windows
-    - lens.stressSet
-    - provenance.cache
-    - parametric
-    - limitUse
     - limitNote
-    - limitStatus
-    - limitComparable
-    - backtest
-    - ancestors
-    - node
-    - empty
-    - asOfNotice
-    - children
-    - childKind
-    - sumStandalone
-    - diversification
-    - provenance.vectors
-    - provenance.hidden
-    - provenance.fx
-    - provenance.warnings
-    - provenance.unknown
-    - provenance.notices
-    - provenance.positions
-    - provenance.computeMs
-    - provenance.trades
-    - provenance.scenarioSet
+    - parametric
   var-path:
     family: var-path
     readers:
@@ -118,10 +90,6 @@
     - esCount
     - es
     - lens
-    - parametric
-    conditional:
-    - matured
-    - parametric
   var-history:
     family: var-history
     readers:
@@ -133,8 +101,6 @@
     - mode
     - note
     - currency
-    conditional:
-    - note
   var-contributions:
     family: var-contributions
     readers:
@@ -145,22 +111,11 @@
     - total
     - shown
     - truncated
-    - note
     - by
-    - mode
     - sumStandalone
     - sumComponent
     - diversification
     - var
-    conditional:
-    - note
-    - truncated
-    - shown
-    - sumComponent
-    - diversification
-    - scenarioRank
-    - scenarioPnl
-    - parametric
   var-tree:
     family: var-tree
     readers:
@@ -171,10 +126,6 @@
     - hierarchies
     - title
     - businessDate
-    conditional:
-    - withinLabel
-    - portfolios
-    - title
   var-what-if:
     family: var-what-if
     readers:
@@ -187,8 +138,6 @@
     - change
     - confidence
     - esConfidence
-    conditional:
-    - note
   var-captures:
     family: var-captures
     readers:
@@ -197,8 +146,8 @@
     - id
     - confidence
     conditional:
-    - capturedAt
-    - memberCount
+    - id
+    - confidence
   var-backtesting:
     family: var-backtesting
     readers:
@@ -208,7 +157,6 @@
     - name
     - level
     - asOf
-    - confidence
     - counts
     - days
     - exceptions
@@ -217,17 +165,6 @@
     - applicable
     - tests
     - rows
-    conditional:
-    - note
-    - reason
-    - parts
-    - drivers
-    - configuration
-    - synthetic
-    - untested
-    - expected
-    - actualZone
-    - hypotheticalZone
   var-statistics:
     family: var-statistics
     readers:
@@ -236,13 +173,6 @@
     - node
     - measure
     - period
-    conditional:
-    - from
-    - to
-    - fiscalYearEnd
-    - synthetic
-    - previewNote
-    - missing
   exposure-scope:
     family: exposure-scope
     readers:
@@ -265,17 +195,8 @@
     - limit
     - provenance
     - runId
-    - trades
     conditional:
-    - peakPfe99
-    - eadImm
-    - paths
-    - collateral
-    - byNettingSet
-    - flags
-    - collateralModel
-    - horizonYears
-    - mporDays
+    - limit
   exposure-tree:
     family: exposure-tree
     readers:
@@ -286,7 +207,6 @@
     - bankNode
     - legalEntities
     - groups
-    conditional: []
   exposure-contributions:
     family: exposure-contributions
     readers:
@@ -294,7 +214,6 @@
     - tools/expcli.py
     keys:
     - rows
-    conditional: []
   exposure-predeal:
     family: exposure-predeal
     readers:
@@ -305,15 +224,6 @@
     - reasons
     - businessDate
     - runId
-    conditional:
-    - checkId
-    - method
-    - nettingSet
-    - limit
-    - saCcr
-    - exposure
-    - template
-    - formula
   simm:
     family: simm
     readers:
@@ -326,10 +236,6 @@
     - BY_RISK_CLASS
     - NETTING_SET
     - BUSINESS_DATE
-    conditional:
-    - notRegulatory
-    - label
-    - refused
 readers:
   drishti_var-explorer.js:
     vars:

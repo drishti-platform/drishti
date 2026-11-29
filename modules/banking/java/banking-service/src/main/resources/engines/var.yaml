@@ -160,7 +160,8 @@ drishti:
     reports-dir: ${DRISHTI_REPORTS_DIR:${drishti.config.dir}/reports/banking}   # the report definitions, one YAML per report (docs/guides/VAR_GUIDE.md section 18.14)
     synthetic-history: ${DRISHTI_SYNTHETIC_HISTORY:false}  # a demo server may seed synthetic official records before its oldest one; never on a bank's server
     history-kinds:                   # the market-risk engine's var-history kinds by synthetic-history (config/engines/market-risk.yaml reads the line)
-      "true": "var-official, var-official-synthetic"   # a demo server: the official records and the seeded synthetic history (its own table)
+      # the line is pasted inside the quotes of market-risk.yaml (placeholders resolve as text before the YAML is read), so a list of kinds closes and reopens them
+      "true": 'var-official", "var-official-synthetic'   # a demo server: the official records and the seeded synthetic history (its own table)
       "false": var-official          # a bank's server: the official records only
     backtesting:                     # the regulatory backtest of the official VaR against the desk P&L (VAR_GUIDE.md section 18.11)
       window: 250                    # the business days counted

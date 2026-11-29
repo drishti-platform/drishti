@@ -255,9 +255,12 @@ final class VarEngineShape {
         m.put("warnings", new ArrayList<>(res.warnings()));
         m.put("vectors", "market-risk engine vectors · data version " + svc.loader().version(f.date()));
         m.put("scenarioSet", dates == null || dates.isEmpty() ? "" : dates.size() + " scenarios · " + dates.get(0) + " .. " + dates.get(dates.size() - 1));
+        String unit = l.method() == VarLens.Method.SUM ? " windows" : "";
         m.put("method", "historical, equal weights, " + l.label() + ", " + VarLens.pct(l.confidence())
+                + (svc.props().rule() == com.ash.drishti.banking.compute.var.VarMath.RankRule.KTH_WORST && f.k() != null && f.scenarios() != null
+                ? ", k = " + VarNumberExplainer.ordinal(f.k()) + " worst of " + f.scenarios() + unit : "")
                 + (l.method() == VarLens.Method.SQRT ? ", the 1-day figures × √10" : ""));
-        m.put("es", VarLens.pct(l.esConfidence()) + ", mean of worst " + f.esCount());
+        m.put("es", VarLens.pct(l.esConfidence()) + ", mean of worst " + f.esCount() + unit);
         m.put("engine", "market-risk engine (Drishti Risk)");
         m.put("view", "restricted to the rows you may see");
         m.put("membershipHash", res.set().digest());

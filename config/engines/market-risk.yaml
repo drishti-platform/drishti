@@ -35,6 +35,10 @@ drishti:
         pnl-history: { kinds: [ pnl-history ] }   # the kind the P&L history is read from
         risk-factor: { kinds: [ risk-factor ] }   # the kind the risk factors are read from
       options:
+        # the parametric cross-check's settings, the host's own (engines/var.yaml, drishti.var.parametric.*): the engine's scope-pvar and node-pvar apply them
+        pvar-horizon-rule: ${drishti.var.parametric.horizon-rule:lens}   # lens or square-root-of-time
+        pvar-weighting: ${drishti.var.parametric.weighting:equal}   # equal or ewma
+        pvar-lambda: ${drishti.var.parametric.lambda:0.94}   # EWMA's decay, read only with ewma
         hierarchies:   # the hierarchies a VaR is cut by: id, title, levels (promoted columns), root and id rule
           - { id: MGMT, title: Management, levels: "DIVISION > DESK > TT_BOOK", level-names: "division > desk > book", ids: leaf,
               root-id: BANK, root-name: Drishti Bank }

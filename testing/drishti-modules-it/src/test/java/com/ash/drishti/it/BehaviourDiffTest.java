@@ -47,7 +47,9 @@ class BehaviourDiffTest {
         String jars = SideBySide.riskJars();
         assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
         Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, ExposureSideBySideTest.ONLY + "," + SimmSideBySideTest.ONLY);
+        // the lake of the goldens' books (PackagedVarGoldenTest.ONLY: MUREX and ENDUR): SimmSideBySideTest.ONLY names every trade system (CALYPSO
+        // too), which moves the bank's VaR and the desks' ES off the recorded 167,372,692 / 210,131,972 (a different book, not a different route)
+        PackagedServer.buildLake(lake, ExposureSideBySideTest.ONLY + "," + SimmSideBySideTest.ONLY.replace("trades/", "trades/murex,trades/endur"));
         Path work = FOLDER.resolve("server");
         RiskSideBySideTest.deleteTree(work);
         SideBySide.dropJars(Path.of(jars), work);

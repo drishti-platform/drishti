@@ -43,7 +43,13 @@ class F2ReadersOnEngineTest {
 
     /** Keys that name the route, a time or an id of the run, never a figure. */
     static final Set<String> ROUTE_WORDS = Set.of("engine", "stats", "computeMs", "computedAt", "capturedAt", "captureId", "id", "membership",
-            "published", "loadedAt", "cached", "ms", "tookMs", "statements", "version", "dataVersion");
+            "published", "loadedAt", "cached", "ms", "tookMs", "statements", "version", "dataVersion",
+            // timing and per-run ids: a pivot's provider time, its provenance id (a hash with the nano time in it) and the shared block's clock;
+            // an explanation's origin names the engine that computed it
+            "providerMs", "provenance", "provenanceShared", "origin");
+
+    /** An explanation's {@code inputs} block is the lineage of what the host read (its intake, caches and clocks): the in-tree route's own words. */
+    static final Set<String> EXPLAIN_LINEAGE = Set.of("inputs");
 
     @Test
     void theReadersAnswerTheSameOnTheEnginePath() throws Exception {
@@ -56,6 +62,12 @@ class F2ReadersOnEngineTest {
         List<String> differences = new ArrayList<>();
         for (var e : inTree.entrySet()) {
             JsonNode b = engine.get(e.getKey());
+            drop(e.getValue());                                         // the one comparison helper: route words and clocks left out
+            drop(b);
+            if (e.getKey().startsWith("explain") && e.getValue() instanceof ObjectNode o && b instanceof ObjectNode ob) {
+                o.remove(EXPLAIN_LINEAGE);
+                ob.remove(EXPLAIN_LINEAGE);
+            }
             if (!e.getValue().equals(b)) {
                 List<String> where = new ArrayList<>();
                 ConsumersSideBySideTest.diff("", e.getValue(), b, where);

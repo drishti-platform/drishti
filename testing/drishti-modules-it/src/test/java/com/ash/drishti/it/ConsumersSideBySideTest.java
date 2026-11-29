@@ -267,7 +267,10 @@ class ConsumersSideBySideTest {
      * in-tree servers differ there too). Every other field, the provenance's words included, is compared.
      */
     static final java.util.Set<String> RUN_KEYS = java.util.Set.of("requestId", "computedAt", "generation", "resultHash", "COMPUTED_AT",
-            "COMPUTE_MS", "LOADED_MS", "CACHE");
+            "COMPUTE_MS", "LOADED_MS", "CACHE",
+            // the in-tree route's own intake facts (what its VarDate loader read: the intraday rejections, the scenario window it cut, the
+            // inputs per source system, the FX rates it applied): the engine route reads the lake's vectors and never loads that book
+            "INTRADAY_REJECTIONS", "SCENARIO_WINDOW", "INPUTS_BY_SYSTEM", "FX");
 
     /** Removes the named keys at any depth. */
     private static void dropKeys(JsonNode n, java.util.Set<String> keys) {

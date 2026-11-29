@@ -117,7 +117,7 @@ def write() -> None:
     CONTRACT.write_text(HEADER + yaml.safe_dump(c, sort_keys=False, width=160))
 
 
-HEADER = (CONTRACT.read_text().split("answers:")[0] if CONTRACT.exists() else "")
+HEADER = (re.split(r"^answers:", CONTRACT.read_text(), maxsplit=1, flags=re.M)[0] if CONTRACT.exists() else "")   # the comment above the top-level key, whole
 
 if __name__ == "__main__" and "--write" in sys.argv:
     write()

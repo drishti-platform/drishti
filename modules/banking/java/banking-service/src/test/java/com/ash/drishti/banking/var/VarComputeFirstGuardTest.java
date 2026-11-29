@@ -41,7 +41,8 @@ class VarComputeFirstGuardTest {
     static final Map<String, String> WRITERS = Map.of(
             "VarPublisher.java", "the official record's published rows (risk-results/var-official)",
             "VarPvStream.java", "the PV topic's records appended as received (an input, never a derived figure)",
-            "VarConfiguration.java", "makes the VarPublisher");
+            "VarConfiguration.java", "makes the VarPublisher",
+            "VarOfficial.java", "names the sink's folder in its index; the rows are written by the VarPublisher");
 
     /** What writes a lake table: Drishti's lake writer and command, the official sink, the Iceberg appender. */
     static final List<String> WRITING = List.of("LakeWriter", "LakeCli", "OfficialSink", "IcebergAppender", "LakeAppends");
@@ -93,6 +94,6 @@ class VarComputeFirstGuardTest {
         }
         // the input stream appends to the kinds it receives, in their own vector column: never a derived kind
         String stream = Files.readString(sources().resolve("VarPvStream.java"));
-        assertThat(stream).contains("lake.resolve(\"risk\").resolve(kind)").doesNotContain("\"position\"").doesNotContain("var-official");
+        assertThat(stream).contains("TableCatalogue.join(lake.toString(), \"risk\", kind)").doesNotContain("\"position\"").doesNotContain("var-official");
     }
 }

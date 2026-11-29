@@ -564,6 +564,10 @@ class RiskSideBySideTest {
             } else {
                 sbs.differences.add(what + ": in-tree " + a + ", engine " + b + " (relative " + Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b)) + ")");
             }
+        } else if (what.endsWith(".engine") && inTree.isTextual() && engine.isTextual()) {
+            // the matrix block names the linear-algebra library that made it ("java" in-tree, "openblas" in the engine): provenance of the
+            // arithmetic, not a figure; the figures themselves are compared above, each within relative 1e-12
+            return;
         } else if (!inTree.equals(engine)) {
             if (inTree.isNumber()) {
                 numbers[0]++;

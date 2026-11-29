@@ -111,6 +111,7 @@ public final class VarResultEngine implements ComputeEngine {
                     asked = views.path(p, scope, date, 0, 1, ccy, lens);
                 }
                 path = asked;
+                head = withParametric(views, engine, p, scope, date, head, req.params());
             } else {
                 head = views.headline(p, scope, date, ccy, lens);
                 parts = views.contributions(p, scope, date, "child", null, ccy, lens);
@@ -124,7 +125,11 @@ public final class VarResultEngine implements ComputeEngine {
         Map<String, Object> row = new LinkedHashMap<>();
         for (String f : List.of("scope", "canonical", "kind", "label", "node", "businessDate", "currency", "var", "es", "confidence", "esConfidence", "k",
                 "esCount", "scenarios", "horizon", "method", "set", "limit", "limitUse", "sumStandalone", "diversification", "backtest")) {
-            row.put(f.equals("kind") ? "SCOPE_KIND" : snake(f), upper(head.get(f)));
+            Object v = head.get(f);
+            if (v == null && (f.equals("sumStandalone") || f.equals("diversification"))) {
+                v = parts.get(f);                                       // the engine's headline carries them for a node; the parts always do
+            }
+            row.put(f.equals("kind") ? "SCOPE_KIND" : snake(f), upper(v));
         }
         List<Map<String, Object>> children = new ArrayList<>();
         if (parts.get("rows") instanceof List<?> rows) {
@@ -186,6 +191,34 @@ public final class VarResultEngine implements ComputeEngine {
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> shown = (List<Map<String, Object>>) row.get("CHILDREN");
         return new EngineResult(List.of(row), Map.of("children", shown, "worst", worst), meta);
+    }
+
+    /**
+     * The headline with the parametric cross-check block the in-tree headline carries (VRES 1.3), from the engine's {@code node-pvar} for a
+     * node whole and {@code scope-pvar} for any other scope, as {@link VarController} adds it on the offered lens; unchanged when the
+     * cross-check is off here or the request says {@code parametric=false}.
+     */
+    private static Map<String, Object> withParametric(VarViews views, VarEnginePath engine, Principal p, String scope, LocalDate date,
+            Map<String, Object> head, Map<String, Object> params) {
+        VarParametric par = views.parametric();
+        if (par == null || !par.enabled() || Boolean.FALSE.equals(params.get("parametric"))) {
+            return head;
+        }
+        var lens = views.service().props().defaultLens();
+        String currency = (String) head.get("currency");
+        String node = head.get("node") instanceof String n ? n : null;
+        var settings = par.props().settings();
+        VarEnginePath.Parametric x = node == null
+                ? new VarEngineParts(views.service(), engine).scopeParametric(p, scope, date, currency, null, settings)
+                : engine.parametric(p, date, currency, engine.window(null), lens.confidence(), lens.esConfidence(), settings).get(node);
+        if (x == null) {
+            return head;
+        }
+        String label = node != null ? engine.nodeName(p, date, currency, node) : engine.canonical(p, scope, date);
+        Map<String, Object> out = new LinkedHashMap<>(head);
+        out.put("parametric", par.headline(x.figures(), lens, label, x.set(), x.lastDay(), (Double) head.get("varExact"),
+                (Double) head.get("esExact"), x.k()));
+        return out;
     }
 
     /**

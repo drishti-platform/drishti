@@ -61,6 +61,16 @@ public class LifecycleController {
         this.digests = digests;
     }
 
+    /** The part named here, or 404: a pack or connector that is not on this server (removed, never dropped in) is not answered as a part that is new. */
+    private Lifecycle.Type known(String plural, String name) {
+        Lifecycle.Type t = type(plural);
+        if (!service.names().getOrDefault(t, List.of()).contains(name)) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND,
+                    "no " + t.word() + " named " + name + " is on this server");
+        }
+        return t;
+    }
+
     static Lifecycle.Type type(String plural) {
         return switch (plural) {
             case "modules" -> Lifecycle.Type.MODULE;
@@ -95,7 +105,7 @@ public class LifecycleController {
     @GetMapping("/api/v1/admin/{type:modules|packs|connectors}/{name}/lifecycle")
     public Map<String, Object> one(@PathVariable String type, @PathVariable String name, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        return service.row(type(type), name);
+        return service.row(known(type, name), name);
     }
 
     /**
@@ -106,7 +116,7 @@ public class LifecycleController {
     public Map<String, Object> transition(@PathVariable String type, @PathVariable String name, @PathVariable String transition,
             @RequestParam(defaultValue = "false") boolean cascade, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        Lifecycle.Type t = type(type);
+        Lifecycle.Type t = known(type, name);
         Transition tr = Transition.of(transition);
         List<String> along = List.of();
         if (t == Lifecycle.Type.PACK && tr == Transition.SHUTDOWN) {
@@ -126,12 +136,12 @@ public class LifecycleController {
     @GetMapping("/api/v1/admin/{type:modules|packs|connectors}/{name}/health")
     public ComponentHealth health(@PathVariable String type, @PathVariable String name, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        return service.part(type(type), name).health();
+        return service.part(known(type, name), name).health();
     }
 
     @GetMapping("/api/v1/admin/{type:modules|packs|connectors}/{name}/stats")
     public ComponentStats stats(@PathVariable String type, @PathVariable String name, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        return service.part(type(type), name).stats();
+        return service.part(known(type, name), name).stats();
     }
 }

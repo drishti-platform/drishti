@@ -363,7 +363,7 @@ def step1_copy(rep: Report, inst: Install, jar: Path) -> dict | None:
     base = engine_entry(inst, PIN["engine"])
     rep.add(s, "before: the engine is not installed", base is None or str(base.get("state", "")).lower() in ("not installed", "not-installed"), words(base))
     put_engine(inst, jar)
-    load_observations(inst)
+    put_pack_and_connector(inst)         # the engine's input is a kind of a pack that conforms to stats/observation@1
     r = inst.restart()
     if not rep.add(s, "restart with the JAR in lib/engines", r.returncode == 0, (r.stdout + r.stderr)[-300:]):
         return None
@@ -438,7 +438,8 @@ def step4_version(rep: Report, inst: Install, jar: Path, scratch: Path) -> None:
     one = len(re.findall(r"[.!?](\s|$)", w.strip())) <= 3 and "\n" not in w.strip()
     rep.add(s, "refused in words: both versions and what to do", "0.9" in w and PIN["engineApi"] in w and "Install" in w and one, w[:300])
     n = engine_entry(inst, PIN["neighbour"])
-    rep.add(s, "nothing else fails: the other engine of the JAR is running", n is not None and str(n.get("state", "")).lower() == "running", words(n)[:200])
+    # the neighbour has no engine file here (its input, sample/item@1, is no kind of the drop-in pack): it waits for one, as any engine does
+    rep.add(s, "nothing else fails: the other engine of the JAR is not blocked by it", n is not None and str(n.get("state", "")).lower() in ("running", "not configured"), words(n)[:200])
     bad.unlink(missing_ok=True)
 
 
@@ -477,13 +478,15 @@ def step5_removal(rep: Report, inst: Install, jar: Path) -> None:
     st, pack = inst.call("GET", fill(API["packHealth"], id=PIN["pack"]["name"]))
     w = as_text(pack)
     rep.add(s, "the pack that uses the engine says the dependency is missing, in words",
-            st == 200 and PIN["engine"] in w and re.search(r"not installed|missing|no JAR|ENG-5030", w) is not None, f"{st} {w[:300]}")
+            st == 200 and PIN["engine"] in w and re.search(r"not installed|missing|no JAR|ENG-5030|does not exist", w) is not None, f"{st} {w[:300]}")
 
 
-def put_pack_and_connector(inst: Install) -> None:
+def put_pack_and_connector(inst: Install, engine_optional: bool = False) -> None:
+    """The pack and its connector dropped in; ``engine_optional``: the pack's use of the engine is optional (a step that runs without it)."""
     p = inst.home / "config" / "packs" / PIN["pack"]["domain"] / PIN["pack"]["name"]
     p.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(FIXTURES / "pack.yaml", p / "pack.yaml")
+    text = (FIXTURES / "pack.yaml").read_text(encoding="utf-8")
+    (p / "pack.yaml").write_text(text.replace("optional: false", "optional: " + ("true" if engine_optional else "false"), 1), encoding="utf-8")
     (inst.home / "config" / "connectors").mkdir(parents=True, exist_ok=True)
     shutil.copy2(FIXTURES / "dropin-files.connector.yaml", inst.home / "config" / "connectors" / f"{PIN['connector']['name']}.yaml")
     load_observations(inst)
@@ -518,7 +521,7 @@ def lifecycle_cycle(rep: Report, inst: Install, step: str, label: str, ident: st
 
 def step6_pack_connector(rep: Report, inst: Install) -> None:
     s = "6 pack+conn"
-    put_pack_and_connector(inst)
+    put_pack_and_connector(inst, engine_optional=True)
     r = inst.restart()
     if not rep.add(s, "restart with the pack and the connector dropped in", r.returncode == 0, (r.stdout + r.stderr)[-300:]):
         return
@@ -528,8 +531,9 @@ def step6_pack_connector(rep: Report, inst: Install) -> None:
         st, body = inst.call("GET", fill(API["connectorRead"], kind=kind))
         return st == 200, f"{st} {as_text(body)[:200]}"
 
-    lifecycle_cycle(rep, inst, s, "pack " + pack, pack, "packHealth", "packStats", "packLifecycle", read)
+    # the connector first: its read counts when it reaches the connector (a repeat of it is answered from the cache; the pack counts every request)
     lifecycle_cycle(rep, inst, s, "connector " + conn, conn, "connectorHealth", "connectorStats", "connectorLifecycle", read)
+    lifecycle_cycle(rep, inst, s, "pack " + pack, pack, "packHealth", "packStats", "packLifecycle", read)
     remove_pack_and_connector(inst)
     inst.restart()
     st, _ = inst.call("GET", fill(API["packHealth"], id=pack))

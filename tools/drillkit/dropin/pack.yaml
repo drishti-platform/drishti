@@ -28,7 +28,7 @@ uses:
     - engine: wmean
       version: ">=1.0 <2"
       outputs: [ mean-by-group ]
-      optional: true
+      optional: false      # step 5 reads the pack's health without the engine; step 6 (no engine) drops the pack in with true
 columns:
   observation: [ GROUP, VALUE, WEIGHT ]
 connectors:

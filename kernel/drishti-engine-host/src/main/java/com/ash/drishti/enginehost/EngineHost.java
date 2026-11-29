@@ -133,6 +133,7 @@ public final class EngineHost implements AutoCloseable {
                 engines.put(e.id(), h);
             }
             checkPackUses();
+            pruneWork();
             for (HostedEngine h : engines.values()) {
                 if (h.startable() && h.enabled()) {
                     try {
@@ -154,6 +155,33 @@ public final class EngineHost implements AutoCloseable {
 
         } finally {
             lock.unlock();
+        }
+    }
+
+    /**
+     * The host's own work folder of an engine whose JAR is gone: removed at the start that finds it so (the engine's removal leaves nothing
+     * behind; engine specification section 0, A7). An engine that is installed keeps its folder, switched on or off.
+     */
+    private void pruneWork() {
+        Path root = settings.workRoot();
+        if (root == null || !Files.isDirectory(root)) {
+            return;
+        }
+        try (Stream<Path> kids = Files.list(root)) {
+            for (Path dir : kids.filter(Files::isDirectory).toList()) {
+                HostedEngine h = engines.get(dir.getFileName().toString());
+                if (h != null && h.descriptor() != null) {
+                    continue;
+                }
+                try (Stream<Path> tree = Files.walk(dir)) {
+                    for (Path f : tree.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                        Files.deleteIfExists(f);
+                    }
+                    LOG.info("engines: the work folder {} of an engine that is no longer installed was removed", dir);
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("engines: the work folder {} could not be cleaned: {}", root, e.toString());
         }
     }
 

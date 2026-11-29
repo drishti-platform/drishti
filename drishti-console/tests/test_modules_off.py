@@ -28,8 +28,8 @@ from core import modules, plugins
 from test_edition import _app, _client
 
 FULL = {"product": "Drishti", "tagline": "Any data. Any domain. One grammar.", "edition": None, "lenses": []}
-BANKING_OFF = {**FULL, "modules": ["core", "external-data", "market-data"]}
-ALL_ON = {**FULL, "modules": ["core", "banking", "external-data", "market-data"]}
+BANKING_OFF = {**FULL, "modules": ["core", "reference-data", "trading-systems", "external-data", "market-data"]}
+ALL_ON = {**FULL, "modules": ["core", "reference-data", "trading-systems", "banking", "external-data", "market-data"]}
 CORE_ASSET = "/static/js/drishti_keys.js"
 BANKING_ASSETS = ["/static/js/drishti_var-explorer.js", "/static/css/drishti_var.css", "/static/js/drishti_exposure-explorer.js",
                   "/static/js/drishti_exposure-predeal.js",
@@ -38,7 +38,7 @@ BANKING_ASSETS = ["/static/js/drishti_var-explorer.js", "/static/css/drishti_var
 
 def _answer(off_modules=(), functions=(), lenses=None):
     """The person's answer as the server writes it (ModuleAdminController.mine)."""
-    loaded = [m for m in ("core", "banking", "external-data", "market-data") if m not in off_modules]
+    loaded = [m for m in ("core", "reference-data", "trading-systems", "banking", "external-data", "market-data") if m not in off_modules]
     return {"modules": [{"id": m, "title": m, "domain": m} for m in loaded],
             "off": [{"id": m, "title": m, "domain": m, "reason": "switched off (setting drishti.modules.%s.enabled)" % m} for m in off_modules],
             "lenses": lenses if lenses is not None else [{"id": "world", "title": "World", "modules": ["external-data"], "functions": []}],
@@ -99,8 +99,8 @@ def test_banking_off_is_gone_from_every_door(backend, monkeypatch):
 
 
 def test_the_command_lines_examples_are_only_what_the_person_may_type(backend, monkeypatch):
-    """The placeholder keeps the examples whose function is on: the server lists a module's functions as off with it (TRD, CPTY)."""
-    off = _answer(off_modules=("banking",), functions=(("TRD", "banking"), ("CPTY", "banking")))
+    """The placeholder keeps the examples whose function is on: the server lists the functions that are off (TRD of trading-systems, CPTY of reference-data)."""
+    off = _answer(off_modules=("banking",), functions=(("TRD", "trading-systems"), ("CPTY", "reference-data")))
     t = _client(_console(backend, monkeypatch, BANKING_OFF, off)).get("/t").text
     assert "TRD MX-" not in t.split('id="cmdInput"')[1].split(">")[0] and "CPTY north" not in t.split('id="cmdInput"')[1].split(">")[0]
     t = _client(_console(backend, monkeypatch, ALL_ON, _answer())).get("/t").text
@@ -133,7 +133,7 @@ def test_an_older_server_that_says_nothing_hides_nothing(backend, monkeypatch):
 
 def test_capital_markets_off_its_functions_are_gone(backend, monkeypatch):
     words = ("USEQ", "IDX", "EDGAR", "FUND", "CRV")
-    app = _console(backend, monkeypatch, {**FULL, "modules": ["core", "banking", "market-data"]},
+    app = _console(backend, monkeypatch, {**FULL, "modules": ["core", "reference-data", "trading-systems", "banking", "market-data"]},
                    _answer(off_modules=("external-data",), functions=[(w, "external-data") for w in words]))
 
     async def suggest(q, user, limit=10):

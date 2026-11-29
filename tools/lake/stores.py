@@ -95,7 +95,13 @@ def override_of(name: str, store: str, settings: dict) -> dict | None:
         return None
     base = {k: R.text_of(v) for k, v in R.flatten(t.definition.get("settings")).items()}
     want = {k: v for k, v in R.flatten(settings).items()}
-    changed = {k: v for k, v in want.items() if R.text_of(v) != base.get(k)}
+    owner = R.repository().packs.find(t.owner[len("pack "):]) if str(t.owner).startswith("pack ") else None
+    pdir = str(owner.folder) if owner is not None else None
+
+    def same(k, v) -> bool:                           # the template's ${pack.dir} is resolved to its pack's folder; the tool's text is not
+        text = R.text_of(v)
+        return text == base.get(k) or (pdir is not None and isinstance(text, str) and text.replace("${pack.dir}", pdir) == base.get(k))
+    changed = {k: v for k, v in want.items() if not same(k, v)}
     changed.update({k: None for k in base if k not in want})
     body: dict = {"template": t.owner}
     if store != str(t.definition.get("plugin") or "delta"):

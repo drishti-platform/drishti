@@ -13,7 +13,7 @@
   See the LICENSE file in the root of this repository for the full terms.
 #}
 {% extends "base.html" %}
-{% block title %}{{ home.title }} · Home{% endblock %}
+{% block title %}{% if home.title %}{{ home.title }} · {% endif %}{{ PRODUCT }} — {{ TAGLINE }}{% endblock %}{# the landing's tab title: the product and its distribution's tagline, as before One Home #}
 {% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_role-home.css?v={{ ASSET_V }}">{% endblock %}
 {% block content %}
 <section class="role-home" data-role-home="{{ home.home }}" data-layout="{{ layout }}" data-arrange="{{ 'true' if home.arrange else 'false' }}" aria-label="Your Home">

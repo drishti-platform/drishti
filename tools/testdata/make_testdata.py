@@ -49,13 +49,15 @@ from resolved import pack_dir as _resolved_pack_dir, pack_dirs  # noqa: E402  (w
 
 def pack_dir(pack: str, root=None) -> Path:
     """A pack's folder: the resolver's, else an example pack (examples/packs/<pack>: compute-demo belongs to no module)."""
+    example = ROOT / "examples" / "packs" / pack
     try:
-        return _resolved_pack_dir(pack, root) if root is not None else _resolved_pack_dir(pack)
+        found = _resolved_pack_dir(pack, root) if root is not None else _resolved_pack_dir(pack)
     except Exception:
-        example = ROOT / "examples" / "packs" / pack
         if (example / "pack.yaml").is_file():
             return example
         raise
+    # the resolver names <site>/<pack> (not there) for a pack no layer has: an example pack is in examples/packs
+    return example if not (found / "pack.yaml").is_file() and (example / "pack.yaml").is_file() else found
 
 import capture_market as CM  # noqa: E402
 import history as H  # noqa: E402

@@ -610,6 +610,11 @@
       "module" : "banking",
       "pack" : "counterparty-risk"
     },
+    "SIMMP" : {
+      "loaded" : true,
+      "module" : "banking",
+      "pack" : "counterparty-risk"
+    },
     "SOCI" : {
       "loaded" : false,
       "module" : "external-data",

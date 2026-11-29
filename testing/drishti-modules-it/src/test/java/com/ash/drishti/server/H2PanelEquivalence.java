@@ -56,7 +56,9 @@ abstract class H2PanelEquivalence {
             "gleif/lei-country.sutra.yaml", "derived from lei-entity, no sample of its own",
             "gleif/lei-countries.sutra.yaml", "a lei-country screen: derived from lei-entity, no sample of its own",
             "us-equities/price-history.sutra.yaml", "live prices only, internal use: no data is shipped",
-            "world-economy/country-group.sutra.yaml", "derived from the economies, no sample of its own");
+            "world-economy/country-group.sutra.yaml", "derived from the economies, no sample of its own",
+            "market-data/equity-beta.sutra.yaml", "computed when asked (the reactive equity-analytics connector), no sample of its own",
+            "trading/book-desk.sutra.yaml", "a portfolio-trades page, derived from the trades: no sample of its own");
 
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier tokens;
@@ -187,14 +189,14 @@ abstract class H2PanelEquivalence {
                 missing.add(o[0] + "/" + o[1] + " (no committed sample of " + o[2] + ")");
                 continue;
             }
-            after.put(o[1], new JsonNode[] {read(o[2], o[3], "full"), read(o[2], o[3], "masked")});
+            after.put(o[0] + "/" + o[1], new JsonNode[] {read(o[2], o[3], "full"), read(o[2], o[3], "masked")});
         }
         List<Path> copied = new ArrayList<>();
         List<String> fails = new ArrayList<>();
         List<String> nulls = new ArrayList<>();
         try {
             for (String[] o : olds) {
-                if (after.containsKey(o[1])) {
+                if (after.containsKey(o[0] + "/" + o[1])) {
                     Path p = siteDir().resolve(o[0] + "-" + o[1]);
                     Files.copy(Path.of(o[4]), p);
                     copied.add(p);
@@ -202,13 +204,13 @@ abstract class H2PanelEquivalence {
             }
             sutras.reload();
             for (String[] o : olds) {
-                if (!after.containsKey(o[1])) {
+                if (!after.containsKey(o[0] + "/" + o[1])) {
                     continue;
                 }
                 for (int i = 0; i < 2; i++) {
                     String role = i == 0 ? "full" : "masked";
                     JsonNode before = read(o[2], o[3], role);
-                    JsonNode now = after.get(o[1])[i];
+                    JsonNode now = after.get(o[0] + "/" + o[1])[i];
                     assertThat(before.path("provenance").path("layout").asText()).as(o[1]).contains(" v99");
                     if (before.path("panels").size() < 1) {
                         fails.add(o[1] + " " + role + ": the old view has no panels");

@@ -1,8 +1,0 @@
-rachana: 3
-table: art.new_widgets
-version: 1.0.0
-title: Art new
-from: { connector: art-used, kind: artwidget }
-keys: [WID]
-columns:
-  WID: { path: "$.WID", type: string, key: true }

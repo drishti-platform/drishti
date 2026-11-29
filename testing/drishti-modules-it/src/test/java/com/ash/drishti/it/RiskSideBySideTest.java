@@ -1204,7 +1204,7 @@ class RiskSideBySideTest {
         JsonNode a;
         try {
             a = server.get("/api/v1/risk/var/scope/contributions?scope=" + URLEncoder.encode(scope, StandardCharsets.UTF_8) + "&by=" + by
-                    + "&asOf=" + date);
+                    + "&asOf=" + date + "&path=in-tree");                   // the ids of a grouping: in-tree answers every one (the engine path, the default since the flip, a node's children only)
         } catch (IllegalStateException e) {
             if (prefix.equals("CPTY:")) {
                 return List.of();                                       // a grouping the scope does not offer

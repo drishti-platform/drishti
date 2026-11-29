@@ -2258,13 +2258,13 @@ those of the business date 2026-10-16):
 
 ### The keys of a control
 
-The keys, their meaning and their checks (`DRS-2034` to `DRS-2039`): [Rachana, SPEC 2.9, control keys](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/spec/1/SPEC.md#29-function-keys-control-kinds-and-format-files-reference-tables) and
+The keys, their meaning and their checks (`DRS-2034` to `DRS-2039`): [Rachana, SPEC 2.10, control keys](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables) and
 [Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose). In Drishti, `options` also takes `{ kind: counterparty }`: the ids of that entity kind
 the sources list (at most 500, and only when the reader may open the kind). More than 500 are cut and the control says so (`truncated`).
 
 ### The kinds, and what `ctl.<id>` holds
 
-The eleven kinds and what `ctl.<id>` holds for each: [Rachana, SPEC 2.9](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/spec/1/SPEC.md#29-function-keys-control-kinds-and-format-files-reference-tables) and
+The eleven kinds and what `ctl.<id>` holds for each: [Rachana, SPEC 2.10](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables) and
 [Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose). The slider and the relative dates are read in Drishti on the **business date of the request**
 (today, or the date picked in the top bar) and the server's business calendar (`drishti.business-date.calendar`; not a calendar per pack). Keys on a slider handle in the console: `←` `↓` and `→` `↑` move one step, `PageDown` and `PageUp` ten, `Home` and `End` to the ends (for two handles, to the other handle); a press or drag on the track or a handle moves the nearest one (a drag follows the pointer and settles on release). Each handle is `role="slider"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext` and a label (*Notional at least*, or *… from* and *… to*); the handles are 44 px on a touch screen.
 The shipped `netting-set` Sutra of the counterparty-risk pack uses a slider as a notional threshold on its member trades:
@@ -2416,7 +2416,7 @@ A problem is reported against the key, for example
 
 ## Function keys
 
-Function keys come from a panel's `key:` and from the top-level `keys:` mapping ([Rachana, SPEC 2.9](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/spec/1/SPEC.md#29-function-keys-control-kinds-and-format-files-reference-tables)); in the console a panel key scrolls to the panel and flashes it. The key bar shows the panel title cut at the first ` · ` or ` (` (`Cash flows · leg 1` → `Cash flows`).
+Function keys come from a panel's `key:` and from the top-level `keys:` mapping ([Rachana, SPEC 2.10](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables)); in the console a panel key scrolls to the panel and flashes it. The key bar shows the panel title cut at the first ` · ` or ` (` (`Cash flows · leg 1` → `Cash flows`).
 
 ```yaml
 keys:
@@ -2470,7 +2470,7 @@ An unknown format name is not an error: the value is shown as plain text.
 
 ### Core formats
 
-The Core format names, their definitions and what each prints: [formats.yaml](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/spec/1/formats.yaml) and [Rachana, SPEC 2.9, Core formats at work](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/spec/1/SPEC.md#29-function-keys-control-kinds-and-format-files-reference-tables).
+The Core format names, their definitions and what each prints: [formats.yaml](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/spec/1/formats.yaml) and [Rachana, SPEC 2.10, Core formats at work](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables).
 
 ### Formats added by the packs
 
@@ -2489,7 +2489,7 @@ The Core format names, their definitions and what each prints: [formats.yaml](ht
 
 A format file has one `formats:` mapping. Keys of a format:
 
-The keys of a format (`type`, `decimals`, `grouping`, `sign`, `scale`, `suffix`, `pattern`): [Rachana, SPEC 2.9, format files](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/spec/1/SPEC.md#29-function-keys-control-kinds-and-format-files-reference-tables).
+The keys of a format (`type`, `decimals`, `grouping`, `sign`, `scale`, `suffix`, `pattern`): [Rachana, SPEC 2.10, format files](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables).
 
 A pack adds formats in `modules/<module>/packs/<pack>/config/formats.yaml`, as the trading pack does:
 

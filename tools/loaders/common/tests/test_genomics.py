@@ -291,4 +291,4 @@ def test_the_screens_read_the_lake_through_the_packs_connector_and_no_module_fol
     assert {k: d["documents"] for k, d in mine.items()} == {"variant": 120, "sample": 24, "gene": 8}
     for f in list((root / "modules" / "genomics" / "java").rglob("main/**/*.java")) + [p for p in (root / "tools" / "loaders" / "genomics").glob("*.py") if p.name == "genomics_run.py"]:
         text = f.read_text(encoding="utf-8")
-        assert "modules/genomics/vcf" not in text and '"vcf"' not in text, f
+        assert "modules/genomics/vcf" not in text and '/ "vcf"' not in text, f   # no vcf folder; "vcf" as a file type is the loader's

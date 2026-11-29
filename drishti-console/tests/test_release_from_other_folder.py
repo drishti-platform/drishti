@@ -108,6 +108,13 @@ def install(tmp_path_factory) -> Path:
     target = dest / "lib"
     target.mkdir(parents=True, exist_ok=True)
     shutil.copy2(jar, target / jar.name)
+    # the engine JARs the build places in lib/engines (Drishti Risk's market-risk and ccr: the default VaR route is the engine), as a release ships them
+    engines = sorted((ROOT / "lib" / "engines").glob("*.jar"))
+    if not engines:
+        pytest.fail("no engine JARs in lib/engines (python tools/drishti.py build all places Drishti Risk's; the drill's gate builds them)")
+    (target / "engines").mkdir(exist_ok=True)
+    for e in engines:
+        shutil.copy2(e, target / "engines" / e.name)
     # a module is a package beside the jar, and git holds none: the ones the build made (python tools/drishti.py build all, the drill's
     # gate) go in beside the unpacked sources; the install's start refuses them when its sources differ (the stale rule), so a working
     # tree edited since the commit fails here in words, never passes on old content

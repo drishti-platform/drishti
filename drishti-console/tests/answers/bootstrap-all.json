@@ -26,17 +26,17 @@
       "pack" : "core"
     },
     "CBANK" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "central-banks"
     },
     "CBNK" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "central-banks"
     },
     "CBSER" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "central-banks"
     },
@@ -61,7 +61,7 @@
       "pack" : "core"
     },
     "CLYP" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "trading-systems",
       "pack" : "calypso"
     },
@@ -196,7 +196,7 @@
       "pack" : "world-economy"
     },
     "EDGAR" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "us-equities"
     },
@@ -206,7 +206,7 @@
       "pack" : "world-economy"
     },
     "ENDR" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "trading-systems",
       "pack" : "endur"
     },
@@ -236,7 +236,7 @@
       "pack" : "counterparty-risk"
     },
     "FACT" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "us-equities"
     },
@@ -246,7 +246,7 @@
       "pack" : "world-economy"
     },
     "FILING" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "us-equities"
     },
@@ -266,12 +266,12 @@
       "pack" : "market-risk"
     },
     "FUND" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "funds"
     },
     "FUNDS" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "funds"
     },
@@ -296,12 +296,12 @@
       "pack" : "market-data"
     },
     "GDELT" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "news-and-events",
       "pack" : "gdelt-events"
     },
     "GDLT" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "news-and-events",
       "pack" : "gdelt-events"
     },
@@ -311,7 +311,7 @@
       "pack" : "genomics"
     },
     "GLEIF" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "reference-data",
       "pack" : "gleif"
     },
@@ -321,17 +321,17 @@
       "pack" : "core"
     },
     "HELD" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "funds"
     },
     "ICIX" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "trading-systems",
       "pack" : "ici"
     },
     "IDX" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "us-equities"
     },
@@ -376,27 +376,27 @@
       "pack" : "core"
     },
     "LEI" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "reference-data",
       "pack" : "gleif"
     },
     "LEIC" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "reference-data",
       "pack" : "gleif"
     },
     "LEIG" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "reference-data",
       "pack" : "gleif"
     },
     "LEIM" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "reference-data",
       "pack" : "gleif"
     },
     "LEIR" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "reference-data",
       "pack" : "gleif"
     },
@@ -431,7 +431,7 @@
       "pack" : "market-risk"
     },
     "MURX" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "trading-systems",
       "pack" : "murex"
     },
@@ -451,7 +451,7 @@
       "pack" : "counterparty-risk"
     },
     "NSTAT" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "national-statistics"
     },
@@ -461,17 +461,17 @@
       "pack" : "news-and-markets"
     },
     "OECD" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "oecd"
     },
     "OECDP" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "oecd"
     },
     "OECDS" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "oecd"
     },
@@ -481,7 +481,7 @@
       "pack" : "world-economy"
     },
     "ONEWS" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "news-and-events",
       "pack" : "official-news"
     },
@@ -521,12 +521,12 @@
       "pack" : "market-risk"
     },
     "PREL" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "news-and-events",
       "pack" : "official-news"
     },
     "PRESS" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "news-and-events",
       "pack" : "official-news"
     },
@@ -546,7 +546,7 @@
       "pack" : "trading"
     },
     "PXH" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "us-equities"
     },
@@ -601,11 +601,16 @@
       "pack" : "genomics-showcase"
     },
     "SIC" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "us-equities"
     },
     "SIMM" : {
+      "loaded" : true,
+      "module" : "banking",
+      "pack" : "counterparty-risk"
+    },
+    "SIMMP" : {
       "loaded" : true,
       "module" : "banking",
       "pack" : "counterparty-risk"
@@ -636,7 +641,7 @@
       "pack" : "market-risk"
     },
     "STCAN" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "national-statistics"
     },
@@ -651,7 +656,7 @@
       "pack" : "genomics-showcase"
     },
     "SWPO" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "trading-systems",
       "pack" : "swapone"
     },
@@ -661,7 +666,7 @@
       "pack" : "news-and-markets"
     },
     "TRACK" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "funds"
     },
@@ -686,12 +691,12 @@
       "pack" : "market-risk"
     },
     "USEQ" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "us-equities"
     },
     "USEQS" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "us-equities"
     },
@@ -716,17 +721,17 @@
       "pack" : "market-risk"
     },
     "WDEV" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "world-development"
     },
     "WDI" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "world-development"
     },
     "WDIS" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "external-data",
       "pack" : "world-development"
     },
@@ -736,7 +741,7 @@
       "pack" : "world-economy"
     },
     "WSSX" : {
-      "loaded" : false,
+      "loaded" : true,
       "module" : "trading-systems",
       "pack" : "wss"
     },

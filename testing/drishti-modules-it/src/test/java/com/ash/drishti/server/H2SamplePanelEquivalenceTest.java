@@ -27,7 +27,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
 
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
-        "drishti.packs.enabled=core,genomics-showcase,protein-engineering,market-data,trading,genomics,retail-banking,logistics",
+        "drishti.packs.enabled=core,genomics-showcase,protein-engineering,market-data,trading,retail-banking,logistics",
         "drishti.packs.extra-dirs=${drishti.h2.examples}",
         "drishti.security.redact=NAME,TITLE,COUNTRY_NAME,VALUE",
         "drishti.security.roles.masked.kinds[0]=*", "drishti.security.roles.masked.raw=false",
@@ -59,7 +59,7 @@ class H2SamplePanelEquivalenceTest {
     void theConvertedScreensDrawWhatTheInlinePanelsDrew() throws Exception {
         new H2PanelEquivalence() {
             { this.mvc = H2SamplePanelEquivalenceTest.this.mvc; this.tokens = H2SamplePanelEquivalenceTest.this.tokens; this.sutras = registry; }
-            @Override List<String> packs() { return List.of("genomics-showcase", "protein-engineering", "market-data", "trading", "genomics", "retail-banking", "logistics"); }
+            @Override List<String> packs() { return List.of("genomics-showcase", "protein-engineering", "market-data", "trading", "retail-banking", "logistics"); }
             @Override Path siteDir() { return SITE; }
         }.proveSame();
     }

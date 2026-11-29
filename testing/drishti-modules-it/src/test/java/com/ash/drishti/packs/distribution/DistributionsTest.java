@@ -183,7 +183,7 @@ class DistributionsTest {
         assertThat(env.getProperty("drishti.branding.product")).isEqualTo("Drishti");
         assertThat(env.getProperty("drishti.lenses")).isEqualTo("default");          // every lens of the modules that are on (LensOffer)
         assertThat(PackPaths.enabled(env)).isEqualTo(PackPaths.defaultEnabled(env));
-        assertThat(PackPaths.enabled(env).split(",")).contains("genomics-showcase").doesNotContain("us-equities");
+        assertThat(PackPaths.enabled(env).split(",")).contains("genomics-showcase", "us-equities");   // every pack on by default (owner 2026-11-28)
         assertThat(read("all").all()).isTrue();
         assertThat(Distributions.builtInAll().all()).isTrue();
     }

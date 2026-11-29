@@ -40,6 +40,9 @@ drishti:
         # the netting-set matrices as the exposure tier keeps them (drishti.ccr.exposure.tier): mapped = float32 rows as the hot file, so the two paths agree to the bit
         vector-tier: ${drishti.ccr.exposure.tier:${DRISHTI_EXPOSURE_TIER:mapped}}
       snapshot: { hot: 1, viewers: 8 }   # one business date kept open, every viewer's session of it (at most 8, the least recently used leaving first); another date's answers stay in the host's cache
-      limits: { memory-mb: 768, request-seconds: 300, disk-gb: "${DRISHTI_CCR_KEPT_GB:20}" }   # one date's paths and the book built from them for each visibility asked; the first ask of a date reads its paths
+      limits:              # one date's paths and the book built from them for each visibility asked; the first ask of a date reads its paths
+        memory-mb: 768     # the engine's memory budget
+        request-seconds: 300   # the longest one request may take
+        disk-gb: ${DRISHTI_CCR_KEPT_GB:20}   # the paths kept on disk (a number: block style, so the placeholder stays unquoted and reads as a number)
       access:
         visibility: row-rules   # who sees which rows: row-rules (the row rules of the person)

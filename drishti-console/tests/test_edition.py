@@ -125,7 +125,8 @@ def test_drishti_risk_starts_everyone_in_the_risk_workspace_which_hides_nothing_
     r = c.get("/go", params={"q": "ECON CAN <GO>"}, follow_redirects=False)            # what Drishti Risk leaves out does not exist
     assert r.status_code == 303 and "DRS-4023" in r.headers["location"]
     centre = help_pages(c)
-    assert 'href="/help/knowledge-risk"' in centre and 'href="/help/bi-guide"' in centre and 'href="/help/knowledge-world"' not in centre
+    assert 'href="/help/knowledge-risk"' in centre and 'href="/help/bi-guide"' in centre
+    assert 'href="/help/knowledge-world"' in centre      # its gleif pack is on by default in Drishti Risk's reference-data (owner 2026-11-28: every pack on)
     assert "competitive" not in t[t.index('class="site-footer"'):]
 
 

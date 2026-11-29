@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT / "tools" / "lake"))
 sys.path.insert(0, str(ROOT / "tools"))
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
-from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+from make_testdata import pack_dir  # noqa: E402  (the Java resolver's answer, else an example pack: make_testdata.pack_dir)
 import schema as TS  # noqa: E402
 import feedfiles as FF  # noqa: E402  (our dated files and tars: DATA_LAKE_GUIDE.md section 5.2)
 import lakewheel  # noqa: F401  (the drishti-lake wheel on the path: tools/lake/lakewheel.py)

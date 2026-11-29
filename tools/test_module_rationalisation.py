@@ -41,9 +41,14 @@ def after() -> dict:
     return MC.catalogue(ROOT)
 
 
+#: what R2 added beside the restructuring (not a move): SIMM's licensed parameter files, a kind of the counterparty-risk pack, and its word
+R2_ADDED = {"kinds": {"simm-parameters"}, "words": {"SIMMP"}, "lake-tables": {"collateral.simm-parameters"}}
+
+
 def test_no_kind_word_connector_or_lake_table_changes(after):
     for what in ("kinds", "words", "connectors", "lake-tables"):
-        assert after[what] == BEFORE[what], f"{what}: before and after differ: {sorted(set(after[what]) ^ set(BEFORE[what]))}"
+        now = [x for x in after[what] if x not in R2_ADDED.get(what, set())]
+        assert now == BEFORE[what], f"{what}: before and after differ: {sorted(set(now) ^ set(BEFORE[what]))}"
 
 
 def test_the_only_new_packs_are_the_six_source_systems(after):

@@ -69,6 +69,9 @@ class DomainPacksTest {
                 if (!demoServes(pack, ref.kind())) {
                     continue;                                      // lake only (the VaR kinds): test_var_explorer_browser.py opens them, demo off
                 }
+                if (lakeKinds().contains(ref.kind()) && !demoHolds(pack, ref.kind(), ref.id())) {
+                    continue;                                      // a public-data entity of the lake snapshot, not in the samples: proved over the lake (H2LakePanelEquivalenceTest, UsEquitiesPackTest)
+                }
                 ViewModel v = pipeline.view(ref);
                 // a derived page (the counterparty's netting sets computed from the trade valuations, 2.9.7) is built behind the reader
                 // and rebuilt after another test's data-load purge: under a full suite's load it may come a little after the first view
@@ -116,6 +119,16 @@ class DomainPacksTest {
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+    }
+
+    /** The pack's samples catalogue lists this entity. */
+    private static boolean demoHolds(String pack, String kind, String id) throws java.io.IOException {
+        for (JsonNode e : com.ash.drishti.common.PackSamples.catalogEntries(com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath().normalize().getParent().getParent()).packDir(pack).resolve("samples"))) {
+            if (kind.equals(e.path("kind").asText()) && id.equals(e.path("id").asText())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The pack's samples catalogue lists the kind, so this test's demo connector serves it (the VaR kinds keep reference samples only). */

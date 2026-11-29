@@ -177,11 +177,11 @@ def stack(request, tmp_path_factory):
             pytest.skip("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
         work = tmp / "server"
         work.mkdir()
-        env = dict(os.environ, DRISHTI_PACKS=with_source_packs("trading,counterparty-risk,market-risk"), DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_SECURITY_ENABLED="true",
+        env = dict(os.environ, DRISHTI_PACKS=with_source_packs("trading,counterparty-risk,market-risk"), DRISHTI_SECURITY_ENABLED="true",
                    DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_PUBLIC_URL=SERVER, DRISHTI_CONSOLE_URL=CONSOLE_URL)
         s.procs["server"] = subprocess.Popen(java_cmd(java, ["-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false"], tmp=tmp / "jvm-tmp", cwd=work, env=env),
                                              cwd=work, env=env, stdout=open(tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
-        _wait(SERVER + "/actuator/health", 120)
+        _wait(SERVER + "/actuator/health/readiness", 120)
     s.app_secret = register_host()
     s.start_console()
     s.procs["host"] = subprocess.Popen([sys.executable, str(ROOT / "tools/elements-demo/server.py"), "--port", str(HOST_PORT), "--console", CONSOLE_URL,

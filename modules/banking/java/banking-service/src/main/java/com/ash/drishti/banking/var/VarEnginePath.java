@@ -74,10 +74,4 @@ public class VarEnginePath extends VarEngineWhatIf {
             default -> throw new DrishtiException(ErrorCode.BAD_REQUEST, CONSUMERS_SETTING + " is engine or in-tree, not " + p);
         };
     }
-
-    /** Whether the engine runs here (what a consumer's {@code on()} says on the engine path). */
-    public boolean running() {
-        Engines e = engines.get();
-        return e != null && e.running(ENGINE);
-    }
 }

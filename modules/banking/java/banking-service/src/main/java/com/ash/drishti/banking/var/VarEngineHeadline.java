@@ -515,7 +515,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
      * in-tree row's fields ({@code id}, {@code scope}, {@code name}, {@code level}, {@code parent}, {@code depth}, {@code var}, {@code es},
      * {@code limit}, {@code limitUse}, {@code limitStatus}, {@code limitComparable}, {@code trades}, {@code hidden}, {@code expandable},
      * the (Blank) note) plus {@code varExact} and {@code esExact}. The hierarchies' titles and the system baskets are Drishti's. A lens,
-     * the matured-items switch, a basket's own tree ({@code within}) and the parametric cells are answered in-tree for now.
+     * the matured-items switch and a basket's own tree ({@code within}) are the longer form below; the parametric cells are the route's.
      */
     public Map<String, Object> tree(Principal p, String hierarchy, LocalDate date, String ccy) {
         return tree(p, hierarchy, date, ccy, null);
@@ -528,6 +528,18 @@ abstract class VarEngineHeadline extends VarEngineAsk {
      * or the offered one is the tree above.
      */
     public Map<String, Object> tree(Principal p, String hierarchy, LocalDate date, String ccy, com.ash.drishti.banking.compute.var.VarLens lens) {
+        return tree(p, hierarchy, date, ccy, lens, null, false);
+    }
+
+    /**
+     * The same as a basket's own tree and with the matured-items switch (i9a V3, V4). {@code within} (any scope; null: none): the basket
+     * is the root row and under it the nodes that hold any of its rows, each node's figures those of the basket's part in it (the
+     * engine's {@code within-rows} on {@code node-var} or {@code node-var-horizon}), a node none of it is in left out with its subtree,
+     * no limits. {@code matured}: each row carries its {@code matured} cell, the figures with the node's matured records added (the
+     * engine's {@code scope-var} with {@code matured}; limit use stays official), and the tree its {@code maturedSwitch}.
+     */
+    public Map<String, Object> tree(Principal p, String hierarchy, LocalDate date, String ccy, com.ash.drishti.banking.compute.var.VarLens lens,
+            String within, boolean matured) {
         if (date == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path needs the business date: give asOf");
         }
@@ -547,17 +559,25 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         }
         com.ash.drishti.banking.compute.var.VarLens dl = svc.props().defaultLens();
         com.ash.drishti.banking.compute.var.VarLens l = lens == null ? dl : lens;
-        EngineAnswer a = ask(p, List.of("node-var"), params(dateWindow(), currency), Map.of("date", date.toString()));
-        EngineTable nv = a.table("node-var");
+        ScopeResolver.Resolution basket = within == null ? null : resolve(p, book, within, date);   // refused or unknown: said, as the headline says it
+        List<Integer> basketRows = basket == null ? null : ordinals(basket.set());
+        boolean none = basketRows != null && basketRows.isEmpty();       // an empty basket has no rows at all
+        Map<String, Object> nodeParams = params(dateWindow(), currency);
+        if (basketRows != null) {
+            nodeParams.put("within-rows", basketRows);
+        }
+        EngineTable nv = none ? null : ask(p, List.of("node-var"), nodeParams, Map.of("date", date.toString())).table("node-var");
         EngineTable lv = null;                                          // the lens's figures: node-var-horizon, every node
-        if (!l.equals(dl)) {
+        if (!l.equals(dl) && !none) {
             Map<String, Object> params = params(dateWindow(), currency);
-            params.put("stressed", l.stressed());
-            params.put("horizon", l.tenDay() ? "10d" : "1d");
-            params.put("ten-day-method", l.method() == com.ash.drishti.banking.compute.var.VarLens.Method.SUM ? "sum" : "sqrt10");
-            lensConfidences(params, l);
+            lensParams(params, l);
+            if (basketRows != null) {
+                params.put("within-rows", basketRows);
+            }
             lv = ask(p, List.of("node-var-horizon"), params, Map.of("date", date.toString())).table("node-var-horizon");
         }
+        VarEngineMatured mat = matured ? new VarEngineMatured(svc, this) : null;
+        com.ash.drishti.banking.compute.var.VarLens through = l.equals(dl) ? null : l;
         com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(date, svc.hierarchies());
         Hierarchies hs = svc.hierarchies();                             // read once for the tree, never per row
         com.ash.drishti.banking.RiskLimits rl = limits.get();
@@ -584,11 +604,32 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             m.put("depth", depth);
             double var = lv == null ? nv.number("VAR", r) : lv.number("VAR", lr);   // the lens's figures over the node's own row
             double es = lv == null ? nv.number("ES", r) : lv.number("ES", lr);
+            boolean basketRoot = basket != null && depth == 0;
+            if (basketRoot) {                                           // the basket stands for the hierarchy's root: its own figures
+                Map<String, Object> bp = params(dateWindow(), currency);
+                bp.put("rows", basketRows);
+                bp.put("node", basket.node() == null ? "" : basket.node());
+                if (through != null) {
+                    lensParams(bp, through);
+                }
+                List<Map<String, Object>> bv = rows(ask(p, List.of("scope-var"), bp, Map.of("date", date.toString())), "scope-var");
+                if (bv.isEmpty()) {
+                    throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " answered no VaR for " + basket.canonical()
+                            + " on " + date);
+                }
+                var = num(bv.get(0).get("VAR"));
+                es = num(bv.get(0).get("ES"));
+                m.put("scope", basket.canonical());
+                m.put("name", withinLabel(p, book, basket, within, date));
+                m.put("level", "basket");
+            } else if (basket != null) {
+                m.put("scope", "(" + basket.canonical() + ") & NODE:" + id);
+            }
             m.put("var", VarViews.round(var));
             m.put("es", VarViews.round(es));
             m.put("varExact", var);
             m.put("esExact", es);
-            double limit = nv.isNull("LIMIT", r) ? Double.NaN : nv.number("LIMIT", r);
+            double limit = basket != null || nv.isNull("LIMIT", r) ? Double.NaN : nv.number("LIMIT", r);   // a basket's parts have no limits
             boolean noLimit = Double.isNaN(limit);
             boolean comparable = svc.loader().limitBasis(date, id).matches(l);
             m.put("limit", noLimit ? null : VarViews.round(limit));
@@ -596,13 +637,24 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             m.put("limitStatus", rl == null ? null : rl.status((Double) m.get("limitUse")));
             m.put("limitComparable", noLimit ? null : comparable);
             int trades = members == null ? 0 : members.size();
-            m.put("trades", trades);
+            int part = basket == null ? trades : basketRoot ? basketRows.size() : (int) nv.integer("MEMBERS", r);   // the basket's part in the node
+            m.put("trades", part);
             m.put("hidden", 0);
-            m.put("expandable", !kids.isEmpty() || trades > 0);
-            String blank = hs.blankNote(h, id, String.valueOf(nv.value("LEVEL", r)), trades);
+            m.put("expandable", !kids.isEmpty() || part > 0);
+            String blank = basketRoot ? null : hs.blankNote(h, id, String.valueOf(nv.value("LEVEL", r)), trades);
             if (blank != null) {
                 m.put("blank", true);
                 m.put("blankNote", blank);
+            }
+            if (mat != null) {                                          // the node with its matured items: limit use stays official
+                List<Integer> rows = basketRoot ? basketRows : basket == null ? ordinals(members) : ordinals(members.and(basket.set()));
+                String scopeText = (String) m.get("scope");
+                String node = basket == null ? id : basketRoot ? basket.node() : null;
+                Map<String, Object> cell = VarEngineMatured.cell(mat.measure(p, basket == null ? "NODE:" + id : scopeText, node, rows, through, date,
+                        currency), VarViews.round(var));
+                if (cell != null) {
+                    m.put("matured", cell);
+                }
             }
             out.add(m);
             for (int i = kids.size() - 1; i >= 0; i--) {
@@ -610,7 +662,15 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             }
         }
         Map<String, Object> t = new LinkedHashMap<>();
+        if (basket != null) {
+            t.put("within", basket.canonical());
+            t.put("withinLabel", withinLabel(p, book, basket, within, date));
+            t.put("withinKind", withinKind(book, basket, within));
+        }
         t.put("hierarchy", h);
+        if (matured) {
+            t.put("maturedSwitch", VarViews.maturedSwitch(svc.date(date, VarDate.USD), true));
+        }
         t.put("currency", currency);
         t.put("intraday", null);
         List<Map<String, Object>> info = hs.describe(present);
@@ -642,6 +702,52 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         t.put("portfolios", ports);
         t.put("path", "engine");
         return t;
+    }
+
+    /** What a basket scope is, as the in-tree answer names it (VarService.kindOf): node, position, trade, or the word's kind, else adhoc. */
+    private static String withinKind(EngineScopeBook book, ScopeResolver.Resolution res, String within) {
+        if (res.node() != null) {
+            return "node";
+        }
+        if (res.position() >= 0) {
+            return "position";
+        }
+        if (res.trade() >= 0) {
+            return "trade";
+        }
+        if (ScopeExpr.parse(within, book.words.keySet()) instanceof ScopeExpr.Ref r) {
+            return switch (r.word()) {
+                case "LE" -> "legal-entity";
+                case "PORT" -> "portfolio";
+                case "BASKET" -> "basket";
+                case "CAPTURE" -> "capture";
+                case "WHERE" -> "rule";
+                case "CPTY" -> "counterparty";
+                default -> "adhoc";
+            };
+        }
+        return "adhoc";
+    }
+
+    /** A basket scope's label as the in-tree answer gives it: the node's, system basket's or saved basket's name, else the scope text. */
+    private String withinLabel(Principal p, EngineScopeBook book, ScopeResolver.Resolution res, String within, LocalDate date) {
+        VarService svc = service.get();
+        String kind = withinKind(book, res, within);
+        ScopeExpr e = ScopeExpr.parse(within, book.words.keySet());
+        return switch (kind) {
+            case "node" -> book.names.getOrDefault(res.node(), res.node());
+            case "portfolio" -> {
+                String id = ((ScopeExpr.Ref) e).arg();
+                VarDate.Portfolio pf = svc == null ? null : svc.saved().system().portfolios(date, book.basketLimits).get(id);
+                yield pf == null || pf.name() == null ? id : pf.name();
+            }
+            case "basket" -> {
+                String id = ((ScopeExpr.Ref) e).arg();
+                yield p == null || svc == null ? id : svc.saved().basket(p, id).map(b -> String.valueOf(b.get("name"))).orElse(id);
+            }
+            case "counterparty" -> svc != null && svc.access().masked(p, "COUNTERPARTY") ? com.ash.drishti.api.DataNode.MASK : ((ScopeExpr.Ref) e).arg();
+            default -> res.canonical();
+        };
     }
 
     /**

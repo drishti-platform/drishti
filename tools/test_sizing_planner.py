@@ -22,6 +22,7 @@ import pathlib
 import shutil
 import tempfile
 import sys
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path

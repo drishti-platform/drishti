@@ -179,11 +179,11 @@ class Stack:
             (work / "config" / "bi" / rel).write_text(text)
         from bi_samples import copy_samples
         copy_samples(work / "config" / "bi", ["trades-basic"])           # publishing checks a report can be drawn: the model it names must exist
-        env = dict(os.environ, DRISHTI_PACKS=with_source_packs("trading"), DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
+        env = dict(os.environ, DRISHTI_PACKS=with_source_packs("trading"), DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
                    DRISHTI_BI_DIR=str(work / "config" / "bi"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work,
                                                 env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
-        wait(SERVER + "/actuator/health", proc=self.procs["server"])
+        wait(SERVER + "/actuator/health/readiness", proc=self.procs["server"])
         self.ids = seed()
         cenv = dict(os.environ, DRISHTI_AUTH_ENABLED="true", DRISHTI_SESSION_SECRET="s" * 40, DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_SECURE_COOKIE="false",
                     DRISHTI_SESSION_RECHECK_SECONDS="1")

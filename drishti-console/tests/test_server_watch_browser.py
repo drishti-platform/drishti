@@ -57,7 +57,7 @@ def start_server(tmp: Path):
         pytest.skip("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
     work = tmp / "server"
     work.mkdir(exist_ok=True)
-    env = dict(os.environ, DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_PACKS="trading", DRISHTI_SECURITY_ENABLED="false",
+    env = dict(os.environ, DRISHTI_PACKS="trading", DRISHTI_SECURITY_ENABLED="false",
                DRISHTI_DATA_DIR=str(work / "data"))
     p = subprocess.Popen(java_cmd(java, ["-Xmx512m", "-jar", jar, f"--server.port={SERVER_PORT}"], tmp=tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,
                          stdout=open(tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
@@ -109,7 +109,7 @@ def test_banner_appears_recovers_and_returns(tmp_path):
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
             page.evaluate("window.__marker = 1")
             server = start_server(tmp_path)                               # the server starts later
-            wait(SERVER + "/actuator/health", proc=server)
+            wait(SERVER + "/actuator/health/readiness", proc=server)
             end = time.time() + 90
             while marker(page) == 1:                                      # until the page has reloaded by itself
                 assert time.time() < end, "the page did not recover: " + page.locator("[data-server-watch]").inner_text() + " / " + (tmp_path / "console.log").read_text()[-600:]

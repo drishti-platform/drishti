@@ -26,18 +26,17 @@ from core.facts_expr import Expr, ExprError, Template, fmt
 from resolved import pack_dir, pack_dirs
 import engine_fakes  # noqa: E402
 
-PACKS = Path(__file__).resolve().parents[2] / "config" / "packs"
 
 
 def _pack(name: str) -> dict:
     """A pack as the console holds it: its facts file as data, as the pack's console answer sends it (the console reads no folder)."""
-    f = pack_dir(name, PACKS) / "config" / "facts.yaml"
+    f = pack_dir(name) / "config" / "facts.yaml"
     return {"name": name, "facts": yaml.safe_load(f.read_text(encoding="utf-8")) if f.is_file() else None}
 
 
 def check() -> dict[str, list[str]]:
     """Every shipped pack's facts file, checked: ``{pack: [problems]}`` (the files are the repository's; the test reads them)."""
-    return {name: load_pack(_pack(name))[1] for name, d in pack_dirs(PACKS).items() if (d / "config" / "facts.yaml").is_file()}
+    return {name: load_pack(_pack(name))[1] for name, d in pack_dirs().items() if (d / "config" / "facts.yaml").is_file()}
 
 
 # ---------------------------------------------------------------------------------------------------------------------- the config
@@ -57,7 +56,7 @@ def test_no_number_is_written_into_a_shipped_fact_sentence():
     """The sentences are templates: every figure comes from {expressions}, never from the file."""
     import re
     for name in check():
-        doc = yaml.safe_load((pack_dir(name, PACKS) / "config" / "facts.yaml").read_text())
+        doc = yaml.safe_load((pack_dir(name) / "config" / "facts.yaml").read_text())
         for item in doc["items"]:
             for key in ("text", "why"):
                 literal = re.sub(r"\{[^{}]*\}", "", item.get(key) or "")

@@ -164,6 +164,28 @@ abstract class VarEngineParametric extends VarEngineHeadline {
                 settings);
     }
 
+    /** The rows of a basket scope (ordinals of the engine's index, the viewer's), what {@code within-rows} names. */
+    List<Integer> basketRows(Principal p, String scope, LocalDate date, String currency) {
+        return ordinals(resolve(p, index(p, date, currency), scope, date).set());
+    }
+
+    /**
+     * Every node's parametric figures of a basket's own tree ({@code node-pvar} with {@code within-rows}: the normal fit of each node's
+     * part of the basket's rows, a node it is not in left out), through a lens ({@code null}: the offered one), keyed by node id.
+     */
+    Map<String, Parametric> parametricWithin(Principal p, LocalDate date, String currency, com.ash.drishti.banking.compute.var.VarLens lens,
+            com.ash.drishti.banking.compute.var.ParametricVar.Settings settings, List<Integer> within) {
+        VarService svc = service.get();
+        com.ash.drishti.banking.compute.var.VarLens dl = svc.props().defaultLens();
+        com.ash.drishti.banking.compute.var.VarLens l = lens == null ? dl : lens;
+        Map<String, Object> params = params(dateWindow(), currency);
+        if (!l.equals(dl)) {
+            lensParams(params, l);
+        }
+        params.put("within-rows", within);
+        return parametricRows(ask(p, List.of("node-pvar"), params, Map.of("date", date.toString())), l.confidence(), l.esConfidence(), settings);
+    }
+
     /** A node's parts' matrix through the engine: the parts' keys and labels in the in-tree order, {covariance, correlation}, the algebra. */
     record PMatrix(List<String> keys, List<String> labels, double[][][] cm, boolean truncated, String engine) {}
 

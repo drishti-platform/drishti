@@ -86,14 +86,14 @@ def stack(tmp_path_factory):
 
     cached = _lake_cache().cached("publicsector-feeds|" + ",".join(FEEDS), build)
     shutil.copytree(cached / "data", data)  # the server writes its own state in its data folder: a copy (small: the recorded fixtures)
-    senv = dict(os.environ, DRISHTI_PACKS=PACKS, DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_DEMO_ENABLED="false",
+    senv = dict(os.environ, DRISHTI_PACKS=PACKS, DRISHTI_DEMO_ENABLED="false",
                 DRISHTI_SECURITY_ENABLED="false", DRISHTI_DATA_DIR=str(data), LAKE_LAKES_DIR=str(ROOT / "config" / "lakes"),
                 DRISHTI_OFFLINE="true", DRISHTI_LENSES="world,publicsector",
                 DRISHTI_BUSINESS_TODAY=FEED_DAY.isoformat())   # the recorded feeds end on their day: a later clock reads a day with no data
     procs = [subprocess.Popen(java_cmd(java, ["-Xmx1500m", "-jar", jars[0], f"--server.port={SERVER_PORT}"],
                                        tmp=tmp / "jvm-tmp", cwd=work, env=senv), cwd=work, env=senv, stdout=open(tmp / "server.log", "ab"), stderr=subprocess.STDOUT)]
     try:
-        NS.wait(SERVER + "/actuator/health", proc=procs[0])
+        NS.wait(SERVER + "/actuator/health/readiness", proc=procs[0])
         procs.append(subprocess.Popen([sys.executable, str(ROOT / "drishti-console" / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}",
                                        f"--backend.url={SERVER}"], env=dict(os.environ), stdout=open(tmp / "console.log", "ab"),
                                       stderr=subprocess.STDOUT))

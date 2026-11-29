@@ -55,7 +55,9 @@ class Node:
         self.data, self.modules = work / "data", modules
         (self.data / "run").mkdir(parents=True, exist_ok=True)   # what setup makes of a data folder (start makes no root: serverstart.require_set_up)
         self.port = free_port()
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith("DRISHTI_")}
+        # E8: scrubbed of every DRISHTI_* but the ones the drill sets for the interpreter, the Java and the caches (as tools/drillkit/dropin.clean_env)
+        keep = {"DRISHTI_JAVA_HOME", "DRISHTI_LAKE_CACHE", "DRISHTI_PYTHON", "DRISHTI_RESOLVED_CACHE"}
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("DRISHTI_") or k in keep}
         self.env.update(DRISHTI_MODULES_HOME=str(modules), DRISHTI_DEMO_ENABLED="false", DRISHTI_OFFLINE="true", DRISHTI_PACKS="core",
                         DRISHTI_PORT=str(self.port))
         self.cli = [sys.executable, str(ROOT / "tools" / "drishti.py")]
@@ -75,7 +77,7 @@ class Node:
         subprocess.run([*self.cli, "stop", "server", "--data-dir", str(self.data)], cwd=str(ROOT), env=self.env, capture_output=True, text=True, timeout=180)
 
     def get(self, path: str) -> str:
-        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}{path}", timeout=30) as r:
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}{path}", timeout=120) as r:
             return r.read().decode()
 
     def loaded(self) -> dict[str, bool]:

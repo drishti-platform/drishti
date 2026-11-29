@@ -36,11 +36,11 @@ _ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__))
 def _base() -> str:
     """The folder the session's folder is made in: the caller's temp folder, unless that is inside this checkout (a drill's TMPDIR is its
     data/tmp/drill). The product trusts every folder inside the checkout, so the tests' "another clone" / "elsewhere" folders must be
-    outside it: then the session folder is made in the visible folder ``drishti-test-tmp`` beside the checkout (in its parent folder),
-    whatever TMPDIR the caller has."""
+    outside it: then the session folder is made in the visible folder ``drishti-test-tmp-<checkout name>`` beside the checkout (in its parent folder: one per
+    checkout, so lanes never share it and a killed session's leftovers are named by the checkout that made them), whatever TMPDIR the caller has."""
     base = os.path.realpath(tempfile.gettempdir())
     if base == _ROOT or base.startswith(_ROOT + os.sep):
-        base = os.path.join(os.path.dirname(_ROOT), "drishti-test-tmp")
+        base = os.path.join(os.path.dirname(_ROOT), "drishti-test-tmp-" + os.path.basename(_ROOT))
         os.makedirs(base, exist_ok=True)
     return base
 

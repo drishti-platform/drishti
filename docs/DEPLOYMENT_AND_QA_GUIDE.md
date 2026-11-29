@@ -2263,7 +2263,7 @@ YELLOW python deltalake        not installed (needed for data ingest --store del
                                fix: the two pip commands (requirements.txt, then config/compute/locks/python.lock; Drishti installs nothing)
 YELLOW python pyarrow          not installed (needed for data ingest --store delta)
                                fix: the two pip commands (requirements.txt, then config/compute/locks/python.lock; Drishti installs nothing)
-GREEN  repo config/packs/      ~/drishti/config/packs
+GREEN  repo packs/             ~/drishti/modules/<module>/packs
 GREEN  configured directories  none of DRISHTI_DELTA_ROOT, DRISHTI_FILES_ROOT, DRISHTI_PACKS_INSTALLED is set
 GREEN  port 18480              in use by Drishti: status UP
 GREEN  port 17480              in use by Drishti: answers 404 on /actuator/health, as the Drishti console does

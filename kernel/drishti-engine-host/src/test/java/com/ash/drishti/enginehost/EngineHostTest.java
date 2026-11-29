@@ -553,4 +553,18 @@ class EngineHostTest {
             assertThat(gt.words()).contains("colour");
         }
     }
+
+    /** i9a: the host adds reason lines to a serving engine's health (the linear-algebra binding) without changing its state. */
+    @Test
+    void hostNotesAreAdditiveReasonsOnAServingEnginesHealth(@TempDir Path root) throws Exception {
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);
+        try (EngineHost host = Fixtures.host(s, Fixtures.items())) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            assertThat(gt.health().reasons()).isEmpty();
+            host.hostNotes(() -> List.of("linear algebra: Java path serves, OpenBLAS not bound"));
+            assertThat(gt.health().state()).isEqualTo(Health.State.UP);
+            assertThat(gt.health().reasons()).containsExactly("linear algebra: Java path serves, OpenBLAS not bound");
+        }
+    }
 }

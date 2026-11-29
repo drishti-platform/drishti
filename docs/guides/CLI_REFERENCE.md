@@ -2657,7 +2657,7 @@ YELLOW python deltalake        not installed (needed for data ingest --store del
                                fix: python3.13 -m pip install --no-index --find-links ~/drishti-wheels -r requirements.txt   (in drishti-console; Drishti installs nothing)
 YELLOW python pyarrow          not installed (needed for data ingest --store delta)
                                fix: python3.13 -m pip install --no-index --find-links ~/drishti-wheels -r requirements.txt   (in drishti-console; Drishti installs nothing)
-GREEN  repo config/packs/             ~/drishti/packs
+GREEN  repo packs/                    ~/drishti/modules/<module>/packs
 GREEN  configured directories  none of DRISHTI_DELTA_ROOT, DRISHTI_FILES_ROOT, DRISHTI_PACKS_INSTALLED is set
 GREEN  port 18971              in use by Drishti: status UP
 GREEN  port 17971              free (the default console port)

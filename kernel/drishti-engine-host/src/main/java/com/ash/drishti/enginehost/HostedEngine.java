@@ -283,7 +283,34 @@ public final class HostedEngine implements AutoCloseable {
             String w = words();
             return Health.down(Instant.now(), w == null || w.isBlank() ? state() : w);
         }
-        return i.health();
+        return withNotes(i.health());
+    }
+
+    /** Host-supplied reason lines added to every live engine's health (the linear-algebra binding), set once by the host; none by default. */
+    private volatile java.util.function.Supplier<List<String>> hostNotes = List::of;
+
+    public void hostNotes(java.util.function.Supplier<List<String>> notes) {
+        hostNotes = notes == null ? List::of : notes;
+    }
+
+    /**
+     * The engine's verdict with the host's additive reason lines (i9a, no SPI change): each snapshot being prepared as "preparing 2026-09-30"
+     * (the first ask of it waits for the preparation, so the reason says why), then the host's notes. The state is never changed here.
+     */
+    private Health withNotes(Health h) {
+        List<String> extra = new ArrayList<>();
+        preparing.keySet().stream().map(sn -> "preparing " + sn.text()).sorted().forEach(extra::add);
+        extra.addAll(hostNotes.get());
+        if (extra.isEmpty()) {
+            return h;
+        }
+        List<String> all = new ArrayList<>(h.reasons());
+        for (String x : extra) {
+            if (!all.contains(x)) {
+                all.add(x);
+            }
+        }
+        return new Health(h.state(), all, h.checkedAt());
     }
 
     /** The engine's counters, or empty when there is no instance. */

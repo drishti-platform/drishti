@@ -61,6 +61,12 @@ abstract class VarEngineAsk {
         this.limits = org.springframework.util.function.SingletonSupplier.of(limits::getIfAvailable);
     }
 
+    /** Whether the engine runs here (what a consumer's {@code on()} says on the engine path). */
+    public boolean running() {
+        Engines e = engines.get();
+        return e != null && e.running(ENGINE);
+    }
+
     static double num(Object o) {
         return o instanceof Number n ? n.doubleValue() : Double.NaN;
     }
@@ -260,6 +266,14 @@ abstract class VarEngineAsk {
 
     static String missing(EngineAnswer a) {
         return a.missing().isEmpty() ? "" : " (not found: " + a.missing() + ")";
+    }
+
+    /** The engine's lens words for a request: the stress set, the horizon, the 10-day method and the offered confidences (i9a V1). */
+    void lensParams(Map<String, Object> params, com.ash.drishti.banking.compute.var.VarLens lens) {
+        params.put("stressed", lens.stressed());
+        params.put("horizon", lens.tenDay() ? "10d" : "1d");
+        params.put("ten-day-method", lens.method() == com.ash.drishti.banking.compute.var.VarLens.Method.SUM ? "sum" : "sqrt10");
+        lensConfidences(params, lens);
     }
 
     /** A lens's confidences when they are not the configured ones (an offered confidence, lane G part 6): the engine's lens-* params. */

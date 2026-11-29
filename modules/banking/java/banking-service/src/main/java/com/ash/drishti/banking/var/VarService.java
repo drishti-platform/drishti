@@ -693,6 +693,53 @@ public final class VarService implements AutoCloseable {
     }
 
     /**
+     * The matured records of a scope, counted and named but not measured (the engine path asks the market-risk engine for their figures):
+     * {@code positions} and {@code trades} by the grain they came in, {@code tradeIds} their ids in the matured book, {@code grain} the
+     * word the date's inputs came in, {@code why} in words when none can be added (null otherwise).
+     */
+    record MaturedOf(int positions, int trades, List<String> tradeIds, String grain, String why) {
+        int items() {
+            return positions + trades;
+        }
+    }
+
+    /**
+     * The matured records {@code scope} (a canonical scope text) holds on a date, resolved on the matured records' own book as
+     * {@link #withMatured} resolves them, as the person sees them. None when the date kept none or the scope names nothing matured.
+     */
+    MaturedOf maturedOf(Principal p, String scope, LocalDate asked) {
+        VarDate usd = load(date(asked).date(), 0);
+        String grain = VarMaturedSwitch.grainWord(usd.intake());
+        VarMaturedItems items = usd.intake() == null ? null : usd.intake().maturedItems();
+        if (items != null && items.dropped() != null) {
+            return new MaturedOf(0, 0, List.of(), grain, items.dropped());
+        }
+        if (usd.book().morning().sharded()) {
+            return new MaturedOf(0, 0, List.of(), grain, "a sharded date does not keep its matured items");
+        }
+        java.util.Optional<VarDate> md = items == null ? java.util.Optional.empty() : maturedDate(usd);
+        if (md.isEmpty()) {
+            return new MaturedOf(0, 0, List.of(), grain, null);
+        }
+        VarDate m = md.get();
+        OrdinalSet set;
+        try {
+            ScopeResolver.Resolution res = new ScopeResolver(m.book(), definitions(p, m), words()).resolve(scope);
+            VarAccess.View view = access.view(p, m);
+            set = view.full() ? res.set() : res.set().and(view.visible());
+        } catch (IllegalArgumentException | DrishtiException e) {
+            return new MaturedOf(0, 0, List.of(), grain, null);         // the scope names nothing matured
+        }
+        int[] n = new int[2];
+        List<String> ids = new ArrayList<>(set.size());
+        set.forEach(o -> {
+            n[m.book().supplied(o) ? 0 : 1]++;                          // a supplied position, or a trade
+            ids.add(m.book().tradeId(o));
+        });
+        return new MaturedOf(n[0], n[1], ids, grain, null);
+    }
+
+    /**
      * {@code s} with the matured records of its scope added, as the person sees them: the same scope resolved on the matured records'
      * book, its vector in the answer's currency added to the scope's 1-day vector, the lens applied after. The official answer, its
      * records, captures and limits never come here.

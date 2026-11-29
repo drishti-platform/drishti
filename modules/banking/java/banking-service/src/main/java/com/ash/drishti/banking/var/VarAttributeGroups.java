@@ -131,6 +131,32 @@ final class VarAttributeGroups {
         return out;
     }
 
+    /**
+     * The valuations' column of a date by trade id, for a column the engine's book does not keep (the engine path joins it by
+     * {@code TRADE_ID} itself): empty when the trade sources are switched off (every trade "Unassigned"); a refusal in words when the
+     * valuations do not keep the column either.
+     */
+    Map<String, String> valued(String column, LocalDate date, String engineColumns) {
+        if (!tradeSourcesOff().isEmpty()) {
+            return Map.of();
+        }
+        String kind = svc.props().kinds().valuation();
+        SourceRouter router = svc.loader().router();
+        if (!router.columnar(kind).contains(column)) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, column + " is not a column of the engine's VaR book (" + engineColumns
+                    + ") nor a column the trade valuations (" + kind + ") keep: VaR by attribute groups by one of them");
+        }
+        return join(router, kind, column, date);
+    }
+
+    /** The part of one group of an attribute's values: {@code key} (empty: the trades with no value), its trades counted, no vector (the engine measures it). */
+    static VarViews.Part group(String column, String key, int trades, boolean off) {
+        Map<String, Object> a = new LinkedHashMap<>();
+        a.put("attribute", column);
+        a.put("trades", trades);
+        return new VarViews.Part(key, null, key.isEmpty() ? (off ? "Unassigned" : "no " + column) : key, KIND, null, Double.NaN, a);
+    }
+
     /** Each trade ordinal's value of the column: the VaR book's own column, else the trade valuations' joined by trade id. */
     private IntFunction<String> values(VarService.Scoped s, String column) {
         VarBook b = s.date().book();

@@ -518,6 +518,20 @@ It never skips a lane the commits touch; it pushes like a full drill when everyt
 this: an unknown path reaches every lane, a pass on another branch does not count, an unknown diff reruns the lane, every lane name is
 the drill's.
 
+
+### 3.22a Reused gate, staged lanes, worker sizing
+
+- **Reused gate.** When the gate passes it writes `<data>/drill/gate-passed.json` (the commit). `tools/drill.sh --lanes a,b` skips the gate, with
+  one line saying so, when the marker names HEAD, no tracked file is changed, and the server jar (`lib/`) and the modules the gate built are
+  still there (`tools/drillkit/gate_marker.py`); `--regate` runs it anyway. A full, fix or docs drill always runs the gate.
+- **`--staged`.** The browser lane runs alone, then the other lanes at once (`drill_lanes.py stages`); a loaded machine breaks browser tests, so the
+  two never overlap. Tracked files a stage changed are reset (and listed) before the next; a stage is refused while a tracked file stays
+  changed. A failed stage stops the later ones unless `--keep-going`. No push.
+- **Worker sizing.** Defaults by the machine: browser `max(2, CPUs/6)`, other `max(2, CPUs/4)` (24 CPUs: 4 and 6); `DRILL_BROWSER_WORKERS` and
+  `DRILL_OTHER_WORKERS` override, and the drill prints which it used.
+- **No tracked file written.** At its end the drill lists every tracked file it changed (or reset between stages) and fails.
+  `tools/drillkit/test_drill_staging.py` holds the rules for the first three.
+
 ### 3.23 Shared read-only servers
 
 A VaR file that only reads asks `var_server(..., shared=True)`: its hot folder and official results are then inside the server's own

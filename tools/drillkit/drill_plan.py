@@ -22,6 +22,8 @@
       The browser lane's worker count: the memory available (MemAvailable unless given) less what the drill's other jobs need,
       divided by one browser worker's measured budget, capped at the CPU threads less two and at the scratch ports' limit
       (docs/architecture/TEST_HARNESS.md, "Worker sizing").
+  drill_plan.py sized [--threads N]
+      The drill's default workers by the machine, "browser other": max(2, threads / 6) and max(2, threads / 4).
   drill_plan.py wait-memory [--gb GB] [--limit SECONDS]
       Blocks until that much memory is free (the memory budget of the drill's heavy Java jobs).
   drill_plan.py budget --timings FILE [--budget SECONDS] [--exceptions FILE] [--out FILE]
@@ -253,6 +255,17 @@ def browser_workers(mem_gb: float, threads: int, per_worker_gb: float = PER_WORK
     return max(1, min(by_mem, max(1, threads - 2), cap))
 
 
+def sized_workers(cpus: int) -> tuple[int, int]:
+    """The drill's default console workers by the machine: browser max(2, cpus / 6), other max(2, cpus / 4) (24 CPUs: 4 and 6)."""
+    return max(2, cpus // 6), max(2, cpus // 4)
+
+
+def cmd_sized(a) -> int:
+    b, o = sized_workers(a.threads or os.cpu_count() or 4)
+    print(f"{b} {o}")
+    return 0
+
+
 def cmd_wait_memory(a) -> int:
     """Blocks until ``--gb`` are free: the memory budget (two heavy jobs when 20 GB are free). Exit 0 either way after ``--limit`` seconds, saying so."""
     began = time.monotonic()
@@ -465,6 +478,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--reserve-gb", type=float, default=RESERVE_GB)
     s.add_argument("--max", type=int, default=MAX_WORKERS)
     s.set_defaults(run=cmd_workers)
+    s = sub.add_parser("sized", help="the default browser and other workers by the CPU threads: 'browser other'")
+    s.add_argument("--threads", type=int)
+    s.set_defaults(run=cmd_sized)
     s = sub.add_parser("wait-memory", help="block until this much memory is free")
     s.add_argument("--gb", type=float, default=20.0)
     s.add_argument("--limit", type=int, default=3600)

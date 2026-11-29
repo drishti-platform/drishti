@@ -24,6 +24,8 @@
       is left out only when it passed at an ancestor of HEAD and nothing changed since that commit can reach it. ``files`` is "all", or
       for a console lane that ran whole at an ancestor and failed only in some files: those files plus every console test file the
       changes since can reach (tools/drillkit/affected.py, which selects everything for a path it cannot place).
+  drill_lanes.py stages [--staged] LANE...
+      The groups the drill starts in turn, one comma list per line: one group, or with --staged "browser" and then the others.
   drill_lanes.py touched --base REF [--head REF]
       The lanes the changes base..head can reach, with the first path that reaches each.
 
@@ -66,6 +68,15 @@ LANE_RULES: tuple[tuple[str, frozenset[str]], ...] = (
     (r"^(drishti-console/web/static/vendor/drishti-elements|compute/drishti-compute|deploy/stack|clients|examples)/", ALL),   # shared by the console, the tools and Java (Drishti Elements: rachana reads its two tables)
     (r"^LICENSE$|^NOTICE|^THIRD-PARTY-NOTICES\.md$|^CHANGELOG\.md$|^RELEASE_NOTES\.md$", frozenset({"other"})),
 )
+
+
+def stage_groups(selected: list[str], staged: bool) -> list[list[str]]:
+    """The groups of lanes the drill starts one after the other: all at once, or with --staged the browser lane alone, then the rest."""
+    lanes = [l for l in LANES if l in set(selected)]
+    if not staged or "browser" not in lanes:
+        return [lanes] if lanes else []
+    rest = [l for l in lanes if l != "browser"]
+    return [["browser"], rest] if rest else [["browser"]]
 
 
 def lanes_for(path: str) -> frozenset[str]:
@@ -214,6 +225,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--state", required=True)
     s.add_argument("--head", default="HEAD")
     s.set_defaults(run=cmd_fix)
+    s = sub.add_parser("stages")
+    s.add_argument("--staged", action="store_true")
+    s.add_argument("lanes", nargs="*")
+    s.set_defaults(run=lambda a: ([print(",".join(g)) for g in stage_groups(a.lanes, a.staged)], 0)[1])
     s = sub.add_parser("touched")
     s.add_argument("--base", required=True)
     s.add_argument("--head", default="HEAD")

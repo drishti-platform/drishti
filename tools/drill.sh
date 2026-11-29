@@ -27,6 +27,13 @@
 #                               since their last pass can reach (tools/drillkit/drill_lanes.py); a console lane that failed in some files
 #                               runs those and the files the fix reaches. Never skips a lane the commits touch. The release drill is --full.
 #   tools/drill.sh --lanes a,b  the gate, then these lanes only (browser, other, tools-a, tools-b, java21, java25, containers, anywhere, dropin); verify only
+#                               A gate that passed at this exact commit with a clean tree (marker <data>/drill/gate-passed.json, server jar in lib/
+#                               and modules built) is not run again by --lanes: one line says so. --regate runs it anyway.
+#   tools/drill.sh --regate     with --lanes: run the gate even when it already passed at this commit
+#   tools/drill.sh --staged     the browser lane alone, then the other lanes at once (a loaded machine breaks browser tests): a full drill's lanes,
+#                               or those of --lanes; tracked files a stage changed are reset before the next, and a stage is refused while one
+#                               stays changed; no push. A failed stage stops the later ones unless --keep-going.
+#   A drill never writes a tracked file: when it ends it lists any tracked file it changed and fails.
 #   DRILL_CONTAINERS=full|smoke the containers lane: full runs every Testcontainers test after the browser lane as well as the smoke test;
 #                               smoke never; default: full only when the diff since origin/main needs it (container_smoke.py full-needed)
 #   tools/drill.sh --resume     a full drill that skips what already passed at this very commit: every finished test of the lanes is a line of
@@ -35,8 +42,8 @@
 #   tools/drill.sh --affected [--base REF] [--dry-run]   only the Maven modules and test files the diff against REF (default origin/develop) can reach
 #                               (tools/drillkit/affected.py; for builders, never a release proof; working-tree edits included; no push)
 #   DRILL_MVN_ARGS="..."        extra Maven arguments for every Maven run (e.g. -Ddrishti.test.forks=1 to run the test classes serially)
-#   DRILL_BROWSER_WORKERS, DRILL_OTHER_WORKERS   the console lanes' pytest workers (default from the CPUs and the memory; the browser
-#                               lane's from the memory available: tools/drillkit/drill_plan.py workers)
+#   DRILL_BROWSER_WORKERS, DRILL_OTHER_WORKERS   the console lanes' pytest workers (default by the machine: browser max(2, CPUs/6), other
+#                               max(2, CPUs/4), the other lane also held to the memory; 24 CPUs: 4 and 6; tools/drillkit/drill_plan.py sized)
 #   DRILL_GATE_THREADS          Maven threads of the gate's build (default 1C: one per CPU)
 #   DRILL_BROWSER_RERUNS        browser-lane files re-run at a time (default 1); DRILL_LANE_LIMIT a console lane's time limit in seconds
 #
@@ -84,7 +91,7 @@ export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"   # producti
 # would fill: ./mvnw starts Maven with -Djava.io.tmpdir=<repo>/data/tmp/maven (in a copy, the copy's own), the test forks get
 # <module>/target/tmp (the parent pom's argLine), and the console and tool tests start java through tools/javacmd.py.
 
-MODE=auto; PUSH=1; KEEP_GOING=0; GATE_ONLY=0; FIX=0; ONLY_LANES=""; RESUME=0
+MODE=auto; PUSH=1; KEEP_GOING=0; GATE_ONLY=0; FIX=0; ONLY_LANES=""; RESUME=0; STAGED=0; REGATE=0
 if [[ "${1:-}" == --affected ]]; then
   shift; base=(); dry=()
   while (( $# )); do
@@ -111,7 +118,9 @@ for a in "${args[@]}"; do
     --resume) RESUME=1 ;;
     --fix) FIX=1; MODE=full ;;
     --lanes=*) ONLY_LANES=${a#--lanes=}; MODE=full; PUSH=0 ;;
-    *) echo "drill: unknown option $a (use --docs, --full, --fix, --resume, --lanes=a,b, --no-push, --keep-going, --gate, --affected)" >&2; exit 2 ;;
+    --staged) STAGED=1; MODE=full; PUSH=0 ;;
+    --regate) REGATE=1 ;;
+    *) echo "drill: unknown option $a (use --docs, --full, --fix, --resume, --lanes=a,b, --staged, --regate, --no-push, --keep-going, --gate, --affected)" >&2; exit 2 ;;
   esac
 done
 
@@ -216,18 +225,19 @@ stage_done() { STAGES+=("$(printf '%-44s %5ss' "$1" "$(( SECONDS - $2 ))")"); ec
 cpus=$(nproc 2>/dev/null || echo 4)
 mem_gb=$(awk '/^MemTotal:/ { print int($2 / 1048576) }' /proc/meminfo 2>/dev/null || echo 16)
 clamp() { local v=$1; (( v < $2 )) && v=$2; (( v > $3 )) && v=$3; echo "$v"; }
-other_workers=${DRILL_OTHER_WORKERS:-$(clamp $(( cpus / 3 )) 1 8)}
+read -r sized_browser sized_other < <(python3 tools/drillkit/drill_plan.py sized --threads "$cpus")
+other_workers=${DRILL_OTHER_WORKERS:-$sized_other}
 while (( other_workers + 20 > mem_gb && other_workers > 2 )); do other_workers=$(( other_workers - 1 )); done
 # the browser lane: (memory available now less the Java verify's 20 GB and 4 GB to spare) divided by one browser worker's budget, at most
 # the CPU threads less two and the scratch ports' 12 (TEST_HARNESS.md, "Worker sizing"). The other lane is not reserved: it ends in about
 # five minutes, before the browser workers reach their peak; the memory floor (DRILL_MIN_FREE_GB) holds a test back while memory is short.
-browser_workers=${DRILL_BROWSER_WORKERS:-$(python3 tools/drillkit/drill_plan.py workers --reserve-gb 24 --threads "$cpus")}
+browser_workers=${DRILL_BROWSER_WORKERS:-$sized_browser}
 export DRISHTI_LAKE_CACHE="${DRISHTI_LAKE_CACHE:-$(pwd -P)/$DATA/tmp/lake-cache}"   # the demo lakes, built once per hash (tools/drillkit/lake_cache.py)
 # the Java resolver's answers the tools cache (tools/resolved.py): every tool, test and lane the drill starts keeps them in the drill's
 # own folder, never in data/tmp/resolved, which the drill checks is left unchanged (data_unchanged)
 export DRISHTI_RESOLVED_CACHE="${DRISHTI_RESOLVED_CACHE:-$DRILL_TMP/resolved}"
 LANE_LIMIT=${DRILL_LANE_LIMIT:-10800}   # a console lane that runs three hours has hung: it fails the drill instead of blocking it
-echo "drill: $cpus CPUs, ${mem_gb} GB: console lanes browser $browser_workers workers, other $other_workers workers"
+echo "drill: $cpus CPUs, ${mem_gb} GB: console lanes browser $browser_workers workers$([[ -n ${DRILL_BROWSER_WORKERS:-} ]] && echo ' (DRILL_BROWSER_WORKERS)'), other $other_workers workers$([[ -n ${DRILL_OTHER_WORKERS:-} ]] && echo ' (DRILL_OTHER_WORKERS)')"
 
 # ---- jobs --------------------------------------------------------------------------------------------------------------------
 # Each job runs in the background with its own log; watch_jobs waits for a set of them and, at the first failure (unless
@@ -699,6 +709,17 @@ trap 'echo "drill: interrupted" >&2; exit 130' INT TERM
 # fails the drill with its name.
 config_files() { git status --porcelain --ignored --untracked-files=all -- config/ | sort; }
 CONFIG_BEFORE=$(config_files)
+# A drill never writes a tracked file (its page-load table goes to its logs): at its end every tracked file it changed is listed and fails it.
+# A staged drill resets the files between stages and keeps their names in TRACKED_RESET.
+TRACKED_RESET=""
+tracked_changes() { git status --porcelain --untracked-files=no | sed -E 's/^.{3}//'; }
+tracked_unchanged() {
+  local changed; changed=$( { printf '%s' "$TRACKED_RESET"; tracked_changes; } | grep -v '^$' | sort -u || true)
+  [[ -z "$changed" ]] && return 0
+  echo "drill: FAILED: the drill changed these tracked files (a drill writes only under its logs and the data folder):" >&2
+  printf '%s\n' "$changed" | sed 's/^/  /' >&2
+  return 1
+}
 config_unchanged() {
   local added; added=$(comm -13 <(printf '%s\n' "$CONFIG_BEFORE") <(config_files) | sed -E 's/^(\?\?|!!) //')
   [[ -z "$added" ]] && return 0
@@ -764,17 +785,27 @@ if [[ "$MODE" != docs ]]; then
 fi
 
 t=$SECONDS
+GATE_MARKER="$LOGS/gate-passed.json"; GATE_PY=tools/drillkit/gate_marker.py
 rm -f "$LOGS/gate-jar.ready" "$LOGS/gate-java.secs"
-start_job gate-static gate_static
-start_job gate-docs gate_docs
-start_job gate-checks gate_checks
-gate_jobs=(gate-static gate-docs gate-checks)
-if [[ "$MODE" != docs ]]; then start_job gate-java gate_java; gate_jobs+=(gate-java); fi
-if ! watch_jobs "${gate_jobs[@]}"; then
-  stop_jobs
-  echo "drill: FAILED at the gate after $(( SECONDS - t ))s (logs in $LOGS/: ${gate_jobs[*]/%/.log})" >&2; exit 1
+# a gate that passed at this exact commit with a clean tree is not run again by --lanes (--regate forces it)
+if [[ -n $ONLY_LANES && $MODE != docs && $REGATE == 0 && $GATE_ONLY == 0 ]] && gate_why=$(python3 "$GATE_PY" check --file "$GATE_MARKER" --commit "$DRILL_COMMIT"); then
+  echo "drill: gate skipped: $gate_why (--regate runs it again)"
+  : > "$LOGS/gate-jar.ready"
+  STAGES+=("gate: skipped (passed at this commit)")
+else
+  rm -f "$LOGS/gate-passed.json"
+  start_job gate-static gate_static
+  start_job gate-docs gate_docs
+  start_job gate-checks gate_checks
+  gate_jobs=(gate-static gate-docs gate-checks)
+  if [[ "$MODE" != docs ]]; then start_job gate-java gate_java; gate_jobs+=(gate-java); fi
+  if ! watch_jobs "${gate_jobs[@]}"; then
+    stop_jobs
+    echo "drill: FAILED at the gate after $(( SECONDS - t ))s (logs in $LOGS/: ${gate_jobs[*]/%/.log})" >&2; exit 1
+  fi
+  [[ "$MODE" == docs ]] || python3 "$GATE_PY" write --file "$GATE_MARKER" --commit "$DRILL_COMMIT"
+  stage_done "gate ($(IFS=,; echo "${gate_jobs[*]}"))" $t
 fi
-stage_done "gate ($(IFS=,; echo "${gate_jobs[*]}"))" $t
 if (( GATE_ONLY )); then
   echo "drill: stages (gate only):"; printf '  %s\n' "${STAGES[@]}"; echo "  total $(( SECONDS - T0 ))s"
   echo "drill: the gate passed: $(git log --oneline -1)"; exit 0
@@ -788,7 +819,7 @@ if [[ "$MODE" == docs ]]; then
   start_job tools-b tools_lane_b
   start_job console-docs console_files docs "$other_workers" 1 "${docs_rest[@]}"
   rc=0; watch_jobs console-docs tools-a tools-b || rc=1
-  config_unchanged || rc=1; data_unchanged || rc=1
+  config_unchanged || rc=1; data_unchanged || rc=1; tracked_unchanged || rc=1
   (( rc == 0 )) || { echo "drill: FAILED (docs mode; logs in $LOGS/)" >&2; exit 1; }
   stage_done "docs console tests | tool tests" $t
 else
@@ -821,19 +852,48 @@ else
   : > "$LOGS/pageloads.jsonl"                  # each page's load time in the lanes' browser tests (tools/drillkit/pageloads.py)
   : > "$LOGS/snapshots.jsonl"; rm -rf "$LOGS/snapshot-diffs"   # the visual snapshots of the page walk (drishti-console/tests/snapshots.py)
   # a failed browser test is re-run by file, two files at a time (one at a time took 35 minutes for nine files in the 2026-11-11 drill)
-  [[ -n ${RUN_LANE[browser]:-} ]] && { start_job console-browser console_lane browser "$browser_workers" "${DRILL_BROWSER_RERUNS:-2}"; stage2+=(console-browser); }
-  [[ -n ${RUN_LANE[other]:-} ]] && { start_job console-other niced 5 console_lane other "$other_workers" 2; stage2+=(console-other); }
-  [[ -n ${RUN_LANE[tools-a]:-} ]] && { start_job tools-a niced 5 tools_lane_a; stage2+=(tools-a); }
-  [[ -n ${RUN_LANE[tools-b]:-} ]] && { start_job tools-b niced 5 tools_lane_b; stage2+=(tools-b); }
-  [[ -n ${RUN_LANE[java21]:-} ]] && { start_job java21 niced 5 java21_verify; stage2+=(java21); }
-  [[ -n ${RUN_LANE[containers]:-} ]] && { start_job containers niced 5 containers; stage2+=(containers); }
-  [[ -n ${RUN_LANE[anywhere]:-} ]] && { start_job anywhere niced 5 release_anywhere; stage2+=(anywhere); }
-  [[ -n ${RUN_LANE[dropin]:-} ]] && { start_job dropin niced 5 release_dropin; stage2+=(dropin); }
-  if [[ -n ${RUN_LANE[java25]:-} ]]; then
-    if [[ -x "$JAVA25_HOME/bin/java" ]]; then start_job java25 niced 10 java25_verify; stage2+=(java25)
-    else echo "drill: no JDK 25 at $JAVA25_HOME (set JAVA25_HOME): the forward-compatibility run is skipped" >&2; fi
-  fi
-  rc=0; (( ${#stage2[@]} == 0 )) || watch_jobs "${stage2[@]}" || rc=1
+  # the lanes start in groups: all at once, or (--staged) the browser lane alone and then the rest, with the tree reset between them
+  start_lane() {
+    case $1 in
+      browser) start_job console-browser console_lane browser "$browser_workers" "${DRILL_BROWSER_RERUNS:-2}" ;;
+      other) start_job console-other niced 5 console_lane other "$other_workers" 2 ;;
+      tools-a) start_job tools-a niced 5 tools_lane_a ;;
+      tools-b) start_job tools-b niced 5 tools_lane_b ;;
+      java21) start_job java21 niced 5 java21_verify ;;
+      containers) start_job containers niced 5 containers ;;
+      anywhere) start_job anywhere niced 5 release_anywhere ;;
+      dropin) start_job dropin niced 5 release_dropin ;;
+      java25)
+        if [[ -x "$JAVA25_HOME/bin/java" ]]; then start_job java25 niced 10 java25_verify
+        else echo "drill: no JDK 25 at $JAVA25_HOME (set JAVA25_HOME): the forward-compatibility run is skipped" >&2; return 1; fi ;;
+    esac
+    stage2+=("$( [[ $1 == browser || $1 == other ]] && echo "console-$1" || echo "$1")")
+  }
+  selected=(); for lane in "${!RUN_LANE[@]}"; do selected+=("$lane"); done
+  rc=0; first_group=1
+  while IFS= read -r group; do
+    [[ -n $group ]] || continue
+    (( rc == 0 || KEEP_GOING )) || { echo "drill: staged: not starting $group after a failed stage"; continue; }
+    if (( STAGED && ! first_group )); then
+      reset=$(tracked_changes)
+      if [[ -n $reset ]]; then
+        TRACKED_RESET+="$reset"$'\n'; echo "drill: staged: reset these tracked files the last stage changed:" >&2; printf '%s\n' "$reset" | sed 's/^/  /' >&2
+        git checkout -q -- . || true
+      fi
+      left=$(tracked_changes)
+      [[ -z $left ]] || { echo "drill: staged: stage '$group' refused, the tree is dirty:" >&2; printf '%s\n' "$left" | sed 's/^/  /' >&2; rc=1; continue; }
+    fi
+    first_group=0
+    group_start=$SECONDS
+    stage_jobs=()
+    for lane in ${group//,/ }; do
+      before=${#stage2[@]}; start_lane "$lane" || true
+      (( ${#stage2[@]} > before )) && stage_jobs+=("${stage2[-1]}")
+    done
+    (( STAGED )) && echo "drill: staged: group $group started"
+    (( ${#stage_jobs[@]} == 0 )) || watch_jobs "${stage_jobs[@]}" || rc=1
+    (( STAGED )) && echo "drill: staged: group $group done in $(( SECONDS - group_start ))s"
+  done < <(python3 tools/drillkit/drill_lanes.py stages $( (( STAGED )) && echo --staged ) "${selected[@]}")
   python3 "$JOURNAL_PY" summary
   # what passed, for the next fix drill: a lane that ran whole and passed, or a console lane that ran whole and failed in some files
   for n in "${stage2[@]}"; do
@@ -851,7 +911,7 @@ else
   python3 drishti-console/tests/snapshots.py "$LOGS/snapshots.jsonl" || true
   refreshed=$(git diff --name-only HEAD~1 HEAD -- drishti-console/tests/snapshots/ 2>/dev/null | cut -d/ -f4 | sort -u | tr '\n' ' ')
   [[ -n $refreshed ]] && echo "drill: visual snapshots refreshed in this commit: $refreshed"
-  config_unchanged || rc=1; data_unchanged || rc=1
+  config_unchanged || rc=1; data_unchanged || rc=1; tracked_unchanged || rc=1
   (( rc == 0 )) || { echo "drill: FAILED (logs in $LOGS/)" >&2; exit 1; }
   stage_done "lanes: ${stage2[*]:-none}" $t
   for n in "${stage2[@]}"; do printf '  %-16s %5ss\n' "$n" "$(cat "$LOGS/$n.secs" 2>/dev/null || echo '?')"; done

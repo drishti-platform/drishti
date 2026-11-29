@@ -190,8 +190,8 @@ ls lib/*-exec.jar modules/*.dmod
 ```
 
 **Drishti Risk's engines.** The same build puts Risk's two engine JARs (the version `drishti.risk.version` pins) in `lib/engines/` (the folder an engine is read from at start; `lib/ext` is not
-read for engines). The role Homes then read VaR from them by default (`drishti.module.banking.var.consumers.route` is `engine`); the VaR routes
-(`.var.route`), exposure and SIMM stay in the module (their switches exist; `DRISHTI_VAR_ROUTE=engine` asks the engine). What each setting does, the answers cache, prepared dates, kept
+read for engines). VaR, exposure and SIMM run in the module as shipped (`.var.route` and
+`.var.consumers.route` are `in-tree`; `DRISHTI_VAR_ROUTE=engine` and `DRISHTI_VAR_CONSUMERS_ROUTE=engine` ask the engine). What each setting does, the answers cache, prepared dates, kept
 images and the linear-algebra fallback: [ENGINES_IN_DRISHTI.md section 9](architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host).
 
 **You should see** Maven's progress, then `lib/drishti-server-<version>-exec.jar`, `lib/engines/` with the two Risk JARs, and one `modules/<id>-<version>.dmod` per module with `modules/first-party.yaml`: `build all` runs one `mvnw clean package` for the server and the modules, and the Maven build itself installs the exec jar into `lib/`, where every start finds it, and the packages into `modules/` (the same command with no Python: `./mvnw clean package -DskipTests -pl :drishti-app,:drishti-modules -am`, or IntelliJ's **Drishti: build all**). The jar holds no module; `build jar` alone builds only the jar, `build modules` only the packages; a start refuses packages older than their module folder and names the one to rebuild; `--offline` builds without the network. The first build downloads

@@ -45,10 +45,10 @@ class ShippedRoutesTest {
     }
 
     @Test
-    void varConsumersDefaultToTheEngineAndTheVarExposureAndSimmRoutesStayInTree() throws IOException {
+    void everyRiskRouteShipsInTree() throws IOException {
         for (Path dir : new Path[] {CONFIG, MODULE}) {
             assertThat(defaultOf(dir.resolve("var.yaml"), "DRISHTI_VAR_ROUTE")).as("var.route in " + dir).isEqualTo("in-tree");
-            assertThat(defaultOf(dir.resolve("var.yaml"), "DRISHTI_VAR_CONSUMERS_ROUTE")).as("var.consumers.route in " + dir).isEqualTo("engine");
+            assertThat(defaultOf(dir.resolve("var.yaml"), "DRISHTI_VAR_CONSUMERS_ROUTE")).as("var.consumers.route in " + dir).isEqualTo("in-tree");
             assertThat(defaultOf(dir.resolve("exposure.yaml"), "DRISHTI_EXPOSURE_ROUTE")).as("exposure.route in " + dir).isEqualTo("in-tree");
             assertThat(defaultOf(dir.resolve("simm.yaml"), "DRISHTI_SIMM_ROUTE")).as("simm.route in " + dir).isEqualTo("in-tree");
         }

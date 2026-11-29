@@ -934,8 +934,8 @@ Drishti Risk's two engines (`market-risk` and `ccr`) are two JARs in the release
 (`<home>/lib/engines` on a single machine; `drishti.engine-lib.path`). A release carries the pair it was tested with, so installing a release
 installs its engines. **Upgrade**: the release switch of [section 11](#11-upgrade-and-rollback) of the production guide moves the engine JARs with
 the release; an engine JAR is read at start only, so a node picks up a new one at its next start. **Rollback**: switch the release link back (the
-previous release's JARs come with it), or keep the release and set `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree` to put VaR
-back on the module's code without touching a JAR. A JAR copied into `lib/ext` is not loaded; Admin → Health says where it belongs. Check an
+previous release's JARs come with it). VaR runs in the module's code as shipped; `DRISHTI_VAR_ROUTE=engine` and `DRISHTI_VAR_CONSUMERS_ROUTE=engine`
+put it on the engine without touching a JAR. A JAR copied into `lib/ext` is not loaded; Admin → Health says where it belongs. Check an
 installation: Admin → Engines shows each engine's JAR, state and card (sessions, prepared dates, the linear algebra in use and why).
 The routes, the answers cache, prepared dates, kept images and the retired settings are described once, in
 [ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host).

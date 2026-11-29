@@ -57,11 +57,12 @@ Read these before you stop the running release. The upgrade is a side-by-side sw
 9. **Reporting currency.** A request in a currency other than the reporting one is answered by converting the book first; a few figures in
    another currency move by a unit or two against i7n. `drishti.module.banking.var.reporting-currency` (USD as shipped) is the installation's
    one currency setting.
-10. **The role Homes read VaR from the market-risk engine.** `drishti.module.banking.var.consumers.route` is `engine` as shipped; the VaR
-    routes (`...var.route`), exposure and SIMM stay `in-tree`, so every VaR page and API call answers every shape it answered in i7n
-    (`DRISHTI_VAR_ROUTE=engine` or `path=engine` asks the engine; it still refuses some shapes and answers fewer keys: i9). `lib/engines`
-    must hold the two Drishti Risk JARs (`market-risk`, `ccr`): the release and the container images carry them. **Rollback:**
-    `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`. Carry the two JARs into `lib/engines` of a release you assemble yourself.
+10. **Drishti Risk ships in the release; VaR answers as in i7n.** `lib/engines` holds the two Drishti Risk JARs (`market-risk`, `ccr`):
+    the release and the container images carry them. Every VaR route (`...var.route`) and what reads VaR inside Drishti (`...var.consumers.route`:
+    the role Homes, the regulatory report runs), exposure and SIMM are `in-tree` as shipped, so every VaR page, Home and API call answers
+    every shape it answered in i7n. `DRISHTI_VAR_ROUTE=engine`, `DRISHTI_VAR_CONSUMERS_ROUTE=engine` or `path=engine` asks the engine; it
+    still refuses some shapes and answers fewer keys (i9a switches both once each route's engine answer has the in-tree shape). Carry the two
+    JARs into `lib/engines` of a release you assemble yourself.
 11. **Every pack is on by default.** The eight that were off in i7n (`us-equities`, `funds` and the six public-sector packs) are on, so their
     menus, words and data load at start; switch a pack off in Admin, Artifacts.
 12. **More retired ids.** The module ids `trading` and the six `source-*` are retired too (use `trading-systems` and its source packs) and

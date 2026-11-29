@@ -118,13 +118,13 @@ tables, loaders and a guide page per load type, and VaR answered by the Drishti 
 
 ### Drishti Risk engines
 
-- **The role Homes read VaR from the market-risk engine as shipped** (`drishti.module.banking.var.consumers.route` is `engine`). The VaR
-  routes (`...var.route`) stay `in-tree` as shipped: the engine path answers the headline, tree, contributions, P&L path, what-if,
+- **Drishti Risk ships in `lib/engines`; VaR stays in-tree as shipped.** The VaR routes (`...var.route`) and what reads VaR inside Drishti
+  (`...var.consumers.route`: role Homes, regulatory report runs) are `in-tree` as shipped: the engine path answers the headline, tree, contributions, P&L path, what-if,
   parametric, history, backtesting and statistics with the same figures to the bit (parametric within a relative 1e-12) when asked
   (`path=engine`, `DRISHTI_VAR_ROUTE=engine`), but it still refuses some shapes (other parts, a lens on contributions, `within` trees, a
-  synthetic demo history) and answers fewer keys (the headline has no `businessDate`, `k`, `set`, `lens`), so the shipped default keeps
-  every i7n answer. Exposure and SIMM stay `in-tree` until i9. The build places the two Drishti Risk engine JARs (`market-risk`, `ccr`) in
-  `lib/engines` from the pinned drishti-risk (`drishti.risk.version`). **Rollback:** `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`.
+  synthetic demo history, which the regulatory report runs read) and answers fewer keys (the headline has no `businessDate`, `k`, `set`,
+  `lens`), so the shipped defaults keep every i7n answer. Exposure and SIMM stay `in-tree` until i9. The build places the two Drishti Risk engine JARs (`market-risk`, `ccr`) in
+  `lib/engines` from the pinned drishti-risk (`drishti.risk.version`); `DRISHTI_VAR_ROUTE=engine` and `DRISHTI_VAR_CONSUMERS_ROUTE=engine` ask them.
 - **Reporting currency:** a request in another currency sums the book converted to it trade by trade, the reporting currency is a setting
   (`drishti.module.banking.var.reporting-currency`, USD as shipped, editable in Admin), and a backtest on fewer than 250 days is scaled
   (Basel light). The figures in a currency other than USD move by at most a unit against i7n.

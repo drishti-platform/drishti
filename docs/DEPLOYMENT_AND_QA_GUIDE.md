@@ -1286,8 +1286,8 @@ The figures and how they are computed: [VAR_GUIDE.md](guides/VAR_GUIDE.md).
 
 ### 9.6a VaR on the engine
 
-The role Homes read VaR from Drishti Risk's `market-risk` engine as shipped (`var.consumers.route` is `engine`); the VaR pages and API (`var.route`), exposure
-and SIMM stay in the module as shipped, and `DRISHTI_VAR_ROUTE=engine` (or `?path=engine` on one call) asks the engine. This is how QA proves it, on the demo lake, in four checks. The design and every setting: [ENGINES_IN_DRISHTI.md section 9](architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host).
+VaR runs in the module as shipped (`var.route` and `var.consumers.route` are `in-tree`), as do exposure and SIMM; `DRISHTI_VAR_ROUTE=engine`,
+`DRISHTI_VAR_CONSUMERS_ROUTE=engine` (or `?path=engine` on one call) ask Drishti Risk's `market-risk` engine. This is how QA proves it, on the demo lake, in four checks. The design and every setting: [ENGINES_IN_DRISHTI.md section 9](architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host).
 
 **1. The engine card.** In the UI: **Admin → Engines**: `market-risk` and `ccr` each show *running*, the JAR (file name and SHA-384), the date prepared ("ready", or "preparing"
 for a moment after a start or a load), and the linear algebra in use. On Linux and macOS with the engine's OpenBLAS loaded it says `native`; where it did not load (always possible
@@ -1298,18 +1298,18 @@ $ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://<host>:18480/
 $ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://<host>:18480/api/v1/risk/var/status        # the VaR settings, among them the two routes
 ```
 
-**You should see** both engines `running`, and the two routes `engine`.
+**You should see** both engines `running`, and the two routes `in-tree` (as shipped).
 
 **2. The figures.** `VAR BANK` and `VAR DESK RATES` give exactly the figures of [section 9.6](#96-a-var-answer-the-bank-then-a-desk): BANK VaR 167,372,692, ES
 210,131,972; DESK RATES 74,633,680 and 79,246,576, to the last digit. The engine and the module's own code give the same bits; a QA run that shows one figure different is a failure to report with both answers. **Admin → Caches**
 lists `engines.answers`: after the first look at a page, a second look raises its hits and not its misses, and the first ask after a load is "preparing" for a moment (a calm busy sentence, never an error).
 
-**3. The rollback switch.** Stop the server, set `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree` (in the env-file of [7.4](#74-the-secrets-in-an-env-file) or the
-settings file), start, and repeat check 2: the same figures; `…/risk/var/status` says `in-tree`. Take the two variables out again and restart: back on `engine`. A request can also name one
+**3. The engine switch.** Stop the server, set `DRISHTI_VAR_ROUTE=engine` and `DRISHTI_VAR_CONSUMERS_ROUTE=engine` (in the env-file of [7.4](#74-the-secrets-in-an-env-file) or the
+settings file), start, and repeat check 2: the same figures; `…/risk/var/status` says `engine`. Take the two variables out again and restart: back on `in-tree`. A request can also name one
 path for one call (`?path=in-tree`). A server that still has a retired setting (`drishti.var.*`, `drishti.module.banking.var.path`) does not start and names the new key: pass.
 
 **4. Risk off.** Stop the server, move the two JARs out of `lib/engines` (to a folder outside the install), start: the server starts and is `UP`; **Admin → Engines** shows both engines *not installed*; every
-VaR page and route answers one sentence naming the missing engine instead of a figure; the rest (BI, exposure, the data pages) works. Put the JARs back and restart: check 2 passes again.
+VaR page, Home and route still answers (they run in the module as shipped); with `DRISHTI_VAR_ROUTE=engine` a VaR route answers one sentence naming the missing engine instead of a figure. Put the JARs back and restart: check 2 passes again.
 
 ### 9.7 Exposure and the pre-deal check
 
@@ -1531,7 +1531,7 @@ Tick one column per operating system tested. *Expected* is what section 9 shows.
 | 9 | Home through Risk and through World | each lens's Home with its cards | ☐ | ☐ | ☐ |
 | 10 | Admin → Lakes | the demo lake's tables with rows and dates | ☐ | ☐ | ☐ |
 | 11 | `VAR BANK`, `VAR DESK RATES`; Explain ›, Why it moved | the bank's VaR 167,372,692 and ES 210,131,972 on 2026-11-06 (`VAR DESK RATES` 74,633,680 and 79,246,576), the scope tree; one desk; the change in steps that add up | ☐ | ☐ | ☐ |
-| 11a | Admin → Engines; `GET /api/v1/admin/engines/host` (9.6a) | `market-risk` and `ccr` running with their JARs; the linear algebra `native`, or `java` with its reason (normal on Windows); `var.consumers.route` `engine`, `var.route` `in-tree` | ☐ | ☐ | ☐ |
+| 11a | Admin → Engines; `GET /api/v1/admin/engines/host` (9.6a) | `market-risk` and `ccr` running with their JARs; the linear algebra `native`, or `java` with its reason (normal on Windows); `var.route` and `var.consumers.route` `in-tree` | ☐ | ☐ | ☐ |
 | 11b | `DRISHTI_VAR_ROUTE=in-tree` (and the consumers' variable), restart, `VAR BANK`; then unset, restart | the same figures to the digit on both paths | ☐ | ☐ | ☐ |
 | 11c | the two JARs moved out of `lib/engines`, restart | the server `UP`, both engines *not installed*, VaR pages answer one sentence naming the engine; BI and exposure work; JARs back, VaR again | ☐ | ☐ | ☐ |
 | 12 | `EXP BANK`, Pre-deal check | the exposure explorer; the check's form | ☐ | ☐ | ☐ |

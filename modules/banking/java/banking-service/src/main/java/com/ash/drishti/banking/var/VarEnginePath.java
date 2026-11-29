@@ -82,7 +82,7 @@ public class VarEnginePath {
 
     /** True when what reads VaR figures inside Drishti (the role Homes) asks the engine: the consumers' family switch. */
     public boolean consumers() {
-        String p = env.getProperty(CONSUMERS_SETTING, "engine");
+        String p = env.getProperty(CONSUMERS_SETTING, "in-tree");
         return switch (p.trim().toLowerCase(Locale.ROOT)) {
             case "engine" -> true;
             case "in-tree" -> false;

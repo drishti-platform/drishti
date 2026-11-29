@@ -72,6 +72,51 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         return out;
     }
 
+    /** The history route's answer (its {@code backtest} block is the headline's); implemented by the history part of the chain. */
+    public abstract Map<String, Object> history(Principal p, String scope, LocalDate date, String ccy,
+            java.util.function.IntFunction<Map<String, Object>> lens);
+
+    /** The one shaper of the engine path's words (VarEngineShape); null when the VaR service is not configured here. */
+    VarEngineShape shaper() {
+        VarService svc = service.get();
+        return svc == null ? null : new VarEngineShape(svc, limits.get());
+    }
+
+    /** The engine's {@code scope-path} row of the rows (its {@code K}, {@code ES_COUNT} and P&amp;L), null when the engine has none. */
+    private Map<String, Object> pathRow(Principal p, ScopeResolver.Resolution res, LocalDate date, String currency, int window) {
+        VarService svc = service.get();
+        Map<String, Object> params = params(window, currency);
+        params.put("rows", ordinals(res.set()));
+        params.put("node", res.node() == null ? "" : res.node());
+        params.put("bins", svc.props().histogramBins());
+        List<Map<String, Object>> r = rows(ask(p, List.of("scope-path"), params, Map.of("date", date.toString())), "scope-path");
+        return r.isEmpty() ? null : r.get(0);
+    }
+
+    /** The dates of the window's scenarios, as strings. */
+    private List<String> scenarioDates(Principal p, LocalDate date, int window) {
+        List<String> dates = new ArrayList<>();
+        for (Map<String, Object> d : rows(ask(p, List.of("scope-scenarios"), Map.of("window", window), Map.of("date", date.toString())),
+                "scope-scenarios")) {
+            dates.add(String.valueOf(d.get("DATE")));
+        }
+        return dates;
+    }
+
+    /** The scope's backtest block through the history route (the replay or the official records), null when the engine cannot answer it. */
+    private Map<String, Object> backtestOf(Principal p, String scope, LocalDate date, String currency) {
+        try {
+            return history(p, scope, date, currency, n -> Map.of()).get("backtest") instanceof Map<?, ?> m ? castMap(m) : null;
+        } catch (DrishtiException e) {
+            return null;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> castMap(Map<?, ?> m) {
+        return (Map<String, Object>) m;
+    }
+
     Map<String, Object> windowParams() {
         String w = env.getProperty("drishti.module.banking.var.window", "250").trim();
         Map<String, Object> params = new LinkedHashMap<>();
@@ -96,6 +141,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         if (date == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path needs the business date: give asOf");
         }
+        long t0 = System.nanoTime();
         String currency = VarCurrencies.normalise(ccy);   // none named: the installation's reporting currency
         int dateWindow = dateWindow();
         int asked = window == null || window.isBlank() || window.equalsIgnoreCase("all") ? 0 : Integer.parseInt(window.trim());
@@ -155,6 +201,17 @@ abstract class VarEngineHeadline extends VarEngineAsk {
                 out.put("sumStandalone", n == 0 ? null : VarViews.round(alone));
                 out.put("diversification", n < 2 ? null : VarViews.round(alone - parts.var()));
             }
+        }
+        VarEngineShape shape = shaper();
+        if (shape != null) {                                            // the one shaper: every other key of the in-tree headline
+            EngineScopeBook book = index(p, date, currency);
+            ScopeResolver.Resolution res = resolve(p, book, s, date);
+            com.ash.drishti.banking.compute.var.VarLens lens = service.get().props().defaultLens();
+            Map<String, Object> x = pathRow(p, res, date, currency, w);
+            List<String> dates = scenarioDates(p, date, w);
+            shape.headline(out, new VarEngineShape.Facts(p, s, res, book, date, currency, lens, x == null ? null : ((Number) x.get("K")).intValue(),
+                    x == null ? null : ((Number) x.get("ES_COUNT")).intValue(), x == null ? dates.size() : doubles(x.get("PNL")).length, f.var(),
+                    official.limit(), dates, backtestOf(p, s, date, currency), (System.nanoTime() - t0) / 1_000_000));
         }
         if (warning != null) {
             out.put("warning", warning);
@@ -247,6 +304,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         if (date == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path needs the business date: give asOf");
         }
+        long t0 = System.nanoTime();
         VarService svc = service.get();
         String currency = VarCurrencies.normalise(ccy);
         EngineScopeBook book = index(p, date, currency);
@@ -289,6 +347,20 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         out.put("limit", Double.isNaN(limit) ? null : VarViews.round(limit));
         out.put("limitComparable", Double.isNaN(limit) ? null : comparable);
         out.put("limitUse", Double.isNaN(limit) || limit == 0 || !comparable ? null : var / limit);
+        VarEngineShape shape = shaper();
+        if (shape != null) {                                            // the one shaper: every other key of the in-tree headline
+            List<String> dates = scenarioDates(p, date, dateWindow());
+            VarEngineShape.Facts facts = new VarEngineShape.Facts(p, scope == null ? "" : scope.trim(), res, book, date, currency, lens,
+                    r.get("K") instanceof Number k ? k.intValue() : null, r.get("ES_COUNT") instanceof Number e ? e.intValue() : null,
+                    ((Number) r.get("SCENARIOS")).intValue(), var, limit, dates, backtestOf(p, scope == null ? "" : scope.trim(), date, currency),
+                    (System.nanoTime() - t0) / 1_000_000);
+            shape.headline(out, facts);
+            out.put("lens", shape.lensNote(lens, facts.scenarios(), lens.method() == com.ash.drishti.banking.compute.var.VarLens.Method.SUM
+                    ? facts.scenarios() : null));
+            if (lens.stressed()) {
+                out.put("stressAverage", shape.stressAverage(facts));
+            }
+        }
         out.put("path", "engine");
         return out;
     }
@@ -311,6 +383,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         if (svc == null) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the VaR service is not configured here: the path is answered nowhere");
         }
+        long t0 = System.nanoTime();
         String currency = VarCurrencies.normalise(ccy);   // none named: the installation's reporting currency
         int window = dateWindow();
         EngineScopeBook book = index(p, date, currency);
@@ -382,12 +455,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         out.put("esExact", ((Number) x.get("ES")).doubleValue());
         out.put("k", ((Number) x.get("K")).intValue());
         out.put("esCount", ((Number) x.get("ES_COUNT")).intValue());
-        Map<String, Object> lens = new LinkedHashMap<>();
-        lens.put("horizon", "1d");
-        lens.put("default", true);
-        lens.put("scenarios", v.length);
-        lens.put("set", "NORMAL");
-        out.put("lens", lens);
+        out.put("lens", new VarEngineShape(svc, limits.get()).lensNote(svc.props().defaultLens(), v.length, null));
         double[] edges = doubles(x.get("EDGES"));
         long[] e = new long[edges.length];
         for (int i = 0; i < e.length; i++) {
@@ -436,6 +504,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         out.put("pageSize", sz);
         out.put("total", order.length);
         out.put("rows", table);
+        out.put("computeMs", (System.nanoTime() - t0) / 1_000_000);
         out.put("path", "engine");
         return out;
     }
@@ -550,14 +619,15 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         t.put("title", hs.title(h));
         t.put("businessDate", date.toString());
         t.put("nodes", out);
-        Map<String, Object> ln = new LinkedHashMap<>();                 // the lens block, as the in-tree tree writes it
-        ln.put("horizon", l.horizon());
-        ln.put("method", l.methodName());
-        ln.put("label", l.label());
-        ln.put("confidence", l.confidence());
-        ln.put("esConfidence", l.esConfidence());
-        ln.put("set", l.set());
-        t.put("lens", ln);
+        VarEngineShape shape = new VarEngineShape(svc, rl);
+        t.put("lens", shape.treeLens(l));                               // the lens block, as the in-tree tree writes it
+        t.put("asOfNotice", null);
+        Map<String, Object> sw = new LinkedHashMap<>();                 // the matured-items switch is off on the engine path (asked: answered in-tree)
+        sw.put("grain", null);
+        sw.put("on", false);
+        sw.put("kept", 0);
+        t.put("maturedSwitch", sw);
+        t.put("limitsNoPositions", shape.limitsNoPositions(date, h));
         List<Map<String, Object>> ports = new ArrayList<>();
         svc.saved().system().portfolios(date, book.basketLimits).values().forEach(pf -> {
             Map<String, Object> x = new LinkedHashMap<>();
@@ -587,6 +657,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         if (date == null) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path needs the business date: give asOf");
         }
+        long t0 = System.nanoTime();
         String currency = VarCurrencies.normalise(ccy);   // none named: the installation's reporting currency
         EngineScopeBook book = index(p, date, currency);
         ScopeResolver.Resolution res = resolve(p, book, scope, date);
@@ -600,6 +671,10 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         out.put("es", VarViews.round(parts.es()));
         out.put("varExact", parts.var());
         out.put("esExact", parts.es());
+        VarEngineShape shape = shaper();
+        if (shape != null) {
+            out.put("lens", shape.lensNote(service.get().props().defaultLens(), dateWindowScenarios(p, date), null));
+        }
         double standalone = 0;
         double comp = 0;
         List<Map<String, Object>> rows = new ArrayList<>();
@@ -622,8 +697,14 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         out.put("total", total);
         out.put("shown", rows.size());
         out.put("rows", rows);
+        out.put("computeMs", (System.nanoTime() - t0) / 1_000_000);
         out.put("path", "engine");
         return out;
+    }
+
+    /** The number of scenarios of the date's window. */
+    private int dateWindowScenarios(Principal p, LocalDate date) {
+        return scenarioDates(p, date, dateWindow()).size();
     }
 
     /**

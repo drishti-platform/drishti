@@ -93,8 +93,9 @@ def work(tmp_path):
 
 def _genomics_package(tmp: Path, version: str) -> Path:
     """genomics at `version`: the shipped package's jar and the module folder with its version changed, packed by the one packer."""
-    shipped = ROOT / "modules" / "genomics-0.1.0.dmod"
-    if not shipped.is_file():
+    built = sorted((ROOT / "modules").glob("genomics-*.dmod"))      # whatever version the build made
+    shipped = built[-1] if built else ROOT / "modules" / "genomics-<version>.dmod"
+    if not built:
         pytest.fail("no genomics package in modules/ (python tools/drishti.py build modules)")
     folder = tmp / f"genomics-{version}-src"
     shutil.copytree(ROOT / "modules" / "genomics", folder, ignore=shutil.ignore_patterns("target", "__pycache__"))

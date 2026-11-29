@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## Unreleased (i9a)
+
+- **Exposure on the engine counts only the rows the viewer may see.** A role's exposure access levels no longer send the tree, contributions, captures and what-if to the in-tree path: on the engine path they are the person's row rules on `exposure-path` (as for VaR), a set at `aggregate` shows no netting-set row and no trade, and a role whose rule differs from its levels is refused in words with the rule to write. The 10,000-trade speed check (`ExposureSpeedCheckTest`) asserts the bars: warm netting set p99 100 ms, tree 500 ms, first ask after prepare 1 s, warm asks within 2x in-tree.
+
 ## 2.9.11.i8 (2026-11-28)
 
 The production release: a standard layout and a profile that refuses an unsafe start, a role Home for every user, one catalogue of

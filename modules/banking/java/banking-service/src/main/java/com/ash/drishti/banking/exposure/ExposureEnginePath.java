@@ -387,7 +387,7 @@ public class ExposureEnginePath {
      * {@code businessDate}, {@code by} (child: the scope kind's child, as in-tree), {@code figure}, {@code date}, {@code total}, {@code rows}
      * (key, scope, label, kind, value, pct, incremental; the first {@code max-parts}), {@code parts}, {@code truncated}, {@code path: engine}.
      * Parts by counterparty carry the reference's names. Refused in words, answered in-tree: parts by trade (the trade columns are not an engine
-     * output yet), {@code alone}, {@code profile}, and a viewer whose role has exposure access levels (EXPOSURE_GUIDE.md section 9).
+     * output yet), {@code alone}, {@code profile}, and a viewer whose row rules on the paths kind do not carry their access levels (D2, EXPOSURE_GUIDE.md section 9).
      */
     public Map<String, Object> contributions(Principal p, String scope, LocalDate date, Measures m, String by, String figure, String at, boolean alone,
             boolean profile) {
@@ -396,9 +396,11 @@ public class ExposureEnginePath {
                     + "they are answered in-tree (path=in-tree)");
         }
         ExposureService es = svc.get();
-        if (es != null && p != null && !es.access().levels(p).isEmpty()) {
-            throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "your role's exposure access levels are applied in-tree; contributions are "
-                    + "answered there (path=in-tree)");
+        Map<String, Integer> setLevels = Map.of();
+        if (es != null && p != null && date != null && !es.access().levels(p).isEmpty()) {   // D2: the levels are the viewer's row rules on the paths kind
+            ExposureDate rd = es.loader().reference(date).date();
+            es.access().requireRowRules(p, rd);
+            setLevels = es.access().setLevels(p, rd);
         }
         long t0 = System.nanoTime();
         EngineAnswer a = ask(p, scope, date, m, List.of("scope-resolution", "exposure-summary", "exposure-profile", "exposure-flags", "exposure-run"));
@@ -450,6 +452,10 @@ public class ExposureEnginePath {
         }
         cs.sort(java.util.Comparator.comparingLong(r -> ((Number) r.get("RANK")).longValue()));
         int max = es == null ? Integer.MAX_VALUE : es.props().maxParts();
+        if (!setLevels.isEmpty()) {                                         // a set at aggregate level has no row of its own below its counterparty
+            Map<String, Integer> sl = setLevels;
+            cs.removeIf(r -> "netting-set".equals(r.get("KIND")) && sl.getOrDefault(String.valueOf(r.get("KEY")), ExposureAccess.NONE) < ExposureAccess.TRADES);
+        }
         for (Map<String, Object> r : cs.subList(0, Math.min(cs.size(), max))) {
             Map<String, Object> x = new LinkedHashMap<>();
             x.put("key", r.get("KEY"));
@@ -491,7 +497,7 @@ public class ExposureEnginePath {
      * counterparty's, the bank's and each legal entity's EPE, peak PFE and its tenor, peak EE, EE line and flags, the run's id; each
      * counterparty's limit use at the limit's confidence ({@code counterparty-summary} at that confidence when the tree's is another).
      * The tree's shape, names, groups, reference netting sets and the viewer's rules stay the host's ({@link ExposureViews#tree}). Refused
-     * in words, answered in-tree: a viewer whose role has exposure access levels.
+     * in words, answered in-tree: a viewer whose row rules do not carry their access levels (D2).
      */
     Map<String, Object> tree(Principal p, LocalDate asked, String q) {
         ExposureService es = service();
@@ -501,10 +507,12 @@ public class ExposureEnginePath {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no exposure paths in any connector (kind " + es.props().kinds().paths() + ")");
         }
         es.access().requireOpen(p);
-        if (p != null && !es.access().levels(p).isEmpty()) {
-            throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "your role's exposure access levels are applied in-tree; the tree is "
-                    + "answered there (path=in-tree)");
+        ExposureDate accessDate = null;
+        if (p != null && !es.access().levels(p).isEmpty()) {            // D2: the levels are the viewer's row rules on the paths kind
+            accessDate = es.loader().reference(date).date();
+            es.access().requireRowRules(p, accessDate);
         }
+        Map<String, Integer> levelOf = accessDate == null ? Map.of() : es.access().setLevels(p, accessDate);
         ExposureService.Ask ask = ExposureService.Ask.of(es.props(), q, null, null, null);
         Map<String, Object> prm = new LinkedHashMap<>();
         prm.put("confidence", ask.q());
@@ -567,18 +575,18 @@ public class ExposureEnginePath {
             }
 
             @Override
-            public boolean sees(int set) {
-                return true;                                            // a viewer with access levels is refused above: the rest see every set
+            public boolean sees(int set) {                              // the engine's rows are the viewer's (row rules); the host hides by level
+                return levelOf.isEmpty() || levelOf.getOrDefault(setIds.get(set), ExposureAccess.NONE) >= ExposureAccess.AGGREGATE;
             }
 
             @Override
             public boolean details(int set) {
-                return true;
+                return levelOf.isEmpty() || levelOf.getOrDefault(setIds.get(set), ExposureAccess.NONE) == ExposureAccess.TRADES;
             }
 
             @Override
             public boolean full() {
-                return true;
+                return levelOf.isEmpty();
             }
 
             @Override
@@ -981,17 +989,16 @@ public class ExposureEnginePath {
      * host's, its figures the path's): over the host's answer {@code head} (its kind, label, run, provenance, the grid's dates and times), the
      * engine's CE, EPE, EEPE, peak EE, peak PFE with its date and tenor, peak PFE at 99%, the IMM EAD, the profile's figures (EE, ENE, effective
      * EE, PFE at the asked confidence, at 95% and 99%, uncollateralised EE) at every primary date, each netting set's figures
-     * ({@code exposure-by-netting-set}) and the flags; {@code figuresFrom: engine}. Refused in words: a viewer whose role has exposure
-     * access levels (answered in-tree).
+     * ({@code exposure-by-netting-set}) and the flags; {@code figuresFrom: engine}. Refused in words: a viewer whose row rules do not carry their
+     * access levels (D2; answered in-tree).
      */
     @SuppressWarnings("unchecked")
     Map<String, Object> overlay(Principal p, String scope, LocalDate date, ExposureService.Ask ask, Map<String, Object> head) {
         ExposureService es = service();
-        if (p != null && !es.access().levels(p).isEmpty()) {
-            throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "your role's exposure access levels are applied in-tree; captures are made "
-                    + "there (path=in-tree)");
-        }
         LocalDate d = LocalDate.parse(String.valueOf(head.get("businessDate")));
+        if (p != null && !es.access().levels(p).isEmpty()) {            // D2: the levels are the viewer's row rules on the paths kind
+            es.access().requireRowRules(p, es.loader().reference(d).date());
+        }
         Map<String, Object> prm = new LinkedHashMap<>();
         prm.put("scope", scope);
         prm.put("standalone", false);
@@ -1388,7 +1395,7 @@ public class ExposureEnginePath {
      * A what-if through the engine ({@code exposure-what-if}, {@code exposure-what-if-profile}), as the in-tree {@code POST /what-if} answers
      * it ({@link ExposureWhatIf}: method {@code addon}, the proxy; {@link ExposureWhatIfPaths}: method {@code paths}, exact): the request's
      * candidates as the engine's {@code candidates} rows (a copy of a booked trade, or supplied paths; maturity dates as years from the
-     * business date, as in-tree), the figures rounded to whole units as in-tree. Refused in words, answered in-tree: a viewer whose role has exposure access levels.
+     * business date, as in-tree), the figures rounded to whole units as in-tree. Refused in words, answered in-tree: a viewer whose row rules do not carry their access levels (D2).
      */
     @SuppressWarnings("unchecked")
     Map<String, Object> whatIf(Principal p, Map<String, Object> body, LocalDate date, boolean audited) {
@@ -1411,9 +1418,8 @@ public class ExposureEnginePath {
         if (!method.equals("paths") && !method.equals("addon")) {
             throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "method is addon or paths, not " + method);
         }
-        if (p != null && !es.access().levels(p).isEmpty()) {
-            throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "your role's exposure access levels are applied in-tree; the what-if is "
-                    + "answered there (path=in-tree)");
+        if (p != null && !es.access().levels(p).isEmpty()) {            // D2: the levels are the viewer's row rules on the paths kind
+            es.access().requireRowRules(p, es.loader().reference(date).date());
         }
         RunShape shape = null;                                              // the date's run grid and paths, asked once for an Arrow candidate
         List<Map<String, Object>> rows = new ArrayList<>();

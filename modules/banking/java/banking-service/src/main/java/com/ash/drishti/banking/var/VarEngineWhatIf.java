@@ -43,7 +43,7 @@ abstract class VarEngineWhatIf extends VarEngineHistory {
      * vector supplied by the host (a copy of a booked trade's or any scope's summed P&amp;L, {@code scope-var}, or a P&amp;L priced
      * elsewhere), its factor applied by the engine; shaped as the in-tree route ({@code before}, {@code after}, {@code change},
      * {@code items}, {@code limit}). A scope that is not a node is its row set ({@code rows}, summed as scope-var sums it; a system
-     * basket's own limit); a currency other than USD (the engine's vectors are USD) is answered in-tree for now, said in one sentence.
+     * basket's own limit); a currency other than USD is the engine's (its {@code currency}: the scope's vector and the supplied P&amp;Ls in it).
      */
     @SuppressWarnings("unchecked")
     public Map<String, Object> whatIf(Principal p, Map<String, Object> body, LocalDate date) {
@@ -59,9 +59,6 @@ abstract class VarEngineWhatIf extends VarEngineHistory {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "a what-if names its scope: {\"scope\": \"DESK:RATES\", \"items\": [{\"copyOf\": \"MX-30000121\", \"factor\": -1}]}");
         }
         String currency = VarCurrencies.normalise(body.get("ccy") == null ? null : String.valueOf(body.get("ccy")));
-        if (!currency.equals("USD")) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers a what-if in USD for now: ask " + currency + " in-tree (path=in-tree)");
-        }
         List<Map<String, Object>> asked = body.get("items") instanceof List<?> l ? (List<Map<String, Object>>) l : List.of();
         if (asked.isEmpty() || asked.size() > 50) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "a what-if has 1 to 50 items: [{\"copyOf\": <a booked trade>, \"factor\": 1}]");
@@ -192,6 +189,10 @@ abstract class VarEngineWhatIf extends VarEngineHistory {
             out.put("limit", m);
         }
         out.put("engine", ENGINE);
+        int width = scenarioDates(p, date, window).size();
+        out.put("note", "each hypothetical trade is a copy of a booked trade's P&L vector over the " + width
+                + " scenario days, scaled by its factor, added to the scope; incremental VaR in the order listed; the stressed VaR is the "
+                + "largest VaR over any " + Math.min(com.ash.drishti.banking.compute.var.VarWhatIfMath.STRESS_WINDOW, width) + " consecutive scenario days");
         out.put("varExact", av);
         out.put("path", "engine");
         return out;

@@ -20,63 +20,38 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.ash.drishti.it.RouteShapes.Case;
 import com.fasterxml.jackson.databind.JsonNode;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
  * T12 of i9a lane T (docs/plans/I9A_ANALYSIS.md, section 6; "How i9 is built", rule 5): every route of the three families on the release default (no
  * {@code path}), against the recorded i7n shapes: the keys of the recorded answers all there (additions only), the goldens equal, BANK VaR 167,372,692 and ES
  * 210,131,972, DESK:RATES VaR 74,633,680 and ES 79,246,576. Green before the flip; it must stay green after: the day the default is the engine, this
- * is the behaviour diff the drill reads. One server of the release default, the cases of T1 to T3 (no case names a cause here: none is expected short).
+ * is the behaviour diff the drill reads. One server of the release default per family, each on its own family's lake (the goldens on the VaR cases' book: MUREX and ENDUR trades; the
+ * exposure and SIMM tables bring other trade rows into VaR's book and move its figures), the cases of T1 to T3 (no case names a cause here: none is expected short).
  */
 class BehaviourDiffTest {
 
     static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("behaviour-diff");
     static final String DATE = "2026-09-30";
-    static PackagedServer server;
-
-    @BeforeAll
-    static void start() throws Exception {
+    /** The lake of each family is its own route-shape test's (the recorded figures are those books': a mixed lake is another trade population). */
+    private static PackagedServer start(String name, String only, Map<String, String> env) throws Exception {
         String jars = SideBySide.riskJars();
         assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
-        Path lake = FOLDER.resolve("lake");
-        // the lake of the goldens' books (PackagedVarGoldenTest.ONLY: MUREX and ENDUR): SimmSideBySideTest.ONLY names every trade system (CALYPSO
-        // too), which moves the bank's VaR and the desks' ES off the recorded 167,372,692 / 210,131,972 (a different book, not a different route)
-        PackagedServer.buildLake(lake, ExposureSideBySideTest.ONLY + "," + SimmSideBySideTest.ONLY.replace("trades/", "trades/murex,trades/endur"));
-        Path work = FOLDER.resolve("server");
+        Path lake = FOLDER.resolve("lake-" + name);
+        PackagedServer.buildLake(lake, only);
+        Path work = FOLDER.resolve("server-" + name);
         RiskSideBySideTest.deleteTree(work);
         SideBySide.dropJars(Path.of(jars), work);
-        Path params = Files.createDirectories(FOLDER.resolve("simm-parameters"));
-        Files.copy(PackagedServer.REPO.resolve("modules/banking/java/banking-compute/src/test/resources/simm/simm-toy.yaml"), params.resolve("simm-toy.yaml"),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        server = PackagedServer.start(work, lake, DATE, Map.of("DRISHTI_SIMM_PARAMETERS", params.toString()));      // the release default routes
-        for (String d : List.of("2026-09-29", DATE)) {
-            server.post("/api/v1/risk/var/official?asOf=" + d, "{}");
-        }
+        return PackagedServer.start(work, lake, DATE, env);      // the release default routes
     }
 
-    @AfterAll
-    static void stop() throws IOException {
-        if (server != null) {
-            server.close();
-        }
-    }
-
-    @Test
-    void everyRouteOnTheReleaseDefaultHasTheRecordedKeysAndTheGoldenFigures() throws Exception {
-        List<Case> cases = new ArrayList<>();
-        cases.addAll(VarRouteShapeTest.cases(server));
-        cases.addAll(ExposureRouteShapeTest.cases(server));
-        cases.addAll(SimmRouteShapeTest.cases(server));
-        List<String> wrong = new ArrayList<>();
-        List<String> additions = new ArrayList<>();
+    /** One family's cases on the release default against its recorded shapes; the answers that lost a key or changed a figure are added to {@code wrong}. */
+    private static int check(PackagedServer server, List<Case> cases, List<String> wrong, List<String> additions) throws Exception {
         int checked = 0;
         for (Case c0 : cases) {
             Case c = c0.plain();
@@ -93,10 +68,42 @@ class BehaviourDiffTest {
                 additions.add(c.file() + " +" + added.size());
             }
         }
-        JsonNode bank = server.get("/api/v1/risk/var/scope?asOf=" + DATE + "&scope=NODE:MGMT~BANK");
-        JsonNode rates = server.get("/api/v1/risk/var/scope?asOf=" + DATE + "&scope=DESK:RATES");
-        assertThat(new long[] {bank.path("var").asLong(), bank.path("es").asLong(), rates.path("var").asLong(), rates.path("es").asLong()})
-                .as("the goldens: BANK VaR, ES; DESK:RATES VaR, ES").containsExactly(167_372_692L, 210_131_972L, 74_633_680L, 79_246_576L);
+        return checked;
+    }
+
+    @Test
+    void everyRouteOnTheReleaseDefaultHasTheRecordedKeysAndTheGoldenFigures() throws Exception {
+        List<String> wrong = new ArrayList<>();
+        List<String> additions = new ArrayList<>();
+        int checked;
+        PackagedServer var = start("var", PackagedVarGoldenTest.ONLY, Map.of());                 // the goldens' book: MUREX and ENDUR trades
+        try {
+            for (String d : List.of("2026-09-29", DATE)) {
+                var.post("/api/v1/risk/var/official?asOf=" + d, "{}");
+            }
+            checked = check(var, VarRouteShapeTest.cases(var), wrong, additions);
+            JsonNode bank = var.get("/api/v1/risk/var/scope?asOf=" + DATE + "&scope=NODE:MGMT~BANK");
+            JsonNode rates = var.get("/api/v1/risk/var/scope?asOf=" + DATE + "&scope=DESK:RATES");
+            assertThat(new long[] {bank.path("var").asLong(), bank.path("es").asLong(), rates.path("var").asLong(), rates.path("es").asLong()})
+                    .as("the goldens: BANK VaR, ES; DESK:RATES VaR, ES").containsExactly(167_372_692L, 210_131_972L, 74_633_680L, 79_246_576L);
+        } finally {
+            var.close();
+        }
+        PackagedServer exposure = start("exposure", ExposureSideBySideTest.ONLY, Map.of());
+        try {
+            checked += check(exposure, ExposureRouteShapeTest.cases(exposure), wrong, additions);
+        } finally {
+            exposure.close();
+        }
+        Path params = Files.createDirectories(FOLDER.resolve("simm-parameters"));
+        Files.copy(PackagedServer.REPO.resolve("modules/banking/java/banking-compute/src/test/resources/simm/simm-toy.yaml"), params.resolve("simm-toy.yaml"),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        PackagedServer simm = start("simm", SimmSideBySideTest.ONLY, Map.of("DRISHTI_SIMM_PARAMETERS", params.toString()));
+        try {
+            checked += check(simm, SimmRouteShapeTest.cases(simm), wrong, additions);
+        } finally {
+            simm.close();
+        }
         System.out.println("behaviour diff: " + checked + " answers against the recorded i7n shapes; keys added: " + additions.size() + " answers");
         assertThat(checked).as("answers compared").isGreaterThan(150);
         assertThat(wrong).as("answers that lost a recorded key or changed a recorded figure").isEmpty();

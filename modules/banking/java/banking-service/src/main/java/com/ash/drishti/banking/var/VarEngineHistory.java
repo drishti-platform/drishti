@@ -189,11 +189,7 @@ abstract class VarEngineHistory extends VarEngineParametric {
             note.put("windows", pnl.length);
         }
         if (through.stressed()) {
-            Map<String, Object> set = new LinkedHashMap<>();
-            set.put("from", scenarioDates.get(0));
-            set.put("to", scenarioDates.get(scenarioDates.size() - 1));
-            set.put("scenarios", scenarioDates.size());
-            note.put("stressSet", set);
+            note.put("stressSet", new VarEngineShape(service.get(), limits.get()).stressSetNote(date));   // its id, days, words, synthetic mark
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("currency", currency);
@@ -346,7 +342,7 @@ abstract class VarEngineHistory extends VarEngineParametric {
                     + "; the run of record is made on the period end");
         }
         out.put("records", records);
-        out.put("synthetic", syntheticSeen);                            // counted when the engine is bound to var-official-synthetic; else refused above
+        out.put("synthetic", x.get("SYNTHETIC") instanceof Number sn ? sn.longValue() : syntheticSeen);   // the engine's count of the period's synthetic dates
         if (records == 0) {
             out.put("note", "no official " + measure + " of " + node + " in " + period.name());
             out.put("path", "engine");
@@ -466,7 +462,7 @@ abstract class VarEngineHistory extends VarEngineParametric {
                 }
                 Object rtpl = r0.get("RTPL");
                 list.add(new VarBacktesting.DayRow(d.getKey(), prior, var, num(r0.get("ACTUAL")), num(r0.get("HYPOTHETICAL")),
-                        rtpl == null ? Double.NaN : num(rtpl), false));
+                        rtpl == null ? Double.NaN : num(rtpl), Boolean.TRUE.equals(r0.get("SYNTHETIC"))));
             }
             if (!without.isEmpty()) {
                 throw new DrishtiException(ErrorCode.BAD_REQUEST, "the published official records of " + node + " on " + String.join(", ",

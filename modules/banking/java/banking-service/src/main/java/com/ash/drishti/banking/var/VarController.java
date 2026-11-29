@@ -188,9 +188,10 @@ public class VarController {
                     String w = window == null ? null : VarProperties.checkWindow(window, "window");
                     Double c = confidence == null ? null : VarProperties.checkConfidence(confidence, "confidence");
                     Double ec = esConfidence == null ? null : VarProperties.checkConfidence(esConfidence, "es-confidence");
-                    return parametric(enginePath.node(p, scope(scope), date(asOf), ccy) != null
+                    Map<String, Object> ov = enginePath.node(p, scope(scope), date(asOf), ccy) != null
                             ? enginePath.override(p, scope(scope), date(asOf), ccy, w, c, ec)
-                            : parts.scopeOverride(p, scope(scope), date(asOf), ccy, w, c, ec), parametric);   // a scope that is not a node: scope-var (i9a V2)
+                            : parts.scopeOverride(p, scope(scope), date(asOf), ccy, w, c, ec);   // a scope that is not a node: scope-var (i9a V2)
+                    return parametric(withParametricBlock(p, scope(scope), date(asOf), ov, parametric), parametric);
                 } catch (IllegalArgumentException e) {
                     throw new DrishtiException(ErrorCode.BAD_REQUEST, e.getMessage());
                 }
@@ -208,7 +209,7 @@ public class VarController {
                 String lensCcy = l.stressed() ? "USD" : ccy;
                 Map<String, Object> h = enginePath.node(p, scope(scope), date(asOf), lensCcy) != null
                         ? enginePath.headline(p, scope(scope), date(asOf), lensCcy, l)
-                        : parts.scopeHeadline(p, scope(scope), date(asOf), ccy, l, note(l));   // a scope that is not a node: scope-var (i9a V1)
+                        : parts.scopeHeadline(p, scope(scope), date(asOf), ccy, l, note(l, date(asOf)));   // a scope that is not a node: scope-var (i9a V1)
                 if (!Boolean.FALSE.equals(parametric) && pOn()) {          // the block through the lens: node-pvar, or scope-pvar for any other scope
                     String node = h.get("node") instanceof String n ? n : null;
                     VarEnginePath.Parametric x = parametricOf(p, scope(scope), date(asOf), (String) h.get("currency"), l, node);
@@ -308,15 +309,42 @@ public class VarController {
         return out;
     }
 
+    /**
+     * The date's parametric block on an override answer, as the in-tree override carries the offered headline's (beside the date's own
+     * VaR and ES, whatever confidence or window the override recomputes on); unchanged when the cross-check is off or not asked.
+     */
+    private Map<String, Object> withParametricBlock(Principal p, String scope, LocalDate date, Map<String, Object> answer, Boolean asked) {
+        if (Boolean.FALSE.equals(asked) || !pOn()) {
+            return answer;
+        }
+        String node = answer.get("node") instanceof String n ? n : null;
+        String currency = (String) answer.get("currency");
+        Map<String, Object> official = enginePath.headline(p, scope, date, currency, (String) null);
+        VarEnginePath.Parametric x = parametricOf(p, scope, date, currency, null, node);
+        if (x == null) {
+            return answer;
+        }
+        Map<String, Object> out = new LinkedHashMap<>(answer);
+        out.put("parametric", views.parametric().headline(x.figures(), svc.props().defaultLens(), labelOf(p, scope, date, currency, node), x.set(),
+                x.lastDay(), (Double) official.get("varExact"), (Double) official.get("esExact"), x.k()));
+        return out;
+    }
+
     /** True when parametric VaR is on here (drishti.var.parametric.enabled): the engine path adds its block from node-pvar. */
     private boolean pOn() {
         return views.parametric() != null && views.parametric().enabled();
     }
 
     /** What an answer says of its lens ({@code null}: the offered one), for the engine path's parts, path and headline of a scope through it. */
-    private VarEngineParts.Note note(com.ash.drishti.banking.compute.var.VarLens lens) {
+    private VarEngineParts.Note note(com.ash.drishti.banking.compute.var.VarLens lens, LocalDate date) {
         com.ash.drishti.banking.compute.var.VarLens l = lens == null ? svc.props().defaultLens() : lens;
-        return (scenarios, windows) -> views.lensNote(l, scenarios, windows);
+        return (scenarios, windows) -> {
+            Map<String, Object> m = views.lensNote(l, scenarios, windows);
+            if (l.stressed()) {                                        // the stress set the answer is of (its id, days, words, synthetic mark)
+                m.put("stressSet", new VarEngineShape(svc, null).stressSetNote(date));
+            }
+            return m;
+        };
     }
 
     /**
@@ -353,7 +381,7 @@ public class VarController {
                 com.ash.drishti.banking.compute.var.VarLens ml = lens(horizon, method, confidence, esq, set);
                 Map<String, Object> official = path(scope, page, size, ccy, confidence, horizon, method, esq, set, asOf, Boolean.FALSE, false, route,
                         true, p);
-                Map<String, Object> answer = new LinkedHashMap<>(parts.pathMatured(p, official, scope(scope), date(asOf), page, size, ccy, ml, note(ml)));
+                Map<String, Object> answer = new LinkedHashMap<>(parts.pathMatured(p, official, scope(scope), date(asOf), page, size, ccy, ml, note(ml, date(asOf))));
                 answer.remove("edgesExact");
                 if (!exact) {
                     answer.remove("varExact");
@@ -364,7 +392,7 @@ public class VarController {
             com.ash.drishti.banking.compute.var.VarLens l = lens(horizon, method, confidence, esq, set);
             boolean lensed = l != null && !l.equals(svc.props().defaultLens());
             boolean withParametric = !Boolean.FALSE.equals(parametric) && pOn();
-            Map<String, Object> answer = lensed ? parts.path(p, scope(scope), date(asOf), page, size, ccy, l, note(l))   // i9a V1: the lens's vector
+            Map<String, Object> answer = lensed ? parts.path(p, scope(scope), date(asOf), page, size, ccy, l, note(l, date(asOf)))   // i9a V1: the lens's vector
                     : enginePath.path(p, scope(scope), date(asOf), page, size, ccy);
             double[] edges = (double[]) answer.remove("edgesExact");
             if (withParametric) {                                      // the normal curve over the histogram: node-pvar or scope-pvar, shaped as in-tree
@@ -443,7 +471,7 @@ public class VarController {
             String node = withParametric ? enginePath.node(p, scope(scope), date(asOf), ccy) : null;
             Map<String, Object> answer;
             if (lensed || custom || matrix || withParametric && node == null) {   // i9a V1, V5, V6, V7, V8: the engine lists and measures the parts itself
-                answer = parts.contributions(p, scope(scope), date(asOf), by, scenario, ccy, l, note(l), withParametric ? views.parametric() : null, matrix);
+                answer = parts.contributions(p, scope(scope), date(asOf), by, scenario, ccy, l, note(l, date(asOf)), withParametric ? views.parametric() : null, matrix);
                 if (arrow && answer.get("rows") instanceof List<?> rows) {   // Arrow: the tooltips' lines are left to JSON
                     answer = new LinkedHashMap<>(answer);
                     answer.put("rows", rows.stream().map(x -> {
@@ -914,7 +942,7 @@ public class VarController {
     private VarCaptures.Engine captureEngine() {
         return new VarCaptures.Engine(enginePath, (p, scope, date, ccy, lens) -> {
             if (lens != null) {                                        // through a lens: the engine lists and measures the parts (i9a V1)
-                return parts.contributions(p, scope, date, null, null, ccy, lens, note(lens), pOn() ? views.parametric() : null, false);
+                return parts.contributions(p, scope, date, null, null, ccy, lens, note(lens, date), pOn() ? views.parametric() : null, false);
             }
             String node = pOn() ? enginePath.node(p, scope, date, ccy) : null;
             Map<String, Object> answer = enginePath.contributions(p, scope, date, ccy);
@@ -924,12 +952,12 @@ public class VarController {
             public Map<String, Object> headline(Principal p, String scope, LocalDate date, String ccy, com.ash.drishti.banking.compute.var.VarLens lens) {
                 String c = lens.stressed() ? "USD" : ccy;
                 return enginePath.node(p, scope, date, c) != null ? enginePath.headline(p, scope, date, c, lens)
-                        : parts.scopeHeadline(p, scope, date, ccy, lens, note(lens));
+                        : parts.scopeHeadline(p, scope, date, ccy, lens, note(lens, date));
             }
 
             @Override
             public Map<String, Object> path(Principal p, String scope, LocalDate date, String ccy, com.ash.drishti.banking.compute.var.VarLens lens) {
-                return parts.path(p, scope, date, 0, 25, ccy, lens, note(lens));
+                return parts.path(p, scope, date, 0, 25, ccy, lens, note(lens, date));
             }
         });
     }

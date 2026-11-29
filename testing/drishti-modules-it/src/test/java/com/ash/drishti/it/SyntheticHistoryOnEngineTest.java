@@ -63,6 +63,7 @@ class SyntheticHistoryOnEngineTest {
             assertThat(official).as("var-official holds official dates only").doesNotContainAnyElementsOf(synthetic);
             Map<String, JsonNode> inTree = answers(server, "in-tree");
             Map<String, JsonNode> engine = answers(server, "engine");
+            engine.values().forEach(n -> ((com.fasterxml.jackson.databind.node.ObjectNode) n).remove("path"));   // the word that says which route answered
             List<String> differences = new ArrayList<>();
             for (var e : inTree.entrySet()) {
                 JsonNode b = engine.get(e.getKey());

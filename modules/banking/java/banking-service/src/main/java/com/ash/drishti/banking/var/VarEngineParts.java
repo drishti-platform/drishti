@@ -293,6 +293,16 @@ final class VarEngineParts {
             boolean comparable = svc.loader().limitBasis(date, res.canonical().substring("PORT:".length())).matches(lens);
             out.put("limitComparable", comparable);
             out.put("limitUse", limit.doubleValue() == 0 || !comparable ? null : var / limit.doubleValue());
+            if (!comparable) {
+                out.put("limitNote", "limit is for " + svc.loader().limitBasis(date, res.canonical().substring("PORT:".length())).label()
+                        + (lens.stressed() ? " VaR: stressed VaR is not compared with it" : ": not comparable"));
+            }
+        }
+        if (VarEngineHistory.reshapes(lens)) {                          // the backtest through the lens: not applicable, said in words
+            Map<String, Object> bt = engine.backtestOf(p, scope, date, currency, lens);
+            if (bt != null) {
+                out.put("backtest", bt);
+            }
         }
         if (lens.stressed()) {
             out.put("stressAverage", engine.stressAverage(res, date, ((Number) r.get("MEMBERS")).intValue(), lens));
@@ -400,6 +410,7 @@ final class VarEngineParts {
     /** The same with more engine params ({@code extra}: the matured-items switch's). */
     private Map<String, Object> path(Principal p, String scope, LocalDate date, int page, int size, String ccy, VarLens lens, Note note,
             Map<String, Object> extra) {
+        long t0 = System.nanoTime();
         String currency = currencyOf(ccy, lens);
         EngineScopeBook book = engine.index(p, date, currency);
         ScopeResolver.Resolution res = engine.resolve(p, book, scope, date);
@@ -455,13 +466,42 @@ final class VarEngineParts {
         int sz = size <= 0 ? svc.props().pathPage() : Math.min(size, Math.max(509, order.length));
         int first = Math.max(0, page) * sz;
         List<Map<String, Object>> table = new ArrayList<>();
+        List<Object[]> parts = List.of();                                // the part that lost most on each scenario, through the lens's vectors
+        if (res.node() != null || res.position() < 0 && res.trade() < 0) {
+            List<String> kids = res.node() == null ? List.of() : book.children.getOrDefault(res.node(), List.of());
+            try {
+                VarEngineHeadline.HostPositions positions = res.node() != null && kids.isEmpty()
+                        ? engine.hostPositions(p, svc, book, res, date, currency, true) : null;
+                parts = engine.pathParts(p, svc, book, res, kids, positions, date, currency, engine.dateWindow(), lens);
+            } catch (DrishtiException ex) {
+                if (ex.errorCode() != ErrorCode.BAD_REQUEST) {
+                    throw ex;
+                }
+            }
+        }
         for (int k = first; k < Math.min(order.length, first + sz); k++) {
-            table.add(row(dates, labels.from(), order[k], k + 1, v[order[k]]));
+            Map<String, Object> r = row(dates, labels.from(), order[k], k + 1, v[order[k]]);
+            Object[] worstPart = null;
+            for (Object[] pt : parts) {
+                if (((double[]) pt[2]).length == v.length && (worstPart == null || ((double[]) pt[2])[order[k]] < ((double[]) worstPart[2])[order[k]])) {
+                    worstPart = pt;
+                }
+            }
+            if (worstPart != null) {
+                if (worstPart[3] != null) {
+                    r.put("fromCurrency", worstPart[3]);
+                }
+                r.put("from", worstPart[0]);
+                r.put("fromScope", worstPart[1]);
+                r.put("fromPnl", VarViews.round(((double[]) worstPart[2])[order[k]]));
+            }
+            table.add(r);
         }
         out.put("page", Math.max(0, page));
         out.put("pageSize", sz);
         out.put("total", order.length);
         out.put("rows", table);
+        out.put("computeMs", (System.nanoTime() - t0) / 1_000_000);
         out.put("path", "engine");
         return out;
     }
@@ -550,6 +590,7 @@ final class VarEngineParts {
 
     private Plan plan(Principal p, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, String currency, String by) {
         String mode = by == null || by.isBlank() ? "child" : by.trim().toLowerCase(java.util.Locale.ROOT);
+        boolean child = mode.equals("child");                            // the default parts: an expression's are its terms; by=position lists positions
         String column = VarAttributeGroups.column(by);
         if (column != null || mode.equals("desk") || mode.equals("book")) {
             return groups(p, book, res, date, currency, column, mode);
@@ -585,7 +626,7 @@ final class VarEngineParts {
                 return new Plan(parts, rows, ids, false);
             }
             case "part", "position" -> {
-                VarEngineHeadline.HostPositions hp = engine.hostPositions(p, svc, book, res, date, currency, false);
+                VarEngineHeadline.HostPositions hp = engine.hostPositions(p, svc, book, res, date, currency, false, child || mode.equals("part"));
                 return new Plan(hp.parts(), hp.rows(), null, hp.parts().size() > svc.props().maxParts() && mode.equals("position"));
             }
             case "trade" -> {
@@ -677,7 +718,8 @@ final class VarEngineParts {
         try {
             a = engine.ask(p, List.of("scope-row-values"), params, Map.of("date", date.toString()));
         } catch (DrishtiException e) {
-            if (mayBeValuation && e.errorCode() == ErrorCode.ENGINE_BLOCKED && engine.running()) {
+            if (mayBeValuation && e.errorCode() == ErrorCode.ENGINE_BLOCKED && engine.running()
+                    && String.valueOf(e.getMessage()).contains("is not a column of the book's trades")) {   // only the book's own word: any other refusal is the answer
                 return null;                                            // the book does not keep it: the valuations may
             }
             throw e;
@@ -703,6 +745,7 @@ final class VarEngineParts {
      */
     Map<String, Object> contributions(Principal p, String scope, LocalDate date, String by, String scenario, String ccy, VarLens lens,
             Note note, VarParametric par, boolean matrix) {
+        long t0 = System.nanoTime();
         VarLens l = lens == null ? svc.props().defaultLens() : lens;
         String currency = currencyOf(ccy, l);
         EngineScopeBook book = engine.index(p, date, currency);
@@ -884,6 +927,7 @@ final class VarEngineParts {
             }
             out.put("parametric", totals);
         }
+        out.put("computeMs", (System.nanoTime() - t0) / 1_000_000);
         out.put("path", "engine");
         return out;
     }

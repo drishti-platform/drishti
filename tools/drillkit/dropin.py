@@ -332,12 +332,12 @@ def ask(inst: Install) -> tuple[int, object]:
 
 
 def lifecycle(inst: Install, route: str, ident: str, transition: str) -> tuple[int, object]:
-    return inst.call("POST", fill(API[route], id=ident), {"transition": transition, "reason": "drop-in test"})
+    return inst.call("POST", fill(API[route], id=ident) + "/" + transition + "?reason=drop-in+test")      # POST <route>/{init|start|suspend|resume|shutdown}
 
 
 def load_observations(inst: Install) -> None:
     """The sample's three observations into the connector's folder (a file the drop-in connector reads)."""
-    d = inst.data / "dropin-files" / "surveys"
+    d = inst.data / "dropin-files" / "surveys" / PIN["snapshot"]["date"]       # the file connector reads <root>/<domain>/<date>/<kind>.jsonl
     d.mkdir(parents=True, exist_ok=True)
     shutil.copy2(FIXTURES / "dropin-observation.jsonl", d / "dropin_observation.jsonl")
     shutil.copy2(FIXTURES / "dropin-observation.jsonl", d / "observation.jsonl")
@@ -456,6 +456,7 @@ def step5_removal(rep: Report, inst: Install, jar: Path) -> None:
     s = "5 removal"
     remove_engine(inst)
     put_engine(inst, jar)          # a good one first, so the removal is of something that ran
+    put_pack_and_connector(inst)   # and the pack that uses it, which then says what is missing
     inst.restart()
     wait_state(inst, PIN["engine"], "running")
     remove_engine(inst)

@@ -345,6 +345,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
         started.keySet().forEach(n -> {
             if (applied.containsKey(n)) {
                 statuses.put(n, new ConnectorStatus("RUNNING", null, java.time.Instant.now()));
+                adopt(n);
             }
         });
         this.plugins = Collections.unmodifiableMap(started);
@@ -1255,6 +1256,16 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
         lifecycleListeners.forEach(m::listen);
         machines.put(name, m);
         return m;
+    }
+
+    /**
+     * A connector the server's start brought up side by side (not through {@code apply}): its machine, taken through the table's own
+     * transitions to RUNNING, so Admin and the lifecycle routes (state, suspend, resume, shutdown) treat it as any connector.
+     */
+    private void adopt(String name) {
+        com.ash.drishti.api.lifecycle.LifecycleMachine m = newMachine(name);
+        m.transition(com.ash.drishti.api.lifecycle.Transition.INIT, SYSTEM, null);
+        m.transition(com.ash.drishti.api.lifecycle.Transition.START, SYSTEM, null);
     }
 
     /** Hears every connector transition (the server audits them and announces them to the cluster). */

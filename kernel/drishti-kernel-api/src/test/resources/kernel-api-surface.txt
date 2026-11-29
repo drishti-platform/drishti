@@ -140,12 +140,6 @@
   home.HomeData$Event public java.lang.String com.ash.drishti.kernel.api.home.HomeData$Event.subjectKind()
   home.HomeData$Event public java.lang.String com.ash.drishti.kernel.api.home.HomeData$Event.text()
   home.HomeData$Event public java.time.Instant com.ash.drishti.kernel.api.home.HomeData$Event.at()
-  home.HomeData$KpiPoint public double com.ash.drishti.kernel.api.home.HomeData$KpiPoint.value()
-  home.HomeData$KpiPoint public final boolean com.ash.drishti.kernel.api.home.HomeData$KpiPoint.equals(java.lang.Object)
-  home.HomeData$KpiPoint public final int com.ash.drishti.kernel.api.home.HomeData$KpiPoint.hashCode()
-  home.HomeData$KpiPoint public final java.lang.String com.ash.drishti.kernel.api.home.HomeData$KpiPoint.toString()
-  home.HomeData$KpiPoint public java.lang.String com.ash.drishti.kernel.api.home.HomeData$KpiPoint.label()
-  home.HomeData$KpiPoint public java.time.LocalDate com.ash.drishti.kernel.api.home.HomeData$KpiPoint.date()
   home.HomeData$LimitRow public double com.ash.drishti.kernel.api.home.HomeData$LimitRow.value()
   home.HomeData$LimitRow public final boolean com.ash.drishti.kernel.api.home.HomeData$LimitRow.equals(java.lang.Object)
   home.HomeData$LimitRow public final int com.ash.drishti.kernel.api.home.HomeData$LimitRow.hashCode()
@@ -210,11 +204,13 @@
   home.HomeDefinition$Rule public java.lang.String com.ash.drishti.kernel.api.home.HomeDefinition$Rule.when()
   home.HomeTable public abstract java.lang.String com.ash.drishti.kernel.api.home.HomeTable.name()
   home.HomeTable public abstract java.util.List<java.util.Map<java.lang.String, java.lang.Object>> com.ash.drishti.kernel.api.home.HomeTable.rows(com.ash.drishti.kernel.api.home.HomeTable$Context)
+  home.HomeTable public default java.util.List<java.lang.String> com.ash.drishti.kernel.api.home.HomeTable.homes()
   home.HomeTable$Context public com.ash.drishti.kernel.api.home.HomeDefinition com.ash.drishti.kernel.api.home.HomeTable$Context.home()
   home.HomeTable$Context public com.ash.drishti.kernel.api.security.Principal com.ash.drishti.kernel.api.home.HomeTable$Context.person()
   home.HomeTable$Context public final boolean com.ash.drishti.kernel.api.home.HomeTable$Context.equals(java.lang.Object)
   home.HomeTable$Context public final int com.ash.drishti.kernel.api.home.HomeTable$Context.hashCode()
   home.HomeTable$Context public final java.lang.String com.ash.drishti.kernel.api.home.HomeTable$Context.toString()
+  home.HomeTable$Context public java.time.Instant com.ash.drishti.kernel.api.home.HomeTable$Context.since()
   home.HomeTable$Context public java.time.LocalDate com.ash.drishti.kernel.api.home.HomeTable$Context.previous()
   home.HomeTable$Context public java.time.LocalDate com.ash.drishti.kernel.api.home.HomeTable$Context.today()
   home.MeasureSource public abstract boolean com.ash.drishti.kernel.api.home.MeasureSource.on()
@@ -223,6 +219,14 @@
   home.MeasureSource public abstract java.util.List<com.ash.drishti.kernel.api.home.HomeData$MeasureValue> com.ash.drishti.kernel.api.home.MeasureSource.values(com.ash.drishti.kernel.api.security.Principal,java.lang.String,java.lang.String,java.time.LocalDate)
   home.MeasureSource public abstract java.util.OptionalDouble com.ash.drishti.kernel.api.home.MeasureSource.kpi(com.ash.drishti.kernel.api.security.Principal,java.lang.String,java.util.Map<java.lang.String, java.lang.Object>,java.time.LocalDate)
   home.MeasureSource public default java.util.List<com.ash.drishti.kernel.api.home.HomeData$Driver> com.ash.drishti.kernel.api.home.MeasureSource.drivers(com.ash.drishti.kernel.api.security.Principal,java.lang.String,java.lang.String,java.lang.String,java.time.LocalDate,java.time.LocalDate,java.util.List<java.lang.String>)
+  home.MeasureSource public default java.util.List<com.ash.drishti.kernel.api.home.MeasureSource$LimitTable> com.ash.drishti.kernel.api.home.MeasureSource.limitTables()
+  home.MeasureSource$LimitTable public final boolean com.ash.drishti.kernel.api.home.MeasureSource$LimitTable.equals(java.lang.Object)
+  home.MeasureSource$LimitTable public final int com.ash.drishti.kernel.api.home.MeasureSource$LimitTable.hashCode()
+  home.MeasureSource$LimitTable public final java.lang.String com.ash.drishti.kernel.api.home.MeasureSource$LimitTable.toString()
+  home.MeasureSource$LimitTable public java.lang.String com.ash.drishti.kernel.api.home.MeasureSource$LimitTable.measure()
+  home.MeasureSource$LimitTable public java.lang.String com.ash.drishti.kernel.api.home.MeasureSource$LimitTable.nameColumn()
+  home.MeasureSource$LimitTable public java.lang.String com.ash.drishti.kernel.api.home.MeasureSource$LimitTable.subjectKind()
+  home.MeasureSource$LimitTable public java.lang.String com.ash.drishti.kernel.api.home.MeasureSource$LimitTable.table()
   module.Answers public static boolean com.ash.drishti.kernel.api.module.Answers.masked(java.lang.Object)
   module.Answers public static java.lang.Double com.ash.drishti.kernel.api.module.Answers.num(java.lang.Object)
   module.Answers public static java.lang.Double com.ash.drishti.kernel.api.module.Answers.round(java.lang.Double,int)
@@ -784,7 +788,6 @@ home.HomeData
 home.HomeData$Change
 home.HomeData$Driver
 home.HomeData$Event
-home.HomeData$KpiPoint
 home.HomeData$LimitRow
 home.HomeData$MeasureValue
 home.HomeDefinition
@@ -795,6 +798,7 @@ home.HomeDefinition$Rule
 home.HomeTable
 home.HomeTable$Context
 home.MeasureSource
+home.MeasureSource$LimitTable
 module.Answers
 module.Asker
 module.DrishtiModule

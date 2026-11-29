@@ -23,7 +23,7 @@ import asyncio
 from pathlib import Path
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from core import lakes as server_lakes
 from core.backend import BackendError
@@ -106,6 +106,8 @@ async def table_page(request: Request, lake: str = "", table: str = ""):
     me = ident(request)
     if not me.is_admin:
         return render(request, "admin/forbidden.html", status_code=403)
+    if not lake and not table:                     # the page's address with no table named (a bookmark, the sitemap): the lakes list names them
+        return RedirectResponse("/admin/lakes", status_code=303)
     backend = request.app.state.backend
     try:
         t = await server_lakes.table_detail(backend, me, lake, table)

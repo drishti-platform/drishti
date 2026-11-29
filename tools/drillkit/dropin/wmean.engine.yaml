@@ -19,9 +19,10 @@ drishti:
       enabled: true
       snapshot: { hot: 2 }
       inputs:
-        observations: { table: dropin_observation }
+        observations: { kinds: [ observation ] }       # the kind of the drop-in pack, which conforms to stats/observation@1
       triggers:
         - { on: request }
       outputs:
         mean-by-group: { serve: [ protocol ], live: false }
+      access: { visibility: row-rules }          # required (engine specification 9.1): who sees which rows; the host's rule is the person's row rules
       limits: { memory-mb: 64, request-seconds: 10 }

@@ -18,3 +18,4 @@ description: the drop-in test's observations, read from a JSON-lines file
 settings:
   root: ${DRISHTI_DROPIN_FILES:${drishti.data.dir}/dropin-files}
   domain: surveys
+  id-field: ID           # the observations' key column (stats/observation@1)

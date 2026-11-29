@@ -13,7 +13,7 @@
   "api": {
     "platform": "/api/v1/engines/platform",
     "engines": "/api/v1/admin/engines",
-    "ask": "/api/v1/engines/{id}/{output}",
+    "ask": "/api/v1/engines/{id}/output",
     "health": "/api/v1/engines/{id}/health",
     "stats": "/api/v1/engines/{id}/stats",
     "lifecycle": "/api/v1/admin/engines/{id}/lifecycle",

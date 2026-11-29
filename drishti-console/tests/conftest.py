@@ -28,12 +28,11 @@ tmpguard.install()      # first: every temp path of this session, its workers an
 import pytest
 from fastapi.testclient import TestClient
 
-from core import api_compat
-
 CONSOLE = Path(__file__).resolve().parent.parent
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 sys.path.insert(0, str(CONSOLE))
 sys.path.append(str(CONSOLE.parent / "tools"))   # tools/resolved.py: where the packs are (the Java resolver's answer, through the jar)
+from core import api_compat  # noqa: E402 - after the console folder is on the path
 # the stand-in server serves the retired example packs finance and logistics (examples/packs), as the server's tests do
 os.environ.setdefault("DRISHTI_PACKS_EXTRA_DIRS", str(CONSOLE.parent / "examples" / "packs"))
 # the servers the tests start keep their scratch in /tmp, a RAM disk: a free-space guard of 1 GB and 1%, not the site's 20 GB and 10%

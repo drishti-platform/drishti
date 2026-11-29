@@ -47,8 +47,12 @@ PACKS = [d for d in GD.PP.pack_dirs().values() if (d / "contracts").is_dir() and
 SPEC = GD.spec()
 
 
+# the example packs (examples/packs: a site of their own, outside the modules' resolution) with contracts have their origins there too
+EXAMPLES = [d for d in sorted((ROOT / "examples" / "packs").iterdir()) if list((d / "contracts").glob("*.contract.yaml"))]
+
+
 def test_the_ten_packs_with_contracts_are_all_here():
-    assert [p.name for p in PACKS] == sorted(SPEC["packs"]), "a pack with contracts needs its origins in data_retrieval.yaml"
+    assert sorted(p.name for p in PACKS + EXAMPLES) == sorted(SPEC["packs"]), "a pack with contracts needs its origins in data_retrieval.yaml"
 
 
 @pytest.mark.parametrize("pack", PACKS, ids=lambda d: d.name)

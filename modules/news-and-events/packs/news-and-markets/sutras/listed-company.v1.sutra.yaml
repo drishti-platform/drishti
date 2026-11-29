@@ -51,26 +51,23 @@ strip:
   - { label: Other names, bind: $.ALIAS_TEXT }
   - { label: Quote, bind: "link($.QUOTE_ID, 'quote')" }
 panels:
-  - use: core/record-card@1
-    as: quote
+  - id: quote
+    kind: kv
+    title: "Quote"
+    code: QUOTE
+    key: F2
+    columns:
+      - { label: Price, bind: $.PRICE, fmt: price2 }
+      - { label: Currency, bind: $.CURRENCY }
+      - { label: Change, bind: $.CHANGE, fmt: signed2, tone: sign }
+      - { label: Change %, bind: $.CHANGE_PCT, fmt: pc2, tone: sign }
+      - { label: Market, bind: $.MARKET_STATE }
+      - { label: Day range, bind: $.DAY_RANGE }
+      - { label: 52-week range, bind: $.FIFTY_TWO_WEEK_RANGE }
+      - { label: Volume, bind: $.VOLUME, fmt: amount0 }
+      - { label: Market cap, bind: $.MARKET_CAP, fmt: compact }
+      - { label: As of, bind: $.AS_OF }
     source: "link($.QUOTE_ID, 'quote')"
-    with:
-      id: quote
-      record: "$"
-      title: "Quote"
-      code: QUOTE
-      key: F2
-      facts:
-        - { label: Price, bind: $.PRICE, fmt: price2 }
-        - { label: Currency, bind: $.CURRENCY }
-        - { label: Change, bind: $.CHANGE, fmt: signed2, tone: sign }
-        - { label: Change %, bind: $.CHANGE_PCT, fmt: pc2, tone: sign }
-        - { label: Market, bind: $.MARKET_STATE }
-        - { label: Day range, bind: $.DAY_RANGE }
-        - { label: 52-week range, bind: $.FIFTY_TWO_WEEK_RANGE }
-        - { label: Volume, bind: $.VOLUME, fmt: amount0 }
-        - { label: Market cap, bind: $.MARKET_CAP, fmt: compact }
-        - { label: As of, bind: $.AS_OF }
   - id: history
     kind: line
     title: "Closing price"

@@ -50,21 +50,18 @@ strip:
   - { label: Accounting standard, bind: $.ACCOUNTING_STANDARD }
   - { label: Record, bind: "$.REGISTRATION_STATUS == 'LAPSED' ? 'LAPSED: renewal failed' : $.REGISTRATION_STATUS", tone: status }
 panels:
-  - use: core/record-card@1
-    as: relationship
-    with:
-      id: relationship
-      record: "$"
-      title: The relationship
-      key: F2
-      facts:
-        - { label: Child, bind: "link($.CHILD_ENTITY, 'lei-entity')" }
-        - { label: Is consolidated by, bind: "link($.PARENT_ENTITY, 'lei-entity')" }
-        - { label: Level, bind: "$.LEVEL + ' accounting consolidation parent'" }
-        - { label: Relationship status, bind: $.RELATIONSHIP_STATUS }
-        - { label: Relationship start, bind: $.START, fmt: date }
-        - { label: Relationship end, bind: "nonblank($.END, 'Open')" }
-        - { label: Ownership group, bind: "link($.LEI_GROUP, 'lei-group')" }
+  - id: relationship
+    kind: kv
+    title: The relationship
+    key: F2
+    columns:
+      - { label: Child, bind: "link($.CHILD_ENTITY, 'lei-entity')" }
+      - { label: Is consolidated by, bind: "link($.PARENT_ENTITY, 'lei-entity')" }
+      - { label: Level, bind: "$.LEVEL + ' accounting consolidation parent'" }
+      - { label: Relationship status, bind: $.RELATIONSHIP_STATUS }
+      - { label: Relationship start, bind: $.START, fmt: date }
+      - { label: Relationship end, bind: "nonblank($.END, 'Open')" }
+      - { label: Ownership group, bind: "link($.LEI_GROUP, 'lei-group')" }
   - use: core/data-table@1
     as: periods
     with:

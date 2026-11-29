@@ -60,12 +60,16 @@ drishti:
         - { on: data-version, inputs: [ pnl-vector, scenario-pv, scenario-set, fx-scenario, var-limit ],
             ask: [ prepare-words, prepare-index, prepare-nodes, prepare-pnodes ], quiet: 5s, max-wait: 60s }
       asks:
+        # prepare-words: the scope words of the latest date, made ready at start and on new data
         prepare-words: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ scope-words ] }
+        # prepare-index: the scope index, positions, position values, nodes, words and limits of the latest date
         prepare-index: { prepare: true, as: system, snapshot: { date: latest },
                          outputs: [ scope-index, scope-positions, scope-position-values, scope-nodes, scope-words, scope-limits ],
                          params: { window: "${drishti.module.banking.var.window:250}", currency: "${drishti.module.banking.var.reporting-currency:USD}" } }
+        # prepare-nodes: every node's VaR of the latest date
         prepare-nodes: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ node-var ],
                          params: { window: "${drishti.module.banking.var.window:250}", currency: "${drishti.module.banking.var.reporting-currency:USD}" } }
+        # prepare-pnodes: every node's parametric VaR of the latest date
         prepare-pnodes: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ node-pvar ],
                           params: { window: "${drishti.module.banking.var.window:250}", currency: "${drishti.module.banking.var.reporting-currency:USD}" } }
       snapshot: { hot: 1, viewers: 8 }   # one business date kept open, every viewer's session of it (at most 8, the least recently used leaving first); another date's answers stay in the host's cache

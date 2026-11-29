@@ -105,6 +105,11 @@ that carries them, so a release that leaves a branch out can drop the lines (the
   manifest): the source-system packs and `gleif`, and also `us-equities`, `funds` and the public-sector packs (`world-development`,
   `national-statistics`, `oecd`, `central-banks`, `official-news`, `gdelt-events`). An administrator switches a pack off (Admin → Artifacts);
   the demo profile's pack list is `default`. Guard: `tools/test_module_rationalisation.py`, `AllShippedPacksTest`.
+- **Record panels stay inline:** the H2 conversion of inline record (`kv`) panels to `core/record-card@1` is undone (gleif, official-news,
+  market-data, genomics-showcase, protein-engineering, endur, the finance and logistics examples): Rachana 1.1.2 binds a record panel
+  with `rows:` without its fields' paths, which field comments (Alt+N) and field history read. Tables and tabs stay converted; record
+  panels follow when Rachana keeps the paths (i9). The H2 equivalence tests read the public-sector lakes (worldlake, newslake) and wait
+  for links to resolve before comparing.
 - **One broken part never stops the start:** a pack that does not load (a syntax error, a wrong name, a missing parent, a name no layer has,
   a clash with the packs before it) is left out and reported with its reason (log, Health's `packsNotLoaded`, Admin → Packs) while every
   other pack loads; a module package or source folder that fails in any way is refused with its reason, never the start; an unreadable

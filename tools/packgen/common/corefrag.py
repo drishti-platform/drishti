@@ -17,7 +17,8 @@
 
 One place, used by every generator (it post-processes the text of a generated Sutra) and run once over the hand-written Sutras:
 
-  table -> core/data-table@1      kv -> core/record-card@1 (a plain record view: record "$" and a title)      tabs -> core/tabbed-views@1
+  table -> core/data-table@1      tabs -> core/tabbed-views@1      (kv stays inline: Rachana 1.1.2's core/record-card drops the facts' field
+  paths, which field comments and history read; i9)
 
 A panel is converted only when every key it carries is one the fragment takes (or a use-level key: area, source, waits); a panel
 with any other key (pivot, children, expand, highlight, moreLabel, emits, phone, controls' extras ...) stays inline and is
@@ -99,6 +100,9 @@ def _convert_item(block: list[str], ind: int, report: list, where: str):
     if extra:
         report.append((where, pid, kind, "keys with no fragment parameter: " + ", ".join(extra)))
         return None
+    if kind == "kv":                         # Rachana 1.1.2 binds a kv with rows: (core/record-card, core/field-list) without its fields' paths,
+        report.append((where, pid, kind, "kv stays inline: a record-card's facts carry no field path in Rachana 1.1.2 (field comments, history; i9)"))
+        return None                          # which field comments and history need: the record panels stay inline until Rachana keeps them (i9)
     if kind == "kv" and "area" in d:         # core/record-card brings two panels (card, state): Rachana refuses a use-level area on it (DRS-2048)
         report.append((where, pid, kind, "area on a use that brings two panels (core/record-card)"))
         return None

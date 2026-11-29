@@ -1153,7 +1153,14 @@ the regulatory report definitions and approvals, the access rules (`VarAccess`),
 - `CcrRecordedIT` did not run in this round (the drishti-risk reactor stopped at `MarketKitIT`; green in RUN 5); `RiskSideBySideCadTest`
   and `RiskMaxPartsSideBySideTest` ran on the mapped tier only.
 - **i9 carry-in**: SIMM on the engine route refuses DRS-1002 (its missing input, named) before saying the engine is missing; the kernel
-  guard's one KNOWN entry (kernel `application.yaml` imports three banking engine files); two dates in turn at 100,000 positions never
+  guard's KNOWN entries, each to move into its module (`KernelNamesNoEngineTest`): kernel `application.yaml` imports three banking engine files;
+  the command line's offline defaults name the exposure engine's settings and `data/ccr/hot` (`CliLauncher`); the demo risk account is granted
+  `market-risk` and `counterparty-risk` by name (`DemoAccounts`); the sizing planner and its workbook size the exposure engine (`capacity/`); two dates in turn at 100,000 positions never
   measured (one date in that lake).
+- **i9 carry-in (final combine)**: Rachana's kv binder drops the field paths when a record panel has `rows:` (`core/record-card`,
+  `core/field-list`), so the H2 record conversions are undone until a Rachana release keeps them (`corefrag.py` leaves `kv` inline);
+  the H2 tests cannot draw the derived kinds lei-group, lei-country and country-group, nor price-history (their `UNDRAWN` reasons); the
+  generators `tools/packgen/banking/make_packs.py`, `make_sutras.py`, `make_data.py` and `tools/packgen/world/make.py` still write the
+  pre-i8 layout (domain `economy`, deal screens under the trading pack): their `--check` is red and must not be run with writing.
 - **Rollback of the flip**: `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`. The build places the two Drishti Risk
   JARs (`market-risk`, `ccr`) in `lib/engines` from the pinned drishti-risk (`drishti.risk.version`; the tag v0.1.0 at release).

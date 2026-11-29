@@ -22,6 +22,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 /** H2 on the lake-backed public packs (gleif, us-equities, funds, world-economy): {@link H2PanelEquivalence}. */
+@org.springframework.test.context.TestPropertySource(properties = {"lake.lakes.dir=${lake.module.root}/../../config/lakes",
+        "lake.worldlake.root=${drishti.g14.dir}/h2-lake-data/delta/worldlake", "lake.newslake.root=${drishti.g14.dir}/h2-lake-data/delta/newslake"})
 class H2LakePanelEquivalenceTest extends PublicPacksOnLakes {
 
     private static final Path SITE;
@@ -29,6 +31,15 @@ class H2LakePanelEquivalenceTest extends PublicPacksOnLakes {
     static {
         try {
             SITE = H2PanelEquivalence.site("lake");
+            // the public-sector packs read their own lakes (worldlake, newslake: the shipped config/lakes files, @TestPropertySource): each
+            // lake's root is the one test lake the packs' tables were built into (PublicPackLakes), as the demo lake's is (DRISHTI_DELTA_ROOT)
+            Path lake = PublicPackLakes.lake("world-economy", "news-and-markets", "us-equities", "gleif", "funds", "central-banks",
+                    "national-statistics", "oecd", "world-development", "official-news", "gdelt-events");
+            Path delta = java.nio.file.Files.createDirectories(Path.of(System.getProperty("drishti.g14.dir"), "h2-lake-data", "delta"));
+            for (String named : new String[] {"worldlake", "newslake"}) {
+                java.nio.file.Files.deleteIfExists(delta.resolve(named));
+                java.nio.file.Files.createSymbolicLink(delta.resolve(named), lake);
+            }
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }

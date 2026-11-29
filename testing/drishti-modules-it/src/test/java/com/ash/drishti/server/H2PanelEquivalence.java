@@ -49,6 +49,14 @@ abstract class H2PanelEquivalence {
 
     static final Set<String> VOLATILE = Set.of("fingerprint", "layout", "fetchedAt", "generation", "builtAt", "tookMs", "elapsedMs", "servedBy", "timings", "phone");
     static final ObjectMapper JSON = new ObjectMapper();
+    /** Old Sutras of kinds with no committed sample to draw, each with why (i9: draw a derived kind from an id its source names). */
+    static final Map<String, String> UNDRAWN = Map.of(
+            "gleif/lei-group.sutra.yaml", "derived from lei-entity, no sample of its own",
+            "gleif/lei-browse.sutra.yaml", "a lei-group screen: derived from lei-entity, no sample of its own",
+            "gleif/lei-country.sutra.yaml", "derived from lei-entity, no sample of its own",
+            "gleif/lei-countries.sutra.yaml", "a lei-country screen: derived from lei-entity, no sample of its own",
+            "us-equities/price-history.sutra.yaml", "live prices only, internal use: no data is shipped",
+            "world-economy/country-group.sutra.yaml", "derived from the economies, no sample of its own");
 
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier tokens;
@@ -109,7 +117,17 @@ abstract class H2PanelEquivalence {
         return out;
     }
 
+    /** The view once its links are resolved: a link still being resolved says {@code pending} and is asked again (at most 10 s). */
     JsonNode read(String kind, String id, String role) throws Exception {
+        JsonNode v = readOnce(kind, id, role);
+        for (int i = 0; i < 40 && v.toString().contains("\"status\":\"pending\""); i++) {
+            Thread.sleep(250);
+            v = readOnce(kind, id, role);
+        }
+        return v;
+    }
+
+    JsonNode readOnce(String kind, String id, String role) throws Exception {
         var r = mvc.perform(get("/api/v1/views/" + kind + "/" + id).header("Authorization", "Bearer " + tokens.mint("u-" + role, List.of(role), 300)))
                 .andReturn().getResponse();
         String body = r.getContentAsString(StandardCharsets.UTF_8);
@@ -133,6 +151,24 @@ abstract class H2PanelEquivalence {
         return n;
     }
 
+    /** The paths where two answers differ, each with both values (inline before, converted after). */
+    static void paths(String at, JsonNode a, JsonNode b, List<String> out) {
+        if (a != null && b != null && a.isObject() && b.isObject()) {
+            java.util.Set<String> keys = new java.util.TreeSet<>();
+            a.fieldNames().forEachRemaining(keys::add);
+            b.fieldNames().forEachRemaining(keys::add);
+            keys.forEach(k -> paths(at + "." + k, a.get(k), b.get(k), out));
+        } else if (a != null && b != null && a.isArray() && b.isArray() && a.size() == b.size()) {
+            for (int i = 0; i < a.size(); i++) {
+                paths(at + "[" + i + "]", a.get(i), b.get(i), out);
+            }
+        } else if (a == null || !a.equals(b)) {
+            String x = String.valueOf(a);
+            String y = String.valueOf(b);
+            out.add(at + ": inline " + x.substring(0, Math.min(120, x.length())) + " / converted " + y.substring(0, Math.min(120, y.length())));
+        }
+    }
+
     static String same(JsonNode view, boolean dropNulls) {
         return normal(view.deepCopy(), dropNulls).toString().replaceAll("Sutra ([\\w-]+) v\\d+", "Sutra $1 vN");
     }
@@ -143,6 +179,10 @@ abstract class H2PanelEquivalence {
         Map<String, JsonNode[]> after = new LinkedHashMap<>();
         List<String> missing = new ArrayList<>();
         for (String[] o : olds) {
+            if (o[3].isEmpty() && UNDRAWN.containsKey(o[0] + "/" + o[1])) {
+                System.out.println("H2 not drawn: " + o[0] + "/" + o[1] + ": " + UNDRAWN.get(o[0] + "/" + o[1]));
+                continue;
+            }
             if (o[3].isEmpty()) {
                 missing.add(o[0] + "/" + o[1] + " (no committed sample of " + o[2] + ")");
                 continue;
@@ -180,7 +220,9 @@ abstract class H2PanelEquivalence {
                             Path out = siteDir().getParent();
                             Files.writeString(out.resolve(o[1] + "-" + role + "-before.json"), JSON.writerWithDefaultPrettyPrinter().writeValueAsString(normal(before.deepCopy(), true)));
                             Files.writeString(out.resolve(o[1] + "-" + role + "-after.json"), JSON.writerWithDefaultPrettyPrinter().writeValueAsString(normal(now.deepCopy(), true)));
-                            fails.add(o[1] + " " + role + " differs (" + out + ")");
+                            List<String> where = new ArrayList<>();
+                            paths("", normal(before.deepCopy(), true), normal(now.deepCopy(), true), where);
+                            fails.add(o[1] + " " + role + " differs (" + out + ") at " + where.subList(0, Math.min(8, where.size())));
                         }
                     }
                 }

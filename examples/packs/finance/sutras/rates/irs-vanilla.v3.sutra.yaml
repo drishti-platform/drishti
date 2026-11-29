@@ -89,18 +89,15 @@ panels:
         - { label: Amount (USD), bind: "@.amount", fmt: signed2, tone: sign, total: true }
         - { label: DF, bind: "@.df", fmt: df4 }
         - { label: PV (USD), bind: "@.pv", fmt: signed2, tone: sign, total: true }
-  - use: core/record-card@1
-    as: leg2
-    with:
-      id: leg2
-      record: "$"
-      title: "Leg 2 · ${$.legs[1].label}"
-      code: collapsed
-      facts:
-        - { label: Projected flows, bind: "$.legs[1].projectedFlows" }
-        - { label: Spread, bind: "$.legs[1].spread", fmt: pct4 }
-        - { label: Next reset, bind: "$.legs[1].nextReset", fmt: date }
-        - { label: PV (USD), bind: "$.legs[1].pv", fmt: signed2, tone: sign }
+  - id: leg2
+    kind: kv
+    title: "Leg 2 · ${$.legs[1].label}"
+    code: collapsed
+    columns:
+      - { label: Projected flows, bind: "$.legs[1].projectedFlows" }
+      - { label: Spread, bind: "$.legs[1].spread", fmt: pct4 }
+      - { label: Next reset, bind: "$.legs[1].nextReset", fmt: date }
+      - { label: PV (USD), bind: "$.legs[1].pv", fmt: signed2, tone: sign }
   - { id: built, kind: provenance, title: How this view was built }
   - id: curve
     kind: line

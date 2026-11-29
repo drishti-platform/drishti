@@ -17,11 +17,11 @@
 
 # The command catalog
 
-Every command of the command line: its own words and forms, the 18 packs' codes, and the 127 mnemonics the packs define, each with what it does and an example. A pack's mnemonics work when the pack is switched on ([BUILD_GUIDE.md](BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which)); how to type them is in [USER_GUIDE.md](USER_GUIDE.md).
+Every command of the command line: its own words and forms, the 18 packs' codes, and the 128 mnemonics the packs define, each with what it does and an example. A pack's mnemonics work when the pack is switched on ([BUILD_GUIDE.md](BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which)); how to type them is in [USER_GUIDE.md](USER_GUIDE.md).
 
 **Data** says what kind of data a command shows ([the data contracts](../contracts/README.md#3-four-kinds-of-data)): *fundamental* (masters, terms, market and public data, kept as delivered), *engine input* (what upstream engines deliver for the computed measures), *Drishti's own* (made by Drishti) and *computed* (worked out when asked). **Change** says when a command moves to the compute model, or when the figures on a record start to be computed instead of stored. Each mnemonic's fields are in its data contract ([every command's contract](../contracts/packs/README.md)).
 
-In numbers: 98 fundamental, 10 engine input, 2 Drishti's own and 17 computed; 0 move to the compute model and 0 keep their record while its figures become computed.
+In numbers: 98 fundamental, 11 engine input, 2 Drishti's own and 17 computed; 0 move to the compute model and 0 keep their record while its figures become computed.
 
 ## Contents
 
@@ -140,6 +140,7 @@ ISDA master agreements and CSAs, netting sets, exposure and PFE, CVA/XVA, SA-CCR
 | `COLL` | Collateral balance | Collateral held and posted under a CSA, by asset, after haircuts. | `COLL COLL-ALDERSHOT-FRA` | fundamental |  |
 | `MC` | Margin call | A variation or initial margin call and its settlement status. | `MC MC-ALDERSHOT-FRA-1` | fundamental |  |
 | `SIMM` | ISDA SIMM initial margin | Initial margin by risk class and product class. | `SIMM SIMM-ALDERSHOT` | fundamental |  |
+| `SIMMP` | ISDA SIMM parameter files | The bank's licensed ISDA SIMM parameter files, one row a version, the file as delivered; the ccr engine reads them as a lake table (R2), never from a host folder. | `SIMMP TOY-1` | engine input |  |
 | `XRUN` | Exposure simulation run | An upstream exposure simulation of a business date: its paths, its grid of future dates (primary and look-back), its model and seed; the exposure engine reads it beside the paths (EXPOSURE_GUIDE.md section 15.2). | `XRUN XR-2026-09-30-01` | engine input |  |
 | `XPATH` | Exposure path (a trade's MtM on every path at a grid date) | One trade's mark to market on every path of a simulation run at one grid date, in USD (the vector column MTM); the grain every exposure is netted, collateralised and counted from (EXPOSURE_GUIDE.md section 15.3). | `XPATH XR-2026-09-30-01~CLY-3000280~0` | engine input |  |
 | `EXP` | Exposure profile of a scope (computed) | The exposure profile (EE, ENE, EEE, PFE at 95% and 99%, EE without collateral) and the figures (CE, EPE, EEPE, peak EE and PFE, EAD under the internal model) of any counterparty scope (the scope grammar of EXPOSURE_GUIDE.md section 4), computed when asked by the server's exposure engine from the simulated paths, as the person asking; never stored. | `EXP NSET:NS-ALDERSHOT-FRA` | computed |  |

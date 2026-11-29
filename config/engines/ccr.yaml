@@ -33,9 +33,9 @@ drishti:
         # SIMM (R2): every input a lake table known by its kind; the licensed parameter files are the simm-parameters kind (one row a
         # version, TEXT the file as delivered), never a host folder; the elements are the items of each sensitivity record's SENSITIVITIES list
         sensitivity-element: { kinds: [ position-sensitivity ], field: SENSITIVITIES }
-        risk-factor: { kinds: [ risk-factor ] }
-        simm-parameters: { kinds: [ simm-parameters ] }
-        fx-spot: { kinds: [ fx-spot ] }
+        risk-factor: { kinds: [ risk-factor ] }   # the kind the SIMM risk factors are read from
+        simm-parameters: { kinds: [ simm-parameters ] }   # the kind the licensed SIMM parameter files are read from (one row a version)
+        fx-spot: { kinds: [ fx-spot ] }   # the kind the FX spot rates are read from (SIMM's conversion to its currency)
       options:
         # the netting-set matrices as the exposure tier keeps them (drishti.ccr.exposure.tier): mapped = float32 rows as the hot file, so the two paths agree to the bit
         vector-tier: ${drishti.ccr.exposure.tier:${DRISHTI_EXPOSURE_TIER:mapped}}

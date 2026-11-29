@@ -76,13 +76,11 @@ panels:
       - { label: Date, bind: "@.date", fmt: date }
       - { label: Event, bind: "@.event" }
       - { label: Location, bind: "@.location" }
-  - use: core/record-card@1
-    as: cargo
-    with:
-      id: cargo
-      title: Cargo
-      record: $
-      facts: [ { label: Commodity, bind: $.commodity }, { label: Departed, bind: $.departed, fmt: date } ]
+  - id: cargo
+    kind: kv
+    title: Cargo
+    rows: $
+    columns: [ { label: Commodity, bind: $.commodity }, { label: Departed, bind: $.departed, fmt: date } ]
   - { id: built, kind: provenance, title: How this view was built }
   - id: temperature
     kind: line

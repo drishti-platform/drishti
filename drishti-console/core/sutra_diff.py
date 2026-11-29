@@ -84,6 +84,25 @@ def _key(block: list[str], item: int, key: str) -> str | None:
     return None
 
 
+def _panel_key(block: list[str], item: int, key: str) -> str | None:
+    """A panel's key: its own (``_key``), else, for a use of a fragment (``- use: core/x@1``), the key of its ``with:`` mapping."""
+    own = _key(block, item, key)
+    if own is not None:
+        return own
+    depth, inside = _indent(block[item]) + 2, False
+    for line in block[item + 1:]:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if _indent(line) <= depth:
+            inside = _indent(line) == depth and line.strip() == "with:"
+            continue
+        if inside and _indent(line) == depth + 2:
+            m = re.match(r"^\s*" + key + r":\s*(.*)$", line)
+            if m:
+                return _unquote(m.group(1))
+    return None
+
+
 def _parse(text: str) -> _Parsed | None:
     """The text split into what comes before the panel list, its blocks (each with the comments above it), and the rest."""
     lines = text.splitlines()
@@ -113,12 +132,12 @@ def _parse(text: str) -> _Parsed | None:
     for n, (cut, item) in enumerate(zip(cuts, starts)):
         stop = cuts[n + 1] if n + 1 < len(cuts) else end
         block = lines[cut:stop]
-        pid = _key(block, item - cut, "id")
+        pid = _panel_key(block, item - cut, "id") or _key(block, item - cut, "as")
         if not pid or pid in seen:
             return None
         seen.add(pid)
-        area = (_key(block, item - cut, "area") or "main").lower()
-        blocks.append(_Block(pid, _key(block, item - cut, "title") or pid, area if area in COLUMN else "main", tuple(block)))
+        area = (_panel_key(block, item - cut, "area") or "main").lower()
+        blocks.append(_Block(pid, _panel_key(block, item - cut, "title") or pid, area if area in COLUMN else "main", tuple(block)))
     return _Parsed(tuple(lines[:cuts[0]]), tuple(blocks), tuple(lines[end:]))
 
 

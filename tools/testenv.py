@@ -75,3 +75,23 @@ def clean_env(**more: str) -> dict[str, str]:
     env = dict(os.environ) if os.environ.get(SCRUBBED) else scrubbed(os.environ)
     env.update(more)
     return env
+
+
+#: the only DRISHTI_* a test that runs a release the way an operator does (an unpacked install, a modules folder beside a jar) passes on: the
+#: interpreter, the Java and the caches the drill prepared; every other setting comes from the install's own folders
+INSTALL_KEEP = frozenset({"DRISHTI_JAVA_HOME", "DRISHTI_LAKE_CACHE", "DRISHTI_PYTHON", "DRISHTI_RESOLVED_CACHE"})
+
+
+def install_env(home: str | os.PathLike[str] | None = None, **more: str) -> dict[str, str]:
+    """The environment of an operator's command in a test (as ``tools/drillkit/dropin.clean_env``): no ``DRISHTI_*`` but ``INSTALL_KEEP``; with
+    ``home`` the home folder is that scratch folder (the caller's ``~/drishti-envs/dev.ini`` and ``~/.cache`` are never read), the Python's user site
+    and uv's cache staying where they were."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("DRISHTI_") or k in INSTALL_KEEP}
+    if home is not None:
+        real = env.get("HOME") or os.path.expanduser("~")
+        env.setdefault("PYTHONUSERBASE", os.path.join(real, ".local"))
+        env.setdefault("UV_CACHE_DIR", os.path.join(real, ".cache", "uv"))
+        os.makedirs(home, exist_ok=True)
+        env["HOME"] = env["USERPROFILE"] = str(home)
+    env.update(more)
+    return env

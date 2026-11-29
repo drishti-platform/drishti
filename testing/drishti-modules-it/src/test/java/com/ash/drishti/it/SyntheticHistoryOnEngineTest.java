@@ -16,7 +16,6 @@
 package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.nio.file.Files;
@@ -44,7 +43,7 @@ class SyntheticHistoryOnEngineTest {
     @Test
     void theSyntheticHistoryIsItsOwnKindAndTheEngineAnswersAsInTree() throws Exception {
         String jars = SideBySide.riskJars();
-        assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
+        SideBySide.requireRiskJars(jars);
         Path lake = FOLDER.resolve("lake");
         PackagedServer.buildLake(lake, PackagedVarGoldenTest.ONLY + ",market-risk/desk-pnl");
         Path work = FOLDER.resolve("server");

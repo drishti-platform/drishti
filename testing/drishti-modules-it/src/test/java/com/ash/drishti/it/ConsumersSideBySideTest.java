@@ -16,7 +16,6 @@
 package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -48,7 +47,7 @@ class ConsumersSideBySideTest {
     @Test
     void theVarConsumersAreTheSameOnBothPaths() throws Exception {
         String jars = SideBySide.riskJars();
-        assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
+        SideBySide.requireRiskJars(jars);
         Path lake = FOLDER.resolve("lake-desk-pnl");
         PackagedServer.buildLake(lake, PackagedVarGoldenTest.ONLY + ",market-risk/desk-pnl");   // + the desk P&L: the backtest's input
         Map<String, JsonNode> inTree = read(jars, lake, "in-tree");

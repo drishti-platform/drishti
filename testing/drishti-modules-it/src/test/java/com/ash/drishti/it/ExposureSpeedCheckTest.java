@@ -59,7 +59,7 @@ class ExposureSpeedCheckTest {
     static void start() throws Exception {
         assumeTrue(Boolean.getBoolean("speed.exposure"), "no exposure speed check asked (-Dspeed.exposure=true)");
         String jars = SideBySide.riskJars();
-        assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
+        SideBySide.requireRiskJars(jars);
         folder = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("speed-exposure");
         String given = System.getProperty("speed.ccr-lake", "");
         Path lake;

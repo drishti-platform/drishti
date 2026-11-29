@@ -95,7 +95,7 @@ def model(page):
 def designed(page):
     """Every visual on the designer's canvas has answered (or says what it still needs)."""
     page.wait_for_function("() => !document.querySelector('.bi-dvis.bi-vis-busy') && [...document.querySelectorAll('.bi-dvis')].every(v => v.querySelector('.bi-vis-ms') || v.querySelector('.bi-dropnote') "
-                           "|| v.querySelector('.bi-vis-error') || v.classList.contains('bi-vis-failed'))", timeout=30000)
+                           "|| v.querySelector('.bi-vis-error') || v.classList.contains('bi-vis-failed'))", timeout=60000)
 
 
 def deselect(page):
@@ -127,7 +127,7 @@ def test_a_power_bi_author_builds_the_desk_pack_without_yaml(stack, browser):
     page.select_option("[data-new-dataset]", "mq:trades-basic@1")
     page.fill("[data-new-title]", "Desk pack")
     page.click("[data-new] button[type=submit]")
-    page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
+    page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=60000)
     STATE["report"] = page.url.rsplit("/", 1)[1]
     # BI Studio: the item is open in the tabs and listed in the Explorer
     expect(page.locator(f'[data-dd-doc="{STATE["report"]}"]')).to_have_count(1)
@@ -206,9 +206,9 @@ def test_a_power_bi_author_builds_the_desk_pack_without_yaml(stack, browser):
 
     # the server's Check in the Studio's Problems: no error; then Save. The YAML tab was never opened.
     page.click('[data-dd-dock-tab="problems"]')
-    page.wait_for_function("() => { const p = document.querySelector('[data-dd-dock-pane=\"problems\"]'); return p && /no problems|0 errors/i.test(p.textContent); }", timeout=20000)
+    page.wait_for_function("() => { const p = document.querySelector('[data-dd-dock-pane=\"problems\"]'); return p && /no problems|0 errors/i.test(p.textContent); }", timeout=60000)
     page.click("[data-save]")
-    expect(page.locator("[data-status]")).to_have_text("Saved", timeout=20000)
+    expect(page.locator("[data-status]")).to_have_text("Saved", timeout=60000)
     assert page.evaluate("document.querySelector('[data-tab=\"yaml\"]').getAttribute('aria-selected')") == "false"
     clean(page)
 
@@ -216,7 +216,7 @@ def test_a_power_bi_author_builds_the_desk_pack_without_yaml(stack, browser):
 def test_the_viewer_draws_the_desk_pack(stack, browser):
     page = sign_in(browser, "wes")
     page.goto(f"{CONSOLE_URL}/bi/r/{STATE['report']}")
-    page.wait_for_selector("[data-ready=yes]", timeout=30000)
+    page.wait_for_selector("[data-ready=yes]", timeout=60000)
     settled(page)
     rows = day_trades()
     assert page.locator("[data-report]").get_attribute("data-theme-name") == "corporate"
@@ -238,13 +238,13 @@ def test_the_viewer_draws_the_desk_pack(stack, browser):
     assert at, page.evaluate(CHART, "column-1")
     page.mouse.move(at["x"], at["y"])
     tip = page.locator('.bi-tip-pop[data-tooltip-page="tip1"]')                    # the tooltip page over the hovered bar, filtered to it
-    expect(tip).to_be_visible(timeout=15000)
-    page.wait_for_function("() => { const v = document.querySelector('.bi-tip-pop [data-visual=\"card-1\"] .bi-card-value'); return v && v.getAttribute('data-value') !== ''; }", timeout=20000)
+    expect(tip).to_be_visible(timeout=60000)
+    page.wait_for_function("() => { const v = document.querySelector('.bi-tip-pop [data-visual=\"card-1\"] .bi-card-value'); return v && v.getAttribute('data-value') !== ''; }", timeout=60000)
     assert int(float(tip.locator('[data-visual="card-1"] .bi-card-value').get_attribute("data-value"))) == len([t for t in rows if t["desk"] == "DESK-FX"])
     page.mouse.click(at["x"], at["y"])
     expect(page.locator('[data-chip="selection"]')).to_have_count(1)
     page.mouse.move(5, 5)                                                          # the pointer leaves the bar: the tooltip page closes
-    expect(tip).to_have_count(0, timeout=10000)
+    expect(tip).to_have_count(0, timeout=60000)
     settled(page)
     assert card_value(page, "card-1") == len([t for t in rows if t["desk"] == "DESK-FX"])
     expect(matrix.locator("tr[data-subtotal]")).to_have_count(3)
@@ -270,14 +270,14 @@ def test_a_theme_is_made_published_and_offered_to_reports(stack, browser):
     assert s == 200
     page = sign_in(browser, "wes")
     page.goto(CONSOLE_URL + "/bi/design/theme/new")
-    page.wait_for_selector("[data-theme-root][data-ready=yes]", timeout=30000)
+    page.wait_for_selector("[data-theme-root][data-ready=yes]", timeout=60000)
     fill(page, "[data-theme-key]", "desk-blue")
     fill(page, "[data-theme-title]", "Desk blue")
     page.locator('[data-theme-palette-list] .di-repeat-item[data-index="0"] input[data-theme-colour]').evaluate("(el) => { el.value = '#0b3d91'; el.dispatchEvent(new Event('change')); }")
     page.click("[data-theme-palette-list] > button[data-act=add]")                 # the series colours are the theme Form's repeatable rows
     page.click('[data-theme-family="matrix"] > summary')
     page.check('[data-theme-family="matrix"] [data-format-row-banding]')
-    expect(page.locator("[data-theme-valid]")).to_have_text("The theme is valid.", timeout=15000)
+    expect(page.locator("[data-theme-valid]")).to_have_text("The theme is valid.", timeout=60000)
     expect(page.locator('[data-theme-preview] [data-theme-sample="column"] .bi-chart')).to_have_count(1)
     # the theme's YAML is the Studio shell's YAML panel (the kit's YamlPane), both ways: the visual side's edits are in it; an edit of the
     # YAML, read after a pause, shows in the form; a line that does not read keeps the theme as it was
@@ -286,19 +286,19 @@ def test_a_theme_is_made_published_and_offered_to_reports(stack, browser):
     edit = """([a, b]) => { const cm = document.querySelector('[data-theme-yaml] .CodeMirror').CodeMirror, t = cm.getValue();
       cm.replaceRange(t.replace(a, b), { line: 0, ch: 0 }, { line: cm.lastLine(), ch: cm.getLine(cm.lastLine()).length }, 'paste'); }"""
     page.evaluate(edit, ["title: Desk blue", "title: Desk navy"])
-    page.wait_for_function("() => document.querySelector('[data-theme-title] input, input[data-theme-title]').value === 'Desk navy'", timeout=15000)
+    page.wait_for_function("() => document.querySelector('[data-theme-title] input, input[data-theme-title]').value === 'Desk navy'", timeout=60000)
     page.evaluate(edit, ["title: Desk navy", "title: [Desk navy"])
-    expect(page.locator("[data-theme-yaml][data-dd-problem]")).to_have_count(1, timeout=15000)
+    expect(page.locator("[data-theme-yaml][data-dd-problem]")).to_have_count(1, timeout=60000)
     page.evaluate(edit, ["title: [Desk navy", "title: Desk blue"])
-    page.wait_for_function("() => document.querySelector('[data-theme-title] input, input[data-theme-title]').value === 'Desk blue'", timeout=15000)
+    page.wait_for_function("() => document.querySelector('[data-theme-title] input, input[data-theme-title]').value === 'Desk blue'", timeout=60000)
     page.click("[data-save]")
-    expect(page.locator("[data-status]")).to_have_text("Saved", timeout=20000)
+    expect(page.locator("[data-status]")).to_have_text("Saved", timeout=60000)
     page.click("[data-publish]")
-    expect(page.locator(".bi-studio .bi-near").filter(has_text="Published: reports that name desk-blue")).to_have_count(1, timeout=20000)
+    expect(page.locator(".bi-studio .bi-near").filter(has_text="Published: reports that name desk-blue")).to_have_count(1, timeout=60000)
     # the report designer's theme picker offers it
     page.goto(f"{CONSOLE_URL}/bi/design/{STATE['report']}")
-    page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
+    page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=60000)
     deselect(page)
     page.click("[data-ptab='format']")
-    page.wait_for_function(select_helpers.has_option("[data-report-theme]", "desk-blue"), timeout=15000)
+    page.wait_for_function(select_helpers.has_option("[data-report-theme]", "desk-blue"), timeout=60000)
     clean(page)

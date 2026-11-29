@@ -16,7 +16,6 @@
 package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.ash.drishti.it.RouteShapes.Case;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -45,7 +44,7 @@ class BehaviourDiffTest {
     @BeforeAll
     static void start() throws Exception {
         String jars = SideBySide.riskJars();
-        assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
+        SideBySide.requireRiskJars(jars);
         Path lake = FOLDER.resolve("lake");
         // the lake of the goldens' books (PackagedVarGoldenTest.ONLY: MUREX and ENDUR): SimmSideBySideTest.ONLY names every trade system (CALYPSO
         // too), which moves the bank's VaR and the desks' ES off the recorded 167,372,692 / 210,131,972 (a different book, not a different route)

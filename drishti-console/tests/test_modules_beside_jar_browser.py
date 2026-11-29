@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+from testenv import install_env  # noqa: E402
 import shutil
 import socket
 import subprocess
@@ -55,9 +56,8 @@ class Node:
         self.data, self.modules = work / "data", modules
         (self.data / "run").mkdir(parents=True, exist_ok=True)   # what setup makes of a data folder (start makes no root: serverstart.require_set_up)
         self.port = free_port()
-        # E8: scrubbed of every DRISHTI_* but the ones the drill sets for the interpreter, the Java and the caches (as tools/drillkit/dropin.clean_env)
-        keep = {"DRISHTI_JAVA_HOME", "DRISHTI_LAKE_CACHE", "DRISHTI_PYTHON", "DRISHTI_RESOLVED_CACHE"}
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith("DRISHTI_") or k in keep}
+        # E8: scrubbed of every DRISHTI_* but the interpreter, the Java and the caches the drill sets, with a home folder of its own (tools/testenv.install_env)
+        self.env = install_env(work / "home")
         self.env.update(DRISHTI_MODULES_HOME=str(modules), DRISHTI_DEMO_ENABLED="false", DRISHTI_OFFLINE="true", DRISHTI_PACKS="core",
                         DRISHTI_PORT=str(self.port))
         self.cli = [sys.executable, str(ROOT / "tools" / "drishti.py")]

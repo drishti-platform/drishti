@@ -56,3 +56,9 @@ def test_no_test_config_names_a_live_port_on_loopback():
             if pat.search(line) and "FORBIDDEN" not in line and "--base" not in line:
                 bad.append(f"{f.name}:{n}")
     assert not bad, bad
+
+
+def test_the_browsers_refuse_the_live_ports_too():
+    import select_helpers
+    assert select_helpers._live_url("http://127.0.0.1:18480/x") and select_helpers._live_url("http://localhost:17480")
+    assert not select_helpers._live_url("http://127.0.0.1:20000/") and not select_helpers._live_url("http://10.0.0.5:18480/")

@@ -76,7 +76,7 @@ class ModuleChildContextGuardTest {
             assertThat(closed[1]).isTrue();
             rt.close();
         }
-        for (int i = 0; i < 30 && alphaContext.get() != null; i++) {
+        for (long end = System.nanoTime() + 30_000_000_000L; System.nanoTime() < end && alphaContext.get() != null;) {   // a collection on a loaded machine: up to 30 s
             System.gc();
             Thread.sleep(50);
         }

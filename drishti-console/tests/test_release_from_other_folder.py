@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import os
+from testenv import install_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import re
 import shutil
 import socket
@@ -58,10 +59,7 @@ def _free_port() -> int:
 
 def _env(**more: str) -> dict[str, str]:
     """The caller's environment without any DRISHTI_ setting but the Java home and the lake and resolver caches (nothing leaks in from the drill), plus ``more``."""
-    keep = {"DRISHTI_JAVA_HOME", "DRISHTI_LAKE_CACHE", "DRISHTI_PYTHON", "DRISHTI_RESOLVED_CACHE"}
-    env = {k: v for k, v in os.environ.items() if not k.startswith("DRISHTI_") or k in keep}
-    env.update(more)
-    return env
+    return install_env(**more)
 
 
 class _Scratch:

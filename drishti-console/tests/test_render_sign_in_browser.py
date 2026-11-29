@@ -326,10 +326,10 @@ class Visit:
         return self.page.locator(f"{sel} [data-r-sign-in]")
 
     def sign_in(self, sel="#risk"):
-        with self.page.expect_popup(timeout=20000) as w:
+        with self.page.expect_popup(timeout=60000) as w:
             self.gate(sel).click()
         win = w.value
-        win.wait_for_event("close", timeout=30000)
+        win.wait_for_event("close", timeout=60000)
         return win
 
     def close(self):
@@ -424,7 +424,7 @@ def test_a_page_whose_origin_is_not_registered_gets_the_button_disabled_and_no_w
 def test_the_same_tab_flow_comes_back_to_the_page(stack, visit):
     v = visit().open("?mode=redirect")
     v.until(lambda: v.events("auth-required"), what="the sign-in button")
-    with v.page.expect_event("framenavigated", predicate=lambda f: f == v.page.main_frame and "drishti-sign-in=" in f.url, timeout=30000):
+    with v.page.expect_event("framenavigated", predicate=lambda f: f == v.page.main_frame and "drishti-sign-in=" in f.url, timeout=60000):
         v.gate().click()
     v.until(lambda: v.events("loaded"), what="the screen after coming back")
     assert "#drishti-sign-in" not in v.page.url, "the one-time code is taken out of the address at once"

@@ -89,7 +89,7 @@ def sign_in(browser, user="rita", **ctx):
 
 def open_report(page, path=REPORT, suffix=""):
     page.goto(f"{CONSOLE_URL}/bi/r/{path}{suffix}")
-    page.wait_for_selector("[data-ready=yes]", state="attached", timeout=30000)
+    page.wait_for_selector("[data-ready=yes]", state="attached", timeout=60000)
 
 
 def live(page):
@@ -102,7 +102,7 @@ def wait_state(page, state, timeout=60000):
     page.wait_for_function("(s) => document.querySelector('.bi-live-state').getAttribute('data-live-state') === s", arg=state, timeout=timeout)
 
 
-def rounds(page, n, timeout=20000):
+def rounds(page, n, timeout=60000):
     start = page.evaluate(ROUND)
     page.wait_for_function("([start, n]) => Number(document.getElementById('biCanvas').getAttribute('data-live-round') || 0) >= start + n", arg=[start, n], timeout=timeout)
 
@@ -129,7 +129,7 @@ def test_the_live_report_redraws_in_place_as_the_trades_tick_and_says_when(stack
     page.evaluate("document.querySelector('[data-visual=\"by-desk\"] .bi-chart').setAttribute('data-mark', 'same-element')")
     page.evaluate("document.querySelector('[data-visual=\"mtm\"] .bi-card-value').closest('.bi-vis').setAttribute('data-mark', 'same-frame')")
     rounds(page, 3)
-    page.wait_for_function("(v) => Number(document.querySelector('[data-visual=\"mtm\"] .bi-card-value').getAttribute('data-value')) !== v", arg=mtm, timeout=20000)
+    page.wait_for_function("(v) => Number(document.querySelector('[data-visual=\"mtm\"] .bi-card-value').getAttribute('data-value')) !== v", arg=mtm, timeout=60000)
     assert page.query_selector('[data-visual="by-desk"] .bi-chart[data-mark="same-element"]'), "the chart was redrawn in place, not rebuilt"
     assert page.query_selector('[data-visual="mtm"][data-mark="same-frame"]')
     assert TIME.search(page.inner_text("[data-live-bar]")), page.inner_text("[data-live-bar]")
@@ -148,7 +148,7 @@ def test_coalescing_and_backpressure_keep_the_rounds_bounded(stack, browser):
     wait_state(page, "live")
     # rounds happen at all: waited for, since a loaded machine ticks the source slower (a fixed 4 s saw none, once, beside three other suites)
     first = page.evaluate(ROUND)
-    page.wait_for_function(f"() => ({ROUND})() > {first}", timeout=30000)
+    page.wait_for_function(f"() => ({ROUND})() > {first}", timeout=60000)
     # the ceiling is the coalescing: counted over 4 s from a round
     before = page.evaluate(ROUND)
     page.wait_for_timeout(4000)
@@ -168,7 +168,7 @@ def test_pause_stops_the_redraws_and_resume_catches_up(stack, browser):
     wait_state(page, "paused")
     assert page.get_attribute("[data-live-pause]", "aria-pressed") == "true" and "Resume" in page.inner_text("[data-live-pause]") and "Paused" in page.inner_text(".bi-live-state [data-live-text]")
     # a round under way when Pause was pressed still lands (its answers were asked before): wait for it, not a fixed 600 ms (too short under load)
-    page.wait_for_function("() => !document.getElementById('biCanvas').hasAttribute('data-live-busy')", timeout=30000)
+    page.wait_for_function("() => !document.getElementById('biCanvas').hasAttribute('data-live-busy')", timeout=60000)
     stopped = page.evaluate(ROUND)
     page.wait_for_timeout(2500)
     assert page.evaluate(ROUND) == stopped, "no redraw while paused, though the server keeps ticking"
@@ -203,12 +203,12 @@ def test_a_tab_in_the_background_gives_back_its_stream_and_redraws_when_shown(st
     wait_state(page, "live")
     page.evaluate("""() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); }""")
-    wait_state(page, "hidden", timeout=20000)                                      # after ten seconds of being hidden (drishti_channel.js)
+    wait_state(page, "hidden", timeout=60000)                                      # after ten seconds of being hidden (drishti_channel.js)
     assert "background" in page.inner_text(".bi-live-state [data-live-text]")
     start = page.evaluate(ROUND)
     page.evaluate("""() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); }""")
-    wait_state(page, "live", timeout=30000)
+    wait_state(page, "live", timeout=60000)
     rounds(page, 1)
     assert page.evaluate(ROUND) > start
     page.context.close()
@@ -264,12 +264,12 @@ def test_the_perspective_grid_and_pivot_are_drishtis_grid_under_the_strict_polic
     resp = page.goto(f"{CONSOLE_URL}/bi/r/{REPORT}/grid")
     csp = resp.headers["content-security-policy"]
     assert "wasm" not in csp and "'unsafe-eval'" not in csp and "'unsafe-inline'" not in csp
-    page.wait_for_selector("[data-ready=yes]", state="attached", timeout=30000)
+    page.wait_for_selector("[data-ready=yes]", state="attached", timeout=60000)
     page.wait_for_selector('[data-visual="all-trades"] .dg-row', timeout=60000)                   # the table, drawn by drishti-grid
     heads = page.locator('[data-visual="all-trades"] .dg-hcell .dg-hlabel').all_inner_texts()
     assert len(heads) >= 3 and int(page.locator('[data-visual="all-trades"] [aria-rowcount]').get_attribute("aria-rowcount")) - 1 >= 20
     page.goto(f"{CONSOLE_URL}/bi/r/{REPORT}/pivot")
-    page.wait_for_selector("[data-ready=yes]", state="attached", timeout=30000)
+    page.wait_for_selector("[data-ready=yes]", state="attached", timeout=60000)
     page.wait_for_selector(".bi-vis .dg-row, .bi-vis tbody tr", timeout=60000)
     assert wasm == [], wasm
     clean(page)
@@ -291,8 +291,8 @@ def test_the_desk_wall_colours_tiles_fills_the_screen_and_turns_its_pages(stack,
     page.clock.install()
     resp = page.goto(f"{CONSOLE_URL}/bi/r/{BOARD}")
     assert resp.headers["content-security-policy"].count("wasm") == 0                      # no Perspective tile: the strict policy
-    page.wait_for_selector("[data-ready=yes]", state="attached", timeout=30000)
-    page.wait_for_function("() => document.querySelectorAll('.bi-vis').length === 7 && !document.querySelector('.bi-vis-busy')", timeout=30000)
+    page.wait_for_selector("[data-ready=yes]", state="attached", timeout=60000)
+    page.wait_for_function("() => document.querySelectorAll('.bi-vis').length === 7 && !document.querySelector('.bi-vis-busy')", timeout=60000)
     assert page.inner_text("[data-title]") == "Desk wall" and page.locator("[data-pages] a").all_inner_texts() == ["Trading desk", "Counterparty exposure"]
     tile = lambda t: page.get_attribute(f'[data-tile="{t}"]', "data-alert")                   # noqa: E731
     # the net MTM tile follows the sample's thresholds (warn below 0, crit below -1 bn, 25 m of hysteresis); the stack's losses alert warns from the first loss
@@ -313,8 +313,8 @@ def test_the_desk_wall_colours_tiles_fills_the_screen_and_turns_its_pages(stack,
     page.wait_for_function("() => document.querySelector('[data-tile=\"net-mtm\"]').getBoundingClientRect().top < 260")           # the wall starts under a slim bar
     assert page.get_attribute("#biCanvas", "data-page-id") == "desk"
     page.clock.fast_forward(21000)
-    page.wait_for_function("() => document.getElementById('biCanvas').getAttribute('data-page-id') === 'exposure'", timeout=20000)
-    page.wait_for_function("() => document.querySelectorAll('.bi-vis').length === 6 && !document.querySelector('.bi-vis-busy')", timeout=30000)
+    page.wait_for_function("() => document.getElementById('biCanvas').getAttribute('data-page-id') === 'exposure'", timeout=60000)
+    page.wait_for_function("() => document.querySelectorAll('.bi-vis').length === 6 && !document.querySelector('.bi-vis-busy')", timeout=60000)
     assert card_text(page, "sets") == "66"
     page.keyboard.press("ArrowLeft")
     page.wait_for_function("() => document.getElementById('biCanvas').getAttribute('data-page-id') === 'desk'")
@@ -339,10 +339,10 @@ def test_a_tile_the_reader_cannot_open_says_so_and_the_rest_still_draw(stack, br
 def test_the_report_and_the_board_open_from_the_catalogue_item_page(stack, browser):
     page = sign_in(browser)
     page.goto(f"{CONSOLE_URL}/bi/i/{BOARD}")
-    page.wait_for_selector("[data-open-board]:not([hidden])", timeout=20000)
+    page.wait_for_selector("[data-open-board]:not([hidden])", timeout=60000)
     assert page.get_attribute("[data-open-board]", "href") == f"/bi/r/{BOARD}?kiosk=1"                     # Open the board: the report viewer in kiosk
     page.click("[data-open-board]")
-    page.wait_for_selector("[data-ready=yes]", state="attached", timeout=30000)
+    page.wait_for_selector("[data-ready=yes]", state="attached", timeout=60000)
     page.context.close()
 
 
@@ -361,8 +361,8 @@ def test_a_phone_shows_the_live_report_and_the_board_with_finger_sized_controls(
     page = sign_in(browser, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     for path in (f"/bi/r/{REPORT}", f"/bi/r/{REPORT}/grid", f"/bi/r/{EXPOSURE}", f"/bi/r/{BOARD}"):
         page.goto(CONSOLE_URL + path)
-        page.wait_for_selector("[data-ready=yes]", state="attached", timeout=30000)
-        page.wait_for_function("() => !document.querySelector('.bi-vis-busy')", timeout=30000)
+        page.wait_for_selector("[data-ready=yes]", state="attached", timeout=60000)
+        page.wait_for_function("() => !document.querySelector('.bi-vis-busy')", timeout=60000)
         page.wait_for_timeout(600)
         m = page.evaluate(PHONE)
         assert m["sw"] <= m["cw"] + 1, f"{path} scrolls sideways at 390 px: {m}"

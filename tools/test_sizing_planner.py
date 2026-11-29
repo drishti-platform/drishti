@@ -20,6 +20,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -33,8 +34,7 @@ NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 class SizingPlannerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = sp.ROOT / "data" / "tmp" / f"sizing-planner-test-{os.getpid()}"
-        cls.tmp.mkdir(parents=True, exist_ok=True)
+        cls.tmp = Path(tempfile.mkdtemp(prefix="sizing-planner-test-"))     # W3: the session's temp folder, not the checkout's data/tmp
         cls.path = cls.tmp / sp.OUT.name
         sp.write(sp.build(), cls.path)
         cls.parts = sp.read(cls.path)

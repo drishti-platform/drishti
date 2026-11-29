@@ -35,7 +35,7 @@
 ## 2.9.11.i8 (2026-11-28)
 
 The production release: a standard layout and a profile that refuses an unsafe start, a role Home for every role (opt-in), one catalogue of
-tables, loaders and a guide page per load type, and VaR answered by the Drishti Risk market-risk engine.
+tables, loaders and a guide page per load type, and VaR in-tree as shipped (the Drishti Risk market-risk and ccr engines are bundled and one switch away).
 
 ### One Home
 
@@ -115,7 +115,8 @@ tables, loaders and a guide page per load type, and VaR answered by the Drishti 
   `drishti.risk` lists `trading-systems` in place of `trading` and the six source modules. Upgrade note: KERNEL_AND_MODULES.md section 3.4.
 - **Before = after tests** (`tools/test_module_rationalisation.py`): no kind, word, connector or lake table changed; the only new packs are the six.
 
-- **Every pack is on by default, as in i7n:** no module ships a pack off by default any more (`packs.off-by-default` is gone from every
+- **Pack lists: `includes` and `-name`.** A pack whose manifest says `includes: [a, b]` brings those packs with it (`trading` brings `endur`, `calypso`, `murex`, `ici`, `swapone`, `wss`), so `DRISHTI_PACKS=trading` means what it meant in i7n; `-name` in the list switches a pack off, also when another pack includes it (`DRISHTI_PACKS=default,-wss`); an include that does not load is listed in Health `packsNotLoaded` and never stops the start.
+- **Every pack is on by default (eight were off in i7n):** no module ships a pack off by default any more (`packs.off-by-default` is gone from every
   manifest): the source-system packs and `gleif`, and also `us-equities`, `funds` and the public-sector packs (`world-development`,
   `national-statistics`, `oecd`, `central-banks`, `official-news`, `gdelt-events`). An administrator switches a pack off (Admin → Artifacts);
   the demo profile's pack list is `default`. Guard: `tools/test_module_rationalisation.py`, `AllShippedPacksTest`.

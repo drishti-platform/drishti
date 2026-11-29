@@ -302,7 +302,7 @@ class Edition:
     @property
     def landing_template(self) -> str:
         """The page that draws the edition's landings (``home.template``: the console's ``home/<name>_landing.html``, or a hosted module's
-        ``<module>:<name>_landing.html``, e.g. ``economy:world_landing.html``; it names its own script and style). Anything else, or a file
+        ``<module>:<name>_landing.html``, e.g. ``external-data:world_landing.html``; it names its own script and style). Anything else, or a file
         that names none (written before 2.9.7), keeps the Drishti Risk page."""
         t = str(self._get("home.template") or "") if self.active else ""
         return t if _LANDING_TEMPLATE.fullmatch(t) else DEFAULT_LANDING_TEMPLATE

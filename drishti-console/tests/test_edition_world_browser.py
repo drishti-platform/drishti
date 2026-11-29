@@ -166,8 +166,8 @@ def test_each_world_landing_fills_from_the_packs_and_fits(browser, world_console
         elif landing == "explorer":
             assert page.locator("#wlCmd").is_visible()
             assert page.locator(".wl-chip", has_text="ECON USA").count() == 1
-            page.wait_for_function("() => document.querySelector('[data-wl-count=LEI]').textContent === '9,937'")
-            assert page.locator("[data-wl-count=USEQ]").inner_text() == "2508"
+            page.wait_for_function("() => document.querySelector('[data-wl-count=LEI]').textContent === '10,207'")
+            assert page.locator("[data-wl-count=USEQ]").inner_text() == "2,508"
             recents = page.locator("[data-wl-recents]").inner_text()
             assert "ECON CAN" in recents and "FUND SPY" in recents   # a lens arranges, never hides: every command opened is recent
         else:

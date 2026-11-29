@@ -123,13 +123,16 @@ def own_folders(tmp_path_factory, shared: bool = False) -> dict[str, str]:
             "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": str(tmp_path_factory.mktemp("ccr-official"))}
 
 
-def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = False, heap: str = VAR_HEAP, **env: str):
+def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = False, heap: str = VAR_HEAP, route: str | None = None, **env: str):
     """A real server and console over ``lake`` (the shared lake: its today is the lake's last date, :data:`SHARED_TODAY`), its VaR engine
     ready; ``env``: more DRISHTI_* settings. Its VaR hot folder and the roots
     it publishes the official VaR and exposure results to (``<root>/risk-results``, VAR_GUIDE section 19, EXPOSURE_GUIDE section 20; the
     exposure root defaults to the lake's own) are its own: the lake is read, never written.
 
     ``auth``: sign-in on (the development administrator: drishti-dev-admin / drishti-dev-admin123).
+
+    ``route``: ``"engine"`` or ``"in-tree"``: the four risk route switches (var, var consumers, exposure, SIMM) set to it (i9a, T13); None leaves
+    the shipped defaults (all in-tree). A switch named in ``env`` wins.
 
     ``shared``: the file only reads (TEST_HARNESS.md, "Shared read-only servers"): the next file on this worker asking for the same lake
     and settings gets this server without a start. Its own folders are then inside the server's scratch folder (relative to it), so the
@@ -138,6 +141,8 @@ def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = 
     from wb_live import _stack
 
     own = own_folders(tmp_path_factory, shared)
+    if route is not None:
+        env = {"DRISHTI_VAR_ROUTE": route, "DRISHTI_VAR_CONSUMERS_ROUTE": route, "DRISHTI_EXPOSURE_ROUTE": route, "DRISHTI_SIMM_ROUTE": route, **env}
 
     def ready(st):   # once per start: the engine answers, and what the server does by itself at start is done (_start_captures_done)
         _engine_ready(str(st), opener=signed_in(str(st)) if auth else None)

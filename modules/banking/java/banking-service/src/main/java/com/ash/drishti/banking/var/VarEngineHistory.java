@@ -129,7 +129,7 @@ abstract class VarEngineHistory extends VarEngineParametric {
             if (days.size() != stored || b.isEmpty()) {
                 throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " reads " + days.size() + " official records of "
                         + res.canonical() + " to " + date + ", the official store holds " + stored + " (published: drishti.var.official.publish)"
-                        + missing(a) + ": ask it in-tree (path=in-tree)");
+                        + missing(a));
             }
             return official(currency, lens.apply(dates.size()), days, b.get(0));
         }
@@ -284,8 +284,7 @@ abstract class VarEngineHistory extends VarEngineParametric {
         }
         VarOfficialStore store = svc.official();
         if (store.dates().isEmpty()) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "no official VaR record yet: the engine path opens the newest official date; ask it "
-                    + "in-tree (path=in-tree)");
+            throw new InTreeShape("no official VaR record yet: the engine path opens the newest official date");
         }
         LocalDate newest = store.dates().last();
         int stored = 0;
@@ -294,8 +293,8 @@ abstract class VarEngineHistory extends VarEngineParametric {
             Map<String, Object> rec = store.index(d).orElse(null);
             if (rec != null && Boolean.TRUE.equals(rec.get("synthetic"))) {
                 if (!syntheticBound()) {
-                    throw new DrishtiException(ErrorCode.BAD_REQUEST, "the official records of " + period.name() + " hold a synthetic demo history, "
-                        + "which is never published: the engine reads the published records; ask it in-tree (path=in-tree)");
+                    throw new InTreeShape("the official records of " + period.name() + " hold a synthetic demo history, "
+                        + "which is never published: the engine reads the published records");
                 }
                 syntheticSeen++;
             }
@@ -320,7 +319,7 @@ abstract class VarEngineHistory extends VarEngineParametric {
         if (!newest.toString().equals(engineNewest) || !store.dates().first().toString().equals(engineOldest) || records != stored) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " reads " + records + " official records of " + node
                     + " in " + period.name() + " (" + engineOldest + " to " + engineNewest + "), the official store " + stored + " ("
-                    + store.dates().first() + " to " + newest + "; published: drishti.var.official.publish): ask it in-tree (path=in-tree)");
+                    + store.dates().first() + " to " + newest + "; published: drishti.var.official.publish)");
         }
         if (!period.from().toString().equals(String.valueOf(x.get("FIRST_DAY"))) || !period.to().toString().equals(String.valueOf(x.get("LAST_DAY")))
                 || ((Number) x.get("AVERAGE_N_DAYS")).intValue() != averageDays || ((Number) x.get("STRESS_WEEKS")).intValue() != stressWeeks) {
@@ -409,8 +408,8 @@ abstract class VarEngineHistory extends VarEngineParametric {
         for (LocalDate d : span.subList(Math.max(0, span.size() - (window + 31)), span.size())) {
             Map<String, Object> rec = store.index(d).orElse(null);
             if (rec != null && Boolean.TRUE.equals(rec.get("synthetic")) && !syntheticBound()) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, "the official records to " + last + " hold a synthetic demo history (" + d
-                        + "), which is never published: the engine reads the published records; ask it in-tree (path=in-tree)");
+                throw new InTreeShape("the official records to " + last + " hold a synthetic demo history (" + d
+                        + "), which is never published: the engine reads the published records");
             }
         }
         EngineAnswer a = ask(p, List.of("backtest", "backtest-days"), new LinkedHashMap<>(Map.of("node", "")),
@@ -457,7 +456,7 @@ abstract class VarEngineHistory extends VarEngineParametric {
                             || stored == null && k == 0) {
                         throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " reads the official VaR of " + node + " on "
                                 + prior + " as " + var[k] + ", the official store " + kept + " (published: drishti.var.official.publish; a "
-                                + "session opened before a capture keeps the records it read): ask it in-tree (path=in-tree)");
+                                + "session opened before a capture keeps the records it read)");
                     }
                 }
                 Object rtpl = r0.get("RTPL");
@@ -465,9 +464,9 @@ abstract class VarEngineHistory extends VarEngineParametric {
                         rtpl == null ? Double.NaN : num(rtpl), Boolean.TRUE.equals(r0.get("SYNTHETIC"))));
             }
             if (!without.isEmpty()) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, "the published official records of " + node + " on " + String.join(", ",
+                throw new InTreeShape("the published official records of " + node + " on " + String.join(", ",
                         new java.util.TreeSet<>(without)) + " carry no VaR at every backtest confidence " + confidences + " (published "
-                        + "before contract 1.6 added BACKTEST_VAR): the engine path does not test those dates; ask it in-tree (path=in-tree)");
+                        + "before contract 1.6 added BACKTEST_VAR): the engine path does not test those dates");
             }
             out.put(node, list);
         }

@@ -36,6 +36,13 @@ class NoInTreeRefusalLiteralTest {
     static final Path BS = PackagedServer.REPO.resolve("modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking");
     /** The lines of the rollback sentence allowed to name path=in-tree (file name, a part of the line). Empty today. */
     static final List<String[]> ROLLBACK = List.of();
+    /**
+     * The refusal sentences still naming path=in-tree after C20 (the count only falls: lower it when one closes, never raise it): five
+     * shapes waiting on engine additions (docs/plans/I9A_C20_ENGINE_ASKS.md in the plan worktree): VarEngineHeadline x3 (parts of an expression or
+     * a trade, more positions than max-parts), VarEngineHistory x2 (official records in another currency, the regulatory options of
+     * the statistics). The shapes answered in-tree by design (docs/architecture/ENGINES_IN_DRISHTI.md) carry no sentence: they throw InTreeShape.
+     */
+    static final int MAX_LEFT = 5;
 
     @Test
     void noRefusalSendsThePersonToTheInTreePath() throws IOException {
@@ -55,6 +62,7 @@ class NoInTreeRefusalLiteralTest {
                 }
             }
         }
+        assertThat(left.size()).as("refusal sentences naming path=in-tree (only falls from %s): %s", MAX_LEFT, left).isLessThanOrEqualTo(MAX_LEFT);
         if (!left.isEmpty()) {
             RouteShapes.report("i9a-expected-red.txt", "source guard [H, F, C2]: " + left.size() + " refusal sentences still name path=in-tree");
             Assumptions.abort("EXPECTED-RED [H, F, C2] " + left.size() + " refusal sentences name path=in-tree: " + left.stream().limit(5).toList() + "...");

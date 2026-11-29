@@ -988,8 +988,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             VarViews.Part pt = VarViews.position(b, s.set(), r[0], false);
             int e = book.positionIndexAnyCase(pt.key());
             if (e < 0) {
-                throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " has no position " + pt.key() + " on " + date
-                        + ": ask it in-tree (path=in-tree)");
+                throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " has no position " + pt.key() + " on " + date);
             }
             List<Integer> own = new ArrayList<>();
             book.forEachPositionRun(e, (from, to) -> {

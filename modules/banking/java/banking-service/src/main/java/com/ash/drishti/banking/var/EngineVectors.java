@@ -69,21 +69,16 @@ final class EngineVectors {
     }
 
     /**
-     * Refuses the stress set in words: the engine's {@code scope-*} outputs take no lens parameter until E1 (I9A_ANALYSIS.md finding 2),
-     * so a stressed view's vectors are the in-tree's only. Horizon, method and confidences are the reader's arithmetic on the 1-day
-     * vector and are answered.
+     * True when the lens reads the stress set: the engine's {@code scope-*} outputs take {@code stressed} (the date's stress scenario set,
+     * in USD). Horizon, method and confidences are the reader's arithmetic on the 1-day vector.
      */
-    static void stressRefused(com.ash.drishti.banking.compute.var.VarLens lens) {
-        if (lens != null && lens.stressed()) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path reads the normal scenario set only for now (the stress set comes "
-                    + "with the engine's lens parameters): ask the stressed view in-tree (path=in-tree)");
-        }
+    static boolean stressed(com.ash.drishti.banking.compute.var.VarLens lens) {
+        return lens != null && lens.stressed();
     }
 
     /** As {@link #oneDay(Principal, VarService.Scoped)}, with the engine's VaR and ES. */
     Figures figures(Principal p, VarService.Scoped s) {
-        stressRefused(s.lens());
-        return figures(p, s.date().date(), s.date().currency(), s.date().book(), s.set(), wholeNode(s));
+        return figures(p, s.date().date(), s.date().currency(), s.date().book(), s.set(), wholeNode(s), stressed(s.lens()));
     }
 
     /** The node a scope is whole (its set its node's members, as the person sees all of it), or null: the in-tree takes its aggregate then. */
@@ -95,16 +90,26 @@ final class EngineVectors {
 
     /** The summed 1-day vector of each set (each an ad-hoc set of the book's rows), one engine ask each, in order. */
     List<double[]> vectors(Principal p, LocalDate date, String currency, VarBook book, List<OrdinalSet> sets) {
+        return vectors(p, date, currency, book, sets, false);
+    }
+
+    /** The same through the stress set when {@code stressed}. */
+    List<double[]> vectors(Principal p, LocalDate date, String currency, VarBook book, List<OrdinalSet> sets, boolean stressed) {
         List<double[]> out = new ArrayList<>(sets.size());
         for (OrdinalSet s : sets) {
-            out.add(figures(p, date, currency, book, s, null).pnl());
+            out.add(figures(p, date, currency, book, s, null, stressed).pnl());
         }
         return out;
     }
 
     /** One set's summed 1-day vector (null node: the engine's sum of the rows). */
     double[] vector(Principal p, LocalDate date, String currency, VarBook book, OrdinalSet set, String node) {
-        return figures(p, date, currency, book, set, node).pnl();
+        return vector(p, date, currency, book, set, node, false);
+    }
+
+    /** The same through the stress set when {@code stressed}. */
+    double[] vector(Principal p, LocalDate date, String currency, VarBook book, OrdinalSet set, String node, boolean stressed) {
+        return figures(p, date, currency, book, set, node, stressed).pnl();
     }
 
     /**
@@ -112,11 +117,16 @@ final class EngineVectors {
      * engine's ordinals; {@code node} names the node when the set is that node whole (the engine then takes its stored aggregate).
      */
     Figures figures(Principal p, LocalDate date, String currency, VarBook book, OrdinalSet set, String node) {
+        return figures(p, date, currency, book, set, node, false);
+    }
+
+    /** The same through the stress set when {@code stressed} ({@code scope-var}'s {@code stressed}; the stress set is in USD). */
+    Figures figures(Principal p, LocalDate date, String currency, VarBook book, OrdinalSet set, String node, boolean stressed) {
         int width = book.width();
         if (set.isEmpty()) {
             return new Figures(0, 0, new double[width]);               // nothing summed: the in-tree's empty vector
         }
-        String ccy = VarCurrencies.normalise(currency);
+        String ccy = stressed ? VarDate.USD : VarCurrencies.normalise(currency);
         EngineScopeBook index = engine.index(p, date, ccy);
         List<Integer> rows = new ArrayList<>(set.size());
         String[] missing = {null};
@@ -133,12 +143,15 @@ final class EngineVectors {
         });
         if (missing[0] != null) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + VarEnginePath.ENGINE + " has no trade " + missing[0] + " on "
-                    + date + " that the host's book holds: ask it in-tree (path=in-tree)");
+                    + date + " that the host's book holds");
         }
         rows.sort(null);                                                // ascending: the engine sums in the order the host sums
         Map<String, Object> params = VarEnginePath.params(engine.dateWindow(), ccy);
         params.put("rows", rows);
         params.put("node", node == null ? "" : node);
+        if (stressed) {
+            params.put("stressed", true);
+        }
         EngineAnswer a = engine.ask(p, List.of("scope-var"), params, Map.of("date", date.toString()));
         List<Map<String, Object>> r = VarEnginePath.rows(a, "scope-var");
         if (r.isEmpty()) {
@@ -148,12 +161,12 @@ final class EngineVectors {
         Map<String, Object> x = r.get(0);
         if (x.get("HIDDEN") instanceof Number h && h.longValue() > 0) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + VarEnginePath.ENGINE + " hides " + h.longValue() + " of the "
-                    + rows.size() + " rows the host shows you on " + date + ": the two disagree on what you may see; ask it in-tree (path=in-tree)");
+                    + rows.size() + " rows the host shows you on " + date + ": the two disagree on what you may see");
         }
         double[] pnl = VarEnginePath.doubles(x.get("PNL"));
-        if (pnl.length != width) {
+        if (!stressed && pnl.length != width) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + VarEnginePath.ENGINE + " answered " + pnl.length + " scenario P&Ls, "
-                    + "the host's book of " + date + " holds " + width + " (drishti.module.banking.var.window): ask it in-tree (path=in-tree)");
+                    + "the host's book of " + date + " holds " + width + " (drishti.module.banking.var.window)");
         }
         return new Figures(((Number) x.get("VAR")).doubleValue(), ((Number) x.get("ES")).doubleValue(), pnl);
     }

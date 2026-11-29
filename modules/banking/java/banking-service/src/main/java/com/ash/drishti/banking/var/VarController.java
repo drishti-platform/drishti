@@ -547,7 +547,7 @@ public class VarController {
             double size = positions && pos.get(key) != null ? pos.get(key).size() : Double.NaN;
             if (pc == null) {
                 throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine market-risk has no parametric component of " + r.get("key")
-                        + " in " + node + ": ask it in-tree (path=in-tree)");
+                        + " in " + node);
             }
             Map<String, Object> m = new LinkedHashMap<>(views.parametric().row(pc, x.figures(), size, String.valueOf(r.get("label")), label,
                     true, rows.size()));

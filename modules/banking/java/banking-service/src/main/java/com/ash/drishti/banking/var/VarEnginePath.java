@@ -50,6 +50,18 @@ public class VarEnginePath extends VarEngineWhatIf {
         };
     }
 
+    /**
+     * The one router's fallback: the engine's answer, or, for a shape answered in-tree by design ({@link InTreeShape}), the in-tree code's.
+     * The engine's own refusals and faults pass through untouched.
+     */
+    public static <T> T orInTree(java.util.function.Supplier<T> engine, java.util.function.Supplier<T> inTree) {
+        try {
+            return engine.get();
+        } catch (InTreeShape shape) {
+            return inTree.get();
+        }
+    }
+
     static final String CONSUMERS_SETTING = "drishti.module.banking.var.consumers.route";   // engines/var.yaml
 
     /** True when what reads VaR figures inside Drishti (the role Homes) asks the engine: the consumers' family switch. */

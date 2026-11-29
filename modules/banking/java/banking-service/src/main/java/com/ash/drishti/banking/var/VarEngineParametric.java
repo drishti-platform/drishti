@@ -193,26 +193,50 @@ abstract class VarEngineParametric extends VarEngineHeadline {
         EngineScopeBook book = index(p, date, currency);
         ScopeResolver.Resolution res = resolve(p, book, scope, date);
         List<String> kids = res.node() == null ? List.of() : book.children.getOrDefault(res.node(), List.of());
-        if (kids.isEmpty() && res.node() != null) {                   // a leaf node: its parts are positions (lane G part 6)
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers the matrix of a node's child nodes; the matrix of a leaf "
-                    + "node's positions (" + res.canonical() + "): ask it in-tree (path=in-tree)");
-        }
-        if (kids.size() < 2) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "matrix=true needs a scope with parts (" + res.canonical() + " has " + kids.size() + ")");
-        }
-        boolean truncated = kids.size() > max;
-        List<String> shown = truncated ? kids.subList(0, max) : kids;
-        com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(date, svc.hierarchies());
-        List<Integer> all = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-        for (String c : shown) {
-            all.addAll(ordinals(book.members(c).and(res.set())));
-            all.add(-1);
-            labels.add(nodeName(book, names, c));
-        }
         Map<String, Object> params = params(dateWindow(), currency);
-        params.put("parts", all);
-        params.put("part-nodes", String.join(",", shown));
+        List<String> keys = new ArrayList<>();
+        List<String> allLabels = new ArrayList<>();
+        List<String> shown;
+        boolean truncated;
+        List<Integer> all = new ArrayList<>();
+        if (kids.isEmpty() && res.node() != null) {                   // a leaf node: its parts are positions (lane G part 6), scope-pmatrix's parts
+            HostPositions hp = hostPositions(p, svc, book, res, date, currency, false);
+            if (hp.parts().size() < 2) {
+                throw new DrishtiException(ErrorCode.BAD_REQUEST, "matrix=true needs a scope with parts (" + res.canonical() + " has " + hp.parts().size() + ")");
+            }
+            truncated = hp.parts().size() > max;
+            for (int i = 0; i < hp.parts().size(); i++) {
+                keys.add(hp.parts().get(i).key());
+                allLabels.add(hp.parts().get(i).label());
+                if (i < max) {
+                    all.addAll(hp.rows().get(i));
+                    all.add(-1);
+                }
+            }
+            shown = keys.subList(0, Math.min(max, keys.size()));
+            params.put("parts", all);
+            params.put("part-nodes", "");
+        } else {
+            if (kids.size() < 2) {
+                throw new DrishtiException(ErrorCode.BAD_REQUEST, "matrix=true needs a scope with parts (" + res.canonical() + " has " + kids.size() + ")");
+            }
+            truncated = kids.size() > max;
+            shown = truncated ? kids.subList(0, max) : kids;
+            com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(date, svc.hierarchies());
+            List<String> labels = new ArrayList<>();
+            for (String c : shown) {
+                all.addAll(ordinals(book.members(c).and(res.set())));
+                all.add(-1);
+                labels.add(nodeName(book, names, c));
+            }
+            keys.addAll(kids);
+            allLabels.addAll(labels);
+            for (String c : kids.subList(shown.size(), kids.size())) {
+                allLabels.add(nodeName(book, names, c));
+            }
+            params.put("parts", all);
+            params.put("part-nodes", String.join(",", shown));
+        }
         EngineAnswer a = ask(p, List.of("scope-pmatrix"), params, Map.of("date", date.toString()));
         int k = shown.size();
         double[][][] cm = new double[2][k][k];
@@ -229,11 +253,6 @@ abstract class VarEngineParametric extends VarEngineHeadline {
         if (n != k * k) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " answered " + n + " cells of the " + k + " x " + k
                     + " matrix of " + res.canonical() + missing(a));
-        }
-        List<String> keys = new ArrayList<>(kids);
-        List<String> allLabels = new ArrayList<>(labels);
-        for (String c : kids.subList(shown.size(), kids.size())) {
-            allLabels.add(nodeName(book, names, c));
         }
         return new PMatrix(keys, allLabels, cm, truncated, engine);
     }

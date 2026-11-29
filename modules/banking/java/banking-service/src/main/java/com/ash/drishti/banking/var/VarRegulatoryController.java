@@ -109,7 +109,7 @@ public class VarRegulatoryController {
             return s.substring(5);
         }
         if (svc.official().dates().isEmpty()) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "no official VaR record yet: ask it in-tree (path=in-tree)");
+            throw new InTreeShape("no official VaR record yet");
         }
         String node = enginePath.node(p, s, svc.official().dates().last(), null);
         if (node == null) {
@@ -127,9 +127,17 @@ public class VarRegulatoryController {
     public ResponseEntity<Object> backtest(@RequestParam(required = false) String scope, @RequestParam(required = false) String format, AsOf asOf,
             @RequestParam(name = "path", required = false) String route, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         boolean engine = enginePath.engine(route);                    // R2: the market-risk engine's backtest (VarEnginePath.backtesting)
-        String node = engine ? engineNode(p, scope) : node(p, scope);
-        Map<String, Object> out = engine ? backtesting.answer(node, date(asOf), true, last -> enginePath.backtesting(p, last, backtesting,
-                props.backtesting().confidences(), props.backtesting().window())) : backtesting.answer(node, date(asOf), true);
+        String node;
+        Map<String, Object> out;
+        try {
+            node = engine ? engineNode(p, scope) : node(p, scope);
+            out = engine ? backtesting.answer(node, date(asOf), true, last -> enginePath.backtesting(p, last, backtesting,
+                    props.backtesting().confidences(), props.backtesting().window())) : backtesting.answer(node, date(asOf), true);
+        } catch (InTreeShape shape) {                                  // answered in-tree by design (VarEnginePath.orInTree)
+            engine = false;
+            node = node(p, scope);
+            out = backtesting.answer(node, date(asOf), true);
+        }
         if (engine) {
             out.put("path", "engine");
         }
@@ -158,7 +166,14 @@ public class VarRegulatoryController {
             @RequestParam(defaultValue = "var") String measure, @RequestParam(name = "path", required = false) String route,
             @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         boolean engine = enginePath.engine(route);                    // R2: the market-risk engine's official-statistics (VarEnginePath)
-        String node = engine ? engineNode(p, scope) : node(p, scope);
+        String resolved;
+        try {
+            resolved = engine ? engineNode(p, scope) : node(p, scope);
+        } catch (InTreeShape shape) {                                  // no official record yet: answered in-tree by design
+            engine = false;
+            resolved = node(p, scope);
+        }
+        String node = resolved;
         try {
             String t = period == null || period.isBlank() ? VarPeriodStats.fiscalYear(svc.official().dates().isEmpty() ? LocalDate.now(java.time.ZoneOffset.UTC)
                     : svc.official().dates().last(), props.yearEnd()) : period;
@@ -166,8 +181,9 @@ public class VarRegulatoryController {
             if (engine && !VarPeriodStats.MEASURES.contains(m)) {
                 throw new IllegalArgumentException("a statistic reads " + VarPeriodStats.MEASURES + " of the official records, not " + m);
             }
-            Map<String, Object> out = engine ? enginePath.statistics(p, node, m, VarPeriodStats.period(t, props.yearEnd()), props.averageDays(),
-                    svc.props().stress().averageWeeks()) : stats.stats(node, m, VarPeriodStats.period(t, props.yearEnd()));
+            Map<String, Object> out = engine ? VarEnginePath.orInTree(() -> enginePath.statistics(p, node, m, VarPeriodStats.period(t, props.yearEnd()),
+                    props.averageDays(), svc.props().stress().averageWeeks()), () -> stats.stats(node, m, VarPeriodStats.period(t, props.yearEnd())))
+                    : stats.stats(node, m, VarPeriodStats.period(t, props.yearEnd()));
             out.put("fiscalYearEnd", props.fiscalYearEnd());
             return out;
         } catch (IllegalArgumentException e) {

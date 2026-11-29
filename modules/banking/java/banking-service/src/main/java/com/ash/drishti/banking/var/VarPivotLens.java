@@ -125,7 +125,6 @@ final class VarPivotLens {
             return base.oneDay();
         }
         if (engineOneDay == null) {
-            EngineVectors.stressRefused(lens);
             engineOneDay = engine.oneDay(p, base);
         }
         return engineOneDay;
@@ -136,8 +135,7 @@ final class VarPivotLens {
         if (engine == null) {
             return book.vectors(sets, svc.sums());
         }
-        EngineVectors.stressRefused(lens);
-        return engine.vectors(p, date(), base.date().currency(), book, sets);
+        return engine.vectors(p, date(), base.date().currency(), book, sets, EngineVectors.stressed(lens));
     }
 
     /** One set's summed 1-day vector (the view's whole set: {@link #oneDay()}). */
@@ -148,8 +146,7 @@ final class VarPivotLens {
         if (engine == null) {
             return book.vector(set, svc.sums());
         }
-        EngineVectors.stressRefused(lens);
-        return engine.vector(p, date(), base.date().currency(), book, set, null);
+        return engine.vector(p, date(), base.date().currency(), book, set, null, EngineVectors.stressed(lens));
     }
 
     /** The view scope's figures through the lens: the in-tree scope's own, or the same arithmetic on the engine's vector. */

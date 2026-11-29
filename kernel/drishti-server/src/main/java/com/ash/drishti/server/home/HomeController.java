@@ -114,7 +114,7 @@ public class HomeController {
         }
         String start = catalogue.start(o, chosen).map(HomeDefinition::name).orElseThrow(() -> new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no Home is offered to you"));
         HomeDefinition d = mine(state.homeToShow(start, admin, names), p);
-        HomeComposer.Composed c = composer.compose(p, d, state, now);
+        HomeComposer.Composed c = composer.compose(p, d, state, now, code -> commands.command(code).isPresent());
         List<Map<String, Object>> homes = new ArrayList<>();
         for (HomeDefinition h : o) {
             homes.add(Map.of("home", h.name(), "title", h.title()));

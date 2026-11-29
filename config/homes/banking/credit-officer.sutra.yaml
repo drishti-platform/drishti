@@ -20,6 +20,7 @@ sutra: home-credit-officer
 version: 1
 libraries: [core@1, finance@1]
 title: { id: "'Credit officer'" }
+match: { kind: home }
 data:
   meta:      { table: home_meta }
   kpis:      { table: home_kpis,      key: [LABEL] }
@@ -44,11 +45,11 @@ layout:
     - "loads loads loads"
     - "visit visit visit"
   columns: [4, 5, 3]
-  phone: [kpis, exc, chg, work, rail, loads, visit]
+  phone: [kpis, exc, chg, cpty, calls, rail, loads, visit]
 panels:
   - use: core/kpi-strip@1
     as: kpi
-    area: kpis
+    # no area: a fragment of several panels is drawn in the first area of the layout (the top row)
     with:
       items: "map($.kpis, {label: @.LABEL, value: @.VALUE, delta: @.DELTA, caption: @.CAPTION, open: @.OPEN})"
       history: { from: $.kpi_hist, columns: { label: LABEL, date: DATE, value: VALUE } }
@@ -74,12 +75,17 @@ panels:
       title: Exposure by counterparty
       name-label: Counterparty
       rows: { from: $.cpty, columns: { name: CPTY, value: EXPOSURE, limit: LIMIT, change: CHANGE } }
-  - use: finance/margin-call-ladder@1
+  - use: core/data-table@1
     as: calls
     area: calls
     requires: mnemonic.COLL
+    # one-panel fragment: Rachana 1.1.2 places a use in a named area only when it brings one panel
     with:
-      rows: { from: $.calls, columns: { date: DATE, direction: DIRECTION, amount: AMOUNT, currency: CURRENCY, status: STATUS } }
+      title: Margin calls
+      search: false
+      limit: 12
+      rows: $.calls
+      columns: [ { label: Date, bind: "@.DATE" }, { label: Direction, bind: "@.DIRECTION" }, { label: Amount, bind: "@.AMOUNT", fmt: amount0 }, { label: Currency, bind: "@.CURRENCY" }, { label: Status, bind: "@.STATUS" } ]
   - use: core/exceptions-list@1
     as: needs
     area: rail

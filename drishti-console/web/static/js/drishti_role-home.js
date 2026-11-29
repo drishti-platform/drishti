@@ -24,7 +24,7 @@
      Rachana events open0..open7 of core/kpi-strip, open of the lists) runs its command in the terminal. */
   function drishti_url(p) { var f = globalThis.drishti_url; return typeof f === 'function' && f !== drishti_url ? f(p) : p; }   // drishti-core's base helper when the page has it; a page without it (the renderer, an embed) keeps the URL as it is
   var root = document.querySelector('[data-role-home]');
-  if (!root) { return; }
+  if (!root || !document.getElementById('role-home-data')) { return; }   // a Home the server refused: the page says why, nothing to draw
   var D = (g.Drishti = g.Drishti || {});
   var host = root.querySelector('[data-role-home-view]');
   var data = JSON.parse(document.getElementById('role-home-data').getAttribute('data-home'));
@@ -71,7 +71,11 @@
       var o = { label: label, mode: plain ? 'none' : 'single', buttons: list.map(function (b) { return { label: b.label, data: { value: b.value }, attrs: { title: b.title || '' } }; }) };
       if (!plain) { o.value = list.filter(function (b) { return b.pressed; }).map(function (b) { return b.value; })[0] || list[0].value; }
       var group = new D.elements.inputs.ButtonGroup(box, o);
-      group.on(plain ? 'click' : 'change', function (d) { if (d && d.value) { onPick(d); } });
+      if (plain) {        // a plain group raises no event of its own (drishti-inputs ButtonGroup: change in mode single only): each button's click
+        group.buttons.forEach(function (el) { el.component.on('click', function () { onPick({ value: el.component.value }); }); });
+      } else {
+        group.on('change', function (d) { if (d && d.value) { onPick(d); } });
+      }
       groups[label] = group;
     });
   }
@@ -120,7 +124,7 @@
 
   var pick = root.querySelector('[data-role-home-pick]');
   if (pick) {
-    pick.addEventListener('change', function () {
+    pick.addEventListener('drishti:change', function () {   // drishti-inputs' Select raises drishti:change, not change
       fetch(drishti_url('/api/home/me'), {
         method: 'PUT', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },

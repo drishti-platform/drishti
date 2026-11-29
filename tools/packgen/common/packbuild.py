@@ -70,6 +70,7 @@ class PackSpec:
     columns: dict[str, list[str]] = field(default_factory=dict)
     sample: bool = False                            # a demonstration pack (pack.yaml sample: true): see drishti.packs.samples
     domain: str = ""                                # the domain it serves (pack.yaml domain:, docs/architecture/KERNEL_AND_MODULES.md); "" writes none (core)
+    domain_note: str = ""                           # a comment written beside pack.yaml's domain: line (whose module's domain it is)
     code: str = ""                                  # typed alone, opens the pack's overview (pack.yaml code:)   # kind -> key fields shown in pick lists (pack.yaml columns:)
     impact: dict | None = None
     # kind -> the fields its Delta table keeps as real columns (the connector's layout): what a BI dataset over the kind reads without
@@ -215,6 +216,8 @@ def files(spec: PackSpec, docs: dict, known_fields: dict) -> dict[Path, str]:
     out: dict[Path, str] = {}
     out[base / "pack.yaml"] = (f"{YAML_HEADER}\n\n# {_generated(spec, 'file')}\n# {spec.title} pack for Drishti.\n"
                                + yaml.safe_dump(_lake_form(manifest(spec, known_fields)), sort_keys=False, allow_unicode=True, width=140))
+    if spec.domain and spec.domain_note:
+        out[base / "pack.yaml"] = out[base / "pack.yaml"].replace(f"\ndomain: {spec.domain}\n", f"\ndomain: {spec.domain}   # {spec.domain_note}\n", 1)
     snap = _snapshot_of(spec)            # a pack whose data is a committed snapshot (data/testdata/<pack>/): samples/ keep a few reference documents
     shown = SNAP.reference(spec.name, docs) if snap else docs
     catalog = []

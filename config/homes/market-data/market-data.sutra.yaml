@@ -19,6 +19,7 @@ sutra: home-market-data
 version: 1
 libraries: [core@1]
 title: { id: "'Market data'" }
+match: { kind: home }
 data:
   meta:      { table: home_meta }
   tiles:     { table: market_tiles }
@@ -43,7 +44,7 @@ layout:
 panels:
   - use: core/tile-grid@1
     as: tiles
-    area: tiles
+    # no area: a fragment of several panels is drawn in the first area of the layout (the top row)
     with:
       title: Curves, FX and credit
       fmt: amount2

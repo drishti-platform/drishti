@@ -130,6 +130,29 @@ class RoleHomesTest {
         assertEquals("home-" + home, d.sutraName());
     }
 
+    /**
+     * Every Home Sutra compiles with the real registry (the text the composer hands it: data block taken off, panel requires answered), with
+     * every mnemonic on and with every mnemonic off: a Home that does not compile fails here, not as a refused page in a browser lane.
+     */
+    @ParameterizedTest
+    @CsvSource({"risk-manager", "trader", "risk-officer", "credit-officer", "operations", "quant", "economist", "genomicist", "market-data"})
+    void theSutraCompiles(String home) throws IOException {
+        HomeCatalogue c = catalogue();
+        HomeDefinition d = c.find(home).orElseThrow();
+        Path empty = Files.createDirectories(data.resolve("no-sutras"));
+        try (com.ash.drishti.rachana.SutraRegistry r = new com.ash.drishti.rachana.SutraRegistry(new com.ash.drishti.rachana.RachanaProperties(
+                List.of(empty.toString()), false, null, null, null, null, null, null, null, null), com.ash.drishti.rachana.LiveCompiler.current())) {
+            assertEquals("home-" + home, r.check(HomeComposer.compilable(c.sutraFor(d), m -> true)).name());
+            r.check(HomeComposer.compilable(c.sutraFor(d), m -> false));
+        }
+        String off = HomeComposer.compilable(d.sutraText(), m -> false);
+        assertFalse(off.contains("requires:"), "a panel's requires is answered by the composer, not handed to Rachana");
+        if (!c.mnemonicsOf(d).isEmpty()) {
+            long uses = HomeComposer.compilable(d.sutraText(), m -> true).lines().filter(l -> l.startsWith("  - use:")).count();
+            assertTrue(off.lines().filter(l -> l.startsWith("  - use:")).count() < uses, "a panel whose mnemonic is off is left out");
+        }
+    }
+
     @Test
     void aLockedHomeIsCompiledNotArrangeable() throws IOException {
         Path dir = Files.createDirectories(data.resolve("homes/x"));

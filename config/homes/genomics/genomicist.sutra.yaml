@@ -20,6 +20,7 @@ sutra: home-genomicist
 version: 1
 libraries: [core@1]
 title: { id: "'Genomicist'" }
+match: { kind: home }
 data:
   meta:      { table: home_meta }
   kpis:      { table: home_kpis,      key: [LABEL] }
@@ -46,11 +47,11 @@ layout:
     - "loads loads loads"
     - "visit visit visit"
   columns: [4, 5, 3]
-  phone: [kpis, exc, chg, rail, gwas, manh, clin, gld, modneeds, loads, visit]
+  phone: [kpis, exc, chg, rail, gwas, manh, clin, gld, needs, loads, visit]
 panels:
   - use: core/kpi-strip@1
     as: kpi
-    area: kpis
+    # no area: a fragment of several panels is drawn in the first area of the layout (the top row)
     with:
       items: "map($.kpis, {label: @.LABEL, value: @.VALUE, delta: @.DELTA, caption: @.CAPTION, open: @.OPEN})"
       history: { from: $.kpi_hist, columns: { label: LABEL, date: DATE, value: VALUE } }
@@ -123,7 +124,7 @@ panels:
       columns: [ { label: Source, bind: "@.SOURCE" }, { label: What, bind: "@.WHAT" }, { label: Date, bind: "@.DATE" }, { label: State, bind: "@.STATE" } ]
   - use: core/data-table@1
     as: modneeds
-    area: modneeds
+    area: needs
     with:
       title: Pipeline needs you
       search: false

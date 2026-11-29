@@ -66,14 +66,14 @@ public final class HomeComposer {
     }
 
     /** The Home as the person sees it: the ViewModel, with the panels they hid listed apart. Every read is as the person. */
-    public Composed compose(Principal p, HomeDefinition d, HomeState state, Instant now) {
+    public Composed compose(Principal p, HomeDefinition d, HomeState state, Instant now, java.util.function.Predicate<String> mnemonicActive) {
         ObjectNode doc = json.createObjectNode();
         Instant window = state.digestSince(now);
         for (Map.Entry<String, String> e : aliases(d.sutraText()).entrySet()) {
             List<Map<String, Object>> rows = tables.rows(e.getValue(), p, d, "home_digest".equals(e.getValue()) ? window : null).orElse(List.of());
             doc.set(e.getKey(), json.valueToTree(rows));
         }
-        var sutra = sutras.check(stripData(catalogue.sutraFor(d)));
+        var sutra = sutras.check(compilable(catalogue.sutraFor(d), mnemonicActive));
         var entity = new com.ash.drishti.api.EntityDocument(EntityRef.of("home", d.name()), codec.read(doc.toString()),
                 new com.ash.drishti.api.Provenance("home tables of " + d.name(), 0, now, false));
         var built = entitlements.restrict(p, pipeline.preview(Optional.of(sutra), entity, entitlements.viewer(p)));
@@ -124,6 +124,58 @@ public final class HomeComposer {
             out.append(line).append('\n');
         }
         return out.toString();
+    }
+
+    private static final java.util.regex.Pattern REQUIRES = java.util.regex.Pattern.compile("^\\s+requires:\\s*mnemonic\\.([A-Za-z0-9_-]+)\\s*(#.*)?$");
+
+    /**
+     * The text the registry compiles for a Home: {@link #stripData} of it, with each panel's {@code requires: mnemonic.X} answered here
+     * (ROLE_HOME_SUTRAS.md 2): a panel whose mnemonic is not active is left out, and the line is taken off the others, since a use of
+     * Rachana 1.1.2 carries no {@code requires}. A panel is an item of the top-level {@code panels:} list.
+     */
+    public static String compilable(String sutraText, java.util.function.Predicate<String> mnemonicActive) {
+        String[] lines = stripData(sutraText).split("\n", -1);
+        StringBuilder out = new StringBuilder();
+        boolean inPanels = false;
+        List<String> item = null;
+        for (String line : lines) {
+            boolean top = !line.isEmpty() && !line.startsWith(" ") && !line.startsWith("#");
+            if (inPanels && (top || line.startsWith("  - "))) {
+                flushPanel(item, mnemonicActive, out);
+                item = null;
+            }
+            if (top) {
+                inPanels = line.startsWith("panels:");
+                out.append(line).append('\n');
+            } else if (inPanels && line.startsWith("  - ")) {
+                item = new ArrayList<>();
+                item.add(line);
+            } else if (item != null) {
+                item.add(line);
+            } else {
+                out.append(line).append('\n');
+            }
+        }
+        flushPanel(item, mnemonicActive, out);
+        String s = out.toString();
+        return s.endsWith("\n\n") ? s.substring(0, s.length() - 1) : s;
+    }
+
+    private static void flushPanel(List<String> item, java.util.function.Predicate<String> mnemonicActive, StringBuilder out) {
+        if (item == null) {
+            return;
+        }
+        for (String l : item) {
+            java.util.regex.Matcher m = REQUIRES.matcher(l);
+            if (m.matches() && !mnemonicActive.test(m.group(1))) {
+                return;
+            }
+        }
+        for (String l : item) {
+            if (!REQUIRES.matcher(l).matches()) {
+                out.append(l).append('\n');
+            }
+        }
     }
 
     // ---- the person's state ------------------------------------------------------------------------------------------------------------

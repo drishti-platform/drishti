@@ -19,6 +19,7 @@ sutra: home-trader
 version: 1
 libraries: [core@1, finance@1]
 title: { id: "'Trader'" }
+match: { kind: home }
 data:
   meta:      { table: home_meta }
   kpis:      { table: home_kpis,      key: [LABEL] }
@@ -49,7 +50,7 @@ layout:
 panels:
   - use: core/kpi-strip@1
     as: kpi
-    area: kpis
+    # no area: a fragment of several panels is drawn in the first area of the layout (the top row)
     with:
       items: "map($.kpis, {label: @.LABEL, value: @.VALUE, delta: @.DELTA, caption: @.CAPTION, open: @.OPEN})"
       history: { from: $.kpi_hist, columns: { label: LABEL, date: DATE, value: VALUE } }
@@ -88,20 +89,24 @@ panels:
         - { id: side, label: Side, type: enum, options: [BUY, SELL], required: true }
         - { id: quantity, label: Quantity, type: number, required: true }
         - { id: price, label: Price, type: number }
-  - use: finance/pnl-history@1
+  - use: core/series-line@1
     as: pnl
     area: pnl
+    # one-panel fragment: Rachana 1.1.2 places a use in a named area only when it brings one panel
     with:
       title: P&L
-      rows: { from: $.pnl, columns: { date: DATE, pnl: PNL } }
-  - use: core/tile-grid@1
+      fmt: signed0
+      rows: { from: $.pnl, columns: { x: DATE, y: PNL } }
+  - use: core/measure-table@1
     as: mkt
     area: mkt
+    # one-panel fragment: Rachana 1.1.2 places a use in a named area only when it brings one panel
     with:
       title: Markets
-      fmt: amount2
-      delta-fmt: signed2
-      tiles: "map($.mkt, {label: @.LABEL, value: @.VALUE, delta: @.DELTA, caption: @.CAPTION})"
+      name-label: Market
+      first-fmt: amount2
+      second-fmt: signed2
+      rows: { from: $.mkt, columns: { name: LABEL, first: VALUE, second: DELTA } }
   - use: core/exceptions-list@1
     as: needs
     area: rail

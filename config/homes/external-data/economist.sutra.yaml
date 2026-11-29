@@ -19,6 +19,7 @@ sutra: home-economist
 version: 1
 libraries: [core@1]
 title: { id: "'Economist'" }
+match: { kind: home }
 data:
   meta:      { table: home_meta }
   ind:       { table: home_indicators, key: [LABEL] }
@@ -44,7 +45,7 @@ layout:
 panels:
   - use: core/kpi-strip@1
     as: ind
-    area: ind
+    # no area: a fragment of several panels is drawn in the first area of the layout (the top row)
     with:
       items: "map($.ind, {label: @.LABEL, value: @.VALUE, delta: @.DELTA, caption: @.CAPTION, open: @.OPEN})"
       history: { from: $.ind_hist, columns: { label: LABEL, date: DATE, value: VALUE } }

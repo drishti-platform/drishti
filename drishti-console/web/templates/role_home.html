@@ -30,8 +30,10 @@
   </header>
   <div class="home-viewas" data-home-viewas hidden><span class="home-viewas-label" id="home-viewas-label">View as</span><div data-home-viewas-group></div></div>
   <div class="home-hidden" data-home-hidden hidden><span class="home-hidden-label">Hidden</span><div data-home-hidden-group></div></div>
+  {% if failure %}<p class="adm-warn" role="alert" data-role-home-failed>This Home could not be drawn: {{ failure.code }} {{ failure.detail }}</p>{% else %}
   <div data-role-home-view></div>
   <div id="role-home-data" data-home="{{ home | tojson | forceescape }}" hidden></div>
+  {% endif %}
 </section>
 {% endblock %}
 {% block scripts %}<script src="{{ BASE }}/static/js/drishti_role-home.js?v={{ ASSET_V }}" defer></script>{% endblock %}

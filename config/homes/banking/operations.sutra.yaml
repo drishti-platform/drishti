@@ -20,6 +20,7 @@ sutra: home-operations
 version: 1
 libraries: [core@1, finance@1]
 title: { id: "'Operations'" }
+match: { kind: home }
 data:
   meta:      { table: home_meta }
   kpis:      { table: home_kpis,      key: [LABEL] }
@@ -65,11 +66,16 @@ panels:
       limit: 50
       rows: $.loads
       columns: [ { label: Pack, bind: "@.PACK" }, { label: Kind, bind: "@.KIND" }, { label: Business date, bind: "@.BUSINESS_DATE" }, { label: State, bind: "@.STATE" }, { label: Deadline, bind: "@.DEADLINE" } ]
-  - use: core/held-changes@1
+  - use: core/data-table@1
     as: held
     area: held
+    # a table, not core/held-changes: that fragment is a live panel over a data: table entry, and the Home binds its tables itself
     with:
-      changes: { from: $.held, columns: { change: CHANGE, state: STATE, summary: SUMMARY, by: BY, at: AT, message: MESSAGE } }
+      title: Pending changes
+      search: false
+      limit: 20
+      rows: $.held
+      columns: [ { label: Change, bind: "@.CHANGE" }, { label: State, bind: "@.STATE" }, { label: Summary, bind: "@.SUMMARY" }, { label: By, bind: "@.BY" }, { label: At, bind: "@.AT" }, { label: Message, bind: "@.MESSAGE" } ]
   - use: core/exceptions-list@1
     as: needs
     area: rail

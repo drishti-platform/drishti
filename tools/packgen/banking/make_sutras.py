@@ -512,6 +512,11 @@ def sample_trades() -> dict[tuple[str, str], str]:
     return out
 
 
+def source_sutras(system: str) -> Path:
+    """The Sutras folder of a trading system's source pack (modules/trading-systems/packs/<system>/sutras), beside the trading pack."""
+    return pack_dir("trading").parent / system.lower() / "sutras"
+
+
 def files() -> dict[Path, str]:
     out: dict[Path, str] = {}
     trading = pack_dir("trading") / "sutras"
@@ -520,12 +525,12 @@ def files() -> dict[Path, str]:
     for name, text in TS.page_fragments().items():   # and the derived trade pages' own (payments-metrics, trade-table)
         out[trading / "common" / f"{name}.v1.fragment.yaml"] = sutra_file(text)
     trades = sample_trades()
-    for p in T.PRODUCTS:          # a deal screen per product type of the taxonomy, in the folder of the system that books it
+    for p in T.PRODUCTS:          # a deal screen per product type of the taxonomy, in the source pack of the system that books it (i8)
         system = BK.system_of(p.asset)
-        out[trading / system.lower() / f"{product_name(p)}.v1.sutra.yaml"] = sutra_file(
+        out[source_sutras(system) / f"{product_name(p)}.v1.sutra.yaml"] = sutra_file(
             TS.deal_yaml(p.code, p.name, p.asset, p.desc, system, product_name(p), sample=trades.get((system, p.code))))
     for code, name, desc in ENDUR_PRODUCTS:     # and per product type of the Endur commodity book, its sub types inside by when:
-        out[trading / "endur" / f"endur-{slug(code)}.v1.sutra.yaml"] = sutra_file(
+        out[source_sutras("ENDUR") / f"endur-{slug(code)}.v1.sutra.yaml"] = sutra_file(
             TS.deal_yaml(code, name, "Commodity", desc, "ENDUR", f"endur-{slug(code)}", TS.ENDUR_EXTRA.get(code), trades.get(("ENDUR", code))))
     for k in T.KINDS:
         if k.kind in HAND_WRITTEN:
@@ -548,7 +553,7 @@ def main() -> None:
     T.check()
     layout.check([k.kind for k in T.KINDS] + ["trade"])
     want = files()
-    outs = [pack_dir(n) / "sutras" for n in layout.PACKS]
+    outs = [pack_dir(n) / "sutras" for n in layout.PACKS] + sorted({f.parent for f in want if f.parent.parent.parent == pack_dir("trading").parent})
     existing = [f for o in outs if o.exists() for pat in ("*.sutra.yaml", "*.block.yaml", "*.fragment.yaml") for f in o.rglob(pat)
                 if GENERATED in f.read_text(encoding="utf-8")]
     # the Markdown Sutras this generator wrote before 1.11 (Sutras are YAML now): removed when it writes

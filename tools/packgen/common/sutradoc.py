@@ -69,6 +69,8 @@ def sample_row(pack: Path | None, kind: str, where: str) -> dict | None:
     if pack is None:
         return None
     f = pack / "samples" / f"{kind}.jsonl"
+    if f not in PENDING and not f.exists() and (pack.parent / "trading" / "samples" / f"{kind}.jsonl").exists():
+        f = pack.parent / "trading" / "samples" / f"{kind}.jsonl"   # a trading system's source pack: its trades' samples are the trading pack's (i8)
     pending = PENDING.get(f)
     if pending is None and not f.exists():
         return None

@@ -38,7 +38,8 @@ def _users():
     base = {"enabled": True, "mustChangePassword": False, "locked": False, "email": "", "lastLoginAt": None}
     return {"qa-risk": {**base, "username": "qa-risk", "displayName": "Rina", "desk": "Risk", "roles": ["risk-manager"]},
             "qa-admin": {**base, "username": "qa-admin", "displayName": "Ada", "desk": "Ops", "roles": ["admin"]},
-            "qa-none": {**base, "username": "qa-none", "displayName": "Nia", "desk": "Ops", "roles": ["viewer"]}}
+            "qa-none": {**base, "username": "qa-none", "displayName": "Nia", "desk": "Ops", "roles": ["viewer"]},
+            "qa-broken": {**base, "username": "qa-broken", "displayName": "Bo", "desk": "Ops", "roles": ["trader"]}}
 
 
 class HomeBackend(FakeBackend):
@@ -50,6 +51,8 @@ class HomeBackend(FakeBackend):
         self.calls = []
 
     def _page(self, user):
+        if user == "qa-broken":
+            raise BackendError(400, "DRS-2002", "studio.sutra.yaml:17:1 DRS-2010 missing 'match' mapping with at least 'kind'")
         homes = {"qa-risk": ["risk-manager"], "qa-admin": ["risk-manager", "trader", "genomicist"]}.get(user)
         if not homes:
             raise BackendError(404, "DRS-1001", "no Home is offered to you")
@@ -118,6 +121,13 @@ def test_the_old_pages_are_gone_and_a_person_with_no_home_goes_to_the_landing():
     assert c.get("/api/home/cards").status_code in (404, 405) and c.get("/home/role", follow_redirects=False).status_code in (404, 405)
     r = _in(app, "qa-none").get("/home", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/"
+
+
+def test_a_home_the_server_refuses_shows_the_reason_not_a_blank_error():
+    app, _ = _app()
+    page = _in(app, "qa-broken").get("/home")
+    assert page.status_code == 400 and "data-role-home-failed" in page.text and "DRS-2002" in page.text and "missing" in page.text
+    assert "role-home-data" not in page.text, "nothing to draw"
 
 
 def test_state_actions_reach_the_server_as_the_person_and_come_back_as_the_new_home():

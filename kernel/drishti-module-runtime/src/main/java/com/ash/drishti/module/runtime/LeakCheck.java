@@ -91,6 +91,42 @@ public final class LeakCheck {
                 LOG.debug("Spring's {} could not be emptied for {}: {}", field, loader, e.toString());
             }
         }
+        // the bridge-method cache: soft and never cleared by Spring; a public module class over a package-private base has visibility
+        // bridges, and a bean's annotation scan caches them (key Method or MethodClassKey, value Method); emptied for the loader
+        try {
+            Field f = Class.forName("org.springframework.core.BridgeMethodResolver").getDeclaredField("cache");
+            f.setAccessible(true);
+            ((Map<?, ?>) f.get(null)).entrySet().removeIf(e -> heldBy(e.getKey(), loader) || heldBy(e.getValue(), loader));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LOG.debug("Spring's bridge-method cache could not be emptied for {}: {}", loader, e.toString());
+        }
+    }
+
+    /** True when a cache key or value (a method, a class, or a key object made of them) belongs to the loader. */
+    private static boolean heldBy(Object o, ClassLoader loader) {
+        if (o instanceof Method m) {
+            return m.getDeclaringClass().getClassLoader() == loader;
+        }
+        if (o instanceof Class<?> c) {
+            return c.getClassLoader() == loader;
+        }
+        if (o == null || o.getClass().getClassLoader() == loader) {
+            return o != null;
+        }
+        if (o.getClass().getName().equals("org.springframework.core.MethodClassKey")) {
+            for (Field k : o.getClass().getDeclaredFields()) {
+                try {
+                    k.setAccessible(true);
+                    Object v = k.get(o);
+                    if ((v instanceof Method || v instanceof Class<?>) && heldBy(v, loader)) {
+                        return true;
+                    }
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return false;
+                }
+            }
+        }
+        return false;
     }
 
     /** True when the loader was collected within the attempts. */

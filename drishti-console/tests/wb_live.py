@@ -299,7 +299,7 @@ def _wait_server(proc: subprocess.Popen, port: int, work: Path) -> None:
     deadline = time.monotonic() + 600
     while time.monotonic() < deadline:
         if proc.poll() is not None:
-            pytest.skip("the server did not start: " + (work / "server.log").read_text()[-400:])
+            pytest.fail("the server did not start: " + (work / "server.log").read_text()[-400:])
         try:
             urllib.request.urlopen(f"http://127.0.0.1:{port}/actuator/health/readiness", timeout=2).read(10)
             return

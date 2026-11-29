@@ -172,12 +172,22 @@ async def settled(page, quiet: int = 50, timeout: int = BROWSER_WAIT_MS, animati
             await page.wait_for_load_state("load")
 
 
+#: T2: pages the server renders from a very large document per request (/help/elements-api is 720 KB of Markdown): a lane with dozens of
+#: browsers needs longer than the default for their load; one list for every file that opens pages
+HEAVY_PAGES = ("/help/elements-api",)
+
+
+def load_timeout(url: str):
+    """The ``goto`` timeout for ``url``: four times the usual wait for a heavy page, else None (the context's default)."""
+    return 4 * BROWSER_WAIT_MS if any(h in url for h in HEAVY_PAGES) else None
+
+
 async def open_settled(page, url: str, ready: str | None = None, phases: Phases | None = None, animations: bool = True) -> None:
     """Loads the address, waits for ``ready`` (a selector, attached) and the settled signal. A page whose requests Chromium cancelled
     because the machine's network changed (net::ERR_NETWORK_CHANGED: Docker starting or stopping a container) is loaded once more, with
     the device cookie cleared; any other failure is the page's own (wb_live.should_reload)."""
     async def once():
-        await page.goto(url, wait_until="load")
+        await page.goto(url, wait_until="load", timeout=load_timeout(url))
         if phases:
             phases.mark("load")
         if ready:

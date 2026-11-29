@@ -20,11 +20,13 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 ## i9b — platform depth
 1. Microkernel hardening (I9_MICROKERNEL_HARDENING.md) + common engine behaviour in the engine API interfaces.
 2. Platform engines wired: python, genomics-workbench, indicators; capacity + query.
-3. One-way audit rows: Lake 0.9.3 (two Python loaders, three delta-rs writers, VectorBatches), four switch stores, Jinja entity
-   pages, browser risk maths, facts_expr → Rachana-EL, F7 javacmd error base.
+3. One-way audit rows: four switch stores, Jinja entity pages, browser risk maths, facts_expr → Rachana-EL, F7 javacmd error base.
+   (Lake 0.9.3 rows moved to i9c, owner 2026-11-29.)
 4. Console lake maintenance API + Delta commits/protocol/properties on the table page.
 
-## i9c — GenAI, UI and outward
+## i9c — GenAI, UI, Lake and outward
+0. Lake 0.9.3 (one-way rows, from i9b): one Python loader instead of two, one Delta writer instead of three, VectorBatches exposed;
+   Drishti pins it.
 1. GenAI: one sajha plugin, two backends; GenUI kit follow-ups.
 2. Drishti UI on the new products: Rachana 1.1.3 (5 Home panels back to the design), data_client.js retired for rdpSource,
    Elements 3.4 features adopted in pages.

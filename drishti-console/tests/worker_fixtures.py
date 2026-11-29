@@ -23,17 +23,22 @@ from __future__ import annotations
 
 import pytest
 
+import testenv
+
 
 @pytest.fixture(scope="session")
 def browsers():
-    pytest.importorskip("playwright.async_api", reason="needs Playwright (pip install playwright)")
+    try:
+        import playwright.async_api  # noqa: F401
+    except ImportError:
+        testenv.missing("needs Playwright (pip install playwright)")
     from browser_harness import Browsers
     b = Browsers()
     try:
         b.start()
     except Exception as e:  # noqa: BLE001 - no browser installed: skip
         b.close()
-        pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+        testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
     yield b
     b.close()
 

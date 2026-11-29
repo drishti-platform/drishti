@@ -27,6 +27,8 @@ from pathlib import Path
 
 import pytest
 
+import testenv  # noqa: E402 - the drill-aware skip (tools/testenv.py)
+
 ROOT = Path(__file__).resolve().parents[2]
 RISK = ("scenario-pv", "fx-scenario", "scenario-set")   # the system baskets are no data: seeded (DRISHTI_VAR_SYSTEM_BASKETS_SEED)
 
@@ -92,7 +94,7 @@ def shared_folder(tmp_path_factory) -> Path:
 
     got = browser_harness.shared_once(browser_harness.run_dir(tmp_path_factory), "shared-lake", make)
     if got["error"]:
-        pytest.skip(got["error"])
+        testenv.missing(got["error"])
     return Path(got["folder"])
 
 

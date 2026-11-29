@@ -18,6 +18,7 @@ keyboard alone, a panel moved and sized with the YAML changing and its comments 
 
 Runs Chromium through Playwright against ``wb_live.py``'s server; skipped when Playwright, its Chromium, the server jar or JDK 25 is
 missing."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import json
 import re
 import time
@@ -39,7 +40,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed: skip, do not fail
-            pytest.skip(f"needs Playwright's Chromium (playwright install chromium): {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium (playwright install chromium): {str(e).splitlines()[0]}")
         yield b
         b.close()
 

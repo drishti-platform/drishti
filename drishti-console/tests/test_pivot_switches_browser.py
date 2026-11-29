@@ -16,6 +16,7 @@
 Auto / ≈, Progressive and Use rollups are sent as the request's options and the line beside them says how the answer was computed; L turns
 Live on and a pushed patch changes only its cell, which flashes; on a saved view a comment added in a cell's popover marks the cell; on a
 phone the switches wrap inside the screen and stay large enough to tap. The browser computes no figure: every number is the stand-in's."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import pytest
 
 pytest.importorskip("playwright")
@@ -38,7 +39,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

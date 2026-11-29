@@ -16,6 +16,7 @@
 float spread was amended. The change list names the path inside the legs and cash flows (LEGS[2].CASH_FLOWS[5000060].FLOAT_SPREAD,
 matched by their ids), and beside it the side-by-side panel shows the ticket and each leg's terms on both dates with the changed fields
 marked. The console runs in-process against a stand-in server; skipped when Playwright's Chromium is missing."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import threading
 import time
 
@@ -82,7 +83,7 @@ def page(url):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed
-            pytest.skip(f"Chromium is not installed: {e}")
+            testenv.missing(f"Chromium is not installed: {e}")
         pg = b.new_page(viewport={"width": 1400, "height": 900})
         yield pg
         b.close()

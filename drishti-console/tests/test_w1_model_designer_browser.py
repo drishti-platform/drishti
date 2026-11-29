@@ -24,6 +24,7 @@ from __future__ import annotations
 import glob
 import json
 import os
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import subprocess
 import sys
@@ -223,7 +224,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
         yield b
         b.close()
 

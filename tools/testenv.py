@@ -95,3 +95,17 @@ def install_env(home: str | os.PathLike[str] | None = None, **more: str) -> dict
         env["HOME"] = env["USERPROFILE"] = str(home)
     env.update(more)
     return env
+
+
+def in_drill() -> bool:
+    """True when the test runs inside tools/drill.sh (it exports DRILL_COMMIT to every lane)."""
+    return bool(os.environ.get("DRILL_COMMIT"))
+
+
+def missing(reason: str):
+    """A test that needs an artefact the machine lacks (the server jar, a JDK, Playwright's Chromium, a built lake): a developer's run skips it with
+    the reason; a drill FAILS it with the reason, because a lane that skipped its tests is green having proved nothing."""
+    import pytest
+    if in_drill():
+        pytest.fail(f"drill: {reason}", pytrace=False)
+    pytest.skip(reason)

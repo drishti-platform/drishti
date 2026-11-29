@@ -22,6 +22,7 @@ wire), with masks; a link is a ``drishti:navigate`` the host takes over; every p
 painter (drishti-views), styled by one adopted sheet; About is drawn from JSON in the element; one live connection per page
 (a ``vm:`` subscription, panels as JSON); the versioned paths answer (``/embed/v2/render/<v>/``, ``/embed/v2/elements/2/``, a partial
 version's 302, a retired one's 410) and the served bytes match the integrity record. Skipped without Playwright, Chromium or the jar."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import json
 import os
 import urllib.error
@@ -46,7 +47,7 @@ def browser(stack):  # noqa: F811
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"Chromium is not installed or cannot start: {str(e)[:120]}")
+            testenv.missing(f"Chromium is not installed or cannot start: {str(e)[:120]}")
         yield b
         b.close()
 

@@ -25,6 +25,7 @@ Studio, in Chromium over the real server and console (tests/bi_report_stack.py, 
 * and a theme is made in the theme designer, saved and published, and offered by the report designer's theme picker.
 
 Skipped when Playwright, Chromium or the built server jar is missing, or a scratch port is in use. Never run with pytest -n (the ports are fixed)."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import os
 
 import pytest
@@ -79,7 +80,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
         yield b
         b.close()
 

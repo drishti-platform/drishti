@@ -15,6 +15,7 @@
 """Panels at narrow widths in a real browser: a status/kv panel's labels wrap and never run into each other, and a waterfall's
 value labels never overlap (they turn to read upward when the columns are narrow and are left out when not even that fits).
 Uses the console's own CSS and chart script on a bare page; skipped when Playwright's Chromium is not installed."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import json
 from pathlib import Path
 
@@ -41,7 +42,7 @@ def page():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed: skip
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         pg = b.new_page()
         yield pg
         b.close()

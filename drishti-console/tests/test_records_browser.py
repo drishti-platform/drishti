@@ -15,6 +15,7 @@
 (Record, History, Raw JSON) and Pivot ›; a search result is the same grid with a Chart button that opens the one chart dialog; a monitor is the grid in its
 static mode; a result without a record key (an SQL answer, a preview) is the same grid, static: no Pause, no Pivot, the panel shows the row's JSON; the
 layout holds on a desktop and a phone, light and dark."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import pytest
 
 pytest.importorskip("playwright")
@@ -31,7 +32,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

@@ -21,7 +21,8 @@ tests that need it are skipped, never failed."""
 import atexit
 import json
 import os
-from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
+import testenv  # noqa: E402 - the one environment scrub and the drill-aware skip (tools/testenv.py)
+from testenv import clean_env  # noqa: E402
 import re
 from pathlib import Path
 import socket
@@ -342,7 +343,7 @@ def _console_in_process(backend: str, auth: bool):
 
 def _start_stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m"):
     if jar() is None or not JAVA.exists():
-        pytest.skip("needs the server jar (python tools/drishti.py build jar) and JDK 25")
+        testenv.missing("needs the server jar (python tools/drishti.py build jar) and JDK 25")
     port = free_port("DRISHTI_WB_SERVER_PORT")
     work = work or tmp_path_factory.mktemp("wb-server")
     _prepare_work(work)
@@ -440,7 +441,7 @@ def lane_stack(tmp_path_factory, extra_env=None, auth=False, heap=None, ready=No
     """The lane's server (and console) of this set-up, started by the first worker that asks, attached to by every other."""
     import lane_servers
     if jar() is None or not JAVA.exists():
-        pytest.skip("needs the server jar (python tools/drishti.py build jar) and JDK 25")
+        testenv.missing("needs the server jar (python tools/drishti.py build jar) and JDK 25")
     extra_env = dict(extra_env or {})
     heap = heap or LANE_HEAP
     key = lane_servers.key_of("wb", sorted(extra_env.items()), auth, heap)

@@ -27,6 +27,7 @@ import glob
 import hashlib
 import json
 import os
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import secrets
 import socket
@@ -241,7 +242,7 @@ def stack(tmp_path_factory):
             pytest.skip(f"port {port} is in use: this test starts its own server, console, host and provider there")
     jars = server_jars()
     if not jars or not JAVA.exists():
-        pytest.skip("needs the built server (./mvnw -o -q package -DskipTests -pl :drishti-app -am) and a JDK")
+        testenv.missing("needs the built server (./mvnw -o -q package -DskipTests -pl :drishti-app -am) and a JDK")
     tmp = tmp_path_factory.mktemp("sign-in")
     idp, host, procs = Idp(IDP_PORT), Host(HOST_PORT), {}
     try:
@@ -285,7 +286,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"Chromium is not installed or cannot start: {str(e)[:120]}")
+            testenv.missing(f"Chromium is not installed or cannot start: {str(e)[:120]}")
         yield b
         b.close()
 

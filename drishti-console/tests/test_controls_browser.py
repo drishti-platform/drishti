@@ -16,6 +16,7 @@
 trip, only the panels that read a control re-requested, a live tick keeping the filter (also after a change), a click or Enter on a row or
 bar setting a control (cross-filtering), keyboard only, a phone (390 px, touch) and both themes. The console runs in-process against a stand-in
 server that evaluates the controls as the real one does (the same rows, the same `where`); skipped when Playwright's Chromium is missing."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import asyncio
 import json
 import re
@@ -164,7 +165,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

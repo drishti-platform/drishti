@@ -50,7 +50,7 @@ REPORT = "file:report:live-trading-desk"
 EXPOSURE = "file:report:live-exposure"
 BOARD = "file:report:desk-wall"                     # 2.4.0: the board is a report with board pages
 # the demo source serves the market-risk pack's trade valuations, one a line (765 since 2.3.0); the live table holds all of them
-_VALUATIONS = [json.loads(line) for line in (__import__("resolved").pack_dir("market-risk") / "samples" / "trade-valuation.jsonl").open(encoding="utf-8") if line.strip()]
+_VALUATIONS = [json.loads(line) for line in next(ROOT.glob("modules/*/packs/market-risk/samples/trade-valuation.jsonl")).open(encoding="utf-8") if line.strip()]
 TRADES = len(_VALUATIONS)
 TRADE_IDS = {v["TRADE_ID"] for v in _VALUATIONS}          # ids are text with no assumed prefix (2.3.0): ENDUR's are digits
 # The shipped Desk wall warns when the net MTM is negative; the 2.3.0 valuations sum to a positive net MTM, so this stack's copy also warns on the

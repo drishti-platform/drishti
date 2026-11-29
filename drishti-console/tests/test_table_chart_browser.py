@@ -18,6 +18,7 @@ type switcher, the pickers, Top N, a masked column never plotted, Chart all N th
 export, point navigation by keyboard, Esc with the focus returned, empty, single-row and big tables, a phone, and every console
 theme (colours from the theme's tokens only). The console runs in-process against a stand-in server with synthetic data
 (table_chart_backend.py); skipped when Playwright's Chromium is not installed."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import re
 
 import pytest
@@ -45,7 +46,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

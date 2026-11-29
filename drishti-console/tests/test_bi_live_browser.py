@@ -19,6 +19,7 @@ the 2.1 Perspective grid and pivot visuals are Drishti's own grid of the server'
 mode and turns its pages by itself; and a phone (390 px) shows reports and boards with finger-sized controls.
 
 Skipped when Playwright, Chromium or the built server jar is missing, or a scratch port is in use. Never run with pytest -n (the ports are fixed)."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import re
 
 import pytest
@@ -53,7 +54,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
         yield b
         b.close()
 

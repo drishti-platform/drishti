@@ -25,6 +25,7 @@ number and never shows it. On a phone (390 px) the Alerts page, the form, the hi
 Skipped when Playwright, Chromium or the built server jar is missing, or a scratch port is in use."""
 from __future__ import annotations
 
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import time
 
 import pytest
@@ -66,7 +67,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
         yield b
         b.close()
 

@@ -20,6 +20,7 @@ moves to pane N from anywhere, Alt+0 back to the workspace's toolbar.
 Runs Chromium through Playwright; skipped when Playwright or its Chromium is not installed (`pip install playwright` and
 `playwright install chromium`). The console runs in-process on a free port against the stand-in server."""
 # Panes start as about:blank, which is already "complete": wait for the embedded page itself (its body has .embed).
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import asyncio
 import socket
 import threading
@@ -80,7 +81,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed: skip, do not fail
-            pytest.skip(f"needs Playwright's Chromium (playwright install chromium): {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium (playwright install chromium): {str(e).splitlines()[0]}")
         yield b
         b.close()
 

@@ -19,6 +19,7 @@ levels and Alt+↓ adds its next level; a value's ▾ offers the functions valid
 my and shared views and saves one; the backslash key opens the panes (A) where a field is dragged to a well; compact and panes open from the address;
 an old saved view opens as before; the export panel opens; no script error is raised. The grid itself is tested once, against its
 fixture harness (test_elements_grid_browser.py); this file tests the screen's wiring and its numbers."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import pytest
 
 pytest.importorskip("playwright")
@@ -41,7 +42,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

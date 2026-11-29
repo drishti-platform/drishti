@@ -29,6 +29,7 @@ import gzip
 import json
 import re
 import os
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import signal
 import socket
@@ -175,7 +176,7 @@ def stack(request, tmp_path_factory):
         jars = server_jars()
         java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
         if not jars or not Path(java).exists():
-            pytest.skip("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
+            testenv.missing("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
         work = tmp / "server"
         work.mkdir()
         env = clean_env(DRISHTI_PACKS=with_source_packs("trading,counterparty-risk,market-risk"), DRISHTI_SECURITY_ENABLED="true",

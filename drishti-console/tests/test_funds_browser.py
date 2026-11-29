@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import glob
 import os
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import subprocess
 import sys
@@ -48,7 +49,7 @@ def stack(tmp_path_factory):
     jars = server_jars()
     java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
     if not jars or not Path(java).exists():
-        pytest.skip("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
+        testenv.missing("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
     tmp = tmp_path_factory.mktemp("fundsstack")
     work = tmp / "server"
     work.mkdir()
@@ -82,7 +83,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
         yield b
         b.close()
 

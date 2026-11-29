@@ -24,6 +24,7 @@ agree. Only when the page never settles, or the two captures differ, are capture
 fallback, counted in the report)."""
 from __future__ import annotations
 
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import os
 import sys
 import time
@@ -150,7 +151,7 @@ def run_group(group: str, stack, browser, request, tmp_path) -> None:
     if os.environ.get("DRISHTI_PAGEWALK_BASE"):
         pytest.skip("the goldens are of the test stack's fixed demo lake, not of a running console's data")
     if sys.platform != "linux":
-        pytest.skip("the goldens are drawn by Chromium on Linux (the release machine); fonts render differently elsewhere")
+        testenv.missing("the goldens are drawn by Chromium on Linux (the release machine); fonts render differently elsewhere")
     updating = request.config.getoption("--update-snapshots")
     if updating and os.environ.get("DRILL_TIMINGS_OUT"):
         pytest.fail("a drill never updates the visual snapshots: run --update-snapshots by hand and commit the goldens")

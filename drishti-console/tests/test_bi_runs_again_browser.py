@@ -17,6 +17,7 @@ again as") and a primary "Run again" button; changing the choice does nothing; t
 is at the top of the list highlighted, the drawer switches to it and follows it to Done, and the button is itself again; an answer that was there says
 "Done at once: reused the answer from <time>" with Open result; the old failed row says "superseded by" the new run. Every theme, a phone, reduced
 motion. Skipped when Playwright's Chromium is not installed."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import os
 
 import pytest
@@ -43,7 +44,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

@@ -35,9 +35,24 @@ def routes(**families: str) -> dict[str, str]:
     return {names[k]: v for k, v in families.items()}
 
 
+def _red_errors() -> tuple[type[BaseException], ...]:
+    """What a case that is short of the in-tree answer raises: a failed assertion, a page that never paints (Playwright's timeout), an HTTP error
+    answer. A server that did not start or died (a RuntimeError, ``pytest.fail``, a refused connection) is none of these: it stays an ERROR, never an
+    excused case (an xfail without ``raises`` would excuse that too)."""
+    import urllib.error
+    errors: list[type[BaseException]] = [AssertionError, urllib.error.HTTPError]
+    try:
+        from playwright.sync_api import TimeoutError as PlaywrightTimeout
+        errors.append(PlaywrightTimeout)
+    except ImportError:
+        pass
+    return tuple(errors)
+
+
 def expected_red(cause: str, what: str = "the engine path is short of the in-tree answer's keys"):
-    """The marker of a case red until its lane lands: ``@expected_red("V14")``."""
-    return pytest.mark.xfail(strict=False, reason=f"EXPECTED-RED [{cause}] {what} (docs/plans/I9A_ANALYSIS.md)")
+    """The marker of a case red until its lane lands: ``@expected_red("V14")``; the drill's lane log lists every case it excused
+    (tools/drillkit/drill_timings.py)."""
+    return pytest.mark.xfail(strict=False, raises=_red_errors(), reason=f"EXPECTED-RED [{cause}] {what} (docs/plans/I9A_ANALYSIS.md)")
 
 
 def engine_stack(tmp_path_factory, **more: str):

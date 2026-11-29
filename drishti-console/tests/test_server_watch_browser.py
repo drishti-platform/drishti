@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import glob
 import os
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import subprocess
 import sys
@@ -55,7 +56,7 @@ def start_server(tmp: Path):
     java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
     jar = find_jar()
     if not jar or not Path(java).exists():
-        pytest.skip("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
+        testenv.missing("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
     work = tmp / "server"
     work.mkdir(exist_ok=True)
     env = clean_env(DRISHTI_PACKS="trading", DRISHTI_SECURITY_ENABLED="false",
@@ -99,7 +100,7 @@ def test_banner_appears_recovers_and_returns(tmp_path):
             try:
                 b = p.chromium.launch()
             except Exception as e:  # noqa: BLE001
-                pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+                testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
             page = b.new_context(viewport={"width": 390, "height": 800}).new_page()
             page.goto(CONSOLE_URL + "/v/desk/NOPE")                       # no server yet: the page says it cannot reach it
             banner = page.locator("[data-server-watch]")

@@ -692,15 +692,16 @@ class DemoLake:
         (tools/packgen/ccr/make_ccr_data.py ``write_demo``: every netting set of 23 of the 24 counterparties, 8,022 live trades, the
         committed run's paths and grid, so the committed sets' figures are the same), written once into the staging folder from the
         committed netting sets and CSAs: about a minute and 100 MB, never committed, nothing downloaded."""
-        if self.a.exposure != "demo" or ds["folder"] not in self.EXPOSURE_FOLDERS:
+        if self.a.exposure not in ("demo", "ten-thousand") or ds["folder"] not in self.EXPOSURE_FOLDERS:
             return self.testdata / ds["folder"]
-        out = self.staging / "exposure-demo"
+        out = self.staging / ("exposure-demo" if self.a.exposure == "demo" else "exposure-10k")
         if not (out / ds["folder"]).is_dir() or not any((out / ds["folder"]).iterdir()):
             sys.path.insert(0, str(ROOT / "tools" / "packgen" / "ccr"))
             import make_ccr_data
             started = time.monotonic()
             # members live on the lake's own business date: a trade that matured between the data's date and it has no paths
-            n_sets, n_trades, _ = make_ccr_data.write_demo(self.testdata, out, self.manifest.dates, self.dates[-1])
+            n_sets, n_trades, _ = make_ccr_data.write_demo(self.testdata, out, self.manifest.dates, self.dates[-1],
+                                                           make_ccr_data.MAX_TRADES if self.a.exposure == "ten-thousand" else make_ccr_data.DEMO_TRADES)
             if not self.a.quiet:
                 print(f"  exposure demo run: {n_sets} netting sets, {n_trades:,} trades generated in {time.monotonic() - started:.0f} s")
         return out / ds["folder"]
@@ -981,9 +982,10 @@ def add_arguments(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument("--no-signal", action="store_true", help="tell no server, and leave no stamp for one")
     p.add_argument("--signal-once", action="store_true", help="tell each table once, for its newest date, not each table and date "
                    "(a running server reads the older dates again by itself)")
-    p.add_argument("--exposure", choices=("demo", "committed"), default="demo", help="the exposure paths: demo (default) generates every "
-                   "netting set of 23 of the 24 counterparties (about 8,000 live trades, a minute, nothing downloaded), committed loads the "
-                   "committed run of eight sets")
+    p.add_argument("--exposure", choices=("demo", "ten-thousand", "committed"), default="demo", help="the exposure paths: demo (default) generates every "
+                   "netting set of 23 of the 24 counterparties (about 8,000 live trades, a minute, nothing downloaded), ten-thousand the "
+                   "whole counterparties that fit in 10,000 trades (the 10K speed check's lake: -Dspeed.ccr-lake=<its lake folder>), "
+                   "committed loads the committed run of eight sets")
     p.add_argument("--names", metavar="FILE", help="the bank's own names (default config/demo/names.yaml): every value that is a default name, "
                    "or a default name and a comma (a branch), is renamed as it is loaded; LEIs and BICs stay")
     p.add_argument("--keep-other-dates", action="store_true", help="add the dated tables' dates to the lake, keeping the dates already "

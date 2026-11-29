@@ -45,7 +45,8 @@ import org.junit.jupiter.api.Test;
  * <p>The lake: the exposure inputs are not in the shared 100,000-position VaR lake, and a local run holds at most 10,000 trades; so the
  * check reads the counterparty-risk sample day the SIMM side by side builds (one folder, built once, read only: the same lake both tests
  * read), or {@code -Dspeed.ccr-lake=<folder>}: a built lake (its {@code BUILT} stamp, {@code delta/}, {@code connectors/}) holding the
- * exposure inputs. Gated on {@code -Dspeed.exposure=true}; the tier as the side by side ({@code -Dsbs.tier=heap}; default mapped).
+ * exposure inputs (10,000 trades: {@code python tools/drishti.py lake demo --exposure ten-thousand --only counterparty-risk --lake <folder>/delta
+ * --data-dir <folder>/data --connectors-dir <folder>/connectors --as-of data --no-signal}, then a {@code BUILT} file). Gated on {@code -Dspeed.exposure=true}; the tier as the side by side ({@code -Dsbs.tier=heap}; default mapped).
  */
 class ExposureSpeedCheckTest {
 

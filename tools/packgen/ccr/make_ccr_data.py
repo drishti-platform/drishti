@@ -392,12 +392,13 @@ def demo_sets(inputs: Inputs, limit: int = DEMO_TRADES) -> list[str]:
     return sorted(out)
 
 
-def write_demo(testdata: Path, out: Path, dates: list[str], live_on: str | None = None) -> tuple[int, int, list[dict]]:
+def write_demo(testdata: Path, out: Path, dates: list[str], live_on: str | None = None, limit: int = DEMO_TRADES) -> tuple[int, int, list[dict]]:
     """The demo run (``demo_sets``, the committed run's paths and grid) as test-data files under ``out``: (sets, trades, entries).
     tools/lake/demo.py loads it in place of the committed run, so the demo lake has exposure for most counterparties; nothing of it is
-    committed (about 100 MB). ``live_on``: the lake's business date (``Inputs``): a trade matured by then has no paths."""
+    committed (about 100 MB). ``live_on``: the lake's business date (``Inputs``): a trade matured by then has no paths. ``limit``: the
+    trades the run may hold (the demo's 9,500; ``MAX_TRADES``, the local 10,000, for the 10K speed check: ``--exposure ten-thousand``)."""
     inputs = Inputs(testdata, dates, live_on)
-    run = Run(inputs, demo_sets(inputs))
+    run = Run(inputs, demo_sets(inputs, limit))
     docs, _ = build(run)
     return len(run.sets), sum(len(v) for v in run.trades.values()), write(out, docs)
 

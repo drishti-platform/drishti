@@ -43,7 +43,7 @@ import org.springframework.stereotype.Component;
  * service, never by a Risk type. The engine reads the SIMM inputs as lake tables bound in {@code config/engines/ccr.yaml} (the position
  * sensitivities' elements, the factor dictionary, the licensed parameter files as the {@code simm-parameters} kind, the FX mids); the host
  * resolves the scope (a netting set's records as its trade master places them, an analytic scope's records, the viewer's rows: the
- * engine's {@code simm-members}) and keeps the CSA's terms (version, regimes, calculation currency). One switch,
+ * engine's {@code simm-rows}, ordinals of its {@code simm-index}) and keeps the CSA's terms (version, regimes, calculation currency). One switch,
  * {@code drishti.module.banking.simm.route}: {@code in-tree} (default) or {@code engine}; a request may name its {@code path}. What the
  * engine answers the hand-built examples (its own copy, no data read), parameter overrides ({@code simm-overrides}) and the CSA's add-ons
  * ({@code simm-addon-*}, the host's terms and lines) as in-tree.
@@ -158,14 +158,8 @@ public class SimmEnginePath {
         if (example) {
             prm.put("simm-scope", SimmService.EXAMPLE);
         } else {
-            List<Map<String, Object>> members = new ArrayList<>();
-            for (FrtbData.Record r : recs) {
-                members.add(new LinkedHashMap<>(Map.of("SCOPE", s, "SENSITIVITY_ID", r.id())));
-            }
-            if (members.isEmpty()) {
-                members.add(new LinkedHashMap<>(Map.of("SCOPE", s)));   // the scope with no record: a run of no element, as in-tree
-            }
-            prm.put("simm-members", members);
+            prm.put("simm-rows", simmRows(p, day.date(), recs));      // the scope's records as ordinals of the viewer's own simm-index, ended by -1
+            prm.put("simm-row-scopes", List.of(s));
         }
         if (!ch.overrides().isEmpty()) {                                // what-if parameters, as the in-tree run applies them
             List<String> o = new ArrayList<>();
@@ -586,6 +580,28 @@ public class SimmEnginePath {
     private static List<Map<String, Object>> rows(EngineAnswer answer, String name) {
         List<Map<String, Object>> r = com.ash.drishti.banking.exposure.ExposureEnginePath.rows(answer, name);
         return r == null ? List.of() : r;
+    }
+
+    /**
+     * The records of a scope as the engine's row set: the viewer's {@code simm-index} (each sensitivity id the viewer sees, under its ordinal),
+     * then the ordinals of the records in index order, ended by -1; a record the viewer's index does not hold is left out, a scope with
+     * no record is the row set of no ordinal.
+     */
+    private List<Integer> simmRows(Principal p, LocalDate date, List<FrtbData.Record> recs) {
+        Map<String, Integer> ordinal = new java.util.HashMap<>();
+        for (Map<String, Object> r : rows(call(p, Map.of(), date, List.of("simm-index")), "simm-index")) {
+            ordinal.put(String.valueOf(r.get("SENSITIVITY_ID")), ((Number) r.get("SIMM_ROW")).intValue());
+        }
+        java.util.TreeSet<Integer> picked = new java.util.TreeSet<>();
+        for (FrtbData.Record r : recs) {
+            Integer o = ordinal.get(r.id());
+            if (o != null) {
+                picked.add(o);
+            }
+        }
+        List<Integer> out = new ArrayList<>(picked);
+        out.add(-1);
+        return out;
     }
 
     private EngineAnswer call(Principal p, Map<String, Object> params, LocalDate date, List<String> outputs) {

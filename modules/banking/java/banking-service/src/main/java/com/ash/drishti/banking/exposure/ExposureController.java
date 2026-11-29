@@ -100,8 +100,7 @@ public class ExposureController {
             @RequestParam(required = false) String run, @RequestParam(required = false) Boolean strict, AsOf asOf,
             @RequestParam(required = false) String path, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         if (enginePath.engine(path)) {                                 // R2: the ccr engine through the host (ExposureEnginePath)
-            ExposureEnginePath.offeredOnly(run, strict);
-            return enginePath.scope(p, scope(scope), date(asOf), new ExposureEnginePath.Measures(q, collateral));
+            return enginePath.scope(p, scope(scope), date(asOf), new ExposureEnginePath.Measures(q, collateral, run, strict));
         }
         return views.scope(p, scope(scope), date(asOf), ask(q, collateral, run, strict));
     }
@@ -121,8 +120,7 @@ public class ExposureController {
             @RequestParam(required = false) String run, @RequestParam(required = false) String dates, @RequestParam(required = false) String format,
             AsOf asOf, @RequestParam(required = false) String path, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         if (enginePath.engine(path)) {
-            ExposureEnginePath.offeredOnly(run, null);
-            var measures = new ExposureEnginePath.Measures(q, collateral);
+            var measures = new ExposureEnginePath.Measures(q, collateral, run, null);
             if ("all".equalsIgnoreCase(dates)) {                           // the look-back grid points: an engine output not yet there (E2)
                 throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "the engine path answers the profile at the primary dates "
                         + "for now; dates=all (the look-back dates) is answered in-tree (path=in-tree)");

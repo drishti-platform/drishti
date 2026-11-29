@@ -24,6 +24,13 @@ description: Trades in 125 products across rates, FX, credit, equity, commoditie
 extends:
 - core
 - market-data
+includes:
+- endur
+- calypso
+- murex
+- ici
+- swapone
+- wss
 kinds:
 - trade
 - counterparty-trades

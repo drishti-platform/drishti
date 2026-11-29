@@ -2713,7 +2713,8 @@ Only the last one stops a start. Every other case leaves the server running with
 **Which packs load:** every pack of every module that is on, the kernel's `core`, and the kernel's other packs and the site's packs
 when the distribution or the administrator enables them. `drishti.packs.enabled` (`DRISHTI_PACKS`) narrows that set when it names
 packs; a name whose module is off is not loaded and says so (DRS-1043). The manifests' `packs.list` is the one list of what a module
-brings.
+brings. A pack whose manifest says `includes: [a, b]` brings those packs with it (`trading` brings `endur`, `calypso`, `murex`, `ici`, `swapone`, `wss`);
+`-name` in the list switches a pack off, also when another pack includes it; an include that does not load is listed in Health `packsNotLoaded` and never stops the start.
 
 **A site upgraded from the layout where shipped packs were under `config/packs/<domain>/`** needs no step: those folders are site
 folders with shipped names and no `replaces:`, so the shipped packs in the modules are read and each old folder is listed once as

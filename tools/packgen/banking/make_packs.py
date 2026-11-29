@@ -208,6 +208,7 @@ def manifest(name: str) -> dict:
     fields = {f: {"kind": kind, "label": label} for f, (kind, label) in T.graph_fields().items() if kind in kinds}
     # the domain each pack serves (docs/architecture/KERNEL_AND_MODULES.md): the core pack is the core's, the others the banking module's
     m = {"pack": name, "domain": "core" if name == "core" else "banking", "version": "1.0.0", "code": CODES[name], "title": p["title"], "description": p["description"], "extends": p["requires"],
+         **({"includes": ["endur", "calypso", "murex", "ici", "swapone", "wss"]} if name == "trading" else {}),   # switching trading on switches its source-system packs on (PackLoader.expand)
          "kinds": kinds, "sutras": "sutras", "formats": "config/formats.yaml",
          **({"semantics": "config/semantics.yaml"} if name == "core" else {}),
          "mnemonics": {specs[k].mnemonic: {"kind": k, "label": specs[k].label} for k in kinds},

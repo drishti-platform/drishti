@@ -92,7 +92,7 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
                 .bind("drishti.packs.added", org.springframework.boot.context.properties.bind.Bindable.listOf(String.class))
                 .orElse(List.of()));
         com.ash.drishti.packs.edition.Edition edition = com.ash.drishti.packs.edition.Editions.of(env);
-        List<String> notInEdition = names.stream().filter(n -> !edition.packAllowed(n)).toList();
+        List<String> notInEdition = names.stream().filter(n -> !n.startsWith("-") && !edition.packAllowed(n)).toList();
         if (!notInEdition.isEmpty()) {                                                   // allow-only: the edition's packs, nothing else
             System.getLogger(PackEnvironmentPostProcessor.class.getName()).log(System.Logger.Level.WARNING,
                     "edition {0} is allow-only: not loading {1} (named by DRISHTI_PACKS, drishti.packs.enabled or Admin -> Packs)", edition.name(), notInEdition);

@@ -215,4 +215,25 @@ class PackLoaderTest {
         write(dir, "q", "extends: [p]\n");
         assertThatThrownBy(() -> l.load(dir, List.of("p"))).hasMessageContaining("cycle");
     }
+
+    @Test
+    void aPackBringsItsIncludedPacksAndANameWithADashIsOff(@TempDir Path dir) throws Exception {
+        String[] sources = {"endur", "calypso", "murex", "ici", "swapone", "wss"};
+        for (String n : sources) {
+            Files.createDirectories(dir.resolve(n));
+            Files.writeString(dir.resolve(n).resolve("pack.yaml"), "pack: " + n + "\nkinds: [" + n + "-trade]\n");
+        }
+        Files.createDirectories(dir.resolve("trading"));
+        Files.writeString(dir.resolve("trading").resolve("pack.yaml"),
+                "pack: trading\nincludes: [" + String.join(", ", sources) + "]\nkinds: [trade]\n");
+        PackLoader l = new PackLoader();
+        assertThat(l.load(dir, List.of("trading"))).extracting(Pack::name).hasSize(7).contains("trading", "endur", "wss");
+        assertThat(l.load(dir, List.of("trading", "-wss"))).extracting(Pack::name).hasSize(6).doesNotContain("wss");
+        // an include nothing has: reported by name, the others (and the pack itself) still load
+        Files.writeString(dir.resolve("trading").resolve("pack.yaml"), "pack: trading\nincludes: [endur, zz-nowhere]\nkinds: [trade]\n");
+        Map<String, String> failed = new java.util.LinkedHashMap<>();
+        List<Pack> got = l.loadEach(PackLoader.byFolders(List.of(dir)), List.of("trading"), failed, null);
+        assertThat(got).extracting(Pack::name).containsExactlyInAnyOrder("trading", "endur");
+        assertThat(failed).containsKey("zz-nowhere");
+    }
 }

@@ -659,23 +659,65 @@ public final class ModuleConformance {
         return out;
     }
 
+    /**
+     * The module set of the runtime checks, by the distribution's rule (a module brings the modules it requires, transitively): the
+     * module, then every module its manifest requires (not optional), found among the {@code --with} packages and the packages in the
+     * checked package's own folder. A required module found nowhere is left out, so the runtime refuses the module with its reason.
+     */
     private static List<Path> install(Path dmod, DmodManifest m, Path run, List<Path> with) throws IOException {
         ModuleFolder.delete(run);
         Path modules = run.resolve("modules");
+        Map<String, List<Path>> offered = offered(dmod, run, with);
         List<Path> dirs = new ArrayList<>();
-        for (Path w : with) {
-            Path peek = run.resolve("peek");
-            Dmod.unpack(w, peek);
-            DmodManifest wm = ModuleFolder.manifest(peek);
-            ModuleFolder.delete(peek);
-            Path wat = modules.resolve(wm.id()).resolve(wm.version());
-            Dmod.unpack(w, wat);
-            dirs.add(wat);
+        Set<String> done = new java.util.HashSet<>(List.of(m.id()));
+        java.util.ArrayDeque<DmodManifest> todo = new java.util.ArrayDeque<>(List.of(m));
+        while (!todo.isEmpty()) {
+            for (DmodManifest.Requirement r : todo.removeFirst().requires()) {
+                if (r.optional() || !done.add(r.id())) {
+                    continue;
+                }
+                for (Path p : offered.getOrDefault(r.id(), List.of())) {
+                    DmodManifest rm = peek(p, run);
+                    if (r.range().contains(rm.version())) {
+                        Path at = modules.resolve(rm.id()).resolve(rm.version());
+                        Dmod.unpack(p, at);
+                        dirs.add(at);
+                        todo.add(rm);
+                        break;
+                    }
+                }
+            }
         }
         Path at = modules.resolve(m.id()).resolve(m.version());
         Dmod.unpack(dmod, at);
         dirs.add(at);
         return dirs;
+    }
+
+    /** The packages a required module may come from, by id: the {@code --with} ones first, then those beside the checked package. */
+    private static Map<String, List<Path>> offered(Path dmod, Path run, List<Path> with) throws IOException {
+        List<Path> all = new ArrayList<>(with);
+        Path folder = dmod.toAbsolutePath().getParent();
+        if (folder != null && Files.isDirectory(folder)) {
+            try (Stream<Path> s = Files.list(folder)) {
+                s.filter(p -> p.getFileName().toString().endsWith(".dmod") && !p.equals(dmod.toAbsolutePath())).sorted().forEach(all::add);
+            }
+        }
+        Map<String, List<Path>> out = new LinkedHashMap<>();
+        for (Path p : all) {
+            out.computeIfAbsent(peek(p, run).id(), k -> new ArrayList<>()).add(p);
+        }
+        return out;
+    }
+
+    private static DmodManifest peek(Path dmod, Path run) throws IOException {
+        Path peek = run.resolve("peek");
+        try {
+            Dmod.unpack(dmod, peek);
+            return ModuleFolder.manifest(peek);
+        } finally {
+            ModuleFolder.delete(peek);
+        }
     }
 
     private static ModuleRuntime runtime(KernelFacts facts) {

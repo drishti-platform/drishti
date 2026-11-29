@@ -19,6 +19,7 @@ import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.banking.compute.ccr.ExposureBook;
 import com.ash.drishti.banking.compute.ccr.ExposureCalc;
+import com.ash.drishti.common.Branding;
 import com.ash.drishti.compute.vector.OrdinalSet;
 import com.ash.drishti.kernel.api.security.Principal;
 import java.time.LocalDate;
@@ -320,7 +321,7 @@ final class ExposurePreDeal {
             fl.addAll(wf);
         }
         out.put("flags", fl);
-        out.put("engine", w.get("path") != null ? "ccr (Drishti Risk)" : "exposure (Java)");
+        out.put("engine", w.get("path") != null ? "ccr (" + Branding.current().feature("Risk") + ")" : "exposure (Java)");
         if (w.get("path") != null) {
             out.put("path", w.get("path"));
         }

@@ -17,6 +17,7 @@ package com.ash.drishti.banking.exposure;
 
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
+import com.ash.drishti.common.Branding;
 import com.ash.drishti.kernel.api.security.Principal;
 import com.ash.drishti.kernel.api.services.EngineAnswer;
 import com.ash.drishti.kernel.api.services.EngineTable;
@@ -1403,7 +1404,7 @@ public class ExposureEnginePath {
             out.put("flags", List.of("exact"));
             out.put("note", "exact: each candidate's paths on the run " + b0.get("RUN_ID") + " added to its netting set path by path, collateral ("
                     + com.ash.drishti.banking.compute.ccr.ExposureMath.Model.of(ask.collateral()).text() + ") and exposure computed again by the Java exposure engine");
-            out.put("engine", "ccr (Drishti Risk)");
+            out.put("engine", "ccr (" + Branding.current().feature("Risk") + ")");
         } else {
             out.put("flags", List.of("proxy"));
             out.put("note", "a conservative proxy: each candidate a netting set of its own, uncollateralised, with SA-CCR's supervisory factor; the "

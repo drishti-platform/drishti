@@ -20,6 +20,7 @@ import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.banking.compute.simm.SimmChoices;
 import com.ash.drishti.banking.frtb.FrtbData;
+import com.ash.drishti.common.Branding;
 import com.ash.drishti.kernel.api.security.Principal;
 import com.ash.drishti.kernel.api.services.EngineAnswer;
 import com.ash.drishti.kernel.api.services.Engines;
@@ -276,7 +277,7 @@ public class SimmEnginePath {
         if (example) {
             pv.put("Inputs", "the hand-built examples (SIMM.md section 15, the swaption of the explanation, case 11), no data read");
         }
-        pv.put("Engine", ENGINE + " (Drishti Risk), through the host");
+        pv.put("Engine", ENGINE + " (" + Branding.current().feature("Risk") + "), through the host");
         m.put("PROVENANCE", pv);
         m.put("path", "engine");
         List<Map<String, Object>> cc = collectRows.stream().filter(r -> s.equals(r.get("SCOPE"))).toList();

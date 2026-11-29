@@ -73,6 +73,9 @@ public final class HostedEngine implements AutoCloseable {
     /** Guards the blocking work below (a ReentrantLock: synchronized would pin a virtual thread). */
     private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
 
+    /** One data-version look at a time (it runs asks and preparations: a ReentrantLock, as synchronized would pin a virtual thread). */
+    private final java.util.concurrent.locks.ReentrantLock looking = new java.util.concurrent.locks.ReentrantLock();
+
     /** A request as the host takes it: outputs, parameters, snapshot dimensions, the class, and whether its tables go to live and stored outputs. */
     public record Ask(List<String> outputs, Map<String, Object> params, Map<String, String> snapshot, RequestClass requestClass, boolean publish) {
 
@@ -1271,7 +1274,16 @@ public final class HostedEngine implements AutoCloseable {
      * the trigger's inputs is new (a newer date, or a new version of it: the lake's commit), after the trigger's quiet period (at most its
      * max-wait) its ask runs (a {@code prepare} ask: the new snapshot opened and cached before users ask). Returns the snapshots found stale.
      */
-    public synchronized List<Snapshot> lookAtDataVersions() {   // pinning-ok: the only Thread.sleep is in a separate virtual thread it starts, outside this lock
+    public List<Snapshot> lookAtDataVersions() {
+        looking.lock();
+        try {
+            return lookAtDataVersionsLocked();
+        } finally {
+            looking.unlock();
+        }
+    }
+
+    private List<Snapshot> lookAtDataVersionsLocked() {
         Sessions s = sessions;
         EngineInstance i = instance;
         if (s == null || i == null || i.state() != LifecycleState.RUNNING) {

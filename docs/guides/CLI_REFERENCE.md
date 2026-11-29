@@ -1329,8 +1329,8 @@ list `META-INF/DMOD.MF` last). `--jar` may be given more than once (a jar is pla
 
 `verify` is the one verifier, `ModuleCli` inside the same server jar (`<Drishti folder>/lib`, made by `build jar`; `--jar` names another): it
 checks a `.dmod` against the package rules and this kernel's API ranges (the hash list, no executables, the licence, the data needs, the origin
-and the kernel-internals allowance), and with `--conformance` runs the checks C1–C14 (`--project DIR` gives C10 the Java sources, `--with FILE`
-the modules it requires, `--first-party FILE` and `--kernel-build ID` the list and build to check against; `--json` prints the verdict). On a
+and the kernel-internals allowance), and with `--conformance` runs the checks C1–C14 (`--project DIR` gives C10 the Java sources, the modules it requires
+come from the packages beside it, `--with FILE` adds more packages to take them from, `--first-party FILE` and `--kernel-build ID` the list and build to check against; `--json` prints the verdict). On a
 folder `verify --manifest-only [--id ID] [--version V]` reads the manifest only. `check` is `verify --conformance`; `inspect` says what a
 package is and whether its files match its hash list; `visual FOLDER --id ID --name NAME` adds a visual kind to a module folder. Exit 0 verified,
 1 refused or a check failed, 2 usage. `verify` never packs a folder; `pack` takes a folder, never a package.

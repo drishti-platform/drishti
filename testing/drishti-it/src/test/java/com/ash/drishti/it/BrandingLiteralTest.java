@@ -43,9 +43,9 @@ class BrandingLiteralTest {
     private static final Set<String> ALLOWED = Set.of(
             "\"Drishti lake build\"",    // the Delta commit's engineInfo: who wrote the table, read by tools, not people
             "\"Drishti parallel loader\"", // the same, for the parallel lake loader's commits
-            "\"ccr (Drishti Risk)\"",    // Drishti Risk is a separate product's name (the engine that answers), not this product's branding
-            "\" (Drishti Risk), through the host\"",
-            "\"; Drishti installs nothing (an automatic install can \"",   // the operator's start-up refusals (read in the terminal, like a log line)
+            // the operator's start-up and build refusals, read in the terminal like a log line: the profile check runs before any bean
+            // exists (drishti.branding is not installed yet), and the Python tools print the same "Drishti installs nothing" phrase
+            "\"; Drishti installs nothing (an automatic install can \"",
             "\"Drishti will not start: drishti.profile (DRISHTI_PROFILE) is '\"",
             "\"Drishti will not start under the production profile (docs/admin/PRODUCTION_STANDARD.md): \"");
 

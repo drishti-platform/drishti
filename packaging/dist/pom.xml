@@ -175,7 +175,8 @@
             </configuration>
           </execution>
           <execution>
-            <!-- the fourteen conformance checks, against this build's kernel (the class path) and first-party list (the one just written) -->
+            <!-- the fourteen conformance checks, against this build's kernel (the class path) and first-party list (the one just written); the modules a
+                 module requires come from the packages beside it (target/dmod), by the distribution's rule -->
             <id>check-banking</id>
             <phase>test</phase>
             <goals><goal>java</goal></goals>
@@ -184,7 +185,6 @@
               <arguments>
                 <argument>module</argument><argument>verify</argument><argument>${drishti.dmods}/banking-1.0.0.dmod</argument><argument>--conformance</argument>
                 <argument>--first-party</argument><argument>${drishti.dmods}/first-party.yaml</argument>
-                <argument>--with</argument><argument>${drishti.dmods}/market-data-1.0.0.dmod</argument>
               </arguments>
             </configuration>
           </execution>

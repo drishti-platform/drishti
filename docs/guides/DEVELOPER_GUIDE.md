@@ -244,7 +244,7 @@ three ways:
 
 The packer and the verifier are `ModuleCli` inside the server jar (`<Drishti folder>/lib`, made by the build; `drishti.py … --jar` names another one). `pack` takes a folder in the `.dmod` layout (`module.yaml` at its root);
 the jar named in `module.yaml`'s `java.jars` is either already under `java/` or given with `--jar`. `verify` takes a `.dmod` (a folder only with `--manifest-only`) and
-`--conformance` for C1–C14, `--project <dir>` (the sources C10 reads), `--with <.dmod>` (a module it requires); exit 0 when every check passed, 1 when one failed or
+`--conformance` for C1–C14, `--project <dir>` (the sources C10 reads), `--with <.dmod>` (more packages to take the modules it requires from; those beside it are always looked at); exit 0 when every check passed, 1 when one failed or
 the module was refused, 2 for usage. `inspect` prints the manifest, the parts and the hash list's verdict; `visual <folder> --id <module> --name <kind>` adds a visual. A Gradle build, for example. Run these from your module project's folder (the one with `module.yaml` at its top; the code is the Maven or Gradle project under `java/<id>/`).
 
 ```bash
@@ -376,7 +376,7 @@ class loader then asks the kernel for those kernel packages too (never a library
 build it loads on (`module pack --kernel-build ID` or `--kernel-jar FILE`, default the build of the server jar that packs). Anything else is refused in words: an allowance
 on a third-party module or on a first-party claim that does not verify (C1), or another kernel build ("built for kernel X, this is Y:
 install the matching module", V3). `module inspect` and `drishti.py module list` print the origin; Health's module rows carry it.
-`check --with a.dmod,b.dmod` installs the modules it requires beside it for the runtime checks; a module with an allowance is made with its
+For the runtime checks `check` installs the modules it requires (transitively, not optional) beside it, from the packages in its own folder and any `check --with a.dmod,b.dmod`; a module with an allowance is made with its
 beans lazy there (the harness has no kernel beans).
 
 **What the bridge also connects for a first-party module's allowance** (banking's beans, as the in-process wiring had them): a connector

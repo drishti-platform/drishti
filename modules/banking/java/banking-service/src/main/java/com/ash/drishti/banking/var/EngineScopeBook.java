@@ -204,6 +204,16 @@ final class EngineScopeBook implements ScopeResolver.Book, EngineAnswer.Sized {
         return trades[ordinal];
     }
 
+    /** The position (index) a trade's row belongs to. */
+    int positionOfTrade(int ordinal) {
+        return positionOf[ordinal];
+    }
+
+    /** The id of a position by its index. */
+    String positionId(int position) {
+        return positionIds[position];
+    }
+
     /** A node's limit (USD), NaN when it has none. */
     double nodeLimit(String node) {
         return nodeLimits.getOrDefault(node, Double.NaN);

@@ -15,10 +15,13 @@
  */
 package com.ash.drishti.banking.var;
 
+import com.ash.drishti.api.AsOf;
+import com.ash.drishti.api.DataNode;
 import com.ash.drishti.banking.RiskLimits;
 import com.ash.drishti.banking.compute.var.ScopeExpr;
 import com.ash.drishti.banking.compute.var.ScopeResolver;
 import com.ash.drishti.banking.compute.var.VarLens;
+import com.ash.drishti.compute.vector.OrdinalSet;
 import com.ash.drishti.kernel.api.security.Principal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -46,7 +49,42 @@ final class VarEngineShape {
     /** What the shaper needs of one headline besides the engine's figures. */
     record Facts(Principal who, String scope, ScopeResolver.Resolution res, EngineScopeBook book, LocalDate date, String currency, VarLens lens,
             Integer k, Integer esCount, Integer scenarios, double var, double limit, List<String> scenarioDates, Map<String, Object> backtest,
-            long computeMs) {}
+            long computeMs, int hidden) {}
+
+    /**
+     * The stress set of a date as the in-tree lens note names it ({@code stressSet}): its id, first and last scenario day, how many, what it
+     * says of itself and whether it is synthetic. The host's own data (the scenario sets of the lake), not the engine's.
+     */
+    Map<String, Object> stressSetNote(LocalDate date) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        DataNode set = stressDoc(date);
+        DataNode sd = set == null ? null : set.get("SCENARIO_DATES");
+        int n = sd == null ? 0 : sd.size();
+        m.put("id", set == null ? null : VarLoader.text(set, "SCENARIO_SET_ID"));
+        m.put("from", n == 0 ? null : sd.get(0).asText());
+        m.put("to", n == 0 ? null : sd.get(n - 1).asText());
+        m.put("scenarios", n);
+        m.put("description", set == null ? null : VarLoader.text(set, "DESCRIPTION"));
+        m.put("synthetic", set != null && "true".equalsIgnoreCase(String.valueOf(VarLoader.text(set, "SYNTHETIC"))));
+        return m;
+    }
+
+    private DataNode stressDoc(LocalDate date) {
+        try {
+            return svc.loader().sets(date, AsOf.of(date)).stress(date);
+        } catch (RuntimeException e) {
+            return null;                                                // the date has no stress set: said where it is asked
+        }
+    }
+
+    /** The lens note of an answer through a lens: the words of {@link #lensNote} and, on the stress set, the {@code stressSet} note. */
+    Map<String, Object> lensThrough(VarLens l, int scenarios, Integer windows, LocalDate date) {
+        Map<String, Object> m = lensNote(l, scenarios, windows);
+        if (l.stressed()) {
+            m.put("stressSet", stressSetNote(date));
+        }
+        return m;
+    }
 
     /**
      * What an answer says of its lens, as the in-tree answers do: {@code horizon}, {@code method}, {@code label}, the confidences,
@@ -150,10 +188,17 @@ final class VarEngineShape {
         out.putIfAbsent("horizon", l.horizon());
         out.putIfAbsent("method", l.methodName());
         out.putIfAbsent("set", l.set());
-        out.putIfAbsent("lens", lensNote(l, f.scenarios() == null ? 0 : f.scenarios(), null));
+        out.putIfAbsent("lens", lensThrough(l, f.scenarios() == null ? 0 : f.scenarios(), null, f.date()));
         out.putIfAbsent("empty", f.res().set().isEmpty());
         for (String k : List.of("children", "childKind", "sumStandalone", "diversification")) {
             out.putIfAbsent(k, null);                                   // present, null: a page reads === null, an absent key shows NaN
+        }
+        if (kind.equals("adhoc") || kind.equals("basket")) {            // the scope's terms, as the in-tree headline lists them
+            try {
+                out.put("terms", VarSelection.describe(new VarSelection(svc).terms(f.who(), f.res().canonical())));
+            } catch (IllegalArgumentException e) {
+                out.put("terms", List.of());
+            }
         }
         if (kind.equals("basket") && f.who() != null) {
             String id = f.res().canonical().substring("BASKET:".length());
@@ -200,16 +245,31 @@ final class VarEngineShape {
         }
     }
 
-    /** The path from the root to the node (the breadcrumb); a scope that is not a node has none here. */
+    /**
+     * The path from the root to the node (the breadcrumb); a position's or a trade's is its book's path (the trade's position first), as the
+     * in-tree headline writes it. A scope that is none of these has none.
+     */
     private List<Map<String, Object>> ancestors(Facts f) {
         List<Map<String, Object>> out = new ArrayList<>();
+        EngineScopeBook book = f.book();
         Map<String, String> parent = new java.util.HashMap<>();
-        f.book().children.forEach((p, kids) -> kids.forEach(c -> parent.put(c, p)));
+        book.children.forEach((p, kids) -> kids.forEach(c -> parent.put(c, p)));
         com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(f.date(), svc.hierarchies());
         String n = f.res().node();
+        if (n == null && (f.res().position() >= 0 || f.res().trade() >= 0)) {
+            int pi = f.res().trade() >= 0 ? book.positionOfTrade(f.res().trade()) : f.res().position();
+            if (f.res().trade() >= 0) {
+                Map<String, Object> c = new LinkedHashMap<>();
+                c.put("label", book.positionId(pi));
+                c.put("scope", "POS:" + book.positionId(pi));
+                out.add(c);
+            }
+            Object tb = book.positionValue("TT_BOOK", pi);
+            n = tb != null && book.members("MGMT~" + tb) != null ? "MGMT~" + tb : null;
+        }
         while (n != null) {
             Map<String, Object> c = new LinkedHashMap<>();
-            c.put("label", VarEngineHeadline.nodeName(f.book(), names, n));
+            c.put("label", VarEngineHeadline.nodeName(book, names, n));
             c.put("scope", "NODE:" + n);
             out.add(0, c);
             n = parent.get(n);
@@ -217,8 +277,87 @@ final class VarEngineShape {
         return out;
     }
 
-    /** How the number was built, from what the host knows: the members, the lens, the data version, the method, the engine, the time. */
+    /**
+     * How the number was built: the members, the lens, the data version, the method, the engine, the time. The words are the in-tree
+     * provenance's (one builder, {@link VarViews#provenance}) over what the host knows of the date: its intake (batches, rules, rejections),
+     * the scenario window, the FX it met, the viewer's view, the matured items; the engine and its tier say who computed. When the date's
+     * rows are not open in the host (never started by an engine ask) the same keys are written from the lake's versions and the engine's facts.
+     */
     private Map<String, Object> provenance(Facts f, String kind) {
+        VarDate d = dateFor(f);
+        Map<String, Object> m = d == null ? bare(f) : held(f, kind, d);
+        m.put("engine", "market-risk engine (Drishti Risk)");
+        m.put("tier", "market-risk engine's index of the date");
+        m.put("computedAt", Instant.now().toString());
+        m.put("computeMs", f.computeMs());
+        m.put("cache", "engine");
+        return m;
+    }
+
+    /** The date's USD book as the host holds it open, in the answer's reporting currency and (stressed lens) with its stress set's words. */
+    private VarDate dateFor(Facts f) {
+        VarDate d = svc.heldDate(f.date()).orElse(null);
+        if (d == null) {
+            return null;
+        }
+        String ccy = f.currency() == null ? VarDate.USD : f.currency();
+        boolean usd = VarDate.USD.equals(ccy);
+        if (usd && !f.lens().stressed()) {
+            return d;
+        }
+        Map<String, String> v = new LinkedHashMap<>(d.versions());
+        Map<String, Object> fx = new LinkedHashMap<>(d.fx());
+        if (!usd) {                                                     // as the currency's date is built from the USD date (VarCurrencies)
+            v.put("fx", svc.loader().fxVersions(d.date()));
+            Map<String, Object> mine = new LinkedHashMap<>();
+            try {
+                var rep = svc.loader().fx(d.date(), d.book().morning().scenarioDates()).rates(ccy).orElse(null);
+                if (rep != null) {
+                    mine.put("source", rep.source());
+                    mine.put("base", rep.base());
+                }
+            } catch (RuntimeException e) {
+                // the rates the USD date holds stand
+            }
+            if (mine.isEmpty() && fx.get(ccy) instanceof Map<?, ?> old) {
+                old.forEach((k, x) -> mine.put(String.valueOf(k), x));
+            }
+            mine.put("reporting", true);
+            fx.put(ccy, mine);
+        }
+        if (f.lens().stressed()) {
+            DataNode set = stressDoc(f.date());
+            if (set != null) {
+                v.put(VarLoader.STRESS_SET, VarLoader.text(set, "SCENARIO_SET_ID"));
+                String about = VarLoader.text(set, "DESCRIPTION");
+                if (about != null) {
+                    v.put(VarLoader.STRESS_ABOUT, about);
+                }
+                if ("true".equalsIgnoreCase(String.valueOf(VarLoader.text(set, "SYNTHETIC")))) {
+                    v.put(VarLoader.STRESS_SYNTHETIC, "true");
+                }
+            }
+        }
+        return new VarDate(d.date(), d.book(), d.portfolioLimits(), d.version(), d.loadedAt(), d.loadMs(), d.vectorMs(), d.intake(), v,
+                d.warnings(), ccy, fx, d.intraday());
+    }
+
+    /** The in-tree provenance of an answer whose members and figures are the engine's: a scope over the held date, no vector read. */
+    private Map<String, Object> held(Facts f, String kind, VarDate d) {
+        VarAccess.View view = svc.access().view(f.who(), d);
+        ScopeResolver.Resolution res = f.res();
+        OrdinalSet set = view.full() ? res.set() : res.set().and(view.visible());
+        int n = f.scenarios() == null ? 0 : f.scenarios();
+        VarLens through = f.lens().equals(svc.props().defaultLens()) ? null : f.lens();
+        com.ash.drishti.banking.compute.var.VarCalc.Measures measures = new com.ash.drishti.banking.compute.var.VarCalc.Measures(f.var(), Double.NaN,
+                null, null, 0, 1, 0, f.k() == null ? 0 : f.k(), f.esCount() == null ? 0 : f.esCount());
+        VarService.Scoped s = new VarService.Scoped(d, view, res, set, res.set().size() - set.size(), new double[n], measures, kind, label(f, kind),
+                f.computeMs(), false, null, through, new double[n]);
+        return new VarViews(svc).provenance(f.who(), s);
+    }
+
+    /** The provenance's keys from what the host knows without the date's rows: the lake's versions, the engine's window and counts. */
+    private Map<String, Object> bare(Facts f) {
         VarLens l = f.lens();
         ScopeResolver.Resolution res = f.res();
         int[] positions = {0};
@@ -233,40 +372,64 @@ final class VarEngineShape {
                 positions[0]++;
             }
         }
-        List<String> dates = f.scenarioDates();
+        List<String> dates = f.scenarioDates() == null ? List.of() : f.scenarioDates();
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("scope", res.canonical());
         m.put("currency", f.currency());
         m.put("intraday", null);
+        m.put("intradayRejections", List.of());
+        Map<String, Object> w = new LinkedHashMap<>();
+        w.put("setting", svc.props().scenarioWindow());
+        w.put("used", dates.size());
+        w.put("of", dates.size());
+        w.put("from", dates.isEmpty() ? null : dates.get(0));
+        w.put("to", dates.isEmpty() ? null : dates.get(dates.size() - 1));
+        w.put("note", "all " + dates.size() + " scenarios" + (dates.isEmpty() ? "" : " (" + dates.get(0) + " … " + dates.get(dates.size() - 1) + ")"));
+        m.put("scenarioWindow", w);
         m.put("confidence", l.confidence());
         m.put("esConfidence", l.esConfidence());
         m.put("horizon", l.horizon());
         m.put("tenDayMethod", l.methodName());
         m.put("lens", l.describe(f.scenarios() == null ? 0 : f.scenarios()));
+        m.put("inputsBySystem", Map.of());
         Map<String, Object> fx = new LinkedHashMap<>();
         fx.put("reporting", f.currency());
+        fx.put("crosses", "through USD");
+        fx.put("rates", Map.of());
+        fx.put("scenarioFx", "none needed (every trade in USD)");
         m.put("fx", fx);
         m.put("resolved", res.notes());
         m.put("trades", res.set().size());
         m.put("positions", positions[0]);
-        m.put("hidden", 0);                                             // the engine's rows are the viewer's: a row they may not see is not in the set
+        m.put("failed", 0);
+        m.put("hidden", f.hidden());                                    // the engine's count of the rows the viewer may not see
         m.put("unknown", res.unknown());
         m.put("notices", List.of());
+        String version = svc.loader().version(f.date());
+        m.put("vectors", svc.props().kinds().vector() + " · data version " + version);
+        Map<String, Object> inputs = new LinkedHashMap<>(svc.loader().versions(f.date()));
+        inputs.put("batchIds", List.of());
+        inputs.put("positionRules", svc.loader().rules().digest());
+        m.put("inputs", inputs);
+        m.put("rejected", 0);
+        m.put("rejections", List.of());
+        m.put("scenarioPvTrades", 0);
+        m.put("excluded", 0);
+        m.put("positionRules", svc.loader().rules().toString());
         m.put("warnings", new ArrayList<>(res.warnings()));
-        m.put("vectors", "market-risk engine vectors · data version " + svc.loader().version(f.date()));
-        m.put("scenarioSet", dates == null || dates.isEmpty() ? "" : dates.size() + " scenarios · " + dates.get(0) + " .. " + dates.get(dates.size() - 1));
+        m.put("scenarioSet", dates.isEmpty() ? "" : dates.size() + " scenarios · " + dates.get(0) + " .. " + dates.get(dates.size() - 1));
         String unit = l.method() == VarLens.Method.SUM ? " windows" : "";
         m.put("method", "historical, equal weights, " + l.label() + ", " + VarLens.pct(l.confidence())
                 + (svc.props().rule() == com.ash.drishti.banking.compute.var.VarMath.RankRule.KTH_WORST && f.k() != null && f.scenarios() != null
                 ? ", k = " + VarNumberExplainer.ordinal(f.k()) + " worst of " + f.scenarios() + unit : "")
                 + (l.method() == VarLens.Method.SQRT ? ", the 1-day figures × √10" : ""));
         m.put("es", VarLens.pct(l.esConfidence()) + ", mean of worst " + f.esCount() + unit);
-        m.put("engine", "market-risk engine (Drishti Risk)");
-        m.put("view", "restricted to the rows you may see");
+        m.put("components", "Euler on the " + svc.props().componentWindow() + " scenarios around the VaR rank"
+                + (svc.props().componentScaleToVar() ? ", scaled to add up to the VaR" : ""));
+        m.put("view", f.hidden() == 0 ? "every node at positions level" : "restricted by node (" + f.hidden() + " trades outside your entitlement)");
+        m.put("input", "P&L vectors (USD)");
         m.put("membershipHash", res.set().digest());
-        m.put("computedAt", Instant.now().toString());
-        m.put("computeMs", f.computeMs());
-        m.put("cache", "engine");
+        m.put("loadedMs", 0);
         return m;
     }
 

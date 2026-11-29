@@ -73,6 +73,10 @@ abstract class VarEngineHeadline extends VarEngineAsk {
     public abstract Map<String, Object> history(Principal p, String scope, LocalDate date, String ccy,
             java.util.function.IntFunction<Map<String, Object>> lens);
 
+    /** The same through a lens (the 10-day horizon or the stress set replay, no backtest); implemented by the history part of the chain. */
+    public abstract Map<String, Object> history(Principal p, String scope, LocalDate date, String ccy,
+            com.ash.drishti.banking.compute.var.VarLens through, java.util.function.IntFunction<Map<String, Object>> lens);
+
     /** The one shaper of the engine path's words (VarEngineShape); null when the VaR service is not configured here. */
     VarEngineShape shaper() {
         VarService svc = service.get();
@@ -91,7 +95,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
     }
 
     /** The dates of the window's scenarios, as strings. */
-    private List<String> scenarioDates(Principal p, LocalDate date, int window) {
+    List<String> scenarioDates(Principal p, LocalDate date, int window) {
         List<String> dates = new ArrayList<>();
         for (Map<String, Object> d : rows(ask(p, List.of("scope-scenarios"), Map.of("window", window), Map.of("date", date.toString())),
                 "scope-scenarios")) {
@@ -101,9 +105,9 @@ abstract class VarEngineHeadline extends VarEngineAsk {
     }
 
     /** The scope's backtest block through the history route (the replay or the official records), null when the engine cannot answer it. */
-    private Map<String, Object> backtestOf(Principal p, String scope, LocalDate date, String currency) {
+    Map<String, Object> backtestOf(Principal p, String scope, LocalDate date, String currency, com.ash.drishti.banking.compute.var.VarLens through) {
         try {
-            return history(p, scope, date, currency, n -> Map.of()).get("backtest") instanceof Map<?, ?> m ? castMap(m) : null;
+            return history(p, scope, date, currency, through, n -> Map.of()).get("backtest") instanceof Map<?, ?> m ? castMap(m) : null;
         } catch (DrishtiException e) {
             return null;
         }
@@ -208,7 +212,8 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             List<String> dates = scenarioDates(p, date, w);
             shape.headline(out, new VarEngineShape.Facts(p, s, res, book, date, currency, lens, x == null ? null : ((Number) x.get("K")).intValue(),
                     x == null ? null : ((Number) x.get("ES_COUNT")).intValue(), x == null ? dates.size() : doubles(x.get("PNL")).length, f.var(),
-                    official.limit(), dates, backtestOf(p, s, date, currency), (System.nanoTime() - t0) / 1_000_000));
+                    official.limit(), dates, backtestOf(p, s, date, currency, null), (System.nanoTime() - t0) / 1_000_000,
+                    x == null || !(x.get("HIDDEN") instanceof Number hn) ? 0 : hn.intValue()));
         }
         if (warning != null) {
             out.put("warning", warning);
@@ -236,7 +241,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         Map<String, Object> h = headline(p, scope, date, ccy, (String) null);
         if (!(h.get("node") instanceof String node)) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers a confidence outside the offered lists (an override) for a "
-                    + "node for now; " + scope + " is not a node: ask it in-tree (path=in-tree)");
+                    + "node; " + scope + " is not a node (a scope that is not a node is the scope parts' override)");
         }
         String currency = (String) h.get("currency");
         int of = dateWindow();
@@ -307,8 +312,8 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         EngineScopeBook book = index(p, date, currency);
         ScopeResolver.Resolution res = resolve(p, book, scope == null ? "" : scope.trim(), date);
         if (res.node() == null) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers a horizon or the stress set for a node for now; "
-                    + res.canonical() + " is not a node: ask it in-tree (path=in-tree)");
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "this answers a horizon or the stress set for a node; "
+                    + res.canonical() + " is not a node (a scope that is not a node is the scope parts' headline)");
         }
         Map<String, Object> params = params(dateWindow(), currency);
         params.put("stressed", lens.stressed());
@@ -349,17 +354,61 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             List<String> dates = scenarioDates(p, date, dateWindow());
             VarEngineShape.Facts facts = new VarEngineShape.Facts(p, scope == null ? "" : scope.trim(), res, book, date, currency, lens,
                     r.get("K") instanceof Number k ? k.intValue() : null, r.get("ES_COUNT") instanceof Number e ? e.intValue() : null,
-                    ((Number) r.get("SCENARIOS")).intValue(), var, limit, dates, backtestOf(p, scope == null ? "" : scope.trim(), date, currency),
-                    (System.nanoTime() - t0) / 1_000_000);
+                    ((Number) r.get("SCENARIOS")).intValue(), var, limit, dates, backtestOf(p, scope == null ? "" : scope.trim(), date, currency, lens),
+                    (System.nanoTime() - t0) / 1_000_000, 0);
             shape.headline(out, facts);
-            out.put("lens", shape.lensNote(lens, facts.scenarios(), lens.method() == com.ash.drishti.banking.compute.var.VarLens.Method.SUM
-                    ? facts.scenarios() : null));
+            out.put("lens", shape.lensThrough(lens, facts.scenarios(), lens.method() == com.ash.drishti.banking.compute.var.VarLens.Method.SUM
+                    ? facts.scenarios() : null, date));
             if (lens.stressed()) {
                 out.put("stressAverage", shape.stressAverage(facts));
             }
         }
         out.put("path", "engine");
         return out;
+    }
+
+    /**
+     * The parts of a path as the in-tree route lists them for the worst part of each scenario ({@code from}): each child node whole (the
+     * engine's {@code scope-var} of it, through {@code lens} when given) or each position of a leaf node; per part its label, scope, scenario
+     * P&amp;L (the lens's vector) and trade currency.
+     */
+    List<Object[]> pathParts(Principal p, VarService svc, EngineScopeBook book, ScopeResolver.Resolution res, List<String> kids, HostPositions positions,
+            LocalDate date, String currency, int window, com.ash.drishti.banking.compute.var.VarLens lens) {
+        List<Object[]> parts = new ArrayList<>();
+        com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(date, svc.hierarchies());
+        for (String c : kids) {
+            OrdinalSet m = book.members(c).and(res.set());
+            if (m.isEmpty()) {
+                continue;
+            }
+            Map<String, Object> cp = params(window, currency);
+            cp.put("rows", ordinals(m));
+            cp.put("node", c);
+            if (lens != null) {
+                lensParams(cp, lens);
+            }
+            List<Map<String, Object>> cr = rows(ask(p, List.of("scope-var"), cp, Map.of("date", date.toString())), "scope-var");
+            if (!cr.isEmpty()) {
+                String value = c.substring(Math.max(c.lastIndexOf('/'), c.lastIndexOf('~')) + 1);
+                String named = book.levels.get(c) == null ? null : names.of(book.levels.get(c), value);   // the reference entity's name (VAR_GUIDE 15.14)
+                parts.add(new Object[] {named != null ? named : book.names.getOrDefault(c, c), "NODE:" + c, doubles(cr.get(0).get("PNL")), null});
+            }
+        }
+        for (int i = 0; positions != null && i < positions.parts().size(); i++) {   // a leaf node's positions, the host's labels (lane G part 6)
+            VarViews.Part pt = positions.parts().get(i);
+            Map<String, Object> cp = params(window, currency);
+            cp.put("rows", positions.rows().get(i));
+            cp.put("node", "");
+            if (lens != null) {
+                lensParams(cp, lens);
+            }
+            List<Map<String, Object>> cr = rows(ask(p, List.of("scope-var"), cp, Map.of("date", date.toString())), "scope-var");
+            if (cr.isEmpty()) {
+                throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " answered no P&L for " + pt.scope() + " on " + date);
+            }
+            parts.add(new Object[] {pt.label(), pt.scope(), doubles(cr.get(0).get("PNL")), pt.attrs().get("tradeCurrency")});
+        }
+        return parts;
     }
 
     /**
@@ -386,11 +435,12 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         EngineScopeBook book = index(p, date, currency);
         ScopeResolver.Resolution res = resolve(p, book, scope, date);
         List<String> kids = res.node() == null ? List.of() : book.children.getOrDefault(res.node(), List.of());
-        if (res.node() == null && res.trade() < 0) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers the P&L path of a node or of one trade for now; the "
+        if (res.node() == null && res.trade() < 0 && res.position() < 0) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers the P&L path of a node, a position or one trade for now; the "
                     + "parts of " + res.canonical() + " are positions or terms: ask it in-tree (path=in-tree)");
         }
-        HostPositions positions = res.node() != null && kids.isEmpty() ? hostPositions(p, svc, book, res, date, currency, true) : null;
+        HostPositions positions = res.node() != null && kids.isEmpty() ? hostPositions(p, svc, book, res, date, currency, true)
+                : res.position() >= 0 ? hostTrades(p, svc, book, res, date, currency) : null;
         Map<String, Object> params = params(window, currency);
         params.put("rows", ordinals(res.set()));
         params.put("node", res.node() == null ? "" : res.node());
@@ -413,35 +463,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " answered " + v.length + " scenario P&Ls over "
                     + dates.size() + " scenario dates for " + res.canonical());
         }
-        // the parts: each child node whole, the engine's figure of it (the in-tree route takes the child's stored aggregate)
-        List<Object[]> parts = new ArrayList<>();
-        com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(date, svc.hierarchies());
-        for (String c : kids) {
-            OrdinalSet m = book.members(c).and(res.set());
-            if (m.isEmpty()) {
-                continue;
-            }
-            Map<String, Object> cp = params(window, currency);
-            cp.put("rows", ordinals(m));
-            cp.put("node", c);
-            List<Map<String, Object>> cr = rows(ask(p, List.of("scope-var"), cp, Map.of("date", date.toString())), "scope-var");
-            if (!cr.isEmpty()) {
-                String value = c.substring(Math.max(c.lastIndexOf('/'), c.lastIndexOf('~')) + 1);
-                String named = book.levels.get(c) == null ? null : names.of(book.levels.get(c), value);   // the reference entity's name (VAR_GUIDE 15.14)
-                parts.add(new Object[] {named != null ? named : book.names.getOrDefault(c, c), "NODE:" + c, doubles(cr.get(0).get("PNL")), null});
-            }
-        }
-        for (int i = 0; positions != null && i < positions.parts().size(); i++) {   // a leaf node's positions, the host's labels (lane G part 6)
-            VarViews.Part pt = positions.parts().get(i);
-            Map<String, Object> cp = params(window, currency);
-            cp.put("rows", positions.rows().get(i));
-            cp.put("node", "");
-            List<Map<String, Object>> cr = rows(ask(p, List.of("scope-var"), cp, Map.of("date", date.toString())), "scope-var");
-            if (cr.isEmpty()) {
-                throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " answered no P&L for " + pt.scope() + " on " + date);
-            }
-            parts.add(new Object[] {pt.label(), pt.scope(), doubles(cr.get(0).get("PNL")), pt.attrs().get("tradeCurrency")});
-        }
+        List<Object[]> parts = pathParts(p, svc, book, res, kids, positions, date, currency, window, null);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("canonical", res.canonical());
         out.put("currency", currency);
@@ -665,9 +687,6 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             t.put("withinKind", withinKind(book, basket, within));
         }
         t.put("hierarchy", h);
-        if (matured) {
-            t.put("maturedSwitch", VarViews.maturedSwitch(svc.date(date, VarDate.USD), true));
-        }
         t.put("currency", currency);
         t.put("intraday", null);
         List<Map<String, Object>> info = hs.describe(present);
@@ -679,11 +698,15 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         VarEngineShape shape = new VarEngineShape(svc, rl);
         t.put("lens", shape.treeLens(l));                               // the lens block, as the in-tree tree writes it
         t.put("asOfNotice", null);
-        Map<String, Object> sw = new LinkedHashMap<>();                 // the matured-items switch is off on the engine path (asked: answered in-tree)
-        sw.put("grain", null);
-        sw.put("on", false);
-        sw.put("kept", 0);
-        t.put("maturedSwitch", sw);
+        if (matured) {                                                  // the switch as the in-tree tree words it, on the date's record
+            t.put("maturedSwitch", VarViews.maturedSwitch(svc.date(date, VarDate.USD), true));
+        } else {
+            Map<String, Object> sw = new LinkedHashMap<>();
+            sw.put("grain", null);
+            sw.put("on", false);
+            sw.put("kept", 0);
+            t.put("maturedSwitch", sw);
+        }
         t.put("limitsNoPositions", shape.limitsNoPositions(date, h));
         List<Map<String, Object>> ports = new ArrayList<>();
         svc.saved().system().portfolios(date, book.basketLimits).values().forEach(pf -> {
@@ -933,12 +956,21 @@ abstract class VarEngineHeadline extends VarEngineAsk {
      */
     HostPositions hostPositions(Principal p, VarService svc, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, String currency,
             boolean cut) {
+        return hostPositions(p, svc, book, res, date, currency, cut, true);
+    }
+
+    /**
+     * The same; {@code terms} false lists the positions of an expression of two or more terms (asked {@code by=position}), where the default
+     * parts of such an expression are its terms.
+     */
+    HostPositions hostPositions(Principal p, VarService svc, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, String currency,
+            boolean cut, boolean terms) {
         if (res.node() == null && (res.trade() >= 0 || res.position() >= 0)) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers the parts of a node or of an ad-hoc scope of positions for "
                     + "now: ask it in-tree (path=in-tree); the parts of " + res.canonical() + " are trades");
         }
         VarService.Scoped s = svc.scoped(p, partScope(res), date, currency);
-        if (res.node() == null && new VarSelection(svc).byTerms(p, s)) {   // an expression of two or more terms: its parts are the terms
+        if (terms && res.node() == null && new VarSelection(svc).byTerms(p, s)) {   // an expression of two or more terms: its parts are the terms
             return termParts(p, svc, book, res, s, date, currency);
         }
         com.ash.drishti.banking.compute.var.VarBook b = s.date().book();
@@ -972,6 +1004,33 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             parts.add(new VarViews.Part(pt.key(), pt.scope(), pt.label(), pt.kind(), null, pt.size(), attrs));
             rows.add(own);
         }
+        return new HostPositions(parts, rows);
+    }
+
+    /**
+     * The trades of a position as the in-tree route lists its parts (each trade's key, label, size and attributes, masked as in-tree), with
+     * each one's row in the engine's index; empty for a viewer who sees the position in aggregate only.
+     */
+    HostPositions hostTrades(Principal p, VarService svc, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, String currency) {
+        VarService.Scoped s = svc.scoped(p, partScope(res), date, currency);
+        if (!s.view().seesPositions(s.set())) {
+            return new HostPositions(List.of(), List.of());
+        }
+        com.ash.drishti.banking.compute.var.VarBook b = s.date().book();
+        List<VarViews.Part> parts = new ArrayList<>();
+        List<List<Integer>> rows = new ArrayList<>();
+        s.set().forEach(o -> {
+            VarViews.Part pt = VarViews.trade(b, o, false);
+            int e = book.tradeOrdinalAnyCase(pt.key());
+            if (e < 0 || !res.set().contains(e)) {
+                throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " has no trade " + pt.key() + " in " + res.canonical()
+                        + " on " + date);
+            }
+            Map<String, Object> attrs = new LinkedHashMap<>();
+            pt.attrs().forEach((k, v) -> attrs.put(k, v != null && svc.access().masked(p, k) ? com.ash.drishti.api.DataNode.MASK : v));
+            parts.add(new VarViews.Part(pt.key(), pt.scope(), pt.label(), pt.kind(), null, pt.size(), attrs));
+            rows.add(List.of(e));
+        });
         return new HostPositions(parts, rows);
     }
 

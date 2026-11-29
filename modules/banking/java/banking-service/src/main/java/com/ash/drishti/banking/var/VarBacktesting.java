@@ -230,6 +230,12 @@ final class VarBacktesting {
                     whole(t.get("EXCEPTIONS_RTPL")), whole(t.get("DAYS"))};
         }
 
+        /** The synthetic days tested: the engine's count of the node's test, else the days flagged. */
+        int synthetic(String node, double q, List<DayRow> days) {
+            Map<String, Object> t = test(node, q);
+            return t != null && t.get("SYNTHETIC") instanceof Number n ? n.intValue() : (int) days.stream().filter(DayRow::synthetic).count();
+        }
+
         private static int whole(Object o) {
             return ((Number) o).intValue();
         }
@@ -334,7 +340,7 @@ final class VarBacktesting {
             return out;
         }
         Series s = e == null ? series(r, last) : new Series(e.days().getOrDefault(r.node(), List.of()), untested(r, last,
-                e.days().getOrDefault(r.node(), List.of())), 0);
+                e.days().getOrDefault(r.node(), List.of())), e.synthetic(r.node(), qs.get(0), e.days().getOrDefault(r.node(), List.of())));
         out.put("applicable", true);
         out.put("window", bt.window());
         out.put("days", s.days().size());

@@ -269,7 +269,9 @@ class ConsumersSideBySideTest {
             "COMPUTE_MS", "LOADED_MS", "CACHE",
             // the in-tree route's own intake facts (what its VarDate loader read: the intraday rejections, the scenario window it cut, the
             // inputs per source system, the FX rates it applied): the engine route reads the lake's vectors and never loads that book
-            "INTRADAY_REJECTIONS", "SCENARIO_WINDOW", "INPUTS_BY_SYSTEM", "FX");
+            "INTRADAY_REJECTIONS", "SCENARIO_WINDOW", "INPUTS_BY_SYSTEM", "FX",
+            // who computed the figures: the in-tree VaR engine's words against the market-risk engine's (the words of the route, never of a figure)
+            "ENGINE", "TIER");
 
     /** Removes the named keys at any depth. */
     private static void dropKeys(JsonNode n, java.util.Set<String> keys) {

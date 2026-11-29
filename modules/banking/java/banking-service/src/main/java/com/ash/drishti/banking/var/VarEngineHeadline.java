@@ -368,6 +368,90 @@ abstract class VarEngineHeadline extends VarEngineAsk {
     }
 
     /**
+     * The parts a path's worst part is read from: what the engine is sent ({@code parts} and {@code part-nodes}, or {@code part-by} with
+     * {@code top}) and the host's words for each, in the engine's part order ({@code info}: label, scope, trade currency); {@code byKey}
+     * maps a {@code PART_KEYS} entry (the engine's position index, or a trade's row) to its part when the engine chose the parts.
+     */
+    static final class PathParts {
+        final List<Object[]> info = new ArrayList<>();
+        final Map<Integer, Integer> byKey = new java.util.HashMap<>();
+        List<Integer> sets;
+        String nodes;
+        String by;
+
+        void send(Map<String, Object> params, int max) {
+            if (sets != null) {
+                params.put("parts", sets);
+            }
+            if (nodes != null) {
+                params.put("part-nodes", nodes);
+            }
+            if (by != null) {
+                params.put("part-by", by);
+                params.put("top", max);
+            }
+        }
+
+        Object[] part(int at, int[] keys) {
+            Integer i = keys == null ? Integer.valueOf(at) : byKey.get(keys[at]);
+            return i == null || i < 0 || i >= info.size() ? null : info.get(i);
+        }
+    }
+
+    /**
+     * The parts of a path as the in-tree route lists them: a node's child nodes (each its rows in the scope, named), a leaf node's or an
+     * ad-hoc scope's positions (the engine keeps the largest max-parts: {@code part-by: position}), an expression's terms (each term's
+     * rows not in an earlier term), a position's trades ({@code part-by: trade}); a trade has none, nor a viewer who sees aggregates only.
+     */
+    PathParts pathPartsOf(Principal p, VarService svc, EngineScopeBook book, ScopeResolver.Resolution res, List<String> kids, LocalDate date,
+            String currency) {
+        PathParts out = new PathParts();
+        if (!kids.isEmpty()) {
+            com.ash.drishti.banking.compute.var.Cells.Names names = svc.loader().names(date, svc.hierarchies());
+            List<Integer> all = new ArrayList<>();
+            List<String> ids = new ArrayList<>();
+            for (String c : kids) {
+                List<Integer> own = ordinals(book.members(c).and(res.set()));
+                if (own.isEmpty()) {
+                    continue;
+                }
+                all.addAll(own);
+                all.add(-1);
+                ids.add(c);
+                out.info.add(new Object[] {nodeName(book, names, c), "NODE:" + c, null});
+            }
+            if (!ids.isEmpty()) {
+                out.sets = all;
+                out.nodes = String.join(",", ids);
+            }
+            return out;
+        }
+        if (res.node() == null && res.trade() >= 0) {
+            return out;
+        }
+        HostPositions hp = res.position() >= 0 ? hostTrades(p, svc, book, res, date, currency) : hostPositions(p, svc, book, res, date, currency, false);
+        boolean terms = res.position() < 0 && !hp.parts().isEmpty() && "part".equals(hp.parts().get(0).kind());
+        List<Integer> all = new ArrayList<>();
+        for (int i = 0; i < hp.parts().size(); i++) {
+            VarViews.Part pt = hp.parts().get(i);
+            out.info.add(new Object[] {pt.label(), pt.scope(), pt.attrs().get("tradeCurrency")});
+            if (terms) {
+                all.addAll(hp.rows().get(i));
+                all.add(-1);
+            } else {
+                int key = res.position() >= 0 ? hp.rows().get(i).get(0) : book.positionIndexAnyCase(pt.key());
+                out.byKey.put(key, i);
+            }
+        }
+        if (terms) {
+            out.sets = all;
+        } else if (!hp.parts().isEmpty()) {
+            out.by = res.position() >= 0 ? "trade" : "position";
+        }
+        return out;
+    }
+
+    /**
      * The parts of a path as the in-tree route lists them for the worst part of each scenario ({@code from}): each child node whole (the
      * engine's {@code scope-var} of it, through {@code lens} when given) or each position of a leaf node; per part its label, scope, scenario
      * P&amp;L (the lens's vector) and trade currency.
@@ -418,8 +502,8 @@ abstract class VarEngineHeadline extends VarEngineAsk {
      * {@code esCount}, {@code lens}, {@code histogram}, {@code worst} (25), {@code series}, {@code dates}, {@code scenarioDates}, and the
      * ranked table a page at a time with the part that lost most on each scenario ({@code from}, {@code fromScope}, {@code fromPnl}).
      * The parts are a node's child nodes (each the engine's figure of the child whole) or a leaf node's positions (the host's labels, each
-     * position's rows summed by the engine's {@code scope-var}); a trade has none. Other scope kinds (an expression or a list, whose parts
-     * are terms or positions) are answered in-tree for now, said in one sentence.
+     * position's rows summed by the engine's {@code scope-var}), an expression's terms or a list's positions, a position's trades; a trade
+     * has none. The engine reads the part that lost most on each scenario ({@code FROM}, a tie the first part).
      */
     public Map<String, Object> path(Principal p, String scope, LocalDate date, int page, int size, String ccy) {
         if (date == null) {
@@ -435,16 +519,12 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         EngineScopeBook book = index(p, date, currency);
         ScopeResolver.Resolution res = resolve(p, book, scope, date);
         List<String> kids = res.node() == null ? List.of() : book.children.getOrDefault(res.node(), List.of());
-        if (res.node() == null && res.trade() < 0 && res.position() < 0) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers the P&L path of a node, a position or one trade for now; the "
-                    + "parts of " + res.canonical() + " are positions or terms: ask it in-tree (path=in-tree)");
-        }
-        HostPositions positions = res.node() != null && kids.isEmpty() ? hostPositions(p, svc, book, res, date, currency, true)
-                : res.position() >= 0 ? hostTrades(p, svc, book, res, date, currency) : null;
+        PathParts spec = pathPartsOf(p, svc, book, res, kids, date, currency);
         Map<String, Object> params = params(window, currency);
         params.put("rows", ordinals(res.set()));
         params.put("node", res.node() == null ? "" : res.node());
         params.put("bins", svc.props().histogramBins());
+        spec.send(params, svc.props().maxParts());
         EngineAnswer a = ask(p, List.of("scope-path"), params, Map.of("date", date.toString()));
         List<Map<String, Object>> r = rows(a, "scope-path");
         if (r.isEmpty()) {
@@ -463,7 +543,9 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " answered " + v.length + " scenario P&Ls over "
                     + dates.size() + " scenario dates for " + res.canonical());
         }
-        List<Object[]> parts = pathParts(p, svc, book, res, kids, positions, date, currency, window, null);
+        int[] worstOf = x.get("FROM") == null ? null : ints(x.get("FROM"));        // the part that lost most on each scenario, the engine's
+        double[] fromPnl = x.get("FROM_PNL") == null ? null : doubles(x.get("FROM_PNL"));
+        int[] keys = x.get("PART_KEYS") == null ? null : ints(x.get("PART_KEYS"));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("canonical", res.canonical());
         out.put("currency", currency);
@@ -503,19 +585,14 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         for (int k = from; k < Math.min(order.length, from + sz); k++) {
             int j = order[k];
             Map<String, Object> row = scenarioRow(dates, j, k + 1, v[j]);
-            Object[] worstPart = null;
-            for (Object[] pt : parts) {
-                if (worstPart == null || ((double[]) pt[2])[j] < ((double[]) worstPart[2])[j]) {
-                    worstPart = pt;
-                }
-            }
+            Object[] worstPart = worstOf == null || fromPnl == null || spec.info.isEmpty() ? null : spec.part(worstOf[j], keys);
             if (worstPart != null) {
-                if (worstPart[3] != null) {
-                    row.put("fromCurrency", worstPart[3]);
+                if (worstPart[2] != null) {
+                    row.put("fromCurrency", worstPart[2]);
                 }
                 row.put("from", worstPart[0]);
                 row.put("fromScope", worstPart[1]);
-                row.put("fromPnl", VarViews.round(((double[]) worstPart[2])[j]));
+                row.put("fromPnl", VarViews.round(fromPnl[j]));
             }
             table.add(row);
         }
@@ -809,8 +886,12 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             comp += (Double) r.remove("_comp");
             rows.add(r);
         }
-        int total = rows.size();
-        java.util.Set<String> kept = largestPositions(p, res, date, currency, total);
+        int total = parts.cut() ? parts.total() : rows.size();
+        if (parts.cut()) {                                              // the engine kept the largest max-parts and measured the totals over all
+            standalone = parts.sumAlone();
+            comp = parts.sumComp();
+        }
+        java.util.Set<String> kept = parts.cut() ? null : largestPositions(p, res, date, currency, total);
         if (kept != null) {                                             // the rows are the largest max-parts; the sums are over all (as in-tree)
             rows.removeIf(r -> !kept.contains(String.valueOf(r.get("key"))));
             comp = parts.var();                                         // in-tree: the scope's own component (the parts partition it), its VaR
@@ -819,7 +900,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         out.put("sumStandalone", VarViews.round(standalone));
         out.put("sumComponent", VarViews.round(comp));
         out.put("diversification", VarViews.round(standalone - parts.var()));
-        out.put("truncated", kept != null);
+        out.put("truncated", kept != null || parts.cut());
         out.put("total", total);
         out.put("shown", rows.size());
         out.put("rows", rows);
@@ -888,8 +969,17 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         return named != null ? named : book.names.getOrDefault(c, c);
     }
 
-    /** A scope's VaR and ES and its child-node parts' rows (with the raw standalone and component VaR under {@code _alone}, {@code _comp}). */
-    record Parts(double var, double es, List<Map<String, Object>> rows) {}
+    /** A scope's VaR and ES and its parts' rows (with the raw standalone and component VaR under {@code _alone}, {@code _comp}); {@code total} and the sums over all parts when the engine cut them. */
+    record Parts(double var, double es, List<Map<String, Object>> rows, double sumAlone, double sumComp, int total) {
+        Parts(double var, double es, List<Map<String, Object>> rows) {
+            this(var, es, rows, Double.NaN, Double.NaN, rows.size());
+        }
+
+        /** True when the engine cut the parts (a REST row stood for the others): the sums and the count are over all of them. */
+        boolean cut() {
+            return total > rows.size();
+        }
+    }
 
     Parts nodeParts(Principal p, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, String currency) {
         VarService svc = service.get();
@@ -952,7 +1042,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
      * size and attributes ({@link VarViews#position(com.ash.drishti.banking.compute.var.VarBook, OrdinalSet, int, boolean)} without the
      * vector), in the in-tree order ({@link VarPartTotals#positionRuns}), masked as in-tree; each part's rows are its position's rows of the
      * engine's index the scope holds. Empty for a viewer who sees the node in aggregate only (as in-tree: no parts). More positions than
-     * {@code max-parts} when {@code cut} (the host's cut with the totals over all parts: the headline asks every one uncut) and a scope that is not a node are refused in words for now.
+     * {@code max-parts} are cut to the largest when {@code cut} (the caller asks the engine for the totals over all parts uncut); a position's parts are its trades, a trade has none.
      */
     HostPositions hostPositions(Principal p, VarService svc, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, String currency,
             boolean cut) {
@@ -965,9 +1055,11 @@ abstract class VarEngineHeadline extends VarEngineAsk {
      */
     HostPositions hostPositions(Principal p, VarService svc, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, String currency,
             boolean cut, boolean terms) {
-        if (res.node() == null && (res.trade() >= 0 || res.position() >= 0)) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers the parts of a node or of an ad-hoc scope of positions for "
-                    + "now: ask it in-tree (path=in-tree); the parts of " + res.canonical() + " are trades");
+        if (res.node() == null && res.position() >= 0) {                // the parts of a position are its trades
+            return hostTrades(p, svc, book, res, date, currency);
+        }
+        if (res.node() == null && res.trade() >= 0) {                   // a trade has no parts
+            return new HostPositions(List.of(), List.of());
         }
         VarService.Scoped s = svc.scoped(p, partScope(res), date, currency);
         if (terms && res.node() == null && new VarSelection(svc).byTerms(p, s)) {   // an expression of two or more terms: its parts are the terms
@@ -978,9 +1070,9 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             return new HostPositions(List.of(), List.of());          // an aggregate-only viewer: no position level below this node
         }
         List<int[]> runs = VarPartTotals.positionRuns(b, s.set());
-        if (cut && runs.size() > svc.props().maxParts()) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers up to max-parts (" + svc.props().maxParts() + ") positions "
-                    + "for now; " + res.canonical() + " holds " + runs.size() + ": ask it in-tree (path=in-tree)");
+        if (cut && runs.size() > svc.props().maxParts()) {              // the host's cut: the largest max-parts by gross size, as in-tree
+            VarViews.Sizer z = new VarViews.Sizer(b);
+            runs = VarViews.largest(runs, svc.props().maxParts(), x -> z.position(s.set(), x[0]));
         }
         List<VarViews.Part> parts = new ArrayList<>(runs.size());
         List<List<Integer>> rows = new ArrayList<>(runs.size());
@@ -1091,16 +1183,24 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         Map<String, Object> params = params(dateWindow(), currency);
         params.put("rows", ordinals(res.set()));
         params.put("node", res.node() == null ? "" : res.node());
+        boolean trades = res.node() == null && res.position() >= 0;      // a position's parts are its trades: the engine lists and cuts them
         List<Integer> all = new ArrayList<>();
-        for (List<Integer> r : hp.rows()) {
-            all.addAll(r);
+        Map<Integer, Integer> byTrade = new java.util.HashMap<>();
+        for (int i = 0; i < hp.rows().size(); i++) {
+            all.addAll(hp.rows().get(i));
             all.add(-1);
+            byTrade.put(hp.rows().get(i).get(0), i);
         }
         List<String> outputs;
         if (hp.parts().isEmpty()) {                                      // a supplied position or a trade: no parts; scope-var alone takes none
             outputs = List.of("scope-var");
         } else {
-            params.put("parts", all);
+            if (trades) {
+                params.put("part-by", "trade");
+                params.put("top", svc.props().maxParts());
+            } else {
+                params.put("parts", all);
+            }
             outputs = List.of("scope-var", "scope-contributions");
         }
         EngineAnswer a = ask(p, outputs, params, Map.of("date", date.toString()));
@@ -1110,8 +1210,14 @@ abstract class VarEngineHeadline extends VarEngineAsk {
                     + date + missing(a));
         }
         List<Map<String, Object>> rows = new ArrayList<>();
+        Map<String, Object> rest = null;
         for (Map<String, Object> r : hp.parts().isEmpty() ? List.<Map<String, Object>>of() : rows(a, "scope-contributions")) {
-            VarViews.Part pt = hp.parts().get(((Number) r.get("PART")).intValue());
+            int at = ((Number) r.get("PART")).intValue();
+            if (at < 0) {                                                // the REST row: the parts the engine cut, the totals over all
+                rest = r;
+                continue;
+            }
+            VarViews.Part pt = hp.parts().get(trades ? byTrade.get(((Number) r.get("TRADE")).intValue()) : at);
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("key", pt.key());
             m.put("scope", pt.scope());
@@ -1136,6 +1242,10 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             m.put("_alone", alone);
             m.put("_comp", comp);
             rows.add(m);
+        }
+        if (rest != null) {
+            return new Parts(num(sv.get(0).get("VAR")), num(sv.get(0).get("ES")), rows, num(rest.get("SUM_STANDALONE_VAR")),
+                    num(rest.get("SUM_COMPONENT_VAR")), rows.size() + ((Number) rest.get("PARTS")).intValue());
         }
         return new Parts(num(sv.get(0).get("VAR")), num(sv.get(0).get("ES")), rows);
     }

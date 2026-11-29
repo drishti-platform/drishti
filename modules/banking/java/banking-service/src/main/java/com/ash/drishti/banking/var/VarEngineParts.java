@@ -470,7 +470,7 @@ final class VarEngineParts {
         if (res.node() != null || res.position() < 0 && res.trade() < 0) {
             List<String> kids = res.node() == null ? List.of() : book.children.getOrDefault(res.node(), List.of());
             try {
-                VarEngineHeadline.HostPositions positions = res.node() != null && kids.isEmpty()
+                VarEngineHeadline.HostPositions positions = res.node() != null && kids.isEmpty() || res.node() == null && res.position() < 0 && res.trade() < 0
                         ? engine.hostPositions(p, svc, book, res, date, currency, true) : null;
                 parts = engine.pathParts(p, svc, book, res, kids, positions, date, currency, engine.dateWindow(), lens);
             } catch (DrishtiException ex) {

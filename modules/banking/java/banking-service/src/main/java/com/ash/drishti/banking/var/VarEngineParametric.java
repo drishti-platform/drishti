@@ -119,7 +119,7 @@ abstract class VarEngineParametric extends VarEngineHeadline {
         }
         EngineScopeBook book = index(p, date, currency);
         ScopeResolver.Resolution res = resolve(p, book, "NODE:" + node, date);
-        HostPositions hp = hostPositions(p, svc, book, res, date, currency, true);
+        HostPositions hp = hostPositions(p, svc, book, res, date, currency, false);   // every position uncut: the rows are kept on the host
         Map<String, PositionComponent> out = new LinkedHashMap<>();
         if (hp.parts().isEmpty()) {
             return out;

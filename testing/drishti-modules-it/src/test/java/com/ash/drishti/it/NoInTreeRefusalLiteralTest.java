@@ -37,12 +37,10 @@ class NoInTreeRefusalLiteralTest {
     /** The lines of the rollback sentence allowed to name path=in-tree (file name, a part of the line). Empty today. */
     static final List<String[]> ROLLBACK = List.of();
     /**
-     * The refusal sentences still naming path=in-tree after C20 (the count only falls: lower it when one closes, never raise it): five
-     * shapes waiting on engine additions (docs/plans/I9A_C20_ENGINE_ASKS.md in the plan worktree): VarEngineHeadline x3 (parts of an expression or
-     * a trade, more positions than max-parts), VarEngineHistory x2 (official records in another currency, the regulatory options of
-     * the statistics). The shapes answered in-tree by design (docs/architecture/ENGINES_IN_DRISHTI.md) carry no sentence: they throw InTreeShape.
+     * The refusal sentences still naming path=in-tree (the count only falls: lower it when one closes, never raise it): none after C20.
+     * The shapes answered in-tree by design (docs/architecture/ENGINES_IN_DRISHTI.md) carry no sentence: they throw InTreeShape.
      */
-    static final int MAX_LEFT = 5;
+    static final int MAX_LEFT = 0;
 
     @Test
     void noRefusalSendsThePersonToTheInTreePath() throws IOException {

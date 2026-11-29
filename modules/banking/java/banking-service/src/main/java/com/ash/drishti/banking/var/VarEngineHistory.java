@@ -45,8 +45,8 @@ abstract class VarEngineHistory extends VarEngineParametric {
      * of the date, each day tested against the VaR before it; in-sample) and {@code scope-scenarios} (the days' dates), shaped as the
      * in-tree route shapes them: {@code currency}, {@code lens}, {@code mode: replay}, {@code note}, {@code backtest}, {@code rows}. A node
      * with official records (two days or more) that the caller sees whole is answered from them ({@code mode: official}): the engine's
-     * {@code official-history} and {@code official-backtest} over {@code var-history}, the published records (USD); a node with official
-     * records in another currency is answered in-tree, said in one sentence.
+     * {@code official-history} and {@code official-backtest} over {@code var-history}, the published records of the currency asked (each
+     * currency's records are its own, never converted).
      */
     public Map<String, Object> history(Principal p, String scope, LocalDate date, String ccy,
             java.util.function.IntFunction<Map<String, Object>> lens) {
@@ -81,15 +81,11 @@ abstract class VarEngineHistory extends VarEngineParametric {
         EngineScopeBook book = index(p, date, currency);
         ScopeResolver.Resolution res = resolve(p, book, scope, date);
         // a node's official records (two days or more) are its history, in-tree from its store, here from the engine's var-history (the
-        // published records: USD, the one currency published); the replay otherwise, and when the caller does not see the whole node
+        // published records, each currency's its own); the replay otherwise, and when the caller does not see the whole node
         int stored = 0;
         if (res.node() != null && !lensed) {
             VarOfficialStore.NodeHistory h = svc.official().history(res.node(), date, svc.props().historyDays(), currency);
             stored = h == null ? 0 : h.dates().length;
-            if (stored > 1 && !VarDate.USD.equals(currency)) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path reads the published official records (USD): " + res.canonical()
-                        + " has official records in " + currency + " (" + stored + " days): ask it in-tree (path=in-tree)");
-            }
         }
         boolean officialToo = stored > 1;
         Map<String, Object> params = params(window, currency);
@@ -275,7 +271,7 @@ abstract class VarEngineHistory extends VarEngineParametric {
      * A node's period statistics through the engine ({@code GET /statistics}, {@code path=engine}): the engine's {@code official-statistics}
      * over {@code var-history} (the published records) on the newest official date, shaped as {@link VarPeriodStats#stats} shapes them.
      * Refused in words when the engine's records are not the store's (publish off, a session opened before a capture, or a synthetic demo
-     * history, which is never published) or when its period, average days or stress weeks are configured otherwise than here.
+     * history, which is never published) or when its period is read otherwise than here (the average days and stress weeks are sent: the engine reads the host's options).
      */
     public Map<String, Object> statistics(Principal p, String node, String measure, VarPeriodStats.Period period, int averageDays, int stressWeeks) {
         VarService svc = service.get();
@@ -307,6 +303,8 @@ abstract class VarEngineHistory extends VarEngineParametric {
         params.put("node", node);
         params.put("period", period.name());
         params.put("measure", measure);
+        params.put("average-days", averageDays);                        // the host's regulatory options (0: the engine's settings)
+        params.put("stress-weeks", stressWeeks);
         EngineAnswer a = ask(p, List.of("official-statistics"), params, Map.of("date", newest.toString()));
         List<Map<String, Object>> r = rows(a, "official-statistics");
         if (r.isEmpty()) {
@@ -321,13 +319,12 @@ abstract class VarEngineHistory extends VarEngineParametric {
                     + " in " + period.name() + " (" + engineOldest + " to " + engineNewest + "), the official store " + stored + " ("
                     + store.dates().first() + " to " + newest + "; published: drishti.var.official.publish)");
         }
-        if (!period.from().toString().equals(String.valueOf(x.get("FIRST_DAY"))) || !period.to().toString().equals(String.valueOf(x.get("LAST_DAY")))
-                || ((Number) x.get("AVERAGE_N_DAYS")).intValue() != averageDays || ((Number) x.get("STRESS_WEEKS")).intValue() != stressWeeks) {
+        if (!period.from().toString().equals(String.valueOf(x.get("FIRST_DAY"))) || !period.to().toString().equals(String.valueOf(x.get("LAST_DAY")))) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " reads " + period.name() + " as " + x.get("FIRST_DAY")
-                    + " to " + x.get("LAST_DAY") + " with " + x.get("AVERAGE_N_DAYS") + " days and " + x.get("STRESS_WEEKS") + " weeks, here "
-                    + period.from() + " to " + period.to() + " with " + averageDays + " and " + stressWeeks + " (its regulatory options differ): "
-                    + "ask it in-tree (path=in-tree)");
+                    + " to " + x.get("LAST_DAY") + ", here " + period.from() + " to " + period.to() + " (its period differs)");
         }
+        int days = x.get("AVERAGE_N_DAYS") instanceof Number dn ? dn.intValue() : averageDays;   // echoed: the options sent, else the engine's
+        int weeks = x.get("STRESS_WEEKS") instanceof Number wn ? wn.intValue() : stressWeeks;
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("node", node);
         out.put("measure", measure);
@@ -361,28 +358,28 @@ abstract class VarEngineHistory extends VarEngineParametric {
             String upTo = String.valueOf(x.get("END_DATE"));
             int took = ((Number) x.get("AVERAGE_N_RECORDS")).intValue();
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("days", averageDays);
+            m.put("days", days);
             m.put("records", took);
             m.put("from", x.get("AVERAGE_N_FROM") == null ? null : String.valueOf(x.get("AVERAGE_N_FROM")));
             m.put("to", upTo);
             m.put("average", x.get("AVERAGE_N") == null ? null : num(x.get("AVERAGE_N")));
-            if (took < averageDays) {
-                m.put("note", "only " + took + " official records to " + upTo + ", of the " + averageDays + " the average takes");
+            if (took < days) {
+                m.put("note", "only " + took + " official records to " + upTo + ", of the " + days + " the average takes");
             }
-            out.put("average" + averageDays, m);
+            out.put("average" + days, m);
             List<String> used = dates(x.get("STRESSED_DATES"));
             List<String> without = dates(x.get("WITHOUT_STRESSED"));
             Map<String, Object> st = new LinkedHashMap<>();
-            st.put("weeks", stressWeeks);
+            st.put("weeks", weeks);
             st.put("from", String.valueOf(x.get("STRESS_FROM")));
             st.put("to", upTo);
             st.put("records", used.size());
             st.put("average", x.get("STRESSED_AVERAGE") == null ? null : num(x.get("STRESSED_AVERAGE")));
             st.put("dates", used);
             st.put("withoutStressedVar", without);
-            st.put("note", used.isEmpty() ? "no official stressed VaR of this node in the " + stressWeeks + " weeks to " + upTo
+            st.put("note", used.isEmpty() ? "no official stressed VaR of this node in the " + weeks + " weeks to " + upTo
                     : "the mean of the official stressed VaR of " + used.size() + " business date" + (used.size() == 1 ? "" : "s") + " in the "
-                    + stressWeeks + " weeks to " + upTo + (without.isEmpty() ? "" : "; " + without.size() + " official date"
+                    + weeks + " weeks to " + upTo + (without.isEmpty() ? "" : "; " + without.size() + " official date"
                     + (without.size() == 1 ? "" : "s") + " without one left out"));
             out.put("stressedAverage", st);
         }

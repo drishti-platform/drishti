@@ -37,7 +37,7 @@ import java.util.concurrent.locks.ReentrantLock;
  * (recorded once per date). The node history of the explorer reads these records; the same figures are published to
  * {@code risk-results/var-official} for other systems ({@link VarPublisher}).
  *
- * <p>In every reporting currency of {@code drishti.var.official.currencies} (2.9.4): USD always, first, and the only one published; each
+ * <p>In every reporting currency of {@code drishti.var.official.currencies} (2.9.4): USD always, first; each
  * other currency is captured the same way from the date's book in that currency, kept in the content store under its own records.
  *
  * <p>When the date has a stress scenario set (VAR_GUIDE.md section 18.8), the USD record carries each node's <b>stressed VaR and ES</b>
@@ -253,7 +253,7 @@ final class VarOfficial implements AutoCloseable {
         return out;
     }
 
-    /** One currency's official capture of the date (USD: the record of section 19, published; another: kept beside it). */
+    /** One currency's official capture of the date (the record of section 19, published with its CURRENCY). */
     private Map<String, Object> captureIn(LocalDate date, String ccy) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("businessDate", date.toString());
@@ -306,7 +306,9 @@ final class VarOfficial implements AutoCloseable {
         for (VarBook.Node n : ordered(b)) {
             Map<String, Object> f = node(d, n, version, membership, computedAt, inputs, stressLens);
             nodes.put(n.id(), f);
-            rows.add(row(d, n, f, version, computedAt, inputs));
+            Map<String, Object> rec = row(d, n, f, version, computedAt, inputs);
+            rec.put("CURRENCY", ccy);                            // each currency's records are its own, never converted
+            rows.add(rec);
         }
         Map<String, Object> index = new LinkedHashMap<>();
         index.put("businessDate", date.toString());
@@ -329,9 +331,7 @@ final class VarOfficial implements AutoCloseable {
         index.put("positionRules", d.intake().rules());
         index.put("membership", membership);
         index.put("nodes", nodes);
-        if (!VarDate.USD.equals(ccy)) {
-            index.put("published", "not published: the published table holds the USD record (the content store keeps " + ccy + ")");
-        } else if (svc.props().official().publish() && publisher.where() != null) {
+        if (svc.props().official().publish() && publisher.where() != null) {
             try {
                 long v = publisher.publish(date, rows);
                 index.put("published", com.ash.drishti.banking.official.OfficialSink.FOLDER + "/" + VarPublisher.TABLE + " (" + publisher.describe(v) + ")");   // never the server's own folder
@@ -348,7 +348,7 @@ final class VarOfficial implements AutoCloseable {
         out.put("status", version == 1 ? "captured" : "restated");
         out.put("resultVersion", version);
         out.put("nodes", nodes.size());
-        out.put("published", VarDate.USD.equals(ccy) && index.containsKey("published"));
+        out.put("published", index.containsKey("published"));
         if (index.containsKey("publishError")) {
             out.put("publishError", index.get("publishError"));
         }

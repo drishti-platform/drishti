@@ -172,6 +172,11 @@ fields:
   unit: USD
   description: 'VaR at BACKTEST_CONFIDENCE (1-day, the same vector and scenarios as VAR), positive for a loss, kept for the regulatory
     backtest at both confidences (VAR_GUIDE.md section 18.11). Not additive across nodes.'
+- name: CURRENCY
+  type: text
+  presence: optional
+  description: 'The reporting currency the record was captured in (each currency''s records are its own, never converted; absent or empty: USD). Every amount of the row is in it.'
+  example: EUR
 - name: SCENARIO_SET_ID
   type: id
   presence: required

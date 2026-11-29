@@ -30,7 +30,7 @@ HARNESS_REVIEW.md. Worktree `i9a-harness`, branch `i9a/harness-2` (from `i9a/int
 | | guard `test_every_deletion_targets_a_drill_folder` was red (the stale-folder prune) | FIXED: the one named exception |
 | Expected-red really reports | **Python**: `xfail` was only in the pytest counts; a server that did not start was also excused (xfail without `raises`) | FIXED: `drill_timings` prints "EXPECTED-RED n still red / m now passing" with each cause into every lane log; `expected_red` excuses only AssertionError, HTTPError and Playwright timeouts |
 | | **Java**: `Assumptions.abort` skips + `target/i9a-expected-red.txt` that nothing read and the copy's removal deleted | FIXED: `copy_verify` prints both files into the lane log |
-| Recorded shapes not machine-specific | 204 recorded files: no absolute path, host, port, timestamp or id found; figures are the goldens of the fixed `2026-09-30` book; `FIGURES` has no timing key | none |
+| Recorded shapes not machine-specific | the recorded files: no absolute path, host, port, timestamp or id found; figures are the goldens of the fixed `2026-09-30` book; `FIGURES` has no timing key | none |
 | | `NoInTreeRefusalLiteralTest`: "the count only falls" is not enforced | LEFT (needs the current count, which needs a run) |
 | Live-port guard | loopback only, this process only, no tools tests | FIXED: `tools/liveports.py` (loopback, host name, LAN address of the default route), installed in both conftests; Playwright contexts abort requests to the live ports (`select_helpers._live_url`); guard tests |
 | | child processes (servers, `drishti.py` subprocesses) are not covered | LEFT: they get the scrubbed environment and their own ports; a `sitecustomize` guard was judged too risky unrun |

@@ -31,3 +31,21 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 3. Vyuha requests wave 2.
 4. Windows CI remaining steps.
 5. The 12 risky production items (PRODUCTION_RISKY_TRIAGE.md).
+
+## How i9 is built: no fix–build–fix loops (owner 2026-11-29)
+i8 lost most of its tokens in loops: drill red → fix lane → rerun red at the gate → fix again. Causes: a default flipped with
+Java-only proof; new operator rules not checked against harnesses; fix lanes not running the gate's docs/guard tests; analysis
+done after the drill instead of before. For every i9 release:
+
+1. **Analyse once, up front (Fable, one pass).** Before any code: every route/shape/refusal, every consumer (pages, sweeps, Homes,
+   sutras, tests) of what changes, the answer keys each consumer reads, and the expected numbers. Output = a checklist + the list
+   of tests to write. No Fable re-reads except the final gate.
+2. **Tests first (Sonnet).** Shape tests per route, page-key contracts, harness cases; they are red on the old code where
+   behaviour must change and green where it must not. Code lanes only make these pass.
+3. **Impact scan in every lane before editing:** grep consumers (pages, harnesses that start servers, pack lists, fixtures, docs,
+   guards). A new rule lands with its harness updates in the same commit.
+4. **Lane exit checklist (no hand-off without it):** `tools/drill.sh --gate` green (docs, PDFs, guards, contracts), the lane's
+   targeted tests green, goldens unchanged, docs + PDFs regenerated. One build + one test run; hard cap two; else stop and report.
+5. **Behaviour diff before the drill:** answers of every endpoint vs the previous release (key sets + golden numbers); additions only.
+6. **Mid-release mini-drill:** gate + the affected browser files on the integration branch before the one full drill.
+7. **One drill**, staged (browser alone, then the rest), only after 1–6; reds sorted CORE/NON-CORE, one fix lane, one rerun.

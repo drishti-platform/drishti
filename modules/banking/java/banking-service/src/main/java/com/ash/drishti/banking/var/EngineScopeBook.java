@@ -199,6 +199,11 @@ final class EngineScopeBook implements ScopeResolver.Book, EngineAnswer.Sized {
         return trades.length;
     }
 
+    /** The trade id of a row of the index. */
+    String tradeId(int ordinal) {
+        return trades[ordinal];
+    }
+
     /** A node's limit (USD), NaN when it has none. */
     double nodeLimit(String node) {
         return nodeLimits.getOrDefault(node, Double.NaN);

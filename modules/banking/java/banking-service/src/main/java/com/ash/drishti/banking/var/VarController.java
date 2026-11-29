@@ -99,7 +99,7 @@ public class VarController {
         this.baskets = new VarBasketDelete(svc, entitlements, inbox::getIfAvailable, hub::getIfAvailable);
         this.edits = new VarBasketEdit(svc, entitlements, inbox::getIfAvailable, hub::getIfAvailable);
         this.enginePath = enginePath;
-        this.parts = new VarEngineParts(svc, enginePath);
+        this.parts = new VarEngineParts(svc, enginePath, views.attributes());
     }
 
     private static LocalDate date(AsOf asOf) {
@@ -172,9 +172,12 @@ public class VarController {
     private Map<String, Object> headlineAnswer(String scope, String ccy, String window, Double confidence, Double esConfidence, String horizon,
             String method, Double esq, String set, AsOf asOf, Boolean parametric, boolean matured, String path, Principal p) {
         if (enginePath.engine(path)) {                                 // R2: the market-risk engine through the host (VarEnginePath)
-            if (matured) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers the headline without matured items for now; "
-                        + "matured items are answered in-tree (path=in-tree)");
+            if (matured) {                                             // the matured-items switch (i9a V3): the official headline, its own request, and the block
+                if (window != null || esConfidence != null) {
+                    throw new DrishtiException(ErrorCode.BAD_REQUEST, "matured items are added on the offered lens only, not with window or es-confidence");
+                }
+                Map<String, Object> h = headlineAnswer(scope, ccy, null, confidence, null, horizon, method, esq, set, asOf, parametric, false, path, p);
+                return parametric(parts.headlineMatured(p, h, scope(scope), date(asOf), lens(horizon, method, confidence, esq, set)), parametric);
             }
             if (esConfidence != null || confidence != null && (window != null || !offered(confidence))) {   // an override (VAR_GUIDE 18.5)
                 if (horizon != null || method != null || esq != null || set != null) {
@@ -346,9 +349,17 @@ public class VarController {
             @RequestParam(name = "path", required = false) String route, @RequestParam(defaultValue = "false") boolean exact,
             @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         if (enginePath.engine(route)) {                                // R2: the market-risk engine's scope-path (VarEnginePath.path)
-            if (matured) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers the P&L path without matured items for now; "
-                        + "matured items are answered in-tree (path=in-tree)");
+            if (matured) {                                             // the matured-items switch (i9a V3): the official path, its own request, and the path with them
+                com.ash.drishti.banking.compute.var.VarLens ml = lens(horizon, method, confidence, esq, set);
+                Map<String, Object> official = path(scope, page, size, ccy, confidence, horizon, method, esq, set, asOf, Boolean.FALSE, false, route,
+                        true, p);
+                Map<String, Object> answer = new LinkedHashMap<>(parts.pathMatured(p, official, scope(scope), date(asOf), page, size, ccy, ml, note(ml)));
+                answer.remove("edgesExact");
+                if (!exact) {
+                    answer.remove("varExact");
+                    answer.remove("esExact");
+                }
+                return parametric(answer, parametric);
             }
             com.ash.drishti.banking.compute.var.VarLens l = lens(horizon, method, confidence, esq, set);
             boolean lensed = l != null && !l.equals(svc.props().defaultLens());
@@ -607,16 +618,16 @@ public class VarController {
             @RequestParam(required = false) String within, @RequestParam(name = "path", required = false) String route,
             @RequestParam(defaultValue = "false") boolean exact, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         if (enginePath.engine(route)) {                                // R2: the market-risk engine's node-var (VarEnginePath.tree)
-            if (matured || within != null && !within.isBlank()) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, "the engine path answers the tree without matured items for now; "
-                        + "matured items or a basket's own tree (within) are answered in-tree (path=in-tree)");
-            }
             com.ash.drishti.banking.compute.var.VarLens tl = lens(horizon, method, confidence, esq, set);   // a lens: node-var-horizon (R2 A2)
             boolean lensed = tl != null && !tl.equals(svc.props().defaultLens());
-            Map<String, Object> answer = enginePath.tree(p, hierarchy, date(asOf), ccy, tl);
+            String basket = within == null || within.isBlank() ? null : within.trim();                      // a basket's own tree (i9a V4), matured (V3)
+            Map<String, Object> answer = enginePath.tree(p, hierarchy, date(asOf), ccy, tl, basket, matured);
             com.ash.drishti.banking.compute.var.VarLens cl = lensed ? tl : svc.props().defaultLens();
             if (!Boolean.FALSE.equals(parametric) && pOn() && answer.get("nodes") instanceof List<?> rows) {   // each node's cell from node-pvar
-                Map<String, VarEnginePath.Parametric> pv = lensed ? enginePath.parametric(p, date(asOf), (String) answer.get("currency"), tl,
+                Map<String, VarEnginePath.Parametric> pv = basket != null
+                        ? rows.isEmpty() ? Map.of() : enginePath.parametricWithin(p, date(asOf), (String) answer.get("currency"), tl,
+                                views.parametric().props().settings(), enginePath.basketRows(p, basket, date(asOf), (String) answer.get("currency")))
+                        : lensed ? enginePath.parametric(p, date(asOf), (String) answer.get("currency"), tl,
                         views.parametric().props().settings()) : enginePath.parametric(p, date(asOf), (String) answer.get("currency"),
                         enginePath.window(null), svc.props().defaultLens().confidence(), svc.props().defaultLens().esConfidence(),
                         views.parametric().props().settings());

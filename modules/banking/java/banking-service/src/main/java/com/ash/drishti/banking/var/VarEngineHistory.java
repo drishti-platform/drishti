@@ -60,14 +60,6 @@ abstract class VarEngineHistory extends VarEngineParametric {
         return history(p, scope, date, ccy, null, lens);
     }
 
-    /** The engine's lens words for a request: the stress set, the horizon, the 10-day method and the offered confidences (i9a V1). */
-    void lensParams(Map<String, Object> params, com.ash.drishti.banking.compute.var.VarLens lens) {
-        params.put("stressed", lens.stressed());
-        params.put("horizon", lens.tenDay() ? "10d" : "1d");
-        params.put("ten-day-method", lens.method() == com.ash.drishti.banking.compute.var.VarLens.Method.SUM ? "sum" : "sqrt10");
-        lensConfidences(params, lens);
-    }
-
     /** True when the lens changes the vector the answer is read from: the 10-day horizon or the stress set (another confidence does not). */
     static boolean reshapes(com.ash.drishti.banking.compute.var.VarLens lens) {
         return lens != null && (lens.stressed() || lens.tenDay());

@@ -44,10 +44,19 @@ final class VarEngineParts {
 
     private final VarService svc;
     private final VarEnginePath engine;
+    private final VarAttributeGroups attributes;
+    private final VarEngineMatured matured;
 
     VarEngineParts(VarService svc, VarEnginePath engine) {
+        this(svc, engine, new VarAttributeGroups(svc));
+    }
+
+    /** The parts builder with the route's own trade-column groups (the valuations' joins are kept once). */
+    VarEngineParts(VarService svc, VarEnginePath engine, VarAttributeGroups attributes) {
         this.svc = svc;
         this.engine = engine;
+        this.attributes = attributes;
+        this.matured = new VarEngineMatured(svc, engine);
     }
 
     /**
@@ -385,10 +394,17 @@ final class VarEngineParts {
      * through a lens.
      */
     Map<String, Object> path(Principal p, String scope, LocalDate date, int page, int size, String ccy, VarLens lens, Note note) {
+        return path(p, scope, date, page, size, ccy, lens, note, Map.of());
+    }
+
+    /** The same with more engine params ({@code extra}: the matured-items switch's). */
+    private Map<String, Object> path(Principal p, String scope, LocalDate date, int page, int size, String ccy, VarLens lens, Note note,
+            Map<String, Object> extra) {
         String currency = currencyOf(ccy, lens);
         EngineScopeBook book = engine.index(p, date, currency);
         ScopeResolver.Resolution res = engine.resolve(p, book, scope, date);
         Map<String, Object> params = scopeParams(res, currency, lens);
+        params.putAll(extra);
         params.put("bins", svc.props().histogramBins());
         EngineAnswer a = engine.ask(p, List.of("scope-path"), params, Map.of("date", date.toString()));
         List<Map<String, Object>> rs = VarEnginePath.rows(a, "scope-path");
@@ -458,6 +474,61 @@ final class VarEngineParts {
         return m;
     }
 
+    /**
+     * A headline with the matured-items switch on (i9a V3): {@code h}, the official answer (its own request), and its {@code matured}
+     * block: the scope's VaR and ES with its matured records added (the engine's {@code scope-var} with {@code matured}), the label, the
+     * official figure beside. {@code lens} null: the offered one.
+     */
+    Map<String, Object> headlineMatured(Principal p, Map<String, Object> h, String scope, LocalDate date, VarLens lens) {
+        String currency = (String) h.get("currency");
+        EngineScopeBook book = engine.index(p, date, currency);
+        ScopeResolver.Resolution res = engine.resolve(p, book, scope, date);
+        VarEngineMatured.Measured m = matured.measure(p, res.canonical(), res.node(), VarEnginePath.ordinals(res.set()), lens, date, currency);
+        Map<String, Object> out = new LinkedHashMap<>(h);
+        out.put("matured", VarEngineMatured.block(m.sw(), m.var(), m.es(), ((Number) h.get("var")).longValue(), ((Number) h.get("es")).longValue()));
+        return out;
+    }
+
+    /**
+     * A scope's P&amp;L path with the matured-items switch on (i9a V3), shaped as the in-tree {@code VarViews.path}: the engine's
+     * {@code scope-path} with {@code matured} (the vector the scope's matured records are added to, the lens after), and the
+     * {@code matured} block after {@code canonical}; {@code official} is the path without them (its own request), the answer when none
+     * are added. {@code lens} null: the offered one.
+     */
+    Map<String, Object> pathMatured(Principal p, Map<String, Object> official, String scope, LocalDate date, int page, int size, String ccy,
+            VarLens lens, Note note) {
+        VarLens l = lens == null ? svc.props().defaultLens() : lens;
+        String currency = currencyOf(ccy, l);
+        EngineScopeBook book = engine.index(p, date, currency);
+        ScopeResolver.Resolution res = engine.resolve(p, book, scope, date);
+        VarEngineMatured.Switch sw = matured.of(p, res.canonical(), res.node(), lens, date, currency);
+        Map<String, Object> answer = official;
+        double var = Double.NaN;
+        double es = Double.NaN;
+        if (sw.added()) {
+            try {
+                answer = path(p, scope, date, page, size, ccy, l, note, sw.params());
+                var = ((Number) answer.get("varExact")).doubleValue();
+                es = ((Number) answer.get("esExact")).doubleValue();
+            } catch (DrishtiException e) {
+                if (e.errorCode() != ErrorCode.ENGINE_BLOCKED) {
+                    throw e;
+                }
+                sw = new VarEngineMatured.Switch(new VarService.MaturedOf(0, 0, List.of(), sw.found().grain(), e.getMessage()), null, e.getMessage());
+            }
+        }
+        Map<String, Object> block = VarEngineMatured.block(sw, var, es, ((Number) official.get("var")).longValue(),
+                ((Number) official.get("es")).longValue());
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> e : answer.entrySet()) {
+            out.put(e.getKey(), e.getValue());
+            if (e.getKey().equals("canonical")) {
+                out.put("matured", block);
+            }
+        }
+        return out;
+    }
+
     /** The parts of a request: the host's labels, each part's rows in the engine's index, a node's id when the part is one. */
     private record Plan(List<VarViews.Part> parts, List<List<Integer>> rows, List<String> nodes, boolean cut) {}
 
@@ -479,9 +550,9 @@ final class VarEngineParts {
 
     private Plan plan(Principal p, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, String currency, String by) {
         String mode = by == null || by.isBlank() ? "child" : by.trim().toLowerCase(java.util.Locale.ROOT);
-        if (VarAttributeGroups.column(by) != null || mode.equals("desk") || mode.equals("book")) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "by=" + by + ": the parts of a scope by desk, book or attribute are built from the "
-                    + "engine's position columns, which the engine does not list yet; by is child, node, part, position or trade");
+        String column = VarAttributeGroups.column(by);
+        if (column != null || mode.equals("desk") || mode.equals("book")) {
+            return groups(p, book, res, date, currency, column, mode);
         }
         List<String> kids = res.node() == null ? List.of() : book.children.getOrDefault(res.node(), List.of());
         if (mode.equals("node") && kids.isEmpty()) {
@@ -548,6 +619,78 @@ final class VarEngineParts {
         }
     }
 
+    /** The trade columns the engine's book keeps, as it lists them for a refusal in words. */
+    private static final String BOOK_COLUMNS = "DESK, TT_BOOK, a hierarchy's level column, any column of the book's trades";
+
+    /**
+     * The parts of a scope by desk, book or a trade column's values ({@code attribute:<COLUMN>}): each row of the scope put in the
+     * group of its value, as {@code VarViews.listed} and {@link VarAttributeGroups} do in-tree. The values are the engine's
+     * {@code scope-row-values} (the book's columns); a column the book does not keep is the trade valuations' (joined here by
+     * {@code TRADE_ID}). Every row is in a group, never cut: the groups partition the scope.
+     */
+    private Plan groups(Principal p, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, String currency, String column,
+            String mode) {
+        String col = column != null ? column : mode.equals("desk") ? "DESK" : "TT_BOOK";
+        List<Integer> all = VarEnginePath.ordinals(res.set());
+        Map<Integer, String> values = rowValues(p, date, currency, col, all, column != null);
+        Map<String, String> joined = values == null ? attributes.valued(column, date, BOOK_COLUMNS) : null;
+        boolean off = !attributes.tradeSourcesOff().isEmpty();
+        Map<String, List<Integer>> groups = column != null ? new java.util.TreeMap<>() : new LinkedHashMap<>();
+        for (int o : all) {
+            String v = values != null ? values.get(o) : joined.get(book.tradeId(o));
+            groups.computeIfAbsent(v == null ? column != null ? "" : "null" : v.isBlank() && column != null ? "" : v, k -> new ArrayList<>()).add(o);
+        }
+        if (groups.size() > VarAttributeGroups.MAX_GROUPS) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, col + " has " + groups.size() + " values in " + res.canonical() + ", more than "
+                    + VarAttributeGroups.MAX_GROUPS + ": VaR by a column of so many values is VaR by trade (by=trade)");
+        }
+        List<VarViews.Part> parts = new ArrayList<>(groups.size());
+        List<List<Integer>> rows = new ArrayList<>(groups.size());
+        groups.forEach((k, g) -> {
+            if (column != null) {
+                parts.add(VarAttributeGroups.group(column, k, g.size(), off));
+            } else {
+                String node = "MGMT~" + k;
+                com.ash.drishti.compute.vector.OrdinalSet members = book.members(node);
+                boolean whole = members != null && sameRows(members, g);
+                parts.add(new VarViews.Part(k, whole ? "NODE:" + node : mode.equals("desk") ? "DESK:" + k : "BOOK:" + k, k, mode, null, Double.NaN,
+                        Map.of()));
+            }
+            rows.add(g);
+        });
+        return new Plan(parts, rows, null, false);
+    }
+
+    private static boolean sameRows(com.ash.drishti.compute.vector.OrdinalSet members, List<Integer> group) {
+        return members.size() == group.size() && group.stream().allMatch(members::contains);
+    }
+
+    /**
+     * The rows' values of one trade column from the engine's {@code scope-row-values} (a null value is left out); null when the book does
+     * not keep the column and {@code mayBeValuation} (the trade valuations' column is joined by the caller).
+     */
+    private Map<Integer, String> rowValues(Principal p, LocalDate date, String currency, String col, List<Integer> rows, boolean mayBeValuation) {
+        Map<String, Object> params = VarEnginePath.params(engine.dateWindow(), currency);
+        params.put("rows", rows);
+        params.put("columns", col);
+        EngineAnswer a;
+        try {
+            a = engine.ask(p, List.of("scope-row-values"), params, Map.of("date", date.toString()));
+        } catch (DrishtiException e) {
+            if (mayBeValuation && e.errorCode() == ErrorCode.ENGINE_BLOCKED && engine.running()) {
+                return null;                                            // the book does not keep it: the valuations may
+            }
+            throw e;
+        }
+        Map<Integer, String> out = new java.util.HashMap<>();
+        for (Map<String, Object> r : VarEnginePath.rows(a, "scope-row-values")) {
+            if (r.get("TEXT") != null) {
+                out.put(((Number) r.get("ORDINAL")).intValue(), String.valueOf(r.get("TEXT")));
+            }
+        }
+        return out;
+    }
+
     /**
      * A scope's parts measured through a lens by the engine's {@code scope-contributions} (i9a V1, V5, V6, V7), shaped as the in-tree
      * {@code VarViews.contributions}: child nodes, a leaf's or an ad-hoc scope's positions, the terms of an expression or trades
@@ -555,7 +698,8 @@ final class VarEngineParts {
      * ({@code scenarioPnl}, the rows ordered by it) and the set's ({@code scenarioPnl}, {@code scenarioRank}); more positions or trades than
      * {@code max-parts} list the engine's {@code top} largest and the totals of all of them (the REST row); {@code par} non-null adds the
      * parametric columns from {@code scope-pcomponents}, the totals and, with {@code matrix}, the matrix from {@code scope-pmatrix}.
-     * By desk, book or attribute stays with the in-tree route (the engine lists no columns for them yet).
+     * By desk, book or attribute:&lt;COLUMN&gt; groups the scope's rows by the value of a trade column (the engine's {@code scope-row-values},
+     * else the trade valuations' column joined by {@code TRADE_ID}), every row in a group.
      */
     Map<String, Object> contributions(Principal p, String scope, LocalDate date, String by, String scenario, String ccy, VarLens lens,
             Note note, VarParametric par, boolean matrix) {
@@ -563,8 +707,26 @@ final class VarEngineParts {
         String currency = currencyOf(ccy, l);
         EngineScopeBook book = engine.index(p, date, currency);
         ScopeResolver.Resolution res = engine.resolve(p, book, scope, date);
-        Plan plan = plan(p, book, res, date, currency, by);
+        String column = VarAttributeGroups.column(by);
         VarLens through = plainLens(lens, svc) ? null : l;
+        if (column != null && attributes.masked(p, column)) {           // masked for the caller: the scope's figures, no groups, said so
+            Map<String, Object> sv = scopeVar(p, res, date, scopeParams(res, currency, through));
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("canonical", res.canonical());
+            m.put("currency", currency);
+            m.put("by", VarAttributeGroups.KIND);
+            m.put("attribute", column);
+            m.put("masked", true);
+            m.put("var", VarViews.round(VarEnginePath.num(sv.get("VAR"))));
+            m.put("es", VarViews.round(VarEnginePath.num(sv.get("ES"))));
+            m.put("truncated", false);
+            m.put("total", 0);
+            m.put("shown", 0);
+            m.put("rows", List.of());
+            m.put("note", column + " is masked for your role: VaR by " + column + " needs a role that sees it");
+            return m;
+        }
+        Plan plan = plan(p, book, res, date, currency, by);
         Map<String, Object> params = scopeParams(res, currency, through);
         int max = svc.props().maxParts();
         Map<Integer, Integer> byPosition = new LinkedHashMap<>();
@@ -680,6 +842,10 @@ final class VarEngineParts {
         out.put("currency", currency);
         out.put("intraday", null);
         out.put("by", plan.parts().isEmpty() ? null : plan.parts().get(0).kind());
+        if (column != null) {
+            out.put("attribute", column);
+            out.put("masked", false);
+        }
         out.put("lens", note.of(scenarioCount(p, date, l), l.method() == VarLens.Method.SUM ? entries(sv.get(0)) : null));
         out.put("var", VarViews.round(var));
         out.put("es", VarViews.round(es));

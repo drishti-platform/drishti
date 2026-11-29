@@ -90,6 +90,11 @@ final class VarViews {
         return svc;
     }
 
+    /** The groups of a trade column's values: one cache of the valuations' joins for every route that groups by a column. */
+    VarAttributeGroups attributes() {
+        return attributes;
+    }
+
     /** Parametric VaR beside historical (docs/guides/VAR_GUIDE.md; null or off: no parametric block). */
     private VarParametric parametric;
 
@@ -1573,7 +1578,7 @@ final class VarViews {
     }
 
     /** The tree's word on the switch: the grain it names, whether it is on, the matured items of the date, or why none can be added. */
-    private Map<String, Object> maturedSwitch(VarDate d, boolean on) {
+    static Map<String, Object> maturedSwitch(VarDate d, boolean on) {
         Map<String, Object> m = new LinkedHashMap<>();
         VarMaturedItems items = d.intake() == null ? null : d.intake().maturedItems();
         m.put("grain", VarMaturedSwitch.grainWord(d.intake()));

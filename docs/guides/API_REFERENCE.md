@@ -3091,7 +3091,7 @@ Errors: DRS-1036 and DRS-1037 (the table below), and the engine host's ENG- code
 
 | Method | Path | Does |
 |---|---|---|
-| `GET` | `/engines/platform` | the platform the host offers an engine JAR: the packages it sees and the API version |
+| `GET` | `/engines/platform` | the platform the host offers an engine JAR: the packages it sees, the API version and the native libraries (`native`: the one OpenBLAS the server bound) |
 | `GET` | `/engines/{id}` | one hosted engine: version, state with its words, inputs and the outputs it answers (what the caller may see) |
 | `GET` | `/engines/{id}/health` | the engine's health: `{state, words, checks[]}` |
 | `GET` | `/engines/{id}/stats` | the engine's counters: asks, time, sessions open, triggers waiting |

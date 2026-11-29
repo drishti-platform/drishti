@@ -25,6 +25,11 @@
   reads the module's shipped file and the site's `config/engines/<file>`, as before.
 - **Help**: a big guide (the Elements API reference) renders once per version of its source, off the event loop, however many ask at once.
 - **README generator**: `tools/packgen/readme.py --all` takes about 15 s again (it re-read the same YAML for every pack); output unchanged.
+## i9a (unreleased)
+
+- **OpenBLAS provided by the host (owner decision D4):** `org.bytedeco.*` (JavaCPP, OpenBLAS) is a platform package of the engine API: one copy per
+  JVM, the server's, parent-first; the Drishti Risk engine JARs no longer carry it, so `linear-algebra: auto` binds OpenBLAS in the packaged server
+  (it fell back to Java before). `GET /api/v1/engines/platform` states it (`native`). Test `OpenBlasBoundTest`.
 
 ## 2.9.11.i8 (2026-11-28)
 

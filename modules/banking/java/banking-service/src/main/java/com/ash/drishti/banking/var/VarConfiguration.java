@@ -225,14 +225,15 @@ public class VarConfiguration {
 
     /** Why VaR moved (VAR_GUIDE.md section 3.11, RO1): the explanation of a VaR change between two business dates. */
     @Bean
-    VarExplain varExplain(VarService svc, VarExplainProperties props) {
-        return new VarExplain(svc, props);
+    VarExplain varExplain(VarService svc, VarExplainProperties props, ObjectProvider<VarEnginePath> engine) {
+        return new VarExplain(svc, props, new EngineVectors(engine.getIfAvailable()));   // i9a step 10: the engine's vectors on var.route=engine
     }
 
     /** Explain a VaR figure (kind var, the one Explain of THIN_CONSOLE_DESIGN.md section 8.3): formula, inputs and lineage, why it moved, workbook. */
     @Bean
-    com.ash.drishti.kernel.api.explain.Explainer varNumberExplainer(VarService svc, VarViews views, VarExplain explain) {
-        return new VarNumberExplainer(svc, views, explain);
+    com.ash.drishti.kernel.api.explain.Explainer varNumberExplainer(VarService svc, VarViews views, VarExplain explain,
+            ObjectProvider<VarEnginePath> engine) {
+        return new VarNumberExplainer(svc, views, explain).engine(engine.getIfAvailable());   // i9a step 10: the engine's on var.route=engine
     }
 
     @Bean
@@ -244,19 +245,20 @@ public class VarConfiguration {
 
     /** VaR's vectors for Arrow Flight ({@code form: measure}, docs/guides/INTEGRATION_GUIDE.md): the engine's figures, read as the person. */
     @Bean
-    com.ash.drishti.server.flight.FlightForm varFlightForm(VarService svc, VarViews views) {
-        return new VarFlightForm(svc, views);
+    com.ash.drishti.server.flight.FlightForm varFlightForm(VarService svc, VarViews views, ObjectProvider<VarEnginePath> engine) {
+        return new VarFlightForm(svc, views, new EngineVectors(engine.getIfAvailable()));   // i9a step 10: the engine's on var.route=engine
     }
 
     @Bean(destroyMethod = "close")
     VarOfficial varOfficial(VarService svc, VarViews views, VarProperties props, ObjectProvider<LoadService> loads,
             ObjectProvider<com.ash.drishti.engine.source.SourceRegistry> sources,
-            ObjectProvider<com.ash.drishti.kernel.api.services.Engines> engines) {
+            ObjectProvider<com.ash.drishti.kernel.api.services.Engines> engines, ObjectProvider<VarEnginePath> enginePath) {
         var off = props.official();                                      // a folder or s3://, Delta (the default) or Iceberg (2.9.5)
         VarOfficial o = new VarOfficial(svc, views, new VarPublisher(com.ash.drishti.banking.official.OfficialSink.of(off.format(), off.root(),
                 off.storage(), off.retentionYears(),
                 com.ash.drishti.banking.official.OfficialSink.uris("var-official", java.util.List.of(VarPublisher.TABLE,
                         VarPublisher.SYNTHETIC_TABLE))), off.jsonl()));
+        o.engine(enginePath.getIfAvailable());                         // i9a step 10: the record's figures the engine's on var.route=engine
         LoadService l = loads.getIfAvailable();
         if (l != null) {
             l.onReady(r -> o.onLoad(r.kind(), r.businessDate()));          // the data-load signal reloads the date, then captures it

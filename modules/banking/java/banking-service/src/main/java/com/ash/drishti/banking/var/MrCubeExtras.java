@@ -22,7 +22,6 @@ import com.ash.drishti.kernel.api.pivot.PivotView;
 import com.ash.drishti.kernel.api.pivot.Viewer;
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
-import com.ash.drishti.banking.compute.var.VarBook;
 import com.ash.drishti.banking.compute.var.VarCalc;
 import com.ash.drishti.banking.frtb.FrtbService;
 import com.ash.drishti.kernel.api.security.Principal;
@@ -53,8 +52,15 @@ public final class MrCubeExtras {
     private final VarPivotProvider provider;
     private final MrSensitivities sensitivities;
     private final com.ash.drishti.banking.RiskLimits limits;
+    /** i9a step 10: the market-risk engine's path; on {@code var.route=engine} each row's what-if is the engine's {@code what-if}. */
+    private final VarEnginePath engine;
 
     MrCubeExtras(VarService svc, PivotCore core, VarPivotProvider provider, com.ash.drishti.banking.RiskLimits limits) {
+        this(svc, core, provider, limits, null);
+    }
+
+    MrCubeExtras(VarService svc, PivotCore core, VarPivotProvider provider, com.ash.drishti.banking.RiskLimits limits, VarEnginePath engine) {
+        this.engine = engine;
         this.svc = svc;
         this.whatIf = new VarWhatIf(svc);
         this.core = core;
@@ -86,7 +92,7 @@ public final class MrCubeExtras {
     public Map<String, Object> headline(Principal p, PivotView view) {
         mrView(view);
         VarPivotLens o = provider.open(viewer(p), view.date(), view.options());
-        VarCalc.Measures m = o.base.measures();
+        VarCalc.Measures m = o.measures();                              // the engine's vector through the lens on var.route=engine
         Map<String, Object> h = new LinkedHashMap<>();
         h.put("scope", o.base.res().canonical());
         h.put("date", o.date().toString());
@@ -94,24 +100,21 @@ public final class MrCubeExtras {
         h.put("es", m.es());
         h.put("k", m.k());
         h.put("esCount", m.esCount());
-        h.put("scenarios", o.base.vector().length);
+        h.put("scenarios", o.scenarios());
         h.put("lens", o.lens.label());
         h.put("lensKey", o.lens.key());
         h.put("confidence", o.lens.confidence());
         h.put("esConfidence", o.lens.esConfidence());
         h.put("currency", o.base.date().currency());
         h.put("trades", o.base.set().size());
-        java.util.Set<Integer> positions = new java.util.HashSet<>();
-        o.base.set().forEach(x -> positions.add(o.book.positionOf(x)));
-        positions.remove(-1);
-        h.put("positions", positions.size());
+        h.put("positions", o.positions());
         h.put("hiddenByRole", o.base.hidden());
-        VarBook.Node n = o.base.res().node() == null ? null : o.book.node(o.base.res().node());
-        if (n != null && !Double.isNaN(n.limit())) {
-            h.put("limit", n.limit());
-            if (o.limitOnBasis(n)) {
-                h.put("limitUse", m.var() / n.limit());
-                h.put("limitStatus", limits.status(m.var() / n.limit()));   // within, near (drishti.risk.limit-near), breach
+        Double limit = o.scopeLimit();
+        if (limit != null) {
+            h.put("limit", limit);
+            if (o.scopeLimitOnBasis()) {
+                h.put("limitUse", m.var() / limit);
+                h.put("limitStatus", limits.status(m.var() / limit));     // within, near (drishti.risk.limit-near), breach
             } else {
                 h.put("limitNote", "the limit is set for another horizon or confidence than the view's");
             }
@@ -283,6 +286,7 @@ public final class MrCubeExtras {
         }
         LocalDate date = VarPivotProvider.day(String.valueOf(a.get("date")));
         String ccy = view.options().get("ccy");
+        boolean onEngine = engine != null && engine.engine(null);
         List<Map<String, Object>> out = new ArrayList<>();
         for (int i = 0; i < scopes.size(); i++) {
             Map<String, Object> r = new LinkedHashMap<>();
@@ -300,7 +304,7 @@ public final class MrCubeExtras {
                 body.put("ccy", ccy);
             }
             try {
-                Map<String, Object> w = whatIf.whatIf(p, body, date);
+                Map<String, Object> w = onEngine ? engine.whatIf(p, body, date) : whatIf.whatIf(p, body, date);
                 r.put("before", ((Map<?, ?>) w.get("before")).get("var"));
                 r.put("after", ((Map<?, ?>) w.get("after")).get("var"));
                 r.put("incremental", ((Map<?, ?>) w.get("change")).get("var"));
@@ -314,7 +318,8 @@ public final class MrCubeExtras {
         res.put("rows", out);
         res.put("date", a.get("date"));
         res.put("view", view.toMap());
-        res.put("engine", "the Java what-if (VarWhatIfMath) on each row's scope: a booked trade's vector copied and scaled, added");
+        res.put("engine", onEngine ? "the market-risk engine's what-if on each row's scope (drishti.module.banking.var.route engine)"
+                : "the Java what-if (VarWhatIfMath) on each row's scope: a booked trade's vector copied and scaled, added");
         return res;
     }
 

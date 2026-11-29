@@ -18,6 +18,7 @@ package com.ash.drishti.banking.var;
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.banking.compute.var.Backtest;
 import com.ash.drishti.banking.compute.var.VarBook;
+import com.ash.drishti.banking.compute.var.VarCalc;
 import com.ash.drishti.identity.content.ContentDocs;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -84,6 +85,39 @@ final class VarOfficial implements AutoCloseable {
         this.svc = svc;
         this.views = views;
         this.publisher = publisher;
+    }
+
+    /**
+     * i9a step 10 (V13, F2): the market-risk engine's path. On {@code drishti.module.banking.var.route} engine every figure of a node's
+     * official record is the engine's, asked as the server ({@link EngineVectors#SYSTEM}, every row): VaR and ES, limit use, the sum of
+     * the parts and the diversification (its headline), the 1-day vector with its rank and ES count (the same rank rule), the hypothetical
+     * P&amp;L, the VaR at the backtest's other confidences, the components and the worst scenarios (its contributions and path); the words
+     * (confidences, horizon, limit, provenance) are the host's, read as in-tree. The stressed figures stay in-tree until the engine takes
+     * lens parameters (E1). So the published record is the engine's and the engine's history reads back what it answered.
+     */
+    private VarEnginePath engine;
+    private EngineVectors vectors;
+
+    VarOfficial engine(VarEnginePath e) {
+        this.engine = e;
+        this.vectors = new EngineVectors(e);
+        return this;
+    }
+
+    private boolean onEngine() {
+        return vectors != null && vectors.on();
+    }
+
+    /** A node's figures from the engine for its official record (see {@link #engine}). */
+    private record EngineCapture(Map<String, Object> head, Map<String, Object> path, Map<String, Object> contributions, double[] vector,
+            double var, VarCalc.Measures measures) {}
+
+    private EngineCapture engineCapture(VarService.Scoped s, String scope, LocalDate date, String ccy) {
+        EngineVectors.Figures f = vectors.figures(EngineVectors.SYSTEM, s);
+        Map<String, Object> head = engine.headline(EngineVectors.SYSTEM, scope, date, ccy, (String) null);
+        Map<String, Object> path = engine.path(EngineVectors.SYSTEM, scope, date, 0, 25, ccy);
+        Map<String, Object> contrib = engine.contributions(EngineVectors.SYSTEM, scope, date, ccy);
+        return new EngineCapture(head, path, contrib, f.pnl(), f.var(), svc.calc().measures(f.pnl()));
     }
 
     /** How long the capture at start waits for the lake's connectors to come up (they start a moment after the server). */
@@ -432,16 +466,27 @@ final class VarOfficial implements AutoCloseable {
         String ccy = d.currency();
         String scope = "NODE:" + n.id();
         VarService.Scoped s = svc.scoped(null, scope, date, ccy);
-        Map<String, Object> head = views.headline(null, scope, date, ccy);
-        Map<String, Object> contrib = views.contributions(null, scope, date, "child", null, ccy);
-        Map<String, Object> path = views.path(null, scope, date, 0, 25, ccy);
-        double hypo = s.vector().length == 0 ? 0 : s.vector()[s.vector().length - 1];
+        Map<String, Object> head = views.headline(null, scope, date, ccy);      // the words (and, in-tree, the figures)
+        EngineCapture ec = onEngine() ? engineCapture(s, scope, date, ccy) : null;
+        Map<String, Object> figures = head;
+        if (ec != null) {                                              // the record's figures the engine's (i9a step 10)
+            figures = new LinkedHashMap<>(head);
+            for (String k : List.of("var", "es", "limitUse", "sumStandalone", "diversification")) {
+                figures.put(k, ec.head().get(k));
+            }
+            figures.put("k", ec.measures().k());
+            figures.put("esCount", ec.measures().esCount());
+        }
+        Map<String, Object> contrib = ec != null ? ec.contributions() : views.contributions(null, scope, date, "child", null, ccy);
+        Map<String, Object> path = ec != null ? ec.path() : views.path(null, scope, date, 0, 25, ccy);
+        double[] oneDay = ec != null ? ec.vector() : s.vector();
+        double hypo = oneDay.length == 0 ? 0 : oneDay[oneDay.length - 1];
         // the backtest over the official history up to the day before, and today
         VarOfficialStore.NodeHistory h = svc.official().history(n.id(), date.minusDays(1), svc.props().historyDays() - 1, ccy);
         int k = h.dates().length;
         double[] var = java.util.Arrays.copyOf(h.var(), k + 1);
         double[] pnl = java.util.Arrays.copyOf(h.hypo(), k + 1);
-        var[k] = s.measures().var();
+        var[k] = ec != null ? ec.var() : s.measures().var();
         pnl[k] = hypo;
         Backtest bt = Backtest.of(pnl, var, svc.props().confidence());
         String id = "CAP-" + date.toString().replace("-", "") + "-" + ContentDocs.next(svc.official().docs().store(), "var/captures-seq");
@@ -464,7 +509,7 @@ final class VarOfficial implements AutoCloseable {
         c.put("note", "official end of day");
         for (String f : List.of("var", "es", "k", "esCount", "confidence", "esConfidence", "horizon", "method", "limit", "sumStandalone",
                 "diversification")) {
-            c.put(f, head.get(f));
+            c.put(f, figures.get(f));
         }
         c.put("hypoPnl", Math.round(hypo));
         VarService.Scoped st = stressLens == null ? null : svc.scoped(null, scope, date, ccy, stressLens);
@@ -477,9 +522,9 @@ final class VarOfficial implements AutoCloseable {
         c.put("componentsBy", contrib.get("by"));
         c.put("componentCount", rows.size());
         c.put("worst", path.get("worst"));
-        long[] vector = new long[s.vector().length];
+        long[] vector = new long[oneDay.length];
         for (int j = 0; j < vector.length; j++) {
-            vector[j] = Math.round(s.vector()[j]);
+            vector[j] = Math.round(oneDay[j]);
         }
         c.put("vector", vector);
         c.put("scenarioSet", d.book().scenarioSet());
@@ -499,13 +544,13 @@ final class VarOfficial implements AutoCloseable {
         f.put("level", n.level());
         f.put("name", n.name());
         f.put("parent", n.parent());
-        f.put("var", head.get("var"));
-        f.put("es", head.get("es"));
+        f.put("var", figures.get("var"));
+        f.put("es", figures.get("es"));
         f.put("hypoPnl", Math.round(hypo));
         f.put("limit", head.get("limit"));
-        f.put("limitUse", head.get("limitUse"));
-        f.put("sumStandalone", head.get("sumStandalone"));
-        f.put("diversification", head.get("diversification"));
+        f.put("limitUse", figures.get("limitUse"));
+        f.put("sumStandalone", figures.get("sumStandalone"));
+        f.put("diversification", figures.get("diversification"));
         f.put("trades", s.set().size());
         f.put("positions", ((Map<?, ?>) head.get("provenance")).get("positions"));
         f.put("exceptions250", bt.exceptions());
@@ -513,8 +558,9 @@ final class VarOfficial implements AutoCloseable {
         Map<String, Object> varAt = new LinkedHashMap<>();                // the backtest's other confidences, from the same vector
         for (double q : backtestConfidences) {
             if (Math.abs(q - svc.props().confidence()) > 1e-9) {
-                varAt.put(String.valueOf(q), svc.scoped(null, scope, date, ccy, com.ash.drishti.banking.compute.var.VarLens.oneDay(q,
-                        svc.props().esConfidence())).measures().var());
+                com.ash.drishti.banking.compute.var.VarLens at = com.ash.drishti.banking.compute.var.VarLens.oneDay(q, svc.props().esConfidence());
+                varAt.put(String.valueOf(q), ec != null ? at.measures(svc.calc(), oneDay, at.apply(oneDay)).var()   // the engine's vector
+                        : svc.scoped(null, scope, date, ccy, at).measures().var());
             }
         }
         if (!varAt.isEmpty()) {

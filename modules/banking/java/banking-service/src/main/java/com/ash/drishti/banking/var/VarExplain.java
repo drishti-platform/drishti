@@ -62,6 +62,20 @@ final class VarExplain {
             LocalDate from, LocalDate to) {}
 
     VarExplain(VarService svc, VarExplainProperties props) {
+        this(svc, props, null);
+    }
+
+    /** i9a step 10: on {@code drishti.module.banking.var.route} engine every vector the explanation sums is the market-risk engine's. */
+    private final EngineVectors engine;
+
+    /** How a set's summed 1-day vector is read: a whole node (non-null {@code node}) its aggregate, else the sum of its rows. */
+    @FunctionalInterface
+    interface Sums {
+        double[] of(VarBook b, OrdinalSet s, String node);
+    }
+
+    VarExplain(VarService svc, VarExplainProperties props, EngineVectors engine) {
+        this.engine = engine;
         this.svc = svc;
         this.props = props;
         this.cache = com.github.benmanes.caffeine.cache.Caffeine.newBuilder().maximumWeight((long) props.cacheMb() << 20)
@@ -156,7 +170,7 @@ final class VarExplain {
         String key = String.join("|", sFrom.date().date().toString(), sFrom.date().version(), "i" + sFrom.date().intradayStamp(), sTo.date().date().toString(),
                 sTo.date().version(), "i" + sTo.date().intradayStamp(), sTo.view().signature(), sFrom.view().signature(), sTo.res().canonical(),
                 sTo.set().digest(), sFrom.set().digest(), String.valueOf(calc.confidence()), String.valueOf(props.order()), props.windowLines(),
-                String.valueOf(props.splitAmendments()), String.valueOf(props.top()), String.valueOf(drivers));
+                String.valueOf(props.splitAmendments()), String.valueOf(props.top()), String.valueOf(drivers), onEngine() ? "engine" : "in-tree");
         Result hit = cache.getIfPresent(key);
         if (hit != null) {
             return hit;
@@ -164,6 +178,11 @@ final class VarExplain {
         Result r = new Run(p, sFrom, sTo, calc, drivers).result(t0);
         cache.put(key, r);
         return r;
+    }
+
+    /** True when the explanation's vectors are the engine's (i9a step 10, {@code var.route} engine). */
+    private boolean onEngine() {
+        return engine != null && engine.on();
     }
 
     /** The Matrix view: the scope and each child node (at most {@code matrix-max}), the steps across. */
@@ -234,6 +253,11 @@ final class VarExplain {
         final VarBook tb;
         final VarCalc calc;
         final boolean drivers;
+        /** The sums of this run: the in-tree book's, or the engine's (i9a step 10), the same arithmetic either way. */
+        final Sums sums;
+        /** The two scopes' whole 1-day vectors (the in-tree scopes' own, or the engine's). */
+        final double[] vFrom;
+        final double[] vTo;
         final List<String> warnings = new ArrayList<>();
         // the churn, as ordinals of each date
         final OrdinalSet.Builder outB = new OrdinalSet.Builder();
@@ -260,13 +284,25 @@ final class VarExplain {
             this.tb = sTo.date().book();
             this.calc = calc;
             this.drivers = drivers;
+            if (onEngine()) {
+                String fromCcy = sFrom.date().currency();
+                String toCcy = sTo.date().currency();
+                this.sums = (b, s, node) -> b == fb ? engine.vector(p, sFrom.date().date(), fromCcy, b, s, node)
+                        : engine.vector(p, sTo.date().date(), toCcy, b, s, node);
+                this.vFrom = engine.oneDay(p, sFrom);
+                this.vTo = engine.oneDay(p, sTo);
+            } else {
+                this.sums = (b, s, node) -> node != null ? b.aggregate(node) : b.vector(s, svc.sums());
+                this.vFrom = sFrom.vector();
+                this.vTo = sTo.vector();
+            }
         }
 
         Result result(long t0) {
             churn();
             List<LocalDate> fromDays = fb.scenarioDates();
             List<LocalDate> toDays = tb.scenarioDates();
-            if (sFrom.vector().length != fromDays.size() || sTo.vector().length != toDays.size()) {
+            if (vFrom.length != fromDays.size() || vTo.length != toDays.size()) {
                 throw new DrishtiException(ErrorCode.BAD_REQUEST, "the vectors and the scenario days of a date differ in length: explained on whole sets only");
             }
             Map<String, Object> official = new LinkedHashMap<>();
@@ -275,7 +311,7 @@ final class VarExplain {
             OrdinalSet amendedF = amendedFromB.build();
             OrdinalSet amendedT = amendedToB.build();
             boolean split = props.splitAmendments() && amended > 0;
-            VarExplainMath.Inputs in = new VarExplainMath.Inputs(fromDays, toDays, captured, sFrom.vector(), sTo.vector(),
+            VarExplainMath.Inputs in = new VarExplainMath.Inputs(fromDays, toDays, captured, vFrom, vTo,
                     sum(fb, movedInFromB.build()), sum(fb, movedOutFromB.build()), sum(fb, out), split ? sum(fb, amendedF) : null,
                     sum(tb, inB.build()), split ? sum(tb, amendedT) : null, sum(tb, movedInToB.build()), sum(tb, movedOutToB.build()));
             VarExplainMath.Days days = VarExplainMath.Days.of(fromDays, toDays);
@@ -389,7 +425,7 @@ final class VarExplain {
         }
 
         double[] sum(VarBook b, OrdinalSet s) {
-            return s.isEmpty() ? null : b.vector(s, svc.sums());
+            return s.isEmpty() ? null : sums.of(b, s, null);
         }
 
         // ------------------------------------------------------------------------------------------------------------- the answer
@@ -677,7 +713,7 @@ final class VarExplain {
             set.forEach(o -> byBook.computeIfAbsent(String.valueOf(b.trades().text("TT_BOOK", o)), k -> new OrdinalSet.Builder()).add(o));
             for (Map.Entry<String, OrdinalSet.Builder> e : byBook.entrySet()) {
                 OrdinalSet g = e.getValue().build();
-                double[] v = b.vector(g, svc.sums());
+                double[] v = sums.of(b, g, null);
                 double[] u = today ? math.days().liftTo(v) : math.days().liftFrom(v);
                 double inc = holder.var() - VarExplainMath.varWithout(holder, u, calc);
                 Map<String, Object> r = new LinkedHashMap<>();
@@ -765,8 +801,8 @@ final class VarExplain {
             double sumB = 0;
             double sumA = 0;
             for (String k : t.keySet()) {
-                double cb = VarExplainMath.component(s.before(), math.days().liftFrom(fb.vector(f.get(k).build(), svc.sums())));
-                double ca = VarExplainMath.component(s.after(), math.days().liftTo(tb.vector(t.get(k).build(), svc.sums())));
+                double cb = VarExplainMath.component(s.before(), math.days().liftFrom(sums.of(fb, f.get(k).build(), null)));
+                double ca = VarExplainMath.component(s.after(), math.days().liftTo(sums.of(tb, t.get(k).build(), null)));
                 sumB += cb;
                 sumA += ca;
                 Map<String, Object> r = new LinkedHashMap<>();
@@ -798,10 +834,10 @@ final class VarExplain {
         Map<String, Object> orderFree(VarExplainMath.Result math) {
             Grouping gt = Grouping.of(tb, sTo);
             Grouping gf = Grouping.of(fb, sFrom);
-            Map<String, double[]> partsT = gt.parts(tb, sTo.set(), svc);
-            Map<String, double[]> partsF = gf.parts(fb, sFrom.set(), svc);
-            VarCalc.Measures mt = calc.measures(sTo.vector());
-            VarCalc.Measures mf = calc.measures(sFrom.vector());
+            Map<String, double[]> partsT = gt.parts(tb, sTo.set(), sums);
+            Map<String, double[]> partsF = gf.parts(fb, sFrom.set(), sums);
+            VarCalc.Measures mt = calc.measures(vTo);
+            VarCalc.Measures mf = calc.measures(vFrom);
             Map<String, Map<String, Object>> rows = new LinkedHashMap<>();
             double total = 0;
             for (Map.Entry<String, double[]> e : partsT.entrySet()) {
@@ -821,11 +857,11 @@ final class VarExplain {
                 out.add(r);
             }
             out.sort(Comparator.comparingDouble((Map<String, Object> r) -> -Math.abs((double) r.get("change"))));
-            double restated = calc.var(sFrom.vector()) - math.first().var();
+            double restated = calc.var(vFrom) - math.first().var();
             if (Math.abs(restated) > 0) {
                 Map<String, Object> r = freeRow("restatement", "Restatement since the official run", null);
                 r.put("from", math.first().var());
-                r.put("to", calc.var(sFrom.vector()));
+                r.put("to", calc.var(vFrom));
                 r.put("change", restated);
                 r.put("note", "the earlier date's VaR now less as captured");
                 out.add(r);
@@ -980,7 +1016,7 @@ final class VarExplain {
         }
 
         /** Each part's vector of a set. */
-        Map<String, double[]> parts(VarBook b, OrdinalSet set, VarService svc) {
+        Map<String, double[]> parts(VarBook b, OrdinalSet set, Sums sums) {
             Map<String, double[]> out = new LinkedHashMap<>();
             if (by.equals("node")) {
                 OrdinalSet rest = set;
@@ -988,17 +1024,17 @@ final class VarExplain {
                     OrdinalSet m = c.members().and(set);
                     rest = rest.andNot(c.members());
                     if (!m.isEmpty()) {
-                        out.put(c.id(), m.equals(c.members()) ? b.aggregate(c.id()) : b.vector(m, svc.sums()));
+                        out.put(c.id(), sums.of(b, m, m.equals(c.members()) ? c.id() : null));
                     }
                 }
                 if (!rest.isEmpty()) {
-                    out.put("(no child)", b.vector(rest, svc.sums()));
+                    out.put("(no child)", sums.of(b, rest, null));
                 }
                 return out;
             }
             Map<String, OrdinalSet.Builder> g = new LinkedHashMap<>();
             set.forEach(o -> g.computeIfAbsent(String.valueOf(b.trades().text("TT_BOOK", o)), k -> new OrdinalSet.Builder()).add(o));
-            g.forEach((k, v) -> out.put(k, b.vector(v.build(), svc.sums())));
+            g.forEach((k, v) -> out.put(k, sums.of(b, v.build(), null)));
             return out;
         }
     }

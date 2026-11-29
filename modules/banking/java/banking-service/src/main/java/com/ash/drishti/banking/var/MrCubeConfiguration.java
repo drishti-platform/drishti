@@ -75,7 +75,8 @@ public class MrCubeConfiguration {
             org.springframework.beans.factory.ObjectProvider<MrCubeProperties> mr,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishti.banking.frtb.FrtbService> frtb, org.springframework.core.env.Environment env,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishti.server.engines.EngineRegistry> engines,
-            org.springframework.beans.factory.ObjectProvider<VarParametricProperties> parametric) {
+            org.springframework.beans.factory.ObjectProvider<VarParametricProperties> parametric,
+            org.springframework.beans.factory.ObjectProvider<VarEnginePath> enginePath) {
         return new VarPivotSource(() -> {
             VarService v = var.getIfAvailable();
             if (v == null) {
@@ -85,17 +86,19 @@ public class MrCubeConfiguration {
             return new VarPivotProvider(v, () -> com.ash.drishti.server.pivot.PivotConfiguration.running(engines, "var", true),
                     () -> com.ash.drishti.server.pivot.PivotConfiguration.running(engines, "mr-cube", mrSwitch), mr.getIfAvailable(MrCubeProperties::defaults),
                     () -> com.ash.drishti.server.pivot.PivotConfiguration.running(engines, "frtb-sa", true) ? MrCubeExtras.running(frtb.getIfAvailable()) : null)
-                    .parametric(parametric.getIfAvailable());
+                    .parametric(parametric.getIfAvailable())
+                    .engine(new EngineVectors(enginePath.getIfAvailable()));   // i9a step 10: the engine's vectors on var.route=engine
         });
     }
 
     @Bean
-    public MrCubeExtras mrCubeExtras(VarService svc, PivotCore core, VarPivotSource source, com.ash.drishti.banking.RiskLimits limits) {
+    public MrCubeExtras mrCubeExtras(VarService svc, PivotCore core, VarPivotSource source, com.ash.drishti.banking.RiskLimits limits,
+            org.springframework.beans.factory.ObjectProvider<VarEnginePath> enginePath) {
         VarPivotProvider p = source.provider();
         if (p == null) {
             throw new IllegalStateException("the pivot engine has no VaR provider: the MR cube needs the VaR engine");
         }
-        return new MrCubeExtras(svc, core, p, limits);
+        return new MrCubeExtras(svc, core, p, limits, enginePath.getIfAvailable());
     }
 
     @Bean

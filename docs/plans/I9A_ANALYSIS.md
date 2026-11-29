@@ -322,3 +322,10 @@ by the running drill, not a new one.
    overlapping sums and the stress set for every scope kind, not only nodes. One Opus lane, kit-proven before the host uses it.
 4. **CCR has never run at 10K trades or on the heap tier since the gate pruned them;** the 5 s opens and the per-viewer books are known.
 5. **Two sources of truth for official records** (V13) are closed only when the capture is the engine's; until lane F, 9 sites stay.
+
+## 10. Owner decisions (2026-11-29)
+All six as recommended: D1 A (separate `var-official-synthetic` kind, demo only); D2 access levels become row rules, as VaR (release
+notes say so); D3 bars warm netting set p99 ≤ 100 ms, tree ≤ 500 ms, first ask after prepare ≤ 1 s, ≤ 2× in-tree on warm asks accepted —
+missed bars keep CCR in-tree in i9a; D4 host provides OpenBLAS (`org.bytedeco.` provided prefix + SPEC), engine JARs drop their copy;
+D5 full health contract in i9b with the microkernel, i9a only the three additive reasons; D6 the listed routes stay in-tree, named by
+step 10's guard.

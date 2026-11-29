@@ -17,3 +17,11 @@ release goes ahead; each row is picked up in the next release's first wave.
 | api_sweep and command_sweep | `test_api_sweep_browser.py`, `test_command_sweep_browser.py` | Sweeps over every route and command: their lists follow the i8 routes in i9a. |
 | test_sample_docs (two tests): genomics contract names | `tools/testdata/sample_docs.py` | Same cause as the genomics contract-name row above. |
 | test_net_soak | `tools/test_net_soak.py` | A long network soak, not a core function; re-run with the soak after the combined i8. |
+
+## Added by the i8 final lane (2026-11-29)
+
+- drishti-risk 0.1.0 ships with two known kit findings, fixed in the next release (owner 2026-11-29: release build skipped `MarketKitIT`, ran `MarketRecordedIT` + `CcrRecordedIT`): `delivery / links closed` (javacpp `Slf4jLogger` referenced from `Logger`, resolves nowhere) and `scan / closed` (72 hostcompat findings).
+- `deploy/docker/ecs/console.Dockerfile` has no `COPY lib/wheels/` (same cause as the symlink; as in i7n).
+- Nine tests that fail under load and pass alone (`flakes.log`): bi_live, bi_reports_cross x2, bi_studio x2, modules_beside_jar G5 and G7 (two runs), page_walk `risk /var MACRO`, render_sign_in.
+- The live-port guard's reach: loopback names only, the pytest process only (not the browser it drives), no guard in the tools tests.
+- Snapshots row: re-recorded in i8 on the owner's approval. Rows green in `fix9out`: about_hints, bi, bi_datasets, sign_links, both sweeps, maps (except what the resume run shows).

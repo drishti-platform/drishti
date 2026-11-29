@@ -71,7 +71,8 @@ final class VarReports {
         if (!viaEngine()) {
             return stats.stats(node, measure, p);
         }
-        Map<String, Object> m = new LinkedHashMap<>(engine.statistics(who, node, measure, p, props.averageDays(), stressWeeks));
+        Map<String, Object> m = new LinkedHashMap<>(VarEnginePath.orInTree(() -> engine.statistics(who, node, measure, p, props.averageDays(), stressWeeks),
+                () -> stats.stats(node, measure, p)));   // a shape answered in-tree by design: the in-tree answer, not a 400
         m.remove("path");
         return m;
     }
@@ -81,8 +82,8 @@ final class VarReports {
         if (!viaEngine()) {
             return backtesting.answer(node, upTo, false);
         }
-        return backtesting.answer(node, upTo, false, last -> engine.backtesting(who, last, backtesting, props.backtesting().confidences(),
-                props.backtesting().window()));
+        return VarEnginePath.orInTree(() -> backtesting.answer(node, upTo, false, last -> engine.backtesting(who, last, backtesting,
+                props.backtesting().confidences(), props.backtesting().window())), () -> backtesting.answer(node, upTo, false));
     }
 
     ContentDocs docs() {

@@ -25,6 +25,7 @@ drishti:
         simulation-run: { kinds: [ simulation-run ] }   # the kind the simulation runs are read from
         exposure-path: { kinds: [ exposure-path ] }   # the kind the simulated exposure paths are read from
         netting-set: { kinds: [ netting-set ] }   # the kind the netting sets are read from
+        netting-set-trade: { kinds: [ netting-set ], field: TRADES }   # each set's stored members and their MtM: today's MtM on a date without trade valuations (as in-tree)
         csa: { kinds: [ csa ], as-of: on-or-before }   # a reference kind: each CSA as last loaded on or before the date (in-tree reads it so)
         collateral-balance: { kinds: [ collateral-balance ] }   # the kind the collateral balances are read from
         trade-valuation: { kinds: [ trade-valuation ] }   # the kind the trade valuations are read from (the market-risk pack)

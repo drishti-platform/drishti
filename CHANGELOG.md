@@ -17,12 +17,13 @@
 
 ## 2.9.11.i8 (2026-11-28)
 
-The production release: a standard layout and a profile that refuses an unsafe start, a role Home for every user, one catalogue of
+The production release: a standard layout and a profile that refuses an unsafe start, a role Home for every role (opt-in), one catalogue of
 tables, loaders and a guide page per load type, and VaR answered by the Drishti Risk market-risk engine.
 
 ### One Home
 
-- **One Home page** (`/home`): the role Home Sutra is the only Home; the cards page and its machinery (`home_cards.py`, `home_cards_routes.py`,
+- **Role Homes are opt-in:** the lens landings (Risk, Trading, Market, World) and the sign-in landing are as before; the role Homes stay available from the person menu (**Your Home (by role)**, `/home`).
+- **One role-Home page** (`/home`): the role Home Sutra is the only role Home; the cards page and its machinery (`home_cards.py`, `home_cards_routes.py`,
   `config/home-cards.yaml`, a module's `home: role-cards:` and `needs:`, the `homeCards` setting) are gone. The cards are panels of each Home's Sutra
   (`core/data-table`, `core/scatter-plot`, `core/event-timeline` ...), and every Home has **Since you were here** and **Data loads**. `/home/role` and
   `/api/home/cards*` are removed.
@@ -34,10 +35,7 @@ tables, loaders and a guide page per load type, and VaR answered by the Drishti 
 - **Needs you and Pinned are back, as the person's own tables:** `home_needs` (the alerts raised for them and the approvals they may decide, four eyes
   respected, worst first) and `home_pinned` (their pinned entities) are bound as the person in every Home Sutra (`core/exceptions-list`, `core/data-table`);
   no bespoke UI. Two people see only their own rows (tests).
-- **A lens opens a Home, not a landing page:** the lens file's `home.home` names a role Home (Risk `risk-manager`, Trading `trader`, Market `market-data`, World
-  `economist`); `/` opens `/home` and the console passes the Home to the server as the person's default start (`GET /api/v1/homes/view?home=`). The three
-  lens landing templates, the World landing, their scripts and styles, `/api/home/{trading,market,search}`, `/home/landing/*`, the landing rules and the `homeLanding`
-  setting are deleted.
+- **A lens may name a role Home** (`home.home`, optional): `/home` opens it as the default start for a person with no start Home of their own (`GET /api/v1/homes/view?home=`); the lens landings, the `homeLanding` setting and the landing rules are unchanged.
 - **The economist Home names the module that replaced economy** (`external-data`, `config/homes/external-data/`), and a test fails on a Home that
   names a module no manifest declares.
 
@@ -66,7 +64,7 @@ tables, loaders and a guide page per load type, and VaR answered by the Drishti 
 
 ### Your Home
 
-- **Home** is where every person lands after signing in: the role's cards, **Needs you**, a digest of what changed since the last visit,
+- **Home** (opt-in, from the person menu): the role's cards, **Needs you**, a digest of what changed since the last visit,
   per-person pin, hide, move and snooze, Calm and Cockpit layouts, and **View as** another role. Banking, market-data and genomics Homes ship;
   a module brings its own cards and tables.
 

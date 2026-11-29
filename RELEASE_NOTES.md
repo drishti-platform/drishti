@@ -15,12 +15,12 @@
 -->
 # Drishti 2.9.11.i8: release notes
 
-*The production release.* A layout every site shares, a profile that refuses an unsafe start, a Home for every role, one table catalogue,
+*The production release.* A layout every site shares, a profile that refuses an unsafe start, a Home for every role (opt-in; the lens landings stay the default), one table catalogue,
 loaders with a page per load type, and VaR answered by the Drishti Risk market-risk engine.
 
 ## What changes for users
 
-- **Home:** signing in lands on your role's Home (cards, Needs you, what changed since your last visit); pin, hide, move and snooze cards,
+- **Home:** your role's Home (opt-in: Account menu, Your Home (by role); signing in lands where it did before) (cards, Needs you, what changed since your last visit); pin, hide, move and snooze cards,
   switch Calm and Cockpit, **View as** another role.
 - **Data loads:** Admin, Data loads, **Upload** takes a data file, builds its `.ready` from a form and checks both against the kind's contract;
   Help has a page for every load type.

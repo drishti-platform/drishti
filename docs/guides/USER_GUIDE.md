@@ -57,7 +57,7 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 | [Share a view with a note](#share-a-view-with-a-note), [Your inbox](#your-inbox) | Send a view to colleagues; what they sent you |
 | [Monitors](#monitors), [Alerts](#alerts), [Workspaces](#workspaces) | Watching many entities at once |
 | [Approvals](#approvals) | Everything waiting for your four eyes, in one queue |
-| [Your Home](#your-home) | The page you land on after signing in: Needs you, your role's cards, pin, hide and move them |
+| [Your Home](#your-home) | The role Home you open from the Home picker: Needs you, your role's panels, pin, hide and move them |
 | [Your settings](#your-settings), [Themes](#themes), [Domain packs](#domain-packs-choosing-what-you-see) | Making the console yours |
 | [The workbench](#the-workbench-changing-how-a-screen-looks) | Changing how a screen looks |
 | [Administration](ADMIN_GUIDE.md#29-the-admin-pages-at-a-glance) | Users, roles, packs, audit, health, caches, capacity |
@@ -69,8 +69,8 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 
 | Page | Address | What it is for |
 |---|---|---|
-| Landing | `/` | The start page, with a button to open the terminal; signed in, the fact of the day and quick cards ([Home: the fact of the day](#home-the-fact-of-the-day)); when you work in a lens, `/` opens that lens's Home (`/home`) |
-| Your Home | `/home` | The Home made for your role: figures, Needs you, Pinned, exceptions and what changed ([Your Home](#your-home)) |
+| Landing | `/` | The start page, with a button to open the terminal; signed in, the fact of the day and quick cards ([Home: the fact of the day](#home-the-fact-of-the-day)); when you work in a lens, `/` opens that lens's landing (its default, or the one you picked) |
+| Your Home | `/home` | The role Home, opt-in (Account menu → *Your Home (by role)*, or choose `/home` as your landing page in Settings): figures, Needs you, Pinned, exceptions and what changed ([Your Home](#your-home)) |
 | Terminal | `/t` | The command line, your pinned entities and example commands |
 | View | `/v/<kind>/<id>` | One entity, laid out in full (for example `/v/trade/MX-20000001`) |
 | Pick list and search results | `/s?q=…` | Entities a command names (`TRD MX-200000`) or a `where` search finds |
@@ -94,7 +94,8 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 
 ## Your Home
 
-After you sign in you land on **Your Home**, the one Home page made for your role (`/home`); the functions list stays in the menu and in the command
+**Your Home** is the Home made for your role (`/home`). It is opt-in: signing in lands where it always did (the terminal, or the landing page you chose in
+Settings), and you open Your Home from **Account → Your Home (by role)** or make `/home` your landing page in Settings. The functions list stays in the menu and in the command
 line (`Ctrl+K` / `⌘K`). Your Home is a set of panels drawn from the figures the server already holds for you, so what you see follows your
 roles and, like every table, your row rules and masks. The panels are the parts of your role's Home (a Rachana screen of library parts), so a
 panel looks and behaves like the same part anywhere else in Drishti.
@@ -144,11 +145,8 @@ Homes of your roles, and only while the module that owns a Home is on. With one 
 moves: every figure is still read as *you*, under your row rules and masks, so an administrator who may not read a desk's rows sees that Home with those
 rows left out. The server refuses **View as** to anyone who is not an administrator; everyone else chooses a start Home with the picker.
 
-**A lens opens its Home.** When you work in a lens (Risk, Trading, Market, World) the lens names the Home it opens (the risk manager's, the trader's,
-the market-data Home, the economist's) and that is the one you land on, unless you chose a start Home of your own. It is the same Home page and the
-same buttons; there is no separate landing page per lens.
-
-**The logo** at the top left always brings you back to Your Home.
+**A lens keeps its landing.** When you work in a lens (Risk, Trading, Market, World), `/` shows the lens's own landing (its default, or the one you
+picked on Home). The role Homes stay available from **Account → Your Home (by role)** and are not the default.
 
 **Two layouts.** Most roles get the calm layout: panels in three columns, room to read. Risk-manager roles get the cockpit: the figures in one row
 first, denser. On a phone the panels stack, in the order of your Home.

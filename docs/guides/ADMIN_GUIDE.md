@@ -845,18 +845,21 @@ To turn lenses off, set `DRISHTI_LENSES=` (empty) and restart: people inside one
 
 ## 15. Home: the lens's Home, cards and chips
 
-**The lens's Home.** A lens names the Home it opens, a role Home of the server ([section 15.1](#151-configuring-role-homes)); there is no landing page of a lens's own. The lens
-file says it:
+**The lens's landings.** Each shipped lens with a lens file has three landing pages, each filled from the engines' and packs' own answers. The links at the top
+of Home switch between them, and the choice is remembered in the person's settings (`homeLanding`, read back by `/api/v1/me/settings`). A landing the lens does not
+offer gives the lens's default. "The classic Home" (`?landing=today`) opens the product's Home with the lens's sections. The role Homes ([section 15.1](#151-configuring-role-homes))
+are opt-in: they are not the default of a lens or of signing in, and stay reachable from the person menu (**Your Home (by role)**) and at `/home`. The lens file sets the landings:
 
 ```yaml
 home:
-  home: risk-manager               # the Home this lens opens (config/homes/<module>/): a Home Sutra on the one Home page (/home)
+  landing: desk                    # the default
+  landings: [desk, command, map]
+  template: home/risk_landing.html # a home/<name>_landing.html page; a file that names none gets Drishti Risk's
+  titles: { desk: Risk desk, command: Command first, map: Risk map }
+  landing-by-role: {}              # {role: landing}, wins over a person's remembered choice
+  home: risk-manager               # optional: the role Home that /home opens in this lens for a person with no start Home of their own
   sections: { stats: off, grammar: off, pipeline: off, capabilities: off, views: off }   # the product's public Home sections
 ```
-
-While a person works in the lens, `/` opens `/home`, and the console asks the server for that Home as their **default start**: it is used only for a person who has not chosen
-a start Home of their own and only when the Home is one they are offered (`GET /api/v1/homes/view?home=<name>`); a person with no Home offered gets the public landing page.
-Shipped: Risk opens `risk-manager`, Trading `trader`, Market `market-data`, World `economist`. The lens never widens what a Home shows: every figure is read as the person.
 
 **Cards and chips** come from the lens's registry entry (`cards:`, each `{title, cmd, icon}`; `chips:`, command lines). A card or chip is
 shown only while its function is on for the person, so a lens whose capital markets functions are off loses `USEQ AAPL` and `FUND SPY`
@@ -865,8 +868,8 @@ without a change to any file. A site replaces them in the console's `edition:` b
 
 ### 15.1 Configuring role Homes
 
-Everyone lands on **Your Home** (`/home`) after signing in, unless they asked for another page or chose another landing page in their
-settings (`landing`). There is one Home page and one way to build it: a Home is a **Rachana Sutra** of library parts over the **home tables** the server serves for
+**Your Home** (`/home`) is opt-in: signing in lands on the page the person asked for or the landing page they chose in their settings (`landing`, default the terminal); they
+open their role Home from the person menu, or choose `/home` as their landing page. There is one Home page and one way to build it: a Home is a **Rachana Sutra** of library parts over the **home tables** the server serves for
 the person. What it holds is configured in files, none of it code:
 
 | What | Where | Says |
@@ -938,9 +941,8 @@ The command line suggests
 `VAR BANK`, `VRES DESK:RATES`, `EXP CPTY:CP-ALDERSHOT`; the registry's chips add `VAR DESK RATES`, `EXP BANK`, `VLIM` and `VOFF`, and its
 cards open the bank's and the rates desk's VaR, VaR results by desk and a counterparty's exposure.
 
-**Its Home** is the risk manager's Home (`risk-manager`, `config/homes/banking/risk-manager.sutra.yaml`): the lens file names it with `home: { home: risk-manager }`,
-so signing in while in this lens opens it (`/` redirects to `/home`). The Home is a Rachana Sutra over the home tables ([section 15.1](#151-configuring-role-homes)): VaR and
-exposure against their limits, what needs you, what changed. The lens has no landing page of its own.
+**Its Home** is the risk manager's Home (`risk-manager`, `config/homes/banking/risk-manager.sutra.yaml`): the lens file may name it with `home: { home: risk-manager }`; it opens on `/home` (the person menu), while `/` shows the lens's landing. The Home is a Rachana Sutra over the home tables ([section 15.1](#151-configuring-role-homes)): VaR and
+exposure against their limits, what needs you, what changed.
 
 ### 16.2 Drishti Trading
 
@@ -957,9 +959,9 @@ out.
 `SMAT BOOK BOOK-RATES-1 20` opens the scenario matrix: the book's scenarios across its last 20 business dates
 ([VAR_GUIDE.md section 3.9](VAR_GUIDE.md#39-the-scenario-matrix-smat)).
 
-**Its Home** is the trader's Home (`trader`, `config/homes/banking/trader.sutra.yaml`): the lens file names it with `home: { home: trader }`. Positions and P&L, the
+**Its Home** is the trader's Home (`trader`, `config/homes/banking/trader.sutra.yaml`): the lens file may name it with `home: { home: trader }`. Positions and P&L, the
 pre-deal check form and the market tiles are panels of that Sutra; their tables (`home_positions`, `home_pnl_days`, `home_market_tiles`) are served by the module that
-owns the data and show their own empty words until it does. The lens has no landing page of its own.
+owns the data and show their own empty words until it does.
 
 The trading module's server API (`GET /api/v1/trading/landing/{role,me,valuations,blotter,risk,limits,pnl-var,traders}`, `POST /api/v1/trading/landing/check`;
 [API_REFERENCE.md](API_REFERENCE.md)) computes, as the person, the figures a trader's Home draws from: P&L today (the MtM change of the books' trades over two
@@ -1082,7 +1084,7 @@ cp config/lenses/banking/risk.yaml config/lenses/banking/my-desk.yaml
 | `menus.top` | the top menus it puts first, by id, in order; the others follow (a subject menu it names is drawn too where the distribution names no list) |
 | `menus.<menu>` | the items it puts first per menu (`views`, `bi`, `build`, `admin`, `help`, `footer`, or a module's menu), by the ids in `drishti-console/config/sitemap.yaml` and the modules' manifests (`console.menus`); nothing is left out |
 | `menus.placeholder` | the command line's placeholder |
-| `home.home`, `home.sections` | Home ([section 15](#15-home-the-lenss-home-cards-and-chips)); `home` names the role Home the lens opens (a Home of `config/homes/`); `sections` switches off `house`, `stats`, `grammar`, `pipeline`, `capabilities`, `views`, `close` |
+| `home.landing`, `home.landings`, `home.template`, `home.titles`, `home.landing-by-role`, `home.home`, `home.sections` | Home ([section 15](#15-home-the-lenss-home-cards-and-chips)); `home` optionally names the role Home `/home` opens in the lens (a Home of `config/homes/`); `sections` switches off `house`, `stats`, `grammar`, `pipeline`, `capabilities`, `views`, `close` |
 | `phone` | the phone display ([section 17.1](#171-on-a-phone)) |
 
 Then add `my-desk` to `drishti.lenses` (or a distribution's `lenses.offered`) and restart. A lens a person opens also needs a registry

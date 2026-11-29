@@ -29,7 +29,7 @@
 
 <header class="tbar" role="banner">
  <div class="tbar-row1">
-  <a class="tbar-brand" href="{{ BASE }}{{ '/home' if me else '/' }}" aria-label="{{ PRODUCT }} Home">{{ brand_mark("brand-mark") }}
+  <a class="tbar-brand" href="{{ BASE }}/{% if me and request.url.path != "/" %}?from={{ (request.url.path ~ ("?" ~ request.url.query if request.url.query else "")) | urlencode }}{% endif %}" aria-label="{{ PRODUCT }} home">{{ brand_mark("brand-mark") }}
     <span class="tbar-name"><span>{{ PRODUCT }}</span></span></a>
 
   <div class="tbar-find">
@@ -152,6 +152,7 @@
         <div class="dropdown-divider"></div>
         <a class="dropdown-item" href="{{ BASE }}/account"><i class="bi bi-person-circle" aria-hidden="true"></i> My account</a>
         <a class="dropdown-item" href="{{ BASE }}/account#settings"><i class="bi bi-sliders" aria-hidden="true"></i> Settings</a>
+        {% if me %}<a class="dropdown-item" href="{{ BASE }}/home"><i class="bi bi-house-heart" aria-hidden="true"></i> Your Home (by role)</a>{% endif %}
         {% if AUTH_ENABLED %}<div class="dropdown-divider"></div>
         <form method="post" action="{{ BASE }}/logout" class="m-0"><button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sign out</button></form>
         {% else %}<div class="dropdown-divider"></div>

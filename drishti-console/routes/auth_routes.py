@@ -214,16 +214,15 @@ async def save_settings(request: Request):
 
 
 async def _landing(request: Request, profile: dict, target: str) -> str:
-    """Where to go after signing in: the page asked for; else the landing page the person chose themselves; else Your Home (``/home``),
-    their role's Home as cards, for everyone."""
+    """Where to go after signing in: the page asked for, or the user's chosen landing page when none was. The role Homes (Your Home, ``/home``)
+    are opt-in: a person reaches them from Home's picker or sets ``/home`` as their landing page."""
     if target != "/t":
         return target
     who = request.app.state.auth.identity_for(profile)
     try:
-        chosen = _safe_next((await request.app.state.backend.settings(who)).get("landing") or "/t")
+        return _safe_next((await request.app.state.backend.settings(who)).get("landing") or "/t")
     except Exception:  # noqa: BLE001 - a missing landing page never blocks a sign-in
-        return "/home"
-    return "/home" if chosen == "/t" else chosen
+        return target
 
 
 @router.post("/account/password")

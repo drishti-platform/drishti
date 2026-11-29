@@ -537,7 +537,7 @@ counts.
 **Implementation:** `drishti.ccr.exposure.access.<role>[<counterparty, group or legal entity>]` is `trades`, `aggregate` or `none`; a
 netting set takes the widest level of its counterparty, the counterparty's group and its legal entity; a role with no entry sees all at
 `trades` when it may open `exposure-path`. A scope naming trades (`TRD:`, `DESK:`, `BOOK:`, `WHERE:`) needs `trades` on every set it
-touches (`403`). The `counterparty` kind's `NAME` mask shows the id in labels. The restricted (wall-crossed) list is not built. Audited:
+touches (`403`). On the engine path (`exposure.route: engine` or `path=engine`) the levels are the person's row rules on the `exposure-path` kind: the engine counts only the rows the viewer may see, so a role's figures are those of its own sets, and a set at `aggregate` shows no netting-set row and no trade. Write the role's `rows:` for `exposure-path` on `NETTING_SET`, `COUNTERPARTY` and `LEGAL_ENTITY` so that it passes the sets the levels show and no other; a rule that differs is refused in words with the rule to write (or `path=in-tree`). The `counterparty` kind's `NAME` mask shows the id in labels. The restricted (wall-crossed) list is not built. Audited:
 `ccr-view`, `ccr-export`, `ccr-capture`, `ccr-whatif`, `ccr-official`, `ccr-reload`.
 
 | Action | Console (a person) | Token |

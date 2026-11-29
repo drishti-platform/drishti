@@ -45,7 +45,8 @@ import org.junit.jupiter.api.Test;
  * <p>The lake: the exposure inputs are not in the shared 100,000-position VaR lake, and a local run holds at most 10,000 trades; so the
  * check reads the counterparty-risk sample day the SIMM side by side builds (one folder, built once, read only: the same lake both tests
  * read), or {@code -Dspeed.ccr-lake=<folder>}: a built lake (its {@code BUILT} stamp, {@code delta/}, {@code connectors/}) holding the
- * exposure inputs. Gated on {@code -Dspeed.exposure=true}; the tier as the side by side ({@code -Dsbs.tier=heap}; default mapped).
+ * exposure inputs (10,000 trades: {@code python tools/drishti.py lake demo --exposure ten-thousand --only counterparty-risk --lake <folder>/delta
+ * --data-dir <folder>/data --connectors-dir <folder>/connectors --as-of data --no-signal}, then a {@code BUILT} file). Gated on {@code -Dspeed.exposure=true}; the tier as the side by side ({@code -Dsbs.tier=heap}; default mapped).
  */
 class ExposureSpeedCheckTest {
 
@@ -203,6 +204,9 @@ class ExposureSpeedCheckTest {
             out.put("simm_p50_ms_" + path, pct(simm.get(path), 0.50));
             out.put("simm_p99_ms_" + path, pct(simm.get(path), 0.99));
         }
+        List<String> missed = bars(out);
+        out.put("bars_missed", missed);
+        out.put("bars_met", missed.isEmpty());
         out.put("figures_differ", differ.size());
         out.put("rss_mb_end", rssMb());
         out.put("engine_card_end", card());
@@ -215,6 +219,46 @@ class ExposureSpeedCheckTest {
         Files.writeString(folder.resolve("speed-exposure-" + out.get("tier") + ".json"), line + "\n");
         assertThat(sets).as("netting sets with paths").isNotEmpty();
         assertThat(differ).as("figures that differ between the paths").isEmpty();
+        if (Boolean.parseBoolean(System.getProperty("speed.bars", "true"))) {
+            assertThat(missed).as("the D3 bars (owner 2026-11-29; missed: CCR stays in-tree, exposure.route and simm.route are not flipped)").isEmpty();
+        }
+    }
+
+    /** D3 bar: a warm netting set answer's p99 on the engine path, ms ({@code -Dspeed.bar.nset-p99-ms}). */
+    static final long BAR_NSET_P99_MS = Long.getLong("speed.bar.nset-p99-ms", 100);
+    /** D3 bar: a warm tree answer on the engine path, ms (every warm round; {@code -Dspeed.bar.tree-ms}). */
+    static final long BAR_TREE_MS = Long.getLong("speed.bar.tree-ms", 500);
+    /** D3 bar: the first ask of the date after the prepare, ms ({@code -Dspeed.bar.first-ms}). */
+    static final long BAR_FIRST_MS = Long.getLong("speed.bar.first-ms", 1000);
+    /** D3: warm asks (netting set and SIMM, p50) accepted up to this many times in-tree ({@code -Dspeed.bar.ratio}), with a small slack for a 1 ms in-tree. */
+    static final double BAR_RATIO = Double.parseDouble(System.getProperty("speed.bar.ratio", "2.0"));
+    static final long BAR_SLACK_MS = 5;
+
+    /** The bars (plan I9A_ANALYSIS section 4, decision D3) against the numbers the run put in {@code out}; the words of each bar missed. */
+    private static List<String> bars(Map<String, Object> out) {
+        List<String> missed = new ArrayList<>();
+        bar(missed, "first ask after prepare (open_engine_ms)", num(out, "open_engine_ms"), BAR_FIRST_MS);
+        bar(missed, "warm netting set p99 (nset_p99_ms_engine)", num(out, "nset_p99_ms_engine"), BAR_NSET_P99_MS);
+        bar(missed, "tree (tree_p50_ms_engine, the warm rounds' median)", num(out, "tree_p50_ms_engine"), BAR_TREE_MS);
+        ratio(missed, "netting set p50", num(out, "nset_p50_ms_engine"), num(out, "nset_p50_ms_in-tree"));
+        ratio(missed, "SIMM total p50", num(out, "simm_p50_ms_engine"), num(out, "simm_p50_ms_in-tree"));
+        return missed;
+    }
+
+    private static long num(Map<String, Object> out, String k) {
+        return out.get(k) instanceof Number n ? n.longValue() : -1;
+    }
+
+    private static void bar(List<String> missed, String what, long ms, long limit) {
+        if (ms < 0 || ms > limit) {
+            missed.add(what + " " + ms + " ms over " + limit + " ms");
+        }
+    }
+
+    private static void ratio(List<String> missed, String what, long engine, long inTree) {
+        if (engine < 0 || inTree < 0 || engine > BAR_RATIO * inTree + BAR_SLACK_MS) {
+            missed.add(what + ": engine " + engine + " ms against in-tree " + inTree + " ms, over " + BAR_RATIO + "x");
+        }
     }
 
     /** The scope route's figures in whole units and its peak date. */

@@ -281,7 +281,9 @@ native library does not load (a host without its platform library, Windows witho
 - *Prepared dates.* `market-risk.yaml` has an `on: start` trigger and a data-version trigger: the newest date is opened and its
   headline answers cached at start and after every load, so the first person to ask is answered from a ready date. While a date is being
   prepared an ask is told "preparing" (HTTP 503, `DRS-1024`; `ENG-5025` from the engine) and the console shows one busy message; the
-  previous version answers until the new one is ready.
+  previous version answers until the new one is ready. `ccr.yaml` has the same two triggers: the exposure tree, the counterparty summary,
+  the bank scope and every netting set's SIMM total (collect and post) are asked at start and after a load, and a server load tells the
+  engines at once (`Engines.inputsChanged`) instead of at their next poll.
 - *Kept images.* The engine keeps each date's books as files under `<data>/engines/<engine>/kept`; `limits.disk-gb` (default 20 for
   `market-risk` and `ccr`; 0 is no limit) bounds them, least recently used first.
 

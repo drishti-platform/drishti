@@ -100,8 +100,7 @@ public class ExposureController {
             @RequestParam(required = false) String run, @RequestParam(required = false) Boolean strict, AsOf asOf,
             @RequestParam(required = false) String path, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         if (enginePath.engine(path)) {                                 // R2: the ccr engine through the host (ExposureEnginePath)
-            ExposureEnginePath.offeredOnly(run, strict);
-            return enginePath.scope(p, scope(scope), date(asOf), new ExposureEnginePath.Measures(q, collateral));
+            return enginePath.scope(p, scope(scope), date(asOf), new ExposureEnginePath.Measures(q, collateral, run, strict));
         }
         return views.scope(p, scope(scope), date(asOf), ask(q, collateral, run, strict));
     }
@@ -121,12 +120,22 @@ public class ExposureController {
             @RequestParam(required = false) String run, @RequestParam(required = false) String dates, @RequestParam(required = false) String format,
             AsOf asOf, @RequestParam(required = false) String path, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         if (enginePath.engine(path)) {
-            ExposureEnginePath.offeredOnly(run, null);
-            if (format != null && !format.isBlank() || "all".equalsIgnoreCase(dates)) {
-                throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "the engine path answers the profile at the primary dates as JSON "
-                        + "for now; the look-back dates and the CSV and JSON Lines files are answered in-tree (path=in-tree)");
+            var measures = new ExposureEnginePath.Measures(q, collateral, run, null);
+            if ("all".equalsIgnoreCase(dates)) {                           // the look-back grid points: an engine output not yet there (E2)
+                throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "the engine path answers the profile at the primary dates "
+                        + "for now; dates=all (the look-back dates) is answered in-tree (path=in-tree)");
             }
-            return ResponseEntity.ok(enginePath.profile(p, scope(scope), date(asOf), new ExposureEnginePath.Measures(q, collateral)));
+            if ("csv".equalsIgnoreCase(format)) {
+                return ResponseEntity.ok().contentType(new MediaType("text", "csv"))
+                        .header("Content-Disposition", "attachment; filename=\"exposure-profile.csv\"")
+                        .body(enginePath.profileFile(p, scope(scope), date(asOf), measures, true));
+            }
+            if ("jsonl".equalsIgnoreCase(format)) {
+                return ResponseEntity.ok().contentType(MediaType.parseMediaType(com.ash.drishti.server.dist.JsonlWriter.MEDIA_TYPE))
+                        .header("Content-Disposition", "attachment; filename=\"exposure-profile.jsonl\"")
+                        .body(enginePath.profileFile(p, scope(scope), date(asOf), measures, false));
+            }
+            return ResponseEntity.ok(enginePath.profile(p, scope(scope), date(asOf), measures));
         }
         ExposureService.Ask a = ask(q, collateral, run, null);
         if ("csv".equalsIgnoreCase(format)) {

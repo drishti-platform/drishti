@@ -43,7 +43,7 @@ import org.springframework.stereotype.Component;
  * service, never by a Risk type. The engine reads the SIMM inputs as lake tables bound in {@code config/engines/ccr.yaml} (the position
  * sensitivities' elements, the factor dictionary, the licensed parameter files as the {@code simm-parameters} kind, the FX mids); the host
  * resolves the scope (a netting set's records as its trade master places them, an analytic scope's records, the viewer's rows: the
- * engine's {@code simm-members}) and keeps the CSA's terms (version, regimes, calculation currency). One switch,
+ * engine's {@code simm-rows}, ordinals of its {@code simm-index}) and keeps the CSA's terms (version, regimes, calculation currency). One switch,
  * {@code drishti.module.banking.simm.route}: {@code in-tree} (default) or {@code engine}; a request may name its {@code path}. What the
  * engine answers the hand-built examples (its own copy, no data read), parameter overrides ({@code simm-overrides}) and the CSA's add-ons
  * ({@code simm-addon-*}, the host's terms and lines) as in-tree.
@@ -158,14 +158,8 @@ public class SimmEnginePath {
         if (example) {
             prm.put("simm-scope", SimmService.EXAMPLE);
         } else {
-            List<Map<String, Object>> members = new ArrayList<>();
-            for (FrtbData.Record r : recs) {
-                members.add(new LinkedHashMap<>(Map.of("SCOPE", s, "SENSITIVITY_ID", r.id())));
-            }
-            if (members.isEmpty()) {
-                members.add(new LinkedHashMap<>(Map.of("SCOPE", s)));   // the scope with no record: a run of no element, as in-tree
-            }
-            prm.put("simm-members", members);
+            prm.put("simm-rows", simmRows(p, day.date(), recs));      // the scope's records as ordinals of the viewer's own simm-index, ended by -1
+            prm.put("simm-row-scopes", List.of(s));
         }
         if (!ch.overrides().isEmpty()) {                                // what-if parameters, as the in-tree run applies them
             List<String> o = new ArrayList<>();
@@ -267,9 +261,42 @@ public class SimmEnginePath {
         m.put("refused", ((Number) tc.get("REFUSED")).intValue());
         Map<String, Object> pv = new LinkedHashMap<>();
         pv.put("Business date", String.valueOf(day.date()));
-        pv.put("Records in scope", recs.size());
+        if (!example) {                                                 // the words the in-tree run gives from the day it read (the host's data), in its order
+            pv.put("Known at", "latest");
+            pv.put("Sensitivity batches", new ArrayList<>(new java.util.TreeSet<>(day.sens().batches())));
+            pv.put("Records in scope", recs.size());
+            pv.put("Factor dictionary", day.sens().dictionary().version() + " (" + day.sens().dictionary().size() + " factors)");
+            pv.put("Refused on load (with DRS codes)", day.sens().refusals());
+            if (day.spanning() > 0) {
+                pv.put("Records whose trades span netting sets (DRS-5335, left out of SIMM)", day.spanning() + " " + day.spanningIds());
+            }
+        } else {
+            pv.put("Records in scope", recs.size());
+        }
+        if (ns != null) {
+            pv.put("Netting set", ns.id() + " · counterparty " + ns.counterparty() + " · CSA " + ns.csa() + " · " + ns.trades().size() + " trades");
+            pv.put("Trades without sensitivities", missing + (missing > 0 ? " (incomplete: SIMM of the trades that have them)" : ""));
+            pv.put("CSA terms", csa == null ? "no CSA record: the default version, regime NONE, USD, no add-on"
+                    : "version " + (csa.version() == null ? "(none: the default)" : csa.version()) + ", collect " + collect + ", post " + post
+                    + ", calculation currency " + csa.calculationCurrency() + ", add-ons: fixed " + csa.fixed() + ", multipliers " + csa.multipliers()
+                    + ", notional factors " + csa.factors());
+            pv.put("Regimes", "every regime's trades are the netting set's SIMM trades (no per-regime eligibility on the trade master yet); binding: collect "
+                    + cr + ", post " + pr);
+        }
+        if (!regimes.isEmpty()) {
+            List<String> unknown = new ArrayList<>();
+            for (String r : java.util.stream.Stream.concat(collect.stream(), post.stream()).distinct().toList()) {
+                if (!regimes.contains(r)) {
+                    unknown.add("DRS-5334 regime " + r + " is not recognised by SIMM " + ver.get("VERSION"));
+                }
+            }
+            if (!unknown.isEmpty()) {
+                pv.put("Regimes not recognised (ignored)", unknown);
+            }
+        }
         pv.put("SIMM version", ver.get("DESCRIPTION"));
         pv.put("Parameter file", "simm-parameters " + ver.get("VERSION") + " · SHA-256 " + ver.get("PARAMETER_SHA256"));
+        pv.put("Calculation currency", calc);
         pv.put("Choices", ch.asMap());
         if (!overrides.isEmpty()) {
             pv.put("Overrides (not the regulatory figure)", overrides);
@@ -553,6 +580,28 @@ public class SimmEnginePath {
     private static List<Map<String, Object>> rows(EngineAnswer answer, String name) {
         List<Map<String, Object>> r = com.ash.drishti.banking.exposure.ExposureEnginePath.rows(answer, name);
         return r == null ? List.of() : r;
+    }
+
+    /**
+     * The records of a scope as the engine's row set: the viewer's {@code simm-index} (each sensitivity id the viewer sees, under its ordinal),
+     * then the ordinals of the records in index order, ended by -1; a record the viewer's index does not hold is left out, a scope with
+     * no record is the row set of no ordinal.
+     */
+    private List<Integer> simmRows(Principal p, LocalDate date, List<FrtbData.Record> recs) {
+        Map<String, Integer> ordinal = new java.util.HashMap<>();
+        for (Map<String, Object> r : rows(call(p, Map.of(), date, List.of("simm-index")), "simm-index")) {
+            ordinal.put(String.valueOf(r.get("SENSITIVITY_ID")), ((Number) r.get("SIMM_ROW")).intValue());
+        }
+        java.util.TreeSet<Integer> picked = new java.util.TreeSet<>();
+        for (FrtbData.Record r : recs) {
+            Integer o = ordinal.get(r.id());
+            if (o != null) {
+                picked.add(o);
+            }
+        }
+        List<Integer> out = new ArrayList<>(picked);
+        out.add(-1);
+        return out;
     }
 
     private EngineAnswer call(Principal p, Map<String, Object> params, LocalDate date, List<String> outputs) {

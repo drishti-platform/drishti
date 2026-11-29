@@ -18,8 +18,7 @@
 ## 2.9.11.i8 (2026-11-28)
 
 The production release: a standard layout and a profile that refuses an unsafe start, a role Home for every user, one catalogue of
-tables, loaders and a guide page per load type, and the first engine paths of Drishti Risk. Items marked with a comment name the branch
-that carries them, so a release that leaves a branch out can drop the lines (the lead trims them before the tag).
+tables, loaders and a guide page per load type, and VaR answered by the Drishti Risk market-risk engine.
 
 ### One Home
 
@@ -61,7 +60,7 @@ that carries them, so a release that leaves a branch out can drop the lines (the
   row-rule coverage.
 - **The console is its own deployable:** it keeps no lake folder and opens none; lake tables, table detail and run logs are server
   endpoints, `GET /api/v1/version` carries the API version and the console refuses a server it does not match.
-  <!-- i8/console-lake: lake operations behind the server API, pack switch G2/G4/G5 -->
+ 
 - **Demo users** are named like the development administrator: `drishti-dev-risk`, `drishti-dev-genomics`, `drishti-dev-market`
   (demo profile only).
 
@@ -81,7 +80,7 @@ that carries them, so a release that leaves a branch out can drop the lines (the
 - **Refreshed public data:** GLEIF, funds (N-PORT 2026q3), the US equities universe (586 companies, widened to the Russell 2000) and the news
   and markets snapshot; the public packs' data is test data under `data/testdata`, not the pack.
 - **Genomics on the lake:** variants, samples, genes and cohorts come from the genomics pack's connector tables, and the module opens no file.
-  <!-- i8/merge3: genomics screens on the lake, the catalogue registry -->
+ 
 
 ### Modules and Rachana
 
@@ -89,7 +88,7 @@ that carries them, so a release that leaves a branch out can drop the lines (the
   `capital-markets` module; a `drishti.public-sector` distribution; **a retired module id (`economy`, `capital-markets`) refuses the start**
   and names the module to use.
 - **Rachana 1.1.2:** core fragments take `key`, `code`, `empty`, `when`, `span` and `where`; core/tabbed-views; libraries resolve beside pack
-  fragments and the palette lists them. The Home fragments (tile-grid, kpi-strip, exceptions-list, change-feed, calendar-list, headline-rail, use-bar-table) come with it. <!-- i8/rachana-11 -->
+  fragments and the palette lists them. The Home fragments (tile-grid, kpi-strip, exceptions-list, change-feed, calendar-list, headline-rail, use-bar-table) come with it.
 
 - **The module `trading-systems` (module rationalisation S3).** The `trading` module and the six `source-*` modules (Endur, Calypso, Murex, WSS,
   SwapOne, ICI) become one module of two kinds of pack: `trading` (moved out of banking: the one trade kind, its four derived kinds, the blotter)
@@ -119,11 +118,12 @@ that carries them, so a release that leaves a branch out can drop the lines (the
 
 ### Drishti Risk engines
 
-- **VaR and exposure on the risk engines, behind switches:** the VaR headline, tree, contributions, P&L path, what-if, parametric, history,
-  backtesting and statistics, and the exposure scope, profile, counterparty grain, pre-deal and tree, can be answered by the market-risk
-  and counterparty-risk engines instead of in-tree code, with the same figures to the bit (parametric within a relative 1e-12). The
-  switches are `drishti.module.banking.var.route`, `drishti.module.banking.var.consumers.route` and
-  `drishti.module.banking.exposure.route`. <!-- TODO(R2 flip): state the shipped defaults here once decided; today in-tree is the default. -->
+- **VaR is answered by the market-risk engine as shipped:** the VaR headline, tree, contributions, P&L path, what-if, parametric, history,
+  backtesting and statistics (`drishti.module.banking.var.route` and `...var.consumers.route` are `engine`) come from Drishti Risk with the
+  same figures to the bit (parametric within a relative 1e-12). Exposure and SIMM stay `in-tree` (`...exposure.route`) until i9. The build
+  places the two Drishti Risk engine JARs (`market-risk`, `ccr`) in `lib/engines` from the pinned drishti-risk (`drishti.risk.version`); a
+  server without them refuses every VaR figure in one sentence (`DRS-1022`). **Rollback:** `DRISHTI_VAR_ROUTE=in-tree` and
+  `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`.
 - **Reporting currency:** a request in another currency sums the book converted to it trade by trade, the reporting currency is a setting
   (`drishti.module.banking.var.reporting-currency`, USD as shipped, editable in Admin), and a backtest on fewer than 250 days is scaled
   (Basel light). The figures in a currency other than USD move by at most a unit against i7n.
@@ -131,16 +131,12 @@ that carries them, so a release that leaves a branch out can drop the lines (the
 
 ### Documents and tools
 
-- Tutorials 16 and 19 are shorter. <!-- i8/windows-docs -->
-- Windows: a replaced day segment is no longer held by a reader; the Windows test workflow builds the engine kit. <!-- i8/windows-docs -->
+- Tutorials 16 and 19 are shorter.
+- Windows: a replaced day segment is no longer held by a reader; the Windows test workflow builds the engine kit.
 
 ### Upgrading from i7n
 
 Read RELEASE_NOTES.md first: retired keys and module ids stop the start.
-
-## Unreleased (i8)
-
-- **VaR is answered by Drishti Risk's market-risk engine by default** (`drishti.module.banking.var.route` and `var.consumers.route` are `engine`; exposure and SIMM stay `in-tree` until i9). The build places the two Drishti Risk engine JARs (`market-risk`, `ccr`) in `lib/engines` from the pinned drishti-risk (`drishti.risk.version`); a server with an empty `lib/engines` refuses every VaR figure in one sentence. **Rollback:** `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`.
 
 ## 2.9.11.i7n (2026-11-25)
 

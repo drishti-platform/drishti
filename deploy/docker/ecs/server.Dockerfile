@@ -24,8 +24,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf 
 WORKDIR /opt/drishti
 # the install layout (docs/DEPLOYMENT_AND_QA_GUIDE.md section 1.4): the one server jar in <home>/lib, where every tool finds it
 COPY kernel/drishti-server/target/drishti-server-*-exec.jar lib/
-# shipped packs live outside the EFS paths, so a mount never hides them; installed packs go to data/packs/installed (EFS)
-COPY config/packs/ shipped/packs/
+# the market-risk and CCR engine JARs (Drishti Risk) and the role Homes ship outside the EFS paths, so a mount never hides them
+COPY lib/engines/ lib/engines/
+COPY config/homes/ shipped/homes/
 COPY config/lenses/ /opt/drishti/config/lenses/
 COPY config/ui-kit/ shipped/ui-kit/
 # the modules and the distribution files ship in the image (config/ is the node's EFS mount): absolute roots below
@@ -42,7 +43,7 @@ ENV DRISHTI_HOME=/opt/drishti \
     DRISHTI_LIB_PATH=/opt/drishti/data/lib \
     DRISHTI_MODULES_HOME=/opt/drishti/shipped/modules \
     DRISHTI_DISTRIBUTIONS_DIR=/opt/drishti/shipped/distributions \
-    DRISHTI_PACKS_DIR=/opt/drishti/shipped/packs \
+    DRISHTI_HOMES_DIR=/opt/drishti/shipped/homes \
     DRISHTI_UI_KIT_DIR=/opt/drishti/shipped/ui-kit \
     DRISHTI_CONNECTORS_DIR=/opt/drishti/config/connectors \
     DRISHTI_NET_DIR=/opt/drishti/config/net \

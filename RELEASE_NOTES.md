@@ -16,8 +16,7 @@
 # Drishti 2.9.11.i8: release notes
 
 *The production release.* A layout every site shares, a profile that refuses an unsafe start, a Home for every role, one table catalogue,
-loaders with a page per load type, and the first engine paths of Drishti Risk behind switches. Lines in comments name the branch that
-carries them so the lead can trim them.
+loaders with a page per load type, and VaR answered by the Drishti Risk market-risk engine.
 
 ## What changes for users
 
@@ -25,7 +24,7 @@ carries them so the lead can trim them.
   switch Calm and Cockpit, **View as** another role.
 - **Data loads:** Admin, Data loads, **Upload** takes a data file, builds its `.ready` from a form and checks both against the kind's contract;
   Help has a page for every load type.
-- **Genomics** screens read the genomics lake tables. <!-- i8/merge3 -->
+- **Genomics** screens read the genomics lake tables.
 
 ## Upgrade notes
 
@@ -54,16 +53,24 @@ Read these before you stop the running release. The upgrade is a side-by-side sw
 7. **Install from the binary package** (`make_binary.py`): no Maven, no compiler, no network on the host; verify it with
    `verify_package.py` ("package verified"), then the two pip commands from its `wheels/` folder. Carry over your own jars in `lib/ext`.
 8. **The console is its own deployable.** It needs a server whose `GET /api/v1/version` it accepts, and opens no lake folder: lake tables,
-   details and run logs come from the server. <!-- i8/console-lake -->
+   details and run logs come from the server.
 9. **Reporting currency.** A request in a currency other than the reporting one is answered by converting the book first; a few figures in
    another currency move by a unit or two against i7n. `drishti.module.banking.var.reporting-currency` (USD as shipped) is the installation's
    one currency setting.
-10. **Drishti Risk engines are behind switches** (`drishti.module.banking.var.route`, `...var.consumers.route`, `...exposure.route`);
-    <!-- TODO(R2 flip): say whether the shipped default is in-tree or engine, and what a site does to move. --> with the shipped defaults nothing changes for a site.
+10. **VaR is answered by the market-risk engine.** `drishti.module.banking.var.route` and `...var.consumers.route` are `engine` as shipped;
+    exposure and SIMM stay `in-tree` (`...exposure.route`). `lib/engines` must hold the two Drishti Risk JARs (`market-risk`, `ccr`): the
+    release and the container images carry them, and a server without them refuses every VaR figure (`DRS-1022`). **Rollback:**
+    `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`. Carry the two JARs into `lib/engines` of a release you assemble yourself.
+11. **Every pack is on by default.** The eight that were off in i7n (`us-equities`, `funds` and the six public-sector packs) are on, so their
+    menus, words and data load at start; switch a pack off in Admin, Artifacts.
+12. **More retired ids.** The module ids `trading` and the six `source-*` are retired too (use `trading-systems` and its source packs) and
+    refuse the start with the name to use.
+13. **The loader scripts moved.** `tools/mrloader/*.py` and `tools/feeds/*` are under `tools/loaders/`; nothing is left at the old paths
+    (no shim), so change any job, unit or note that names `python3 tools/mrloader/...`.
 
 ## Known limits
 
-Production is Linux; Windows is for demonstration and QA. Routes not yet on an engine stay in-tree. <!-- R2: list them from the final R2 state. -->
+Production is Linux; Windows is for demonstration and QA. Exposure and SIMM stay in-tree until i9.
 
 ---
 

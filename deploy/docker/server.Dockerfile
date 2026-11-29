@@ -7,7 +7,8 @@ RUN useradd --system --uid 10001 drishti
 WORKDIR /opt/drishti
 # the install layout (docs/DEPLOYMENT_AND_QA_GUIDE.md section 1.4): the one server jar in <home>/lib, where every tool finds it
 COPY kernel/drishti-server/target/drishti-server-*-exec.jar lib/
-COPY config/packs/ config/packs/
+COPY lib/engines/ lib/engines/
+COPY config/homes/ config/homes/
 COPY config/lenses/ /opt/drishti/config/lenses/
 COPY config/ui-kit/ config/ui-kit/
 COPY config/alerts/ config/alerts/

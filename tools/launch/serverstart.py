@@ -262,8 +262,6 @@ def start(a, env: dict | None = None) -> int:
     major = javacmd.java_version(java)
     jar = find_jar(a.jar, home)
     modules_line = check_modules(a, roots["modules"][0], jar)
-    if not (home / "config" / "packs").is_dir():
-        warn(f"no config/packs/ in {home}: the server starts without domain packs")
 
     dev, heap = [], a.heap or (keys.get(HEAP_KEY) or "").strip() or "2g"   # --heap, else the profile's drishti.launch.heap
     if a.demo:   # everything else of the demo is config/profiles/demo.ini (profiled); only the development secrets come from here

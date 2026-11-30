@@ -25,8 +25,8 @@ CPython). Conventions, unless a function says otherwise:
 Contents: tenors and day counts · root finding · the normal distribution · curves (interpolation, forwards, par swap
 rates, annuities, bumps, bootstrap) · bonds (price, yield, duration, convexity, Z-spread) · options (Black-Scholes,
 Black-76, Garman-Kohlhagen, Bachelier, Greeks, implied vol, FX delta strikes and smiles, SVI) · realised volatility ·
-credit (hazard rates, survival, CVA). It holds pricing only: every risk number (VaR, ES, Kupiec, drawdown, Sharpe, HHI, FRTB
-aggregation) is computed by the server (``drishti.stats``); a guard test allows no risk function here.
+VaR / ES (until the market-risk engine serves them) · credit (hazard rates, survival, CVA). Kupiec, drawdown, Sharpe, HHI and
+FRTB aggregation are computed by the server (``drishti.stats``); a guard test allows no other risk function here.
 """
 from __future__ import annotations
 
@@ -45,6 +45,7 @@ __all__ = [
     "black_scholes", "bs_greeks", "black76", "black76_greeks", "garman_kohlhagen", "gk_greeks", "bachelier",
     "implied_vol", "fx_strike_from_delta", "smile_from_rr_bf", "svi_total_variance",
     "close_to_close_vol", "parkinson_vol", "garman_klass_vol",
+    "historical_var", "expected_shortfall", "parametric_var",
     "hazard_from_spread", "forward_hazards", "survival", "cva_from_profile",
 ]
 
@@ -638,6 +639,29 @@ def garman_klass_vol(open_, high, low, close, periods: int = 252) -> float:
     o, h, lo, c = (np.asarray(v, dtype=float) for v in (open_, high, low, close))
     v = 0.5 * np.log(h / lo) ** 2 - (2 * math.log(2) - 1) * np.log(c / o) ** 2
     return float(math.sqrt(max(np.mean(v), 0.0) * periods))
+
+
+# ---- risk --------------------------------------------------------------------------------------------------------------
+
+def historical_var(pnl, confidence: float = 0.99) -> float:
+    """Historical-simulation VaR as a positive loss: the negative of the ``1 - confidence`` quantile of the P&Ls, taken
+    as the k-th worst scenario with ``k = floor(n (1 - confidence))`` (the 5th worst of 500 at 99%)."""
+    x = np.sort(np.asarray(pnl, dtype=float))
+    k = max(int(math.floor(len(x) * (1 - confidence) + 1e-9)), 1)
+    return float(-x[k - 1])
+
+
+def expected_shortfall(pnl, confidence: float = 0.975) -> float:
+    """Expected shortfall as a positive loss: the mean of the worst ``ceil(n (1 - confidence))`` P&Ls."""
+    x = np.sort(np.asarray(pnl, dtype=float))
+    k = max(int(math.ceil(len(x) * (1 - confidence) - 1e-9)), 1)
+    return float(-x[:k].mean())
+
+
+def parametric_var(sigma: float, confidence: float = 0.99, mu: float = 0.0, horizon_days: float = 1.0) -> float:
+    """Normal (delta-normal) VaR as a positive loss: ``z sigma sqrt(h) - mu h`` for a daily P&L standard deviation
+    ``sigma`` and mean ``mu``. Assumes normal P&L: it understates fat tails."""
+    return float(norm_ppf(confidence) * sigma * math.sqrt(horizon_days) - mu * horizon_days)
 
 
 # ---- credit ------------------------------------------------------------------------------------------------------------

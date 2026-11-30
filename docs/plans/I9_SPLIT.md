@@ -23,6 +23,10 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 3. One-way audit rows: four switch stores, Jinja entity pages, browser risk maths, facts_expr → Rachana-EL, F7 javacmd error base.
    (Lake 0.9.3 rows moved to i9c, owner 2026-11-29.)
 4. Console lake maintenance API + Delta commits/protocol/properties on the table page.
+5. Alongside, in the product repositories only (owner 2026-11-30): Vyuha requests wave 2 (P1) as Elements 3.5 / Rachana 1.3.
+   Starts after i9a's Wave 1 tags (Elements 3.4, Rachana 1.2); one Fable analysis first (backlog vs current Elements/Rachana and
+   Drishti's needs, tests to write), then lanes on Sonnet (Opus only where the plan says). No Drishti file; Drishti keeps its pins
+   until i9c adopts (pages, data_client.js → rdpSource, Home panels, beside P11 and one snapshot re-record).
 
 ## i9c — GenAI, UI, Lake and outward
 0. Lake 0.9.3 (one-way rows, from i9b): one Python loader instead of two, one Delta writer instead of three, VectorBatches exposed;
@@ -30,7 +34,7 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 1. GenAI: one sajha plugin, two backends; GenUI kit follow-ups.
 2. Drishti UI on the new products: Rachana 1.1.3 (5 Home panels back to the design), data_client.js retired for rdpSource,
    Elements 3.4 features adopted in pages.
-3. Vyuha requests wave 2.
+3. Vyuha requests wave 2: Drishti's adoption only (the product work moved to i9b's timeframe, owner 2026-11-30).
 4. Windows CI remaining steps.
 5. The 12 risky production items (PRODUCTION_RISKY_TRIAGE.md).
 

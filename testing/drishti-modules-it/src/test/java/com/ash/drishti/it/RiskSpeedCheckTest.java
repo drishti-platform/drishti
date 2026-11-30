@@ -168,7 +168,7 @@ class RiskSpeedCheckTest {
     @org.junit.jupiter.api.extension.RegisterExtension
     static final org.junit.jupiter.api.extension.TestExecutionExceptionHandler HEAP_AT_FAILURE = (context, t) -> {
         if (server != null && folder != null) {
-            server.failed(folder.resolve("speed-" + (System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier")) + ".json"), OUT, t);
+            server.failed(folder.resolve("speed-" + (System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier")) + ".json"), RiskSpeedCheckTest.OUT, t);
         }
         throw t;
     };

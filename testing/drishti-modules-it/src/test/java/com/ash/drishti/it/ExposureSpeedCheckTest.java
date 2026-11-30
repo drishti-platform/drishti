@@ -104,7 +104,7 @@ class ExposureSpeedCheckTest {
     @org.junit.jupiter.api.extension.RegisterExtension
     static final org.junit.jupiter.api.extension.TestExecutionExceptionHandler HEAP_AT_FAILURE = (context, t) -> {
         if (server != null && folder != null) {
-            server.failed(folder.resolve("speed-exposure-" + (System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier")) + ".json"), OUT, t);
+            server.failed(folder.resolve("speed-exposure-" + (System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier")) + ".json"), ExposureSpeedCheckTest.OUT, t);
         }
         throw t;
     };

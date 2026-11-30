@@ -228,7 +228,7 @@ m2=$(grep -o -e '-Dmaven\.repo\.local=[^ ]*' <<< "${MAVEN_OPTS:-} ${DRILL_MVN_AR
 # a repository that holds this revision's own artefacts is read before the reactor's (and the SDK build test puts it ahead of the SDK's own)
 rev=$(sed -n 's/^-Drevision=//p' .mvn/maven.config | head -1)
 if [[ -n "$rev" ]]; then
-  held=$(compgen -G "$m2/com/ash/drishti/*/$rev" | head -3 | tr '\n' ' ')   # (ls -d would list "." under nullglob)
+  held=$( { compgen -G "$m2/com/ash/drishti/*/$rev" || true; } | head -3 | tr '\n' ' ')   # (ls -d would list "." under nullglob)
   [[ -z "$held" ]] || pre_fail "the Maven repository $m2 holds this revision ($rev): $held; remove them (rm -rf $m2/com/ash/drishti/*/$rev)"
 fi
 if [[ "$MODE" != docs ]]; then

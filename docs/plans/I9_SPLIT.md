@@ -12,7 +12,7 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 3. CCR on the engine: flip exposure + SIMM with prepare triggers, 10K speed check, SIMM heap; same shape-test machinery.
 4. Kernel application.yaml engine imports → module host; KernelNamesNoEngineTest exceptions removed.
 5. Packs: PackAccess.reconcile fires listeners on peers; unknown DRISHTI_PACKS name refused under the production profile.
-6. Elements 3.4 / Rachana 1.2: Fable check + tags, Drishti pins them; Tools 1.1.1.
+6. (moved, owner 2026-11-30) Elements 3.4 / Rachana 1.2: Fable check + tags in the product repos in i9b's timeframe; Drishti pins and adopts them in i9c. Tools 1.1.1 stays.
 7. Speed: README generator (710 s → ~60 s), external-loader readiness ≤ 15 s, /help/elements-api page.
 8. Drill tooling: reuse a passed gate at the same commit, workers by CPU, tests own their env, staged mode in drill.sh,
    test_run_configs ignores data/.

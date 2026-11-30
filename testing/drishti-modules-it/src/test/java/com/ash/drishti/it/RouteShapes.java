@@ -205,6 +205,12 @@ final class RouteShapes {
      */
     static final Set<String> VALUE_MAPS = Set.of("currencies.builtAhead");
 
+    /**
+     * Keys only some elements carry, by what the server opened (owner 2026-11-30, i9a heap A2): a {@code loaded} entry of the VaR status
+     * has {@code currency} and {@code fx} only when it is a currency book built ahead, which the engine route no longer builds.
+     */
+    static final Set<String> OPTIONAL_KEYS = Set.of("loaded.[].currency", "loaded.[].fx");
+
     private static void walk(String at, JsonNode want, JsonNode got, List<String> d, List<String> added) {
         if (want.isObject() && got.isObject() && VALUE_MAPS.contains(at)) {
             return;                                                     // a map of values (see VALUE_MAPS)
@@ -222,6 +228,9 @@ final class RouteShapes {
                 Map.Entry<String, JsonNode> e = it.next();
                 String p = at.isEmpty() ? e.getKey() : at + "." + e.getKey();
                 if (!got.has(e.getKey())) {
+                    if (OPTIONAL_KEYS.contains(p)) {
+                        continue;                                       // see OPTIONAL_KEYS
+                    }
                     d.add("missing key " + p);
                 } else if (!e.getKey().equals("[]") || !e.getValue().isTextual() || !e.getValue().asText().equals("empty")) {
                     walk(p, e.getValue(), got.get(e.getKey()), d, added);

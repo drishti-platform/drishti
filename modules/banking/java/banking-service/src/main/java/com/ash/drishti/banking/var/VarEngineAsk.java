@@ -58,6 +58,12 @@ abstract class VarEngineAsk {
         this.limits = org.springframework.util.function.SingletonSupplier.of(limits::getIfAvailable);
     }
 
+    /** What readiness waits for of the engine (i9a heap A1): its preparation at start or of a new date, in words; null when nothing. */
+    public String preparing() {
+        Engines e = engines.get();
+        return e == null ? null : e.preparing(ENGINE);
+    }
+
     /** Whether the engine runs here (what a consumer's {@code on()} says on the engine path). */
     public boolean running() {
         Engines e = engines.get();

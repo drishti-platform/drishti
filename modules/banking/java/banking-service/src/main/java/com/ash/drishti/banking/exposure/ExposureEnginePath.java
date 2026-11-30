@@ -89,6 +89,12 @@ public class ExposureEnginePath {
         };
     }
 
+    /** What readiness waits for of the engine {@code ccr} (i9a heap A1): its preparation at start or of a new date; null when nothing. */
+    public String preparing() {
+        Engines e = engines.get();
+        return e == null ? null : e.preparing(ENGINE);
+    }
+
     /** True when the engine {@code ccr} runs here (its JAR in lib/engines and config/engines/ccr.yaml on). */
     public boolean running() {
         Engines e = engines.get();

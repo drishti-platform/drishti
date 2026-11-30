@@ -1299,6 +1299,29 @@ public final class HostedEngine implements AutoCloseable {
     /** True from a start's preparation queued until it ended (it may wait for another engine's turn: {@link #preparingWords}). */
     private volatile boolean startQueued;
 
+    /**
+     * What readiness waits for of this engine (i9a heap A1), in words, or null when nothing: its preparation at start queued or running,
+     * or a preparation of a snapshot no session of which is ready yet (a new date). A new version of a date that answers (stale, its
+     * successor preparing) is not waited for: the date answers, noted.
+     */
+    public String preparingWords() {
+        Sessions s = sessions;
+        java.util.Set<String> answering = new java.util.HashSet<>();
+        if (s != null) {
+            for (Sessions.State st : s.states()) {
+                if (!"opening".equals(st.state())) {
+                    answering.add(st.key().snapshot().text());
+                }
+            }
+        }
+        for (Map.Entry<Snapshot, Preparing> e : preparing.entrySet()) {
+            if (!answering.contains(e.getKey().text())) {
+                HostControl c = e.getValue().control().get();
+                return id + " prepares " + e.getKey().text() + ": " + (c == null || c.words() == null ? "opening" : c.words());
+            }
+        }
+        return startQueued ? id + " waits its turn to prepare at start (one engine at a time)" : null;
+    }
 
     /** True when a data-version trigger will prepare {@code snapshot}: its prepare ask's snapshot is the newest date, and this is it. */
     private boolean preparationDue(Snapshot snapshot) {

@@ -70,11 +70,22 @@ public class ExposureConfiguration {
         return eng;
     }
 
-    /** Readiness waits for the exposure engine's newest date (CD1, drishti.node.readiness.engines). */
+    /**
+     * Readiness waits for the exposure engine's newest date (CD1, drishti.node.readiness.engines): on {@code exposure.route} engine the ccr
+     * engine's prepared date, never the in-tree date (i9a heap A1); on in-tree (the rollback) the in-tree newest date opened as before.
+     */
     @Bean
-    com.ash.drishti.server.node.ReadinessGate exposureNewestDateReady(ExposureService svc) {
-        return new com.ash.drishti.server.node.NewestDate("exposure", com.ash.drishti.server.node.NewestDate.engine(svc::running,
-                () -> svc.loader().latest(), svc::open, svc::refusedNow, d -> svc.loader().version(d), d -> svc.date(d)));
+    com.ash.drishti.server.node.ReadinessGate exposureNewestDateReady(ExposureService svc, ObjectProvider<ExposureEnginePath> enginePath) {
+        com.ash.drishti.server.node.NewestDate inTree = new com.ash.drishti.server.node.NewestDate("exposure",
+                com.ash.drishti.server.node.NewestDate.engine(svc::running, () -> svc.loader().latest(), svc::open, svc::refusedNow,
+                        d -> svc.loader().version(d), d -> svc.date(d)));
+        return com.ash.drishti.server.node.NewestDate.routed(() -> {
+            ExposureEnginePath p = enginePath.getIfAvailable();
+            return p != null && p.engine(null);
+        }, () -> {
+            ExposureEnginePath p = enginePath.getIfAvailable();
+            return p == null ? null : p.preparing();
+        }, inTree);
     }
 
     /** The exposure engine's caches in Admin, Caches (2.9.7). */

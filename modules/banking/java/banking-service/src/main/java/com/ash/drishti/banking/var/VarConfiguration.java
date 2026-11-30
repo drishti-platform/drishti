@@ -171,8 +171,8 @@ public class VarConfiguration {
 
     /** Readiness waits for the VaR engine's newest date (CD1, drishti.node.readiness.engines). */
     @Bean
-    com.ash.drishti.server.node.ReadinessGate varNewestDateReady(VarService svc) {
-        return VarNodeParts.newestDate(svc);
+    com.ash.drishti.server.node.ReadinessGate varNewestDateReady(VarService svc, ObjectProvider<VarEnginePath> enginePath) {
+        return VarNodeParts.newestDate(svc, enginePath::getIfAvailable);
     }
 
     /** Readiness waits for the VaR shards this member owns (CD1, drishti.node.readiness.shards). */

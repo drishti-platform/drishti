@@ -56,6 +56,11 @@ public class KernelEngines implements Engines {
     }
 
     @Override
+    public String preparing(String engine) {
+        return host.engine(engine).map(HostedEngine::preparingWords).orElse(null);
+    }
+
+    @Override
     public int inputsChanged(String kind) {
         return host.inputsChanged(kind);
     }

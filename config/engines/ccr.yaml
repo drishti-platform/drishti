@@ -66,7 +66,7 @@ drishti:
                                 params: { direction: collect, calculation-currency: USD } }
         prepare-simm-post: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ simm-total, simm-version ],   # the posted side of every netting set's SIMM
                              params: { direction: post, calculation-currency: USD } }
-      snapshot: { hot: 1, viewers: 8 }   # one business date kept open, every viewer's session of it (at most 8, the least recently used leaving first); another date's answers stay in the host's cache
+      snapshot: { hot: 1, viewers: 2 }   # one business date kept open, every viewer's session of it (at most 2, the least recently used leaving first: each session holds its own copy of the date's paths on the heap until Z1 in i9b maps them once, which lifts this); a closed viewer's answers and another date's stay in the host's cache
       limits:              # one date's paths and the book built from them for each visibility asked; the first ask of a date reads its paths
         memory-mb: 768     # the engine's memory budget: the engine declares 16 MB fixed + 2 KB per exposure-path row (10,000 trades over the 24 grid dates: ~500 MB of rows, the matrices on the mapped tier outside it) + ~10 MB for SIMM at 10,000 trades (measured)
         request-seconds: 300   # the longest one request may take

@@ -17,10 +17,11 @@
 that fails on purpose and a test that passes; the live file holds exactly the failed one, written as it failed."""
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
 from pathlib import Path
+
+import testenv
 
 HERE = Path(__file__).resolve().parent
 
@@ -36,7 +37,7 @@ def test_a_failed_test_is_written_to_the_live_file_at_once(tmp_path):
     (inner / "server.log").write_text("".join(f"line {i}\n" for i in range(500)), encoding="utf-8")
     live = tmp_path / "out" / "live-failures.log"
     # the inner run's own live file and failures folder: never the drill's (DRILL_FAILURES_DIR is the drill's, and an inherited one would take the inner failure into it)
-    env = {**os.environ, "DRILL_LIVE_FAILURES": str(live), "DRILL_FAILURES_DIR": str(tmp_path / "out" / "failures"), "PYTHONPATH": str(HERE)}
+    env = testenv.clean_env(DRILL_LIVE_FAILURES=str(live), DRILL_FAILURES_DIR=str(tmp_path / "out" / "failures"), PYTHONPATH=str(HERE))
     env.pop("PYTEST_XDIST_WORKER", None)
     r = subprocess.run([sys.executable, "-m", "pytest", "-p", "live_traces", "-p", "no:cacheprovider", "-q", "--rootdir", str(inner), str(inner)],
                        cwd=inner, env=env, capture_output=True, text=True, timeout=120)

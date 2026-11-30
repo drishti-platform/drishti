@@ -217,7 +217,7 @@ opens the step that produced it.
 
 | Switch | Default | Alternatives | Rule |
 |---|---|---|---|
-| `simm-parameters` | the CSA's version | another installed version (a recalibration's effect) | the CSA |
+| [`simm-parameters`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-simm-parameters) ([contract](../contracts/packs/counterparty-risk.md#simmp-isda-simm-parameter-files-simm-parameters)) (SIMMP) | the CSA's version | another installed version (a recalibration's effect) | the CSA |
 | `concentration` | `on` (the version's thresholds) | `off` (every CR and VCR 1: what concentration adds) | 7(b), 8(b), 10(d), section J |
 | `hvr` | `on` (the version's HVRs) | `off` (every HVR 1) | 10(c), 11(d) |
 | side | `collect` | `post` (every sensitivity negated) | SIMM.md section 6.8 |

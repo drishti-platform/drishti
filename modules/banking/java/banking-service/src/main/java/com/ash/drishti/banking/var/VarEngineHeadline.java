@@ -94,6 +94,20 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         return r.isEmpty() ? null : r.get(0);
     }
 
+    /**
+     * The scope's path row through a lens or an override ({@code params}: the window, the currency and the lens words of the
+     * {@code node-var-horizon} request): the engine's {@code scope-path} reads {@code K} and {@code ES_COUNT} on the lens's vector at the
+     * lens's confidences, as the in-tree headline counts them ({@code node-var-horizon} answers the figures only); null when it answers none.
+     */
+    private Map<String, Object> lensPathRow(Principal p, ScopeResolver.Resolution res, LocalDate date, Map<String, Object> params) {
+        Map<String, Object> q = new LinkedHashMap<>(params);
+        q.put("rows", ordinals(res.set()));
+        q.put("node", res.node() == null ? "" : res.node());
+        q.put("bins", service.get().props().histogramBins());
+        List<Map<String, Object>> r = rows(ask(p, List.of("scope-path"), q, Map.of("date", date.toString())), "scope-path");
+        return r.isEmpty() ? null : r.get(0);
+    }
+
     /** The dates of the window's scenarios, as strings. */
     List<String> scenarioDates(Principal p, LocalDate date, int window) {
         List<String> dates = new ArrayList<>();
@@ -109,6 +123,9 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         try {
             return history(p, scope, date, currency, through, n -> Map.of()).get("backtest") instanceof Map<?, ?> m ? castMap(m) : null;
         } catch (DrishtiException e) {
+            if (e.errorCode() == ErrorCode.ENGINE_PREPARING) {
+                throw e;        // the engine prepares the history's inputs (a capture just published): the answer is asked again, never sent without it
+            }
             return null;
         }
     }
@@ -290,6 +307,10 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         out.put("varExact", var);
         out.put("esExact", es);
         out.put("scenarios", ((Number) r.get("SCENARIOS")).intValue());
+        // the VaR rank and the ES count of the recomputed figures (in-tree: the measures of the newest window at these confidences)
+        Map<String, Object> x = lensPathRow(p, resolve(p, index(p, date, currency), "NODE:" + node, date), date, params);
+        out.put("k", x == null ? null : ((Number) x.get("K")).intValue());
+        out.put("esCount", x == null ? null : ((Number) x.get("ES_COUNT")).intValue());
         out.put("confidence", c);
         out.put("esConfidence", ec);
         out.put("override", o);
@@ -352,8 +373,9 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         VarEngineShape shape = shaper();
         if (shape != null) {                                            // the one shaper: every other key of the in-tree headline
             List<String> dates = scenarioDates(p, date, dateWindow());
+            Map<String, Object> x = lensPathRow(p, res, date, params);   // the lens's VaR rank and ES count (node-var-horizon has the figures only)
             VarEngineShape.Facts facts = new VarEngineShape.Facts(p, scope == null ? "" : scope.trim(), res, book, date, currency, lens,
-                    r.get("K") instanceof Number k ? k.intValue() : null, r.get("ES_COUNT") instanceof Number e ? e.intValue() : null,
+                    x == null ? null : ((Number) x.get("K")).intValue(), x == null ? null : ((Number) x.get("ES_COUNT")).intValue(),
                     ((Number) r.get("SCENARIOS")).intValue(), var, limit, dates, backtestOf(p, scope == null ? "" : scope.trim(), date, currency, lens),
                     (System.nanoTime() - t0) / 1_000_000, 0);
             shape.headline(out, facts);

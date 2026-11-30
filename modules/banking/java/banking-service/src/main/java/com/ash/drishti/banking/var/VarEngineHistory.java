@@ -172,8 +172,9 @@ abstract class VarEngineHistory extends VarEngineParametric {
             com.ash.drishti.banking.compute.var.VarLens through, java.util.function.IntFunction<Map<String, Object>> lens,
             Map<String, Object> x, List<String> scenarioDates, double[] pnl) {
         boolean sum = through.method() == com.ash.drishti.banking.compute.var.VarLens.Method.SUM;
-        int offset = sum ? scenarioDates.size() - pnl.length : 0;       // a window is labelled with its last day
-        int first = ((Number) x.get("FIRST")).intValue();
+        int first = ((Number) x.get("FIRST")).intValue();               // the first replayed entry's index in the lens's vector
+        // a window is labelled with its last day: the lens's vector has first + pnl.length windows over the scenario dates
+        int offset = sum ? scenarioDates.size() - (first + pnl.length) : 0;
         if (sum && offset < 0 || first + pnl.length + offset > scenarioDates.size()) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " replayed " + pnl.length + " " + through.label()
                     + " entries from " + first + " over " + scenarioDates.size() + " scenario dates for " + res.canonical());

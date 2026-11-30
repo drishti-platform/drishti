@@ -179,7 +179,8 @@ public class VarController {
                 Map<String, Object> h = headlineAnswer(scope, ccy, null, confidence, null, horizon, method, esq, set, asOf, parametric, false, path, p);
                 return parametric(parts.headlineMatured(p, h, scope(scope), date(asOf), lens(horizon, method, confidence, esq, set)), parametric);
             }
-            if (esConfidence != null || confidence != null && (window != null || !offered(confidence))) {   // an override (VAR_GUIDE 18.5)
+            // an override (VAR_GUIDE 18.5), as in-tree: a window, an ES confidence or a confidence outside the offered lists
+            if (window != null || esConfidence != null || confidence != null && !offered(confidence)) {
                 if (horizon != null || method != null || esq != null || set != null) {
                     throw new DrishtiException(ErrorCode.BAD_REQUEST, "window and es-confidence recompute the normal set's 1-day VaR; a "
                             + "horizon or the stress set takes confidence and esConfidence from the offered lists");

@@ -15,8 +15,30 @@
 -->
 # Changelog
 
-## Unreleased (i9a)
+## 2.9.11.i9a (unreleased)
 
+Drishti Risk 0.2.0: the VaR, VaR-consumer, exposure and SIMM routes are answered by the engines as shipped.
+
+### Engine routes
+- **`var.route`, `var.consumers.route`, `exposure.route` and `simm.route` ship as `engine`.** `DRISHTI_VAR_ROUTE`, `DRISHTI_VAR_CONSUMERS_ROUTE`,
+  `DRISHTI_EXPOSURE_ROUTE` and `DRISHTI_SIMM_ROUTE` set to `in-tree` put a family back on the module's code (the rollback); `path=` names one call's path.
+  `ShippedRoutesTest` guards the defaults. Every shape of the engine path now answers the keys of the in-tree path: scope parts and `FROM`,
+  contributions by trade with rest totals, `top` with part-by position, the stressed lens and the leaf-node matrix, a lens's headline and backtest words,
+  the 10-day-sum replay, matured items, a basket's own tree, parts by desk, book and attribute, statistics and what-if in any currency. The
+  few shapes whose data only the host's store holds (no official record yet, a synthetic demo history, records before contract 1.6, official records of a non-USD currency) are answered by the module's code through one router, with no refusal sentence.
+- **Exposure and SIMM on `ccr`:** run and strict asks, a trade alone, the contributions' profile, the viewer's simm-index and trade-index as row sets;
+  the scope keys of the in-tree answer (ancestors, a counterparty's limit, a netting set's collateral block, `byNettingSet`, calibration, `peakPfe99`, `horizonYears`, `mporDays`, profile `t`/`pfe95`/`pfe99`, pre-deal); SIMM provenance carries what the method left out, the notes and the scope.
+- **Provenance never invented:** on the engine path the exposure intake is written as not read (every key `null`, and `RouteShapes.NOT_READ_ON_ENGINE` names what a null may stand for); the run (`RUN_ID`, `BATCH_ID`), the resolved and unknown parts of the scope and the input versions come from the engine and the date's reference.
+- **Exposure access levels are row rules on the engine path** (`Engines.ask(..., rowRules)`; the kernel's `PrincipalAccess` ANDs the module's rules with the role's): a level-limited viewer's figures are those of the rows they may see, equal to the in-tree answers; a set at `aggregate` shows no netting-set row and no trade.
+- **SIMM:** the netting-set list and a set's run follow one visibility rule (the set's trades, or its sensitivity records by position or trade); the list was empty for every signed-in viewer whose scope holds positions.
+- **VaR:** `var-official-synthetic` (`VOFS`) is a known kind of the console's `var_kinds`; engine contributions of a list whose later term has no trade allocated no longer fail; official records publish USD only (the `CURRENCY` column is gone from the contracts).
+
+### Linear algebra
+- **OpenBLAS is provided by the host.** `org.bytedeco.*` (JavaCPP, OpenBLAS) is a platform package of the engine API: one copy per JVM, the server's, parent-first; the engine JARs no longer carry it, so `linear-algebra: auto` binds OpenBLAS in the packaged server. `GET /api/v1/engines/platform` states it (`native`). Where it is absent (Windows) the engines compute with Java and the figures are bit-identical.
+
+### Modules and kernel
+- **Unloading a module** empties Spring's bridge-method cache for its loader (a leak of the unloaded class loader).
+- **Site engine files keep winning on Windows paths** (`ModuleWiring` compares with forward slashes); it skips a site file the environment already holds.
 - **Production refuses an unknown pack name**: under the production profile a name in `DRISHTI_PACKS` (`drishti.packs.enabled`) that no
   layer has stops the start with one line; development and demo still start and report it in Health.
 - **A pack switch from a peer reaches the listeners**: `PackAccess.reconcile` now runs the switch listeners (source systems) for every
@@ -25,12 +47,6 @@
   reads the module's shipped file and the site's `config/engines/<file>`, as before.
 - **Help**: a big guide (the Elements API reference) renders once per version of its source, off the event loop, however many ask at once.
 - **README generator**: `tools/packgen/readme.py --all` takes about 15 s again (it re-read the same YAML for every pack); output unchanged.
-## i9a (unreleased)
-
-- **OpenBLAS provided by the host (owner decision D4):** `org.bytedeco.*` (JavaCPP, OpenBLAS) is a platform package of the engine API: one copy per
-  JVM, the server's, parent-first; the Drishti Risk engine JARs no longer carry it, so `linear-algebra: auto` binds OpenBLAS in the packaged server
-  (it fell back to Java before). `GET /api/v1/engines/platform` states it (`native`). Test `OpenBlasBoundTest`.
-- **Exposure on the engine counts only the rows the viewer may see.** A role's exposure access levels no longer send the tree, contributions, captures and what-if to the in-tree path: on the engine path they are the person's row rules on `exposure-path` (as for VaR), a set at `aggregate` shows no netting-set row and no trade. The module hands the levels to the kernel as that rule with every engine ask (`Engines.ask(..., rowRules)`; the kernel's `PrincipalAccess` passes the role's own rule and the module's both), so nothing is written on the role and nothing is refused: the headline, contributions, tree, captures and what-if of a level-limited viewer are the figures of the rows they may see, equal to the in-tree answers. The 10,000-trade speed check (`ExposureSpeedCheckTest`) asserts the bars: warm netting set p99 100 ms, tree 500 ms, first ask after prepare 1 s, warm asks within 2x in-tree.
 
 ## 2.9.11.i8 (2026-11-28)
 

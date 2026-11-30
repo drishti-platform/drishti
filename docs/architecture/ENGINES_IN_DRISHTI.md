@@ -255,9 +255,9 @@ inside Drishti (the role Homes, the reports) ask `market-risk` through the host.
 
 | Setting | Environment variable | Default | Chooses |
 |---|---|---|---|
-| `drishti.module.banking.var.route` | `DRISHTI_VAR_ROUTE` | `in-tree` | `engine`: every `/api/v1/risk/var/*` route is answered by `market-risk`; `in-tree`: by the module's own code. A request may name `path=engine` or `path=in-tree` for one call |
-| `drishti.module.banking.var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` | `in-tree` | the same choice for what reads VaR figures inside Drishti |
-| `drishti.module.banking.exposure.route`, `...simm.route` | `DRISHTI_EXPOSURE_ROUTE`, `DRISHTI_SIMM_ROUTE` | `in-tree` | exposure and SIMM stay on the module's code; the engine path (`ccr`) is behind the switch |
+| `drishti.module.banking.var.route` | `DRISHTI_VAR_ROUTE` | `engine` | `engine`: every `/api/v1/risk/var/*` route is answered by `market-risk`; `in-tree`: by the module's own code. A request may name `path=engine` or `path=in-tree` for one call |
+| `drishti.module.banking.var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` | `engine` | the same choice for what reads VaR figures inside Drishti |
+| `drishti.module.banking.exposure.route`, `...simm.route` | `DRISHTI_EXPOSURE_ROUTE`, `DRISHTI_SIMM_ROUTE` | `engine` | the same choice for exposure and SIMM, answered by `ccr` |
 
 **Answered in-tree by design.** Four shapes of the engine path have no engine counterpart, because the host's own store holds what no engine
 reads. They are answered by the module's code through the one router (`VarEnginePath.orInTree`; the engine path throws `InTreeShape`), with no
@@ -267,10 +267,10 @@ before contract 1.6** (no `BACKTEST_VAR` at every backtest confidence); (4) **of
 disagreement between what the engine reads and what the host's store holds (a record count, a figure, a row the host shows and the engine
 hides) is a fault, reported as `ENGINE_BLOCKED` in words, not a shape.
 
-**The VaR routes stay in the module as shipped:** the engine path still refuses some shapes (other parts, a lens on contributions, `within`
-trees, a synthetic demo history) and answers fewer keys, so the routes keep the module's answers until each has the same shape.
-**Rollback is a setting.** `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree` at the next start puts every VaR figure
-back on the module's code, with no JAR change. Both paths give the same figure to the last bit; the side-by-side tests prove it
+**Every route answers the same keys on either path.** Provenance the engine does not read (the intake of an exposure date) is `null`, or
+the words "not read on the engine path", never invented.
+**Rollback is a setting.** `DRISHTI_VAR_ROUTE=in-tree`, `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`, `DRISHTI_EXPOSURE_ROUTE=in-tree` or
+`DRISHTI_SIMM_ROUTE=in-tree` at the next start puts that family back on the module's code, with no JAR change. Both paths give the same figure to the last bit; the side-by-side tests prove it
 ([DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md) section on tests).
 
 **Without the JARs** the server starts and every VaR route answers one sentence naming the missing engine (and the Home tiles say so); the

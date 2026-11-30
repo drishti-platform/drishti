@@ -13,6 +13,57 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2.9.11.i9a: release notes
+
+*Drishti Risk answers.* VaR, what reads VaR inside Drishti (the role Homes, the regulatory report runs), exposure and SIMM are answered by
+Drishti Risk's engines (`market-risk` and `ccr`, version 0.2.0, in `lib/engines`) by default, with the same figures to the last bit and the same keys as before.
+
+## What changes for operators
+
+- **The four risk routes default to `engine`:** `drishti.module.banking.var.route`, `...var.consumers.route`, `...exposure.route` and `...simm.route`.
+  Rollback is one variable per family and a restart, no JAR change: `DRISHTI_VAR_ROUTE=in-tree`, `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`,
+  `DRISHTI_EXPOSURE_ROUTE=in-tree`, `DRISHTI_SIMM_ROUTE=in-tree`. One call can ask the other path with `?path=in-tree` or `?path=engine`.
+  A few shapes whose data only the host's store holds (no official VaR record yet, a synthetic demo history, official records before contract 1.6,
+  official records of a currency other than USD) are answered by the module's own code on either route. [OPERATIONS_GUIDE](docs/guides/OPERATIONS_GUIDE.md), Engine routes.
+- **Exposure provenance on the engine path:** the engine reads the date's prepared inputs, not the loader's intake, so the intake keys of an
+  exposure date are `null` (written "not read on the engine path"); the run (`RUN_ID`, `BATCH_ID`), the resolved and unknown parts of the scope and
+  the input versions are filled. Ask the same call with `path=in-tree` for the intake.
+- **Exposure access levels are row rules on the engine path:** a role's levels (`drishti.ccr.exposure.access`) are the person's row rules on `exposure-path`
+  (the module hands them to the kernel with every engine ask, which ANDs them with the role's own); a viewer sees the figures of the rows they may see, equal to the in-tree
+  answers, and a set at `aggregate` shows no netting-set row and no trade. Nothing is written on the role.
+- **OpenBLAS comes from the host:** one copy per JVM, the server's; the engine JARs no longer carry it. `linear-algebra: auto` binds it in the packaged
+  server (`GET /api/v1/engines/platform` says `native`). Where it is absent, which is the usual case on Windows, the engines compute with Java; the figures are bit-identical and no DLL or `.exe` is needed.
+- **SIMM:** the netting-set list was empty for every signed-in viewer whose scope holds positions; it and a set's run now follow one visibility rule (the set's trades, or its sensitivity records by position or trade).
+- **Smaller:** official records publish USD only (the `CURRENCY` column left the contracts); the console knows the `var-official-synthetic` kind (`VOFS`);
+  engine VaR contributions of a list whose later term has no trade no longer fail; unloading a module no longer leaves its class loader reachable;
+  a production start refuses an unknown name in `DRISHTI_PACKS`; a pack switch from a peer reaches the switch listeners; the kernel names no banking engine file; Help renders a big guide once per version of its source.
+  Details: `CHANGELOG.md`.
+
+## Upgrade steps from i8
+
+Both operating systems; the same order. Drishti installs no library itself, makes no virtual environment and needs no `.exe`.
+
+1. **Stop everything:** `python tools/drishti.py stop all` (Linux, macOS) or `py -3.13 tools\drishti.py stop all` (Windows); on a production layout, the units.
+2. **Replace the server jar and `lib/engines`:** put the release's `lib/drishti-server-2.9.11.i9a-exec.jar` in `lib/` (remove the i8 jar: one server jar only) and its two Drishti Risk 0.2.0 JARs
+   (`drishti-risk-market-0.2.0.jar`, `drishti-risk-ccr-0.2.0.jar`) in `lib/engines/` as a pair, removing the 0.1.0 pair (two JARs for one engine block the engine, `ENG-1006`).
+   Check the SHA-256 of each against the bundle's checksum list: Linux `sha256sum lib/drishti-server-*-exec.jar lib/engines/*.jar`; Windows `Get-FileHash -Algorithm SHA256 lib\engines\*.jar` (or Python's `hashlib`).
+3. **Keep the Lake wheel in `lib/wheels`** (Drishti Lake 0.9.2, named by `lib/lake-wheel.pin`); `python tools/lake/lakewheel.py` says `(ok)`.
+4. **Remove every `.dmod` in `modules/` that the release does not ship.** The release ships `banking`, `external-data`, `genomics`, `market-data`,
+   `news-and-events`, `reference-data` and `trading-systems`, one `.dmod` each. A stale `.dmod` of an older release (for example one of i7n) is read beside the release's own and has
+   answered a VaR route `404`. Move it aside; the rest of the clean-up is the table of the Deployment and QA guide, 4.1.
+5. **Setup:** `python tools/drishti.py setup` (Windows `py -3.13 tools\drishti.py setup`). It only checks; if a library is missing it prints the pip command (offline wheel pack, `--no-index --find-links`) for you to run.
+6. **Start:** `python tools/drishti.py start all` (add `--demo` on the demo stack; a cluster: `start cluster`).
+7. **Prove it:** `python tools/drishti.py doctor --acceptance` (demo stack): `VAR BANK` 167,372,692 and ES 210,131,972. Then Admin, Engines: both engines running, the four routes `engine`.
+   To go back for a family, set its `DRISHTI_*_ROUTE=in-tree`, restart; no JAR change.
+
+Windows, end to end from the bundle: Deployment and QA guide, 4.2. On a production layout the side-by-side switch of the Operations guide, section 11, applies.
+
+## Known limits
+
+Production is Linux; Windows is for demonstration and QA. The recorded speed bars for the engine path are in `docs/admin/BENCHMARK.md`.
+
+---
+
 # Drishti 2.9.11.i8: release notes
 
 *The production release.* A layout every site shares, a profile that refuses an unsafe start, a Home for every role (opt-in; the lens landings stay the default), one table catalogue,

@@ -198,14 +198,15 @@ final class ExposureLoader {
     /**
      * The references {@link #reference(LocalDate)} keeps, once per date and data version of every kind it reads (a new load of any of them is a
      * new key, never a stale reference): bounded in bytes ({@link #REFERENCE_BYTES}, each weighed by {@link #weight(ExposureReference)}),
-     * least recently used out; listed and purged with {@code exposure.views} (Admin, Caches).
+     * least recently used out; a member of the {@code small} pool of the one cache budget (i9a heap A5), listed and purged as
+     * {@code exposure.reference} (Admin, Caches).
      */
     private final com.github.benmanes.caffeine.cache.Cache<String, ExposureReference> references =
             com.github.benmanes.caffeine.cache.Caffeine.newBuilder().maximumWeight(REFERENCE_BYTES)
                     .weigher((String k, ExposureReference r) -> (int) Math.min(Integer.MAX_VALUE, 2L * k.length() + weight(r))).recordStats().build();
 
-    /** The most bytes the kept references take (a date's reference of 10,000 netting sets is a few MB). */
-    static final long REFERENCE_BYTES = 128L << 20;
+    /** The most bytes the kept references take (a date's reference of 10,000 netting sets is a few MB): its own limit in the small pool. */
+    static final long REFERENCE_BYTES = 16L << 20;
 
     /**
      * A reference's weight in bytes, estimated from what it holds: per netting set, name, group member, limit (and bucket), CSA's terms
@@ -226,8 +227,50 @@ final class ExposureLoader {
         for (List<String> f : r.flags().values()) {
             b += 96L + 56L * f.size();
         }
-        b += 96L * r.mtm0().size() + 80L * r.setLife().size() + 128L * r.run().size();
+        b += 96L * r.mtm0().size() + 80L * r.setLife().size() + deepWeight(r.run(), 0);   // the run record by depth (A5): its calibration nests
         return b;
+    }
+
+    /**
+     * A value of a record read from a document, weighed by what it holds (i9a heap A5): a map 64 B and 48 B an entry plus its keys and
+     * values, a list 40 B and 16 B an element plus each, a text 40 B and 2 B a character, anything else 24 B; deeper than 32 levels counts
+     * as one object (no record nests so deep; a cycle cannot loop).
+     */
+    static long deepWeight(Object v, int depth) {
+        if (v == null) {
+            return 0;
+        }
+        if (depth > 32) {
+            return 24;
+        }
+        if (v instanceof CharSequence t) {
+            return 40L + 2L * t.length();
+        }
+        if (v instanceof Map<?, ?> m) {
+            long b = 64L;
+            for (Map.Entry<?, ?> e : m.entrySet()) {
+                b += 48L + deepWeight(e.getKey(), depth + 1) + deepWeight(e.getValue(), depth + 1);
+            }
+            return b;
+        }
+        if (v instanceof java.util.Collection<?> c) {
+            long b = 40L;
+            for (Object o : c) {
+                b += 16L + deepWeight(o, depth + 1);
+            }
+            return b;
+        }
+        if (v instanceof double[] a) {
+            return 16L + 8L * a.length;
+        }
+        if (v instanceof Object[] a) {
+            long b = 16L;
+            for (Object o : a) {
+                b += 8L + deepWeight(o, depth + 1);
+            }
+            return b;
+        }
+        return 24;
     }
 
     com.github.benmanes.caffeine.cache.Cache<String, ExposureReference> referenceCache() {

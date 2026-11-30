@@ -375,6 +375,28 @@ class EngineHostTest {
         }
     }
 
+    /**
+     * A preparation (a start or data-version trigger's prepare ask) whose input moved since its session opened (ccr's simm-parameters
+     * when the source systems registered at start: v to v~s1) is made once more on the new version: the snapshot is prepared, its answer
+     * kept, and the next ask is served from it (i9a mini-drill gap 4).
+     */
+    @Test
+    void aPreparationWhoseInputMovedSinceTheSessionOpenedIsPreparedOnTheNewVersion(@TempDir Path root) throws Exception {
+        String prepared = Fixtures.GROUP_TOTALS + """
+                      asks:
+                        prepare-totals: { prepare: true, as: system, outputs: [ totals ] }
+                """;
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", prepared), null);
+        Fixtures.Kinds data = movingOnFirstRead();
+        try (EngineHost host = Fixtures.host(s, data)) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            Answer a = gt.runAsk("prepare-totals", com.ash.engine.RequestClass.EVENT);   // no "moved since the session opened"
+            assertThat(a.stamp().inputs()).containsEntry("items", "item=v2");
+            assertThat(gt.answerCache()[0]).as("the prepared answer kept").isPositive();
+        }
+    }
+
     /** Items whose first read finds another writer's commit (v2: one row) made between the session's open and the read. */
     private static Fixtures.Kinds movingOnFirstRead() {
         java.util.concurrent.atomic.AtomicBoolean moveOnRead = new java.util.concurrent.atomic.AtomicBoolean(true);

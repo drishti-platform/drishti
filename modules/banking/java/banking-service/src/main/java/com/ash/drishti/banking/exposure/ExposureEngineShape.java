@@ -182,7 +182,7 @@ final class ExposureEngineShape {
         m.put("precision", run.get("PRECISION"));
         m.put("lookbackDays", run.get("LOOKBACK_DAYS"));
         Map<String, Object> intake = d.intake() == null ? Map.of() : d.intake();
-        m.put("inputs", d.inputs());
+        m.put("inputs", d.inputs(run.get("RUN_ID"), run.get("BATCH_ID")));        // the engine's run: no in-tree book on this path
         m.put("intake", intake);
         m.put("failedTrades", intake.get("failed"));
         m.put("proxiedTrades", intake.get("proxied"));

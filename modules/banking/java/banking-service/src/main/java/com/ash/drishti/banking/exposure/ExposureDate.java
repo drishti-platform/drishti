@@ -102,9 +102,14 @@ record ExposureDate(LocalDate date, ExposureBook book, Map<String, Known> known,
 
     /** The input tables' versions and the run, as an official capture and the provenance record them. */
     Map<String, Object> inputs() {
+        return inputs(book == null ? null : book.runId(), book == null ? null : book.batchId());
+    }
+
+    /** The same with the run named by the caller: on the engine path there is no in-tree book, the run is the engine's run row. */
+    Map<String, Object> inputs(Object runId, Object batchId) {
         Map<String, Object> m = new java.util.LinkedHashMap<>(versions);
-        m.put("runId", book.runId());
-        m.put("batchId", book.batchId());
+        m.put("runId", runId);
+        m.put("batchId", batchId);
         return m;
     }
 }

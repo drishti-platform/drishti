@@ -105,4 +105,17 @@ class MemoryBudgetTest {
         assertThat(new MemoryProperties(null, null, null).cacheShare()).isEqualTo(0.5);
         assertThat(new MemoryProperties(null, null, null).squeezeAt()).isEqualTo(0.85);
     }
+
+    /** A8: a full heap passes the line every few hundred milliseconds; the warning is written once a minute with the count, not each time. */
+    @Test
+    void theSqueezeLineIsWrittenOnceAMinuteWithItsCount() {
+        MemoryBudget b = new MemoryBudget(0.5, Map.of(), 0.85, HEAP);
+        int lines = 0;
+        for (int i = 0; i < 118; i++) {
+            lines += b.squeeze() ? 1 : 0;
+        }
+        assertThat(lines).isEqualTo(1);
+        assertThat(b.describe().get("squeezes")).isEqualTo(118);   // every squeeze still counted and applied
+        assertThat(b.describe().get("squeezed")).isEqualTo(true);
+    }
 }

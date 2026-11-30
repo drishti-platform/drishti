@@ -158,14 +158,32 @@ public final class MemoryBudget {
         }
     }
 
-    /** The heap after a collection passed {@code squeeze-at}: the lower-priority pools are halved for a minute. */
-    public void squeeze() {
-        squeezedUntil = System.currentTimeMillis() + 60_000;
-        squeezes.incrementAndGet();
+    /**
+     * The heap after a collection passed {@code squeeze-at}: the lower-priority pools are halved for a minute. The warning is written at
+     * most once a minute with the count since the last one (a full heap collects every few hundred milliseconds: one line each buried the
+     * log, 118 in 80 s); {@code true} when this call wrote it.
+     */
+    public boolean squeeze() {
+        long now = System.currentTimeMillis();
+        squeezedUntil = now + 60_000;
+        int total = squeezes.incrementAndGet();
         pools.values().forEach(this::apply);
-        LOG.warn("memory: the heap after a collection passed {}% of -Xmx: the connectors' and small caches are halved for a minute",
-                Math.round(squeezeAt * 100));
+        squeezesUnlogged.incrementAndGet();
+        int since;
+        synchronized (squeezesUnlogged) {
+            if (lastSqueezeLine != 0 && now - lastSqueezeLine < 60_000) {
+                return false;
+            }
+            lastSqueezeLine = now;
+            since = squeezesUnlogged.getAndSet(0);
+        }
+        LOG.warn("memory: the heap after a collection passed {}% of -Xmx ({} time(s) since the last line, {} since start): the connectors' and "
+                + "small caches are halved for a minute", Math.round(squeezeAt * 100), since, total);
+        return true;
     }
+
+    private final java.util.concurrent.atomic.AtomicInteger squeezesUnlogged = new java.util.concurrent.atomic.AtomicInteger();
+    private long lastSqueezeLine;
 
     /** Back to the full shares (the minute passed). */
     public void restore() {

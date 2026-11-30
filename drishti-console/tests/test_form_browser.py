@@ -29,6 +29,11 @@ sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (
 from test_live_tabs_browser import _free_port  # noqa: E402
 
 
+def keys_ready(page):
+    """The form's own key bindings and toggle are in place (drishti_form.js registers 'form.fold' with the toggle's click): Alt+F and the toggle before that do nothing."""
+    page.wait_for_function("() => !!(window.Drishti && window.Drishti.keys && window.Drishti.keys.list().some((k) => k.id === 'form.fold'))")
+
+
 def wait_rows(page, n):
     """The records grid of a result holds n rows (it reads them from the live set after the page has loaded)."""
     page.wait_for_selector(".rc-host[data-records-ready] .dg-row[data-key]")
@@ -145,6 +150,7 @@ def test_a_regex_runs_and_an_unsafe_one_is_refused_with_its_code(page, url, be):
     page.press('[name="v.counterparty.name"]', "Enter")
     page.wait_for_selector("[data-qf-command]")
     assert "matches(counterparty.name, '^Mer.*n')" in page.inner_text("[data-qf-command]")
+    keys_ready(page)
     page.keyboard.press("Alt+f")                                                                       # the results folded the form; Alt+F shows it
     page.fill('[name="v.counterparty.name"]', "(?=x)y")
     page.press('[name="v.counterparty.name"]', "Enter")
@@ -204,14 +210,17 @@ def test_the_form_folds_to_one_line_of_criteria_and_back(page, url):
     assert "Show form" in page.inner_text("[data-qf-toggle]")
     line = page.inner_text("[data-qf-summary]")
     assert "Mark to market > 1m" in line and "1m" in line and "IRS-48213" in line
+    keys_ready(page)
     page.click("[data-qf-toggle]")                                                                       # the button shows it, criteria kept
     assert page.locator("#qfBody").is_visible() and "form=shown" in page.url
     assert page.get_attribute("[data-qf-toggle]", "aria-expanded") == "true" and "Hide form" in page.inner_text("[data-qf-toggle]")
     assert page.input_value('[name="v.mtm"]') == "1m"
+    keys_ready(page)
     page.keyboard.press("Alt+f")                                                                         # the key hides it
     assert not page.locator("#qfBody").is_visible() and "form=hidden" in page.url
     page.click("[data-qf-summary]")                                                                      # the summary shows it
     assert page.locator("#qfBody").is_visible() and page.input_value('[name="v.tradeId"]') == "IRS-48213"
+    keys_ready(page)
     page.keyboard.press("Alt+f")
     page.reload(wait_until="load")                                                                       # the address carries the state
     assert not page.locator("#qfBody").is_visible()
@@ -222,6 +231,7 @@ def test_the_form_folds_to_one_line_of_criteria_and_back(page, url):
     page.keyboard.press("Alt+ArrowLeft")                                                                 # back from a result: the criteria are kept
     page.wait_for_url("**/form/trading?**")
     assert page.locator("#qfBody").is_visible()                                                          # as it was left (shown)
+    keys_ready(page)
     page.keyboard.press("Alt+f")
     page.click("[data-qf-summary]")
     assert page.input_value('[name="v.mtm"]') == "1m"
@@ -235,6 +245,7 @@ def test_the_form_stays_open_when_the_person_kept_it_open_and_on_a_phone_the_tog
     for sel in ("[data-qf-toggle]", "[data-qf-summary]"):
         assert pg.locator(sel).bounding_box()["height"] >= 43.5
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    keys_ready(pg)
     pg.tap("[data-qf-toggle]")                                                                           # shown by hand: kept open on the next search in this tab
     assert pg.locator("#qfBody").is_visible()
     pg.tap(".qf-go")

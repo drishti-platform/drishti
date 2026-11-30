@@ -33,11 +33,11 @@ def say(page):
 def test_unknown_example_design_and_sutra_addresses_say_so(live_console, page):
     page.goto(live_console + "/studio?example=nope")
     page.locator("[data-start-go]").click()
-    wait(page, "window.Drishti.workbench && window.Drishti.workbench.store.state.id")
+    wait(page, "window.Drishti && window.Drishti.workbench && window.Drishti.workbench.store.state.id")
     wait(page, "document.querySelector('[data-say]').textContent.indexOf(\"no example 'nope'\") >= 0")
     page.goto(live_console + "/studio?design=zzzz")
     page.locator("[data-start-go]").click()
-    wait(page, "window.Drishti.workbench && window.Drishti.workbench.store.state.id")
+    wait(page, "window.Drishti && window.Drishti.workbench && window.Drishti.workbench.store.state.id")
     wait(page, "document.querySelector('[data-say]').textContent.indexOf(\"design you asked for is not one of yours\") >= 0")
     page.goto(live_console + "/studio?sutra=nope@9")
     page.locator("[data-start-go]").click()

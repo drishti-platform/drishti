@@ -58,21 +58,33 @@ public interface OfficialSink {
     /**
      * The own locations the official lake file {@code lake} ({@code var-official}, {@code ccr-official}) gives its {@code risk-results.<table>}
      * entries: only a table with a {@code uri:} is in the map, so without one nothing moves (the default stays {@code <root>/risk-results/<table>}).
-     * A lake file that cannot be read gives an empty map.
+     * The lake file's {@code uri:} is relative to the lake's own root; when the publisher's {@code root} (drishti.var.official.root,
+     * drishti.ccr.exposure.official.root) is another one, that explicitly set root wins and the map is empty. A lake file that cannot be
+     * read gives an empty map.
      */
-    static Map<String, String> uris(String lake, List<String> tables) {
-        Map<String, String> out = new java.util.LinkedHashMap<>();
+    static Map<String, String> uris(String lake, List<String> tables, String root) {
         try {
             com.ash.lake.config.Lake l = com.ash.lake.config.Lakes.current(DrishtiLake.runtime()).find(lake).orElse(null);
-            if (l != null) {
-                for (String t : tables) {
-                    l.entry(FOLDER + "." + t).filter(e -> e.uri() != null && !e.uri().isBlank()).ifPresent(e -> out.put(t, l.location(e)));
-                }
-            }
+            return l == null ? Map.of() : uris(l, tables, root);
         } catch (RuntimeException e) {
             return Map.of();                                         // no readable lake file: the layout decides
         }
+    }
+
+    /** As {@link #uris(String, List, String)} for a lake already read. */
+    static Map<String, String> uris(com.ash.lake.config.Lake l, List<String> tables, String root) {
+        if (!sameRoot(l.root(), root)) {
+            return Map.of();                                         // an explicitly set root wins over the lake file's uri
+        }
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        for (String t : tables) {
+            l.entry(FOLDER + "." + t).filter(e -> e.uri() != null && !e.uri().isBlank()).ifPresent(e -> out.put(t, l.location(e)));
+        }
         return Map.copyOf(out);
+    }
+
+    private static boolean sameRoot(String a, String b) {
+        return a == null || b == null || a.strip().replaceAll("/+$", "").equals(b.strip().replaceAll("/+$", ""));
     }
 
     /**

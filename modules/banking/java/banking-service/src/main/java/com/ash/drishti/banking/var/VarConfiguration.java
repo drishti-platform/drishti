@@ -258,7 +258,7 @@ public class VarConfiguration {
         VarOfficial o = new VarOfficial(svc, views, new VarPublisher(com.ash.drishti.banking.official.OfficialSink.of(off.format(), off.root(),
                 off.storage(), off.retentionYears(),
                 com.ash.drishti.banking.official.OfficialSink.uris("var-official", java.util.List.of(VarPublisher.TABLE,
-                        VarPublisher.SYNTHETIC_TABLE))), off.jsonl()));
+                        VarPublisher.SYNTHETIC_TABLE), off.root())), off.jsonl()));
         o.engine(enginePath.getIfAvailable());                         // i9a step 10: the record's figures the engine's on var.route=engine
         LoadService l = loads.getIfAvailable();
         if (l != null) {

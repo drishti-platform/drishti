@@ -120,7 +120,7 @@ public class ExposureConfiguration {
         var off = props.official();                                      // a folder or s3://, Delta (the default) or Iceberg (2.9.5)
         ExposureOfficial o = new ExposureOfficial(svc, new ExposurePublisher(com.ash.drishti.banking.official.OfficialSink.of(off.format(),
                 off.root(), off.storage(), off.retentionYears(),
-                com.ash.drishti.banking.official.OfficialSink.uris("ccr-official", java.util.List.of(ExposurePublisher.NODES, ExposurePublisher.CPTY))), off.jsonl()));
+                com.ash.drishti.banking.official.OfficialSink.uris("ccr-official", java.util.List.of(ExposurePublisher.NODES, ExposurePublisher.CPTY), off.root())), off.jsonl()));
         LoadService l = loads.getIfAvailable();
         if (l != null) {
             l.onReady(r -> o.onLoad(r.kind(), r.businessDate()));          // the data-load signal reloads the date, then captures it

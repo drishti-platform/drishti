@@ -1,7 +1,7 @@
 """No risk maths in the browser (owner rule: the server computes every risk number; the console only displays).
 
 Calc's folder static/calc/ holds the Python runtime's modules only: drishti.py and drishti_bi.py (they ask the server) and
-drishti_quant.py (the snippets' pricing maths until the QLRisk engine replaces it; test_quant.py allows pricing names only).
+drishti_quant.py (the snippets' pricing maths and, until the market-risk engine serves them, the three VaR functions; test_quant.py allows those names only).
 Console JS must not carry a risk formula, and the risk statistics Calc uses are the server's (drishti.stats)."""
 import re
 from pathlib import Path
@@ -14,6 +14,12 @@ RISK_NAMES = re.compile(r"\b(?:def\s+|function\s+)(historical_var|expected_short
 
 def test_the_calc_folder_holds_only_the_runtime_modules():
     assert {p.name for p in (WEB / "calc").iterdir() if p.is_file()} == ALLOWED
+
+
+def test_quant_defines_no_risk_function_but_the_three_var_ones():
+    defs = set(re.findall(r"^def (\w+)", (WEB / "calc" / "drishti_quant.py").read_text(encoding="utf-8"), re.M))
+    assert {"historical_var", "expected_shortfall", "parametric_var"} <= defs
+    assert not defs & {"kupiec_pof", "max_drawdown", "sharpe", "hhi", "frtb_bucket_charge", "frtb_across_buckets"}
 
 
 def test_no_console_javascript_or_python_module_computes_risk():

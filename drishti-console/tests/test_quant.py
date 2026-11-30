@@ -353,23 +353,23 @@ PRICING = {
     "black_scholes", "bs_greeks", "black76", "black76_greeks", "garman_kohlhagen", "gk_greeks", "bachelier",
     "implied_vol", "fx_strike_from_delta", "smile_from_rr_bf", "svi_total_variance",
     "close_to_close_vol", "parkinson_vol", "garman_klass_vol",
+    "historical_var", "expected_shortfall", "parametric_var",     # the three VaR functions wait for the market-risk engine
     "hazard_from_spread", "forward_hazards", "survival", "cva_from_profile",
 }
 
 
-def test_quant_holds_pricing_functions_only_no_risk_maths_in_the_browser():
-    """The server computes every risk number (VaR, ES, Kupiec, drawdown, Sharpe, HHI, FRTB aggregation); this module is the
-    snippets' pricing maths until the QLRisk engine replaces it. A new public name needs a decision, not a drive-by."""
+def test_quant_holds_pricing_and_the_three_var_functions_only():
+    """The server computes Kupiec, drawdown, Sharpe, HHI and FRTB aggregation; VaR, ES and parametric VaR stay here until the
+    market-risk engine serves them (no second VaR implementation on the server). A new public name needs a decision."""
     public = {n for n in dir(q) if not n.startswith("_") and getattr(getattr(q, n), "__module__", None) == q.__name__}
     assert public == PRICING, f"added {sorted(public - PRICING)}, missing {sorted(PRICING - public)}"
     assert set(q.__all__) == PRICING
 
 
 def test_the_risk_functions_are_gone_and_snippets_ask_the_server():
-    for gone in ("historical_var", "expected_shortfall", "parametric_var", "kupiec_pof", "max_drawdown", "sharpe", "hhi",
-                 "frtb_bucket_charge", "frtb_across_buckets"):
+    for gone in ("kupiec_pof", "max_drawdown", "sharpe", "hhi", "frtb_bucket_charge", "frtb_across_buckets"):
         assert not hasattr(q, gone), gone
     for folder in ("tools/packgen/banking/snippets", "modules", "config/packs", "examples/packs"):
         for f in (ROOT / folder).rglob("*.py"):
             text = f.read_text(encoding="utf-8")
-            assert not re.search(r"\bq\.(historical_var|expected_shortfall|parametric_var|kupiec_pof|max_drawdown|sharpe|hhi|frtb_\w+)\(", text), f
+            assert not re.search(r"\bq\.(kupiec_pof|max_drawdown|sharpe|hhi|frtb_\w+)\(", text), f

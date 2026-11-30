@@ -461,6 +461,10 @@ class RoleHomesTest {
             return true;
         }
 
+        public boolean holds(LocalDate d) {
+            return true;
+        }
+
         public OptionalDouble kpi(Principal p, String m, Map<String, Object> a, LocalDate d) {
             return OptionalDouble.empty();
         }

@@ -1063,10 +1063,11 @@ public final class HostedEngine implements AutoCloseable {
         in.onMoved(() -> {                                              // a read found a newer version than the stamp: stale now, not at the next look
             Sessions s = sessions;
             if (s != null) {
-                boolean due = preparationDue(key.snapshot());
+                java.util.Set<String> moved = moved(in.stamps(), in.currentStamps());
+                boolean due = preparationDue(key.snapshot(), moved);
                 s.stale(key.snapshot(), due);
                 if (due) {
-                    prepareOn("data-version", null);
+                    prepareOn("data-version", t -> watches(t, moved));
                 }
             }
         });
@@ -1346,11 +1347,33 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     /** True when a data-version trigger will prepare {@code snapshot}: its prepare ask's snapshot is the newest date, and this is it. */
-    private boolean preparationDue(Snapshot snapshot) {
-        boolean prepares = file.triggers().stream().filter(t -> "data-version".equals(t.on())).flatMap(t -> t.asks().stream())
+    private boolean preparationDue(Snapshot snapshot, java.util.Set<String> moved) {
+        boolean prepares = file.triggers().stream().filter(t -> "data-version".equals(t.on()) && watches(t, moved)).flatMap(t -> t.asks().stream())
                 .map(n -> file.asks().get(n)).anyMatch(a -> a != null && a.prepare() && "latest".equals(String.valueOf(a.snapshot().get("date"))));
         String date = snapshot.dimensions().get("date");
         return prepares && date != null && latestDate().map(d -> d.toString().equals(date)).orElse(false);
+    }
+
+    /**
+     * Whether a data-version trigger watches one of the inputs that moved: its {@code inputs:} list (none: every input). An input it does not
+     * watch (market-risk's var-history: a capture, a seeding) leaves the session stale for its next ask but never re-prepares the date.
+     */
+    static boolean watches(EngineFile.Trigger t, java.util.Set<String> moved) {
+        List<String> watched = t.inputs() != null && !t.inputs().isEmpty() ? t.inputs() : t.input() == null ? List.of() : List.of(t.input());
+        return watched.isEmpty() || moved.stream().anyMatch(watched::contains);
+    }
+
+    /** The inputs whose stamps moved (a stamp key {@code name} or {@code name:part} named by its input). */
+    static java.util.Set<String> moved(SortedMap<String, String> was, SortedMap<String, String> now) {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        java.util.Set<String> keys = new java.util.HashSet<>(was.keySet());
+        keys.addAll(now.keySet());
+        for (String k : keys) {
+            if (!java.util.Objects.equals(was.get(k), now.get(k))) {
+                out.add(k.contains(":") ? k.substring(0, k.indexOf(':')) : k);
+            }
+        }
+        return out;
     }
 
     /** Per data-version trigger: the newest snapshot and its inputs' versions last seen, and a change waiting for its quiet period. */
@@ -1381,20 +1404,28 @@ public final class HostedEngine implements AutoCloseable {
             return List.of();                                           // every running engine's sessions are watched; a trigger only adds its asks
         }
         List<Snapshot> stale = new ArrayList<>();
+        java.util.Set<String> movedWatched = new java.util.HashSet<>();
         boolean prepareNow = false;
         for (Sessions.Key key : s.keys()) {                            // an open session whose inputs' versions moved since it read them
             if (s.isStale(key) || stale.contains(key.snapshot()) || !(s.inputsOf(key) instanceof LakeInputs in)) {
                 continue;
             }
-            if (!in.stamps().equals(in.currentStamps())) {
-                boolean due = preparationDue(key.snapshot());
+            SortedMap<String, String> current = in.currentStamps();
+            if (!in.stamps().equals(current)) {
+                java.util.Set<String> moved = moved(in.stamps(), current);
+                boolean due = preparationDue(key.snapshot(), moved);
                 s.stale(key.snapshot(), due);
+                if (due) {
+                    movedWatched.addAll(moved);
+                }
                 prepareNow |= due;
                 stale.add(key.snapshot());
             }
         }
         if (prepareNow) {
-            prepareOn("data-version", null);                            // the stale newest date prepared at once: its successor is held for it
+            // the stale newest date prepared at once (its successor is held for it), by the triggers that watch an input that moved
+            java.util.Set<String> moved = java.util.Set.copyOf(movedWatched);
+            prepareOn("data-version", t -> watches(t, moved));
         }
         if (!stale.isEmpty() && file.triggers().stream().anyMatch(t -> "data-version".equals(t.on()))) {   // re-asks: the trigger's
             for (Map.Entry<String, EngineFile.NamedAsk> a : file.asks().entrySet()) {

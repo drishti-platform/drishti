@@ -380,9 +380,10 @@ final class ConnectorInstance implements SourcePlugin {
 
     @Override
     public java.util.Optional<String> dataVersion(String kind) {
-        // a switch of a trading system moves the version, so a set paged from the store reads it again
-        return systems == null || systems.version() == 0 ? delegate.dataVersion(kind)
-                : delegate.dataVersion(kind).map(v -> v + "~s" + systems.version());
+        // a system switched off moves the version, so a set paged from the store reads it again; registering the systems (every one on)
+        // and switching back on to the same rows move nothing (a start no longer re-prepares the engines that read the kind)
+        String tag = systems == null ? "" : systems.versionTag();
+        return tag.isEmpty() ? delegate.dataVersion(kind) : delegate.dataVersion(kind).map(v -> v + tag);
     }
 
     @Override

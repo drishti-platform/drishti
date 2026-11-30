@@ -371,9 +371,12 @@ class SourceShapeTest {
     void aSystemSwitchedOffLeavesEveryReadAndComesBackWhenOn() throws Exception {
         SourceRouter r = sharedSplit();
         SourceSystems systems = r.registry().systems();
+        String fresh = r.dataVersion("trade", AsOf.LATEST).orElse("");
         systems.installed(List.of(new SourceSystems.System("ENDUR", "source-endur", Set.of("trade"), true),
                 new SourceSystems.System("CALYPSO", "source-calypso", Set.of("trade"), true)));
         assertThat(systems.allowed()).containsExactly("CALYPSO", "ENDUR");
+        assertThat(r.dataVersion("trade", AsOf.LATEST).orElse("")).as("the systems registered at start, every one on: no version moved "
+                + "(an engine's session opened before is not stale)").isEqualTo(fresh);
         List<String> got = new CopyOnWriteArrayList<>();
         r.subscribeKind("trade", d -> got.add(d.ref().id()));
         String before = r.dataVersion("trade", AsOf.LATEST).orElse("");
@@ -396,6 +399,7 @@ class SourceShapeTest {
         systems.switchTo("ENDUR", true);
         systems.switchTo("CALYPSO", true);
         assertThat(all(r).keySet()).containsExactly("C1", "E1", "E2");
+        assertThat(r.dataVersion("trade", AsOf.LATEST).orElse("")).as("every system on again: the version of the same rows").isEqualTo(before);
         assertThat(r.excluded("trade")).isEmpty();
     }
 

@@ -427,6 +427,19 @@ kinds:
       LIMIT_USE: { term: "Limit use", means: "The VaR over the node's VaR limit." }
       EXCEPTIONS_250: { term: "Backtest exceptions", means: "Days in the official history (up to 250) whose loss exceeded the VaR of the day before." }
       TRAFFIC_LIGHT: { term: "Traffic light", means: "The Basel backtesting zone: green, amber or red." }
+  var-official-synthetic:
+    title: VaR synthetic demo history
+    about: >-
+      ${$.NODE_NAME} (${$.LEVEL}, ${$.HIERARCHY}) on ${$.BUSINESS_DATE}: a SYNTHETIC 1-day VaR of ${fmt($.VAR, 'compact')} USD and expected
+      shortfall of ${fmt($.ES, 'compact')} USD, result version ${$.RESULT_VERSION}, seeded on a demo server before its oldest official
+      record (read only; never a bank's figure).
+    guide: docs-guides-var-guide
+    glossary:
+      NODE_ID: { term: "Hierarchy node", means: "The node of the MGMT or LEGAL hierarchy the row is for." }
+      VAR: { use: "var99" }
+      ES: { use: "es975" }
+      RESULT_VERSION: { term: "Result version", means: "1, then 2, 3 ... when the date is restated; the latest version is the date's figure." }
+      SYNTHETIC: { term: "Synthetic", means: "True on every row of this kind: the figure is generated demo history, not a captured official result." }
 intro:
   generator: tools/packgen/banking/make_docs.py
   sources:

@@ -80,7 +80,7 @@ final class VarHomeMeasures implements MeasureSource {
         try {
             String scope = scope(args);
             if (engine.consumers()) {
-                return held(date) ? engineKpi(p, measure, scope, date) : OptionalDouble.empty();
+                return engineKpi(p, measure, scope, date);
             }
             return switch (measure) {
                 case "VAR" -> number(views.headline(p, scope, date).get("var"));
@@ -157,7 +157,7 @@ final class VarHomeMeasures implements MeasureSource {
     private List<Map<String, Object>> nodes(Principal p, LocalDate date) {
         try {
             if (engine.consumers()) {
-                return held(date) ? engine.nodes(p, date) : List.of();
+                return engine.nodes(p, date);
             }
             Object rows = views.tree(p, null, date).get("nodes");
             return rows instanceof List<?> l ? (List<Map<String, Object>>) l : List.of();
@@ -168,12 +168,12 @@ final class VarHomeMeasures implements MeasureSource {
     }
 
     /**
-     * True when the engine can answer {@code date} (none named: the newest): a date the loader holds no vectors or scenario PVs of is
-     * not asked (the engine refuses it, DRS-1001, about half a second each: a Home's dates asked one by one took the page past its
-     * deadline); its panels say "no data" as they did after the refusal.
+     * True when the loader holds {@code date}'s vectors or scenario PVs (the dates the engine can answer; one it does not hold is refused,
+     * DRS-1001): a Home asks only these ({@code HomeSources}), its panels saying "no data" for the others.
      */
-    private boolean held(LocalDate date) {
-        return date == null || svc.loader().holds(date);
+    @Override
+    public boolean holds(LocalDate date) {
+        return svc.loader().holds(date);
     }
 
     private void fault(RuntimeException e) {

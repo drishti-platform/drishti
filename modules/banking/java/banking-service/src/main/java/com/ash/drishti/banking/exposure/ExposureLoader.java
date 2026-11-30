@@ -138,6 +138,14 @@ final class ExposureLoader {
         return router.heldDates(props.kinds().paths()).map(s -> s.lower(date)).orElse(null);
     }
 
+    /**
+     * True when a connector holds {@code date}'s exposure paths (the dates the ccr engine can answer); never true for not knowing (found
+     * out once per data version, {@link SourceRouter#holds}).
+     */
+    boolean holds(LocalDate date) {
+        return router.holds(props.kinds().paths(), date);
+    }
+
     /** The dates that have exposure paths (the retention plan and the status read them). */
     java.util.NavigableSet<LocalDate> held() {
         return router.heldDates(props.kinds().paths()).orElse(new java.util.TreeSet<>());

@@ -93,6 +93,11 @@ public final class GenomicsHome {
             }
 
             @Override
+            public boolean holds(LocalDate date) {
+                return on();                                    // the figures are of the data as it is now, any date
+            }
+
+            @Override
             public OptionalDouble kpi(Principal p, String measure, Map<String, Object> args, LocalDate date) {
                 return switch (measure) {
                     case "SAMPLES" -> OptionalDouble.of(data.now().samples().size());

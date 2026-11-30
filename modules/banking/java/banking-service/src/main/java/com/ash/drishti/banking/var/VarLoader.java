@@ -106,15 +106,11 @@ final class VarLoader {
 
     /**
      * True when a connector holds {@code date}'s vectors or scenario PVs (the dates the engine path can answer: one it does not hold is
-     * refused, DRS-1001); true too when no source can say without reading data (then the ask finds out).
+     * refused, DRS-1001). Never true for not knowing: a source that cannot say from the dates it keeps is found out once per data version
+     * ({@link com.ash.drishti.engine.source.SourceRouter#holds}).
      */
     boolean holds(LocalDate date) {
-        java.util.Optional<java.util.NavigableSet<LocalDate>> v = router.heldDates(props.kinds().vector());
-        java.util.Optional<java.util.NavigableSet<LocalDate>> pv = router.heldDates(props.kinds().scenarioPv());
-        if (v.isEmpty() && pv.isEmpty()) {
-            return true;
-        }
-        return v.map(s -> s.contains(date)).orElse(false) || pv.map(s -> s.contains(date)).orElse(false);
+        return router.holds(props.kinds().vector(), date) || router.holds(props.kinds().scenarioPv(), date);
     }
 
     /**

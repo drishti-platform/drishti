@@ -1417,6 +1417,47 @@ public final class SourceRouter implements com.ash.drishti.common.LiveSettings {
         return Optional.ofNullable(out);
     }
 
+    /** A date found out once ({@link #holds}): whether the kind holds it, at the data version it was found at. */
+    private record Found(String version, boolean holds) {}
+
+    private final java.util.concurrent.ConcurrentHashMap<String, Found> found = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Whether the kind's sources hold {@code date}: from the dates they keep ({@link #heldDates}) when they can say; when they cannot, found
+     * out ONCE (the date's row count from metadata, else one entity listed) and kept for the data version it was found at, so a date
+     * nobody holds is never asked of an engine again until the data moves. Unknown is never "held": a caller asks only what is there.
+     * Firm-level (the data, never a person's view of it).
+     */
+    public boolean holds(String kind, java.time.LocalDate date) {
+        if (kind == null || date == null) {
+            return false;
+        }
+        Optional<java.util.NavigableSet<java.time.LocalDate>> held = heldDates(kind);
+        if (held.isPresent()) {
+            return held.get().contains(date);
+        }
+        String version = dataVersion(kind, AsOf.of(date)).orElse(null);
+        String key = kind + "@" + date;
+        Found f = found.get(key);
+        if (f != null && f.version().equals(version)) {
+            return f.holds();
+        }
+        boolean holds;
+        Optional<com.ash.drishti.api.RowEstimate> rows = rowEstimate(kind, date);
+        if (rows.isPresent()) {
+            holds = rows.get().rows() > 0;
+        } else {
+            holds = !list(kind, null, 1, fetchTimeout(), AsOf.of(date), new SourceFailures()).hits().isEmpty();
+        }
+        if (version != null) {                                      // an unversioned source is found out again (two contents could share it)
+            if (found.size() > 4096) {
+                found.clear();
+            }
+            found.put(key, new Found(version, holds));
+        }
+        return holds;
+    }
+
     /**
      * A source of a kind that answers a date from an earlier one: its own newest business date on or before the date asked is older
      * ({@code answered}; null when it holds none on or before it). A date with no data is never answered silently from an older one: the

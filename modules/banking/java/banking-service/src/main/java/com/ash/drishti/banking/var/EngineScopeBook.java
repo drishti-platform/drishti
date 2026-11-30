@@ -260,6 +260,15 @@ final class EngineScopeBook implements ScopeResolver.Book, EngineAnswer.Sized {
         return o == null ? -1 : o;
     }
 
+    /** The grain of the date's records as the matured switch names it: positions, trades, or items when both came. */
+    String grainWord() {
+        int positions = 0;
+        for (boolean s : supplied) {
+            positions += s ? 1 : 0;
+        }
+        return VarMaturedSwitch.grainWord(positions, supplied.length - positions);
+    }
+
     @Override
     public boolean supplied(int ordinal) {
         return ordinal >= 0 && supplied[ordinal];

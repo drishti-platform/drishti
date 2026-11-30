@@ -799,12 +799,8 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         t.put("asOfNotice", null);
         if (matured) {                                                  // the switch as the in-tree tree words it, on the date's record
             t.put("maturedSwitch", VarViews.maturedSwitch(svc.date(date, VarDate.USD), true));
-        } else {
-            Map<String, Object> sw = new LinkedHashMap<>();
-            sw.put("grain", null);
-            sw.put("on", false);
-            sw.put("kept", 0);
-            t.put("maturedSwitch", sw);
+        } else {                                                        // off: the grain from the engine's index, no in-tree date opened
+            t.put("maturedSwitch", VarViews.maturedSwitch(book.grainWord(), false, 0, null));
         }
         t.put("limitsNoPositions", shape.limitsNoPositions(date, h));
         List<Map<String, Object>> ports = new ArrayList<>();

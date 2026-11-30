@@ -198,7 +198,17 @@ final class RouteShapes {
     static final Set<String> NOT_READ_ON_ENGINE = Set.of("provenance.intake.rejections", "provenance.intake.incomplete", "provenance.intake.t0",
             "provenance.intake.setsWithoutPathsListed", "provenance.intake.batchIds");
 
+    /**
+     * Objects whose keys are data, not the answer's contract: compared as a map of values (an object is required, its keys are not).
+     * {@code currencies.builtAhead} of the VaR status lists the "date|currency" books built in the background: which ones exist depends
+     * on what the server opened since its start (owner 2026-11-30, i9a heap A2: the engine route opens no date before the newest).
+     */
+    static final Set<String> VALUE_MAPS = Set.of("currencies.builtAhead");
+
     private static void walk(String at, JsonNode want, JsonNode got, List<String> d, List<String> added) {
+        if (want.isObject() && got.isObject() && VALUE_MAPS.contains(at)) {
+            return;                                                     // a map of values (see VALUE_MAPS)
+        }
         if (want.isObject()) {
             if (got.isTextual() && "null".equals(got.asText()) && NOT_READ_ON_ENGINE.contains(at)) {
                 return;                                                 // not read on the engine path (see NOT_READ_ON_ENGINE)

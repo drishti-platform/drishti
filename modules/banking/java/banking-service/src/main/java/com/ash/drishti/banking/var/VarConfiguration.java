@@ -377,15 +377,15 @@ public class VarConfiguration {
         if (!svc.running()) {
             return;
         }
-        if (VarService.engineRoute(e.getApplicationContext().getEnvironment())) {
-            // i9a heap A2: on var.route engine nothing reads the in-tree dates: neither the date before is opened at start nor the newest
-            // captured in-tree (the next data-load signal or an asked capture records it; after a switch back to in-tree they open cold)
-            org.slf4j.LoggerFactory.getLogger(VarConfiguration.class).info("VaR: var.route engine: no in-tree date opened or captured at start");
-            return;
-        }
         // drishti.var.preload-previous-date (config/engines/var.yaml): the business date before the newest opened too, after the newest,
-        // so the first "Why it moved" after a start compares two open dates; a date the busy protection refuses is left for the first ask
-        boolean previous = e.getApplicationContext().getEnvironment().getProperty("drishti.var.preload-previous-date", Boolean.class, true);
+        // so the first "Why it moved" after a start compares two open dates; a date the busy protection refuses is left for the first ask.
+        // i9a heap A2: on var.route engine the date before is not opened (only the in-tree "Why it moved" reads it); the newest is still
+        // captured at start on both routes: the official record is what the engine reads (var-history) and the pages ask for
+        boolean engine = VarService.engineRoute(e.getApplicationContext().getEnvironment());
+        boolean previous = !engine && e.getApplicationContext().getEnvironment().getProperty("drishti.var.preload-previous-date", Boolean.class, true);
+        if (engine) {
+            org.slf4j.LoggerFactory.getLogger(VarConfiguration.class).info("VaR: var.route engine: the date before is not opened at start");
+        }
         if (props.official().enabled() && props.official().onStart()) {
             VarOfficial official = e.getApplicationContext().getBean(VarOfficial.class);
             official.later(() -> svc.loader().latest());

@@ -86,6 +86,8 @@ public class VarController {
     private final VarBasketEdit edits;
     private final VarEnginePath enginePath;
     private final VarEngineParts parts;
+    /** The engine path's parametric block: the one builder, shared with Explain (VarNumberExplainer). */
+    private final VarParametricBlock block;
 
     VarController(VarService svc, VarViews views, VarOfficial official, Entitlements entitlements, VarEnginePath enginePath,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishti.server.collab.InboxService> inbox,
@@ -100,6 +102,7 @@ public class VarController {
         this.edits = new VarBasketEdit(svc, entitlements, inbox::getIfAvailable, hub::getIfAvailable);
         this.enginePath = enginePath;
         this.parts = new VarEngineParts(svc, enginePath, views.attributes());
+        this.block = new VarParametricBlock(svc, views, enginePath, parts);
     }
 
     private static LocalDate date(AsOf asOf) {
@@ -211,30 +214,19 @@ public class VarController {
                 Map<String, Object> h = enginePath.node(p, scope(scope), date(asOf), lensCcy) != null
                         ? enginePath.headline(p, scope(scope), date(asOf), lensCcy, l)
                         : parts.scopeHeadline(p, scope(scope), date(asOf), ccy, l, note(l, date(asOf)));   // a scope that is not a node: scope-var (i9a V1)
-                if (!Boolean.FALSE.equals(parametric) && pOn()) {          // the block through the lens: node-pvar, or scope-pvar for any other scope
-                    String node = h.get("node") instanceof String n ? n : null;
-                    VarEnginePath.Parametric x = parametricOf(p, scope(scope), date(asOf), (String) h.get("currency"), l, node);
-                    if (x != null) {
-                        h = new LinkedHashMap<>(h);
-                        h.put("parametric", views.parametric().headline(x.figures(), l, labelOf(p, scope(scope), date(asOf), (String) h.get("currency"), node),
-                                x.set(), x.lastDay(), (Double) h.get("varExact"), (Double) h.get("esExact"), x.k()));
-                    }
+                if (!Boolean.FALSE.equals(parametric)) {                   // the block through the lens: node-pvar, or scope-pvar for any other scope
+                    Map<String, Object> lensed = h;
+                    h = block.headline(p, scope(scope), date(asOf), h, l, () -> lensed);
                 }
                 return parametric(h, parametric);
             }
             Map<String, Object> h = enginePath.headline(p, scope(scope), date(asOf), ccy, window);
-            if (!Boolean.FALSE.equals(parametric) && pOn()) {          // a node's block from node-pvar, any other scope's from scope-pvar
+            if (!Boolean.FALSE.equals(parametric)) {                   // a node's block from node-pvar, any other scope's from scope-pvar
                 // as in-tree: the block is the date's (its configured window, whatever window the headline recomputes on), beside the
                 // date's historical VaR and ES
-                String node = h.get("node") instanceof String n ? n : null;
-                Map<String, Object> official = window == null ? h : enginePath.headline(p, scope(scope), date(asOf), ccy, (String) null);
-                VarEnginePath.Parametric x = parametricOf(p, scope(scope), date(asOf), (String) h.get("currency"), null, node);
-                if (x != null) {
-                    h = new LinkedHashMap<>(h);
-                    h.put("parametric", views.parametric().headline(x.figures(), svc.props().defaultLens(),
-                            labelOf(p, scope(scope), date(asOf), (String) h.get("currency"), node), x.set(), x.lastDay(),
-                            (Double) official.get("varExact"), (Double) official.get("esExact"), x.k()));
-                }
+                Map<String, Object> asked = h;
+                h = block.headline(p, scope(scope), date(asOf), h, null,
+                        () -> window == null ? asked : enginePath.headline(p, scope(scope), date(asOf), ccy, (String) null));
             }
             return parametric(h, parametric);
         }
@@ -315,25 +307,15 @@ public class VarController {
      * VaR and ES, whatever confidence or window the override recomputes on); unchanged when the cross-check is off or not asked.
      */
     private Map<String, Object> withParametricBlock(Principal p, String scope, LocalDate date, Map<String, Object> answer, Boolean asked) {
-        if (Boolean.FALSE.equals(asked) || !pOn()) {
+        if (Boolean.FALSE.equals(asked)) {
             return answer;
         }
-        String node = answer.get("node") instanceof String n ? n : null;
-        String currency = (String) answer.get("currency");
-        Map<String, Object> official = enginePath.headline(p, scope, date, currency, (String) null);
-        VarEnginePath.Parametric x = parametricOf(p, scope, date, currency, null, node);
-        if (x == null) {
-            return answer;
-        }
-        Map<String, Object> out = new LinkedHashMap<>(answer);
-        out.put("parametric", views.parametric().headline(x.figures(), svc.props().defaultLens(), labelOf(p, scope, date, currency, node), x.set(),
-                x.lastDay(), (Double) official.get("varExact"), (Double) official.get("esExact"), x.k()));
-        return out;
+        return block.headline(p, scope, date, answer, null, () -> enginePath.headline(p, scope, date, (String) answer.get("currency"), (String) null));
     }
 
     /** True when parametric VaR is on here (drishti.var.parametric.enabled): the engine path adds its block from node-pvar. */
     private boolean pOn() {
-        return views.parametric() != null && views.parametric().enabled();
+        return block.on();
     }
 
     /** What an answer says of its lens ({@code null}: the offered one), for the engine path's parts, path and headline of a scope through it. */
@@ -348,26 +330,13 @@ public class VarController {
         };
     }
 
-    /**
-     * A scope's parametric figures through a lens ({@code null}: the offered one): {@code node-pvar} for a node whole, the engine's
-     * {@code scope-pvar} for any other scope (i9a V8).
-     */
     private VarEnginePath.Parametric parametricOf(Principal p, String scope, LocalDate date, String currency,
             com.ash.drishti.banking.compute.var.VarLens lens, String node) {
-        var settings = views.parametric().props().settings();
-        if (node == null) {
-            return parts.scopeParametric(p, scope, date, currency, lens, settings);
-        }
-        if (lens == null || lens.equals(svc.props().defaultLens())) {
-            return enginePath.parametric(p, date, currency, enginePath.window(null), svc.props().defaultLens().confidence(),
-                    svc.props().defaultLens().esConfidence(), settings).get(node);
-        }
-        return enginePath.parametric(p, date, currency, lens, settings).get(node);
+        return block.of(p, scope, date, currency, lens, node);
     }
 
-    /** The label the parametric block names its scope by: a node's name, else the scope's canonical form. */
     private String labelOf(Principal p, String scope, LocalDate date, String currency, String node) {
-        return node != null ? enginePath.nodeName(p, date, currency, node) : enginePath.canonical(p, scope, date);
+        return block.labelOf(p, scope, date, currency, node);
     }
 
     @GetMapping("/scope/path")

@@ -75,7 +75,7 @@ class F2ReadersOnEngineTest {
         System.out.println("F2 readers side by side: " + inTree.size() + " answers " + inTree.keySet() + "; differences " + differences.size()
                 + ": " + differences);
         assertThat(inTree.keySet()).as("every reader asked").contains("official 2026-09-30", "pivot desks x risk class", "mr headline",
-                "explain var", "explain why");
+                "explain var", "explain pvar", "explain pgap", "explain why");
         assertThat(inTree.values().stream().filter(v -> v.has("refused")).toList()).as("in-tree answers refused").isEmpty();
         assertThat(differences).as("F2 reader answers that differ between in-tree and the engine").isEmpty();
     }
@@ -124,6 +124,9 @@ class F2ReadersOnEngineTest {
             out.put("pivot 10d sqrt 97.5", ask(() -> server.post("/api/v1/pivot/query", PackagedServer.JSON.writeValueAsString(Map.of("view", lens10)))));
             out.put("mr headline", ask(() -> server.post("/api/v1/risk/mr/headline", body)));
             out.put("explain var", ask(() -> server.get("/api/v1/explain?kind=var&scope=NODE:MGMT~BANK&date=2026-09-30")));
+            // i9a mini-drill gap 2: the parametric figures explained on the engine path (the block the VaR routes add, from the same builder)
+            out.put("explain pvar", ask(() -> server.get("/api/v1/explain?kind=var&measure=pvar&scope=NODE:MGMT~BANK&date=2026-09-30")));
+            out.put("explain pgap", ask(() -> server.get("/api/v1/explain?kind=var&measure=pgap&scope=DESK:RATES&date=2026-09-30")));
             out.put("explain why", ask(() -> server.get("/api/v1/explain?kind=var&part=why&scope=NODE:MGMT~BANK&from=2026-09-29&to=2026-09-30")));
             out.values().forEach(F2ReadersOnEngineTest::drop);
             return out;

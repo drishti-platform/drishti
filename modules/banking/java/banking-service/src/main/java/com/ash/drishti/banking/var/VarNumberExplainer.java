@@ -62,10 +62,13 @@ final class VarNumberExplainer implements Explainer {
     /** i9a step 10: the market-risk engine's path; on {@code drishti.module.banking.var.route} engine the figures explained are its. */
     private VarEnginePath engine;
     private EngineVectors vectors;
+    /** The engine path's parametric block: the same builder the VaR routes use (VarController). */
+    private VarParametricBlock block;
 
     VarNumberExplainer engine(VarEnginePath e) {
         this.engine = e;
         this.vectors = new EngineVectors(e);
+        this.block = e == null ? null : new VarParametricBlock(svc, views, e, new VarEngineParts(svc, e, views.attributes()));
         return this;
     }
 
@@ -82,7 +85,8 @@ final class VarNumberExplainer implements Explainer {
             return lens == null ? views.headline(p, scope, date, ccy) : views.headline(p, scope, date, ccy, lens);
         }
         LocalDate d = date != null ? date : svc.loader().latest();
-        return lens == null ? engine.headline(p, scope, d, ccy, (String) null) : engine.headline(p, scope, d, ccy, lens);
+        Map<String, Object> h = lens == null ? engine.headline(p, scope, d, ccy, (String) null) : engine.headline(p, scope, d, ccy, lens);
+        return block.headline(p, scope, d, h, lens, () -> h);           // the parametric block, as the VaR routes add it
     }
 
     @Override

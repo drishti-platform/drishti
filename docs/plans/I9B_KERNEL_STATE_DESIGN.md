@@ -235,3 +235,6 @@ then W2 (drishti-engines). No heavy job before the gate except T-S2-6, once.
 Not checked: the body of lane B and lane C code; `CC/reactive`, `CC/approval` and `CC/cluster` call paths (the fold's first scan); whether
 `StartPreparations` holds readiness today; the kernel-built engines' state; `engine-tck`'s host (assumed to construct `HostContext`); the shares
 at 100,000 positions (M9); Windows behaviour of the sweep and the stdin reader (the owner's run). No figure here is measured by this pass.
+
+## Owner decisions (2026-11-30)
+O1-O5 (recorded as K1-K5 in the lead summary) all as recommended: Session.trim(bytes) in API 0.1.1; engine slice = floor with a loan from the engines pool; Python pools stay in compute.yaml; Python floor 3.10 as one constant (3.13 tested on Windows); hot: 10 shipped with newest + previous pinned, bytes decide below it.

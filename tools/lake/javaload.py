@@ -98,7 +98,7 @@ def looked_for(jar: str | None) -> str:
     try:
         found = javacmd.server_jar(None)
     except javacmd.JarError as e:                 # none, two, or one of another version: the error says which, and the fix
-        return str(e)
+        return f"{javacmd.lib_dir() / javacmd.JAR_GLOB}: {e}"
     return f"{found} (found, but it does not carry the parallel loader: drishti-lake-host is missing from it)"
 
 

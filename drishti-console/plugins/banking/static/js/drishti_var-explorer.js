@@ -128,7 +128,7 @@
           Object.defineProperty(d, "__table", { value: t, enumerable: false });
           return d;
         }, function (e) { var x = new Error(e.detail || e.message); x.status = e.status; x.code = e.code; x.body = e.body; throw x; })
-      : fetch(drishti_url("/api/var/" + path + "?" + p.toString()), { headers: { Accept: "application/json" }, credentials: "same-origin" })
+      : window.Drishti.Busy.fetch(drishti_url("/api/var/" + path + "?" + p.toString()), { headers: { Accept: "application/json" }, credentials: "same-origin" })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (b) {
           if (!r.ok) { var e = new Error(b.detail || ("HTTP " + r.status)); e.status = r.status; e.code = b.code; e.body = b; throw e; }
@@ -144,7 +144,7 @@
     var qs = new URLSearchParams();
     if (S.asOf) qs.set("asOf", S.asOf);
     if (S.ccy && S.ccy !== "USD") qs.set("ccy", S.ccy);
-    return fetch(drishti_url("/api/var/" + path + (qs.toString() ? "?" + qs.toString() : "")), {
+    return window.Drishti.Busy.fetch(drishti_url("/api/var/" + path + (qs.toString() ? "?" + qs.toString() : "")), {
       method: method, credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: body ? JSON.stringify(body) : undefined
     }).then(function (r) {

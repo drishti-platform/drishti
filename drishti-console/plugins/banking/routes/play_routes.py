@@ -124,7 +124,8 @@ def _params(request: Request) -> dict:
 
 
 def _problem(e: BackendError) -> JSONResponse:
-    return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status if 400 <= (e.status or 0) < 600 else 502)
+    from core.busy import problem as busy_problem
+    return busy_problem(e, e.status if 400 <= (e.status or 0) < 600 else 502)   # a busy or preparing refusal keeps its Retry-After and words
 
 
 @router.get("/api/play/grid")

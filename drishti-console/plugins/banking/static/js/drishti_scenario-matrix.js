@@ -86,7 +86,7 @@
         return a;
       }, function (e) { var x = new Error(e.detail || e.message); x.code = e.code; throw x; });
     }
-    return fetch(drishti_url(url), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(function (r) {
+    return window.Drishti.Busy.fetch(drishti_url(url), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (b) {
         if (!r.ok) { var e = new Error(b.detail || ("HTTP " + r.status)); e.code = b.code; throw e; }
         b.__format = "json";

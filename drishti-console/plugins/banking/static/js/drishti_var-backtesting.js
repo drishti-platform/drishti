@@ -46,7 +46,7 @@
   async function load() {
     $("[data-bt-source]").textContent = "loading…";
     const asOf = root.dataset.asof ? "&asOf=" + encodeURIComponent(root.dataset.asof) : "";
-    const r = await fetch(drishti_url("/api/var/backtesting?scope=" + encodeURIComponent(scope) + asOf), { credentials: "same-origin" });
+    const r = await window.Drishti.Busy.fetch(drishti_url("/api/var/backtesting?scope=" + encodeURIComponent(scope) + asOf), { credentials: "same-origin" });
     const j = await r.json();
     if (!r.ok) { notice(j.detail || "the backtest could not be computed"); $("[data-bt-source]").textContent = ""; return; }
     data = j;

@@ -47,9 +47,9 @@
       return b;
     });
   }
-  function get(path) { return fetch(drishti_url("/api/var/" + path), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(answer); }
+  function get(path) { return window.Drishti.Busy.fetch(drishti_url("/api/var/" + path), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(answer); }
   function post(path, body) {
-    return fetch(drishti_url("/api/var/" + path), { method: "POST", credentials: "same-origin",
+    return window.Drishti.Busy.fetch(drishti_url("/api/var/" + path), { method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) }).then(answer);
   }
   function remember() {

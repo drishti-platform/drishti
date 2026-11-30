@@ -55,3 +55,9 @@
 .busy-override .busy-row label { min-width: 80px; }
 .busy-override input[type=text] { flex: 1 1 260px; }
 .busy-override select { width: auto; flex: 0 0 auto; }
+/* A fetch waiting for an engine that is still preparing the date (Drishti.Busy.fetch): a calm note in its panel, or the page's one note */
+.busy-note { padding: var(--d-sp-8) var(--d-sp-12); margin: var(--d-sp-8) 0; border-left: 3px solid var(--d-warn); border-radius: var(--d-radius);
+  background: var(--d-surface-2); color: var(--d-ink); font-size: var(--d-fs-13); }
+.busy-note b { font-weight: 600; }
+.busy-note-page { position: fixed; right: var(--d-sp-14); bottom: var(--d-sp-14); z-index: 50; max-width: min(420px, calc(100vw - 32px)); margin: 0;
+  box-shadow: var(--d-shadow); }

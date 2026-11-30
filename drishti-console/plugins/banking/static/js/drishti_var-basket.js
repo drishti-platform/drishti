@@ -67,10 +67,10 @@
     return (p ? "&asOf=" + encodeURIComponent(p) : "") + (c && /^[A-Za-z]{3}$/.test(c) ? "&ccy=" + encodeURIComponent(c.toUpperCase()) : "");
   }
   function get(path) {
-    return fetch(drishti_url("/api/var/" + path + asOf()), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(reply);
+    return window.Drishti.Busy.fetch(drishti_url("/api/var/" + path + asOf()), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(reply);
   }
   function post(path, body) {
-    return fetch(drishti_url("/api/var/" + path + (asOf() ? "?" + asOf().slice(1) : "")), { method: "POST", credentials: "same-origin",
+    return window.Drishti.Busy.fetch(drishti_url("/api/var/" + path + (asOf() ? "?" + asOf().slice(1) : "")), { method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) }).then(reply);
   }
   function reply(r) {

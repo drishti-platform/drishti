@@ -51,9 +51,9 @@ class VarHomeMeasuresTest {
         Principal p = new Principal("rita", List.of("risk"), null);
         VarHomeMeasures home = new VarHomeMeasures(svc, mock(VarViews.class), engine);
 
-        assertThat(home.kpi(p, "VAR", Map.of(), NOT_HELD)).isEmpty();
-        assertThat(home.values(p, "VAR", "root", NOT_HELD)).isEmpty();
-        assertThat(home.limits(p, "VAR", "root", NOT_HELD)).isEmpty();
+        // the Home's one check (HomeSources.Held, proven in the kernel's RoleHomesTest) asks MeasureSource.holds first: VaR's says the loader's
+        assertThat(home.holds(NOT_HELD)).isFalse();
+        assertThat(home.holds(HELD)).isTrue();
         verify(engine, never()).nodes(any(), any());
         verify(engine, never()).headline(any(), any(), any(), any(), (String) any());
 

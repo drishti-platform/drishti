@@ -105,7 +105,7 @@ def say_json(obj) -> None:
 
 
 def run_java(a: argparse.Namespace, args: list[str], capture: bool = False) -> subprocess.CompletedProcess:
-    """`java -jar <exec jar> sutra <args>` from the repository root (paths in `args` must already be absolute)."""
+    """`java -jar <exec jar> sutra <args>` from the repository root (paths in `args` must already be absolute). Raises ``javacmd.ResolveError`` when there is no usable Java or server jar."""
     java, jar = javacmd.find_java(getattr(a, "java", None)), str(javacmd.server_jar(getattr(a, "jar", None)))
     with cli_tmp() as tmp:   # a temp folder outside the data folder: the command writes nothing to the site
         cmd = java_cmd(java, ["-jar", jar, "sutra", *args], tmp=tmp)
@@ -116,7 +116,7 @@ def run_java(a: argparse.Namespace, args: list[str], capture: bool = False) -> s
 
 
 def run_module_cli(a: argparse.Namespace, args: list[str], capture: bool = False) -> subprocess.CompletedProcess:
-    """`java -jar <exec jar> module <args>`: the one Java verifier (ModuleCli, inside the server jar in <home>/lib); paths in ``args`` absolute."""
+    """`java -jar <exec jar> module <args>`: the one Java verifier (ModuleCli, inside the server jar in <home>/lib); paths in ``args`` absolute. Raises ``javacmd.ResolveError`` when there is no usable Java or server jar."""
     java, jar = javacmd.find_java(getattr(a, "java", None)), str(javacmd.server_jar(getattr(a, "jar", None)))
     sys.stdout.flush()
     with cli_tmp() as tmp:

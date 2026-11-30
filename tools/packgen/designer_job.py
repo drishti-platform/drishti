@@ -202,6 +202,9 @@ def main(argv) -> int:
     st = Status(wd)
     try:
         {"analyse": analyse, "finalize": finalize, "map": map_, "source": source}[op](wd, st)
+    except javacmd.ResolveError as e:             # no Java / no server jar: the words and the fix to the page, no trace
+        st.finish("failed", str(e))
+        return 1
     except SystemExit as e:                       # the tools stop with a message
         st.finish("failed", str(e.code) if not isinstance(e.code, int) else "stopped with exit " + str(e.code))
         return 1

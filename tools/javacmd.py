@@ -126,7 +126,17 @@ JAVA_HOME_KEY = "drishti.java.home"
 
 class ResolveError(RuntimeError):
     """The ONE base of every "cannot find what to run" failure (no Java, a wrong install folder, no server jar): the text is the one shape
-    ``<what>: <why>. Fix: <fix>`` (:func:`_failure`), so a caller catches this and prints the message as it is."""
+    ``<what>: <why>. Fix: <fix>`` (:func:`_failure`), so a caller catches this and prints the message as it is. ``what``, ``why`` and
+    ``fix`` are the parts it was built from (a caller that lays them out itself, as ``doctor`` does, uses them and never parses the text)."""
+
+    def __init__(self, text: str, what: str = "", why: str = "", fix: str = ""):
+        super().__init__(text)
+        self.what, self.why, self.fix = what, why, fix
+
+    @classmethod
+    def of(cls, what: str, why: str, fix: str) -> "ResolveError":
+        """The error in the one shape, with its three parts."""
+        return cls(_failure(what, why, fix), what, why.rstrip("."), fix)
 
 
 class JavaError(ResolveError):
@@ -149,7 +159,7 @@ def locate_java(explicit=None, java_home=None, env=None) -> tuple:
             return _home_java(e, "--java"), f"--java {explicit}"
         if e.is_file() or shutil.which(str(explicit)):
             return str(explicit) if e.is_file() else shutil.which(str(explicit)), f"--java {explicit}"
-        raise JavaError(_failure("Java", f"--java {explicit} is no such file", f"give the java binary of a JDK {MIN_JAVA} (or --java-home <the JDK folder>)"))
+        raise JavaError.of("Java", f"--java {explicit} is no such file", f"give the java binary of a JDK {MIN_JAVA} (or --java-home <the JDK folder>)")
     from_file = (_SETTINGS_KEYS.get(JAVA_HOME_KEY) or "").strip()
     for name, home in (("--java-home", java_home), (f"{JAVA_HOME_KEY} (settings file)", from_file), ("DRISHTI_JAVA_HOME", (env.get("DRISHTI_JAVA_HOME") or "").strip()),
                        ("JAVA_HOME", (env.get("JAVA_HOME") or "").strip())):
@@ -182,8 +192,8 @@ def _java_fix() -> str:
 def _home_java(home: Path, name: str) -> str:
     b = java_binary(home)
     if not b.is_file():
-        raise JavaError(_failure("Java", f"{name} is {home}, which has no {b.relative_to(home) if b.is_absolute() else b} (point it at a "
-                                 f"JDK {MIN_JAVA} folder, the folder that holds bin{os.sep}java)", _java_fix()))
+        raise JavaError.of("Java", f"{name} is {home}, which has no {b.relative_to(home) if b.is_absolute() else b} (point it at a "
+                                 f"JDK {MIN_JAVA} folder, the folder that holds bin{os.sep}java)", _java_fix())
     return str(b)
 
 
@@ -194,12 +204,12 @@ def find_java(explicit=None, java_home=None, env=None, required: bool = True):
     if not java:
         if not required:
             return None
-        raise JavaError(_failure("Java", f"no Java found ({why})", _java_fix() + ", or pass --java-home"))
+        raise JavaError.of("Java", f"no Java found ({why})", _java_fix() + ", or pass --java-home")
     v = java_version(java)
     if v < MIN_JAVA:
-        raise JavaError(_failure("Java", f"Drishti runs on Java {MIN_JAVA} or newer; the java from {why} ({java}) is Java {v}",
+        raise JavaError.of("Java", f"Drishti runs on Java {MIN_JAVA} or newer; the java from {why} ({java}) is Java {v}",
                                  f"install Java {MIN_JAVA} and set drishti.java.home in {_settings_file()} (or DRISHTI_JAVA_HOME) to its "
-                                 "folder (they come before JAVA_HOME and the PATH), or pass --java-home"))
+                                 "folder (they come before JAVA_HOME and the PATH), or pass --java-home")
     return java
 
 
@@ -233,14 +243,14 @@ def find_home(explicit=None, env=None, keys=None) -> tuple:
                         ("DRISHTI_HOME", (env.get("DRISHTI_HOME") or "").strip())):
         if value:
             if not Path(value).expanduser().is_absolute():   # explicit paths: never taken under the working folder
-                raise HomeError(_failure("the install folder", f"{name} is {value}, a relative path",
+                raise HomeError.of("the install folder", f"{name} is {value}, a relative path",
                                          f"name the install folder as an absolute path (or unset {name.split(' ')[0]}; the default is the "
-                                         "folder tools/drishti.py lives in)"))
+                                         "folder tools/drishti.py lives in)")
             home = Path(value).expanduser().resolve()
             if home != REPO.resolve():
                 if name == "--home":
-                    raise HomeError(_failure("the install folder", f"--home is {home}, but these tools come from {REPO} (one release's tools never "
-                                             "drive another release's install)", f"run {home / 'tools' / 'drishti.py'} for that install"))
+                    raise HomeError.of("the install folder", f"--home is {home}, but these tools come from {REPO} (one release's tools never "
+                                             "drive another release's install)", f"run {home / 'tools' / 'drishti.py'} for that install")
                 if name == "DRISHTI_HOME" and str(home) not in _WARNED:   # the settings file's case is said once by drishti.py itself
                     _WARNED.add(str(home))
                     print(f"WARNING: DRISHTI_HOME={home} names another folder than these tools ({REPO}): ignored, the install is {REPO}; "
@@ -295,19 +305,19 @@ def _server_jar(explicit, home) -> Path:
     if explicit:
         p = Path(str(explicit)).expanduser()
         if not p.is_file():
-            raise JarError(_failure("the server jar", f"--jar {explicit} is no such file", f"give the path of a server jar, or leave --jar out ({_cmd('build', 'jar')} builds one)"))
+            raise JarError.of("the server jar", f"--jar {explicit} is no such file", f"give the path of a server jar, or leave --jar out ({_cmd('build', 'jar')} builds one)")
         return p.resolve()
     lib = lib_dir(home)
     jars = sorted(lib.glob(JAR_GLOB))
     if not jars:
-        raise JarError(_failure("the server jar", f"no server jar in {lib} (build jar builds it and copies it there)", _cmd("build", "jar")))
+        raise JarError.of("the server jar", f"no server jar in {lib} (build jar builds it and copies it there)", _cmd("build", "jar"))
     if len(jars) > 1:
-        raise JarError(_failure("the server jar", f"{lib} holds {len(jars)} server jars ({', '.join(j.name for j in jars)}): an upgrade replaces "
-                                "the old one", "remove all but the version to run (your own jars belong in lib/ext and are never touched)"))
+        raise JarError.of("the server jar", f"{lib} holds {len(jars)} server jars ({', '.join(j.name for j in jars)}): an upgrade replaces "
+                                "the old one", "remove all but the version to run (your own jars belong in lib/ext and are never touched)")
     version = _version_of(home)
     if version and jars[0].name != f"drishti-server-{version}-exec.jar":
-        raise JarError(_failure("the server jar", f"lib/ holds {jars[0].name} but this checkout is {version} (build jar replaces the old "
-                                "jar; your own jars in lib/ext are never touched)", _cmd("build", "jar")))
+        raise JarError.of("the server jar", f"lib/ holds {jars[0].name} but this checkout is {version} (build jar replaces the old "
+                                "jar; your own jars in lib/ext are never touched)", _cmd("build", "jar"))
     return jars[0]
 
 

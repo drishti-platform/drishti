@@ -93,14 +93,13 @@ def is_jsonl(path: pathlib.Path) -> bool:
 
 def looked_for(jar: str | None) -> str:
     """Exactly which jar the loader was looked for in, and what was wrong with it (named in the fallback message)."""
-    import writers
     if jar:
         return f"the jar given with --jar ({jar})" + (" does not carry the parallel loader" if os.path.isfile(jar) else ": no such file")
-    pattern = str(javacmd.lib_dir() / javacmd.JAR_GLOB)
-    found = javacmd.server_jar(None, required=False)
-    if found:
-        return f"{found} (found, but it does not carry the parallel loader: drishti-lake-host is missing from it)"
-    return f"{pattern} (no jar matches)"
+    try:
+        found = javacmd.server_jar(None)
+    except javacmd.JarError as e:                 # none, two, or one of another version: the error says which, and the fix
+        return str(e)
+    return f"{found} (found, but it does not carry the parallel loader: drishti-lake-host is missing from it)"
 
 
 def wanted(a, files: list[pathlib.Path], jar: str | None, java: str | None) -> tuple[bool, str]:

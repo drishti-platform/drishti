@@ -457,7 +457,7 @@ class EngineHostTest {
     }
 
     @Test
-    void aReadThatFindsANewerVersionThanTheSessionsStampIsRefusedAsPreparingNeverServedUnderTheOldStamp(@TempDir Path root) throws Exception {
+    void aReadThatFindsANewerVersionThanTheSessionsStampIsNeverServedUnderTheOldStamp(@TempDir Path root) throws Exception {
         EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);
         Fixtures.Kinds data = Fixtures.items();
         try (EngineHost host = Fixtures.host(s, data)) {
@@ -468,12 +468,14 @@ class EngineHostTest {
                     Map.of("GROUP", new String[] {"A"}), LocalDate.of(2026, 11, 20)));
             data.stamps.put("item", "v2");                              // a commit the look has not seen yet
             gt.purgeAnswers(null);                                          // the next ask reaches the engine, which may read its input again
-            try {
-                Answer a = gt.ask(TOTALS, ANN);                         // from what the session read at v1, under v1's stamp
-                assertThat(a.stamp().inputs()).containsEntry("items", "item=v1");
+            // from what the session read at v1, under v1's stamp; or, its read of v2's rows refused (the session out of service), asked
+            // once more on a session of v2, under v2's stamp: never v2's rows under v1's stamp
+            Answer a = gt.ask(TOTALS, ANN);
+            if ("item=v1".equals(a.stamp().inputs().get("items"))) {
                 assertThat(rows(a)).containsExactly(new Object[] {"A", 2L, 3L, 4.0}, new Object[] {"B", 2L, 7L, 7.0});
-            } catch (EngineException e) {
-                assertThat(e.code()).isEqualTo("ENG-5025");             // a read of v2's rows refused as "preparing", the session stale
+            } else {
+                assertThat(a.stamp().inputs()).containsEntry("items", "item=v2");
+                assertThat(rows(a)).containsExactly(new Object[] {"A", 1L, 99L, 9.0});
             }
             // and the look makes the version a new key
             gt.lookAtDataVersions();

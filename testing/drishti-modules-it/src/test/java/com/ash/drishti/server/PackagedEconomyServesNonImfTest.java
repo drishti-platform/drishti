@@ -37,7 +37,7 @@ class PackagedEconomyServesNonImfTest {
 
     @Test
     void aJurisdictionAndOtherNonImfSamplesAreServedByTheirIds() throws Exception {
-        for (String url : new String[] {"jurisdiction/JUR-AUS", "region/REGN-EAS", "social-indicator/" + firstSocial()}) {
+        for (String url : new String[] {"jurisdiction/" + firstOf("jurisdiction"), "region/" + firstOf("region"), "social-indicator/" + firstOf("social-indicator")}) {
             assertThat(mvc.perform(get("/api/v1/views/" + url)).andReturn().getResponse().getStatus()).as(url).isEqualTo(200);
         }
     }
@@ -49,9 +49,10 @@ class PackagedEconomyServesNonImfTest {
         }
     }
 
-    private static String firstSocial() throws Exception {
+    /** The first id the package's samples catalogue lists for a kind (the packaged samples are two documents a kind). */
+    private static String firstOf(String kind) throws Exception {
         try (var lines = java.nio.file.Files.lines(java.nio.file.Path.of(com.ash.lake.tck.TestRoots.repo(), "modules", "external-data", "packs", "world-economy", "samples", "catalog.jsonl"))) {
-            return lines.filter(l -> l.contains("\"kind\":\"social-indicator\"")).findFirst().map(l -> l.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1")).orElseThrow();
+            return lines.filter(l -> l.contains("\"kind\":\"" + kind + "\"")).findFirst().map(l -> l.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1")).orElseThrow();
         }
     }
 }

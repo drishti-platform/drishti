@@ -64,6 +64,11 @@ class ModuleSwitchFollowsTest {
         return packs.resolution();
     }
 
+    /** The connectors the loaded packs declare (a source system's connector lives in its pack, which follows its module). */
+    private java.util.Set<String> connectors() {
+        return packs.packs().stream().flatMap(p -> p.connectorTemplates().keySet().stream()).collect(java.util.stream.Collectors.toSet());
+    }
+
     private boolean rulesOf(String module) {
         return resolution().rules().stream().anyMatch(r -> module.equals(r.module()));
     }
@@ -71,7 +76,7 @@ class ModuleSwitchFollowsTest {
     @Test
     void aModuleSwitchedOffIsGoneEverywhereAndSwitchedOnComesBack() throws Exception {
         assertThat(names()).contains("trading", "world-economy");
-        assertThat(resolution().templates()).containsKey("trade-endur");
+        assertThat(connectors()).contains("trade-endur");
         assertThat(rulesOf("trading-systems")).isTrue();
 
         access.setEnabled("external-data", false, "test");
@@ -81,13 +86,13 @@ class ModuleSwitchFollowsTest {
         assertThat(names()).contains("trading");                                              // nothing else moves
 
         access.setEnabled("trading-systems", false, "test");                                 // the module: the source packs' templates and rules go with it
-        until("the trading-systems templates and rules to leave", () -> !resolution().templates().containsKey("trade-endur")
-                && !resolution().templates().containsKey("trade-murex") && !rulesOf("trading-systems"));
+        until("the trading-systems templates and rules to leave", () -> !connectors().contains("trade-endur")
+                && !connectors().contains("trade-murex") && !rulesOf("trading-systems"));
 
         access.setEnabled("external-data", true, "test");
         access.setEnabled("trading-systems", true, "test");
         until("world-economy back", () -> names().contains("world-economy"));
-        until("trading-systems back", () -> resolution().templates().containsKey("trade-endur") && rulesOf("trading-systems"));
+        until("trading-systems back", () -> connectors().contains("trade-endur") && rulesOf("trading-systems"));
         assertThat(follower.followed()).isPositive();
     }
 }

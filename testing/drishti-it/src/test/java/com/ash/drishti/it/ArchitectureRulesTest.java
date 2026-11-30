@@ -65,6 +65,13 @@ class ArchitectureRulesTest {
             .that().resideInAPackage("com.ash.drishti.engine..")
             .should().dependOnClassesThat().resideInAPackage("com.ash.drishti.server..");
 
+    /** The engine host is plain Java behind ports (docs/architecture/ENGINES_IN_DRISHTI.md): no server class, no Spring, no connector. */
+    @ArchTest
+    static final ArchRule engineHostDependsOnPortsOnly = noClasses()
+            .that().resideInAPackage("com.ash.drishti.enginehost..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.ash.drishti.server..", "org.springframework..", "com.ash.drishti.engine..",
+                    "com.ash.drishti.connectors..");
+
     /** The AI layer depends one way: on the SPI and common only, never on the engine, the identity layer or the server. */
     @ArchTest
     static final ArchRule aiLayerDependsOneWay = noClasses()
@@ -298,6 +305,35 @@ class ArchitectureRulesTest {
                                     t.getOwner().isEquivalentTo(java.net.http.HttpClient.class)
                                             && (t.getName().equals("newBuilder") || t.getName().equals("newHttpClient")))))
             .because("a client built elsewhere ignores the site's proxy and TLS settings");
+
+    /** No class opens an {@code HttpURLConnection}: every outbound HTTP call is a JDK client built in {@code DrishtiTools.httpBuilder} (proxy and TLS in one place). */
+    @ArchTest
+    static final ArchRule noHttpUrlConnection = noClasses()
+            .that().resideInAPackage("com.ash.drishti..")
+            .should().callMethodWhere(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                    com.tngtech.archunit.base.DescribedPredicate.describe("is URL.openConnection",
+                            (com.tngtech.archunit.core.domain.AccessTarget.CodeUnitCallTarget t) ->
+                                    t.getOwner().isEquivalentTo(java.net.URL.class) && t.getName().equals("openConnection"))))
+            .allowEmptyShould(true)
+            .because("a connection opened with URL.openConnection ignores the site's proxy and TLS settings (docs/plans/ONE_WAY_AUDIT.md, F8)");
+
+    /** Number text with separators is {@code NumberText.grouped}; a named format of a Sutra is Rachana's {@code Formats}. */
+    @ArchTest
+    static final ArchRule decimalFormatOnlyInNumberText = noClasses()
+            .that().resideInAPackage("com.ash.drishti..")
+            .and().doNotHaveFullyQualifiedName("com.ash.drishti.common.NumberText")
+            .should().callConstructor(java.text.DecimalFormat.class, String.class, java.text.DecimalFormatSymbols.class)
+            .orShould().callConstructor(java.text.DecimalFormat.class, String.class)
+            .because("one grouped-number helper (docs/plans/ONE_WAY_AUDIT.md, F6)");
+
+    /** The jobs Rachana Core already does have no second class in Drishti. */
+    @ArchTest
+    static final ArchRule noCopyOfARachanaClass = noClasses()
+            .that().haveSimpleName("RelativeDates").or().haveSimpleName("SourceFailures")
+            .and().resideOutsideOfPackage("com.ash.drishti.server.bi.report")        // the BI report's own date words are a different class
+            .should().resideInAPackage("com.ash.drishti..")
+            .allowEmptyShould(true)
+            .because("Rachana Core's RelativeDates (com.ash.rachana.control) and SourceFailures (com.ash.rachana.bind) are the one copy (F6)");
 
     /** The shared jobs have one class each, in Drishti Tools: Drishti keeps no class of these names. */
     @ArchTest

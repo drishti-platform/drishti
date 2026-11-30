@@ -53,7 +53,8 @@ public record ConfigResolution(ResolutionSettings settings, Predicate<String> ac
         PackResolver.Result packs = PackResolver.resolve(settings.layout(), active, yaml);
         List<String> problems = new ArrayList<>(packs.problems());
         Map<String, ModuleTemplates.Template> templates = ModuleTemplates.of(packs.modules().values(), active, yaml, problems);
-        List<ModuleTemplates.Rule> rules = ModuleTemplates.rules(packs.modules().values(), active, yaml, problems);
+        List<ModuleTemplates.Rule> rules = new ArrayList<>(ModuleTemplates.rules(packs.modules().values(), active, yaml, problems));
+        rules.addAll(ModuleTemplates.packRules(packs.packs().values(), yaml, problems));          // a pack's own rules (pack.yaml dataload:), after its module's
         long v = Objects.hash(packs.packs().keySet(), packs.packs().values().stream().map(PackResolver.Located::dir).toList(), packs.off(),
                 templates.keySet(), templates.values().stream().map(t -> t.definition().toString()).toList(), rules.size(), problems);
         return new ConfigResolution(settings, active, packs, templates, rules, List.copyOf(problems), v);
@@ -63,7 +64,7 @@ public record ConfigResolution(ResolutionSettings settings, Predicate<String> ac
     public static ConfigResolution offline(Function<String, String> property) {
         ResolutionSettings s = ResolutionSettings.of(property);
         String switches = property.apply("drishti.modules.dir");
-        Path sw = Path.of(switches == null || switches.isBlank() ? com.ash.drishti.api.Roots.config("modules") : switches.strip()).toAbsolutePath().normalize();
+        Path sw = Path.of(switches == null || switches.isBlank() ? com.ash.drishti.api.Roots.site("modules") : switches.strip()).toAbsolutePath().normalize();
         Map<String, PackResolver.Module> modules = PackResolver.modules(s.layout(), ResolutionSettings::yaml, new ArrayList<>());
         return build(s, ModuleTemplates.offline(modules, sw, property, ResolutionSettings::yaml));
     }

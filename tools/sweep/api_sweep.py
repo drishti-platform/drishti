@@ -80,6 +80,9 @@ VARIABLE = re.compile(r"\{([^}:]*)(?::[^}]*)?\}")
 
 # ------------------------------------------------------------------ the source of truth
 
+ENGINE_NOT_INSTALLED = re.compile(r"ENG-503[03]")
+
+
 def walk(pattern: str, under: Path = ROOT):
     for p in sorted(under.glob(pattern)):
         parts = p.relative_to(under).parts
@@ -449,6 +452,8 @@ def check(t: Target, e: dict, res: Resolver) -> dict:
     if status == 0:
         return done("FAIL", text)
     if status >= 500:
+        if status == 503 and ENGINE_NOT_INSTALLED.search(text):         # ENG-5030/5033: the engine is configured and not installed on this server: a clean, coded refusal
+            return done("refused", f"HTTP {status}: the engine is not installed here: {text[:120]}")
         return done("FAIL", f"HTTP {status}: {text[:160]}")
     if status >= 400 or status == 502:
         if not real:

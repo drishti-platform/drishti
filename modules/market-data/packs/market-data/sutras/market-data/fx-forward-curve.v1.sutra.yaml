@@ -16,6 +16,7 @@
 rachana: 1.2
 sutra: fx-forward-curve
 version: 1
+libraries: [core@1]
 description: Forward points by tenor for a pair.
 doc:
   summary: "Forward points by tenor for a pair."
@@ -29,6 +30,16 @@ doc:
   examples:
     - "/v/fx-forward-curve/FXF-AUDUSD"
     - "FXF FXF-AUDUSD"
+  category: "Market data"
+  tags: ["fx-forward-curve", "market-data", "table"]
+  use-when: "You have one FX forward curve (its id, or a link from another screen) and want to read it in full: forward points by tenor for a pair."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One FX forward curve record (kind fx-forward-curve); the page reads CURVE_ID, PAIR, SPOT, POINTS_3M, POINTS_1Y, POINTS, FX_SPOT."
+    sample-row: {"CURVE_ID": "FXF-AUDUSD", "PAIR": "AUDUSD", "SPOT": 0.661, "POINTS_3M": 1.7, "POINTS_1Y": 6.6, "FX_SPOT": "FX-AUDUSD"}
+  example: "FXF FXF-AUDUSD"
+  see-also: ["fx-spot"]
+  keywords: ["fx forward curve", "market data"]
   since: "2.7.0"
 match: { kind: fx-forward-curve, priority: 10 }
 title: { pill: Market data · FX forward curve, id: $.CURVE_ID }
@@ -39,14 +50,16 @@ strip:
   - { label: "1Y points", bind: $.POINTS_1Y, fmt: pips1, tone: sign }
 panels:
   - { use: series-line@1, with: { id: points, title: Forward points (pips), key: F2, y: PIPS, fmt: pips1 } }
-  - id: outright
-    kind: table
-    title: Outrights
-    rows: $.POINTS
-    columns:
-      - { label: Tenor, bind: "@.TENOR" }
-      - { label: Points, bind: "@.PIPS", fmt: pips1, tone: sign }
-      - { label: Outright, bind: "@.OUTRIGHT", fmt: rate5 }
+  - use: core/data-table@1
+    as: outright
+    with:
+      id: outright
+      title: Outrights
+      rows: $.POINTS
+      columns:
+        - { label: Tenor, bind: "@.TENOR" }
+        - { label: Points, bind: "@.PIPS", fmt: pips1, tone: sign }
+        - { label: Outright, bind: "@.OUTRIGHT", fmt: rate5 }
   - { use: data-provenance@1 }
   - { use: linked-entities@1 }
 keys: { F7: "link($.FX_SPOT, 'fx-spot')", F8: impact, F9: raw }

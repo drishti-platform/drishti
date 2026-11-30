@@ -1,0 +1,9 @@
+{"kind":"index-membership","id":"DJIA","title":"DJIA","subtitle":"Index · Dow Jones Industrial Average · 30 members"}
+{"kind":"us-company","id":"AAPL","title":"AAPL","subtitle":"US company · Apple Inc. · Electronic Computers"}
+{"kind":"us-company","id":"C","title":"C","subtitle":"US company · Citigroup · National Commercial Banks"}
+{"kind":"us-company","id":"F","title":"F","subtitle":"US company · Ford Motor Company · Motor Vehicles & Passenger Car Bodies"}
+{"kind":"filing-feed","id":"8-K","title":"EDGAR 8-K","subtitle":"Filings · Current reports"}
+{"kind":"financial-fact","id":"AIR-REVENUE","title":"AIR-REVENUE","subtitle":"AIR Revenue 2026"}
+{"kind":"financial-fact","id":"AIR-NET-INCOME","title":"AIR-NET-INCOME","subtitle":"AIR Net income 2026"}
+{"kind":"filing","id":"0001104659-26-129066","title":"0001104659-26-129066","subtitle":"AIR 8-K 2026-11-17"}
+{"kind":"filing","id":"0001104659-26-120932","title":"0001104659-26-120932","subtitle":"AIR 8-K 2026-11-02"}

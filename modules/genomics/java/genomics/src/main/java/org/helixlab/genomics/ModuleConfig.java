@@ -27,18 +27,6 @@ public class ModuleConfig {
         return new GenomicsData();
     }
 
-    /** The VCF reader, a connector extension: the kinds variant and sample. */
-    @Bean
-    public VcfConnector vcfConnector(GenomicsData data) {
-        return new VcfConnector(data);
-    }
-
-    /** The kinds computed from them: gene and cohort. */
-    @Bean
-    public GenomicsKinds genomicsKinds(GenomicsData data) {
-        return new GenomicsKinds(data);
-    }
-
     /** The Rachana function genomics_af_class(af). */
     @Bean
     public GenomicsFunctions genomicsFunctions() {
@@ -62,15 +50,57 @@ public class ModuleConfig {
         return new ProteinBench(data, board);
     }
 
+    /** What the genomicist's Home reads: the figures and the module's own home tables (docs/architecture/ROLE_HOME_SUTRAS.md). */
+    @Bean
+    public GenomicsHome genomicsHome(GenomicsData data, ShowcaseData showcase) {
+        return new GenomicsHome(data, showcase);
+    }
+
+    @Bean
+    public com.ash.drishti.kernel.api.home.MeasureSource genomicsMeasures(GenomicsHome home) {
+        return home.measures();
+    }
+
+    @Bean
+    public com.ash.drishti.kernel.api.home.HomeTable genomicsGwasTop(GenomicsHome home) {
+        return home.tables().get(0);
+    }
+
+    @Bean
+    public com.ash.drishti.kernel.api.home.HomeTable genomicsManhattan(GenomicsHome home) {
+        return home.tables().get(1);
+    }
+
+    @Bean
+    public com.ash.drishti.kernel.api.home.HomeTable genomicsClinvar(GenomicsHome home) {
+        return home.tables().get(2);
+    }
+
+    @Bean
+    public com.ash.drishti.kernel.api.home.HomeTable genomicsLoads(GenomicsHome home) {
+        return home.tables().get(3);
+    }
+
+    @Bean
+    public com.ash.drishti.kernel.api.home.HomeTable genomicsNeeds(GenomicsHome home) {
+        return home.tables().get(4);
+    }
+
+    /** The kernel's door every route asks as the person (the kernel's own Kernel bean, from the kernel's context). */
+    @Bean
+    public GenomicsAccess genomicsAccess(com.ash.drishti.kernel.api.services.Kernel kernel) {
+        return new GenomicsAccess(kernel);
+    }
+
     /** The showcase's REST API, under /api/v1/genomics/. */
     @Bean
-    public ShowcaseController showcaseController(ShowcaseData data, GenomicsBoard board, ProteinBench bench) {
-        return new ShowcaseController(data, board, bench);
+    public ShowcaseController showcaseController(ShowcaseData data, GenomicsBoard board, ProteinBench bench, GenomicsAccess access) {
+        return new ShowcaseController(data, board, bench, access);
     }
 
     /** Its REST API, under /api/v1/genomics/. */
     @Bean
-    public GenomicsController genomicsController(GenomicsData data) {
-        return new GenomicsController(data);
+    public GenomicsController genomicsController(GenomicsData data, GenomicsAccess access) {
+        return new GenomicsController(data, access);
     }
 }

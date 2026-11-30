@@ -23,15 +23,13 @@ rows Issuer ID only, columns Equity, values Rows and the count of each bond's co
 Skipped when Playwright, Chromium, the built server jar or a JDK is missing."""
 import json
 from collections import Counter
-from pathlib import Path
 
 import pytest
 
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
 from wb_live import _stack
+from resolved import pack_dir  # the core pack's folder, wherever its module holds it
 
-ROOT = Path(__file__).resolve().parents[2]
-SAMPLE = ROOT / "config" / "packs" / "core" / "core" / "samples" / "issuer.jsonl"
 VALUES = [{"measure": "count()", "as": "Rows"}, {"measure": "count(BONDS.COUPON)", "as": "Coupons"}]
 
 
@@ -41,7 +39,7 @@ def stack(tmp_path_factory):
 
 
 def issuers():
-    return [json.loads(line) for line in SAMPLE.read_text().splitlines() if line.strip()]
+    return [json.loads(line) for line in pack_dir("core").joinpath("samples", "issuer.jsonl").read_text().splitlines() if line.strip()]
 
 
 def settled(pg):

@@ -59,7 +59,8 @@ import java.util.Set;
  * install-jar JAR --into LIB                                       the server jar into an install's lib folder
  * </pre>
  *
- * {@code --with} names a module this one requires (repeat it, or comma-separate): installed beside it for C11, C13 and C14.
+ * For C11, C13 and C14 the modules this one requires (transitively, not optional) are installed beside it, taken from the packages in its
+ * own folder; {@code --with} names more packages to take them from (repeat it, or comma-separate).
  * {@code --first-party} names the first-party list to verify against and {@code --kernel-build} the kernel build to check against (both
  * default to this jar's own; a build that makes the jar passes the list it has just made). Exit codes: 0 verified, 1 refused or a check
  * failed, 2 usage. {@code fresh} exits 1 when a package is not current (each said in one line with the command that mends it).

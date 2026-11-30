@@ -52,16 +52,16 @@ def test_all_has_domains_and_create_and_every_domains_column_is_from_a_manifest(
     for c in ("Blotter", "Positions", "Counterparties", "Economies", "Markets · Rates", "Risk · VaR"):
         assert c in cols, c
     assert len(cols) == len(set(cols))                                         # a menu two modules add to is one column
-    assert "Companies" not in cols          # its packs (US equities, funds, GLEIF) are not in the default list: their entries follow the packs
+    assert "Companies" in cols              # its packs (US equities, funds, GLEIF) are on by default (owner 2026-11-28: every pack on)
 
 
-def test_companies_appear_in_domains_when_their_packs_are_enabled(backend, monkeypatch):
-    doc = server_answers.bootstrap("all")                       # a server that enables the US equities, funds and GLEIF packs
+def test_companies_leave_domains_when_their_packs_are_off(backend, monkeypatch):
+    doc = server_answers.bootstrap("all")                       # a server where an administrator switched the US equities, funds and GLEIF packs off
     for need in doc["commands"].values():
         if need["pack"] in ("us-equities", "funds", "gleif"):
-            need["loaded"] = True
+            need["loaded"] = False
     cols = _titles(_bar(backend, monkeypatch, served=doc), "Domains")
-    assert "Companies" in cols, cols
+    assert "Companies" not in cols, cols
 
 
 def test_risk_with_one_domain_shows_its_name_and_not_domains(backend, monkeypatch):
@@ -86,9 +86,7 @@ def test_genomics_shows_its_one_domain_by_name(backend, monkeypatch):
     here = modules.module_on                                                    # this distribution runs the genomics module only (and the stand-in)
     monkeypatch.setattr(modules, "module_on", lambda m: here(m) and str(m or "core") in {"core", "genomics", "greeter"})
     old = app.state.module_parts
-    tmp = Path(__file__).resolve().parents[2] / "data" / "tmp"
-    tmp.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=tmp) as d:
+    with tempfile.TemporaryDirectory() as d:                                    # the session's own temp folder, never the checkout's data/
         parts = ModuleParts(Path(d) / "parts", old.web, 0.0)
         monkeypatch.setattr(app.state, "module_parts", parts)
         monkeypatch.setattr(app.state.editions.modules, "parts", parts)

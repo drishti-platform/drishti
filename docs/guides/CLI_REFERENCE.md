@@ -76,6 +76,7 @@ codes and, where it helps scripts, `--json`.
 | `lake` | `build`, `scan`, `status`, `publish`, `demo`, `show`, `check`, `maintain`, `undo`, `memory` | `tools/lake/`; the server jar's writer and parallel loader | [7](#7-lake-a-large-json-export-into-a-delta-lake) |
 | `server`, `admin` | `server health`, `caches`, `packs`, `commands`, `smoke`, `engines`, `blas`; `admin capacity` (also `admin engines`, `admin blas`) | REST `/api/v1/admin/...` (an administrator) | [8](#8-server-health-and-packs) |
 | `doctor` | `drishti.py doctor` | this machine, and with `--server` the server | [8](#doctor-is-this-machine-ready) |
+| `upgrade` | `check <new-release-dir>` | read-only: the new release's folder, Python pins and libraries, site settings keys and modules against the running release | [8](#upgrade-check-before-switching-to-a-new-release) |
 | `connector` | `list`, `get`, `apply`, `delete`, `test`, `plugins`, `enable`, `disable`, `reset`, `history` | REST (Admin → Connectors) | [9](#connector-list-get-apply-delete-test-plugins-enable-disable-reset-history) |
 | `net` | `list`, `check`, `add-peer`, `set`, `members` | the `config/net/` folder; REST for `members` | [9](#net-drishtinets-confignet-folder) |
 | `view`, `history`, `convert` | `view get`, `view explain`; `history KIND ID`; `convert FILE` | REST; `tools/convertcmd.py` | [10](#10-view-history-and-convert) |
@@ -83,7 +84,7 @@ codes and, where it helps scripts, `--json`.
 | `approvals`, `change`, `edits` | `approvals` list, show, approve, reject, withdraw, ask; `change` propose, submit, list, show, history; `edits status` | REST | [11](#approvals-the-one-approvals-queue) |
 | `bi`, `tables` | `bi workspace`, `catalogue`, `expr`, `migrate`, `sql`, `model`, `mq`, `transform`, `item`, `dataset`, `runs`, `statement`; `tables` list, check, preview, lineage, offer, migrate | REST; the Java `tables` tool | [12](#12-bi-and-tables) |
 | `var`, `exposure`, `sens`, `frtb`, `simm`, `play`, `pivot` | the VaR, exposure, FRTB-SA, SIMM and pivot engines | REST | [13](#13-the-risk-engines-var-exposure-sens-frtb-simm-pivot) |
-| `compute`, `contract`, `feed` | reactive connectors; data contracts; the data feeds | REST; `tools/contracts.py`; `tools/feeds/` | [14](#14-compute-contract-and-feed) |
+| `compute`, `contract`, `feed` | reactive connectors; data contracts; the data feeds | REST; `tools/contracts.py`; `tools/loaders/common/` | [14](#14-compute-contract-and-feed) |
 | `docs` | `docs generate [--check]`, `docs shots` | `tools/docs/generate.py`; `tools/docs/screenshots.py` (Playwright) | [17](#docs-generate-every-generated-document); [17](#docs-shots-screenshots) |
 | `calc`, `dev` | `calc install` (Calc's Python runtime); `dev bicompute-unit` (the pivot engine without Maven) | `tools/calcruntime.py`; `tools/dev/bicompute_unit.py` | [17](#17-developer-tools) |
 | `completion` | `completion bash`, `zsh`, `powershell` | the command tree | [2](#shell-completion) |
@@ -122,7 +123,7 @@ The browser column names the console page that runs the same engine; those pages
 | Keep a lake small and fast | | `drishti.py lake maintain` (on a timer) |
 | Load the demo data into Postgres, DuckDB, MongoDB, Redis, Aerospike, Cassandra, Iceberg, files or Delta | | `drishti.py data load` |
 | Check a machine before a demo | Admin → **Health** | `drishti.py doctor`, `drishti.py server smoke` |
-| Run VaR's many-scope sums on the bundled OpenBLAS or on the pure-Java path, live | Admin → **Engines** → Linear algebra: OpenBLAS | `drishti.py server blas status`, `server blas java --reason ...`, `server blas native --reason ...` (also as `admin blas`; [OPERATIONS_GUIDE.md section 2.1](OPERATIONS_GUIDE.md#149-native-libraries-blas)) |
+| Run the server's many-scope sums (the module's own VaR path) on the bundled OpenBLAS or on the pure-Java path, live. The risk engines bind their own (`linear-algebra: auto\|java` in `config/engines/market-risk.yaml`, once at start; [ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host)) | Admin → **Engines** → Linear algebra: OpenBLAS | `drishti.py server blas status`, `server blas java --reason ...`, `server blas native --reason ...` (also as `admin blas`; [OPERATIONS_GUIDE.md section 2.1](OPERATIONS_GUIDE.md#149-native-libraries-blas)) |
 | Make, check or remove the AWS side of the S3 Tables or Delta Lake on S3 connector (bucket, namespace or prefix, IAM policy) | | `deploy/aws/s3-tables/s3-tables.sh`, `deploy/aws/delta-s3/delta-s3.sh` (`.ps1` on Windows; [7.14](#714-the-aws-connectors-tool-scripts-s3-tables-and-delta-lake-on-s3)) |
 | See or check the shape of a command's data (its data contract), or draft the contract of a new kind | | `drishti.py contract list`, `contract show`, `contract check`, `contract docs`, `contract bootstrap` |
 | Pin the Python libraries code people write may use on the server's compute pool `python` (every file's sha256, for `pip --require-hashes`) | | `python tools/python_lock.py config/compute/locks/python.in --out config/compute/locks/python.lock` ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)) |
@@ -273,6 +274,9 @@ positional arguments:
                 (never by name)
     node        node drain|undrain|status|wait-ready: one server's drain
                 before a stop and its readiness (CLUSTER_GUIDE.md 4.6)
+    upgrade     upgrade check <new-release-dir>: read-only; what to do before
+                switching to a new release (Python pins, settings keys,
+                modules)
     launchers   launchers [--check|--machine|--list|--run NAME]: the IDE
                 launchers and IDE_GUIDE section 4 from
                 tools/launch/launchers.yaml; this machine's JVM arguments
@@ -300,8 +304,9 @@ Needs Python 3.11+ (3.13 is what the wheel packs target) and PyYAML; deltalake a
 recipes and real output is docs/guides/CLI_REFERENCE.md.
 
 Exit codes: 0 ok, 1 problems found (a failing check, a server that said no, an unreachable server), 2 usage (a bad option,
-a missing file or jar). Commands that talk to a server read it from --server or DRISHTI_SERVER (default
-http://localhost:18480) and the token from DRISHTI_TOKEN or --token-file; the token is never printed.
+a missing file or jar). Commands that talk to a server read it from --server, DRISHTI_SERVER or the settings file
+(console.backend.url, or a profile's server.port); with none named they refuse (there is no default server). The token comes
+from DRISHTI_TOKEN or --token-file and is never printed.
 ```
 
 ## 2. Install and prerequisites
@@ -328,7 +333,7 @@ python3 tools/drishti.py --help
 ```
 
 Run the program from the repository root, or from anywhere with its path, with that Python. Many examples write `python3 tools/drishti.py`: any Python 3.10+ with PyYAML runs every command that
-does not write a Delta lake; `drishti.py` in the output is the same program. The shell tools under `tools/` are bash; the Python commands (`tools/drishti.py`, `tools/rolling.py`, `tools/pvgen/*.py`) run on every system.
+does not write a Delta lake; `drishti.py` in the output is the same program. The shell tools under `tools/` are bash; the Python commands (`tools/drishti.py`, `drishti.py cluster roll`, `tools/pvgen/*.py`) run on every system.
 
 The Java commands (`sutra`, `pack check`, `tables` and Drishti Lake's loader) run from the server's exec jar, found as `--jar`,
 then the newest `lib/drishti-server-*-exec.jar` of the install (`<home>/lib`; make it with `python tools/drishti.py build jar`).
@@ -336,7 +341,8 @@ then the newest `lib/drishti-server-*-exec.jar` of the install (`<home>/lib`; ma
 **Environment variables** the program reads:
 
 - `JAVA_HOME`: the JDK that runs it (default `/usr/lib/jvm/java-21-openjdk-amd64`, then `java` on the `PATH`).
-- `DRISHTI_SERVER`: the server's base URL (default `http://localhost:18480`).
+- `DRISHTI_SERVER`: the server's base URL (else the settings file's `console.backend.url` or a profile's `server.port`; none: a command
+  that needs a server refuses, there is no default server).
 - `DRISHTI_TOKEN`: the bearer token (never printed; default none).
 - `DRISHTI_USER`: the user name sent when the server has sign-in off (default none).
 
@@ -661,7 +667,7 @@ skip modules/banking/packs/market-risk/sutras/market-risk/trade-valuation.v1.sut
 ok   modules/banking/packs/market-risk/sutras/market-risk/var.v1.sutra.yaml (2 samples)
 ```
 
-`sutra lint modules/banking/packs/trading` prints `ok` for each of the pack's 134 Sutras (blocks expanded) in about seven seconds; `sutra test modules/banking/packs/trading` renders each against the samples in its
+`sutra lint modules/trading-systems/packs/trading` prints `ok` for each of the pack's 134 Sutras (blocks expanded) in about seven seconds; `sutra test modules/trading-systems/packs/trading` renders each against the samples in its
 `tests/` folder.
 
 #### The tests convention
@@ -1259,7 +1265,7 @@ The offline path: no server API and no token. Full guide with real output, promo
 [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying).
 
 ```bash
-drishti.py pack bundle modules/banking/packs/trading --out dist                  # trading-1.0.0.tar.gz + .sha256 + .manifest.json (runs pack check first)
+drishti.py pack bundle modules/trading-systems/packs/trading --out dist                  # trading-1.0.0.tar.gz + .sha256 + .manifest.json (runs pack check first)
 drishti.py pack verify dist/trading-1.0.0.tar.gz                # sha256, manifest checksums, schema, server version, sutra lint + test
 drishti.py pack deploy dist/trading-1.0.0.tar.gz --to /opt/drishti/packs --backup /opt/drishti/backups [--dry-run]
 drishti.py pack rollback trading --to /opt/drishti/packs --backup /opt/drishti/backups [--version 1.0.0]
@@ -1323,8 +1329,8 @@ list `META-INF/DMOD.MF` last). `--jar` may be given more than once (a jar is pla
 
 `verify` is the one verifier, `ModuleCli` inside the same server jar (`<Drishti folder>/lib`, made by `build jar`; `--jar` names another): it
 checks a `.dmod` against the package rules and this kernel's API ranges (the hash list, no executables, the licence, the data needs, the origin
-and the kernel-internals allowance), and with `--conformance` runs the checks C1–C14 (`--project DIR` gives C10 the Java sources, `--with FILE`
-the modules it requires, `--first-party FILE` and `--kernel-build ID` the list and build to check against; `--json` prints the verdict). On a
+and the kernel-internals allowance), and with `--conformance` runs the checks C1–C14 (`--project DIR` gives C10 the Java sources, the modules it requires
+come from the packages beside it, `--with FILE` adds more packages to take them from, `--first-party FILE` and `--kernel-build ID` the list and build to check against; `--json` prints the verdict). On a
 folder `verify --manifest-only [--id ID] [--version V]` reads the manifest only. `check` is `verify --conformance`; `inspect` says what a
 package is and whether its files match its hash list; `visual FOLDER --id ID --name NAME` adds a visual kind to a module folder. Exit 0 verified,
 1 refused or a check failed, 2 usage. `verify` never packs a folder; `pack` takes a folder, never a package.
@@ -1735,7 +1741,7 @@ alone is the older form: the options and the pack decide. A table whose lake fil
 loader only (`--engine java --batch-id ID`: the batch recorded in each date's commit, never appended twice); the Python path refuses it.
 
 ```bash
-python3 tools/drishti.py lake build --from drop/endur-2026-10-28.jsonl.gz --as-of 2026-10-28 --pack modules/banking/packs/trading \
+python3 tools/drishti.py lake build --from drop/endur-2026-10-28.jsonl.gz --as-of 2026-10-28 --pack modules/trading-systems/packs/trading \
     --connector trade-endur --lake demo                  # partitioned by business_date and PRODUCT_TYPE, as config/lakes/demo.yaml says
 python3 tools/drishti.py lake show                       # every lake and table as the server reads them
 python3 tools/drishti.py lake check                      # connectors name known lakes; lake files match the tables on disk
@@ -1749,7 +1755,7 @@ files, go in a folder beside the lake (never the system temp folder), removed wh
 ([DATA_GUIDE.md section 2.7](DATA_GUIDE.md#27-archives-zip-and-tarballs)): other members are skipped with a note; a build writes one
 table, so an archive's folders, if it has any, must all be that table's name (`--table`, else the kind), and any other folder is
 refused and named; an archive that breaks Lake's archive rule is refused whole before a row is read ([LOADER.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md#rules-that-apply-to-every-load)). A reject names its member:
-`trades.zip!/part-2.jsonl:14`. `tools/build_demo_lakes.py --endur-dir` takes the same feeds (`trade_endur.2026-10-28.jsonl.zip`, or a tar
+`trades.zip!/part-2.jsonl:14`. `drishti.py lake demo-all --endur-dir` takes the same feeds (`trade_endur.2026-10-28.jsonl.zip`, or a tar
 of `trade_endur/<date>/` folders), and `tools/samplegen/load_rows.py --rows` a tar of lake rows, a `<table>/<YYYY-MM-DD>/` folder per table and date.
 
 ### 7.1 Look first: lake scan
@@ -2010,7 +2016,7 @@ connector (`settings.domain`, `settings.layout.<kind>.columns`), and the key, da
 `ingest.trade.flatten` adds `NOTIONAL` and `INDEX_NAME` from the first leg, [7.6](#76-the-lake-writers---engine)). Options on the command line win.
 
 ```yaml
-# modules/banking/packs/trading/pack.yaml (the parts lake build reads; one Delta connector per source system)
+# modules/trading-systems/packs/trading/pack.yaml (the parts lake build reads; one Delta connector per source system)
 pack: trading
 connectors:
   trade-endur:
@@ -2030,7 +2036,7 @@ The pack has three Delta connectors for `trade`, so the run names one with `--co
 sixteen promoted columns); captured as a dry run:
 
 ```bash
-python3 tools/drishti.py lake build --from data/testdata/trades/endur/trade_endur.2026-07-08.jsonl.gz --pack modules/banking/packs/trading \
+python3 tools/drishti.py lake build --from data/testdata/trades/endur/trade_endur.2026-07-08.jsonl.gz --pack modules/trading-systems/packs/trading \
     --kind trade --connector trade-endur --key TRADE_ID --as-of 2026-09-22 --partition-by PRODUCT_TYPE --lake lake3 --dry-run --json
 # "pack": "trading", "domain": "trading", "kind": "trade", "table": "lake3/trading/trade_endur", "promote": ["TRADE_ID", "SOURCE_SYSTEM",
 # "PRODUCT_TYPE", ... "TRADER_ID"] (16), "documents": 4407, "status": "dry-run", "exitCode": 0
@@ -2039,7 +2045,7 @@ python3 tools/drishti.py lake build --from data/testdata/trades/endur/trade_endu
 In production the same run names the real lake and tells the server (the ETL's last step):
 
 ```bash
-python3 tools/drishti.py lake build --from /srv/drop/endur-2026-10-16.json.gz --pack modules/banking/packs/trading --kind trade --connector trade-endur \
+python3 tools/drishti.py lake build --from /srv/drop/endur-2026-10-16.json.gz --pack modules/trading-systems/packs/trading --kind trade --connector trade-endur \
     --key TRADE_ID --as-of 2026-10-16 --partition-by PRODUCT_TYPE --lake /srv/drishti/delta \
     --signal http://drishti.internal:18480 --token-file /etc/drishti/loads.token
 ```
@@ -2081,12 +2087,12 @@ adds them again moved back, as 2026-09-23 to 2026-09-25, the scenario window mov
 local lake only. The sample feed the `file` connector serves (`feeds/`) and the staging go to the server's data folder: `--data-dir DIR`, else
 `DRISHTI_DATA_DIR`, else the folder holding the lakes' `delta/` folder (`--lake /srv/data/delta/demo`: `/srv/data`), else `data/`, so a
 server on another data folder finds its feeds (`make_data.py --data-dir DIR` does the same). It then tells the server the lakes changed: the data-load signal for every table and date to `--server` (default
-`DRISHTI_SERVER`, then `http://localhost:18480`; a token with `loads:write` from `--token-file` or `DRISHTI_TOKEN`), or, with no server
-there, the stamp of section 7.8; `--no-signal` does neither, and `--signal-once` tells each table once, for its newest date, instead of
-each table and date (what `tools/build_demo_lakes.py --server URL` uses; a running server reads the older dates again by itself). The
+`DRISHTI_SERVER`, then the settings file's; a token with `loads:write` from `--token-file` or `DRISHTI_TOKEN`), or, with no server
+named, the stamp of section 7.8 (no server is ever told by default); `--no-signal` does neither, and `--signal-once` tells each table once, for its newest date, instead of
+each table and date (what `drishti.py lake demo-all --server URL` uses; a running server reads the older dates again by itself). The
 summary says how many signals the server took, how many it **refused** (an HTTP error; the token hint only for 401 and 403) and how
 many it **did not answer** within 30 s (busy, not a refusal), and how long the signals took beside the build (`built in 193 s, the
-server told in 12 s`). `tools/build_demo_lakes.py` tells no server unless `--server` names one. Its closing line says what came of the signals: *was told once per table it reads* only when every signal was taken; *was not told: nothing answered there* (with the stamp left for its next start), *was not told: it refused the signals* (a token with `loads:write`), *did not answer the signals in time* (busy) or *was told of only some tables* otherwise, and *would be told* in a dry run. Everything about the data and the five-step quick start is in [data/testdata/README.md](../../data/testdata/README.md).
+server told in 12 s`). `drishti.py lake demo-all` tells no server unless `--server` names one. Its closing line says what came of the signals: *was told once per table it reads* only when every signal was taken; *was not told: nothing answered there* (with the stamp left for its next start), *was not told: it refused the signals* (a token with `loads:write`), *did not answer the signals in time* (busy) or *was told of only some tables* otherwise, and *would be told* in a dry run. Everything about the data and the five-step quick start is in [data/testdata/README.md](../../data/testdata/README.md).
 
 **The exposure run.** `--exposure demo` (the default) does not load the committed exposure run of eight netting sets: it
 generates the run `XR-2026-09-30-01` for every netting set of the counterparties that fit in 9,500 trades, smallest first and always
@@ -2096,15 +2102,15 @@ trade's paths are seeded by its id, so the eight committed sets keep exactly the
 without paths (the 10,000-trade local limit). `--exposure committed` loads the committed run alone. See
 [EXPOSURE_GUIDE.md section 23](EXPOSURE_GUIDE.md#23-test-data-and-generators).
 
-**Each source system in Delta or Iceberg.** `tools/build_demo_lakes.py --store <system>=delta|iceberg` (repeatable; `all=`
+**Each source system in Delta or Iceberg.** `drishti.py lake demo-all --store <system>=delta|iceberg` (repeatable; `all=`
 first, then each system over it) chooses where each source system's trades are stored:
 
 ```bash
-python3 tools/build_demo_lakes.py --store calypso=iceberg                     # CALYPSO in Iceberg, ENDUR and MUREX in Delta
-python3 tools/build_demo_lakes.py --store all=iceberg                         # every system in Iceberg
-python3 tools/build_demo_lakes.py --only trades/calypso --store calypso=iceberg --as-of 2026-10-16
-python3 tools/build_demo_lakes.py --source-dir ~/calypso --system calypso --files-only --store calypso=iceberg
-python3 tools/build_demo_lakes.py --store all=delta                           # every system back in Delta
+python3 tools/drishti.py lake demo-all --store calypso=iceberg                     # CALYPSO in Iceberg, ENDUR and MUREX in Delta
+python3 tools/drishti.py lake demo-all --store all=iceberg                         # every system in Iceberg
+python3 tools/drishti.py lake demo-all --only trades/calypso --store calypso=iceberg --as-of 2026-10-16
+python3 tools/drishti.py lake demo-all --source-dir ~/calypso --system calypso --files-only --store calypso=iceberg
+python3 tools/drishti.py lake demo-all --store all=delta                           # every system back in Delta
 ```
 
 A system in Iceberg is built as Delta first (`lake demo`, or `lake build` of your files into `<data>/build/iceberg-stage`), so its
@@ -2607,6 +2613,24 @@ credit-limit          LIM-ALDERSHOT             2026-10-02  4       0      9.0  
 16 views, p50 10.2 ms, max 61.4 ms
 smoke: passed
 ```
+
+### `upgrade check`: before switching to a new release
+
+`python3 tools/drishti.py --settings /etc/drishti/prod.ini upgrade check /opt/drishti/releases/<new> --python /opt/drishti/python/<new>/bin/python3.13`
+(run it with the **new** release's tools; `--current <folder>` names the running release when the settings do not; `--json` for a script).
+It reads, and never writes, installs, starts or stops anything:
+
+| Line | Meaning |
+|---|---|
+| the release folder is complete | `drishti-console/requirements.txt`, `config/compute/locks/python.lock`, `lib/lake-wheel.pin`, `tools/`, `modules/` are there |
+| the Python pins | the new release's pins against the running release's: unchanged (one Python may serve both) or changed (the new release needs a Python of its own; the running one is never touched) |
+| `[FAIL]` the Python is the running release's | the new pins would change libraries under the running console: make another prefix |
+| `[FAIL]` a library is missing or at the wrong version | the pip commands are printed for you to run; Drishti never runs them |
+| site settings keys | a key of your settings files that the new release's `CONFIGURATION.md` does not list: if the release retired it, the server refuses to start and names the replacement; fix it before the switch |
+| modules | modules the new release lacks (switch them off first) or adds (off until you switch them on) |
+
+Exit 0: nothing blocks the switch (the `[TODO]` lines are confirmations); 1: at least one `[FAIL]`. The whole procedure:
+[OPERATIONS_GUIDE.md, Upgrades and rollback](OPERATIONS_GUIDE.md#18-upgrades-and-rollback).
 
 ### `doctor`: is this machine ready
 
@@ -3244,7 +3268,7 @@ refused (the code and its message on standard error) or some days could not be r
 
 ### `convert`: CSV, a JSON array or a folder of `.json` files into JSON Lines
 
-JSON Lines is Drishti's data format ([DATA_GUIDE.md](DATA_GUIDE.md#2-data-formats-json-lines-is-the-standard)), and **CSV input is deprecated**. `drishti.py convert FILE` (`tools/convertcmd.py`) turns what you have into JSON Lines, one object a line, streaming (a large
+JSON Lines is Drishti's data format ([DATA_GUIDE.md](DATA_GUIDE.md#2-data-formats-json-lines-is-the-standard)), and no connector reads CSV. `drishti.py convert FILE` (`tools/convertcmd.py`) turns what you have into JSON Lines, one object a line, streaming (a large
 JSON array is never read whole):
 
 ```text
@@ -3958,7 +3982,7 @@ holds the pin and how to move it: [THIN_CONSOLE_DESIGN.md](../architecture/THIN_
 
 ### `feed`: the data feeds
 
-drishti-feeds, the data feeds that pull external data and load it into the lakes (`tools/feeds/`, one file a feed in `config/feeds/`;
+drishti-feeds, the data feeds that pull external data and load it into the lakes (the loaders' READMEs: [tools/loaders/README.md](../../tools/loaders/README.md); `tools/loaders/common/`, one file a feed in `config/feeds/`;
 the guide [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)). The pull is Python; the load is `lake build` (the parallel loader by default) or the data
 inbox. `python tools/drishti.py feed run <feed>` runs it on every system; cron, systemd and Task Scheduler run it with the one Python (`drishti.python` of the settings file, its full path; `DRISHTI_PYTHON` overrides).
 
@@ -4029,7 +4053,7 @@ guides are listed in [DATA_GUIDE.md section 8](../guides/DATA_GUIDE.md#8-connect
 | `tools/packgen/note_synth.py` | a synthetic structured note of another shape (camelCase keys; note, coupon periods, observations, fixings; a call schedule and a basket of underlyings), to show the pack generator is generic. Every value is invented. |
 | `tools/packgen/pack_from_jsonl.py` | the engine of `drishti.py pack new`: a complete pack from a folder of JSON Lines |
 | `tools/packs_to_modules.py` | the one-off that moved the first-party packs into their modules and rewrites every path naming them (idempotent: run again over later-added text) |
-| `tools/packgen/source_module.py` | `drishti.py pack new --source-for <kind> --system <SYSTEM>`: a source-system module (connectors, field map, inbox rule, section, docs) from a sample file |
+| `tools/packgen/source_module.py` | `drishti.py pack new --source-for <kind> --system <SYSTEM>`: a source-system pack of the kind's module (connectors, field map, inbox rule, an example role; checked and bundled) from a sample file |
 | `tools/packgen/sourcemap.py` | proposes the native-to-canonical field map of a source system from a sample file (used by `source_module.py`) |
 | `tools/packgen/swapone_synth.py` | a synthetic SwapOne-style trade file with invented names, to show and test `--source-for` |
 | `tools/packgen/module_from_jsonl.py` | `drishti.py pack new` as a content module: the plan, the binding, the load, the checked `.dmod`, `--deploy` |
@@ -4054,7 +4078,7 @@ guides are listed in [DATA_GUIDE.md section 8](../guides/DATA_GUIDE.md#8-connect
 | `tools/packgen/ccr/make_ccr_data.py` | **The exposure engine's inputs** ([EXPOSURE_GUIDE.md](EXPOSURE_GUIDE.md)) from the committed netting sets, as an upstream exposure simulator delivers them: a simulation run ([`simulation-run`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-simulation-run) ([contract](../contracts/packs/counterparty-risk.md#xrun-exposure-simulation-run-simulation-run)): 200 paths, 13 primary dates 1W .. 10Y and their 10-business-day look-back dates) and every live member trade's MtM on every path at every grid date up to its maturity ([`exposure-path`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-exposure-path) ([contract](../contracts/packs/counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path))) for eight netting sets, written to `data/testdata/counterparty-risk/<kind>/` with their `testdata.yaml` entries, the pack's samples and `drishti-compute`'s parity reference (`ccrmath.py`'s figures). No exposure figure is written. `--check` fails when the committed files differ, `--full --out DIR` writes every netting set that fits in 10,000 trades with 500 paths (local benchmarks), `--demo --out DIR` writes the demo lake's run (whole counterparties within 9,500 trades, 200 paths: 74 netting sets, 8,022 live trades on the data's date; what `lake demo --exposure demo` loads), `--reconcile I/N --stored DIR` compares stored profiles with the computed ones. Deterministic; `tools/packgen/ccr/test_ccr_data.py` checks the data. |
 | `tools/testdata/sample_docs.py` | **The data samples** ([docs/contracts/packs/README.md](../contracts/packs/README.md)): one page per data type of `data/testdata` (and per kind a bank or a public source produces that has only pack samples), each with a real record pretty-printed as JSON, long arrays folded, one record per sub-type (a trade's product type, a P&L or PV form, a curve type), every field explained from the kind's data contract, the fields only other rows have, and a checklist for the production query; the index groups them by what the bank produces and lists the kinds Drishti computes. Reads every row of the test data (four worker processes, about 25 s). `--check` fails when a page is stale; `audit` compares every contract with all its committed rows (fields missing from the contract, required fields null, types and enums that differ). `tools/test_sample_docs.py` runs both. |
 | `tools/samplegen/bulk_trades.py` | a large trade book for scale tests, N trades over D business days: one JSONL file a day under `data/build/bulk/<system>/`, then each through `lake build` into the system's trade table (`data load --store delta --trades`; `--no-lake` writes the JSONL only, `--jsonl FILE.tar` loader rows for the other stores: a tar of `trade/<YYYY-MM-DD>/` folders; a plain file or `-` only with `--days 1`) |
-| `tools/demonames.py` | the bank's own names in the demo data (`config/demo/names.yaml`): the mapping `lake demo --names` and `build_demo_lakes.py --names` apply as they load, and the pack generators as they write samples ([BANK_DATA_GUIDE.md section 9](BANK_DATA_GUIDE.md#914-your-banks-names)) |
+| `tools/demonames.py` | the bank's own names in the demo data (`config/demo/names.yaml`): the mapping `lake demo --names` and `lake demo-all --names` apply as they load, and the pack generators as they write samples ([BANK_DATA_GUIDE.md section 9](BANK_DATA_GUIDE.md#914-your-banks-names)) |
 | `tools/convertcmd.py` (`drishti.py convert FILE`) | CSV (deprecated input), a JSON array or a folder of per-entity `.json` files into JSON Lines ([section 10](#convert-csv-a-json-array-or-a-folder-of-json-files-into-json-lines)) |
 | `tools/samplegen/lake.py`, `tools/samplegen/load_rows.py` | one pack's sample history as dated JSONL loader rows (`<name>-history.tar`, `<name>-restated.tar`), and the loader that puts such rows into Delta ([DATA_GUIDE.md](DATA_GUIDE.md#2-data-formats-json-lines-is-the-standard)) |
 
@@ -4083,8 +4107,8 @@ of Parquet.
 | `tools/drillkit/drill_timings.py` | the drill's pytest plugin (`-p drill_timings`): the seconds each test file took, written to the file `DRILL_TIMINGS_OUT` names when the session ends |
 | `tools/dev/bicompute_unit.py` (`python tools/drishti.py dev bicompute-unit [--server] [TEST ...]`) | a light check of the pivot engine while a drill or a benchmark holds the machine: `javac` and the JUnit launcher at `-Xmx768m`, no Maven, against the jars of the last release installed in `~/.m2` (`DRISHTI_M2_VERSION`) and this checkout's `ErrorCode`, with the one Java of every tool (`javac` beside it); with test class names (`LivePivotTest ScaleSwitchesTest`) it runs them; `--server` also compiles the server's pivot package; its temporary folder is removed on exit. Never instead of the Maven build |
 | `tools/drill-known.txt` | the console tests the drill accepts when they fail: one line each, its pytest id, a `|` and the reason; reported at the end of the lane, never hidden |
-| `tools/sizing_planner.py` | reads the planner's one file, `kernel/drishti-server/src/main/resources/capacity/planner.yaml`, and writes the single-node sizing planner workbook `docs/architecture/Drishti-Sizing-Planner.xlsx` (inputs, results with the settings and JVM arguments, coefficients, explanation: [CLUSTER_GUIDE.md section 9.7](CLUSTER_GUIDE.md#155-the-sizing-planner)), the server's workbook template (`kernel/drishti-server/src/main/resources/capacity/template/`, for Admin → Capacity's download) and the shared test vectors (`kernel/drishti-server/src/test/resources/capacity/test-vectors.json`); `--check` exits 1 when any of them is not a fresh build; PyYAML |
-| `tools/capacitycli.py` | `drishti.py admin capacity`: Admin → Capacity from a terminal, the server's planner evaluated with `sizing_planner.py`'s evaluator (`--live`, `--set Name=value`, `--all`, `--xlsx FILE --inputs plan\|live\|both`): [section 8](#admin-capacity-admin--capacity-from-a-terminal) |
+| `drishti.py admin capacity-workbook` | reads the planner's one file, `kernel/drishti-server/src/main/resources/capacity/planner.yaml`, and writes the single-node sizing planner workbook `docs/architecture/Drishti-Sizing-Planner.xlsx` (inputs, results with the settings and JVM arguments, coefficients, explanation: [CLUSTER_GUIDE.md section 9.7](CLUSTER_GUIDE.md#155-the-sizing-planner)), the server's workbook template (`kernel/drishti-server/src/main/resources/capacity/template/`, for Admin → Capacity's download) and the shared test vectors (`kernel/drishti-server/src/test/resources/capacity/test-vectors.json`); `--check` exits 1 when any of them is not a fresh build; PyYAML |
+| `tools/capacitycli.py` | `drishti.py admin capacity`: Admin → Capacity from a terminal, the server's planner evaluated with `admin capacity-workbook`'s evaluator (`--live`, `--set Name=value`, `--all`, `--xlsx FILE --inputs plan\|live\|both`): [section 8](#admin-capacity-admin--capacity-from-a-terminal) |
 | `tools/domain_strings.py` | the domain boundaries' rule 4 ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md) section 4): counts the banking names (command words, engine ids, connectors, API and console paths, packages) in the core's code against `tools/domain_strings_allowed.yaml`, which only shrinks; `--write` lowers the list after names moved into the module (a quick file check in the drill: `tools/test_domain_strings.py`) |
 | `tools/version.py` | the product version from its one home, `.mvn/maven.config`: `python3 tools/version.py` prints it (`<version>`), `--tag` the release tag (`v<version>`, an i-step written `i_<n>`), `--check <tag>` fails when a tag is not the version's; every tool that names the version reads it here |
 | `tools/code_cap.py` | the one line cap of a code file (`CODE_LINE_CAP`, 2,500): the Python guards import it and the Java `SourceFileSizeTest` reads it; a documentation page has its own cap |
@@ -4110,7 +4134,7 @@ of Parquet.
 | `tools/bench/net_soak.py` (with `tools/bench/soak_check.py`) | the Drishti\*net soak on real processes: three servers (each with only the packs and connectors its lake holds, the others off by connector file), a console, `users.py` load, a shard and the seed killed and restarted, every answer (views, searches, about 140 distinct histories with ten ranges as administrator and as viewer, whose `PRICE` or `NAME` must read masked on every row and in every diff) checked against one server holding all the data; samples memory, heap, open files and threads every minute (the console with all its worker processes, summed and one by one) and ends with a verdict (no wrong answers: each one kept with its time, request and the rule that failed, the first 200 with `partial`, `problems` and a compact diff; errors only in kill windows, p95/p99 per action, memory flat after warm-up: the slope in the steady spans outside the kill windows and `--settle` seconds after each, the whole-run slope reported beside it), exit `0` only when it passes ([CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, section 17.1](../admin/BENCHMARK.md#215-drishtinet)) |
 | `tools/bench/scale.sh`, `tools/bench/pinning.sh` | the scale benchmark per store and size, and the virtual-thread pinning comparison (Java 21 / 25); they start and stop their own servers by process id |
 | `tools/drishti.py setup`, `build jar`, `start`, `stop`, `status` | preparing the machine, building the server jar, and starting, stopping and showing the server, its cluster nodes and the console on Windows, Linux and macOS ([above](#setup-build-jar-start-stop-and-status-install-build-run-and-stop-drishti); [DEPLOYMENT_AND_QA_GUIDE.md › section 7](../DEPLOYMENT_AND_QA_GUIDE.md#7-start-the-server-and-the-console)) |
-| `tools/rolling.py` (`python tools/rolling.py --inventory my-cluster.yaml --version X [--dry-run]`, any system; needs PyYAML, which the console's environment has) | the rolling upgrade runner (CD3): a cluster upgraded one node at a time from an inventory (`deploy/rolling.example.yaml`), BI and data-serving, coordinators, owners zone by zone, then the consoles; each drained, waited for until safe to stop, stopped, upgraded, started and waited for until ready, on VMs or ECS; `--dry-run`, `--from`, `--only` ([CLUSTER_GUIDE.md section 10.1](CLUSTER_GUIDE.md#82-rolling-upgrades)) |
+| `drishti.py cluster roll` (`python tools/drishti.py cluster roll --inventory my-cluster.yaml --version X [--dry-run]`, any system; needs PyYAML, which the console's environment has) | the rolling upgrade runner (CD3): a cluster upgraded one node at a time from an inventory (`deploy/rolling.example.yaml`), BI and data-serving, coordinators, owners zone by zone, then the consoles; each drained, waited for until safe to stop, stopped, upgraded, started and waited for until ready, on VMs or ECS; `--dry-run`, `--from`, `--only` ([CLUSTER_GUIDE.md section 10.1](CLUSTER_GUIDE.md#82-rolling-upgrades)) |
 | `drishti.py node` (`tools/launch/nodecmd.py`) | one server's drain before a stop and its readiness (CD1, CD2): `drain [--wait S]`, `undrain`, `status`, `wait-ready` (`--server`, `DRISHTI_NODE_URL`; the token `DRISHTI_DRAIN_TOKEN`). The server drains itself on a stop (`drishti.node.drain.on-stop`), so the service unit and the images need no hook ([OPERATIONS_GUIDE.md section 5.3](OPERATIONS_GUIDE.md#53-running-as-services-systemd)) |
 | `tools/smoke.py` | the engine of `drishti.py server smoke` |
 | `tools/entitypath.py` | the one way the tools name an entity in a server path: an id with `/` or `\` (or `.`, `..`, `~`) goes in the query as `id` with `~` in the path (`smoke`, `view`, `history`, `change history`) |
@@ -4198,9 +4222,9 @@ The group modules live beside it and are not run on their own: `tools/authoring.
 `tools/dataprofile.py`, `tools/packmake.py`, `tools/packregen.py`, `tools/packdiff.py`, `tools/packcatalogue.py`, `tools/packi18n.py`,
 `tools/packform.py` (the `form:` section a pack check reads), `tools/schemapack.py` (`--schema`), `tools/sutragen.py` (`sutra gen`),
 `tools/ingest_jsonl.py` and `tools/ingest_watch.py` (`data ingest`), `tools/packbundle.py` (`pack bundle|verify|deploy|rollback`),
-`tools/serverpacks.py`, `tools/serverconnectors.py`, `tools/servernet.py` (`net`), `tools/hostaddr.py` (this machine's real address for Drishti*net members), `tools/matrix_oracles.py` (the three checks of the first-run tests: files written, output lines, no network), `tools/build_demo_lakes.py` (every demo lake start to finish: `lake demo` over all sixty days, then your own ENDUR files one per date, `--store calypso=iceberg` for a source system in Iceberg, `--dry-run` to look first; the Windows QA guide's step 3.0), `tools/smoke.py`, `tools/doctor.py`, `tools/viewcmd.py`, `tools/completion.py`,
+`tools/serverpacks.py`, `tools/serverconnectors.py`, `tools/servernet.py` (`net`), `tools/hostaddr.py` (this machine's real address for Drishti*net members), `tools/matrix_oracles.py` (the three checks of the first-run tests: files written, output lines, no network), `drishti.py lake demo-all` (every demo lake start to finish: `lake demo` over all sixty days, then your own ENDUR files one per date, `--store calypso=iceberg` for a source system in Iceberg, `--dry-run` to look first; the Windows QA guide's step 3.0), `tools/smoke.py`, `tools/doctor.py`, `tools/viewcmd.py`, `tools/completion.py`,
 `tools/approvalscli.py` (`approvals`), `tools/bilang.py`, `tools/bimodel.py`, `tools/biitem.py`, `tools/bistatement.py` (`bi statement preview|file`), `tools/historycmd.py` (`history`), `tools/varcli.py` (`var`), `tools/datacli.py` (`data get`), `tools/expcli.py` (`exposure`), and `tools/lake/cli.py` with `tools/lake/build.py`, `tools/lake/scan.py`,
-`tools/lake/jsonstream.py`, `tools/lake/stage.py`, `tools/lake/writers.py`, `tools/lake/icebergwrite.py` (`lake build --format iceberg`, section 7.5), `tools/lake/childload.py` (child kinds in `lake build`: each array the pack declares is built as a table of its own after its parent), `tools/test_child_parity.py` (child tables give the same rows in Delta, Iceberg and files), `tools/lake/demo.py` (`lake demo`), `tools/lake/undo.py` (`lake undo`), `tools/lake/delete.py` (`lake delete`), `tools/lake/feedroute.py` (a feed file paired with its `.ready` file and routed to a pack and kind), `tools/lake/feedfiles.py` (our own generators' dated feed files, by the load rules), `tools/lake/memory_cli.py` (`lake memory status|jobs|refill`), `tools/enginescli.py` (`server engines list|show|on|off|history`), `tools/dataloadcli.py` (`dataload status|run|retry`), `tools/lake/memory_caps.py` (the launchers' direct-memory limit from the stores' caps), `tools/lake/compare_lakes.py` (two Delta lakes compared table by table, partition by partition, by row counts from their logs: `compare_lakes.py LAKE_A LAKE_B [--out result.json]`, exit 1 on any difference), `tools/lake/stores.py` (a source system's trades copied into Iceberg, its connector file switched; `build_demo_lakes.py --store`) and `tools/lake/laketables.py` (the tables `lake status` lists). `tools/connector_upgrade_fixture.py` is not a `drishti.py` group: it writes the connector files an older release's server generated, the fixture of the connector upgrade drill (`ConnectorUpgradeTest`, [DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) "Upgrades").
+`tools/lake/jsonstream.py`, `tools/lake/stage.py`, `tools/lake/writers.py`, `tools/lake/icebergwrite.py` (`lake build --format iceberg`, section 7.5), `tools/lake/childload.py` (child kinds in `lake build`: each array the pack declares is built as a table of its own after its parent), `tools/test_child_parity.py` (child tables give the same rows in Delta, Iceberg and files), `tools/lake/demo.py` (`lake demo`), `tools/lake/undo.py` (`lake undo`), `tools/lake/delete.py` (`lake delete`), `tools/lake/feedroute.py` (a feed file paired with its `.ready` file and routed to a pack and kind), `tools/lake/feedfiles.py` (our own generators' dated feed files, by the load rules), `tools/lake/memory_cli.py` (`lake memory status|jobs|refill`), `tools/enginescli.py` (`server engines list|show|on|off|history`), `tools/dataloadcli.py` (`dataload status|run|retry`), `tools/lake/memory_caps.py` (the launchers' direct-memory limit from the stores' caps), `tools/lake/compare_lakes.py` (two Delta lakes compared table by table, partition by partition, by row counts from their logs: `compare_lakes.py LAKE_A LAKE_B [--out result.json]`, exit 1 on any difference), `tools/lake/stores.py` (a source system's trades copied into Iceberg, its connector file switched; `lake demo-all --store`) and `tools/lake/laketables.py` (the tables `lake status` lists). `tools/connector_upgrade_fixture.py` is not a `drishti.py` group: it writes the connector files an older release's server generated, the fixture of the connector upgrade drill (`ConnectorUpgradeTest`, [DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) "Upgrades").
 
 ### Running the tools from PyCharm (and the Java `sutra` from IntelliJ)
 
@@ -4849,3 +4873,16 @@ nested structures by path, for the kinds you may open only. Every pack has a cod
 ## 14. Running the tools from PyCharm (and the Java `sutra` from IntelliJ)
 
 Run and debug the tools from PyCharm, and the Java `sutra` from IntelliJ IDEA: [IDE_GUIDE.md › Run and debug the command-line tools](IDE_GUIDE.md#7-run-and-debug-the-command-line-tools).
+
+## 15. Tools that run from their own script
+
+These run from `tools/`, beside the `drishti.py` commands, and each one's header says what it needs.
+
+| Tool | What it does |
+|---|---|
+| `python3 tools/drishti.py lake entries` | the same as `tools/lake/catalogue_entries.py` below, as a command: writes the table entry of every table of a lake file that has none (`--write`), so each table is bound by its explicit `uri:` (docs/admin/TABLE_CATALOGUE.md, *Binding a bank's lake*) |
+| `tools/lake/catalogue_entries.py [--lakes-dir DIR] [--write]` | prints, or with `--write` writes, `uri: ${lake.root}/<path>` for every table of the lake files in DIR that has no `uri:` |
+| `tools/build_demo_lakes.py` | every demo lake from start to finish in one command (the lake build for each pack, the connector files pointed at the lake); `drishti.py lake demo-all` is the same run |
+| `tools/module_catalogue.py [ROOT]` | prints, as YAML, the catalogue of the shipped content that a module move must not change: each pack's kinds, words, connectors and lake tables (read from files, no jar; `tools/test_module_rationalisation.py` compares it with the recorded one) |
+| `tools/rolling.py` | the rolling-upgrade runner: a cluster upgraded one node at a time with no downtime, on VMs or on ECS ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md), section 10.1) |
+| `tools/sizing_planner.py` | the single-node sizing planner workbook (`drishti.py admin capacity-workbook` runs it; [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md), *Sizing a single node*) |

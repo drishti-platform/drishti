@@ -53,6 +53,7 @@ class Node:
 
     def __init__(self, work: Path, modules: Path):
         self.data, self.modules = work / "data", modules
+        (self.data / "run").mkdir(parents=True, exist_ok=True)   # what setup makes of a data folder (start makes no root: serverstart.require_set_up)
         self.port = free_port()
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("DRISHTI_")}
         self.env.update(DRISHTI_MODULES_HOME=str(modules), DRISHTI_DEMO_ENABLED="false", DRISHTI_OFFLINE="true", DRISHTI_PACKS="core",

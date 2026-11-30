@@ -72,7 +72,12 @@ public final class ModuleManifests {
     public static Map<String, Entry> read(com.ash.drishti.api.resolution.ModuleHomes homes) {
         Map<String, Entry> byId = new TreeMap<>();
         for (com.ash.drishti.api.resolution.ModuleHomes.Home h : homes.homes().values()) {
-            module(h.dir(), byId);
+            try {
+                module(h.dir(), byId);
+            } catch (RuntimeException e) {                               // one module's unreadable manifest never stops the others (owner 2026-11-28)
+                System.getLogger(ModuleManifests.class.getName()).log(System.Logger.Level.ERROR,
+                        "module {0}: its manifest does not read, it brings no packs, words or menus: {1}", h.id(), e.getMessage());
+            }
         }
         Map<String, Entry> ordered = new LinkedHashMap<>();
         byId.keySet().forEach(id -> visit(id, byId, ordered, new LinkedHashSet<>()));

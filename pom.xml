@@ -52,6 +52,7 @@
     <module>testing/drishti-testroots</module>
     <module>testing/drishti-testkit</module>
     <module>kernel/drishti-registry</module>
+    <module>kernel/drishti-engine-host</module>
     <module>lake/drishti-lake-host</module>
     <module>net/drishti-net</module>
     <module>compute/drishti-compute</module>
@@ -75,7 +76,7 @@
     <module>examples/connector</module>
     <module>kernel/drishti-server</module>
     <module>modules/banking</module>
-    <module>modules/trading</module>
+    <module>modules/trading-systems</module>
     <module>modules/market-data</module>
     <module>packaging/drishti-app</module>
     <module>packaging/dist</module>
@@ -102,12 +103,21 @@
          docs/architecture/THIN_CONSOLE_DESIGN.md); drishti-rachana reads its two tables from there; a guard holds it to the folder's name -->
     <drishti.elements.version>3.3.2</drishti.elements.version>
     <!-- G4 rehearsal: the pinned Rachana release (SPLIT_PLAN step 11). A tag. -->
-    <drishti.rachana.version>1.0.1</drishti.rachana.version>
+    <drishti.rachana.version>1.1.2</drishti.rachana.version>
     <!-- Drishti Tools (github.com/drishti-platform/drishti-tools): the shared, domain-free utilities (settings and placeholders, TLS and proxy, single-flight,
          the load guard, the xlsx writer, test fixtures); one version for every module, through tools-bom. -->
     <drishti.tools.version>1.1.0</drishti.tools.version>
-    <!-- the pinned Drishti Lake release (DRISHTI_LAKE_DESIGN D1): the tag v0.9.1 -->
-    <drishti.lake.version>0.9.1</drishti.lake.version>
+    <!-- the pinned Drishti Lake release (DRISHTI_LAKE_DESIGN D1): the tag v0.9.2 -->
+    <drishti.lake.version>0.9.2</drishti.lake.version>
+    <!-- Drishti Engine (github.com/drishti-platform/drishti-engine, docs/architecture/ENGINES_IN_DRISHTI.md): engine-api and engine-host, the
+         server's own, shared with every engine JAR of <home>/lib/engines; provided in each module (the exec jar carries them). develop until 1.0. -->
+    <drishti.engine.version>0.1.0-SNAPSHOT</drishti.engine.version>
+    <!-- Drishti Risk (github.com/drishti-platform/drishti-risk): the market-risk and ccr engine JARs the build places in <home>/lib/engines (packaging/dist), the
+         ones the R2 default route (asked with var.route = engine; in-tree is the default) asks. Pinned like the other products: 0.1.0 is the release/0.1.0 branch of drishti-risk (the tested commit 1623ffd plus the version);
+         the owner tags v0.1.0 there. drishti.risk.home is the built drishti-risk checkout (its java/risk-engine-*/target holds the JARs); -Ddrishti.risk.home=... names another. -->
+    <drishti.risk.version>0.1.0</drishti.risk.version>
+    <drishti.risk.home>${maven.multiModuleProjectDirectory}/../drishti-risk</drishti.risk.home>
+    <drishti.home.engines>${drishti.home.lib}/engines</drishti.home.engines>
     <java.version>21</java.version>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -172,6 +182,8 @@
   <dependencyManagement>
     <dependencies>
       <dependency><groupId>com.ash.tools</groupId><artifactId>tools-bom</artifactId><version>${drishti.tools.version}</version><type>pom</type><scope>import</scope></dependency>
+      <dependency><groupId>com.ash.engine</groupId><artifactId>engine-api</artifactId><version>${drishti.engine.version}</version></dependency>
+      <dependency><groupId>com.ash.engine</groupId><artifactId>engine-host</artifactId><version>${drishti.engine.version}</version></dependency>
       <!-- one Parquet version everywhere: Delta Kernel brings parquet-hadoop 1.16, Iceberg parquet-column 1.18; mixed, the page index fails -->
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-hadoop</artifactId><version>${parquet.version}</version></dependency>
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-column</artifactId><version>${parquet.version}</version></dependency>
@@ -193,6 +205,8 @@
       <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-tools</artifactId><version>${drishti.rachana.version}</version></dependency>
       <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-data</artifactId><version>${drishti.rachana.version}</version></dependency>
       <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-live</artifactId><version>${drishti.rachana.version}</version></dependency>
+      <!-- carries the bundled Sutra libraries (core, finance) as META-INF/rachana/libs/; read as resources only (drishti-rachana excludes its transitive classes' dependencies) -->
+      <dependency><groupId>com.ash.rachana</groupId><artifactId>rachana-server</artifactId><version>${drishti.rachana.version}</version></dependency>
       <dependency><groupId>com.ash.lake</groupId><artifactId>lake-api</artifactId><version>${drishti.lake.version}</version></dependency>
       <dependency><groupId>com.ash.lake</groupId><artifactId>lake-io</artifactId><version>${drishti.lake.version}</version></dependency>
       <dependency><groupId>com.ash.lake</groupId><artifactId>lake-config</artifactId><version>${drishti.lake.version}</version></dependency>
@@ -241,6 +255,7 @@
       <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-server</artifactId><version>${project.version}</version><type>test-jar</type><scope>test</scope></dependency>
       <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-testkit</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-registry</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-engine-host</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-lake-host</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-net</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-compute</artifactId><version>${project.version}</version></dependency>

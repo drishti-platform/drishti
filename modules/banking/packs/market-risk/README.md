@@ -234,7 +234,7 @@ Fields, from 765 sample documents:
 | Field | Type | Example | Description |
 |---|---|---|---|
 | `VALUATION_ID` | string | `TVAL-1000001` | The document's id |
-| `TRADE_ID` | string | `1000001` | The trade valued (trading pack); link to `trade` |
+| `TRADE_ID` | string | `1000001` | The trade valued (trading pack) |
 | `SOURCE_SYSTEM` | string | `ENDUR` | Source |
 | `PRODUCT_TYPE` | string | `ComSwap` | Product |
 | `PRODUCT_GROUP` | string | `Commodity` | Group |
@@ -254,8 +254,6 @@ Fields, from 765 sample documents:
 | `TRADE_DATE` | date | `2025-06-20` | The trade's trade date |
 | `MATURITY_DATE` | date | `2028-07-31` | Maturity |
 | `VALUATION_DATE` | date | `2026-09-30` | Valued |
-
-Links: `TRADE_ID` → `trade`.
 
 ### `position`
 
@@ -358,7 +356,7 @@ Fields, from 2 sample documents:
 |---|---|---|---|
 | `VALUE_TYPE` | string | `PNL` | — |
 | `GRAIN` | string | `TRADE` | — |
-| `TRADE_ID` | string | `MX-20000274` | link to `trade` (in 50%) |
+| `TRADE_ID` | string | `MX-20000274` | — (in 50%) |
 | `CURRENCY` | string | `USD` | — |
 | `SOURCE_SYSTEM` | string | `MUREX` | — |
 | `VECTOR_ID` | string | `PNL-MX-20000274-HS-509` | PNL-<trade or position>-HS-509 (PV- also read) |
@@ -396,7 +394,7 @@ Fields, from 2 sample documents:
 | `POSITION_ID` | string | `POS-BOOK-EQD-2~SEC-WARRANT-USD-01` | link to `position` (in 50%) |
 | `TRADE_IDS` | list of strings |  | link to `trade` (in 50%) |
 
-Links: `POSITION_ID` → `position`, `TRADE_ID` → `trade`, `TRADE_IDS` → `trade`.
+Links: `POSITION_ID` → `position`, `TRADE_IDS` → `trade`.
 
 ### `scenario-pv`
 
@@ -447,10 +445,10 @@ Fields, from 2 sample documents:
 | `RESTATEMENT` | integer | `0` | — |
 | `RUN_KIND` | string | `FULL` | — |
 | `TRADE_IDS` | list of strings |  | link to `trade` (in 50%) |
-| `TRADE_ID` | string | `MX-20000274` | link to `trade` (in 50%) |
+| `TRADE_ID` | string | `MX-20000274` | — (in 50%) |
 | `TRADE_VERSIONS` | string | `v4` | — (in 50%) |
 
-Links: `POSITION_ID` → `position`, `SCENARIO_PV_ID` → `scenario-pv`, `TRADE_ID` → `trade`, `TRADE_IDS` → `trade`.
+Links: `POSITION_ID` → `position`, `SCENARIO_PV_ID` → `scenario-pv`, `TRADE_IDS` → `trade`.
 
 ### `fx-scenario`
 
@@ -769,9 +767,9 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 
 ### Into the lake, checking, offline
 
-- **The lake.** `python3 tools/drishti.py lake demo` reads `data/testdata/testdata.yaml` and writes every dataset (test data, the packs' samples and the committed public-data snapshots) into `<data>/delta/<domain>/<kind>/`, where the pack's Delta connector serves it; a computed kind needs nothing loaded. `lake build` loads your own large JSON exports the same way ([Command line](../../../../docs/guides/CLI_REFERENCE.md)).
+- **The lake.** `python3 tools/drishti.py lake demo` reads `data/testdata/testdata.yaml` and writes every dataset (test data, the committed public-data snapshots) into `<data>/delta/<domain>/<kind>/`, where the pack's Delta connector serves it; a computed kind needs nothing loaded. `lake build` loads your own large JSON exports the same way ([Command line](../../../../docs/guides/CLI_REFERENCE.md)).
 - **Checking.** `python3 tools/contracts.py check` compares every contract with the pack and its data; each generator's `--check` (above) fails when the committed files differ from what it would write; in the console, `<MNEMONIC> <GO>` lists a kind and the pack's code opens its overview with the count of each kind.
-- **Offline.** Everything committed works without a network: the test data, the samples and the public-data snapshots are in the repository and `lake demo` reads only them. A data feed runs offline from its download cache (`--offline`); a connector that reaches the internet (news, yfinance, the public-data feeds) is off as shipped and never starts on a machine configured offline (`drishti.offline.plugins`).
+- **Offline.** Everything committed works without a network: the test data and the public-data snapshots are in the repository and `lake demo` reads only them. A data feed runs offline from its download cache (`--offline`); a connector that reaches the internet (news, yfinance, the public-data feeds) is off as shipped and never starts on a machine configured offline (`drishti.offline.plugins`).
 
 ## See also
 

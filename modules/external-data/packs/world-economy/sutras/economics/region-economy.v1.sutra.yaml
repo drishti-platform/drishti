@@ -1,0 +1,58 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+
+# Hand-written since 2.7.0 (Sutra Next phase 1): built from the Drishti UI kit (config/ui-kit/fragments, loaded by every server).
+# tools/packgen/world/make.py leaves it alone (hand_written); SutraNextEquivalenceTest proves it draws exactly what the generated
+# layout drew.
+rachana: 1.2
+sutra: region-economy
+version: 1
+description: "A state or territory (ISO 3166-2): population, GDP and GDP per head. An illustrative sample, rounded from public figures, not for reporting."
+doc:
+  summary: "A state or territory (ISO 3166-2): its population, GDP and GDP per head, an illustrative sample."
+  description: >-
+    One page per state or territory: what the figures are, the data source and licence, how the view was built and its
+    links (F7 opens the country's economy). The strip gives the region, its ISO 3166-2 code, the country, population, GDP
+    and GDP per capita. An illustrative sample rounded from public figures, not for reporting.
+  params: {}
+  emits: []
+  expects: []
+  examples:
+    - "/v/region-economy/REGE-AU-NSW"
+    - "REGE REGE-AU-NSW"
+  category: "Economics"
+  tags: ["region-economy", "economics"]
+  use-when: "You have one region economy (its id, or a link from another screen) and want to read it in full: A state or territory (ISO 3166-2): its population, GDP and GDP per head, an illustrative sample."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One region economy record (kind region-economy); the page reads REGION_ID, NAME, REGION_CODE, COUNTRY_NAME, POPULATION_M, GDP_USD_BN, GDP_PER_CAPITA, FACTS, ECONOMY."
+    sample-row: {"REGION_ID": "REGE-AU-ACT", "NAME": "Australian Capital Territory", "REGION_CODE": "AU-ACT", "ISO3": "AUS", "COUNTRY_NAME": "Australia", "YEAR": "2023", "POPULATION_M": 0.46, "POPULATION": 460000}
+  example: "REGE REGE-AU-NSW"
+  see-also: ["economy"]
+  keywords: ["region economy", "economics"]
+  since: "2.7.0"
+match: { kind: region-economy, priority: 10 }
+title: { pill: Economics · Region economy, id: $.REGION_ID }
+strip:
+  - { label: Region, bind: $.NAME }
+  - { label: Code, bind: $.REGION_CODE }
+  - { label: Country, bind: $.COUNTRY_NAME }
+  - { label: Population (m), bind: $.POPULATION_M, fmt: price2 }
+  - { label: GDP (USD bn), bind: $.GDP_USD_BN, fmt: amount0 }
+  - { label: GDP per capita (USD), bind: $.GDP_PER_CAPITA, fmt: amount0, emphasis: true }
+panels:
+  - { use: field-list@1, with: { id: facts, title: About these figures, rows: $.FACTS } }
+  - { use: source-footer@1 }
+keys: { F7: "link($.ECONOMY, 'economy')", F8: impact, F9: raw }

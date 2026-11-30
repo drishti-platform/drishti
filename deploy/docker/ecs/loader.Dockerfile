@@ -32,7 +32,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 python3
 WORKDIR /opt/drishti
 COPY kernel/drishti-server/target/drishti-server-*-exec.jar lib/
 COPY tools/ tools/
-COPY config/packs/ config/packs/
 COPY modules/*.dmod modules/first-party.yaml modules/
 COPY deploy/aws/ deploy/aws/
 COPY deploy/docker/ecs/loader-entrypoint.sh /opt/drishti/bin/entrypoint.sh

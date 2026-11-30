@@ -224,7 +224,7 @@ Abbreviated:
 ```
 
 Reading it: the router found the trade in the `demo` plugin (whose sample's `_meta` names the source system
-`murex-rates`); `SutraMatcher` chose `irs-fixfloat v1` from `modules/banking/packs/trading/sutras/murex/`; inference added what the
+`murex-rates`); `SutraMatcher` chose `irs-fixfloat v1` from `modules/trading-systems/packs/murex/sutras/`; inference added what the
 Sutra did not say ("+ inference"); the counterparty, netting set, book and trader were fetched as links and given
 badges from the pack's `badges:` expressions. The console renders the panels with the Jinja macros in
 `web/templates/_macros/panels.html`, main-area panels on the left and `area: right` panels on the right.
@@ -445,7 +445,7 @@ it; the commands use the quick-start port 18480.
 
 ### Example 1: Sutra → ViewModel → HTML
 
-**The Sutra.** `TRD MX-20000001` matches `modules/banking/packs/trading/sutras/murex/irs-fixfloat.v1.sutra.yaml` (generated
+**The Sutra.** `TRD MX-20000001` matches `modules/trading-systems/packs/murex/sutras/irs-fixfloat.v1.sutra.yaml` (generated
 by `tools/packgen/banking/make_sutras.py`). One strip cell, and the first panel, which it takes from a fragment:
 
 ```yaml
@@ -456,7 +456,7 @@ panels:
   - { use: trading/deal-ticket@1, with: { rate-fmt: pct4, product: "Interest rate swap (fixed/float)" } }
 ```
 
-The fragment (`modules/banking/packs/trading/sutras/common/deal-ticket.v1.fragment.yaml`) is a `kv` panel, still only YAML:
+The fragment (`modules/trading-systems/packs/trading/sutras/common/deal-ticket.v1.fragment.yaml`) is a `kv` panel, still only YAML:
 
 ```yaml
 panels:
@@ -542,7 +542,7 @@ and the export read. When a tick changes the panel, the console renders it again
 | `waterfall`, `histogram`, `scatter`, `candlestick`, `graph` | the macro of the same name (`xchart`, `data-xchart` JSON) | `drishti_charts.js` |
 | `timeline` | `timeline` | none |
 | `map` | `geomap` | drishti-chart's geo part, `drishti_charts.js` |
-| `pivot` | `pivot`, `pivot_table` | `drishti_tree-rows.js`, `drishti_pivot-grid.js` |
+| `pivot` | `pivot`, `pivot_table` | `drishti_tree-rows.js`, `drishti-grid` |
 
 ### Example 2: a kind with no Sutra
 
@@ -593,7 +593,7 @@ strip:
 
 ### Example 3: query by form
 
-**The YAML.** A pack lists the fields people search a kind by; from `modules/banking/packs/trading/pack.yaml`:
+**The YAML.** A pack lists the fields people search a kind by; from `modules/trading-systems/packs/trading/pack.yaml`:
 
 ```yaml
 form:
@@ -1895,7 +1895,7 @@ The server wires it (`server.pivot`: `PivotController`, `PivotViews`, `PivotView
 `PanelSources`, `DatasetLayers`, the document fields, the Python process client, the scale and live configuration): Export data's tables
 as sources, the VaR, FRTB-SA and SIMM providers (which implement the SPI; the vector arithmetic stays where it is), REST, busy protection,
 the memory budget for the cache, saved views and audit. The console's `drishti_pivot-engine.js` asks and lays the answer out;
-`drishti_pivot-grid.js` is the one grid; the presets are `drishti-console/config/pivot-presets.yaml`.
+`drishti-grid` (Drishti Elements) is the one grid; the presets are `drishti-console/config/pivot-presets.yaml`.
 
 ### 26.11 The screen, charts and export
 

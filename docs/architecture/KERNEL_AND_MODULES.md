@@ -253,6 +253,7 @@ Still at their old homes and to move with i2: `FunctionProvider` (its `EvalConte
 | `KindProvider` | answers a kind the module **computes** (replaces modules' `SourcePlugin`s and the reactive-connector Java runners): fetch, search, subscribe; inputs read through `Kinds` | `position` (derived from trades), `var-result` (`VRES`), `exposure-result`, intraday scenario PVs |
 | `ModuleSettings` | binds the module's `settings/schema.json` to a typed record; validated at start and on change | VaR windows, confidence, root names, hierarchies |
 | `AiToolProvider` | tools the AI assistant may call, each tied to a function (off function = no tool) | "VaR of a scope", "why VaR moved" |
+| `HomeTable`, `MeasureSource` | a module's own role-Home tables (served to the Homes it names) and measure source (figures and followed measures) | genomics: `genomics_gwas_top`, engine `genomics` |
 | `RestModule` (annotation `@ModuleApi`) | marks the module's controllers; the kernel mounts them under the module's namespace (section 4.5) | `/api/v1/risk/**` |
 | `ExportProvider` (P3) | named exports (workbook, regulatory files) | regulatory VaR files |
 | `PlaygroundTemplates` (P3) | the generic workbook streamer's templates | VaR, FRTB-SA, SIMM, SA-CCR, FVA playgrounds |
@@ -504,6 +505,35 @@ Representative stub files with real-looking content:
 | [packs/market-risk/sutras/var-desk.v1.sutra.yaml](kernel-and-modules/examples/banking/packs/market-risk/sutras/var-desk.v1.sutra.yaml) | one Sutra as the module ships it |
 | `docs/help/var-in-five-minutes.md` | a Help page stub |
 | [console/plugin.yaml](kernel-and-modules/examples/banking/console/plugin.yaml) | the console plugin as packaged (today's file, paths made module-relative) |
+
+### 3.4 The first-party modules by data family, and the upgrade from the old ids
+
+A module is the delivery and licensing unit; a **pack is the switch** (Admin → Artifacts). The first-party modules are the data families, and
+no lake folder or table is renamed or moved by any of this: tables are known by their symbolic names, a pack declares the tables it reads.
+
+| Module (id) | Packs | Requires |
+|---|---|---|
+| `trading-systems` | `trading` (the one `trade` kind, its four derived kinds, the live blotter, the Trading landings' server part); one pack a source system, each on like every pack (a site switches one off in Admin → Artifacts): `endur`, `calypso`, `murex`, `wss`, `swapone`, `ici` | `reference-data`, `market-data` |
+| `market-data` | `market-data` | `reference-data` |
+| `reference-data` | `core`, `gleif` | kernel only |
+| `external-data` | `world-economy`, `world-development`, `national-statistics`, `oecd`, `central-banks`, `funds`, `us-equities` | kernel only |
+| `news-and-events` | `official-news`, `gdelt-events`, `news-and-markets` | kernel only |
+| `banking`, titled **Risk** (the id stays: settings, paths and packages are unchanged) | `market-risk`, `counterparty-risk` | `trading-systems`, `market-data`, `reference-data` |
+| `genomics` | `genomics`, `genomics-showcase`, `protein-engineering` | kernel only |
+
+A source pack owns no kind: it extends `trading` and brings what is the system's own, in its folder: `connectors/` (the templates, read from the
+pack's folder, so a `map:` is relative to the pack), `mappings/<system>-trade.yaml` (native fields to the canonical ones), `dataload.yaml` (its inbox
+rule, which names its pack: a rule of a pack that is off is not matched) and `sutras/` (the system's deal screens). The system is the pack of its
+lower-case name: switched off, its connectors serve nothing, its rows leave every read, its live feed stops, and the files of its rule wait in the
+inbox. Who sees which system's trades is a row rule on `SOURCE_SYSTEM` (section 19.10); each pack ships an example role `trader-<system>` with
+`rows:` and `edit-systems:`. A system of its own is added the same way: `pack new --source-for KIND --system SYS` writes a source pack of the kind's module (`modules/trading-systems/packs/<system>/`, listed in the module's `packs.list` and on by default), checks it and bundles it (`dist/<system>-<version>.tar.gz`, deployable in Admin → Packs); no module is made.
+
+**Upgrade.** The module ids `trading`, `source-endur`, `source-calypso`, `source-murex`, `source-wss`, `source-swapone` and `source-ici` are
+retired, as `economy` and `capitalmarkets` were: a site that holds `config/modules/<id>.yaml` or `drishti.modules.<id>.enabled` for one stops at
+start with a message naming the module and pack to switch instead (`source-murex` becomes the pack `murex` of `trading-systems`). No alias is read
+and no file is rewritten: delete the old file, then switch the pack in Admin → Artifacts or list it in `drishti.packs.enabled`. A site that ran a
+source module needs the matching pack on (every pack is on unless the site switches it off). Pack names, kinds, words, connector names
+and lake tables are unchanged; the `.dmod` of `trading` is now `trading-systems-1.0.0.dmod`, and the six `source-*` packages are gone.
 
 ## 4. Loading
 
@@ -1259,6 +1289,11 @@ A module is a file and a restart: the commands are file operations that need no 
 | `drishti.py module run <file>` | the dev loop: the kernel + this module only on a free port (section 8.4) |
 | `drishti.py bindings list | set | migrate | check` | section 5 |
 | `drishti.py dist build | check <file>` | section 6 |
+
+### 7.1a The runtime lifecycle
+
+Modules, packs and connectors share one lifecycle (init, start, suspend, resume, shutdown), with health, stats and one dependency graph:
+[LIFECYCLE.md](LIFECYCLE.md).
 
 ### 7.2 Admin → Modules
 
@@ -2678,12 +2713,29 @@ Only the last one stops a start. Every other case leaves the server running with
 **Which packs load:** every pack of every module that is on, the kernel's `core`, and the kernel's other packs and the site's packs
 when the distribution or the administrator enables them. `drishti.packs.enabled` (`DRISHTI_PACKS`) narrows that set when it names
 packs; a name whose module is off is not loaded and says so (DRS-1043). The manifests' `packs.list` is the one list of what a module
-brings.
+brings. A pack whose manifest says `includes: [a, b]` brings those packs with it (`trading` brings `endur`, `calypso`, `murex`, `ici`, `swapone`, `wss`);
+`-name` in the list switches a pack off, also when another pack includes it; an include that does not load is listed in Health `packsNotLoaded` and never stops the start.
 
 **A site upgraded from the layout where shipped packs were under `config/packs/<domain>/`** needs no step: those folders are site
 folders with shipped names and no `replaces:`, so the shipped packs in the modules are read and each old folder is listed once as
 *not read: safe to delete* (never deleted). A site's own pack in such a folder has a name nothing ships and is read as before. A pack
 deployed over a shipped one in an earlier release is treated the same way: the shipped pack is read and the deployed one is listed.
+
+**Pack sections.** A pack may add a section to the record page of any kind, its own or another pack's: `sections:` in `pack.yaml`.
+
+```yaml
+sections:
+- kind: trade
+  when: "$.SOURCE_SYSTEM == 'ENDUR'"            # the rows it is shown for (a Rachana expression over the record)
+  file: sutras/endur-native-fields.v1.section.yaml
+```
+
+The `file` is a Rachana document in the pack's `sutras/` folder, named `<name>.v<N>.section.yaml`: the same shape as a Sutra (`match: {kind, where}`, `panels:`, and
+`use:` of fragments), whose panels are appended after the page's own, whether the page is a Sutra or inferred. Each panel is shown only for the records whose
+`match.where` holds (it is joined to the panel's own `when:`), so the layout stays one for every record of a shape; `when:` in `pack.yaml` states the same condition
+for the reader and the README. A section is not a Sutra: it is never matched to a record on its own, is not listed with the Sutras and carries no priority. It
+follows the pack's switch (Admin -> Artifacts): pack off, the section is gone from every page, with no other change. A source pack uses it for its native fields
+(`<system>-native-fields`: each native field under its own name, for that system's rows); `pack new --source-for` writes one. The pack's README lists its sections.
 
 ### 18.5 Connectors
 
@@ -2727,7 +2779,7 @@ the earlier release has already folded, and a start that writes files from an in
    and reported; the rest serve. If none is left the next step decides.
 2. **What is shipped and declared**: every effective connector whose template or plugin names the kind (`kinds:` in a template, a
    pack's `routes:`), in the order: the pack's route first, then by name; `union: true` when the templates say so. This is how a
-   source module enters: `source-endur` on brings `trade-endur` with `kinds: [trade]`, and `trade` reads it; off, it leaves. No site
+   source system enters: the pack `endur` of the module `trading-systems`, on, brings `trade-endur` with `kinds: [trade]`, and `trade` reads it; off, it leaves. No site
    file lists the source systems.
 3. **Demo samples** (state DEMO): for a kind the site binds with `demo: true`, and, while the demo is on, for a kind nothing above
    offers and every module that needs it allows demo data. With the demo off (`drishti.demo.enabled: false`) no kind is DEMO: one the
@@ -2806,15 +2858,15 @@ Each names the thing, both places, and what to do.
 |---|---|---|
 | DRS-1040 | the kernel's packs are missing (start refused) | *The kernel's pack 'core' is not in config/packs/core (drishti.kernel.packs-dir). The server cannot start without it.* |
 | DRS-1041 | a pack is not found | *No pack 'trding'. Looked in the site's packs (config/packs, data/packs/installed), the modules that are on (banking, market-data, economy) and the kernel's packs (config/packs/core). Did you mean 'trading' (module banking)?* |
-| DRS-1042 | one name in two places | *Pack 'trading' is in config/packs/banking/trading and in module banking (modules/banking/packs/trading). The module's is read. To use yours instead, add `replaces: trading` to its pack.yaml; otherwise the folder is safe to delete.* |
+| DRS-1042 | one name in two places | *Pack 'trading' is in config/packs/banking/trading and in module banking (modules/trading-systems/packs/trading). The module's is read. To use yours instead, add `replaces: trading` to its pack.yaml; otherwise the folder is safe to delete.* |
 | DRS-1043 | a pack's module is off | *Pack 'market-risk' belongs to module banking, which is off (switched off in config/modules/banking.yaml). Switch it on in Admin → Modules.* |
 | DRS-1044 | a module in two places | *Module market-data is in modules/market-data (1.0.0) and installed as data/modules/installed/market-data/1.1.0. The folder is read. Remove one.* |
-| DRS-1045 | two templates of one name | *Connector 'trade-endur' is declared by pack trading and by module source-endur. Neither is used. Remove one declaration.* |
-| DRS-1046 | a site connector file is not used | *config/connectors/trade-murex.yaml overrides the template of module source-murex, which is off (not in distribution drishti.risk). It is not used.* |
+| DRS-1045 | two templates of one name | *Connector 'trade-endur' is declared by pack trading and by pack endur. Neither is used. Remove one declaration.* |
+| DRS-1046 | a site connector file is not used | *config/connectors/trade-murex.yaml overrides the template of pack murex, which is off (not in distribution drishti.risk). It is not used.* |
 | DRS-1047 | a setting names the wrong folder, or two names disagree (start refused) | *drishti.packs.site-dir is config/packs and drishti.packs.dir is site/packs: they name the same thing; keep one.* |
-| DRS-1048 | rules or bindings cannot be read | *The inbox rules of module source-endur (modules/source-endur/dataload.yaml) cannot be read: line 12, … Its files will not be matched.* |
+| DRS-1048 | rules or bindings cannot be read | *The inbox rules of module trading-systems (modules/trading-systems/packs/endur/dataload.yaml) cannot be read: line 12, … Its files will not be matched.* |
 | DRS-1049 | two answers differ | *This console resolves pack 'trading' 2.9.10 from /opt/console/modules/…; the server serves 2.9.11 from /opt/drishti/modules/…* |
-| DRS-9308 | no write path | *Kind 'trade' (source ENDUR) has no write path: no connector that serves it offers writes. Module source-endur has an example, connectors/examples/kafka.yaml; or bind one in Admin → Data bindings (write).* |
+| DRS-9308 | no write path | *Kind 'trade' (source ENDUR) has no write path: no connector that serves it offers writes. Pack endur has an example, connectors/examples/kafka.yaml; or bind one in Admin → Data bindings (write).* |
 | DRS-9309 | more than one write path | *Kind 'trade' has two write paths, trade-endur-kafka and trade-murex-kafka, and the record names no source system. Name one in Admin → Data bindings (write).* |
 
 ### 18.10 Site overrides of module files
@@ -2835,11 +2887,11 @@ the folder name `capital-markets/…` (refused, naming the id to use). One rule,
 | **When** | at start: change an override, restart the server (and the console). Removing the file and restarting restores the module's |
 
 **Example: change one Sutra and try it from outside.** The trading pack's Endur cash Sutra ships at
-`modules/banking/packs/trading/sutras/endur/endur-cash.v1.sutra.yaml`. To try a change without touching the module:
+`modules/trading-systems/packs/trading/sutras/endur/endur-cash.v1.sutra.yaml`. To try a change without touching the module:
 
 ```bash
 mkdir -p /home/me/drishti-overrides/banking/packs/trading/sutras/endur
-cp modules/banking/packs/trading/sutras/endur/endur-cash.v1.sutra.yaml /home/me/drishti-overrides/banking/packs/trading/sutras/endur/
+cp modules/trading-systems/packs/trading/sutras/endur/endur-cash.v1.sutra.yaml /home/me/drishti-overrides/banking/packs/trading/sutras/endur/
 # edit the copy (a title, a section, a field), then name the folder in your settings file:
 #   drishti.overrides.dir=/home/me/drishti-overrides
 python tools/drishti.py --settings /home/me/dev.ini stop server
@@ -3077,20 +3129,19 @@ agreement → the bank's lake (production) or the demo risk lake.
 **Screens:** Home "Markets and economy" (indices, movers, central-bank decisions, news); company and fund pages; the world map and
 country pages; series charts; Pivot and BI over fundamentals and series; Admin → External data (the refresh scripts).
 
-**Backend:** the `capital-markets` and `economy` modules (today packs and the economy console plugin; packaged as modules in wave 2
-next to banking, mostly content: kinds, Sutras, pages), the public-data refresh scripts, the memory lake for news, Flight for data out.
+**Backend:** the `external-data` and `news-and-events` modules (content modules: packs, kinds, Sutras, pages; [21.9](#219-the-content-modules-reference-data-external-data-and-news-and-events)), the public-data refresh scripts, the memory lake for news, Flight for data out.
 
 **Cautions carried over:** IMF data and US equity prices stay internal-only (off by default in this distribution's `demo`), as today.
 
 ### 20.4 Drishti Genomics (sample)
 
-A module built from the Module SDK alone: a VCF reader as a kernel connector extension; kinds `variant`, `gene`, `sample`, `cohort`;
+A module built from the Module SDK alone: kinds `variant`, `gene`, `sample`, `cohort` read from the genomics lake through its pack's connector (the loader puts VCF files there);
 commands VAR-free (`VARIANT`, `GENE`, `COHORT`); one page folder; synthetic data. Purpose: the release's proof that the kernel boots and
 is useful with no finance at all. Not for the owner's demos.
 
 **As built (wave 3).** `modules/genomics` (publisher Helix Lab, a sample third party) is made from the archetype and finished by hand
-([DEVELOPER_GUIDE.md section 1.9](../guides/DEVELOPER_GUIDE.md#19-the-genomics-sample-step-by-step)): the VCF reader is a `SourcePlugin`
-inside the module (it serves only the module's kinds and must go with it, so not the lib folder); `gene` and `cohort` are computed;
+([DEVELOPER_GUIDE.md section 1.9](../guides/DEVELOPER_GUIDE.md#19-the-genomics-sample-step-by-step)): the screens read the lake
+tables through the genomics pack's connector (the module opens no file; the genomics loader writes the lake); the cohorts are computed;
 `GENE TP53` draws the module's own visual, `genomics.lollipop`, a kind of drishti-chart's registry. Its `.dmod` passes C1 to C14. The file
 takes **none of the kernel's packs** (`kernel-packs: []`: no counterparty, book or desk) and offers one lens, **Research**
 (`config/lenses/genomics/research.yaml`); the module's words are its commands. `GenomicsDistributionServerTest` boots it on the thin
@@ -3181,8 +3232,8 @@ every file keeps one home. `python3 tools/drishti.py module pack modules/<id>` w
 | Module | Packs | Lens | In |
 |---|---|---|---|
 | `market-data` | market-data (MKT, CRV, REPO, IRV, CPV, FIX, INF, INFC, FX, FXF, FXV, CDS, BND, EQ, EQX, DIV, EQV, CMD, CMDC, CMDV, CORR, CORRC, EQB) | Market | Risk, Finance, All |
-| `capital-markets` | us-equities, funds | **Markets** (Home's Markets cards: USEQ AAPL, FUND SPY, IDX SP500, CRV, FXV) | Finance, All |
-| `economy` | world-economy, news-and-markets, world-development, central-banks, national-statistics, oecd, official-news, gdelt-events | World | Finance, All |
+| `external-data` | world-economy, world-development, central-banks, national-statistics, oecd, funds, us-equities | World, Markets | Finance, Public sector, All |
+| `news-and-events` | news-and-markets, official-news, gdelt-events | World | Finance, Public sector, All |
 
 The IMF figures stay out of the economy package (world-economy's samples are left out); US equity prices stay internal-only and off.
 The World landing (Home's World desk) is still drawn by the console's economy plugin: its two hand-drawn tables move onto the Elements
@@ -3279,8 +3330,7 @@ that exist today and the order of the move. The native libraries' module, which 
 |---|---|---|
 | **Core** | everything generic: entities, packs and the pack loader, Sutras and Rachana, Pivot, BI, tables and models, lakes, loaders and the data inbox, connectors, search, Explain, approvals and changes, collaboration, security, the cluster, Flight, AI, the console shell, the generic compute (Python workers, the vector store, parallel and many-set sums, sharding, fan-out), `drishti-native` | it would serve a hospital, a utility or a ministry unchanged |
 | **Banking** (the risk and banking domain) | VaR and ES (historical, parametric), the VaR playground content, backtesting, regulatory VaR reporting, the scenario matrix, stress windows, baskets; exposure and CCR (PFE, EEPE, what-if); FRTB-SA and sensitivities; ISDA SIMM; SA-CCR and CVA (planned); the MR and CCR cubes; the risk, trading, market and CRO lenses; the official risk results; equity analytics (beta, correlation); the trading, market-data, market-risk and counterparty-risk packs | it names a trade, a position, a risk factor, a desk or a regulation |
-| **Economy** (no code of its own: a content module shipped with the core) | the world-economy and news-and-markets packs and the public sector's six (world-development, central-banks, national-statistics, oecd, official-news, gdelt-events), the World and Public sector lenses, the world landing, the IMF-based BI reports | public economic and public-sector data |
-| **Capital markets** (no code of its own yet: a content module shipped with the core; the owner's choice, 2026-11-07) | the us-equities and funds packs; the market data's functions (curves, FX, vols, equities, bonds: `CRV` ... `EQV`); the market lens with banking | listed companies, funds, prices and market data |
+| **Content modules** (no code of their own: `reference-data`, `external-data`, `news-and-events`) | the packs of public and reference data and the World and Public sector lenses | see [21.9](#219-the-content-modules-reference-data-external-data-and-news-and-events) |
 
 ### 21.2 The boundary list
 
@@ -3438,7 +3488,7 @@ folders, 8, 9 and 10 are phase 2 (section 8).
 6. **The banking console plugin**: `git mv` the routes, templates, JavaScript, CSS, landings and their tests into
    the console's plugins/banking folder (planned); static assets served from the plugin's folder behind the entitlement check; Help's `risk`
    section and the engine catalogue entries moved into the plugin's files.
-7. **Packs by domain**: `git mv` into `config/packs/core/core|banking|economy|capitalmarkets/`; the pack loader reads one level of domain folders and each
+7. **Packs by domain**: `git mv` into `modules/reference-data/packs/core|banking|economy|capitalmarkets/`; the pack loader reads one level of domain folders and each
    pack's `domain:`; Admin → Packs, Help and the Build home group by it; editions unchanged (they name pack ids).
 8. **Banking configuration**: the official lakes, the banking BI reports, models and tables (after d's tables settled), fragments and
    notebooks into the banking folders the loader reads.
@@ -3513,7 +3563,7 @@ the VaR and exposure lakes; package `com.ash.drishti.server.connectors` kept, in
   landings' code and Build types (`trading_landing.py`, `market_landing.py`, `build_types.py`, `risk_api.py` in `drishti-console/plugins/banking`), its templates
   (`drishti-console/plugins/banking/templates`, the same names: the console searches each module's folder after `web/templates`) and its scripts and
   styles (`drishti-console/plugins/banking/static`, served at the same `/static/...` addresses after `web/static`, gated by module and lens); the World
-  landing into the economy module's console part (`modules/economy/console`, hosted under `/m/economy/`, KERNEL_AND_MODULES.md section 4.7). drishti-risk stays an Elements library under `web/static/elements` (its manifest names its module).
+  landing into the economy module's console part (`modules/external-data/console`, hosted under `/m/economy/`, KERNEL_AND_MODULES.md section 4.7). drishti-risk stays an Elements library under `web/static/elements` (its manifest names its module).
 - **The engine catalogue by module**: the banking engines' entries are drishti-banking's `META-INF/drishti/engines.yaml` (read before the
   core's `engines/catalogue.yaml`; absent when the module is not installed), their jar files `engines/<id>.yaml` are its own (imported
   `optional:` by `application.yaml`), and the console's copies are `plugins/banking/engines.yaml` and `config/engines.yaml` (the core's),
@@ -3539,7 +3589,7 @@ the VaR and exposure lakes; package `com.ash.drishti.server.connectors` kept, in
   watchers, Admin -> Packs, deploy and roll back, the Sutra CLI and the lake files' pack tables share it), the Python
   tools read the Java resolver's answer (`tools/resolved.py`: `pack_dirs`, `pack_dir`, `manifests`, through the kernel jar's `resolve --json`;
   KERNEL_AND_MODULES.md section 18).
-  A pack's `domain:` names its folder (`tools/test_pack_layout.py`). The default packs are the kernel's and every module's that is on, less a manifest's `packs.off-by-default`.
+  A pack's `domain:` names its folder (`tools/test_pack_layout.py`). The default packs are the kernel's and every module's that is on (no shipped pack is off by default).
 - **Banking configuration** (step 8): a content folder holds a domain's files one level down, and a folder named after a module is read
   only while the module is on (`server.modules.DomainFolders`): `config/lakes/banking/{var,ccr}-official.yaml` (`Lakes.files` and
   `Lakes.file` read a lake file in a domain folder; the jar copies are drishti-banking's, listed in its `drishti/lakes/shipped.txt`, so
@@ -3568,6 +3618,42 @@ the VaR and exposure lakes; package `com.ash.drishti.server.connectors` kept, in
    (`varcli.py`, `expcli.py`, `frtbcli.py`, `simmcli.py`, `tools/ccr/`) move with the module.
 3. **The drills**: one with the banking module absent (the core starts, serves BI, Pivot and the economy packs, and says *not
    installed* for a banking word).
+
+### 20.11 Drishti Public Sector
+
+`drishti.public-sector` (`--distribution public-sector`, `config/distributions/drishti.public-sector.yaml`) is the distribution for economies, governments
+and their statistics: product name *Drishti Public Sector*, the modules `external-data` and `news-and-events` both required, the lenses World and Public
+sector (World the default), and Home cards for `ECON CAN`, `WDI WDI-CAN`, `CBANK CBANK-BOC` and `NEWS rates`. It carries no banking module, so no
+trade, VaR or exposure command exists in it. Like every distribution it starts with `start all --distribution public-sector`, or `distribution: public-sector`
+for a console of a stack file ([20.7](#207-starting-a-particular-distribution)). The IMF-derived data stays internal-only in it as in the others
+(`features: { internal-only-data: off }`), so it is for internal demonstrations until the licence is settled. `drishti.finance` requires
+`external-data`, `news-and-events`, `market-data` and `reference-data` (lenses Markets and World, Markets the default), and `drishti.risk` requires
+`reference-data` and offers no external-data or news-and-events command.
+
+### 21.9 The content modules: reference-data, external-data and news-and-events
+
+Three content modules (no code of their own) carry the data every domain reads. A **pack is the switch** (Admin → Packs); the **module is the
+delivery and licensing unit**, with a licence feature of its own name. Lake folders and table names do not follow a module or a pack
+([DATA_LAKE_GUIDE.md section 2.2.1](../guides/DATA_LAKE_GUIDE.md#221-tables-by-symbolic-name-where-a-name-is)).
+
+| Module | Packs (every pack on by default) | What it brings | Needs |
+|---|---|---|---|
+| `reference-data` | `core`, `gleif` | the parties and organisation every domain builds on (counterparty, counterparty-group, issuer, ccp, book, desk, trader, calendar, clearing-account) and the GLEIF legal entities (LEI): commands `CORE`, `CPTY`, `GRP`, `ISS`, `CCP`, `LE`, `BOOK`, `DESK`, `TRDR`, `CAL`, `CLR`, `GLEIF`, `LEI*` | nothing |
+| `external-data` | `world-economy`, `world-development`, `national-statistics`, `oecd`, `central-banks`, `funds`, `us-equities` | public data of the world: economies and forecasts, governments and elections, development indicators, central banks, national statistics, the OECD, US listed companies (SEC EDGAR) and the largest US funds and ETFs; the World and Markets lenses; the Economies and Companies menus | `reference-data` (optional) |
+| `news-and-events` | `news-and-markets`, `official-news`, `gdelt-events` | news and quotes by topic, official press releases, GDELT world events; the News and Quotes menu entries | `market-data` (optional) |
+
+`market-data` and `banking` (titled Risk) require `reference-data`: the counterparties, books and desks they read are its packs, so a distribution that
+offers either lists it. Each pack is filled by its own refresh script (Help → External data); the IMF-derived figures of `world-economy` stay internal-only
+exactly as before (the module's `content.yaml` lists the restricted sample files; the package carries none of them). Switching a module off removes its
+lenses, menus, functions, Help pages and Sutras; switching one pack off removes that pack's only
+([ADMIN_GUIDE.md section 29.3](../guides/ADMIN_GUIDE.md#293-admin--packs-switching-a-pack-off-for-everyone)).
+
+**Retired module ids.** The ids `economy`, `capitalmarkets` and `capital-markets` no longer name a module. A site that still names one (a switch file
+`config/modules/economy.yaml`, or a setting such as `drishti.modules.capitalmarkets.enabled` or `DRISHTI_MODULES_CAPITALMARKETS_ENABLED`) is
+**refused at start**, with one line that names the file or key and the module that replaces it: `economy` becomes `external-data` (the world-economy,
+world-development, national-statistics, oecd and central-banks packs) and `news-and-events` (the official-news, gdelt-events and news-and-markets
+packs), and the two capital-markets ids become `external-data` (the funds and us-equities packs). Nothing is translated silently: switch the module you meant, in the site
+folder's `modules/<module>.yaml`, and delete the old file ([OPERATIONS_GUIDE.md, upgrading](../guides/OPERATIONS_GUIDE.md#18-upgrades-and-rollback)).
 
 ## 22. Kernel and modules: mock-ups
 

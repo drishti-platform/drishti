@@ -1,0 +1,255 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishti.enginehost;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.ash.drishti.api.ColumnSet;
+import com.ash.engine.Aggregate;
+import com.ash.engine.Descriptor;
+import com.ash.engine.Descriptors;
+import com.ash.engine.EngineException;
+import com.ash.engine.Filter;
+import com.ash.engine.GroupScan;
+import com.ash.engine.InputTable;
+import com.ash.engine.Scan;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** The host's parts on their own: the inputs over the read API, the grouped scan, the licence file, version ranges, pack uses. */
+class HostPartsTest {
+
+    private static final String DESCRIPTOR = """
+            engine: 1
+            id: probe
+            version: 1.0.0
+            title: Probe
+            about: A descriptor for the host's tests.
+            publisher: { id: test, name: Test }
+            product: test
+            api: "0.1"
+            inputs:
+              items:
+                contract: sample/item@1
+                about: items
+                key: [ ID ]
+                columns: [ ID, GROUP, QTY, AMOUNT, OWNER ]
+                scope-columns: [ GROUP ]
+            outputs:
+              totals:
+                title: Totals
+                about: totals
+                key: [ GROUP ]
+                columns:
+                  - { name: GROUP, type: string, nullable: false }
+                  - { name: OWNER, type: string, nullable: true, passes: items.OWNER }
+            """;
+
+    private static LakeInputs inputs(ViewerAccess viewer, Map<String, RowRule> wheres, Fixtures.Kinds data) {
+        Descriptor d = Descriptors.parse(DESCRIPTOR);
+        Map<String, InputBinder.Bound> bound = Map.of("items", new InputBinder.Bound("items", "sample/item@1", List.of("item"), 1, "named",
+                Map.of("GROUP", "TT_GROUP"), null));
+        return new LakeInputs(d, bound, data, viewer, null, wheres, new AtomicLong());
+    }
+
+    private static Fixtures.Kinds owned() {
+        Fixtures.Kinds k = new Fixtures.Kinds();
+        k.put("item", new ColumnSet(new String[] {"i1", "i2", "i3"}, Map.of("QTY", new double[] {1, 2, 3}, "AMOUNT", new double[] {0.1, 0.2, 0.3}),
+                Map.of("TT_GROUP", new String[] {"A", "B", "A"}, "OWNER", new String[] {"ann", "bob", "cy"}), LocalDate.of(2026, 11, 20)));
+        return k;
+    }
+
+    @Test
+    void anUnfilteredScanHandsTheReadersArraysOverAndTheColumnMapRenames() throws Exception {
+        Fixtures.Kinds data = owned();
+        InputTable t = inputs(Fixtures.viewer("ann", Map.of(), Set.of()), Map.of(), data).table("items");
+        assertThat(t.present()).isTrue();
+        assertThat(t.columns()).containsExactlyInAnyOrder("ID", "GROUP", "QTY", "AMOUNT", "OWNER");
+        List<double[]> seen = new ArrayList<>();
+        List<String> groups = new ArrayList<>();
+        t.scan(new Scan(List.of("ID", "GROUP", "QTY"), Filter.ALL, 100), b -> {
+            seen.add(b.numbers("QTY"));
+            for (int i = 0; i < b.rows(); i++) {
+                groups.add(b.texts("ID")[i] + ":" + b.texts("GROUP")[i] + ":" + b.integers("QTY")[i]);
+            }
+        });
+        assertThat(seen.get(0)).as("by reference, not copied").isSameAs(data.sets.get("item").numbers().get("QTY"));
+        assertThat(groups).containsExactly("i1:A:1", "i2:B:2", "i3:A:3");
+        assertThat(data.reads.get()).as("read once per session").isEqualTo(1);
+    }
+
+    /**
+     * ENGINE_SPEC 5.2 rules 8 and 9: a stamp is composed from the sources' data versions without reading a row and is fixed once taken;
+     * the rows a scan read are released when it ends (the next scan reads the source again; the source's column cache is the one copy),
+     * while what the read showed (present, columns, rows) is kept.
+     */
+    @Test
+    void aStampIsNotAReadAndAScansRowsAreNotKept() throws Exception {
+        Fixtures.Kinds data = owned();
+        InputTable t = inputs(Fixtures.viewer("ann", Map.of(), Set.of()), Map.of(), data).table("items");
+        assertThat(t.stamp()).isEqualTo("item=v1");
+        assertThat(data.reads.get()).as("a stamp reads no row").isZero();
+        t.scan(new Scan(List.of("ID"), Filter.ALL, 100), b -> { });
+        assertThat(t.present()).isTrue();
+        assertThat(t.rows()).isEqualTo(3);
+        assertThat(data.reads.get()).isEqualTo(1);
+        t.scan(new Scan(List.of("ID"), Filter.ALL, 100), b -> { });
+        assertThat(data.reads.get()).as("released after the scan: read again").isEqualTo(2);
+        assertThat(t.columns()).as("the outline is kept").contains("GROUP");
+        assertThat(data.reads.get()).isEqualTo(2);
+        // a commit after the stamp was fixed: the stamp stays, and a read of the new version is refused as "preparing", never served
+        // under the old stamp (the host is told: the session is stale)
+        data.stamps.put("item", "v2");
+        assertThat(t.stamp()).as("fixed once taken").isEqualTo("item=v1");
+        assertThatThrownBy(() -> t.scan(new Scan(List.of("ID"), Filter.ALL, 100), b -> { }))
+                .isInstanceOfSatisfying(EngineException.class, e -> assertThat(e.code()).isEqualTo("ENG-5025")).hasMessageContaining("item=v2");
+    }
+
+    /**
+     * An input the engine declares {@code per: []} (not read per date: an official-records history) holds the rows of every date its
+     * kind holds, oldest first, each date's read under the caller's rule; an input without {@code per} holds the snapshot date's rows.
+     */
+    @Test
+    void anInputDeclaredPerNothingHoldsEveryDateTheKindHolds() throws Exception {
+        String history = DESCRIPTOR.replace("    scope-columns: [ GROUP ]\n", "    scope-columns: [ GROUP ]\n    per: []\n");
+        assertThat(history).contains("per: []");
+        LocalDate d1 = LocalDate.of(2026, 9, 28);
+        LocalDate d2 = LocalDate.of(2026, 9, 29);
+        Fixtures.Kinds data = new Fixtures.Kinds() {
+            @Override
+            public java.util.Optional<java.util.NavigableSet<LocalDate>> dates(String kind) {
+                return java.util.Optional.of(new java.util.TreeSet<>(Set.of(d2, d1)));
+            }
+
+            @Override
+            public java.util.Optional<ColumnSet> columns(String kind, java.util.Collection<String> paths, LocalDate date) {
+                reads.incrementAndGet();
+                String day = date == null ? "latest" : date.toString();
+                return java.util.Optional.of(new ColumnSet(new String[] {"r-" + day}, Map.of("QTY", new double[] {date == null ? 0 : date.getDayOfMonth()}),
+                        Map.of("TT_GROUP", new String[] {"A"}, "OWNER", new String[] {day}), date));
+            }
+        };
+        Map<String, InputBinder.Bound> bound = Map.of("items", new InputBinder.Bound("items", "sample/item@1", List.of("item"), 1, "named",
+                Map.of("GROUP", "TT_GROUP"), null));
+        List<String> rows = new ArrayList<>();
+        new LakeInputs(Descriptors.parse(history), bound, data, Fixtures.viewer("ann", Map.of(), Set.of()), d1, Map.of(), new AtomicLong())
+                .table("items").scan(new Scan(List.of("OWNER", "QTY"), Filter.ALL, 10), b -> {
+                    for (int i = 0; i < b.rows(); i++) {
+                        rows.add(b.texts("OWNER")[i] + ":" + b.integers("QTY")[i]);
+                    }
+                });
+        assertThat(rows).as("every held date, oldest first, whatever the snapshot date").containsExactly("2026-09-28:28", "2026-09-29:29");
+        List<String> one = new ArrayList<>();
+        new LakeInputs(Descriptors.parse(DESCRIPTOR), bound, data, Fixtures.viewer("ann", Map.of(), Set.of()), d1, Map.of(), new AtomicLong())
+                .table("items").scan(new Scan(List.of("OWNER"), Filter.ALL, 10), b -> one.add(b.texts("OWNER")[0]));
+        assertThat(one).as("no per: the snapshot date's rows").containsExactly("2026-09-28");
+    }
+
+    @Test
+    void rowRulesTheSitesWhereAndMasksAreAppliedBeforeDelivery() throws Exception {
+        ViewerAccess bob = Fixtures.viewer("bob", Map.of("item", Fixtures.eq("TT_GROUP", "A")), Set.of("OWNER"));
+        InputTable t = inputs(bob, Map.of("items", Fixtures.eq("OWNER", "cy")), owned()).table("items");
+        List<String> rows = new ArrayList<>();
+        t.scan(new Scan(List.of("ID", "OWNER"), Filter.ALL, 1), b -> {
+            for (int i = 0; i < b.rows(); i++) {
+                rows.add(b.texts("ID")[i] + ":" + b.texts("OWNER")[i] + ":" + b.isNull("OWNER", i));
+            }
+        });
+        assertThat(rows).containsExactly("i3:null:true");
+        assertThat(t.rows()).isEqualTo(1);
+    }
+
+    @Test
+    void anUndeclaredColumnIsRefusedAndTheScopeFilterNarrows() throws Exception {
+        InputTable t = inputs(Fixtures.viewer("ann", Map.of(), Set.of()), Map.of(), owned()).table("items");
+        assertThatThrownBy(() -> t.scan(new Scan(List.of("SECRET"), Filter.ALL, 10), b -> { })).isInstanceOf(EngineException.class)
+                .satisfies(e -> assertThat(((EngineException) e).code()).isEqualTo("ENG-2003"));
+        List<String> ids = new ArrayList<>();
+        t.scan(new Scan(List.of("ID"), new Filter.Eq("GROUP", "B"), 10), b -> {
+            for (int i = 0; i < b.rows(); i++) {
+                ids.add(b.texts("ID")[i]);
+            }
+        });
+        assertThat(ids).containsExactly("i2");
+    }
+
+    @Test
+    void theGroupedScanIsOfferedOnlyWhenExactAndAppliesTheRulesFirst() throws Exception {
+        ViewerAccess bob = Fixtures.viewer("bob", Map.of("item", Fixtures.eq("TT_GROUP", "A")), Set.of());
+        InputTable t = inputs(bob, Map.of(), owned()).table("items");
+        GroupScan g = new GroupScan(List.of(List.of("GROUP")), List.of(new Aggregate("N", Aggregate.Fn.COUNT, null, null),
+                new Aggregate("Q", Aggregate.Fn.SUM, "QTY", null), new Aggregate("A", Aggregate.Fn.SUM, "AMOUNT", null)), null, 10);
+        assertThat(t.offers(g)).isTrue();
+        assertThat(t.offers(new GroupScan(List.of(List.of("GROUP")), List.of(new Aggregate("Q", Aggregate.Fn.SUM, "QTY * 2", null)), null, 10)))
+                .as("an expression is not pushed down").isFalse();
+        List<String> out = new ArrayList<>();
+        t.groups(g, b -> {
+            for (int i = 0; i < b.rows(); i++) {
+                out.add(b.texts("GROUP")[i] + ":" + b.integers("N")[i] + ":" + b.integers("Q")[i] + ":" + Math.round(b.numbers("A")[i] * 1e6));
+            }
+        });
+        assertThat(out).containsExactly("A:2:4:400000");
+    }
+
+    @Test
+    void theLicenceFileGrantsItsProductsAndNoFileIsTheDevelopmentLicence(@TempDir Path dir) throws Exception {
+        FileLicence none = FileLicence.read(dir.resolve("licence.yaml"));
+        assertThat(none.development()).isTrue();
+        assertThat(none.grants("anything")).isTrue();
+        Files.writeString(dir.resolve("licence.yaml"), "licence:\n  customer: Bank\n  products: [ drishti-risk ]\n  limits: { drishti-risk: { nodes: 3 } }\n");
+        FileLicence l = FileLicence.read(dir.resolve("licence.yaml"));
+        assertThat(l.grants("drishti-risk")).isTrue();
+        assertThat(l.grants("drishti-engine-samples")).isFalse();
+        assertThat(l.limits()).containsKey("drishti-risk");
+        Files.writeString(dir.resolve("licence.yaml"), "licence:\n  customer: Bank\n");
+        FileLicence bad = FileLicence.read(dir.resolve("licence.yaml"));
+        assertThat(bad.grants("drishti-risk")).isFalse();
+        assertThat(bad.problem()).contains("lists no products");
+    }
+
+    @Test
+    void versionRangesAndPackUses() {
+        assertThat(VersionRange.contains(">=1.0 <2", "1.4.0")).isTrue();
+        assertThat(VersionRange.contains(">=1.0 <2", "2.1.0")).isFalse();
+        assertThat(VersionRange.contains("", "0.1.0")).isTrue();
+        assertThat(VersionRange.contains("1.0.0", "1.0.0-SNAPSHOT")).isTrue();
+        Map<String, Object> use = Map.of("engine", "group-totals", "version", ">=1.0 <2", "outputs", List.of("totals"),
+                "as", Map.of("totals", Map.of("kind", "group-total", "mnemonic", "GTOT")));
+        Map<String, Object> manifest = Map.of("uses", Map.of("engines", List.of(use)));
+        PackUses u = PackUses.of(Map.of("shop", manifest));
+        assertThat(u.of("group-totals")).singleElement().satisfies(x -> {
+            assertThat(x.pack()).isEqualTo("shop");
+            assertThat(x.as().get("totals")).containsEntry("mnemonic", "GTOT");
+        });
+        assertThat(u.byPack()).containsEntry("shop", List.of("group-totals"));
+    }
+
+    @Test
+    void durations() {
+        assertThat(EngineHost.duration("30s").toSeconds()).isEqualTo(30);
+        assertThat(EngineHost.duration("5m").toMinutes()).isEqualTo(5);
+        assertThat(EngineHost.duration("PT2H").toHours()).isEqualTo(2);
+    }
+}

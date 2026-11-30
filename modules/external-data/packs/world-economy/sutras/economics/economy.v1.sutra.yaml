@@ -1,0 +1,66 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+
+# Hand-written since 2.7.0 (Sutra Next phase 1): built from the Drishti UI kit (config/ui-kit/fragments, loaded by every server).
+# tools/packgen/world/make.py leaves it alone (hand_written); SutraNextEquivalenceTest proves it draws exactly what the generated
+# layout drew.
+rachana: 1.2
+sutra: economy
+version: 1
+description: "An economy: output, growth, prices, jobs, debt and external balance, and output by sector, from World Bank, IMF and CIA data."
+doc:
+  summary: "An economy: output, growth, prices, jobs and debt, where it is on the map, and its output by sector."
+  description: >-
+    One page per economy: the world map with it highlighted and every economy shaded by GDP per capita (a click opens that
+    economy), the real GDP growth path, output by sector as a share of GDP, the GDP path, the data source and licence, how
+    the view was built and its links (F7 opens its region). The strip gives the economy, its region, GDP, GDP per capita,
+    real growth, inflation, unemployment and debt to GDP.
+  params: {}
+  emits: []
+  expects: []
+  examples:
+    - "/v/economy/ECON-IND"
+    - "ECON ECON-USA"
+  category: "Economics"
+  tags: ["economy", "economics"]
+  use-when: "You have one economy (its id, or a link from another screen) and want to read it in full: an economy: output, growth, prices, jobs and debt, where it is on the map, and its output by sector."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One economy record (kind economy); the page reads ECONOMY_ID, NAME, REGION_NAME, GDP_USD_BN, GDP_PER_CAPITA, GROWTH, INFLATION, UNEMPLOYMENT, DEBT_TO_GDP, ISO3, GROWTH_PATH, SECTORS."
+    sample-row: {"ECONOMY_ID": "ECON-ABW", "NAME": "Aruba", "ISO3": "ABW", "REGION_NAME": "Latin America & Caribbean", "INCOME_NAME": "High income", "CAPITAL": "Oranjestad", "YEAR": "2024", "GDP_USD_BN": 4.16759}
+  example: "ECON ECON-USA"
+  see-also: ["country-group"]
+  keywords: ["economy", "economics"]
+  since: "2.7.0"
+match: { kind: economy, priority: 10 }
+title: { pill: Economics · Economy, id: $.ECONOMY_ID }
+strip:
+  - { label: Economy, bind: $.NAME }
+  - { label: Region, bind: $.REGION_NAME }
+  - { label: GDP (USD bn), bind: $.GDP_USD_BN, fmt: amount0 }
+  - { label: GDP per capita (USD), bind: $.GDP_PER_CAPITA, fmt: amount0 }
+  - { label: Real growth, bind: $.GROWTH, fmt: pc2, tone: sign, emphasis: true }
+  - { label: Inflation, bind: $.INFLATION, fmt: pc2 }
+  - { label: Unemployment, bind: $.UNEMPLOYMENT, fmt: pc2 }
+  - { label: Debt / GDP, bind: $.DEBT_TO_GDP, fmt: pc1 }
+panels:
+  - use: region-map@1
+    with: { highlight: $.ISO3, link-kind: economy, link-id: "ECON-{iso3}", shade-kind: economy, shade-field: $.GDP_PER_CAPITA, shade-by: $.ISO3,
+            shade-fmt: amount0, shade-label: GDP per capita (USD) }
+  - { use: series-line@1, with: { id: growthPath, title: "Real GDP growth, % a year", key: F2, rows: $.GROWTH_PATH, x: YEAR, y: GROWTH, fmt: pc2 } }
+  - { use: ranked-bars@1, with: { id: sectors, title: "Output by sector, % of GDP", key: F3, area: right, rows: $.SECTORS, label: SECTOR, value: SHARE, fmt: pc1 } }
+  - { use: series-line@1, with: { id: gdpPath, title: "GDP, USD bn", key: F4, rows: $.GDP_PATH, x: YEAR, y: GDP, fmt: amount0 } }
+  - { use: source-footer@1 }
+keys: { F7: "link($.REGION_GROUP, 'country-group')", F8: impact, F9: raw }

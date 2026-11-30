@@ -63,7 +63,7 @@ public final class SwitchLedger {
      * One switch's newest state.
      *
      * @param scope {@link #COMMAND} or {@link #PACK}
-     * @param name the command's mnemonic ({@code FRTB}) or the pack's name ({@code market-risk})
+     * @param name the command's mnemonic ({@code FRTB}) or the pack's name ({@code alpha})
      * @param grantee {@link #EVERYONE}, or a role once grants per role exist
      * @param on true when it is on
      * @param reason why it was changed (the audit log keeps it)

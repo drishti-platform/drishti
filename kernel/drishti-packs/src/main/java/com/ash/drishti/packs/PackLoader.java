@@ -59,7 +59,8 @@ public final class PackLoader {
 
     /**
      * The enabled packs and everything they require, dependencies first (a pack that {@code requires:} another
-     * loads after it). A missing pack or a cycle stops the server with a clear message.
+     * loads after it). A missing pack or a cycle stops this load with a clear message (the server's start
+     * uses {@link #loadEach}, which leaves such a pack out and starts the others).
      */
     public List<Pack> load(Path dir, List<String> enabled) {
         return load(com.ash.drishti.api.PackFolders.roots(dir), enabled);   // the folder and its domain folders
@@ -79,6 +80,96 @@ public final class PackLoader {
      */
     public List<Pack> load(com.ash.drishti.api.resolution.ConfigResolution resolution, List<String> enabled) {
         return load(locator(resolution), enabled, resolution);
+    }
+
+    /**
+     * The server's start: as {@link #load(com.ash.drishti.api.resolution.ConfigResolution, List)}, but one pack never stops the others (owner
+     * 2026-11-28: an error in any pack must not stop Drishti from booting). A pack that cannot be read (missing, a syntax error, a wrong
+     * name, a cycle), whose parents cannot, or whose content clashes with the packs before it (a reserved or taken mnemonic, a name two packs
+     * define) is left out, with its reason in {@code failed} (by pack name); every other pack loads as it would have.
+     */
+    public List<Pack> loadEach(com.ash.drishti.api.resolution.ConfigResolution resolution, List<String> enabled, Map<String, String> failed) {
+        return loadEach(locator(resolution), enabled, failed, resolution);
+    }
+
+    List<Pack> loadEach(java.util.function.Function<String, Path> locate, List<String> enabled, Map<String, String> failed,
+            com.ash.drishti.api.resolution.ConfigResolution resolution) {
+        Map<String, Pack> done = new LinkedHashMap<>();
+        for (String name : expand(locate, enabled, resolution)) {
+            String n = name.trim();
+            if (n.isEmpty() || done.containsKey(n) || failed.containsKey(n)) {
+                continue;
+            }
+            Map<String, Pack> trial = new LinkedHashMap<>(done);
+            try {
+                visit(locate, n, trial, new java.util.ArrayDeque<>(), resolution);
+                done = trial;
+            } catch (RuntimeException e) {
+                failed.put(n, reason(e));
+            }
+        }
+        List<Pack> all = new ArrayList<>(done.values());
+        try {
+            properties(all);
+            return all;
+        } catch (RuntimeException clash) {
+            // the packs together do not check out: add them one at a time, dependencies first, and leave out each one that breaks the set
+        }
+        List<Pack> kept = new ArrayList<>();
+        for (Pack p : all) {
+            String parent = p.parents().stream().map(String::trim).filter(failed::containsKey).findFirst().orElse(null);
+            if (parent != null) {
+                failed.put(p.name(), "requires pack '" + parent + "', which did not load");
+                continue;
+            }
+            List<Pack> trial = new ArrayList<>(kept);
+            trial.add(p);
+            try {
+                properties(trial);
+                kept.add(p);
+            } catch (RuntimeException e) {
+                failed.put(p.name(), reason(e));
+            }
+        }
+        return kept;
+    }
+
+    /**
+     * The one rule for companion packs: a pack whose manifest says {@code includes: [a, b]} switches those packs on with it (the
+     * {@code trading} pack brings its six source-system packs, where kind trade's routes and connectors live). A name written
+     * {@code -name} is off: it is neither loaded nor brought in by an include. An include that cannot be read is reported by the load of
+     * that name (Health: packsNotLoaded) and never stops the others.
+     */
+    List<String> expand(java.util.function.Function<String, Path> locate, List<String> enabled, com.ash.drishti.api.resolution.ConfigResolution res) {
+        java.util.Set<String> off = new java.util.LinkedHashSet<>();
+        for (String name : enabled) {
+            String n = name.trim();
+            if (n.startsWith("-") && n.length() > 1) {
+                off.add(n.substring(1).trim());
+            }
+        }
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        java.util.Deque<String> queue = new java.util.ArrayDeque<>();
+        enabled.stream().map(String::trim).filter(n -> !n.isEmpty() && !n.startsWith("-")).forEach(queue::add);
+        while (!queue.isEmpty()) {
+            String n = queue.poll();
+            if (off.contains(n) || !out.add(n)) {
+                continue;
+            }
+            try {
+                if (readAt(locate.apply(n), n, null, res).manifest().get("includes") instanceof List<?> inc) {
+                    inc.forEach(x -> queue.add(String.valueOf(x).trim()));
+                }
+            } catch (RuntimeException e) {
+                // unreadable: the load of this name reports it
+            }
+        }
+        return new ArrayList<>(out);
+    }
+
+    private static String reason(RuntimeException e) {
+        String m = e.getMessage();
+        return m == null || m.isBlank() ? e.getClass().getSimpleName() : m;
     }
 
     /** Reads one pack the resolution finds; throws {@link IllegalStateException} when no layer has it. */
@@ -101,7 +192,7 @@ public final class PackLoader {
         };
     }
 
-    private static java.util.function.Function<String, Path> byFolders(List<Path> dirs) {
+    static java.util.function.Function<String, Path> byFolders(List<Path> dirs) {
         return name -> {
             com.ash.drishti.api.PackFolders.requireOne(dirs, name);            // two domain folders of one root: refused, naming both
             Path dir = dirs.stream().filter(d -> Files.isRegularFile(d.resolve(name).normalize().resolve("pack.yaml"))).findFirst()
@@ -112,7 +203,7 @@ public final class PackLoader {
 
     private List<Pack> load(java.util.function.Function<String, Path> locate, List<String> enabled, com.ash.drishti.api.resolution.ConfigResolution res) {
         Map<String, Pack> done = new LinkedHashMap<>();
-        for (String name : enabled) {
+        for (String name : expand(locate, enabled, res)) {
             String n = name.trim();
             if (!n.isEmpty()) {
                 visit(locate, n, done, new java.util.ArrayDeque<>(), res);
@@ -359,6 +450,14 @@ public final class PackLoader {
                 for (String flag : new String[] {"raw", "author", "admin", "approve", "calc", "layout", "edit"}) {
                     if (r.get(flag) != null) {
                         props.put("drishti.security.roles." + e.getKey() + "." + flag, r.get(flag));
+                    }
+                }
+                for (Map.Entry<String, Object> row : map(r.get("rows")).entrySet()) {                // a row rule by kind (KERNEL_AND_MODULES.md section 19.10)
+                    props.put("drishti.security.roles." + e.getKey() + ".rows." + row.getKey(), row.getValue());
+                }
+                if (r.get("edit-systems") instanceof List<?> systems) {                              // the source systems whose records the role may write back to
+                    for (int i = 0; i < systems.size(); i++) {
+                        props.put("drishti.security.roles." + e.getKey() + ".edit-systems[" + i + "]", systems.get(i));
                     }
                 }
                 offer(claims, overrides, lineage, "role " + e.getKey(), pack.name(), props);

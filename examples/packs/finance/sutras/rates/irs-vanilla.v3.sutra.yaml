@@ -15,7 +15,28 @@
 rachana: 1.2
 sutra: irs-vanilla
 version: 3
+libraries: [core@1]
 description: Vanilla fixed/float interest rate swap (mockup drishti-irs.png).
+doc:
+  summary: "Vanilla fixed/float interest rate swap."
+  description: >-
+    Vanilla fixed/float interest rate swap. A tutorial screen of the example pack: one page per interest rate swap, its strip, panels and linked entities as the Sutra lists them.
+  params: {}
+  emits: []
+  expects: []
+  examples:
+    - "/v/trade/IRS-48213"
+  category: "Trade"
+  tags: ["trade", "chart", "record", "table", "tabs"]
+  use-when: "You have one interest rate swap (its id, or a link from another screen) and want to read it in full: vanilla fixed/float interest rate swap."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One interest rate swap record (kind trade, productType = IRS); the page reads tradeId, counterparty, notional, direction, effectiveDate, maturityDate, fixedRate, mtm, dv01, book, legs, discountCurve."
+    sample-row: {"tradeId": "IRS-48213", "productType": "IRS", "product": "Interest rate swap", "notional": 50000000, "currency": "USD", "direction": "PAY_FIXED", "effectiveDate": "2026-10-02", "maturityDate": "2031-10-02"}
+  example: "/v/trade/IRS-48213"
+  see-also: ["netting-set", "curve", "book", "counterparty"]
+  keywords: ["trade", "interest rate swap"]
+  since: "2.7.0"
 match: { kind: trade, where: "$.productType == 'IRS' && size($.legs) == 2", priority: 10 }
 title: { pill: "Trade · Interest rate swap", id: $.tradeId, with: "link($.counterparty.id, 'counterparty', $.counterparty.name)" }
 strip:
@@ -28,40 +49,46 @@ strip:
   - { label: DV01 (USD), bind: $.dv01, fmt: signed0, tone: sign }
   - { label: Book, bind: "link($.book, 'book')" }
 panels:
-  - id: legs
-    kind: tabs
-    title: Legs
-    key: F2
-    each: $.legs
-    tabTitle: "'Leg ' + @.leg + ' · ' + @.label"
-    body:
-      kind: kv
+  - use: core/tabbed-views@1
+    as: legs
+    with:
+      id: legs
+      title: Legs
+      key: F2
+      each: $.legs
+      tab-title: "lambda t: 'Leg ' + t.leg + ' · ' + t.label"
+    slots:
+      body:
+        - id: leg
+          kind: kv
+          columns:
+            - { label: Currency, bind: "@.currency" }
+            - { label: Notional, bind: "@.notional", fmt: amount0 }
+            - { label: Rate, bind: "@.type == 'FIXED' ? fmt(@.rate, 'pct4') + ' fixed' : @.index + ' compounded'" }
+            - { label: Day count, bind: "@.dayCount" }
+            - { label: Frequency, bind: "@.frequency" }
+            - { label: Business day, bind: "@.businessDay" }
+            - { label: Calendar, bind: "@.calendar" }
+            - { label: Payment lag, bind: "@.paymentLag" }
+  - use: core/data-table@1
+    as: cashflows
+    with:
+      id: cashflows
+      title: Cashflows · Leg 1
+      code: CF · ladder
+      key: F3
+      rows: $.legs[0].cashflows
+      total-label: Total
       columns:
-        - { label: Currency, bind: "@.currency" }
+        - { label: "#", bind: "@.n" }
+        - { label: Accrual start, bind: "@.accrualStart", fmt: date }
+        - { label: Accrual end, bind: "@.accrualEnd", fmt: date }
+        - { label: Pay date, bind: "@.payDate", fmt: date }
         - { label: Notional, bind: "@.notional", fmt: amount0 }
-        - { label: Rate, bind: "@.type == 'FIXED' ? fmt(@.rate, 'pct4') + ' fixed' : @.index + ' compounded'" }
-        - { label: Day count, bind: "@.dayCount" }
-        - { label: Frequency, bind: "@.frequency" }
-        - { label: Business day, bind: "@.businessDay" }
-        - { label: Calendar, bind: "@.calendar" }
-        - { label: Payment lag, bind: "@.paymentLag" }
-  - id: cashflows
-    kind: table
-    title: Cashflows · Leg 1
-    code: CF · ladder
-    key: F3
-    rows: $.legs[0].cashflows
-    totalLabel: Total
-    columns:
-      - { label: "#", bind: "@.n" }
-      - { label: Accrual start, bind: "@.accrualStart", fmt: date }
-      - { label: Accrual end, bind: "@.accrualEnd", fmt: date }
-      - { label: Pay date, bind: "@.payDate", fmt: date }
-      - { label: Notional, bind: "@.notional", fmt: amount0 }
-      - { label: Rate, bind: "@.rate", fmt: pct4 }
-      - { label: Amount (USD), bind: "@.amount", fmt: signed2, tone: sign, total: true }
-      - { label: DF, bind: "@.df", fmt: df4 }
-      - { label: PV (USD), bind: "@.pv", fmt: signed2, tone: sign, total: true }
+        - { label: Rate, bind: "@.rate", fmt: pct4 }
+        - { label: Amount (USD), bind: "@.amount", fmt: signed2, tone: sign, total: true }
+        - { label: DF, bind: "@.df", fmt: df4 }
+        - { label: PV (USD), bind: "@.pv", fmt: signed2, tone: sign, total: true }
   - id: leg2
     kind: kv
     title: "Leg 2 · ${$.legs[1].label}"

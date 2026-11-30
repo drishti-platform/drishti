@@ -29,7 +29,10 @@ files (dated names, or tars of <table>/<YYYY-MM-DD>/ folders): each date staged 
 The exposure engine's paths are the exception: by default (`--exposure demo`) they are generated from the committed netting sets
 and CSAs for every netting set of 23 of the 24 counterparties (8,022 live trades on the data's date, about a minute; the committed run of eight sets
 is a subset with the same figures), `--exposure committed` loads the committed run alone.
-Datasets of static reference data (world-economy, news-and-markets) are built from their packs' samples, the same on every day.
+A dataset with `lake:` is written into that lake (config/lakes/<name>.yaml) instead of the demo lake: the economy module's public-sector packs
+(central-banks, national-statistics, oecd, world-development in worldlake; official-news, gdelt-events in newslake) read their own lakes,
+where their feeds load them daily. A public snapshot is real, dated data: with `dates: last` it is loaded once, under the lake's newest
+business date, and the packs' connectors read it with mode.<kind>: effective (the newest load on or before the day asked).
 The news-and-markets pack's captured market snapshot (data/testdata/news-and-markets/quote and news: real quotes and headlines,
 written by `drishti.py testdata capture-market`) becomes news/quote and news/news, the same snapshot on every day and never re-dated,
 so the pack's quote and headline pages work with no internet (the live connectors off, or DRISHTI_OFFLINE=true). The us-equities
@@ -51,7 +54,7 @@ Java writer, else deltalake and pyarrow). Independent tables load at the same ti
 
 A server must not keep serving the old figures: its BI store (<data>/bi-store) holds columns and rollups read from the lake. After the
 build, lake demo sends the data-load signal (POST /api/v1/packs/{pack}/loads) for every table and business date it wrote to the server
---server names (default DRISHTI_SERVER, then http://localhost:18480; the token from --token-file or DRISHTI_TOKEN). When no server is
+--server names (default DRISHTI_SERVER; for the default data folder alone, http://localhost:18480; a scratch run, --data-dir or a lake elsewhere, tells no server unless one is named; the token from --token-file or DRISHTI_TOKEN). When no server is
 reachable, or one refuses the signal, it leaves <bi-store>/lake-rebuilt.json and the server clears its columns and rollups at its next
 start. A running server also notices a rebuilt table by itself (a date's Delta files changed) and reads it again. --no-signal skips both;
 --signal-once tells each table once, for its newest date (a running server reads the older dates again by itself), not each table and
@@ -84,7 +87,6 @@ import resolved as R  # noqa: E402  (configuration: the Java resolver's answer, 
 from resolved import pack_dir, pack_dirs  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 
 DEFAULT_ROOT = lakeconfig.DEMO_ROOT_REF   # config/lakes/demo.yaml: the demo lake's own folder
-DEFAULT_SERVER = "http://localhost:18480"
 SIGNAL_TIMEOUT = 30.0                        # seconds a data-load signal waits for its answer
 REBUILT_STAMP = "lake-rebuilt.json"          # read by the server at start (Layers.REBUILT_STAMP)
 REPLACE = "overwrite-dates"                  # the load rules' mode replace (lake build --mode): each date the demo writes replaced
@@ -101,7 +103,7 @@ TENOR_MARK = ('"SPOT_DATE":"', '"MATURITY_DATE":"', '"POINTS":[{')
 
 
 def data_dir() -> pathlib.Path:
-    return pathlib.Path(os.environ.get("DRISHTI_DATA_DIR") or (ROOT / "data"))
+    return lakeconfig.data_dir()
 
 
 def demo_data_dir(a, lake: pathlib.Path) -> pathlib.Path:
@@ -109,10 +111,9 @@ def demo_data_dir(a, lake: pathlib.Path) -> pathlib.Path:
     the lake when it is a data folder's delta/<lake> or delta/ (--lake /srv/data/delta/demo or /srv/data/delta: /srv/data), else the
     repository's data/. QA2-21: a server on another
     data folder found no feeds there (its file connector DOWN) because they went to the repository."""
-    if getattr(a, "data_dir", None):
-        return pathlib.Path(a.data_dir).resolve()
-    if os.environ.get("DRISHTI_DATA_DIR"):
-        return pathlib.Path(os.environ["DRISHTI_DATA_DIR"]).resolve()
+    lakeconfig.use_data_dir(getattr(a, "data_dir", None))
+    if lakeconfig.data_named():
+        return lakeconfig.data_dir().resolve()
     if lake.parent.name == "delta" and lake.name != "delta":
         return lake.parent.parent.resolve()
     if lake.name == "delta":
@@ -132,6 +133,10 @@ class Manifest:
         self.datasets: list[dict] = m["datasets"]
 
 
+#: the example packs whose samples the saved test data holds (the reactive-panels demo)
+EXAMPLE_PACKS = ("compute-demo",)
+
+
 class Packs:
     """The seven packs' manifests: where each connector's tables live (domain, table name) and its template."""
 
@@ -140,7 +145,13 @@ class Packs:
         self.dir = packs_dir
         sys.path.insert(0, str(ROOT / "tools"))
         import packlake                               # a lake-form template read with the pack's lake: entries
-        raw = {name: yaml.safe_load((p / "pack.yaml").read_text(encoding="utf-8")) for name, p in pack_dirs(packs_dir).items()}
+        folders = dict(pack_dirs(packs_dir))
+        for name in EXAMPLE_PACKS:                    # an example pack the saved test data fills (it belongs to no module: examples/packs)
+            if name not in folders and (ROOT / "examples" / "packs" / name / "pack.yaml").is_file():
+                folders[name] = ROOT / "examples" / "packs" / name
+        raw = {name: yaml.safe_load((p / "pack.yaml").read_text(encoding="utf-8")) for name, p in folders.items()}
+        self.raw = raw
+        self.folders = folders
         self.specs = {name: packlake.view(m) for name, m in raw.items()}
         # the connectors a source module brings (modules/source-<system>/connectors/delta.yaml): the server does not generate them
         self.module_connectors = {n for name, m in raw.items() for n in (self.specs[name].get("connectors") or {})
@@ -148,6 +159,17 @@ class Packs:
 
     def connector(self, pack: str, name: str) -> dict:
         return self.specs[pack]["connectors"][name]
+
+    def folder(self, pack: str) -> pathlib.Path:
+        """A pack's folder: the resolver's (an example pack, which belongs to no module, from examples/packs)."""
+        return self.folders.get(pack) or pack_dir(pack, self.dir)
+
+    def owner(self, pack: str, connector: str) -> str:
+        """The pack whose manifest holds the connector: the named pack, else the source system's pack that carries it (trade-endur is
+        endur's; the named pack's view lists it through packlake.with_modules, but the Java loader reads the manifest that holds it)."""
+        if connector in (self.raw[pack].get("connectors") or {}):
+            return pack
+        return next((n for n, m in self.raw.items() if connector in (m.get("connectors") or {})), pack)
 
     def table(self, pack: str, connector: str, kind: str) -> tuple[str, str]:
         s = self.connector(pack, connector).get("settings") or {}
@@ -229,6 +251,7 @@ class RealExtras:
 class DemoLake:
     def __init__(self, a):
         self.a = a
+        lakeconfig.use_data_dir(getattr(a, "data_dir", None))          # --data-dir is the data folder of everything this run reads and starts
         self.testdata = pathlib.Path(a.testdata)
         self.lake_name = getattr(a, "lake_name", None) or "demo"      # the lake file whose layout the demo tables take (config/lakes/demo.yaml)
         self.lake = pathlib.Path(a.lake or lakeconfig.root(self.lake_name)).resolve()   # unset: where the lake file says
@@ -398,13 +421,23 @@ class DemoLake:
                 out += [f"--{k}", getattr(self.a, k)]
         return out
 
+    def lake_of(self, ds: dict) -> tuple[str, pathlib.Path]:
+        """The lake a dataset is written into: the demo lake, or the lake its manifest entry names (``lake:``, the public-sector packs
+        read worldlake and newslake, config/lakes/<name>.yaml). Beside the demo lake when the demo lake is somewhere else (--lake)."""
+        name = ds.get("lake")
+        if not name or name == self.lake_name:
+            return self.lake_name, self.lake
+        if self.lake == self.resolve(DEFAULT_ROOT):
+            return name, pathlib.Path(lakeconfig.root(name)).resolve()
+        return name, (self.lake.parent / name).resolve()
+
     def group_key(self, ds: dict) -> str:
         """Datasets that write one table (trades_shared) or share a staged folder (the exposure run) form a group, loaded in order, one
         after the other; the groups are independent of each other."""
         if ds.get("folder") in self.EXPOSURE_FOLDERS:
             return "exposure"
         domain, table = self.packs.table(ds["pack"], ds["connector"], ds["kind"])
-        return f"{domain}/{table}"
+        return f"{ds['lake']}/{domain}/{table}" if ds.get("lake") else f"{domain}/{table}"
 
     def size_of(self, ds: dict) -> int:
         folder = self.testdata / (ds.get("folder") or "")
@@ -502,11 +535,24 @@ class DemoLake:
     def bi_store(self) -> pathlib.Path:
         return pathlib.Path(os.environ.get("DRISHTI_BI_STORE") or (self.data / "bi-store"))
 
+    def write_stamp(self, stamp: pathlib.Path) -> None:
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.write_text(json.dumps({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "by": "drishti.py lake demo", "lake": str(self.lake),
+                                     "dates": self.dates, "tables": [t for _, _, t in self.written]}, indent=1) + "\n", encoding="utf-8")
+
     def tell_server(self) -> str:
         """The data-load signal for every table and date written; else the stamp the server reads at its next start."""
         if self.a.no_signal or not self.written:
             return "not told (--no-signal)" if self.a.no_signal else ""
-        base = (self.a.server or os.environ.get("DRISHTI_SERVER") or DEFAULT_SERVER).rstrip("/")
+        import javacmd
+        import settingsfile
+        named = settingsfile.named_server(self.a.server, javacmd.settings()[1])
+        if not named:                                         # no implicit server: a token is never sent to whatever listens on localhost
+            stamp = self.bi_store() / REBUILT_STAMP
+            self.write_stamp(stamp)
+            return (f"no server told: none named (--server, DRISHTI_SERVER or the settings file); left {stamp} for the server that starts on "
+                    f"{self.data}")
+        base = named.rstrip("/")
         token = None
         if self.a.token_file:
             token = pathlib.Path(os.path.expanduser(self.a.token_file)).read_text(encoding="utf-8").strip()
@@ -550,9 +596,7 @@ class DemoLake:
             if not refused and not unanswered:
                 return f"{base} told: {sent} data-load signals{took} ({'each table once, its newest date' if once else 'each table, each date'}); it reads them again"
         stamp = self.bi_store() / REBUILT_STAMP
-        stamp.parent.mkdir(parents=True, exist_ok=True)
-        stamp.write_text(json.dumps({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "by": "drishti.py lake demo", "lake": str(self.lake),
-                                     "dates": self.dates, "tables": [t for _, _, t in self.written]}, indent=1) + "\n", encoding="utf-8")
+        self.write_stamp(stamp)
         if not reachable:
             return (f"no server at {base}: left {stamp}, so a server clears its stored BI columns and rollups at its next start")
         parts = []
@@ -578,7 +622,7 @@ class DemoLake:
             for part in got[max(got)] if got else []:          # the newest snapshot's files (a large one a tar of parts: the funds' holdings)
                 for line in part.lines():
                     state[_key(json.loads(line), ds["key"])] = line
-            for _ in self.manifest.dates:
+            for _ in self.manifest.dates[-1:] if ds.get("dates") == "last" else self.manifest.dates:
                 yield state
             return
         if "samples" in ds:
@@ -684,7 +728,7 @@ class DemoLake:
             done = [self.stage_dated_day(day) for day in days]
         rows, other = sum(r for r, _ in done), sum(o for _, o in done)
         self._dated = None
-        argv = ["--from", str(folder), "--pack", str(pack_dir(ds["pack"], self.packs.dir)), "--kind", ds["kind"], "--connector", ds["connector"],
+        argv = ["--from", str(folder), "--pack", str(self.packs.folder(self.packs.owner(ds["pack"], ds["connector"]))), "--kind", ds["kind"], "--connector", ds["connector"],
                 "--key", ds["key"], "--mode", REPLACE, "--lake", self.lake_name, "--lake-root", str(self.lake), *self.engine_args(),
                 "-q", "--no-stamp"]
         code, summary = self.lb.run(self.lb.build_parser().parse_args(argv), say=lambda *x, **k: None)
@@ -724,7 +768,7 @@ class DemoLake:
         rows = 0
         moved: dict[str, tuple[str, str]] = {}               # key -> (the line, its moved and renamed text): a document that did not change
         snapshot = "snapshot" in ds                           # between two days is moved once, not once a day
-        for day, state in zip(self.dates, self.states(ds)):
+        for day, state in zip(self.dates[-1:] if ds.get("dates") == "last" else self.dates, self.states(ds)):
             if key is None:
                 key = next((k for k in json.loads(next(iter(state.values()))) if k.endswith("_ID")), "id") if state else "id"
             out = []
@@ -741,7 +785,8 @@ class DemoLake:
     def dataset(self, ds: dict) -> int:
         pack, kind, connector = ds["pack"], ds["kind"], ds["connector"]
         domain, table = self.packs.table(pack, connector, kind)
-        path = self.lake / domain / table
+        lake_name, lake_root = self.lake_of(ds)
+        path = lakeconfig.locate_path(lake_root, domain, table)
         mode = ds.get("mode", REPLACE)                    # a shared table: each system replaces only its own partitions (SOURCE_SYSTEM)
         if not (getattr(self.a, "keep_other_dates", False) and ds.get("dated-by") and path.is_dir()):
             if path not in self.cleared:                  # a table several datasets share (trades_shared) is cleared once, by the first
@@ -759,8 +804,8 @@ class DemoLake:
                 self.staged.pop(old)                          # another dataset's, kept for a retry: replaced
             self.staged[tag] = self.stage_days(ds, table, days_dir, key)
         rows, key = self.staged[tag]
-        argv = ["--from", str(days_dir), "--pack", str(pack_dir(pack, self.packs.dir)), "--kind", kind, "--connector", connector, "--key", key or "id",
-                "--mode", mode, "--lake", self.lake_name, "--lake-root", str(self.lake), *self.engine_args(), "-q", "--no-stamp"]
+        argv = ["--from", str(days_dir), "--pack", str(self.packs.folder(self.packs.owner(pack, connector))), "--kind", kind, "--connector", connector, "--key", key or "id",
+                "--mode", mode, "--lake", lake_name, "--lake-root", str(lake_root), *self.engine_args(), "-q", "--no-stamp"]
         code, summary = self.lb.run(self.lb.build_parser().parse_args(argv), say=lambda *x, **k: None)
         if code:
             print(f"  {domain}/{table}: {summary.get('status')} {summary.get('error', '')}", file=sys.stderr)
@@ -775,7 +820,9 @@ class DemoLake:
             self.written.append((pack, kind, f"{domain}/{table}"))
         if not self.a.quiet:
             note = f" (snapshot captured {ds.get('captured') or ds['snapshot']})" if "snapshot" in ds else ""
-            print(f"  {domain}/{table}: {rows:,} rows over {len(self.manifest.dates)} days{note}" + (" (failed)" if worst == 1 else ""))
+            ndays = 1 if ds.get("dates") == "last" else len(self.manifest.dates)
+            where = "" if lake_name == self.lake_name else f" in {lake_name}"
+            print(f"  {domain}/{table}{where}: {rows:,} rows over {ndays} day{'s' if ndays != 1 else ''}{note}" + (" (failed)" if worst == 1 else ""))
         return worst
 
     def write_feeds(self) -> pathlib.Path:
@@ -821,6 +868,10 @@ class DemoLake:
         for name, (pack, template) in sorted(self.packs.delta_connectors(packs).items()):
             f = folder / f"{name}.yaml"
             want = DEFAULT_ROOT if default else str(self.lake)
+            own = (template.get("settings") or {}).get("root") or ""          # the template's lake as the tools read it: a lake's name, or the demo root
+            if own and "$" not in own and "/" not in own and own != self.lake_name:
+                notes.append(f"{name}: reads its own lake ({own}), left as it is")   # worldlake, newslake: the datasets with lake: are written there
+                continue
             if (template.get("settings") or {}).get("domain") == "risk-results":
                 notes.append(self.results_reader(name, f))
                 continue
@@ -829,7 +880,7 @@ class DemoLake:
             if e is None:
                 notes.append(f"{name}: {layered.unused.get(name) or 'no template and no file'}")
                 continue
-            if e.plugin != "delta":                              # a system stored elsewhere (build_demo_lakes.py --store calypso=iceberg)
+            if e.plugin != "delta":                              # a system stored elsewhere (lake demo-all --store calypso=iceberg)
                 notes.append(f"{name}: reads {e.plugin}, left as it is ({f})")
                 continue
             root = e.settings.get("root", DEFAULT_ROOT)
@@ -925,7 +976,7 @@ def add_arguments(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument("--with-real", metavar="FILE[,FILE]", help="LOCAL ONLY: real trade extracts (JSON) whose counterparties, agreements and "
                    "netting sets are added to the local lake, never to data/testdata")
     p.add_argument("--only", metavar="PREFIX[,PREFIX]", help="only these datasets: a folder prefix (trades/, core/counterparty) or a pack name")
-    p.add_argument("--server", help=f"the server told of the new data (default: DRISHTI_SERVER, then {DEFAULT_SERVER})")
+    p.add_argument("--server", help="the server told of the new data (default: DRISHTI_SERVER, then the settings file's; none named: nobody is told, the stamp is left for the next start)")
     p.add_argument("--token-file", help="the API token for the data-load signal (default: DRISHTI_TOKEN); never printed")
     p.add_argument("--no-signal", action="store_true", help="tell no server, and leave no stamp for one")
     p.add_argument("--signal-once", action="store_true", help="tell each table once, for its newest date, not each table and date "

@@ -21,13 +21,11 @@ from __future__ import annotations
 import argparse
 import pathlib
 
-DEFAULT_SERVER = "http://localhost:18480"
-
-
 def server_parent(with_json: bool = True) -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(add_help=False)
     g = p.add_argument_group("server connection")
-    g.add_argument("--server", help=f"the server's base URL (default: DRISHTI_SERVER, then {DEFAULT_SERVER})")
+    g.add_argument("--server", help="the server's base URL (default: DRISHTI_SERVER, then the settings file's console.backend.url or server.port; "
+                   "nothing named: the command refuses, there is no default server)")
     g.add_argument("--token-file", help="a file holding the API token (default: the DRISHTI_TOKEN environment variable); never printed")
     g.add_argument("--user", help="the user name to send when the server has sign-in off (default: DRISHTI_USER)")
     g.add_argument("--timeout", type=float, default=60, help="seconds to wait for the server (default 60)")
@@ -442,9 +440,15 @@ def build_parser(h) -> argparse.ArgumentParser:
     for mod in ("varcli", "expcli", "frtbcli", "simmcli", "pivotcli"):   # var show|parts|path|whatif; exposure; sens, frtb, play frtb; simm, play simm
         load_module(mod, mod + ".py").register(groups, srv, play_ctx)
     adm = load_module("capacitycli", "capacitycli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "say_json": say_json})   # admin capacity (2.9.11)
+    cl = group("cluster", "A cluster's operations: the rolling upgrade")
+    ro = add(cl, "roll", lambda a, extra: load_module("rolling", "rolling.py").run(a), "cluster roll: upgrade a cluster one node at a time, no downtime (VMs or ECS): "
+             "BI and data members, coordinators, shard owners zone by zone, consoles last", [],
+             "examples:\n  drishti.py cluster roll --inventory cluster.yaml --version 2.9.7 --dry-run\n  drishti.py cluster roll --inventory cluster.yaml --version 2.9.7 --from var-3\n"
+             "Guide: docs/guides/CLUSTER_GUIDE.md section 10.1; inventory example deploy/rolling.example.yaml")
+    load_module("rolling", "rolling.py").add_arguments(ro)
     load_module("enginescli", "enginescli.py").register(sv, adm, srv, {"Api": Api, "CliError": CliError, "ApiError": ApiError, "say_json": say_json})   # server engines, admin engines (2.9.11)
     load_module("dataloadcli", "dataloadcli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "ApiError": ApiError, "say_json": say_json})   # dataload status|run|retry
-    load_module("feedcli", "feeds/cli.py").register(groups)                                                          # feed list|run|status|schedule (2.9.11.g)
+    load_module("feedcli", "loaders/common/cli.py").register(groups)                                                          # feed list|run|status|schedule (2.9.11.g)
     load_module("calcruntime", "calcruntime.py").register(groups)                                                    # calc install (Pyodide for Calc)
     load_module("bicompute_unit", "dev/bicompute_unit.py").register(groups)                                          # dev bicompute-unit
     load_module("contracts", "contracts.py").register(groups)                                                       # contract list|show|check|docs|bootstrap

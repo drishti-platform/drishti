@@ -15,6 +15,129 @@
 -->
 # Changelog
 
+## 2.9.11.i8 (2026-11-28)
+
+The production release: a standard layout and a profile that refuses an unsafe start, a role Home for every role (opt-in), one catalogue of
+tables, loaders and a guide page per load type, and VaR in-tree as shipped (the Drishti Risk market-risk and ccr engines are bundled and one switch away).
+
+### One Home
+
+- **Role Homes are opt-in:** the lens landings (Risk, Trading, Market, World) and the sign-in landing are as before; the role Homes stay available from the person menu (**Your Home (by role)**, `/home`).
+- **One role-Home page** (`/home`): the role Home Sutra is the only role Home; the cards page and its machinery (`home_cards.py`, `home_cards_routes.py`,
+  `config/home-cards.yaml`, a module's `home: role-cards:` and `needs:`, the `homeCards` setting) are gone. The cards are panels of each Home's Sutra
+  (`core/data-table`, `core/scatter-plot`, `core/event-timeline` ...), and every Home has **Since you were here** and **Data loads**. `/home/role` and
+  `/api/home/cards*` are removed.
+- **The Home's state is the server's:** `GET /api/v1/homes/view` binds the Home's Sutra over the home tables as the person and applies their pins,
+  hidden and moved panels and snoozes; `POST /api/v1/homes/state` takes one checked action. **View as** is an administrator's only (the server
+  refuses anyone else and ignores a stored choice of a non-administrator); every row is read as the viewer.
+- **A market-data Home:** the role `market-data-reader` (the demo user `drishti-dev-market`) lands on the Calm Home `market-data`: desk tiles, the USD
+  curve, the biggest moves and the data checks (the module's `market_*` tables).
+- **Needs you and Pinned are back, as the person's own tables:** `home_needs` (the alerts raised for them and the approvals they may decide, four eyes
+  respected, worst first) and `home_pinned` (their pinned entities) are bound as the person in every Home Sutra (`core/exceptions-list`, `core/data-table`);
+  no bespoke UI. Two people see only their own rows (tests).
+- **A lens may name a role Home** (`home.home`, optional): `/home` opens it as the default start for a person with no start Home of their own (`GET /api/v1/homes/view?home=`); the lens landings, the `homeLanding` setting and the landing rules are unchanged.
+- **The economist Home names the module that replaced economy** (`external-data`, `config/homes/external-data/`), and a test fails on a Home that
+  names a module no manifest declares.
+
+### Production
+
+- **The production profile:** `drishti.profile=production` makes the server and the console refuse to start while a rule is broken (sign-in
+  off, a short token secret, the built-in administrator or demo users, the demo source, development switches, unpinned or unlicensed engines,
+  SQLite on a cluster node, TLS not stated, plain-HTTP node traffic, an unnamed site folder) and name the fix; the rules are in
+  `docs/admin/PRODUCTION_STANDARD.md`. The `demo` profile keeps today's open start.
+- **The site folder** (`drishti.site.dir`, `/etc/drishti` in production): every site file and every Admin change goes there and never into
+  the release; a write that would land in the release is refused (`DRS-1038`). Resolution is release defaults, then the site's files, then
+  the secrets in memory.
+- **One layout and a binary package:** `/opt/drishti/releases/<version>` (read only, one Python each), `current` and `previous` links, the
+  site folder and a separate data folder. Production installs from the binary package (no Maven, no compiler, no network on the host); the
+  production unit templates are in `deploy/systemd/prod`.
+- **Upgrade and rollback side by side:** `tools/drishti.py upgrade check <release>` compares the new release with the running one (the Python
+  pins that changed, the commands to run yourself, the site folder and any retired key); an upgrade switches `current` and a rollback
+  switches it back.
+- **Loaders stage under `<data>/tmp/loaders`,** never the system temp folder; a route inventory guard classifies every controller for
+  row-rule coverage.
+- **The console is its own deployable:** it keeps no lake folder and opens none; lake tables, table detail and run logs are server
+  endpoints, `GET /api/v1/version` carries the API version and the console refuses a server it does not match.
+ 
+- **Demo users** are named like the development administrator: `drishti-dev-risk`, `drishti-dev-genomics`, `drishti-dev-market`
+  (demo profile only).
+
+### Your Home
+
+- **Home** (opt-in, from the person menu): the role's cards, **Needs you**, a digest of what changed since the last visit,
+  per-person pin, hide, move and snooze, Calm and Cockpit layouts, and **View as** another role. Banking, market-data and genomics Homes ship;
+  a module brings its own cards and tables.
+
+### Data
+
+- **The table catalogue:** every table of the reference lakes has an explicit entry (uri, format, contract); code, packs and Sutras know a
+  table only by its symbolic name; Admin and the generated `TABLE_CATALOGUE.md` show where each resolves.
+- **Loaders and feeds:** one `tools/loaders` package with a daily-routine README in each part; a genomics loader (`clinvar`, `ensembl`,
+  your own VCF, gene and sample files); a Help page per load type (23 pages and an index); the data inbox upload page builds the `.ready`
+  and checks it against the contract.
+- **Refreshed public data:** GLEIF, funds (N-PORT 2026q3), the US equities universe (586 companies, widened to the Russell 2000) and the news
+  and markets snapshot; the public packs' data is test data under `data/testdata`, not the pack.
+- **Genomics on the lake:** variants, samples, genes and cohorts come from the genomics pack's connector tables, and the module opens no file.
+ 
+
+### Modules and Rachana
+
+- **New modules:** `reference-data`, `external-data` and `news-and-events` replace the kernel packs, the `economy` module and the
+  `capital-markets` module; a `drishti.public-sector` distribution; **a retired module id (`economy`, `capital-markets`) refuses the start**
+  and names the module to use.
+- **Rachana 1.1.2:** core fragments take `key`, `code`, `empty`, `when`, `span` and `where`; core/tabbed-views; libraries resolve beside pack
+  fragments and the palette lists them. The Home fragments (tile-grid, kpi-strip, exceptions-list, change-feed, calendar-list, headline-rail, use-bar-table) come with it.
+
+- **The module `trading-systems` (module rationalisation S3).** The `trading` module and the six `source-*` modules (Endur, Calypso, Murex, WSS,
+  SwapOne, ICI) become one module of two kinds of pack: `trading` (moved out of banking: the one trade kind, its four derived kinds, the blotter)
+  and one pack per source system, each carrying its connectors, field map, inbox rule, deal screens and an example role by `SOURCE_SYSTEM`
+  (`rows:` and `edit-systems:` are now read from a pack's `roles:`). The trade words (TRD, CTRD, PTRD, LTRD, ITRD) and the Blotter menu left the
+  banking manifest. A source system follows its pack's switch (Admin → Artifacts, no restart); the six packs are on by default like every pack, and the demo
+  profile names none of them. The retired module ids refuse the start with the pack to switch instead (no alias).
+- **Module `banking` is titled Risk** (the id, settings keys, paths and packages are unchanged); it requires `trading-systems`. Distribution
+  `drishti.risk` lists `trading-systems` in place of `trading` and the six source modules. Upgrade note: KERNEL_AND_MODULES.md section 3.4.
+- **Before = after tests** (`tools/test_module_rationalisation.py`): no kind, word, connector or lake table changed; the only new packs are the six.
+
+- **Pack lists: `includes` and `-name`.** A pack whose manifest says `includes: [a, b]` brings those packs with it (`trading` brings `endur`, `calypso`, `murex`, `ici`, `swapone`, `wss`), so `DRISHTI_PACKS=trading` means what it meant in i7n; `-name` in the list switches a pack off, also when another pack includes it (`DRISHTI_PACKS=default,-wss`); an include that does not load is listed in Health `packsNotLoaded` and never stops the start.
+- **Every pack is on by default (eight were off in i7n):** no module ships a pack off by default any more (`packs.off-by-default` is gone from every
+  manifest): the source-system packs and `gleif`, and also `us-equities`, `funds` and the public-sector packs (`world-development`,
+  `national-statistics`, `oecd`, `central-banks`, `official-news`, `gdelt-events`). An administrator switches a pack off (Admin → Artifacts);
+  the demo profile's pack list is `default`. Guard: `tools/test_module_rationalisation.py`, `AllShippedPacksTest`.
+- **Record panels stay inline:** the H2 conversion of inline record (`kv`) panels to `core/record-card@1` is undone (gleif, official-news,
+  market-data, genomics-showcase, protein-engineering, endur, the finance and logistics examples): Rachana 1.1.2 binds a record panel
+  with `rows:` without its fields' paths, which field comments (Alt+N) and field history read. Tables and tabs stay converted; record
+  panels follow when Rachana keeps the paths (i9). The H2 equivalence tests read the public-sector lakes (worldlake, newslake) and wait
+  for links to resolve before comparing.
+- **One broken part never stops the start:** a pack that does not load (a syntax error, a wrong name, a missing parent, a name no layer has,
+  a clash with the packs before it) is left out and reported with its reason (log, Health's `packsNotLoaded`, Admin → Packs) while every
+  other pack loads; a module package or source folder that fails in any way is refused with its reason, never the start; an unreadable
+  module manifest brings nothing and is logged; a broken or missing engine JAR is reported by the engine host. Deliberate refusals that guard
+  the operator stay (the production profile's safety checks, retired setting and module ids, the site's own root and path settings).
+  Test: `BrokenPartsStartTest`.
+
+### Drishti Risk engines
+
+- **Drishti Risk ships in `lib/engines`; VaR stays in-tree as shipped.** The VaR routes (`...var.route`) and what reads VaR inside Drishti
+  (`...var.consumers.route`: role Homes, regulatory report runs) are `in-tree` as shipped: the engine path answers the headline, tree, contributions, P&L path, what-if,
+  parametric, history, backtesting and statistics with the same figures to the bit (parametric within a relative 1e-12) when asked
+  (`path=engine`, `DRISHTI_VAR_ROUTE=engine`), but it still refuses some shapes (other parts, a lens on contributions, `within` trees, a
+  synthetic demo history, which the regulatory report runs read) and answers fewer keys (the headline has no `businessDate`, `k`, `set`,
+  `lens`), so the shipped defaults keep every i7n answer. Exposure and SIMM stay `in-tree` until i9. The build places the two Drishti Risk engine JARs (`market-risk`, `ccr`) in
+  `lib/engines` from the pinned drishti-risk (`drishti.risk.version`); `DRISHTI_VAR_ROUTE=engine` and `DRISHTI_VAR_CONSUMERS_ROUTE=engine` ask them.
+- **Reporting currency:** a request in another currency sums the book converted to it trade by trade, the reporting currency is a setting
+  (`drishti.module.banking.var.reporting-currency`, USD as shipped, editable in Admin), and a backtest on fewer than 250 days is scaled
+  (Basel light). The figures in a currency other than USD move by at most a unit against i7n.
+- **Engine design:** zero-copy access, the computation contract and declared engine functions are in the engine design documents.
+
+### Documents and tools
+
+- Tutorials 16 and 19 are shorter.
+- Windows: a replaced day segment is no longer held by a reader; the Windows test workflow builds the engine kit.
+
+### Upgrading from i7n
+
+Read RELEASE_NOTES.md first: retired keys and module ids stop the start.
+
 ## 2.9.11.i7n (2026-11-25)
 
 Documentation only; no product behaviour changes. The guide merges, the numbering repair and the connector README dedup.
@@ -168,6 +291,21 @@ Documentation only, across the platform; no product behaviour changes.
   (`--use-feature=truststore` before pip 24.2). PyCharm launchers **Drishti: setup** and **Drishti: setup (system Python)**. IDE_GUIDE
   2.1-2.3, DEPLOYMENT_AND_QA_GUIDE 1.2a/1.6, CLI_REFERENCE.
 
+- **Drishti hosts engines.** Engine JARs built outside Drishti against drishti-engine's `engine-api` are copied into `<home>/lib/engines`
+  and found at start. Each JAR gets its own class loader, and each JAR's version and licence (`config/licence.yaml`, `ENG-1014`) are
+  checked, with a refusal in one sentence. Each engine is bound from `config/engines/<id>.yaml`: its inputs to kinds by contract over the
+  read API, with the caller's row rules and masks applied; its options, schedules and data-version triggers; its outputs to live and lake
+  tables; and who may ask. Engines have the init, start, suspend, resume and shutdown lifecycle, health and stats on a board, the
+  `engineHost` health entry and the `drishti_lifecycle_*` metrics. They appear on Admin → Engines with the built-in engines.
+  docs/architecture/ENGINES_IN_DRISHTI.md.
+- **Rachana libraries in Drishti.** A Sutra that declares `libraries: [core@1]` (or names a library in full, `core@1/record-card@1`) uses
+  Rachana's library fragments (`core`, `finance`, carried by the Rachana jars; more from folders or `.rlib` archives named in
+  `drishti.rachana.libraries.dirs`, absolute or anchored to `${home}`/`${config}`/`${data}`). One resolver chain: the libraries, then the UI kit
+  and the packs' fragments as before; versions pinned by Rachana's `rachana.lock` (`drishti.rachana.libraries.lock-file`, default
+  `<config>/rachana.lock`); refusals are `DRS-2110` to `DRS-2113`, in words. The workbench palette (`GET /api/v1/ui-kit`, `libraryFragments`)
+  lists them with their `doc` summaries. Needs `rachana-server` 1.0.0 (the jar that carries the libraries) in the build. RACHANA_REFERENCE.md
+  (Rachana libraries), CONFIGURATION.md (`drishti.rachana.libraries`).
+
 - **Browser tests: one server per lane.** The browser lane's workers share one Drishti server and one console per set-up
   (`tools/lane_servers.py`: the first worker starts them under a file lock, the others attach; a watchdog stops them once the lane's
   processes are gone, so a killed run leaves no server behind); its heap is `DRILL_TEST_SERVER_HEAP` (default 12g). Tests that change
@@ -194,6 +332,7 @@ Documentation only, across the platform; no product behaviour changes.
   (pytest 9.2 prints the group inside the brackets); the API sweep reads a controller's base path from its constant
   (`LiveTablesController.BASE`) and counts the live tables protocol's input errors as input it cannot know; the public-sector browser
   stack's today is its recorded feeds' day; the embedded controls' test finds a panel by `data-panel`.
+- **One lifecycle for modules, packs and connectors** (docs/architecture/LIFECYCLE.md): init, start, suspend, resume, shutdown, with `health()` and `stats()` on each, one dependency graph built from existing declarations (`extends:`, `connectors:`/`routes:`, `uses.engines`, a module's packs), Admin → Packs and Admin → Connectors Suspend/Resume, `/api/v1/admin/{modules,packs,connectors}/{name}/{lifecycle,health,stats}`, `/api/v1/admin/lifecycle[/graph]`, the `lifecycle` health entry, `drishti_lifecycle_*` metrics, `409 DRS-1036` and `503 DRS-1037`; Kafka resumes from its kept offsets.
 
 - **Removed: the embed scopes `embed:report` and `embed:search`**, `GET /api/v1/embed/search`, `drishti.embed.search.*` and `drishti.embed.limits.searches-per-user-per-minute`: embed v1 was deleted and nothing calls them; the scope list is `embed:view` and `embed:about`.
 

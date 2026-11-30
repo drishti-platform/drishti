@@ -28,8 +28,15 @@ import java.util.function.Function;
  *
  * @param module the module id
  * @param items  the settings, in the manifest's order
+ * @param gone   keys (below the module's prefix) of settings that no longer exist and have no successor ({@code settings.gone}): a site that sets one stops the start
  */
-public record ModuleSettingsSchema(String module, List<Item> items) {
+public record ModuleSettingsSchema(String module, List<Item> items, List<String> gone) {
+
+    /** A schema with no settings that were removed outright. */
+    public ModuleSettingsSchema(String module, List<Item> items) {
+        this(module, items, List.of());
+    }
+
 
     /** The prefix of a module's settings. */
     public static String prefix(String module) {
@@ -60,6 +67,7 @@ public record ModuleSettingsSchema(String module, List<Item> items) {
 
     public ModuleSettingsSchema {
         items = List.copyOf(items);
+        gone = List.copyOf(gone);
     }
 
     /** The schema in a manifest (its {@code settings.items}); none when the manifest declares no settings. */
@@ -71,7 +79,13 @@ public record ModuleSettingsSchema(String module, List<Item> items) {
                 items.add(new Item(key, i.path("type").asText(""), i.path("retired").asText(""), i.path("meaning").asText(""), i.path("group").asText("")));
             }
         }
-        return new ModuleSettingsSchema(module, items);
+        List<String> gone = new ArrayList<>();
+        for (JsonNode g : manifest.path("settings").path("gone")) {
+            if (!g.asText("").isBlank()) {
+                gone.add(g.asText().strip());
+            }
+        }
+        return new ModuleSettingsSchema(module, items, gone);
     }
 
     /** Each setting as it stands, from {@code lookup} (the environment's property, null when unset). */
@@ -92,9 +106,19 @@ public record ModuleSettingsSchema(String module, List<Item> items) {
     public List<String> retiredLines(Function<String, String> whereSet) {
         List<String> out = new ArrayList<>();
         for (Item i : items) {
-            String where = i.retired().isEmpty() ? null : whereSet.apply(i.retired());
+            for (String old : i.retired().split(",")) {      // one or several old names (comma-separated)
+                String name = old.strip();
+                String where = name.isEmpty() ? null : whereSet.apply(name);
+                if (where != null) {
+                    out.add(RetiredNames.line(name, where, prefix(module) + i.key() + " (Admin -> Modules -> " + module + " -> Settings)"));
+                }
+            }
+        }
+        for (String key : gone) {
+            String full = key.startsWith("drishti.") ? key : prefix(module) + key;      // a full name (an old server key) or below the module's prefix
+            String where = whereSet.apply(full);
             if (where != null) {
-                out.add(RetiredNames.line(i.retired(), where, prefix(module) + i.key() + " (Admin -> Modules -> " + module + " -> Settings)"));
+                out.add("  " + full + " (set in " + where + ") is retired and no longer exists: remove it");
             }
         }
         return out;

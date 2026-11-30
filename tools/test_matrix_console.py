@@ -28,6 +28,7 @@ ROOT = TOOLS.parent
 
 @pytest.fixture(scope="module")
 def web():
+    pytest.importorskip("uvicorn", reason="the bare console's module imports the console's libraries: a caller's Python without them (the drill's uv environment) skips these rows")
     sys.path.insert(0, str(ROOT / "drishti-console"))
     spec = importlib.util.spec_from_file_location("run_drishti_web_matrix", ROOT / "drishti-console" / "run_drishti_web.py")
     mod = importlib.util.module_from_spec(spec)

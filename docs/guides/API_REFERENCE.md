@@ -89,6 +89,16 @@ is asked) for the date the request names with `X-Drishti-As-Of` or `?asOf=`, and
 holiday rolls back to the previous business day, and a future date or one before the history window is `400 DRS-4003`. Every read
 below follows it; the rules are in [Which day: the business date](INTEGRATION_GUIDE.md#35-which-day-the-business-date).
 
+**The API's version.** The routes under `/api/v1` carry one version, `major.minor`, reported by `GET /api/v1/version` (open, so it can be asked before
+any sign-in) and as `api` in `GET /public/about`. A **minor** step only adds (a route, a field, a code); a client written for an earlier minor of the same
+major keeps working. A **major** step may remove or change, and ships beside the older major's routes for as long as `minSupported` says. A client
+declares the range it supports and compares: the console does it at start (`core/api_compat.py`: it supports API 1.0 to 1.99) and **refuses to start
+against a server outside that range, with one line**, for example `[FAIL] the server at http://s:18480 speaks API 2.0, newer than this console
+supports (API 1.0 to 1.99): use the console of the server's release, or upgrade this console`; a server that is away is not a refusal (the console may
+start first), and the console's watch checks again at every probe (Admin → Health shows `api` and `apiProblem`; `GET /readyz` is `503`, so a load
+balancer sends no traffic to a console whose server it cannot speak to). A server that predates the versioned API answers no `api` and is refused
+the same way. `backend.require_compatible_api: false` (`DRISHTI_CONSOLE_REQUIRE_API=false`) skips the start check.
+
 ## 2. Entities, views, search and administration
 
 ### 2.1 Command line and type-ahead
@@ -784,6 +794,7 @@ curl -s $B/calc/settings
 | Method | Path | Notes |
 |---|---|---|
 | `GET` | `/about` | `{product, version, built, java, uptimeSeconds, sutras, sources, securityEnabled, packs, copyright}` |
+| `GET` | `/version` | **Open (no sign-in).** The version of this API, which a client checks before it relies on a route: `{api, minSupported, product, version}`. `api` is `major.minor` (now `1.0`); `minSupported` the oldest API a client may have been written for and still be served; `product` and `version` the product's own (as `/about`). See *The API's version* in Conventions. No node, user, path or setting |
 | `GET` | `/packs` | every installed pack `{name, version, title, description, console, sample, origin, kinds, links, python, assigned, active}` (no folder: `origin` says where it came from in words, `site`, `module:<id>` or `kernel`) (assigned/active for the caller; `links` is the pack's `graph.fields`, `{FIELD: {kind, label}}`, what the Sutra designer offers as linked records) |
 | `GET` | `/trading/landing/role` | the person's trading role (`{role}`: `trader`, `desk-head` or empty) from `drishti.trading.people`, the lens's `trading.people` and their View as choice, without reading data: which Trading landing opens first. The trading module ([ADMIN_GUIDE.md › Drishti Trading](ADMIN_GUIDE.md#162-drishti-trading)) |
 | `GET` | `/trading/landing/{part}` | Drishti Trading's figures as the person, worked out by the trading module: `me` (`{scope: {kind, id, role, source, name, desk, deskName, head, books, canPick, problems}, admin, options?}`), `valuations`, `blotter` (with `page`, the live result set of the day's trades), `risk`, `limits`, `pnl-var`, `traders`; `?for=desk` a trader's desk. Every total is the pivot engine's; `available: false` with `reason` when a figure cannot be given. `Cache-Control: no-store` |
@@ -1260,6 +1271,9 @@ as an administrator's announcement.
 | `POST` | `/admin/dataload/run` | Load now: `{started: true, by}`; while a run still loads none starts: `{started: false, skipped: "skipped: run 20261103T150000Z-drishti-main still loading (12 min)"}` (recorded as a skipped cycle). `400 DRS-5001` the inbox is off here. Audited `dataload.run` |
 | `POST` | `/admin/dataload/retry` | body `{file}` (or `?file=`): a failed file and its `.ready` back into the inbox: `{file, from, to, next}`. `404 DRS-1001` no failed file of that name, `400 DRS-5001` a bad name or one in the inbox already. Audited `dataload.retry` |
 | `POST` | `/admin/dataload/undo` | body `{loadId}`: what undoing that load would do, nothing changed; `{loadId, confirm}` with `confirm` the same id: the load undone, its rows removed from every Delta and Iceberg table of the inbox's lake, one commit per table and date, a replace restored ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#55-undo-a-load) section 5.5): `{loadId, undone, lines: [{table, format, date, removed, restored, replaced}], text}`. `400 DRS-5001` no id, or the undo failed. Audited (`dataload.undo`). |
+| `GET` | `/admin/lakes/tables` | Every table of every lake file with its figures, read from the table's own log (no data file is opened): `{tables: [{lake, root, name, kind, location, format, how, domain, folder, rows, files, bytes, partitionBy, partitions, dates, firstDate, latestDate, version, lastBuild}]}`; a table that cannot be read (on an object store, held in memory, unreadable) carries `error` instead of the figures. Administrators. The console's Admin → Lakes reads it; the console opens no lake folder |
+| `GET` | `/admin/lakes/tables/detail?lake=&name=` | One table in full by its symbolic name in its lake file: the figures above and `byDate: [{date, rows, files, bytes, partitions: [[label, rows]]}]` (newest first), `columns: [{name, type, partition, promoted}]`, `partitionColumns`, `idColumn`, `loads: [{run, startedAt, status, mode, dates, rows, rejected, seconds, engine, error}]` (the lake build's run summaries under the lake root, newest 20). `404 DRS-1001` no such table. Administrators |
+| `GET` | `/admin/lakes/runs?limit=` | The newest lines (default 20, at most 500) of each lake root's run log: `{runs: [{lake, line}]}`. Administrators |
 | `GET` | `/admin/dataload/choices` | The Upload page's pickers ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#35-upload-a-file-and-build-its-ready-admin--data-loads--upload) section 3.5): `{on, node, maxGb, accepted, newTables, defaultLake, lakes, tables: [{table, kind, pack, connector, key, label}], packs, waiting}` |
 | `POST` | `/admin/dataload/upload?file=` | The data file as the raw body (`application/octet-stream`), streamed to `<dataload>/staging/`; `.jsonl`, `.gz`, `.zip`, `.tar`, `.tar.gz`. Refused: a name with a folder, `..` or a leading dot, another type (`400 DRS-5001`), over `upload.max-gb` or the disk floor (`413 DRS-5005`). `{id, file, source, state, size, sha256, rows, suggest, tar, folders}` |
 | `POST` | `/admin/dataload/upload/part?file=&id=&last=` | One part of an upload relayed by another node of the cluster |
@@ -1281,7 +1295,7 @@ Administrators; a personal token needs the `node:drain` scope for the `POST`.
 | Method | Path | Notes |
 |---|---|---|
 | `GET` | `/admin/node` | `{node, drained, since, safeToStop, parts: [{name (net, var-shards), draining, detail, safeToStop}], readiness: {status (UP, DOWN, OUT_OF_SERVICE), enabled, waitingFor: {gate: [line]}}}`: what `/actuator/health/readiness` waits for (joining, an engine's newest date opening, an owned VaR shard not ready) and the drain's state |
-| `POST` | `/admin/node/drain` | body `{"on": true}` (no body: on) drains Drishti\*net's forwarding and the VaR shards at once and turns readiness `OUT_OF_SERVICE`; `safeToStop` once every part has handed its work over (the forwarding after `drishti.node.drain.settle-seconds`, the shards once none is held here). `{"on": false}` takes the node back (a restart does too). The same answer as the `GET`. Audited as `node-drain`, `node-undrain`. The server's own drain on a stop (`drishti.node.drain.on-stop`), `drishti.py node drain` and the rolling upgrade runner (`tools/rolling.py`) use it |
+| `POST` | `/admin/node/drain` | body `{"on": true}` (no body: on) drains Drishti\*net's forwarding and the VaR shards at once and turns readiness `OUT_OF_SERVICE`; `safeToStop` once every part has handed its work over (the forwarding after `drishti.node.drain.settle-seconds`, the shards once none is held here). `{"on": false}` takes the node back (a restart does too). The same answer as the `GET`. Audited as `node-drain`, `node-undrain`. The server's own drain on a stop (`drishti.node.drain.on-stop`), `drishti.py node drain` and the rolling upgrade runner (`drishti.py cluster roll`) use it |
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $DRISHTI_DRAIN_TOKEN" -H 'Content-Type: application/json' -d '{"on":true}' $B/admin/node/drain | jq '{drained, safeToStop}'
@@ -2562,7 +2576,7 @@ the run does not cover is `404 DRS-1001` "no exposure paths for the netting set 
 | `GET /api/v1/risk/exposure/status` | the settings, the hot files (mode, folder, files, bytes, builds, reopenings) and the dates loaded (run, paths, grid, netting sets, trades, tier, hot file, the intake) |
 | `GET /api/v1/risk/exposure/retention` | each date held: whether its trade paths, set matrices, statistics and trade contributions are within their retention ([EXPOSURE_GUIDE.md section 27.3](EXPOSURE_GUIDE.md#27-sizes-performance-and-retention)), and the dates whose paths are beyond |
 | `POST /api/v1/risk/exposure/reload` | administrators: drops the loaded dates (the next request maps the date's hot file again, or reads the lake after a load). `?date=YYYY-MM-DD` drops that business date only (its answers, trade paths and views); `{reloaded, date}` |
-| `GET /api/v1/risk/exposure/official?asOf=` | a date's official end-of-day record: its result version, the inputs' versions, every netting set's, counterparty's, group's and hierarchy node's figures and profile (a viewer who sees every counterparty) |
+| `GET /api/v1/risk/exposure/official?asOf=` | a date's official end-of-day record: its result version, the inputs' versions, every netting set's, counterparty's, group's and hierarchy node's figures and profile (a viewer who sees every counterparty); `trades=true` adds every trade's EE contribution the record kept (`tradeContributions`) |
 | `POST /api/v1/risk/exposure/official?asOf=` | administrators: captures the date officially now (the data-load signal does it by itself): `{status, resultVersion, scopes, nettingSets, nodes, published}` |
 
 **Exposure as a computed kind.** The counterparty-risk pack's reactive connector `exposure-engine` serves `exposure-result` (`EXP <scope>
@@ -3069,6 +3083,43 @@ limited to the people who may use the module, and answers only while the module 
 - The module archetype (`mvn archetype:generate` of `drishti-module-archetype`): `GET /api/v1/<artifactId>/greeting/{name}` answers `{name, greeting}`,
   the smallest module route a new module starts from.
 
+## 39. Hosted engines, lifecycle and role Homes
+
+An engine JAR in `lib/engines` is served by the engine host ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)); every module, pack and connector has one
+lifecycle ([LIFECYCLE.md](../architecture/LIFECYCLE.md)); a role's Home is a Sutra with its tables ([ROLE_HOME_SUTRAS.md](../architecture/ROLE_HOME_SUTRAS.md)).
+Errors: DRS-1036 and DRS-1037 (the table below), and the engine host's ENG- codes in the answer's `code`.
+
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/engines/platform` | the platform the host offers an engine JAR: the packages it sees and the API version |
+| `GET` | `/engines/{id}` | one hosted engine: version, state with its words, inputs and the outputs it answers (what the caller may see) |
+| `GET` | `/engines/{id}/health` | the engine's health: `{state, words, checks[]}` |
+| `GET` | `/engines/{id}/stats` | the engine's counters: asks, time, sessions open, triggers waiting |
+| `POST` | `/engines/{id}/output` | asks an output by name, the parameters and the snapshot's dimensions in the body; the answer is the output's table |
+| `GET` | `/engines/{id}/outputs/{output}` | the same ask with the parameters in the query |
+| `GET` | `/engines/{id}/outputs/{output}/live` | the output as a live table (Data Protocol): the snapshot, then the changes |
+| `GET` | `/admin/engines/host` | Admin → Engines: every hosted engine with its JAR, SHA-384, binding of each input, sessions and triggers waiting |
+| `GET` | `/admin/engines/{id}/lifecycle` | the engine's lifecycle state and the transitions it allows now |
+| `POST` | `/admin/engines/{id}/lifecycle/{action}` | one transition (`start`, `suspend`, `resume`, `shutdown`); refused with DRS-1036 when the state does not allow it |
+| `GET` | `/admin/engines/{id}/template` | `text/plain`: a `config/engines/<id>.yaml` for the engine from its descriptor |
+| `POST` | `/admin/engines/{id}/asks/{name}` | runs one of the engine's declared asks as the administrator (Admin → Engines › Try) |
+| `GET` | `/admin/lifecycle` | every module, pack and connector with its lifecycle state |
+| `GET` | `/admin/lifecycle/graph` | the dependency graph between them, for a shutdown that cascades |
+| `GET` | `/admin/{type}/{name}/lifecycle` | one component's state and its allowed transitions (`type`: `modules`, `packs` or `connectors`) |
+| `POST` | `/admin/{type}/{name}/lifecycle/{transition}` | one transition; `cascade=true` on a pack's shutdown also shuts down the running packs that depend on it |
+| `GET` | `/admin/{type}/{name}/health` | the component's health |
+| `GET` | `/admin/{type}/{name}/stats` | the component's counters, and a connector's backlog |
+| `GET` | `/homes` | the Homes the caller is offered, the one to open first marked (one role, one Home) |
+| `GET` | `/homes/view` | the Home's Sutra bound over its home tables as the person, with their pins, hidden and moved panels and snoozes applied (`home` picks a Home the person is offered; **View as** is an administrator's only)
+| `POST` | `/homes/state` | one change of the caller's own Home, `{action, panel, keys}` with the action one of `pin`, `unpin`, `hide`, `show`, `up`, `down`, `snooze`, `reset`, `visited` (one visit counts per half hour) or `viewas` (an administrator's); answers the Home as it now is
+| `GET` | `/homes/{home}` | the Home's Sutra as served, with `user-can-arrange` and the name the caller's arrangement is kept under |
+| `GET` | `/homes/{home}/tables/{table}` | one of the Home's tables, for the caller (rights and masks apply) |
+| `GET` | `/homes/{home}/status` | the snapshot the panels stand on, and why "Since" may be empty, in words |
+| `GET` | `/homes/{home}/why` | the engine's explanation of one change: the move and each driver's share |
+| `PUT` | `/homes/me` | the caller's own start Home, one they are offered |
+| `POST` | `/homes/admin/snapshot` | administrator: take the snapshot now (after a late load) |
+| `POST` | `/homes/admin/reload` | administrator: read the Home files again |
+
 ## Error code table
 
 The complete list (from `ErrorCode` in `drishti-common`). The first digit groups them: 1 sources and data,
@@ -3093,6 +3144,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-1020 | 404 | engine off | a compute engine is not running on this server and no other server of the cluster runs it ([OPERATIONS_GUIDE.md section 21](ADMIN_GUIDE.md#21-compute-engines-on-or-off)): every endpoint of its API (`/var`, `/exposure`, `/sensitivities`, `/risk-factors`, `/frtb`, `/simm`, `/admin/lakes/memory`) answers this with `engine` in the problem; in a cluster a node that runs it answers instead. An administrator turns it on in Admin → Engines |
 | DRS-1021 | 409 | engine dependency | an engine change refused by a dependency: turning on an engine whose need is off on this server (FRTB-SA without VaR), or off one a running engine needs; the words name both. Turn them together (`withNeeds`, `withDependents`) |
 | DRS-1022 | 503 | engine blocked | logged at start, never answered: an engine on in its file was not started because an engine it needs is off; Admin → Engines and Health show it `blocked` with the reason |
+| DRS-1024 | 503 | engine preparing | an engine is preparing the date asked (its session is opening, or the date is being prepared at start or after a load): `busy: true`, `title` ("Preparing 2026-09-30"), `because` (the stage), `retryAfterSeconds` and `Retry-After`; pages show the busy message and ask again by itself |
 | DRS-1023 | 409 | engine file conflict | the engine's file changed on disk since the page read it (reload), or the engines' folder cannot be written (`DRISHTI_ENGINES_DIR`) |
 | DRS-1025 | 404 | module off | the module of this path is not on here: not installed, not licensed or switched off (`config/modules/<module>.yaml`, `DRISHTI_MODULES_<MODULE>_ENABLED`, `POST /api/v1/admin/modules`; [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md) section 22); its API, new and old paths, answers in words, never 403 |
 | DRS-1026 | 404 | function off | the function (command word) behind this path is off here: its module is off or an administrator switched it off (Admin → Functions) |
@@ -3107,6 +3159,9 @@ and the fix for the codes that need more than the meaning.
 | DRS-1046 | — | connector file not used | a site connector file says `template: <owner>` (or an earlier release generated it) and that template is not here (its module is off or removed): the file is listed, never run on its own |
 | DRS-1048 | — | inbox rules unreadable | a module's `dataload.yaml` cannot be read: its files are not matched by the inbox until it is fixed (Admin → Health) |
 | DRS-1035 | 409 | needs data | a function that is installed and on but whose required data no source serves (`EXP needs data: exposure-path is not bound; ask your data administrator`): its API answers this with the need and `function`; its console page is the needs-data page (200, links to Admin → Data bindings and Help) and the command line says the same words. Binding the data turns it on; never 404 |
+| DRS-1036 | 409 | lifecycle refused | a transition the component's state does not allow (resume of one that is not suspended, suspend of one that is not running); nothing was changed ([LIFECYCLE.md](../architecture/LIFECYCLE.md)) |
+| DRS-1037 | 503 | component suspended | a suspended module, pack or connector answers no new request until it is resumed; its state and caches are kept |
+| DRS-1038 | 409 | release folder read only | a site file or an Admin change would be written inside the release folder; it goes to the site folder (`drishti.site.dir`). Nothing was written |
 | DRS-1032 | 503 | module part unavailable | a module part runs on no node that is up (or is not placed at all, or a forwarded request reached a node it is not placed on); it is never run on an unplaced node |
 | DRS-1017 | 403 | edition pack refused | the server's edition lists its packs with allow-only ([LENSES.md](ADMIN_GUIDE.md#12-what-a-lens-is)): Admin → Packs load, Deploy archive (a failed check) and the registry install refuse any other pack. Add the pack to the edition's packs, or set `drishti.edition-spec.packs.allow-only=false` |
 | DRS-1015 | 503 | connector restarting | the connector the kind is routed to is being restarted (its file changed, a retry) and was not back within 30 s; a read waits that long for it (and for any connector of the kind being restarted) before answering; try again |

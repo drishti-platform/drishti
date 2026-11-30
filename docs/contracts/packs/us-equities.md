@@ -17,7 +17,7 @@
 
 # Data contracts of the us-equities pack
 
-One section per command of the pack: the shape of its data, how it is stored and checked, and what a person still has to confirm. The rules every contract shares are in [the contracts README](../README.md); the index of every command is [packs/README.md](README.md). The pack's README, [modules/capital-markets/packs/us-equities/README.md](../../../modules/capital-markets/packs/us-equities/README.md), links each kind here and to its example (tools/packgen/common/guide_data.py) next to where each kind's data comes from (*Data retrieval*).
+One section per command of the pack: the shape of its data, how it is stored and checked, and what a person still has to confirm. The rules every contract shares are in [the contracts README](../README.md); the index of every command is [packs/README.md](README.md). The pack's README, [modules/external-data/packs/us-equities/README.md](../../../modules/external-data/packs/us-equities/README.md), links each kind here and to its example (tools/packgen/common/guide_data.py) next to where each kind's data comes from (*Data retrieval*).
 
 | Command | Kind | Class | Status | Fields | To review |
 |---|---|---|---|---|---|
@@ -35,7 +35,7 @@ A US listed company: key facts, ten years of annual financials, recent SEC filin
 
 |  |  |
 |---|---|
-| Contract | [us-company.contract.yaml](../../../modules/capital-markets/packs/us-equities/contracts/us-company.contract.yaml) · version 1.0 |
+| Contract | [us-company.contract.yaml](../../../modules/external-data/packs/us-equities/contracts/us-company.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | public data: SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities) |
@@ -57,11 +57,11 @@ A US listed company: key facts, ten years of annual financials, recent SEC filin
 | `SEC_NAME` | text | required |  | The company's name as SEC EDGAR registers it (submissions name). | `Apple Inc.` |  |
 | `CIK` | text | required |  | The SEC Central Index Key, ten digits with leading zeros (text, never a number). | `0000320193` |  |
 | `OTHER_TICKERS` | text | optional |  | The company's other tickers on EDGAR (preferred shares, other classes), comma separated; empty when none. | `C-PN, C-PR` |  |
-| `EXCHANGE` | text | required |  | The exchanges EDGAR lists the company's securities on, comma separated (Nasdaq, NYSE ...). | `Nasdaq` |  |
-| `LISTING` | text | required |  | The listing market from the Nasdaq Trader symbol directory (for example Nasdaq Global Select Market). | `Nasdaq Global Select Market` |  |
-| `SIC` | text | required |  | The SEC Standard Industrial Classification code (four digits, text). | `3571` |  |
-| `SIC_DESCRIPTION` | text | required |  | The company's SIC industry in words, as EDGAR gives it (sicDescription). | `Electronic Computers` |  |
-| `DIVISION` | text | required |  | The letter of the SIC division the code falls in (A to J); empty when unclassified. | `D` |  |
+| `EXCHANGE` | text | optional |  | The exchanges EDGAR lists the company's securities on, comma separated (Nasdaq, NYSE ...). | `Nasdaq` |  |
+| `LISTING` | text | optional |  | The listing market from the Nasdaq Trader symbol directory (for example Nasdaq Global Select Market). | `Nasdaq Global Select Market` |  |
+| `SIC` | text | optional |  | The SEC Standard Industrial Classification code (four digits, text). | `3571` |  |
+| `SIC_DESCRIPTION` | text | optional |  | The company's SIC industry in words, as EDGAR gives it (sicDescription). | `Electronic Computers` |  |
+| `DIVISION` | text | optional |  | The letter of the SIC division the code falls in (A to J); empty when unclassified. | `D` |  |
 | `SECTOR` | text | required |  | The name of the SIC division (Manufacturing, Finance, Insurance and Real Estate ...), or Unclassified. | `Manufacturing` |  |
 | `STATE_OF_INCORPORATION` | text | optional |  | The state (or country) code of incorporation, as EDGAR gives it. | `CA` |  |
 | `FISCAL_YEAR_END` | text | optional |  | The fiscal year end as MM-DD (EDGAR fiscalYearEnd). | `09-26` |  |
@@ -70,14 +70,14 @@ A US listed company: key facts, ten years of annual financials, recent SEC filin
 | `BUSINESS_ADDRESS` | text | optional |  | The business address's city and state or country code, from EDGAR. | `CUPERTINO, CA` |  |
 | `FOUNDED` | date | optional |  | The date the company was founded (YYYY-MM-DD), from Wikidata. | `1976-04-01` |  |
 | `WEBSITE` | text | optional |  | The company's website: Wikidata's, else EDGAR's. | `https://apple.com/qa/` |  |
-| `PHONE` | text | required |  | The business phone number, from EDGAR. | `(408) 996-1010` |  |
+| `PHONE` | text | optional |  | The business phone number, from EDGAR. | `(408) 996-1010` |  |
 | `LEI` | text | optional |  | The company's Legal Entity Identifier (20 characters), from Wikidata or matched in GLEIF by legal name; empty when none was found. | `HWUPKR0MPOU8FGXBT394` |  |
 | `LEI_LEGAL_NAME` | text | optional |  | The legal name GLEIF registers for the LEI. | `Apple Inc.` |  |
 | `LEI_STATUS` | text | optional |  | The LEI's registration status in GLEIF (ISSUED, LAPSED, RETIRED, DUPLICATE ...). | `DUPLICATE`, `ISSUED`, `LAPSED`, `RETIRED` |  |
 | `LEI_SOURCE` | text | optional |  | How the LEI was found: from Wikidata (checked in GLEIF), matched in GLEIF by legal name, or Wikidata only. | `GLEIF, LEI from Wikidata`, `GLEIF, matched by legal name`, `Wikidata` |  |
 | `INDEXES` | record list | required |  | The indices and lists the company is in, one element each: INDEX (DJIA, NDX, SP500, BANKS-US …), NAME and SINCE; empty when it is in none. |  |  |
 | `INDEX_TEXT` | text | optional |  | The names of the indexes and lists the company is a member of, comma separated. | `Dow Jones Industrial Average, Nasdaq-100, S&P 500` |  |
-| `CURRENCY` | text | required |  | The currency the company reports its XBRL financials in (USD for most; a 40-F or 20-F filer may report in CAD, EUR, GBP). | `CAD`, `EUR`, `GBP`, `USD` |  |
+| `CURRENCY` | text | required |  | The currency the company reports its XBRL financials in (USD for most; a 40-F or 20-F filer may report in CAD, EUR, GBP). | `BRL`, `CAD`, `EUR`, `GBP`, `USD` |  |
 | `FISCAL_YEAR` | integer | optional |  | The latest fiscal year with figures: the year of REVENUE, NET_INCOME, ASSETS, LIABILITIES, EQUITY and EPS_DILUTED (an integer). | `2025` |  |
 | `REVENUE` | amount | optional | CURRENCY | Total revenue of FISCAL_YEAR (us-gaap Revenues, else RevenueFromContractWithCustomerExcludingAssessedTax, else net sales), in CURRENCY. | `416161000000` |  |
 | `NET_INCOME` | amount | optional | CURRENCY | Net income (loss) attributable to the company for FISCAL_YEAR (us-gaap NetIncomeLoss, else ProfitLoss), in CURRENCY; a loss negative. | `112010000000` |  |
@@ -85,7 +85,7 @@ A US listed company: key facts, ten years of annual financials, recent SEC filin
 | `LIABILITIES` | integer | optional | currency units of CURRENCY | Total liabilities at the latest fiscal year end (us-gaap Liabilities, else liabilities and equity less total equity). | `285508000000` |  |
 | `EQUITY` | integer | optional | CURRENCY | Stockholders' equity at the end of FISCAL_YEAR (us-gaap StockholdersEquity), in CURRENCY; a number, not a link. | `73733000000` | `equity` |
 | `EPS_DILUTED` | amount | optional | CURRENCY per share | Diluted earnings per share for FISCAL_YEAR (us-gaap EarningsPerShareDiluted, else basic), in CURRENCY per share. | `7.46` |  |
-| `SHARES_OUTSTANDING` | integer | optional | shares | Common shares outstanding on the cover of the latest annual report (dei EntityCommonStockSharesOutstanding). | `14776353000` |  |
+| `SHARES_OUTSTANDING` | amount | optional | shares | Common shares outstanding on the cover of the latest annual report (dei EntityCommonStockSharesOutstanding). | `14776353000` |  |
 | `FINANCIALS` | record list | required |  | The company's figures for each fiscal year, oldest first (up to ten), one element per year: YEAR, PERIOD_END, REVENUE, NET_INCOME, ASSETS, LIABILITIES, EQUITY and EPS_DILUTED, in CURRENCY. |  |  |
 | `FACTS` | record list | required |  | The company's financial facts, one element per concept: FACT (a FACT_ID of the financial-fact kind, <ticker>-<concept>) and LABEL. |  |  |
 | `FILINGS` | record list | required |  | The company's latest EDGAR filings, newest first (up to 20), one element each: ACCESSION, FORM, FILED, REPORT_DATE and DESCRIPTION. |  |  |
@@ -93,7 +93,7 @@ A US listed company: key facts, ten years of annual financials, recent SEC filin
 | `FACT_IDS` | id list | required |  | The company's financial facts: FACT_IDs of the financial-fact kind (<ticker>-<concept>, ABT-REVENUE). |  | `financial-fact` |
 | `FILING_IDS` | id list | required |  | The company's latest filings: ACCESSION numbers of the filing kind. |  | `filing` |
 | `LATEST_FILING` | date | required |  | The filing date of the company's most recent filing (YYYY-MM-DD). | `2026-10-22` |  |
-| `SIC_SECTOR` | id | required |  | The company's SIC industry code (EDGAR sic, four digits as text): the id of the computed sic-sector kind. | `3571` | `sic-sector` |
+| `SIC_SECTOR` | id | optional |  | The company's SIC industry code (EDGAR sic, four digits as text): the id of the computed sic-sector kind. | `3571` | `sic-sector` |
 | `PRICE_HISTORY` | id | required |  | The id of the company's price history (PX-<TICKER>), a kind served live by the prices connector; no data is committed. | `PX-AAPL` |  |
 | `PROVENANCE` | record | required |  | Where the record comes from, one object: SOURCE (SEC EDGAR, Wikidata, GLEIF, Nasdaq Trader), RETRIEVED_AT (YYYY-MM-DD), LICENCE and URL. |  |  |
 | `ECONOMY` | id | optional |  | The company's home economy from its business address: ECON-USA for a US address, ECON-CAN or ECON-GBR for Canada or the UK; an id of the world-economy pack's economy kind; absent otherwise. | `ECON-USA` (pattern `^ECON-`) | `economy` |
@@ -103,8 +103,8 @@ A US listed company: key facts, ten years of annual financials, recent SEC filin
 
 | Field | Type | Presence | Unit | Description | Example or values | Link |
 |---|---|---|---|---|---|---|
-| `INDEX` | text | required |  | The index or list code (SP500, NDX, DJIA, BANKS-US, BANKS-UK, BANKS-CA). | `BANKS-CA`, `BANKS-UK`, `BANKS-US`, `DJIA`, `NDX`, `SP500` |  |
-| `NAME` | text | required |  | The index or list name. | `Canadian banks`, `Dow Jones Industrial Average`, `Major UK banks`, `Major US banks`, `Nasdaq-100`, `S&P 500` |  |
+| `INDEX` | text | required |  | The index or list code (SP500, NDX, DJIA, BANKS-US, BANKS-UK, BANKS-CA). | `BANKS-CA`, `BANKS-UK`, `BANKS-US`, `DJIA`, `NDX`, `R2000`, `SP500` |  |
+| `NAME` | text | required |  | The index or list name. | `Canadian banks`, `Dow Jones Industrial Average`, `Major UK banks`, `Major US banks`, `Nasdaq-100`, `Russell 2000`, `S&P 500` |  |
 | `SINCE` | date | optional |  | The date the company joined the index, from Wikidata, YYYY-MM-DD; empty when Wikidata gives none. | `1998-05-31` |  |
 
 **Nested `FINANCIALS[]`**
@@ -150,11 +150,11 @@ A US listed company: key facts, ten years of annual financials, recent SEC filin
 
 **Validation**
 
-- required: fields `TICKER`, `NAME`, `SEC_NAME`, `CIK`, `EXCHANGE`, `LISTING`, `SIC`, `SIC_DESCRIPTION`, `DIVISION`, `SECTOR`, `PHONE`, `INDEXES`, `CURRENCY`, `FINANCIALS`, `FACTS`, `FILINGS`, `INDEX_IDS`, `FACT_IDS`, `FILING_IDS`, `LATEST_FILING`, `SIC_SECTOR`, `PRICE_HISTORY`, `PROVENANCE`
+- required: fields `TICKER`, `NAME`, `SEC_NAME`, `CIK`, `SECTOR`, `INDEXES`, `CURRENCY`, `FINANCIALS`, `FACTS`, `FILINGS`, `INDEX_IDS`, `FACT_IDS`, `FILING_IDS`, `LATEST_FILING`, `PRICE_HISTORY`, `PROVENANCE`
 - unique: key `TICKER`; per snapshot
 - enum: field LEI_STATUS; values `DUPLICATE`, `ISSUED`, `LAPSED`, `RETIRED`
 - enum: field LEI_SOURCE; values `GLEIF, LEI from Wikidata`, `GLEIF, matched by legal name`, `Wikidata`
-- enum: field CURRENCY; values `CAD`, `EUR`, `GBP`, `USD`
+- enum: field CURRENCY; values `BRL`, `CAD`, `EUR`, `GBP`, `USD`
 - link: field EQUITY; kind equity
 - link: field INDEX_IDS; kind index-membership
 - link: field FACT_IDS; kind financial-fact
@@ -162,8 +162,8 @@ A US listed company: key facts, ten years of annual financials, recent SEC filin
 - link: field SIC_SECTOR; kind sic-sector
 - link: field ECONOMY; kind economy
 - link: field MARKET_WATCH; kind listed-company
-- enum: field INDEXES[].INDEX; values `BANKS-CA`, `BANKS-UK`, `BANKS-US`, `DJIA`, `NDX`, `SP500`
-- enum: field INDEXES[].NAME; values `Canadian banks`, `Dow Jones Industrial Average`, `Major UK banks`, `Major US banks`, `Nasdaq-100`, `S&P 500`
+- enum: field INDEXES[].INDEX; values `BANKS-CA`, `BANKS-UK`, `BANKS-US`, `DJIA`, `NDX`, `R2000`, `SP500`
+- enum: field INDEXES[].NAME; values `Canadian banks`, `Dow Jones Industrial Average`, `Major UK banks`, `Major US banks`, `Nasdaq-100`, `Russell 2000`, `S&P 500`
 - link: field FINANCIALS[].EQUITY; kind equity
 - enum: field FACTS[].LABEL; values `Diluted EPS`, `Net income`, `Revenue`, `Shares outstanding`, `Stockholders' equity`, `Total assets`, `Total liabilities`
 
@@ -261,16 +261,16 @@ A real record, the most complete of the first rows (the one with the most non-em
   ],
   "FILINGS": [
     {
-      "ACCESSION": "0000011544-26-000046",
-      "FORM": "8-K",
-      "FILED": "2026-10-19",
-      "REPORT_DATE": "2026-10-19",
-      "DESCRIPTION": "Current report"
+      "ACCESSION": "0000899140-26-001373",
+      "FORM": "13F-HR",
+      "FILED": "2026-11-16",
+      "REPORT_DATE": "2026-09-30",
+      "DESCRIPTION": "Institutional holdings report"
     },
     {
-      "ACCESSION": "0001628280-26-060471",
+      "ACCESSION": "0001628280-26-072437",
       "FORM": "SCHEDULE 13G/A",
-      "FILED": "2026-09-03",
+      "FILED": "2026-11-09",
       "REPORT_DATE": "",
       "DESCRIPTION": "SCHEDULE 13G/A"
     },
@@ -286,24 +286,24 @@ A real record, the most complete of the first rows (the one with the most non-em
     "… 4 more strings"
   ],
   "FILING_IDS": [
-    "0000011544-26-000046",
-    "0001628280-26-060471",
-    "0000899140-26-000967",
+    "0000899140-26-001373",
+    "0001628280-26-072437",
+    "0001628280-26-072436",
     "… 17 more strings"
   ],
-  "LATEST_FILING": "2026-10-19",
+  "LATEST_FILING": "2026-11-16",
   "SIC_SECTOR": "6331",
   "PRICE_HISTORY": "PX-WRB",
   "PROVENANCE": {
     "SOURCE": "U.S. Securities and Exchange Commission, EDGAR (submissions, XBRL company facts); Wikidata; GLEIF; Nasdaq Trader symbol directory",
-    "RETRIEVED_AT": "2026-10-24",
+    "RETRIEVED_AT": "2026-11-27",
     "LICENCE": "Public domain (SEC EDGAR); CC0 1.0 (Wikidata, GLEIF)",
     "URL": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000011544"
   },
   "_meta": {
     "source": "sec-edgar",
     "dataset": "submissions, companyfacts, Wikidata, GLEIF",
-    "retrievedAt": "2026-10-24",
+    "retrievedAt": "2026-11-27",
     "licence": "public domain; CC0",
     "generation": 1
   },
@@ -317,7 +317,7 @@ An equity index's members (Dow 30, Nasdaq-100, S&P 500) as their tracking ETF re
 
 |  |  |
 |---|---|
-| Contract | [index-membership.contract.yaml](../../../modules/capital-markets/packs/us-equities/contracts/index-membership.contract.yaml) · version 1.1 |
+| Contract | [index-membership.contract.yaml](../../../modules/external-data/packs/us-equities/contracts/index-membership.contract.yaml) · version 1.1 |
 | Class | fundamental |
 | Status | active |
 | Source | public data: SEC EDGAR (with the tracking ETFs' Form N-PORT), Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities) |
@@ -346,9 +346,9 @@ An equity index's members (Dow 30, Nasdaq-100, S&P 500) as their tracking ETF re
 |---|---|---|---|---|---|---|
 | `TICKER` | text | required |  | The member's ticker (its us-company record's key). | `AAPL` |  |
 | `NAME` | text | required |  | The member's name as the pack shows it (Wikidata's label, else EDGAR's name). | `Apple Inc.` |  |
-| `SECTOR` | text | required |  | The name of the member's SIC division. | `Agriculture, Forestry and Fishing`, `Construction`, `Finance, Insurance and Real Estate`, `Manufacturing`, `Mining`, `Retail Trade`, `Services`, `Transportation, Communications, Electric, Gas and Sanitary Services`, `Wholesale Trade` |  |
-| `SIC` | text | required |  | The member's SEC SIC code. | `3571` |  |
-| `SIC_DESCRIPTION` | text | required |  | The SIC code's description, from EDGAR. | `Electronic Computers` |  |
+| `SECTOR` | text | required |  | The name of the member's SIC division. | `Agriculture, Forestry and Fishing`, `Construction`, `Finance, Insurance and Real Estate`, `Manufacturing`, `Mining`, `Retail Trade`, `Services`, `Transportation, Communications, Electric, Gas and Sanitary Services`, `Unclassified`, `Wholesale Trade` |  |
+| `SIC` | text | optional |  | The member's SEC SIC code. | `3571` |  |
+| `SIC_DESCRIPTION` | text | optional |  | The SIC code's description, from EDGAR. | `Electronic Computers` |  |
 | `EXCHANGE` | text | required |  | The exchanges the member is listed on. | `Nasdaq` |  |
 | `REVENUE` | amount | optional | currency units of ROWS[].CURRENCY | The member's revenue for its latest fiscal year. | `416161000000` |  |
 | `NET_INCOME` | amount | optional | currency units of ROWS[].CURRENCY | The member's net income for its latest fiscal year; a loss is negative. | `112010000000` |  |
@@ -369,7 +369,7 @@ An equity index's members (Dow 30, Nasdaq-100, S&P 500) as their tracking ETF re
 
 - required: fields `INDEX`, `NAME`, `MEMBERS`, `ROWS`, `PROVENANCE`
 - unique: key `INDEX`; per snapshot
-- enum: field ROWS[].SECTOR; values `Agriculture, Forestry and Fishing`, `Construction`, `Finance, Insurance and Real Estate`, `Manufacturing`, `Mining`, `Retail Trade`, `Services`, `Transportation, Communications, Electric, Gas and Sanitary Services`, `Wholesale Trade`
+- enum: field ROWS[].SECTOR; values `Agriculture, Forestry and Fishing`, `Construction`, `Finance, Insurance and Real Estate`, `Manufacturing`, `Mining`, `Retail Trade`, `Services`, `Transportation, Communications, Electric, Gas and Sanitary Services`, `Unclassified`, `Wholesale Trade`
 
 **Notes**
 
@@ -392,7 +392,7 @@ A real record, the most complete of the first rows (the one with the most non-em
 {
   "INDEX": "SP500",
   "NAME": "S&P 500",
-  "MEMBERS": 495,
+  "MEMBERS": 494,
   "ROWS": [
     {
       "TICKER": "A",
@@ -414,25 +414,25 @@ A real record, the most complete of the first rows (the one with the most non-em
       "SIC": "3571",
       "SIC_DESCRIPTION": "Electronic Computers",
       "EXCHANGE": "Nasdaq",
-      "REVENUE": 416161000000,
-      "NET_INCOME": 112010000000,
+      "REVENUE": 478834000000,
+      "NET_INCOME": 132175000000,
       "CURRENCY": "USD",
-      "FISCAL_YEAR": 2025,
+      "FISCAL_YEAR": 2026,
       "SINCE": ""
     },
-    "… 493 more elements of the same shape"
+    "… 492 more elements of the same shape"
   ],
   "PROVENANCE": {
     "SOURCE": "SEC Form N-PORT of SPY (State Street(R) SPDR(R) S&P 500(R) ETF Trust), the stocks it reported holding on 2026-06-30 (filed 2026-08-28, accession 0001410368-26-089410); SEC EDGAR (company data); Wikidata (the date a member joined)",
     "LICENCE": "Public domain (SEC EDGAR); CC0 1.0 (Wikidata)",
-    "NOTE": "Membership as the tracking fund holds it on its report date. Index weights and levels are proprietary to their index providers and are not included. Held then, no longer listed by the SEC: AvalonBay Communities Inc, Electronic Arts Inc, Equity Residential, Paramount Skydance Corp, Warner Bros Discovery Inc.",
-    "RETRIEVED_AT": "2026-10-24"
+    "NOTE": "Membership as the tracking fund holds it on its report date. Index weights and levels are proprietary to their index providers and are not included. Held then, no longer listed by the SEC: AvalonBay Communities Inc, Electronic Arts Inc, Equity Residential, Kenvue Inc, Paramount Skydance Corp, Warner Bros Discovery Inc.",
+    "RETRIEVED_AT": "2026-11-27"
   },
   "_meta": {
     "source": "sec-nport",
     "dataset": "holdings of SPY (Form N-PORT)",
     "licence": "public domain",
-    "retrievedAt": "2026-10-24",
+    "retrievedAt": "2026-11-27",
     "generation": 1
   }
 }
@@ -444,7 +444,7 @@ A sector by its SIC code, computed from the companies when asked: its companies 
 
 |  |  |
 |---|---|
-| Contract | [sic-sector.contract.yaml](../../../modules/capital-markets/packs/us-equities/contracts/sic-sector.contract.yaml) · version 1.0 |
+| Contract | [sic-sector.contract.yaml](../../../modules/external-data/packs/us-equities/contracts/sic-sector.contract.yaml) · version 1.0 |
 | Class | computed |
 | Status | active |
 | Source | computed by Drishti: the derived connector us-equities-groupings over the kind us-company |
@@ -509,7 +509,7 @@ The filings browser: the latest SEC filings of the covered companies, of every f
 
 |  |  |
 |---|---|
-| Contract | [filing-feed.contract.yaml](../../../modules/capital-markets/packs/us-equities/contracts/filing-feed.contract.yaml) · version 1.0 |
+| Contract | [filing-feed.contract.yaml](../../../modules/external-data/packs/us-equities/contracts/filing-feed.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | public data: SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities) |
@@ -590,50 +590,50 @@ A real record, the most complete of the first rows (the one with the most non-em
   "FEED": "10-K",
   "NAME": "Annual reports",
   "FORM": "10-K",
-  "FILINGS": 13,
-  "COMPANIES": 13,
-  "LATEST": "2026-10-23",
-  "EARLIEST": "2026-08-05",
+  "FILINGS": 144,
+  "COMPANIES": 143,
+  "LATEST": "2026-11-27",
+  "EARLIEST": "2025-07-29",
   "ROWS": [
     {
-      "ACCESSION": "0001628280-26-067038",
-      "FILED": "2026-10-23",
-      "COMPANY": "JBL",
-      "COMPANY_NAME": "Jabil",
+      "ACCESSION": "0000913760-26-000049",
+      "FILED": "2026-11-27",
+      "COMPANY": "SNEX",
+      "COMPANY_NAME": "StoneX Group Inc.",
       "FORM": "10-K",
       "DESCRIPTION": "Annual report"
     },
     {
-      "ACCESSION": "0001628280-26-066391",
-      "FILED": "2026-10-20",
-      "COMPANY": "FDS",
-      "COMPANY_NAME": "Factset Research Systems Inc",
+      "ACCESSION": "0000907471-26-000063",
+      "FILED": "2026-11-27",
+      "COMPANY": "CASH",
+      "COMPANY_NAME": "Pathward Financial, Inc.",
       "FORM": "10-K",
       "DESCRIPTION": "Annual report"
     },
-    "… 11 more elements of the same shape"
+    "… 142 more elements of the same shape"
   ],
   "BY": [
     {
-      "LABEL": "ACN",
-      "VALUE": 1
+      "LABEL": "VALU",
+      "VALUE": 2
     },
     {
-      "LABEL": "COST",
+      "LABEL": "AAPL",
       "VALUE": 1
     },
-    "… 11 more elements of the same shape"
+    "… 13 more elements of the same shape"
   ],
   "BY_TITLE": "Filings by company",
   "PROVENANCE": {
     "SOURCE": "U.S. Securities and Exchange Commission, EDGAR (submissions: the latest filings of each company covered)",
-    "RETRIEVED_AT": "2026-10-24",
+    "RETRIEVED_AT": "2026-11-27",
     "LICENCE": "Public domain (U.S. Government work); SEC EDGAR fair access policy (descriptive User-Agent, at most 10 requests a second)"
   },
   "_meta": {
     "source": "sec-edgar",
     "dataset": "submissions (recent filings)",
-    "retrievedAt": "2026-10-24",
+    "retrievedAt": "2026-11-27",
     "licence": "public domain",
     "generation": 1
   }
@@ -646,7 +646,7 @@ One SEC filing: its company, form, dates, 8-K items and its links on EDGAR (meta
 
 |  |  |
 |---|---|
-| Contract | [filing.contract.yaml](../../../modules/capital-markets/packs/us-equities/contracts/filing.contract.yaml) · version 1.1 |
+| Contract | [filing.contract.yaml](../../../modules/external-data/packs/us-equities/contracts/filing.contract.yaml) · version 1.1 |
 | Class | fundamental |
 | Status | active |
 | Source | public data: SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities) |
@@ -709,32 +709,36 @@ A real record, the most complete of the first rows (the one with the most non-em
 
 ```json
 {
-  "ACCESSION": "0001104659-26-117587",
-  "COMPANY": "ABT",
-  "COMPANY_NAME": "Abbott Laboratories",
+  "ACCESSION": "0001104659-26-129066",
+  "COMPANY": "AIR",
+  "COMPANY_NAME": "Aar Corp",
   "FORM": "8-K",
   "FORM_NAME": "Current report",
-  "FILED": "2026-10-21",
-  "REPORT_DATE": "2026-10-21",
-  "PRIMARY_DOCUMENT": "tm2627971d1_8k.htm",
+  "FILED": "2026-11-17",
+  "REPORT_DATE": "2026-11-17",
+  "PRIMARY_DOCUMENT": "tm2629863d1_8k.htm",
   "DOCUMENT_DESCRIPTION": "FORM 8-K",
-  "SIZE_KB": 278,
+  "SIZE_KB": 1584,
   "ITEMS": [
     {
-      "ITEM": "8.01",
-      "DESCRIPTION": "Other events"
+      "ITEM": "1.01",
+      "DESCRIPTION": "Entry into a material definitive agreement"
+    },
+    {
+      "ITEM": "2.03",
+      "DESCRIPTION": "Creation of a direct financial obligation"
     },
     {
       "ITEM": "9.01",
       "DESCRIPTION": "Financial statements and exhibits"
     }
   ],
-  "ITEMS_TEXT": "8.01, 9.01",
-  "PATH": "1800/000110465926117587",
+  "ITEMS_TEXT": "1.01, 2.03, 9.01",
+  "PATH": "1750/000110465926129066",
   "_meta": {
     "source": "sec-edgar",
     "dataset": "submissions (recent filings)",
-    "retrievedAt": "2026-10-24",
+    "retrievedAt": "2026-11-27",
     "generation": 1
   }
 }
@@ -746,7 +750,7 @@ One financial concept of one company (revenue, net income, assets...) over up to
 
 |  |  |
 |---|---|
-| Contract | [financial-fact.contract.yaml](../../../modules/capital-markets/packs/us-equities/contracts/financial-fact.contract.yaml) · version 1.0 |
+| Contract | [financial-fact.contract.yaml](../../../modules/external-data/packs/us-equities/contracts/financial-fact.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | public data: SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities) |
@@ -814,38 +818,38 @@ A real record, the most complete of the first rows (the one with the most non-em
 
 ```json
 {
-  "FACT_ID": "ABT-REVENUE",
-  "COMPANY": "ABT",
-  "COMPANY_NAME": "Abbott Laboratories",
-  "CIK": "0000001800",
+  "FACT_ID": "AIR-REVENUE",
+  "COMPANY": "AIR",
+  "COMPANY_NAME": "Aar Corp",
+  "CIK": "0000001750",
   "CONCEPT": "REVENUE",
   "LABEL": "Revenue",
   "UNIT": "USD",
-  "XBRL_TAG": "RevenueFromContractWithCustomerExcludingAssessedTax",
-  "LATEST": 44328000000,
-  "LATEST_YEAR": 2025,
+  "XBRL_TAG": "RevenueFromContractWithCustomerIncludingAssessedTax, SalesRevenueNet",
+  "LATEST": 3308000000,
+  "LATEST_YEAR": 2026,
   "YEARS": 10,
   "HISTORY": [
     {
-      "YEAR": 2016,
-      "PERIOD_END": "2016-12-31",
-      "VALUE": 20853000000,
-      "FILED": "2019-02-22",
-      "ACCESSION": "0001047469-19-000624"
+      "YEAR": 2017,
+      "PERIOD_END": "2017-05-31",
+      "VALUE": 1590800000,
+      "FILED": "2018-07-11",
+      "ACCESSION": "0001047469-18-004978"
     },
     {
-      "YEAR": 2017,
-      "PERIOD_END": "2017-12-31",
-      "VALUE": 27390000000,
-      "FILED": "2020-02-21",
-      "ACCESSION": "0001104659-20-023904"
+      "YEAR": 2018,
+      "PERIOD_END": "2018-05-31",
+      "VALUE": 1748300000,
+      "FILED": "2018-07-11",
+      "ACCESSION": "0001047469-18-004978"
     },
     "… 8 more elements of the same shape"
   ],
   "_meta": {
     "source": "sec-edgar",
     "dataset": "XBRL companyfacts (10-K)",
-    "retrievedAt": "2026-10-24",
+    "retrievedAt": "2026-11-27",
     "generation": 1
   }
 }
@@ -857,7 +861,7 @@ A company's quote and a year of daily prices, read live by the us-equities-price
 
 |  |  |
 |---|---|
-| Contract | [price-history.contract.yaml](../../../modules/capital-markets/packs/us-equities/contracts/price-history.contract.yaml) · version 1.0 |
+| Contract | [price-history.contract.yaml](../../../modules/external-data/packs/us-equities/contracts/price-history.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | public data: Yahoo Finance (us-equities-prices connector, yfinance plugin) |

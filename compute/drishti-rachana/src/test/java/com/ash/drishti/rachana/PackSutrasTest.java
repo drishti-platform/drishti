@@ -27,8 +27,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Every pack's Sutras load with no problems, each pack ALONE with the Drishti UI kit (config/ui-kit, loaded whatever packs are
- * enabled; no pack needs to extend another for its fragments): grammar, expressions and unique name@version.
+ * Every pack's Sutras load with no problems, each pack with the Drishti UI kit (config/ui-kit, loaded whatever packs are enabled) and
+ * with the packs it extends (the loader's one rule: a pack comes with its parents, as a source-system pack comes with trading, whose
+ * deal-ticket fragments it uses): grammar, expressions and unique name@version.
  */
 class PackSutrasTest {
 
@@ -40,6 +41,44 @@ class PackSutrasTest {
         }
     }
 
+    /** The pack's own folder first, then the packs it extends, parents of parents included (pack.yaml: extends). */
+    static List<Path> withParents(Path pack) throws Exception {
+        java.util.Map<String, Path> byName = new java.util.LinkedHashMap<>();
+        try (Stream<Path> all = com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath()
+                .normalize().getParent().getParent()).packDirs().stream()) {
+            all.forEach(p -> byName.put(p.getFileName().toString(), p));
+        }
+        List<Path> out = new java.util.ArrayList<>();
+        java.util.ArrayDeque<Path> todo = new java.util.ArrayDeque<>(List.of(pack));
+        while (!todo.isEmpty()) {
+            Path p = todo.poll();
+            if (out.contains(p)) {
+                continue;
+            }
+            out.add(p);
+            boolean in = false;
+            for (String line : Files.readAllLines(p.resolve("pack.yaml"))) {
+                String t = line.strip();
+                if (line.startsWith("extends:")) {
+                    in = true;
+                    String inline = t.substring("extends:".length()).replaceAll("[\\[\\]]", "").strip();
+                    for (String n : inline.split(",")) {
+                        if (byName.containsKey(n.strip())) {
+                            todo.add(byName.get(n.strip()));
+                        }
+                    }
+                } else if (in && t.startsWith("- ")) {
+                    if (byName.containsKey(t.substring(2).strip())) {
+                        todo.add(byName.get(t.substring(2).strip()));
+                    }
+                } else if (in && !t.isEmpty() && !t.startsWith("#")) {
+                    in = false;
+                }
+            }
+        }
+        return out;
+    }
+
     @AfterEach
     void noKit() {
         com.ash.drishti.rachana.DrishtiRachana.blocks().kit(null);
@@ -49,12 +88,15 @@ class PackSutrasTest {
     @ParameterizedTest
     @MethodSource("packs")
     void packSutrasLoadWithoutProblemsWithTheUiKitAndNoOtherPack(Path pack) throws Exception {
-        long files;
-        try (Stream<Path> s = Files.walk(pack.resolve("sutras"))) {
-            files = s.filter(p -> p.toString().endsWith(".sutra.yaml")).count();
+        List<Path> folders = withParents(pack).stream().map(p -> p.resolve("sutras")).filter(Files::isDirectory).toList();
+        long files = 0;
+        for (Path f : folders) {
+            try (Stream<Path> s = Files.walk(f)) {
+                files += s.filter(p -> p.toString().endsWith(".sutra.yaml")).count();
+            }
         }
         com.ash.drishti.rachana.DrishtiRachana.blocks().kit(KIT);
-        try (SutraRegistry r = new SutraRegistry(new RachanaProperties(List.of(pack.resolve("sutras").toString()), false,
+        try (SutraRegistry r = new SutraRegistry(new RachanaProperties(folders.stream().map(Path::toString).toList(), false,
                 null, null, null, null, null, null, null, null), com.ash.drishti.rachana.LiveCompiler.current())) {
             assertThat(r.problems()).as(pack.getFileName() + " problems").isEmpty();
             assertThat(r.all()).hasSize((int) files);

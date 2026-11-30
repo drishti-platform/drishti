@@ -33,6 +33,8 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
     public static final String SOURCE = "drishti-packs";
     /** The connector files, ahead of the packs' own values and behind the server's configuration. */
     public static final String FILES_SOURCE = "drishti-connector-files";
+    /** The packs that did not load at this start ({@code drishti.start.failed-packs}: their names; {@code .<name>}: why), read by {@link PackRegistry}. */
+    public static final String FAILED = "drishti.start.failed-packs";
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment env, SpringApplication app) {
@@ -90,13 +92,13 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
                 .bind("drishti.packs.added", org.springframework.boot.context.properties.bind.Bindable.listOf(String.class))
                 .orElse(List.of()));
         com.ash.drishti.packs.edition.Edition edition = com.ash.drishti.packs.edition.Editions.of(env);
-        List<String> notInEdition = names.stream().filter(n -> !edition.packAllowed(n)).toList();
+        List<String> notInEdition = names.stream().filter(n -> !n.startsWith("-") && !edition.packAllowed(n)).toList();
         if (!notInEdition.isEmpty()) {                                                   // allow-only: the edition's packs, nothing else
             System.getLogger(PackEnvironmentPostProcessor.class.getName()).log(System.Logger.Level.WARNING,
                     "edition {0} is allow-only: not loading {1} (named by DRISHTI_PACKS, drishti.packs.enabled or Admin -> Packs)", edition.name(), notInEdition);
             names.removeAll(notInEdition);
         }
-        String connDir = env.getProperty("drishti.sources.connectors-dir", System.getenv().getOrDefault("DRISHTI_CONNECTORS_DIR", com.ash.drishti.api.Roots.config("connectors")));
+        String connDir = env.getProperty("drishti.sources.connectors-dir", System.getenv().getOrDefault("DRISHTI_CONNECTORS_DIR", com.ash.drishti.api.Roots.site("connectors")));
         ConnectorFiles files = new ConnectorFiles(com.ash.drishti.api.Roots.anchored(connDir), com.ash.drishti.api.Roots.anchored(PackPaths.dataDir(env)).resolve("connectors"));
         PackLoader loader = new PackLoader(files);
         // where every pack is: the one resolution (KERNEL_AND_MODULES.md section 18), installed for every reader of this process
@@ -104,7 +106,11 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
         resolution.problems().forEach(p -> System.getLogger(PackEnvironmentPostProcessor.class.getName()).log(System.Logger.Level.WARNING, p));
         names.removeIf(n -> resolution.packs().off().containsKey(n.trim()));        // a pack of a module that is off: not loaded (Health says why)
         SamplePolicy samples = SamplePolicy.of(env);                                    // hidden: sample packs are not loaded
-        List<Pack> packs = loader.load(resolution, samples.select(resolution, List.copyOf(names), loader));
+        // one pack never stops the start (owner 2026-11-28): a pack that does not load is left out, logged and reported (Health, Admin -> Packs)
+        java.util.Map<String, String> failed = new java.util.LinkedHashMap<>();
+        List<Pack> packs = loader.loadEach(resolution, samples.select(resolution, List.copyOf(names), loader), failed);
+        failed.forEach((n, why) -> System.getLogger(PackEnvironmentPostProcessor.class.getName()).log(System.Logger.Level.ERROR,
+                "pack {0} did not load and is not active (the other packs start): {1}", n, why));
         java.util.Set<String> suppressed = new java.util.LinkedHashSet<>();
         if (samples.hidden()) {                                                          // ... and the connectors only they use do not start
             suppressed.addAll(SamplePolicy.sampleOnlyConnectors(resolution, loader));
@@ -167,6 +173,8 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
                     + "release and never edited: it is ignored, the template is in force (safe to delete)");
         }
         problems.forEach((n, m) -> fileProps.put("drishti.sources.connector-file-problems." + n, m));
+        fileProps.put(FAILED, String.join(",", failed.keySet()));
+        failed.forEach((n, why) -> fileProps.put(FAILED + "." + n, why.replace("${", "$ {")));   // a reason is words, never a placeholder
         env.getPropertySources().addBefore(SOURCE, new MapPropertySource(FILES_SOURCE, fileProps));
     }
 

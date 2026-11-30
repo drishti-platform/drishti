@@ -81,9 +81,10 @@ def test_a_type_readme_names_its_own_plugin_and_a_template_readme_lists_its_file
 
 
 def test_the_validator_catches_what_the_standard_forbids(tmp_path):
-    good = (PACKS[0] / "README.md").read_text(encoding="utf-8")
-    kinds = yaml.safe_load((PACKS[0] / "pack.yaml").read_text(encoding="utf-8"))["kinds"]
-    bad = tmp_path / PACKS[0].name / "README.md"
+    pack = next(p for p in PACKS if yaml.safe_load((p / "pack.yaml").read_text(encoding="utf-8")).get("kinds"))     # a pack that owns kinds (a source system's pack owns none)
+    good = (pack / "README.md").read_text(encoding="utf-8")
+    kinds = yaml.safe_load((pack / "pack.yaml").read_text(encoding="utf-8"))["kinds"]
+    bad = tmp_path / pack.name / "README.md"
     bad.parent.mkdir()
     bad.write_text(good.replace("## Refreshing the data", "## Refreshing"), encoding="utf-8")
     assert "no '## Refreshing the data' section" in R.problems_pack(bad, kinds)
@@ -99,7 +100,7 @@ def test_the_validator_catches_what_the_standard_forbids(tmp_path):
 
 
 def test_a_pack_readme_data_structure_table_names_fields_types_and_nested_lists():
-    text = (ROOT / "modules" / "banking" / "packs" / "trading" / "README.md").read_text(encoding="utf-8")
+    text = (ROOT / "modules" / "trading-systems" / "packs" / "trading" / "README.md").read_text(encoding="utf-8")
     meta, body = R.split(text)
     assert meta["pack"] == "trading" and "trade" in meta["kinds"] and meta["commands"]["TRD"] == "trade"
     data = R.sections(body)["Data structures"]
@@ -135,3 +136,43 @@ def test_a_pack_readme_has_its_intro_in_the_packs_about_yaml():
         about = yaml.safe_load((pack / "config" / "about.yaml").read_text(encoding="utf-8"))
         assert about.get("intro", {}).get("sections", {}).get("What it is"), f"{pack.name}: intro: in config/about.yaml"
         assert not list((ROOT / "tools" / "packgen").rglob("*.intro.md"))
+
+
+# ------------------------------------------------------------------------------------------------ the loaders' READMEs
+
+LOADERS = ROOT / "tools" / "loaders"
+DAILY = ("mrloader", "external", "news", "genomics")          # the loaders run every day: the full set of sections, Windows and Linux commands
+SECTIONS = ("## What it loads", "## Prerequisites", "## How to check it worked", "## When something goes wrong")
+
+
+@pytest.mark.parametrize("folder", ["", "mrloader", "external", "news", "genomics", "common"])
+def test_every_loader_folder_has_a_readme_with_the_license_header(folder):
+    text = (LOADERS / folder / "README.md").read_text(encoding="utf-8")
+    assert text.startswith("<!--") and "Ashutosh Sinha" in text.split("-->")[0], f"tools/loaders/{folder}/README.md: the copyright header"
+    assert (LOADERS / folder / "README.md").read_text(encoding="utf-8").count("\n") <= 420, "a loader README stays about 400 lines: link the guides for depth"
+
+
+@pytest.mark.parametrize("folder", DAILY)
+def test_a_daily_loader_readme_has_the_operators_sections_and_both_operating_systems(folder):
+    text = (LOADERS / folder / "README.md").read_text(encoding="utf-8")
+    for s in SECTIONS:
+        assert s in text, f"tools/loaders/{folder}/README.md: section {s!r}"
+    assert "daily routine" in text.lower()
+    assert "py -3.13" in text and "python3" in text, f"tools/loaders/{folder}/README.md: commands for Windows (py -3.13) and Linux (python3)"
+    assert ".venv" not in text, "no virtual environment, ever"   # IGNORE pattern: this assertion only keeps the folder name out of the readmes
+
+
+def test_every_feed_is_named_in_the_external_or_the_news_readme():
+    text = "".join((LOADERS / f / "README.md").read_text(encoding="utf-8") for f in ("external", "news", "genomics"))
+    for f in sorted((ROOT / "config" / "feeds").glob("*.yaml")):
+        assert f"`{f.stem}`" in text, f"config/feeds/{f.name}: name the feed in the README of its loader (external, news or genomics)"
+
+
+def test_every_runnable_script_of_a_loader_is_named_in_its_readme():
+    for folder in ("mrloader", "external", "news", "genomics"):
+        text = (LOADERS / folder / "README.md").read_text(encoding="utf-8")
+        for py in sorted((LOADERS / folder).glob("*.py")):
+            body = py.read_text(encoding="utf-8")
+            if py.name.startswith("test_") or "__main__" not in body and folder == "mrloader":
+                continue
+            assert py.name in text or py.stem in text, f"tools/loaders/{folder}/README.md does not name {py.name}"

@@ -33,8 +33,7 @@ intended:
   - decision: D5
     why: "the gallery reads its sections of the examples README; Help > Developer reads a section of API_REFERENCE.md; Help redirects a merged page (help.yaml moved:)"
     paths: ["drishti-console/core/examples.py", "drishti-console/core/guides.py", "drishti-console/routes/help_routes.py",
-            "drishti-console/web/templates/help/_developer.html", "drishti-console/config/help.yaml", "tools/settings_schemas.yaml",
-            "drishti-console/plugins/banking/templates/home/market_landing.html"]
+            "drishti-console/web/templates/help/_developer.html", "drishti-console/config/help.yaml", "tools/settings_schemas.yaml"]
   - decision: HELP
     why: "plan section 3.4: a module's Help, its docs.guides and the content its package copies name the feature guides that absorbed its pack and module guides"
     paths: ["modules/*/docs/help.yaml", "modules/*/module.yaml", "modules/*/content.yaml"]
@@ -46,7 +45,7 @@ intended:
             "kernel/drishti-server/src/main/java/com/ash/drishti/server/explain/PackGuides.java"]
   - decision: GENERATED
     why: "plan section 4: one example per kind on the contract pages (docs/contracts/samples deleted), one CSV_FORMATS page for the loader pages, the guides' data sections, the three kept PDFs"
-    paths: ["tools/contracts.py", "tools/testdata/sample_docs.py", "tools/mrloader/kind_docs.py", "tools/docs/guide_data.py", "tools/docs/md_to_pdf.py"]
+    paths: ["tools/contracts.py", "tools/testdata/sample_docs.py", "tools/loaders/mrloader/kind_docs.py", "tools/docs/guide_data.py", "tools/docs/md_to_pdf.py"]
   - decision: POSITIONING
     why: "owner 2026-11-24: Drishti is a platform for any domain, banking one module; the About page says so"
     paths: ["drishti-console/web/templates/help/about.html"]
@@ -78,3 +77,87 @@ intended:
   - decision: I7N_L
     why: "i7n leftovers: the Help addresses of the data map and Export data follow the command line to CLI_REFERENCE (section 20), and a command's module docstring names ADMIN_GUIDE section 28 and the User guide's Submitting a change"
     paths: ["drishti-console/web/templates/terminal/data.html", "drishti-console/web/templates/terminal/datamap.html", "tools/changecli.py", "drishti-console/routes/embed_v2_routes.py"]
+  - decision: I8
+    why: "i8 (paused, caught up with main at i7n): the engine API, host and seam, the lifecycle, the role Homes and the R2 cut code; its Sutras carry the Home links and the doc fields"
+    paths: ["compute/drishti-rachana/*",
+            "compute/drishti-rachana/src/main/java/com/ash/drishti/rachana/*",
+            "config/engines/*",
+            "config/homes/banking/*",
+            "config/homes/external-data/*",
+            "examples/packs/compute-demo/sutras/*",
+            "modules/reference-data/packs/core/sutras/collateral-and-margin/*",
+            "modules/reference-data/packs/core/sutras/counterparty-and-legal/*",
+            "modules/reference-data/packs/core/sutras/market-data/*",
+            "modules/reference-data/packs/core/sutras/organisation/*",
+            "modules/reference-data/packs/gleif/sutras/*",
+            "drishti-console/core/*",
+            "drishti-console/routes/*",
+            "drishti-console/web/static/js/*",
+            "drishti-console/web/static/js/build/*",
+            "drishti-console/web/templates/*",
+            "drishti-console/web/templates/admin/*",
+            "engines/changes/*",
+            "engines/changes/src/main/java/com/ash/drishti/engines/changes/*",
+            "engines/changes/src/main/resources/META-INF/drishti-engine/*",
+            "engines/changes/tck/cases/changes/*",
+            "examples/packs/finance/sutras/books/*",
+            "examples/packs/finance/sutras/commodities/*",
+            "examples/packs/finance/sutras/credit/*",
+            "examples/packs/finance/sutras/fx/*",
+            "examples/packs/finance/sutras/rates/*",
+            "examples/packs/genomics-fixture/sutras/genomics-and-biology/*",
+            "examples/packs/logistics/sutras/*",
+            "examples/packs/retail-banking/sutras/retail-banking/*",
+            "kernel/drishti-api/src/main/java/com/ash/drishti/api/*",
+            "kernel/drishti-api/src/main/java/com/ash/drishti/api/error/*",
+            "kernel/drishti-api/src/main/java/com/ash/drishti/api/lifecycle/*",
+            "kernel/drishti-common/src/main/java/com/ash/drishti/common/*",
+            "kernel/drishti-engine-host/*",
+            "kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/*",
+            "kernel/drishti-engine-host/src/main/resources/*",
+            "kernel/drishti-engine/src/main/java/com/ash/drishti/engine/source/*",
+            "kernel/drishti-kernel-api/src/main/java/com/ash/drishti/kernel/api/home/*",
+            "kernel/drishti-kernel-api/src/main/java/com/ash/drishti/kernel/api/services/*",
+            "kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/*",
+            "kernel/drishti-packs/src/main/java/com/ash/drishti/packs/*",
+            "kernel/drishti-server/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/api/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/compute/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/enginehost/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/engines/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/home/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/kernelapi/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/lifecycle/*",
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/security/*",
+            "modules/banking/java/banking-compute/src/main/java/com/ash/drishti/banking/compute/var/*",
+            "modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/*",
+            "modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/*",
+            "modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/*",
+            "modules/banking/java/banking-service/src/main/resources/engines/*",
+            "modules/banking/packs/trading/sutras/calypso/*",
+            "modules/banking/packs/trading/sutras/endur/*",
+            "modules/banking/packs/trading/sutras/murex/*",
+            "modules/banking/packs/trading/sutras/pages/*",
+            "modules/external-data/packs/funds/sutras/*",
+            "modules/external-data/packs/us-equities/sutras/*",
+            "modules/external-data/packs/central-banks/sutras/*",
+            "modules/news-and-events/packs/gdelt-events/sutras/*",
+            "modules/external-data/packs/national-statistics/sutras/*",
+            "modules/news-and-events/packs/news-and-markets/sutras/*",
+            "modules/external-data/packs/oecd/sutras/*",
+            "modules/news-and-events/packs/official-news/sutras/*",
+            "modules/external-data/packs/world-development/sutras/*",
+            "modules/external-data/packs/world-economy/sutras/economics/*",
+            "modules/external-data/packs/world-economy/sutras/politics-and-society/*",
+            "modules/genomics/packs/genomics-showcase/sutras/*",
+            "modules/genomics/packs/protein-engineering/sutras/*",
+            "modules/market-data/packs/market-data/sutras/market-data/*",
+            "plugins/drishti-plugin-kafka/src/main/java/com/ash/drishti/plugin/kafka/*",
+            "pom.xml",
+            "testing/drishti-modules-it/*",
+            "tools/*",
+            "tools/drillkit/*",
+            "tools/drillkit/dropin/*",
+            "tools/packgen/banking/*",
+            "tools/packgen/common/*"]

@@ -17,7 +17,7 @@
 
 # Data contracts of the funds pack
 
-One section per command of the pack: the shape of its data, how it is stored and checked, and what a person still has to confirm. The rules every contract shares are in [the contracts README](../README.md); the index of every command is [packs/README.md](README.md). The pack's README, [modules/capital-markets/packs/funds/README.md](../../../modules/capital-markets/packs/funds/README.md), links each kind here and to its example (tools/packgen/common/guide_data.py) next to where each kind's data comes from (*Data retrieval*).
+One section per command of the pack: the shape of its data, how it is stored and checked, and what a person still has to confirm. The rules every contract shares are in [the contracts README](../README.md); the index of every command is [packs/README.md](README.md). The pack's README, [modules/external-data/packs/funds/README.md](../../../modules/external-data/packs/funds/README.md), links each kind here and to its example (tools/packgen/common/guide_data.py) next to where each kind's data comes from (*Data retrieval*).
 
 | Command | Kind | Class | Status | Fields | To review |
 |---|---|---|---|---|---|
@@ -31,7 +31,7 @@ A US mutual fund or ETF from SEC public data: the fact sheet, the look-through h
 
 |  |  |
 |---|---|
-| Contract | [fund.contract.yaml](../../../modules/capital-markets/packs/funds/contracts/fund.contract.yaml) · version 1.0 |
+| Contract | [fund.contract.yaml](../../../modules/external-data/packs/funds/contracts/fund.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | public data: SEC Form N-PORT, Form N-CEN and risk/return summary data sets, SEC and Nasdaq Trader ticker files, GLEIF (drishti.py feed run funds) |
@@ -543,8 +543,8 @@ A real record, the most complete of the first rows (the one with the most non-em
   "LARGEST_PCT": 7.514237,
   "WITH_LEI": 494,
   "EQUITY_PCT": 99.749,
-  "US_COMPANY_PCT": 99.397,
-  "US_COMPANIES": 495,
+  "US_COMPANY_PCT": 99.341,
+  "US_COMPANIES": 494,
   "BY_ASSET": [
     {
       "KEY": "EC",
@@ -604,9 +604,9 @@ A real record, the most complete of the first rows (the one with the most non-em
     {
       "KEY": "Manufacturing",
       "LABEL": "Manufacturing",
-      "PCT": 52.494,
-      "VALUE": 877288695603.0,
-      "COUNT": 202
+      "PCT": 52.437,
+      "VALUE": 876337855309.0,
+      "COUNT": 201
     },
     {
       "KEY": "Services",
@@ -725,13 +725,13 @@ A real record, the most complete of the first rows (the one with the most non-em
   "PROVENANCE": {
     "SOURCE": "U.S. Securities and Exchange Commission: Form N-PORT, Form N-CEN and prospectus risk/return summary data sets; mutual fund ticker file",
     "LICENCE": "Public domain (U.S. Government work); SEC fair access policy (descriptive User-Agent, at most 10 requests a second)",
-    "RETRIEVED_AT": "2026-10-26",
+    "RETRIEVED_AT": "2026-11-27",
     "NOTE": "Holdings, flows and returns as the fund filed them on Form N-PORT for 2026-06-30; census facts from its newest Form N-CEN; fees and calendar-year returns from its newest prospectus risk/return summary. No prices or NAV history."
   },
   "_meta": {
     "source": "sec-nport",
     "dataset": "funds",
-    "retrievedAt": "2026-10-26",
+    "retrievedAt": "2026-11-27",
     "generation": 1
   },
   "MOST_HELD_COMPANY": "NVDA",
@@ -764,53 +764,53 @@ A real record, the most complete of the first rows (the one with the most non-em
     "INDEX_NAME": "S&P 500",
     "BASIS": "tracks",
     "WEIGHTING": "market capitalisation computed from SEC data",
-    "MEMBERS": 495,
-    "MEMBERS_WEIGHTED": 454,
+    "MEMBERS": 494,
+    "MEMBERS_WEIGHTED": 453,
     "MEMBERS_NOT_WEIGHTED": "ABNB, ACN, AOS, APP, ASST, BF-B, BKNG, BRK-B, CME, COIN, CRWD, CVNA, DASH, DDOG, DELL, EL, ERIE, EXPE, FOXA, GOOGL, HONA, HOOD, HRL, IBKR, LEN, MA, META, MKC, NWSA, PKG, PLTR, RL, SPG, STZ, TAP, TKO, TSN, TTD, UHS, XOM, XYZ",
-    "MEMBERS_HELD": 493,
-    "FUND_IN_INDEX_PCT": 99.35,
-    "NOT_IN_INDEX_PCT": 0.65,
-    "ACTIVE_SHARE": 5.29,
+    "MEMBERS_HELD": 492,
+    "FUND_IN_INDEX_PCT": 99.3,
+    "NOT_IN_INDEX_PCT": 0.7,
+    "ACTIVE_SHARE": 5.24,
     "LARGEST_DIFF_COMPANY": "AMZN",
     "LARGEST_DIFF_NAME": "Amazon",
-    "LARGEST_DIFF": -0.772,
+    "LARGEST_DIFF": -0.781,
     "AS_OF": "2026-06-30",
     "ROWS": [
       {
         "COMPANY": "NVDA",
         "NAME": "Nvidia",
         "SECTOR": "Manufacturing",
-        "FUND_PCT": 8.761,
-        "INDEX_PCT": 8.379,
-        "DIFF": 0.382
+        "FUND_PCT": 8.767,
+        "INDEX_PCT": 8.399,
+        "DIFF": 0.368
       },
       {
         "COMPANY": "AAPL",
         "NAME": "Apple Inc.",
         "SECTOR": "Manufacturing",
-        "FUND_PCT": 7.683,
-        "INDEX_PCT": 7.84,
-        "DIFF": -0.157
+        "FUND_PCT": 7.688,
+        "INDEX_PCT": 7.729,
+        "DIFF": -0.041
       },
       "… 23 more elements of the same shape"
     ],
     "SECTORS": [
       {
         "SECTOR": "Manufacturing",
-        "FUND_PCT": 59.56,
-        "INDEX_PCT": 57.66,
-        "TILT": 1.9
+        "FUND_PCT": 59.53,
+        "INDEX_PCT": 57.59,
+        "TILT": 1.94
       },
       {
         "SECTOR": "Finance, Insurance and Real Estate",
-        "FUND_PCT": 11.92,
-        "INDEX_PCT": 12.15,
-        "TILT": -0.23
+        "FUND_PCT": 11.93,
+        "INDEX_PCT": 12.18,
+        "TILT": -0.25
       },
       "… 7 more elements of the same shape"
     ]
   },
-  "ACTIVE_SHARE": 5.29
+  "ACTIVE_SHARE": 5.24
 }
 ```
 
@@ -820,7 +820,7 @@ The reverse look-through: every fund of the pack that holds one us-equities comp
 
 |  |  |
 |---|---|
-| Contract | [fund-holder.contract.yaml](../../../modules/capital-markets/packs/funds/contracts/fund-holder.contract.yaml) · version 1.0 |
+| Contract | [fund-holder.contract.yaml](../../../modules/external-data/packs/funds/contracts/fund-holder.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | public data: SEC Form N-PORT, Form N-CEN and risk/return summary data sets, SEC and Nasdaq Trader ticker files, GLEIF (drishti.py feed run funds) |
@@ -845,7 +845,7 @@ The reverse look-through: every fund of the pack that holds one us-equities comp
 | `ETFS` | integer | required | funds | How many of them are ETFs. Source: computed. | `26` |  |
 | `TOTAL_VALUE` | amount | required | USD | The value the funds hold together. Source: computed from N-PORT CURRENCY_VALUE. | `831040821744.0` |  |
 | `TOTAL_SHARES` | amount | required | shares | The shares the funds hold together. Source: computed from N-PORT BALANCE. | `2809918580.0` |  |
-| `SHARES_OUTSTANDING` | integer | optional | shares | The company's shares outstanding (10-K cover). Source: us-equities us-company.SHARES_OUTSTANDING (SEC XBRL dei). | `14776353000` |  |
+| `SHARES_OUTSTANDING` | amount | optional | shares | The company's shares outstanding (10-K cover). Source: us-equities us-company.SHARES_OUTSTANDING (SEC XBRL dei). | `14776353000` |  |
 | `PCT_OF_SHARES` | rate | optional | % | Shares held over shares outstanding; empty where the filed count cannot be compared. Source: computed. | `19.016` |  |
 | `AVG_WEIGHT` | rate | required | % of net assets | Its average weight in the funds holding it. Source: computed. | `5.425` |  |
 | `MAX_WEIGHT` | rate | required | % of net assets | Its largest weight in a fund. Source: computed. | `14.5683` |  |
@@ -958,13 +958,13 @@ A real record, the most complete of the first rows (the one with the most non-em
   "PROVENANCE": {
     "SOURCE": "U.S. Securities and Exchange Commission: Form N-PORT, Form N-CEN and prospectus risk/return summary data sets; mutual fund ticker file",
     "LICENCE": "Public domain (U.S. Government work); SEC fair access policy (descriptive User-Agent, at most 10 requests a second)",
-    "RETRIEVED_AT": "2026-10-26",
+    "RETRIEVED_AT": "2026-11-27",
     "NOTE": "Every holding of the pack's funds in this company (Form N-PORT), each fund as of its own report date."
   },
   "_meta": {
     "source": "sec-nport",
     "dataset": "funds",
-    "retrievedAt": "2026-10-26",
+    "retrievedAt": "2026-11-27",
     "generation": 1
   }
 }
@@ -976,7 +976,7 @@ The funds and ETFs of the pack that track one us-equities index, by net assets, 
 
 |  |  |
 |---|---|
-| Contract | [index-funds.contract.yaml](../../../modules/capital-markets/packs/funds/contracts/index-funds.contract.yaml) · version 1.0 |
+| Contract | [index-funds.contract.yaml](../../../modules/external-data/packs/funds/contracts/index-funds.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | public data: SEC Form N-PORT, Form N-CEN and risk/return summary data sets, SEC and Nasdaq Trader ticker files, GLEIF (drishti.py feed run funds) |
@@ -1062,7 +1062,7 @@ A real record, the most complete of the first rows (the one with the most non-em
       "NET_ASSETS": 490103179942.0,
       "EXPENSE_RATIO": 0.18,
       "MEMBERS_HELD": 98,
-      "ACTIVE_SHARE": 11.21,
+      "ACTIVE_SHARE": 11.2,
       "REPORT_DATE": "2026-06-30",
       "IS_ETF": true
     },
@@ -1073,7 +1073,7 @@ A real record, the most complete of the first rows (the one with the most non-em
       "NET_ASSETS": 97151481157.0,
       "EXPENSE_RATIO": 0.15,
       "MEMBERS_HELD": 93,
-      "ACTIVE_SHARE": 8.73,
+      "ACTIVE_SHARE": 8.7,
       "REPORT_DATE": "2026-05-31",
       "IS_ETF": true
     }
@@ -1081,13 +1081,13 @@ A real record, the most complete of the first rows (the one with the most non-em
   "PROVENANCE": {
     "SOURCE": "U.S. Securities and Exchange Commission: Form N-PORT, Form N-CEN and prospectus risk/return summary data sets; mutual fund ticker file",
     "LICENCE": "Public domain (U.S. Government work); SEC fair access policy (descriptive User-Agent, at most 10 requests a second)",
-    "RETRIEVED_AT": "2026-10-26",
+    "RETRIEVED_AT": "2026-11-27",
     "NOTE": "The pack's funds whose name names this index (N-CEN says whether a fund is an index fund, not which index); index weights are not public."
   },
   "_meta": {
     "source": "sec-nport",
     "dataset": "funds",
-    "retrievedAt": "2026-10-26",
+    "retrievedAt": "2026-11-27",
     "generation": 1
   }
 }

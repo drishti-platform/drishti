@@ -18,7 +18,7 @@ stand-in of the server's module registry (tests/module_parts_fake.py: the SDK ar
 - removed: the page is the Module removed A page (410), the menu, card, Help section and tool are gone, an open page of it is frozen under
   the notice, and the saved Sutra that uses it says "needs module greeter";
 - reinstalled: all of it is back;
-- the economy module's World page (the World lens's Home) is drawn from the module's own folder, its lists on the Elements grid.
+- the external-data module's World page (the World lens's Home) is drawn from the module's own folder, its lists on the Elements grid.
 
 Skipped when Playwright or its Chromium is missing."""
 import server_answers
@@ -117,7 +117,7 @@ def test_install_remove_and_reinstall_in_the_browser(browser, console):
         page.close()
 
 
-def test_the_world_page_comes_from_the_economy_module(browser, console):
+def test_the_world_page_comes_from_the_external_data_module(browser, console):
     url, _, app = console
     from test_edition import FULL_ABOUT
     server_answers.follow(app, FULL_ABOUT)                                                    # the World lens of the full product: its Home is the module's page
@@ -132,7 +132,7 @@ def test_the_world_page_comes_from_the_economy_module(browser, console):
     try:
         page.goto(url + "/")
         assert page.locator("[data-world-landing]").count() == 1
-        assert page.locator('script[src^="/m/economy/static/"]').count() == 1
+        assert page.locator('script[src^="/m/external-data/static/"]').count() == 1
         assert page.locator("[data-grid=moved][data-elements=grid]").count() == 1        # the Elements grid, no table of its own
         assert page.locator(".wl table").count() == 0
     finally:

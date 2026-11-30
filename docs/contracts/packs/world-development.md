@@ -17,7 +17,7 @@
 
 # Data contracts of the world-development pack
 
-One section per command of the pack: the shape of its data, how it is stored and checked, and what a person still has to confirm. The rules every contract shares are in [the contracts README](../README.md); the index of every command is [packs/README.md](README.md). The pack's README, [modules/economy/packs/world-development/README.md](../../../modules/economy/packs/world-development/README.md), links each kind here and to its example (tools/packgen/common/guide_data.py) next to where each kind's data comes from (*Data retrieval*).
+One section per command of the pack: the shape of its data, how it is stored and checked, and what a person still has to confirm. The rules every contract shares are in [the contracts README](../README.md); the index of every command is [packs/README.md](README.md). The pack's README, [modules/external-data/packs/world-development/README.md](../../../modules/external-data/packs/world-development/README.md), links each kind here and to its example (tools/packgen/common/guide_data.py) next to where each kind's data comes from (*Data retrieval*).
 
 | Command | Kind | Class | Status | Fields | To review |
 |---|---|---|---|---|---|
@@ -30,17 +30,17 @@ One country's World Development Indicators: the latest of each, the world map sh
 
 |  |  |
 |---|---|
-| Contract | [development-profile.contract.yaml](../../../modules/economy/packs/world-development/contracts/development-profile.contract.yaml) · version 1.0 |
+| Contract | [development-profile.contract.yaml](../../../modules/external-data/packs/world-development/contracts/development-profile.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
-| Source | public data: World Bank, World Development Indicators, pulled by the world-development feed (config/feeds/world-development.yaml, tools/feeds/sources/) |
+| Source | public data: World Bank, World Development Indicators, pulled by the world-development feed (config/feeds/world-development.yaml, tools/loaders/(external\|news)/) |
 | Grain | One row per development profile, keyed by PROFILE_ID. |
 | Key | `PROFILE_ID` |
 | Id pattern | `^WDI-` |
 | Dated by | `snapshot` |
 | Cadence | daily (due: the world-development feed's schedule (30 6 * * * UTC); a pull with nothing new writes nothing and the lake keeps its latest date) |
 | Binding hint | lake table `development.development-profile`; the site binds it (`config/bindings.yaml`, Admin → Data bindings) |
-| Test data | modules/economy/packs/world-development/samples |
+| Test data | data/testdata/world-development/development-profile |
 
 **Fields**
 
@@ -111,60 +111,60 @@ One country's World Development Indicators: the latest of each, the world map sh
 - Delivered as JSON Lines: one document a line, UTF-8, gzipped, with a .ready file naming the lake, pack, kind, connector, business date, mode, key, sha256 and row count (DATA_LAKE_GUIDE.md section 4).
 
 <a id="example-world-development-development-profile"></a>
-**Example: `modules/economy/packs/world-development/samples/development-profile.jsonl`**
+**Example: `data/testdata/world-development/development-profile`**
 
 A real record, the most complete of the first rows (the one with the most non-empty fields), two-space indents. A string such as `"… 506 more numbers"` inside an array marks a fold: it stands for the elements left out and is not part of the data.
 
 ```json
 {
-  "CAPITAL": "Canberra",
-  "CENTRAL_GOVERNMENT_DEBT": 57.8834285733848,
-  "COUNTRY_NAME": "Australia",
+  "CAPITAL": "Tirane",
+  "CENTRAL_GOVERNMENT_DEBT": 49.9643490499689,
+  "COUNTRY_NAME": "Albania",
   "DATA_YEAR": "2025",
   "ELECTRICITY_ACCESS": 100.0,
-  "GDP_GROWTH": 1.35039785076631,
-  "GDP_PER_CAPITA": 65129.7227990563,
-  "INCOME_GROUP": "High income",
+  "GDP_GROWTH": 3.78893836241024,
+  "GDP_PER_CAPITA": 12998.147869552,
+  "INCOME_GROUP": "Upper middle income",
   "INDICATORS": [
     {
       "CODE": "SP.POP.TOTL",
       "INDICATOR": "Population, total",
-      "LATEST": 27614411.0,
+      "LATEST": 2349580.0,
       "UNIT": "persons",
-      "WDI_SERIES": "WDIS-AUS-SP_POP_TOTL",
+      "WDI_SERIES": "WDIS-ALB-SP_POP_TOTL",
       "YEAR": "2025"
     },
     {
       "CODE": "NY.GDP.PCAP.CD",
       "INDICATOR": "GDP per capita (current US$)",
-      "LATEST": 65129.7227990563,
+      "LATEST": 12998.147869552,
       "UNIT": "current USD",
-      "WDI_SERIES": "WDIS-AUS-NY_GDP_PCAP_CD",
+      "WDI_SERIES": "WDIS-ALB-NY_GDP_PCAP_CD",
       "YEAR": "2025"
     },
     "… 8 more elements of the same shape"
   ],
   "INDICATOR_COUNT": 10,
-  "INFLATION": 2.87403791660173,
-  "INTERNET_USERS": 96.13140106,
-  "ISO2": "AU",
-  "ISO3": "AUS",
-  "LIFE_EXPECTANCY": 83.0512195121951,
-  "NAME": "Australia",
-  "POPULATION": 27614411.0,
-  "POVERTY_HEADCOUNT": 0.9,
-  "PROFILE_ID": "WDI-AUS",
+  "INFLATION": 2.14618551167387,
+  "INTERNET_USERS": 85.86389923,
+  "ISO2": "AL",
+  "ISO3": "ALB",
+  "LIFE_EXPECTANCY": 79.776,
+  "NAME": "Albania",
+  "POPULATION": 2349580.0,
+  "POVERTY_HEADCOUNT": 0.3,
+  "PROFILE_ID": "WDI-ALB",
   "PROVENANCE": {
     "ATTRIBUTION": "The World Bank: World Development Indicators (CC BY 4.0).",
-    "DATASET": "World Development Indicators (updated 2026-10-08)",
+    "DATASET": "World Development Indicators (updated 2026-11-11)",
     "INTERNAL_ONLY": false,
     "LICENCE": "CC BY 4.0",
-    "RETRIEVED_AT": "2026-11-06",
+    "RETRIEVED_AT": "2026-11-27",
     "SOURCE": "World Bank, World Development Indicators",
-    "URL": "https://data.worldbank.org/country/AU"
+    "URL": "https://data.worldbank.org/country/AL"
   },
-  "REGION": "East Asia & Pacific",
-  "UNEMPLOYMENT": 4.09
+  "REGION": "Europe & Central Asia",
+  "UNEMPLOYMENT": 10.926
 }
 ```
 
@@ -174,17 +174,17 @@ One World Development Indicator of one country by year: the history, the latest 
 
 |  |  |
 |---|---|
-| Contract | [development-series.contract.yaml](../../../modules/economy/packs/world-development/contracts/development-series.contract.yaml) · version 1.0 |
+| Contract | [development-series.contract.yaml](../../../modules/external-data/packs/world-development/contracts/development-series.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
-| Source | public data: World Bank, World Development Indicators, pulled by the world-development feed (config/feeds/world-development.yaml, tools/feeds/sources/) |
+| Source | public data: World Bank, World Development Indicators, pulled by the world-development feed (config/feeds/world-development.yaml, tools/loaders/(external\|news)/) |
 | Grain | One row per development indicator series, keyed by SERIES_ID. |
 | Key | `SERIES_ID` |
 | Id pattern | `^WDIS-` |
 | Dated by | `snapshot` |
 | Cadence | daily (due: the world-development feed's schedule (30 6 * * * UTC); a pull with nothing new writes nothing and the lake keeps its latest date) |
 | Binding hint | lake table `development.development-series`; the site binds it (`config/bindings.yaml`, Admin → Data bindings) |
-| Test data | modules/economy/packs/world-development/samples |
+| Test data | data/testdata/world-development/development-series |
 
 **Fields**
 
@@ -241,45 +241,45 @@ One World Development Indicator of one country by year: the history, the latest 
 - Delivered as JSON Lines: one document a line, UTF-8, gzipped, with a .ready file naming the lake, pack, kind, connector, business date, mode, key, sha256 and row count (DATA_LAKE_GUIDE.md section 4).
 
 <a id="example-world-development-development-series"></a>
-**Example: `modules/economy/packs/world-development/samples/development-series.jsonl`**
+**Example: `data/testdata/world-development/development-series`**
 
 A real record, the most complete of the first rows (the one with the most non-empty fields), two-space indents. A string such as `"… 506 more numbers"` inside an array marks a fold: it stands for the elements left out and is not part of the data.
 
 ```json
 {
-  "CHANGE": 0.0,
-  "COUNTRY_NAME": "Canada",
-  "DEFINITION": "Access to electricity is the percentage of population with access to electricity. Electrification data are collected from industry, national surveys and international sources.",
+  "CHANGE": 1196619.0,
+  "COUNTRY_NAME": "Afghanistan",
+  "DEFINITION": "Total population is based on the de facto definition of population, which counts all residents regardless of legal status or citizenship. The values shown are midyear estimates.",
   "HISTORY": [
     {
-      "VALUE": 100.0,
-      "YEAR": "2019"
+      "VALUE": 30560034.0,
+      "YEAR": "2012"
     },
     {
-      "VALUE": 100.0,
-      "YEAR": "2020"
+      "VALUE": 31622704.0,
+      "YEAR": "2013"
     },
-    "… 4 more elements of the same shape"
+    "… 12 more elements of the same shape"
   ],
-  "INDICATOR": "Access to electricity (% of population)",
-  "INDICATOR_CODE": "EG.ELC.ACCS.ZS",
-  "ISO3": "CAN",
-  "LATEST": 100.0,
-  "LATEST_YEAR": "2024",
-  "NAME": "Canada · Access to electricity (% of population)",
-  "PREVIOUS": 100.0,
-  "PREVIOUS_YEAR": "2023",
+  "INDICATOR": "Population, total",
+  "INDICATOR_CODE": "SP.POP.TOTL",
+  "ISO3": "AFG",
+  "LATEST": 43844111.0,
+  "LATEST_YEAR": "2025",
+  "NAME": "Afghanistan · Population, total",
+  "PREVIOUS": 42647492.0,
+  "PREVIOUS_YEAR": "2024",
   "PROVENANCE": {
     "ATTRIBUTION": "The World Bank: World Development Indicators (CC BY 4.0).",
-    "DATASET": "World Development Indicators (updated 2026-10-08)",
+    "DATASET": "World Development Indicators (updated 2026-11-11)",
     "INTERNAL_ONLY": false,
     "LICENCE": "CC BY 4.0",
-    "RETRIEVED_AT": "2026-11-06",
+    "RETRIEVED_AT": "2026-11-27",
     "SOURCE": "World Bank, World Development Indicators",
-    "URL": "https://data.worldbank.org/indicator/EG.ELC.ACCS.ZS?locations=CA"
+    "URL": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=AF"
   },
-  "SERIES_ID": "WDIS-CAN-EG_ELC_ACCS_ZS",
-  "UNIT": "% of population",
-  "WDI_PROFILE": "WDI-CAN"
+  "SERIES_ID": "WDIS-AFG-SP_POP_TOTL",
+  "UNIT": "persons",
+  "WDI_PROFILE": "WDI-AFG"
 }
 ```

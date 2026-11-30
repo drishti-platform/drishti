@@ -50,7 +50,11 @@ class PacksServedWithoutDemoTest {
      *  pnl-vector: the bank's alternative to scenario-pv, served by risk-store; the demo ships scenario PVs at position grain instead
      *  (its sample is the pack's samples/pnl-vector.jsonl; the generator's trade-grain flag still writes it). */
     static final Set<String> EXEMPT = Set.of("us-equities/price-history", "market-risk/var-official", "counterparty-risk/exposure-official-cpty",
-            "market-risk/pnl-vector");
+            "market-risk/pnl-vector",
+            // SIMM's licensed parameter files: a site loads the version it licenses, nothing is shipped (DRISHTI_RISK: SIMM inputs)
+            "counterparty-risk/simm-parameters",
+            // a site's own cohort tables, read in by the loader with its samples; the demo data has samples, genes and variants only
+            "genomics/cohort");
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
 
     @Test
@@ -64,6 +68,10 @@ class PacksServedWithoutDemoTest {
         List<String> unserved = new ArrayList<>();
         Set<String> packs = new HashSet<>();
         com.ash.drishti.api.resolution.ConfigResolution repo = com.ash.drishti.api.resolution.ConfigResolution.repository(PACKS.toAbsolutePath().normalize().getParent().getParent());
+        Map<String, JsonNode> every = new java.util.LinkedHashMap<>();                // every pack's connectors, by name
+        for (Path dir : repo.packDirs().stream().filter(d -> Files.isRegularFile(d.resolve("pack.yaml"))).sorted().toList()) {
+            YAML.readTree(dir.resolve("pack.yaml").toFile()).path("connectors").properties().forEach(e -> every.putIfAbsent(e.getKey(), e.getValue()));
+        }
         try (Stream<Path> dirs = repo.packDirs().stream()) {
             for (Path dir : dirs.filter(d -> Files.isRegularFile(d.resolve("pack.yaml"))).sorted().toList()) {
                 String pack = dir.getFileName().toString();
@@ -75,6 +83,7 @@ class PacksServedWithoutDemoTest {
                     com.fasterxml.jackson.databind.node.ObjectNode conns = p.path("connectors").isObject() ? ((com.fasterxml.jackson.databind.node.ObjectNode) p.path("connectors")).deepCopy()
                             : YAML.createObjectNode();
                     repo.templatesForKinds(List.of(kind)).forEach((n, t) -> conns.putIfAbsent(n, YAML.valueToTree(t)));
+                    every.forEach((n, c) -> conns.putIfAbsent(n, c));   // a source pack's connectors of this kind (endur's trade-endur: kind trade)
                     if (!EXEMPT.contains(pack + "/" + kind) && !served(pack, kind, conns, datasets, fed)) {
                         unserved.add(pack + "/" + kind);
                     }
@@ -127,6 +136,9 @@ class PacksServedWithoutDemoTest {
                 }
                 for (JsonNode ds : feed.path("datasets")) {
                     out.add(feed.path("lake").asText() + "/" + ds.path("pack").asText() + "/" + ds.path("kind").asText());
+                    if (ds.path("table").isTextual()) {        // a feed's own table, read as a kind of that name (genomics: clinvar-variant, ensembl-gene)
+                        out.add(feed.path("lake").asText() + "/" + ds.path("pack").asText() + "/" + ds.path("table").asText());
+                    }
                 }
             }
         }

@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The world-development feed (docs/guides/WORLD_DATA_GUIDE.md section 20.5): World Bank World Development Indicators by country and
-# year into worldlake, for the world-development pack. Class: tools/feeds/sources/world_development.py. Daily; incremental (the WDI
+# year into worldlake, for the world-development pack. Class: tools/loaders/external/world_development.py. Daily; incremental (the WDI
 # source's last-updated date: unchanged, nothing is written). Edit the selection below to choose the countries, years and indicators.
 # It is the one fetcher of the World Bank's WDI: the world-economy feed (06:45, after this one) reads this feed's output.
 # Run: python3 tools/drishti.py feed run world-development (WORLD_DATA_GUIDE.md); options.sources holds each source's licence and terms; the rest of
@@ -55,6 +55,8 @@ datasets:
     pack: world-development
     kind: development-series
     key: SERIES_ID
+snapshot:
+  note: refreshes data/testdata/world-development (the latest data of a live run), its reference samples and its README
 options:
   module: economy
   sources:
@@ -70,7 +72,7 @@ options:
   countries: all
   years: 15                      # back from the business year; earlier when series-from's years.first is earlier
   # The one fetcher of WDI: every `kind: wdi` code of this file is pulled into development-series too (series only, no profile
-  # field), so the world-economy feed reads them from here (tools/feeds/sources/publicsector.py wdi_rows) and never calls the API.
+  # field), so the world-economy feed reads them from here (tools/loaders/common/publicsector.py wdi_rows) and never calls the API.
   series-from: tools/realdata/sources.yaml
   # The World Bank aggregates pulled as series too (no profile): the world, its seven regions, its four income groups (the ones the
   # world-economy pack shows beside the countries).

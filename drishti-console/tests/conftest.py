@@ -32,7 +32,16 @@ CONSOLE = Path(__file__).resolve().parent.parent
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 sys.path.insert(0, str(CONSOLE))
 sys.path.append(str(CONSOLE.parent / "tools"))   # tools/resolved.py: where the packs are (the Java resolver's answer, through the jar)
+from core import api_compat  # noqa: E402 - after the console folder is on the path
 # the stand-in server serves the retired example packs finance and logistics (examples/packs), as the server's tests do
+# SAFETY: no test ever reaches the owner's live nodes and console. The in-process consoles of the tests name a dead server (assigned, never
+# setdefault: a caller's own DRISHTI_BACKEND_URL is not honoured); a test that needs a backend passes its own, and the guard below refuses a
+# connection to the owner's ports from this process (tests/test_no_live_ports_guard.py)
+os.environ["DRISHTI_BACKEND_URL"] = "http://127.0.0.1:1"
+os.environ.pop("DRISHTI_BACKEND_URLS", None)
+import live_ports_guard  # noqa: E402
+
+live_ports_guard.install()
 os.environ.setdefault("DRISHTI_PACKS_EXTRA_DIRS", str(CONSOLE.parent / "examples" / "packs"))
 # the servers the tests start keep their scratch in /tmp, a RAM disk: a free-space guard of 1 GB and 1%, not the site's 20 GB and 10%
 # (drishti.disk.min-free-gb, min-free-percent), so a busy run's scratch never refuses a date; a test of the guard sets its own
@@ -77,7 +86,7 @@ if not os.environ.get("DRISHTI_RESOLVED_CACHE"):
     os.environ["DRISHTI_RESOLVED_CACHE"] = _RESOLVED
     atexit.register(shutil.rmtree, _RESOLVED, True)
 _DATA_OWNER2 = "DRISHTI_TEST_DATA_DIR_PID"
-if not os.environ.get("DRISHTI_DATA_DIR") or os.environ.get(_DATA_OWNER2, str(os.getpid())) != str(os.getpid()):
+if os.environ.get(_DATA_OWNER2) != str(os.getpid()):   # a caller's DRISHTI_DATA_DIR is never honoured
     # the module boot of every Java command the tests start (the resolver, sutra, the loaders) unpacks the packages into <data>/cache/modules:
     # that data folder is this process's own too (one per pytest process, also when the drill has set DRISHTI_RESOLVED_CACHE), never the
     # repository's data/, which the drill checks is left unchanged
@@ -98,6 +107,7 @@ import select_helpers  # noqa: E402
 import browser_engine  # noqa: E402
 
 browser_engine.install()                          # DRISHTI_BROWSER=webkit|firefox: the engine every test launches as "chromium" (browser_engine.py)
+select_helpers.install_playwright_timeouts()      # one default wait on every new browser context (select_helpers.py)
 select_helpers.install_playwright_shim()          # select_option and input_value on drishti-inputs' <drishti-select> (select_helpers.py)
 from core.app import create_app  # noqa: E402
 from core.backend import BackendError  # noqa: E402
@@ -307,6 +317,10 @@ class FakeBackend:
 
     async def settings(self, ident=None):
         return {}
+
+    async def patch_settings(self, changes: dict, ident=None) -> dict:
+        """PATCH /me/settings (the theme menu, the Home picker): the server's answer is the changed settings."""
+        return dict(changes)
 
     async def studio_settings(self, ident=None):
         return {"save": False}
@@ -1372,6 +1386,10 @@ def forget_backend_answers(app) -> None:
 def client(backend):
     app = create_app(load_settings(CONSOLE / "config"))
     app.state.backend = backend
+
+    async def stand_in_about(url):          # the console's watch asks the stand-in, never the default URL (the owner's running server may answer there)
+        return {"product": "Drishti", "version": "1.2.0", "api": api_compat.SUPPORTED_MIN}
+    app.state.backend_watch.probe = stand_in_about
     _SESSION_APPS.append(app)
     return TestClient(app)
 

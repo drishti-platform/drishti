@@ -14,7 +14,7 @@
 
 # The central-banks feed (docs/guides/WORLD_DATA_GUIDE.md section 20.5): policy rates and market series from FRED (the Federal Reserve
 # Bank of St. Louis) and the Bank of Canada's Valet API into worldlake, for the central-banks pack. Class:
-# tools/feeds/sources/central_banks.py. Daily; incremental (each series asked from a few days before its last observation).
+# tools/loaders/external/central_banks.py. Daily; incremental (each series asked from a few days before its last observation).
 # FRED needs a free API key (https://fred.stlouisfed.org/docs/api/api_key.html) in DRISHTI_FRED_API_KEY; without it the FRED series are
 # left out, said in the run's log, and the Bank of Canada's (no key) still load.
 # Run: python3 tools/drishti.py feed run central-banks (WORLD_DATA_GUIDE.md); options.sources holds each source's licence and terms; the rest of
@@ -60,6 +60,8 @@ datasets:
     pack: central-banks
     kind: rate-series
     key: SERIES_ID
+snapshot:
+  note: refreshes data/testdata/central-banks (the latest data of a live run), its reference samples and its README
 options:
   module: economy
   sources:

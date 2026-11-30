@@ -278,6 +278,8 @@ public final class ModuleBoot {
                 refused.put(name, e.getMessage());
             } catch (UncheckedIOException e) {
                 refused.put(name, name + ": " + e.getMessage());
+            } catch (RuntimeException e) {                               // any other fault of one package refuses it, never the start
+                refused.put(name, name + ": " + e);
             }
         }
         byId.forEach((id, found) -> {
@@ -303,6 +305,8 @@ public final class ModuleBoot {
                 refused.put(id, e.getMessage());
             } catch (UncheckedIOException e) {
                 refused.put(id, f.manifest().label() + ": " + e.getMessage());
+            } catch (RuntimeException e) {                               // any other fault of one module refuses it, never the start
+                refused.put(id, f.manifest().label() + ": " + e);
             }
         });
         if (sweep) {
@@ -459,6 +463,8 @@ public final class ModuleBoot {
                 refused.put(where, e.getMessage());
             } catch (IOException e) {
                 refused.put(where, folder + ": " + DmodManifest.FILE + " does not read: " + e.getMessage());
+            } catch (RuntimeException e) {                               // any other fault of one folder refuses it, never the start
+                refused.put(where, folder + ": " + e);
             }
         }
         byId.forEach((id, list) -> {

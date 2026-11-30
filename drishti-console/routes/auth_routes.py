@@ -214,7 +214,8 @@ async def save_settings(request: Request):
 
 
 async def _landing(request: Request, profile: dict, target: str) -> str:
-    """Where to go after signing in: the page asked for, or the user's chosen landing page when none was."""
+    """Where to go after signing in: the page asked for, or the user's chosen landing page when none was. The role Homes (Your Home, ``/home``)
+    are opt-in: a person reaches them from Home's picker or sets ``/home`` as their landing page."""
     if target != "/t":
         return target
     who = request.app.state.auth.identity_for(profile)

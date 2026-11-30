@@ -73,7 +73,7 @@ public final class PinnedDates {
     }
 
     /**
-     * The settings of an engine's pinned dates ({@code drishti.var.pinned}, {@code drishti.ccr.exposure.pinned}).
+     * The settings of an engine's pinned dates (such as {@code drishti.var.pinned}).
      *
      * @param monthEnd the last business day of each month
      * @param quarterEnd the last business day of March, June, September and December

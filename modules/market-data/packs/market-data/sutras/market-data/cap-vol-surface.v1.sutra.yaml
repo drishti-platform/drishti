@@ -16,6 +16,7 @@
 rachana: 1.2
 sutra: cap-vol-surface
 version: 1
+libraries: [core@1]
 description: Cap vols by maturity and strike.
 doc:
   summary: "Cap vols by maturity and strike."
@@ -28,6 +29,15 @@ doc:
   examples:
     - "/v/cap-vol-surface/CPV-AUD"
     - "CPV CPV-AUD"
+  category: "Market data"
+  tags: ["cap-vol-surface", "market-data", "chart", "table"]
+  use-when: "You have one cap/floor volatility surface (its id, or a link from another screen) and want to read it in full: cap vols by maturity and strike."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One cap/floor volatility surface record (kind cap-vol-surface); the page reads SURFACE_ID, CURRENCY, ATM_5Y, GRID."
+    sample-row: {"SURFACE_ID": "CPV-AUD", "CURRENCY": "AUD", "ATM_5Y": 124.3, "MODEL": "Normal, stripped caplets"}
+  example: "CPV CPV-AUD"
+  keywords: ["cap vol surface", "cap/floor volatility surface", "market data"]
   since: "2.7.0"
 match: { kind: cap-vol-surface, priority: 10 }
 title: { pill: Market data · Cap/floor volatility surface, id: $.SURFACE_ID }
@@ -48,18 +58,20 @@ panels:
       - { label: "3%", bind: "@.K_3", fmt: price2 }
       - { label: "4%", bind: "@.K_4", fmt: price2 }
       - { label: "5%", bind: "@.K_5", fmt: price2 }
-  - id: grid
-    kind: table
-    title: Cap vols (bp)
-    key: F2
-    rows: $.GRID
-    columns:
-      - { label: Maturity, bind: "@.MATURITY" }
-      - { label: ATM, bind: "@.ATM", fmt: price2 }
-      - { label: "2%", bind: "@.K_2", fmt: price2 }
-      - { label: "3%", bind: "@.K_3", fmt: price2 }
-      - { label: "4%", bind: "@.K_4", fmt: price2 }
-      - { label: "5%", bind: "@.K_5", fmt: price2 }
+  - use: core/data-table@1
+    as: grid
+    with:
+      id: grid
+      title: Cap vols (bp)
+      key: F2
+      rows: $.GRID
+      columns:
+        - { label: Maturity, bind: "@.MATURITY" }
+        - { label: ATM, bind: "@.ATM", fmt: price2 }
+        - { label: "2%", bind: "@.K_2", fmt: price2 }
+        - { label: "3%", bind: "@.K_3", fmt: price2 }
+        - { label: "4%", bind: "@.K_4", fmt: price2 }
+        - { label: "5%", bind: "@.K_5", fmt: price2 }
   - { use: series-line@1, with: { id: atm, title: ATM by maturity, area: right, rows: $.GRID, x: MATURITY, y: ATM } }
   - { use: data-provenance@1 }
 keys: { F8: impact, F9: raw }

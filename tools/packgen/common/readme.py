@@ -129,7 +129,8 @@ def problems_pack(path: Path, kinds: list[str]) -> list[str]:
     meta, body = split(path.read_text(encoding="utf-8"))
     if meta is None:
         return ["no valid YAML front matter"]
-    out = _missing(meta, PACK_KEYS) + _sections_ok(body, PACK_SECTIONS)
+    # a pack that owns no kind (it only feeds another pack's kind: a source system's pack) has an empty kinds list, which is right
+    out = _missing(meta, [k for k in PACK_KEYS if k != "kinds" or kinds]) + _sections_ok(body, PACK_SECTIONS)
     if "pack" in meta and meta["pack"] != path.parent.name:
         out.append(f"front matter names pack '{meta['pack']}', the folder is '{path.parent.name}'")
     data = sections(body).get("Data structures", "")
@@ -403,6 +404,22 @@ def module_of(pack: str) -> str | None:
     return p.module if p is not None else None
 
 
+def _links_from(pack_dir: Path, text: str) -> str:
+    """The README's links as written for a pack four folders below the repository (``modules/<m>/packs/<p>``), made right for where this pack
+    is (an example pack is three below), and a link to a documentation page that is not there (the contracts pages cover the modules' packs
+    only) left as its text."""
+    try:
+        depth = len(Path(pack_dir).resolve().relative_to(ROOT).parts)
+    except ValueError:
+        return text
+    if depth != 4:
+        text = re.sub(r"\]\((?:\.\./){4}", "](" + "../" * depth, text)
+    def keep(m: "re.Match[str]") -> str:
+        target = (Path(pack_dir).resolve() / m.group(2)).resolve()
+        return m.group(0) if target.is_file() else m.group(1)
+    return re.sub(r"\[([^\]]+)\]\(((?:\.\./)+docs/(?:contracts/packs|guides)/[A-Za-z_./-]+\.md)(?:#[^)]*)?\)", keep, text)
+
+
 def render_pack(pack_dir: Path, generator: str | None = None, files: dict | None = None, intro: dict | None = None) -> str:
     """A pack's README.md. ``files``: {path: text} a generator is about to write (pack.yaml, samples), read before the disk."""
     pack_dir = Path(pack_dir)
@@ -556,6 +573,10 @@ def render_pack(pack_dir: Path, generator: str | None = None, files: dict | None
         out += ["Examples:", ""] + _table(["Type", "Shows"], [[f"`{e[0]}`", e[1] if len(e) > 1 else ""] for e in ex if e])
     if sutras:
         out += ["Screens (Sutras):", ""] + _table(["Sutra", "Kind", "What it shows"], [[f"`{s['sutra']}`", f"`{s['kind']}`", _first_sentence(s["description"])] for s in sutras])
+    secs = [x for x in (m.get("sections") or []) if isinstance(x, dict)]
+    if secs:                                               # what the pack adds to another kind's record page (pack.yaml sections:)
+        out += ["Sections it adds to other pages (shown only for the rows named, and only while the pack is on):", ""] + _table(
+            ["Kind", "Shown when", "Section"], [[f"`{x.get('kind')}`", f"`{x.get('when', 'always')}`", f"`{x.get('file')}`"] for x in secs])
     # -- sources
     out += ["## Data sources and licences", ""]
     if isec.get("Data sources and licences"):
@@ -617,4 +638,4 @@ def render_pack(pack_dir: Path, generator: str | None = None, files: dict | None
         out.append(isec["See also"])
     out += ["- [Packs](../../../../docs/guides/BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which) and the [pack developer's guide](../../../../docs/guides/BUILD_GUIDE.md) "
             "(the README standard).", ""]
-    return "\n".join(out).rstrip() + "\n"
+    return _links_from(pack_dir, "\n".join(out).rstrip() + "\n")

@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The national-statistics feed (docs/guides/WORLD_DATA_GUIDE.md section 20.5): Statistics Canada's Web Data Service by vector into
-# worldlake, for the national-statistics pack. Class: tools/feeds/sources/national_statistics.py. Daily (StatCan releases at 08:30
+# worldlake, for the national-statistics pack. Class: tools/loaders/external/national_statistics.py. Daily (StatCan releases at 08:30
 # Eastern); incremental (from a quarter before each vector's last period, merged into the kept history; no newer release, nothing
 # written). No key.
 # A vector's frequency is read from WDS; `frequency:` overrides it (daily, weekly, monthly, quarterly, annual ...).
@@ -51,6 +51,8 @@ datasets:
     pack: national-statistics
     kind: statistics-series
     key: SERIES_ID
+snapshot:
+  note: refreshes data/testdata/national-statistics (the latest data of a live run), its reference samples and its README
 options:
   module: economy
   sources:

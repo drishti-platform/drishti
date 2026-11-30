@@ -289,13 +289,20 @@ class Edition:
         return [str(x) for x in out] if isinstance(out, list) else []
 
     @property
+    def home_name(self) -> str | None:
+        """An optional role Home the lens opens on ``/home`` for a person with no start Home of their own (``home.home``); None when it names none.
+        The lens's own landing is still what ``/`` shows: the role Homes are opt-in (Your Home, the Home picker)."""
+        h = str(self._get("home.home") or "") if self.active else ""
+        return h if re.fullmatch(r"[a-z][a-z0-9-]{1,63}", h) else None
+
+    @property
     def landing(self) -> str:
         return str(self._get("home.landing") or "today") if self.active else "today"
 
     @property
     def landing_template(self) -> str:
         """The page that draws the edition's landings (``home.template``: the console's ``home/<name>_landing.html``, or a hosted module's
-        ``<module>:<name>_landing.html``, e.g. ``economy:world_landing.html``; it names its own script and style). Anything else, or a file
+        ``<module>:<name>_landing.html``, e.g. ``external-data:world_landing.html``; it names its own script and style). Anything else, or a file
         that names none (written before 2.9.7), keeps the Drishti Risk page."""
         t = str(self._get("home.template") or "") if self.active else ""
         return t if _LANDING_TEMPLATE.fullmatch(t) else DEFAULT_LANDING_TEMPLATE

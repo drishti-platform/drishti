@@ -24,8 +24,8 @@ import java.util.function.Function;
 /**
  * The readers of the official results follow the format they are published in (2.9.5). A pack's read-only connector over
  * {@code risk-results} (BI's {@code var-results}, {@code exposure-results}: {@code plugin: delta} in the packs) becomes, when the server
- * publishes those results to Iceberg ({@code drishti.var.official.format} or {@code drishti.ccr.exposure.official.format}:
- * {@code iceberg}), an Iceberg connector over the official root ({@code root: ${<prefix>.root:<the template's root>}}, {@code engine:
+ * publishes those results to Iceberg (the engine's
+ * {@code official.format} setting: {@code iceberg}), an Iceberg connector over the official root ({@code root: ${<prefix>.root:<the template's root>}}, {@code engine:
  * native}, and the {@code s3.*} settings of {@code <prefix>.storage} as placeholders). This is the template itself as the server sees
  * it: the file generated from it at start says {@code plugin: iceberg}, a file never edited follows when the format changes (its
  * template's fingerprint changed), and an edited file is kept and its difference listed (Admin &rarr; Connectors &rarr; Template

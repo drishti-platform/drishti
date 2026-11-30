@@ -17,14 +17,14 @@
 
 # Data contracts of the news-and-markets pack
 
-One section per command of the pack: the shape of its data, how it is stored and checked, and what a person still has to confirm. The rules every contract shares are in [the contracts README](../README.md); the index of every command is [packs/README.md](README.md). The pack's README, [modules/economy/packs/news-and-markets/README.md](../../../modules/economy/packs/news-and-markets/README.md), links each kind here and to its example (tools/packgen/common/guide_data.py) next to where each kind's data comes from (*Data retrieval*).
+One section per command of the pack: the shape of its data, how it is stored and checked, and what a person still has to confirm. The rules every contract shares are in [the contracts README](../README.md); the index of every command is [packs/README.md](README.md). The pack's README, [modules/news-and-events/packs/news-and-markets/README.md](../../../modules/news-and-events/packs/news-and-markets/README.md), links each kind here and to its example (tools/packgen/common/guide_data.py) next to where each kind's data comes from (*Data retrieval*).
 
 | Command | Kind | Class | Status | Fields | To review |
 |---|---|---|---|---|---|
 | [TOPIC](#topic-news-topic-news-topic) | `news-topic` | fundamental | active | 9 | 6 |
 | [NEWS](#news-headlines-news) | `news` | fundamental | active | 14 | 3 |
 | [CO](#co-listed-company-listed-company) | `listed-company` | fundamental | active | 12 | 6 |
-| [QUOTE](#quote-quote-and-price-history-quote) | `quote` | fundamental | active | 26 | 5 |
+| [QUOTE](#quote-quote-and-price-history-quote) | `quote` | fundamental | active | 27 | 5 |
 
 ## TOPIC: News topic (`news-topic`)
 
@@ -32,7 +32,7 @@ A topic and the news about it: headlines (newest first) with their publishers an
 
 |  |  |
 |---|---|
-| Contract | [news-topic.contract.yaml](../../../modules/economy/packs/news-and-markets/contracts/news-topic.contract.yaml) · version 1.0 |
+| Contract | [news-topic.contract.yaml](../../../modules/news-and-events/packs/news-and-markets/contracts/news-topic.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | reference |
@@ -42,7 +42,7 @@ A topic and the news about it: headlines (newest first) with their publishers an
 | Dated by | `snapshot` |
 | Cadence | static (due: to be confirmed) |
 | Binding hint | lake table `news.news-topic`; the site binds it (`config/bindings.yaml`, Admin → Data bindings) |
-| Test data | modules/economy/packs/news-and-markets/samples |
+| Test data | data/testdata/news-and-markets/news-topic |
 
 **Fields**
 
@@ -80,7 +80,7 @@ A topic and the news about it: headlines (newest first) with their publishers an
 - enum values inferred from the data, not from a glossary: CATEGORY: confirm they are closed lists.
 
 <a id="example-news-and-markets-news-topic"></a>
-**Example: `modules/economy/packs/news-and-markets/samples/news-topic.jsonl`**
+**Example: `data/testdata/news-and-markets/news-topic`**
 
 A real record, the most complete of the first rows (the one with the most non-empty fields), two-space indents. A string such as `"… 506 more numbers"` inside an array marks a fold: it stands for the elements left out and is not part of the data.
 
@@ -97,12 +97,7 @@ A real record, the most complete of the first rows (the one with the most non-em
   "EDITION": "default",
   "NEWS_ID": "NEWS-India",
   "NEWS_ALL_ID": "NEWS-India~all",
-  "ECONOMY": "ECON-IND",
-  "_meta": {
-    "source": "reference",
-    "generation": 1,
-    "live": false
-  }
+  "ECONOMY": "ECON-IND"
 }
 ```
 
@@ -112,7 +107,7 @@ The headlines for one name, as the news connector computed them: newest first, f
 
 |  |  |
 |---|---|
-| Contract | [news.contract.yaml](../../../modules/economy/packs/news-and-markets/contracts/news.contract.yaml) · version 1.0 |
+| Contract | [news.contract.yaml](../../../modules/news-and-events/packs/news-and-markets/contracts/news.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | public data: Google News (news connector) |
@@ -134,7 +129,7 @@ The headlines for one name, as the news connector computed them: newest first, f
 | `EDITION` | text | required |  | The Google News edition the headlines come from: language and country (en-US, de-DE, ja-JP). | `de-DE`, `en-US`, `ja-JP` |  |
 | `RELEVANCE_FILTER` | text | required |  | on when headlines not about ENTITY were dropped (the pipeline's relevance step), off for the ~all record. | `off`, `on` |  |
 | `COUNT` | integer | required |  | How many headlines ITEMS holds: at most the news connector's max-items setting (15 in the snapshot). | `15` |  |
-| `FETCHED_AT` | text | required |  | When the headlines were fetched, as text: date and time in UTC, and in the snapshot "(snapshot captured <date>)". | `2026-10-18 03:25 UTC (snapshot captured 2026-10-18)`, `2026-10-18 03:26 UTC (snapshot captured 2026-10-18)`, `2026-10-18 03:27 UTC (snapshot captured 2026-10-18)` |  |
+| `FETCHED_AT` | text | required |  | When the headlines were fetched, as text: date and time in UTC, and in the snapshot "(snapshot captured <date>)". | `2026-10-18 03:25 UTC (snapshot captured 2026-10-18)` |  |
 | `ITEMS` | record list | required |  | The headlines, newest first, one element each: PUBLISHED, SOURCE (the publisher), TITLE and LINK. |  |  |
 | `BY_SOURCE` | record list | required |  | How many of the headlines each publisher wrote, one element per publisher: SOURCE and COUNT. |  |  |
 | `PIPELINE` | record list | required |  | What each step of the news pipeline did, one element per step in order (relevance, duplicates …): STEP, KEPT and DROPPED (headline counts). |  |  |
@@ -173,7 +168,7 @@ The headlines for one name, as the news connector computed them: newest first, f
 | Field | Type | Presence | Unit | Description | Example or values | Link |
 |---|---|---|---|---|---|---|
 | `FEED` | text | required |  | The feed the headlines came from (Google News RSS). | `Google News RSS (news.google.com)` |  |
-| `FETCHED` | text | required |  | When the connector fetched the feed, as text (YYYY-MM-DD HH:MM UTC). | `2026-10-18 03:25 UTC`, `2026-10-18 03:26 UTC`, `2026-10-18 03:27 UTC` |  |
+| `FETCHED` | text | required |  | When the connector fetched the feed, as text (YYYY-MM-DD HH:MM UTC). | `2026-10-18 03:25 UTC` |  |
 | `CACHED_FOR` | text | required |  | How long the connector caches a fetch (its cache TTL), as text. | `3600 s` |  |
 | `TERMS` | text | required |  | The terms the headlines may be shown under. | `Headlines and links belong to their publishers; shown for i…` |  |
 | `SNAPSHOT` | text | required |  | Says the document is served from the committed snapshot in the demo lake, not live. | `Snapshot captured 2026-10-18 03:24 UTC from Google News; se…` |  |
@@ -189,10 +184,8 @@ The headlines for one name, as the news connector computed them: newest first, f
 - enum: field EDITION; values `de-DE`, `en-US`, `ja-JP`
 - enum: field RELEVANCE_FILTER; values `off`, `on`
 - range: field COUNT; min 0
-- enum: field FETCHED_AT; values `2026-10-18 03:25 UTC (snapshot captured 2026-10-18)`, `2026-10-18 03:26 UTC (snapshot captured 2026-10-18)`, `2026-10-18 03:27 UTC (snapshot captured 2026-10-18)`
 - range: field BY_SOURCE[].COUNT; min 0
 - enum: field PIPELINE[].STEP; values `duplicates`, `limit`, `relevance`
-- enum: field PROVENANCE.FETCHED; values `2026-10-18 03:25 UTC`, `2026-10-18 03:26 UTC`, `2026-10-18 03:27 UTC`
 
 **Notes**
 
@@ -211,71 +204,71 @@ A real record, the most complete of the first rows (the one with the most non-em
 
 ```json
 {
-  "NEWS_ID": "NEWS-Alphabet",
-  "ENTITY": "Alphabet",
+  "NEWS_ID": "NEWS-Amazon",
+  "ENTITY": "Amazon",
   "ALIASES": [
-    "Google",
-    "GOOGL"
+    "AMZN",
+    "AWS"
   ],
   "EDITION": "en-US",
   "RELEVANCE_FILTER": "on",
   "COUNT": 15,
-  "FETCHED_AT": "2026-10-18 03:25 UTC (snapshot captured 2026-10-18)",
+  "FETCHED_AT": "2026-11-27 22:35 UTC (snapshot captured 2026-11-27)",
   "ITEMS": [
     {
-      "PUBLISHED": "2026-10-18 01:37 UTC",
-      "SOURCE": "Simply Wall Street",
-      "TITLE": "Alphabet (GOOGL) Plans Toronto Robotaxi Service By 2028",
-      "LINK": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOWF9ZUUxETmlWdDF5VS1QVjZFbU5YUWp4bGlRTmpSWTJzTUtkZ0hSR3Ntcmt1R0JZVU45VkNXU0hHYk9TQXU0dERzeENqQ0FBY3JKbk45VmMzN01sWHg3MllVQ1JIamViNnFzUlZUbVNneGVCeG80WGtzZVhKampYOUptTWJIUTVRTmFwU0laczNUcXRLYnExYnlyX0ZFTkQ2R0ZFcTFmVGJGMjNkU1Q2NlprRF9NTWppRkHSAb8BQVVfeXFMTUdQaUJxbkkwMzNEbGFIVXRXN3lud0ZWbDVfczV6eEhST1ptaWhFQTVHVGdqUF9Pc0FnTlhvZGpBT1FaeHdoRUhBcUlSMmVucU1qSjB2c2JiMWx6X1hicFlHTUVCUEJJX1kwTHlVa0FvY082ZS1kMDRTV1gtQXpabXl0aXNGYjU3anl6TDNaXzlmQThRR1hOMm5tY2lSTkhwZl82cGd6Y1pBRkNTTGRTeGpCUUxJM3Z6b213bGhmRDA?oc=5",
-      "SNIPPET": ""
+      "PUBLISHED": "2026-11-27 22:30 UTC",
+      "SOURCE": "CNN",
+      "TITLE": "I found the 98 best Amazon Black Friday deals on AirPods, Bissell vacuums and more",
+      "LINK": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1pNlk1MDh6Yk9xakoxUXhuVWt5alRvYlhKelQxLWxrcFI0Vk05Z0dlSG9wZmZhWEVTWjNOOExXdzNjUHJGM1dwblJtWWQ3VXhpZnFLVHkyQmJiR21pMGVpNzFyNm1ya0t1bXBuY21oc01LUGp5dnEtcF94eHQ?oc=5",
+      "SNIPPET": "CNN Amazon Black Friday deals: Live updates on the best discounts from Apple, Yeti, Ninja, Ring, KitchenAid and more during the biggest sale of the year Yahoo Amazon Black Friday Is Live, and We’re Hand-Picking the Best Deals, From $5 TODAY.com"
     },
     {
-      "PUBLISHED": "2026-10-18 00:03 UTC",
-      "SOURCE": "TradingKey",
-      "TITLE": "Alphabet Stock Price Forecast: Can Expanding Access to Gemini 4 Argon Help Its Stock Recover?",
-      "LINK": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxNcG1EUWVvaFpxcDgwRzNNZzRRb2tJTlMzSWVmYjJEb0UwSUZYNy1Dc3pSZmRvdTF0UnRkZHZoNDlLSHFPWWhDVDRmeWUzV25HNWRmLUg3Q3h5Nkh5N3ZmY0ZDZldqZmVxdThnc3BKQmdGbVBENDhhelk0cXlEVlZWT19lNk01eTllOWRCTnRqRDI0TkJidEQyRkhIaUR2eE5kX2prYXdwWXFRaWpNQmF6NEZwODdhWjVJSnNqQ0xnSlVQV1pSWVN2OThxLW5SR2ZwOVVHZlNNWURrREgxQnVVVGpwcmI4VUJseDJLVA?oc=5",
+      "PUBLISHED": "2026-11-27 22:24 UTC",
+      "SOURCE": "NJ.com",
+      "TITLE": "This blowout brush started the trend and it’s $38 for Black Friday at Amazon",
+      "LINK": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQMUY1eENLV0FFbzV0WWlYdGhBUXNTVkdqdGNiNGRJZ3hSaktpS2VacGZWZ3huNUw2S24wd2o3VXBnVkFYZGQxbWY4dC1iOFhSMXNTeHJDNDhEV3MtVXpnUHRlb0MzX19ocW9ib0Ztb1NOSTJwLVFXR2c1YUE0YW4yZ1NyN0tyWDVNS25QSFB6czl3SlIxbDJpS0pQMks1TlVubmhIODJ0Ry1WR3Z3NHR5SEt4UU1KcnJ3UUthNEhn0gHSAUFVX3lxTE1KUmx3emRzMmlrZVZkcVNmYXM4dmZsVzJFRmg2VFJBdmlMYmJVV0pPMnM3UUNtdlpENGZFWHBmMk1udldMWDdpVG92cFBYSXUySkVTM3N2ZEw4LUliRGxzUUhkQ2hZRmJlbm9Kd3RsN3FYd01kT3l1VEc5Y25ZWTJEa3FqTTFjYmk1VFFDMkRjd3FKTmNWX05TWG5JZDdpOGo1ekJHUEJ3bHRfUGRWd3R1eFk5MndXaHhaazdza3JjNW9OUlBjUk1ieXJoYlRYN2Y1QQ?oc=5",
       "SNIPPET": ""
     },
     "… 13 more elements of the same shape"
   ],
   "BY_SOURCE": [
     {
-      "SOURCE": "The Motley Fool",
-      "COUNT": 3
+      "COUNT": 2,
+      "SOURCE": "Yahoo"
     },
     {
-      "SOURCE": "Benzinga",
-      "COUNT": 2
+      "COUNT": 1,
+      "SOURCE": "CNN"
     },
-    "… 10 more elements of the same shape"
+    "… 12 more elements of the same shape"
   ],
   "PIPELINE": [
     {
-      "DROPPED": 4,
-      "KEPT": 96,
-      "STEP": "relevance"
+      "STEP": "relevance",
+      "DROPPED": 6,
+      "KEPT": 94
     },
     {
+      "STEP": "duplicates",
       "DROPPED": 0,
-      "KEPT": 96,
-      "STEP": "duplicates"
+      "KEPT": 94
     },
     {
-      "DROPPED": 81,
-      "KEPT": 15,
-      "STEP": "limit"
+      "STEP": "limit",
+      "DROPPED": 79,
+      "KEPT": 15
     }
   ],
   "FETCHED": 100,
   "PROVENANCE": {
     "FEED": "Google News RSS (news.google.com)",
-    "FETCHED": "2026-10-18 03:25 UTC",
+    "FETCHED": "2026-11-27 22:35 UTC",
     "CACHED_FOR": "3600 s",
     "TERMS": "Headlines and links belong to their publishers; shown for information",
-    "SNAPSHOT": "Snapshot captured 2026-10-18 03:24 UTC from Google News; served from the demo lake (news-store), not live; the data belongs to its providers, shown for demonstration"
+    "SNAPSHOT": "Snapshot captured 2026-11-27 22:34 UTC from Google News; served from the demo lake (news-store), not live; the data belongs to its providers, shown for demonstration"
   },
-  "SNAPSHOT": "Snapshot captured 2026-10-18 03:24 UTC from Google News",
-  "SNAPSHOT_CAPTURED_AT": "2026-10-18T03:24:33Z"
+  "SNAPSHOT": "Snapshot captured 2026-11-27 22:34 UTC from Google News",
+  "SNAPSHOT_CAPTURED_AT": "2026-11-27T22:34:37Z"
 }
 ```
 
@@ -285,7 +278,7 @@ A listed company: its live quote and price history (yfinance connector) and its 
 
 |  |  |
 |---|---|
-| Contract | [listed-company.contract.yaml](../../../modules/economy/packs/news-and-markets/contracts/listed-company.contract.yaml) · version 1.0 |
+| Contract | [listed-company.contract.yaml](../../../modules/news-and-events/packs/news-and-markets/contracts/listed-company.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | reference |
@@ -295,7 +288,7 @@ A listed company: its live quote and price history (yfinance connector) and its 
 | Dated by | `snapshot` |
 | Cadence | static (due: to be confirmed) |
 | Binding hint | lake table `news.listed-company`; the site binds it (`config/bindings.yaml`, Admin → Data bindings) |
-| Test data | modules/economy/packs/news-and-markets/samples |
+| Test data | data/testdata/news-and-markets/listed-company |
 
 **Fields**
 
@@ -337,7 +330,7 @@ A listed company: its live quote and price history (yfinance connector) and its 
 - enum values inferred from the data, not from a glossary: EXCHANGE: confirm they are closed lists.
 
 <a id="example-news-and-markets-listed-company"></a>
-**Example: `modules/economy/packs/news-and-markets/samples/listed-company.jsonl`**
+**Example: `data/testdata/news-and-markets/listed-company`**
 
 A real record, the most complete of the first rows (the one with the most non-empty fields), two-space indents. A string such as `"… 506 more numbers"` inside an array marks a fold: it stands for the elements left out and is not part of the data.
 
@@ -358,12 +351,7 @@ A real record, the most complete of the first rows (the one with the most non-em
   "ECONOMY": "ECON-USA",
   "QUOTE_ID": "QUOTE-AAPL",
   "NEWS_ID": "NEWS-Apple",
-  "NEWS_ALL_ID": "NEWS-Apple~all",
-  "_meta": {
-    "source": "reference",
-    "generation": 1,
-    "live": false
-  }
+  "NEWS_ALL_ID": "NEWS-Apple~all"
 }
 ```
 
@@ -373,7 +361,7 @@ A quote and recent price history for a ticker, as the yfinance connector compute
 
 |  |  |
 |---|---|
-| Contract | [quote.contract.yaml](../../../modules/economy/packs/news-and-markets/contracts/quote.contract.yaml) · version 1.0 |
+| Contract | [quote.contract.yaml](../../../modules/news-and-events/packs/news-and-markets/contracts/quote.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | public data: Yahoo Finance (yfinance connector) |
@@ -415,6 +403,7 @@ A quote and recent price history for a ticker, as the yfinance connector compute
 | `PROVENANCE` | record | required |  | Where the quote comes from, one object: FEED (Yahoo Finance's public chart endpoint), FETCHED (ISO-8601 UTC), CACHED_FOR, TERMS and SNAPSHOT. |  |  |
 | `SNAPSHOT` | text | required |  | Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py). | `Snapshot captured 2026-10-18 03:24 UTC from Yahoo Finance` |  |
 | `SNAPSHOT_CAPTURED_AT` | timestamp | required |  | When the snapshot was captured, ISO-8601 UTC. | `2026-10-18T03:24:33Z` |  |
+| `ANALYTICS` | record | required |  | The figures computed from HISTORY's closes when the snapshot was captured (the yfinance plugin's PriceAnalytics): one object. |  |  |
 
 **Nested `HISTORY[]`**
 
@@ -426,6 +415,21 @@ A quote and recent price history for a ticker, as the yfinance connector compute
 | `LOW` | amount | required | currency units of CURRENCY | The bar's lowest price. | `247.27000427246094` |  |
 | `CLOSE` | amount | required | currency units of CURRENCY | The bar's closing price. | `252.2899932861328` |  |
 | `VOLUME` | amount | required | shares | The bar's traded volume. | `49147000.0` |  |
+
+**Nested `ANALYTICS`**
+
+| Field | Type | Presence | Unit | Description | Example or values | Link |
+|---|---|---|---|---|---|---|
+| `OBSERVATIONS` | integer | required |  | The daily closes the history holds. | `251` |  |
+| `RETURN_1M` | rate | optional |  | close / close 21 trading days earlier - 1 (empty when the history is shorter). | `0.042783` |  |
+| `RETURN_3M` | rate | optional |  | The same over 63 trading days. | `0.121489` |  |
+| `RETURN_6M` | rate | optional |  | The same over 126 trading days. | `0.148946` |  |
+| `RETURN_PERIOD` | rate | required |  | The last close over the first - 1. | `0.285781` |  |
+| `VOLATILITY` | rate | required |  | The sample standard deviation of the daily log returns x sqrt(252). | `0.250772` |  |
+| `MAX_DRAWDOWN` | rate | required |  | The largest fall from a running high to a later close, negative. | `-0.13823` |  |
+| `BENCHMARK` | text | optional |  | The symbol beta is measured against (the connector setting benchmark; empty when none, as in the snapshot). | `SPY` |  |
+| `BETA` | amount | optional |  | cov(daily log returns, the benchmark's) / var(the benchmark's), on their common dates; empty with fewer than 21 common closes. | `1.12` |  |
+| `CORRELATION` | rate | optional |  | The correlation of the daily log returns with the benchmark's. | `0.83` |  |
 
 **Nested `PROVENANCE`**
 
@@ -441,7 +445,7 @@ A quote and recent price history for a ticker, as the yfinance connector compute
 
 **Validation**
 
-- required: fields `QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `SNAPSHOT`, `SNAPSHOT_CAPTURED_AT`
+- required: fields `QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `SNAPSHOT`, `SNAPSHOT_CAPTURED_AT`, `ANALYTICS`
 - unique: key `QUOTE_ID`; per snapshot
 - pattern: field QUOTE_ID; pattern ^QUOTE-
 - link: field QUOTE_ID; kind quote
@@ -472,49 +476,61 @@ A real record, the most complete of the first rows (the one with the most non-em
   "EXCHANGE": "NasdaqGS",
   "CURRENCY": "USD",
   "INSTRUMENT_TYPE": "EQUITY",
-  "PRICE": 343.46,
-  "PREVIOUS_CLOSE": 342.0,
-  "CHANGE": 1.4599999999999795,
-  "CHANGE_PCT": 0.4269005847953157,
-  "DAY_LOW": 340.46,
-  "DAY_HIGH": 347.82,
+  "PRICE": 358.54,
+  "PREVIOUS_CLOSE": 355.5799865722656,
+  "CHANGE": 2.9600134277343955,
+  "CHANGE_PCT": 0.832446577285874,
+  "DAY_LOW": 355.64,
+  "DAY_HIGH": 359.5,
   "FIFTY_TWO_WEEK_LOW": 243.42,
-  "FIFTY_TWO_WEEK_HIGH": 348.15,
-  "VOLUME": 59852690.0,
+  "FIFTY_TWO_WEEK_HIGH": 360.83,
+  "VOLUME": 22683910.0,
   "MARKET_CAP": null,
   "MARKET_STATE": "CLOSED",
-  "AS_OF": "2026-10-16 16:00 America/New_York (snapshot captured 2026-10-18)",
+  "AS_OF": "2026-11-27 13:00 America/New_York (snapshot captured 2026-11-27)",
   "HISTORY": [
     {
-      "DATE": "2025-10-17",
-      "OPEN": 248.02000427246094,
-      "HIGH": 253.3800048828125,
-      "LOW": 247.27000427246094,
-      "CLOSE": 252.2899932861328,
-      "VOLUME": 49147000.0
+      "DATE": "2025-11-28",
+      "OPEN": 277.260009765625,
+      "HIGH": 279.0,
+      "LOW": 275.989990234375,
+      "CLOSE": 278.8500061035156,
+      "VOLUME": 20135600.0
     },
     {
-      "DATE": "2025-10-20",
-      "OPEN": 255.88999938964844,
-      "HIGH": 264.3800048828125,
-      "LOW": 255.6300048828125,
-      "CLOSE": 262.239990234375,
-      "VOLUME": 90483000.0
+      "DATE": "2025-12-01",
+      "OPEN": 278.010009765625,
+      "HIGH": 283.4200134277344,
+      "LOW": 276.1400146484375,
+      "CLOSE": 283.1000061035156,
+      "VOLUME": 46587700.0
     },
     "… 249 more elements of the same shape"
   ],
-  "DAY_RANGE": "340.46 – 347.82",
-  "FIFTY_TWO_WEEK_RANGE": "243.42 – 348.15",
+  "DAY_RANGE": "355.64 – 359.50",
+  "FIFTY_TWO_WEEK_RANGE": "243.42 – 360.83",
   "HISTORY_RANGE": "1y",
   "INTERVAL": "1d",
+  "ANALYTICS": {
+    "OBSERVATIONS": 251,
+    "RETURN_1M": 0.042783,
+    "RETURN_3M": 0.121489,
+    "RETURN_6M": 0.148946,
+    "RETURN_PERIOD": 0.285781,
+    "VOLATILITY": 0.250772,
+    "MAX_DRAWDOWN": -0.13823,
+    "BENCHMARK": "",
+    "BETA": null,
+    "CORRELATION": null
+  },
   "PROVENANCE": {
     "FEED": "Yahoo Finance public chart endpoint (unofficial)",
-    "FETCHED": "2026-10-18T03:24:33.511628799Z",
+    "FETCHED": "2026-11-27T22:34:37.501331967Z",
     "CACHED_FOR": "3600 s",
     "TERMS": "Sample and internal demonstration use only; not for production or redistribution",
-    "SNAPSHOT": "Snapshot captured 2026-10-18 03:24 UTC from Yahoo Finance; served from the demo lake (news-store), not live; the data belongs to its providers, shown for demonstration"
+    "SNAPSHOT": "Snapshot captured 2026-11-27 22:34 UTC from Yahoo Finance; served from the demo lake (news-store), not live; the data belongs to its providers, shown for demonstration"
   },
-  "SNAPSHOT": "Snapshot captured 2026-10-18 03:24 UTC from Yahoo Finance",
-  "SNAPSHOT_CAPTURED_AT": "2026-10-18T03:24:33Z"
+  "SNAPSHOT": "Snapshot captured 2026-11-27 22:34 UTC from Yahoo Finance",
+  "SNAPSHOT_CAPTURED_AT": "2026-11-27T22:34:37Z"
 }
 ```

@@ -16,6 +16,7 @@
 rachana: 1.2
 sutra: repo-curve
 version: 1
+libraries: [core@1]
 description: General-collateral or specials repo rates by term.
 doc:
   summary: "General-collateral or specials repo rates by term."
@@ -28,6 +29,15 @@ doc:
   examples:
     - "/v/repo-curve/REPO-AUD"
     - "REPO REPO-AUD"
+  category: "Market data"
+  tags: ["repo-curve", "market-data", "table"]
+  use-when: "You have one repo curve (its id, or a link from another screen) and want to read it in full: general-collateral or specials repo rates by term."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One repo curve record (kind repo-curve); the page reads CURVE_ID, CURRENCY, COLLATERAL, OVERNIGHT, AS_OF, POINTS."
+    sample-row: {"CURVE_ID": "REPO-AUD", "CURRENCY": "AUD", "COLLATERAL": "General collateral (government)", "OVERNIGHT": 0.0352, "AS_OF": "2026-09-30"}
+  example: "REPO REPO-AUD"
+  keywords: ["repo curve", "market data"]
   since: "2.7.0"
 match: { kind: repo-curve, priority: 10 }
 title: { pill: Market data · Repo curve, id: $.CURVE_ID }
@@ -38,12 +48,14 @@ strip:
   - { label: As of, bind: $.AS_OF, fmt: date }
 panels:
   - { use: series-line@1, with: { id: curve, title: Repo rates (%), key: F2, y: RATE } }
-  - id: points
-    kind: table
-    title: Terms
-    rows: $.POINTS
-    columns:
-      - { label: Term, bind: "@.TENOR" }
-      - { label: Rate (%), bind: "@.RATE", fmt: price2 }
+  - use: core/data-table@1
+    as: points
+    with:
+      id: points
+      title: Terms
+      rows: $.POINTS
+      columns:
+        - { label: Term, bind: "@.TENOR" }
+        - { label: Rate (%), bind: "@.RATE", fmt: price2 }
   - { use: data-provenance@1 }
 keys: { F8: impact, F9: raw }

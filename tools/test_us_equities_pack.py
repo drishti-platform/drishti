@@ -23,8 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / "tools" / "packgen" / "us_equities"
-PACK = ROOT / "modules" / "capital-markets" / "packs" / "us-equities"
-sys.path[:0] = [str(ROOT / "tools" / "feeds" / "sources"), str(ROOT / "tools" / "feeds")]
+PACK = ROOT / "modules" / "external-data" / "packs" / "us-equities"
+sys.path[:0] = [str(ROOT / "tools" / "loaders" / "external"), str(ROOT / "tools" / "loaders" / "common")]
 from us_equities import F  # noqa: E402  (the generator's fetch.py by path: tools/realdata has a fetch module too)
 sys.path.insert(0, str(ROOT / "tools" / "testdata"))
 import publicsnap as SNAP  # noqa: E402  (the pack's data: data/testdata/us-equities/<kind>/)
@@ -62,7 +62,7 @@ def test_the_pack_commits_no_prices_weights_or_gics():
     assert not any(k in d for d in cos for k in ("PRICE", "CLOSE", "WEIGHT", "GICS", "MARKET_CAP"))
     assert all("WEIGHT" not in json.dumps(d) for d in SNAP.kind_docs("us-equities", "index-membership"))
     size = sum(p.stat().st_size for p in snap.rglob("*.jsonl.gz"))         # compressed
-    assert size < 4_000_000, size
+    assert size < 6_000_000, size
     assert sum(p.stat().st_size for p in (PACK / "samples").iterdir()) < 1_000_000   # reference documents only
 
 

@@ -33,7 +33,7 @@ import java.util.function.Supplier;
 
 /**
  * The engines across Drishti*net (docs/guides/ADMIN_GUIDE.md section 9): this node publishes its engines in its capability digest
- * (the service {@code engines}: {@code var:running,frtb-sa:off,...}; a change raises the digest's hash, so peers pull it within a gossip round),
+ * (the service {@code engines}: {@code alpha:running,beta-x:off,...}; a change raises the digest's hash, so peers pull it within a gossip round),
  * and reads the peers' to route an engine's requests to a node that runs it (the least loaded; one that is starting or stopping is not
  * routed to) and to say what people see: an engine is available when any reachable node runs it.
  */
@@ -64,7 +64,7 @@ public final class EngineCluster implements EngineGateFilter.Peers {
         return s.toString();
     }
 
-    /** {@code var:running,frtb-sa:off} as a map. */
+    /** {@code alpha:running,beta-x:off} as a map. */
     static Map<String, String> parse(String wire) {
         Map<String, String> out = new LinkedHashMap<>();
         if (wire == null || wire.isBlank()) {

@@ -1,0 +1,24 @@
+{"kind":"economy","id":"ECON-ABW","title":"ECON-ABW","subtitle":"Economy · Aruba"}
+{"kind":"economy","id":"ECON-AFG","title":"ECON-AFG","subtitle":"Economy · Afghanistan"}
+{"kind":"macro-indicator","id":"MACRO-ABW-GDP","title":"MACRO-ABW-GDP","subtitle":"Macro indicator · Aruba · GDP, current prices"}
+{"kind":"macro-indicator","id":"MACRO-ABW-GDP-PC","title":"MACRO-ABW-GDP-PC","subtitle":"Macro indicator · Aruba · GDP per capita, current prices"}
+{"kind":"economic-forecast","id":"FCST-ABW-WEO","title":"FCST-ABW-WEO","subtitle":"Economic forecast"}
+{"kind":"economic-forecast","id":"FCST-AFG-WEO","title":"FCST-AFG-WEO","subtitle":"Economic forecast"}
+{"kind":"labour-market","id":"LABR-AFG","title":"LABR-AFG","subtitle":"Labour market"}
+{"kind":"labour-market","id":"LABR-AGO","title":"LABR-AGO","subtitle":"Labour market"}
+{"kind":"fiscal-position","id":"FISC-ABW","title":"FISC-ABW","subtitle":"Fiscal position"}
+{"kind":"fiscal-position","id":"FISC-AFG","title":"FISC-AFG","subtitle":"Fiscal position"}
+{"kind":"region-economy","id":"REGE-AU-NSW","title":"REGE-AU-NSW","subtitle":"Region economy · New South Wales"}
+{"kind":"region-economy","id":"REGE-AU-VIC","title":"REGE-AU-VIC","subtitle":"Region economy · Victoria"}
+{"kind":"jurisdiction","id":"JUR-ABW","title":"JUR-ABW","subtitle":"Jurisdiction · Aruba"}
+{"kind":"jurisdiction","id":"JUR-AFG","title":"JUR-AFG","subtitle":"Jurisdiction · Afghanistan"}
+{"kind":"party","id":"PARTY-ARG-01","title":"PARTY-ARG-01","subtitle":"Party · Union for the Homeland (UP)"}
+{"kind":"party","id":"PARTY-ARG-02","title":"PARTY-ARG-02","subtitle":"Party · Freedom Advances (LLA)"}
+{"kind":"office-holder","id":"OFFC-ABW-COS","title":"OFFC-ABW-COS","subtitle":"Office holder"}
+{"kind":"office-holder","id":"OFFC-ABW-HOG","title":"OFFC-ABW-HOG","subtitle":"Office holder"}
+{"kind":"election","id":"ELEC-ABW-EXE","title":"ELEC-ABW-EXE","subtitle":"Election"}
+{"kind":"election","id":"ELEC-AFG-EXE","title":"ELEC-AFG-EXE","subtitle":"Election"}
+{"kind":"region","id":"REGN-EAS","title":"REGN-EAS","subtitle":"World region · East Asia & Pacific"}
+{"kind":"region","id":"REGN-ECS","title":"REGN-ECS","subtitle":"World region · Europe & Central Asia"}
+{"kind":"social-indicator","id":"SOCI-ABW-FERTILITY","title":"SOCI-ABW-FERTILITY","subtitle":"Social indicator · Aruba · Fertility rate"}
+{"kind":"social-indicator","id":"SOCI-ABW-LIFE-EXPECTANCY","title":"SOCI-ABW-LIFE-EXPECTANCY","subtitle":"Social indicator · Aruba · Life expectancy at birth"}

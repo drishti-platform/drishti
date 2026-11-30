@@ -79,7 +79,7 @@ public record PageContext(ViewModel.Ref ref, String mnemonic, String locale, lon
      * @param note anything else worth knowing, or null
      * @param formula how it is computed, or null
      * @param values the meaning of the values shown on the page, for an enumerated field
-     * @param origin where the entry came from, such as {@code market-risk:vocabulary.var99}
+     * @param origin where the entry came from, such as {@code alpha:vocabulary.term1}
      * @param masked true when the caller sees this field hidden
      */
     @JsonInclude(JsonInclude.Include.NON_EMPTY)

@@ -16,6 +16,7 @@
 rachana: 1.2
 sutra: commodity-curve
 version: 1
+libraries: [core@1]
 description: Futures settlement prices by delivery month.
 doc:
   summary: "Futures settlement prices by delivery month."
@@ -29,6 +30,16 @@ doc:
   examples:
     - "/v/commodity-curve/CMDC-BRENT"
     - "CMDC CMDC-BRENT"
+  category: "Market data"
+  tags: ["commodity-curve", "market-data", "table"]
+  use-when: "You have one commodity forward curve (its id, or a link from another screen) and want to read it in full: futures settlement prices by delivery month."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One commodity forward curve record (kind commodity-curve); the page reads CURVE_ID, COMMODITY, FRONT, SHAPE, ROLL, POINTS, COMMODITY_REF."
+    sample-row: {"CURVE_ID": "CMDC-BRENT", "COMMODITY": "Brent crude oil", "FRONT": 74.6, "SHAPE": "backwardation", "ROLL": -0.4, "COMMODITY_REF": "CMD-BRENT", "UNIT": "USD/bbl"}
+  example: "CMDC CMDC-BRENT"
+  see-also: ["commodity"]
+  keywords: ["commodity curve", "commodity forward curve", "market data"]
   since: "2.7.0"
 match: { kind: commodity-curve, priority: 10 }
 title: { pill: Market data · Commodity forward curve, id: $.CURVE_ID }
@@ -39,14 +50,16 @@ strip:
   - { label: "M1–M12", bind: $.ROLL, fmt: price2, tone: sign }
 panels:
   - { use: series-line@1, with: { id: curve, title: Forward curve, key: F2, x: MONTH, y: PRICE } }
-  - id: points
-    kind: table
-    title: Settlements
-    rows: $.POINTS
-    columns:
-      - { label: Month, bind: "@.MONTH" }
-      - { label: Price, bind: "@.PRICE", fmt: price2 }
-      - { label: OI, bind: "@.OPEN_INTEREST", fmt: amount0 }
+  - use: core/data-table@1
+    as: points
+    with:
+      id: points
+      title: Settlements
+      rows: $.POINTS
+      columns:
+        - { label: Month, bind: "@.MONTH" }
+        - { label: Price, bind: "@.PRICE", fmt: price2 }
+        - { label: OI, bind: "@.OPEN_INTEREST", fmt: amount0 }
   - { use: data-provenance@1 }
   - { use: linked-entities@1 }
 keys: { F7: "link($.COMMODITY_REF, 'commodity')", F8: impact, F9: raw }

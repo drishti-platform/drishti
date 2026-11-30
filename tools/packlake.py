@@ -150,6 +150,22 @@ def settings_view(manifest: dict, connector: dict) -> dict:
     return out
 
 
+_PACK_YAML: dict[pathlib.Path, tuple[tuple[int, int], dict]] = {}
+
+
+def _pack_yaml(path: pathlib.Path) -> dict:
+    """A pack manifest, parsed once per process while its file is unchanged (size and modification time): a tool that views many
+    templates asks for every pack's manifest each time."""
+    import yaml
+    st = path.stat()
+    stamp = (st.st_mtime_ns, st.st_size)
+    hit = _PACK_YAML.get(path)
+    if hit is None or hit[0] != stamp:
+        hit = (stamp, yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+        _PACK_YAML[path] = hit
+    return copy.deepcopy(hit[1])                      # the caller's own copy: the cached one is never changed
+
+
 def with_modules(manifest: dict | None) -> dict:
     """The pack's manifest with the connector templates of every module that requires it (a source module's ``connectors/`` folder, as
     the Java resolver reads it: tools/resolved.py) added where the pack does not declare that name itself. A source
@@ -167,6 +183,22 @@ def with_modules(manifest: dict | None) -> dict:
     for name, t in r.connectors.templates.items():
         if t.owner.startswith("module ") and t.owner[len("module "):] in needs and name not in conns and t.definition.get("kinds"):
             conns[name] = dict(t.definition)
+    # a source system's pack extends this one and carries its own connectors and the lake: entries they name (S3: trade-endur is endur's)
+    entries = {k: v for k, v in (((m.get("lake") or {}).get("tables")) or {}).items()}
+    for p in r.packs.all():
+        mf = pathlib.Path(p.dir) / "pack.yaml"
+        if not mf.is_file():
+            continue
+        x = _pack_yaml(mf)
+        if m["pack"] not in (x.get("extends") or []):
+            continue
+        for name, c in (x.get("connectors") or {}).items():
+            if name not in conns and isinstance(c, dict) and c.get("kinds"):
+                conns[name] = dict(c)
+        for n, e in (((x.get("lake") or {}).get("tables")) or {}).items():
+            entries.setdefault(n, e)
+    if entries:
+        m["lake"] = {**(m.get("lake") or {}), "tables": entries}
     m["connectors"] = conns
     return m
 

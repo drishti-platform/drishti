@@ -1,0 +1,28 @@
+{"kind":"development-profile","id":"WDI-ABW","title":"WDI WDI-ABW","subtitle":"Aruba · High income"}
+{"kind":"development-profile","id":"WDI-AFG","title":"WDI WDI-AFG","subtitle":"Afghanistan · Low income"}
+{"kind":"development-profile","id":"WDI-AGO","title":"WDI WDI-AGO","subtitle":"Angola · Lower middle income"}
+{"kind":"development-profile","id":"WDI-ALB","title":"WDI WDI-ALB","subtitle":"Albania · Upper middle income"}
+{"kind":"development-profile","id":"WDI-AND","title":"WDI WDI-AND","subtitle":"Andorra · High income"}
+{"kind":"development-profile","id":"WDI-ARE","title":"WDI WDI-ARE","subtitle":"United Arab Emirates · High income"}
+{"kind":"development-profile","id":"WDI-ARG","title":"WDI WDI-ARG","subtitle":"Argentina · Upper middle income"}
+{"kind":"development-profile","id":"WDI-ARM","title":"WDI WDI-ARM","subtitle":"Armenia · Upper middle income"}
+{"kind":"development-profile","id":"WDI-ASM","title":"WDI WDI-ASM","subtitle":"American Samoa · High income"}
+{"kind":"development-profile","id":"WDI-ATG","title":"WDI WDI-ATG","subtitle":"Antigua and Barbuda · High income"}
+{"kind":"development-profile","id":"WDI-AUS","title":"WDI WDI-AUS","subtitle":"Australia · High income"}
+{"kind":"development-profile","id":"WDI-AUT","title":"WDI WDI-AUT","subtitle":"Austria · High income"}
+{"kind":"development-series","id":"WDIS-CAN-BN_CAB_XOKA_GD_ZS","title":"WDIS WDIS-CAN-BN_CAB_XOKA_GD_ZS","subtitle":"Canada · Current account balance (% of GDP) · Current account balance (% of GDP)"}
+{"kind":"development-series","id":"WDIS-CAN-BX_KLT_DINV_WD_GD_ZS","title":"WDIS WDIS-CAN-BX_KLT_DINV_WD_GD_ZS","subtitle":"Canada · Foreign direct investment, net inflows (% of GDP) · Foreign direct investment, net inflows (% of GDP)"}
+{"kind":"development-series","id":"WDIS-CAN-EG_ELC_ACCS_ZS","title":"WDIS WDIS-CAN-EG_ELC_ACCS_ZS","subtitle":"Canada · Access to electricity (% of population) · Access to electricity (% of population)"}
+{"kind":"development-series","id":"WDIS-CAN-EN_GHG_CO2_PC_CE_AR5","title":"WDIS WDIS-CAN-EN_GHG_CO2_PC_CE_AR5","subtitle":"Canada · Carbon dioxide (CO2) emissions excluding LULUCF per capita (t CO2e/capita) · Carbon dioxide (CO2) emissions excluding LULUCF per capita (t CO2e/capita)"}
+{"kind":"development-series","id":"WDIS-CAN-FI_RES_TOTL_CD","title":"WDIS WDIS-CAN-FI_RES_TOTL_CD","subtitle":"Canada · Total reserves (includes gold, current US$) · Total reserves (includes gold, current US$)"}
+{"kind":"development-series","id":"WDIS-CAN-FP_CPI_TOTL_ZG","title":"WDIS WDIS-CAN-FP_CPI_TOTL_ZG","subtitle":"Canada · Inflation, consumer prices (annual %) · Inflation, consumer prices (annual %)"}
+{"kind":"development-series","id":"WDIS-CAN-FR_INR_RINR","title":"WDIS WDIS-CAN-FR_INR_RINR","subtitle":"Canada · Real interest rate (%) · Real interest rate (%)"}
+{"kind":"development-series","id":"WDIS-CAN-GC_DOD_TOTL_GD_ZS","title":"WDIS WDIS-CAN-GC_DOD_TOTL_GD_ZS","subtitle":"Canada · Central government debt, total (% of GDP) · Central government debt, total (% of GDP)"}
+{"kind":"development-series","id":"WDIS-CAN-GC_REV_XGRT_GD_ZS","title":"WDIS WDIS-CAN-GC_REV_XGRT_GD_ZS","subtitle":"Canada · Revenue, excluding grants (% of GDP) · Revenue, excluding grants (% of GDP)"}
+{"kind":"development-series","id":"WDIS-CAN-GC_TAX_TOTL_GD_ZS","title":"WDIS WDIS-CAN-GC_TAX_TOTL_GD_ZS","subtitle":"Canada · Tax revenue (% of GDP) · Tax revenue (% of GDP)"}
+{"kind":"development-series","id":"WDIS-CAN-GC_XPN_TOTL_GD_ZS","title":"WDIS WDIS-CAN-GC_XPN_TOTL_GD_ZS","subtitle":"Canada · Expense (% of GDP) · Expense (% of GDP)"}
+{"kind":"development-series","id":"WDIS-CAN-IT_NET_USER_ZS","title":"WDIS WDIS-CAN-IT_NET_USER_ZS","subtitle":"Canada · Individuals using the Internet (% of population) · Individuals using the Internet (% of population)"}
+{"kind":"development-series","id":"WDIS-CAN-MS_MIL_XPND_GD_ZS","title":"WDIS WDIS-CAN-MS_MIL_XPND_GD_ZS","subtitle":"Canada · Military expenditure (% of GDP) · Military expenditure (% of GDP)"}
+{"kind":"development-series","id":"WDIS-CAN-NE_EXP_GNFS_ZS","title":"WDIS WDIS-CAN-NE_EXP_GNFS_ZS","subtitle":"Canada · Exports of goods and services (% of GDP) · Exports of goods and services (% of GDP)"}
+{"kind":"development-series","id":"WDIS-CAN-NE_IMP_GNFS_ZS","title":"WDIS WDIS-CAN-NE_IMP_GNFS_ZS","subtitle":"Canada · Imports of goods and services (% of GDP) · Imports of goods and services (% of GDP)"}
+{"kind":"development-series","id":"WDIS-CAN-NE_TRD_GNFS_ZS","title":"WDIS WDIS-CAN-NE_TRD_GNFS_ZS","subtitle":"Canada · Trade (% of GDP) · Trade (% of GDP)"}

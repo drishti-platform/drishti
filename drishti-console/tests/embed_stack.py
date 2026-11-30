@@ -49,6 +49,7 @@ from conftest import CONSOLE  # noqa: E402
 from scratch_ports import worker_ports  # noqa: E402
 from java_launch import java_cmd, server_jars
 from wb_live import should_reload  # noqa: E402 - one reload, for a changed network only
+from pack_views import with_source_packs  # noqa: E402  (kind trade's routes are the source-system packs')
 
 ROOT = CONSOLE.parent
 # (server, console, host) plus the pytest-xdist worker offset; a file that reuses this stack (test_embed_controls_browser.py) names its own PORTS
@@ -176,7 +177,7 @@ def stack(request, tmp_path_factory):
             pytest.skip("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
         work = tmp / "server"
         work.mkdir()
-        env = dict(os.environ, DRISHTI_PACKS="trading,counterparty-risk,market-risk", DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_SECURITY_ENABLED="true",
+        env = dict(os.environ, DRISHTI_PACKS=with_source_packs("trading,counterparty-risk,market-risk"), DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_SECURITY_ENABLED="true",
                    DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_PUBLIC_URL=SERVER, DRISHTI_CONSOLE_URL=CONSOLE_URL)
         s.procs["server"] = subprocess.Popen(java_cmd(java, ["-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false"], tmp=tmp / "jvm-tmp", cwd=work, env=env),
                                              cwd=work, env=env, stdout=open(tmp / "server.log", "ab"), stderr=subprocess.STDOUT)

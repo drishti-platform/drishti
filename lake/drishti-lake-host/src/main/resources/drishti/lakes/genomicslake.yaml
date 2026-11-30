@@ -1,0 +1,60 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+
+# The genomics lake (the genomics loader: tools/loaders/genomics/README.md): the variant, gene, sample and cohort tables of the genomics module's
+# kinds (modules/genomics/packs/genomics/contracts), filled by the clinvar and ensembl feeds and by genomics_run.py (your own VCF and gene and
+# sample tables). Tables are known by these names; where they live is the root below (the data folder's delta/genomicslake), nothing else.
+lake: genomicslake
+format: delta
+root: ${lake.data.dir:${drishti.data.dir}}/delta/genomicslake
+defaults: {load-mode: replace}
+tables:
+  genomics.variant:
+    uri: "${lake.root}/genomics/variant"
+    format: delta
+    id: VARIANT_ID
+    promote: [CHROM, POS, REF, ALT, GENE, IMPACT, CONSEQUENCE]
+    retention: 260
+  genomics.clinvar-variant:         # the clinvar feed's variants (config/feeds/clinvar.yaml); the module's Home reads them by this name
+    uri: "${lake.root}/genomics/clinvar-variant"
+    format: delta
+    kind: variant
+    id: VARIANT_ID
+    promote: [CHROM, POS, REF, ALT, GENE, IMPACT, CONSEQUENCE]
+    retention: 260
+  genomics.ensembl-gene:            # the ensembl feed's genes (config/feeds/ensembl.yaml)
+    uri: "${lake.root}/genomics/ensembl-gene"
+    format: delta
+    kind: gene
+    id: GENE
+    promote: [CHROM, START]
+    retention: 260
+  genomics.gene:
+    uri: "${lake.root}/genomics/gene"
+    format: delta
+    id: GENE
+    promote: [CHROM, START]
+    retention: 260
+  genomics.sample:
+    uri: "${lake.root}/genomics/sample"
+    format: delta
+    id: SAMPLE_ID
+    promote: [COHORT, SEX, POPULATION]
+    retention: 260
+  genomics.cohort:
+    uri: "${lake.root}/genomics/cohort"
+    format: delta
+    id: COHORT_ID
+    retention: 260

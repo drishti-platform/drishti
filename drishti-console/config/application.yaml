@@ -15,6 +15,11 @@
 # Drishti console configuration.
 # Precedence (low -> high): this file, config/application.local.yaml (git-ignored),
 # environment variables (DRISHTI_CONSOLE__SERVER__PORT=17481), --server.port=17481 arguments.
+# The profile (docs/admin/PRODUCTION_STANDARD.md): production refuses to start with sign-in off, a weak secret, an insecure cookie or the console
+# on the network without a proxy that ends TLS; demo and blank (development) are never refused. The server reads the same name (drishti.profile).
+profile: ${DRISHTI_PROFILE:}
+production:
+  tls: ${DRISHTI_PRODUCTION_TLS:}          # production only: proxy = a reverse proxy ends TLS in front of this console (needed to bind beyond 127.0.0.1)
 server:
   host: ${DRISHTI_CONSOLE_HOST:0.0.0.0}      # every interface, so other machines (and phones) can open it; 127.0.0.1 = this machine only
   port: ${DRISHTI_CONSOLE_PORT:17480}  # the console's HTTP port
@@ -26,6 +31,7 @@ external_lib: ${DRISHTI_EXTERNAL_LIB:}   # base of the external library folder (
 backend:
   url: ${DRISHTI_BACKEND_URL:http://127.0.0.1:18480}  # where the server is (one server; backend.urls for several)
   timeout_seconds: 15  # per call to the server; longer than the server's own read limit (drishti.sources.fetch-timeout, 10 s), so its answer comes through
+  require_compatible_api: ${DRISHTI_CONSOLE_REQUIRE_API:true}  # at start the console asks the server's API version (/api/v1/version) and refuses to start against one outside its supported range (core/api_compat.py); false: skip
   pool_size: 64  # pooled HTTP connections to the server (per server, when there are several)
   check_seconds: ${DRISHTI_CONSOLE_BACKEND_CHECK_SECONDS:5}   # how often the console asks each server if it is there (0 = never); pages show a banner and recover when it returns
   # Several servers of one Drishti*net cluster (docs/guides/OPERATIONS_GUIDE.md, "The console and several servers"): one is enough, the console learns the
@@ -64,7 +70,7 @@ ui:
     kinds: {}                 # a panel kind's tier over the built-in one, such as { table: more, map: desk }
     rules: []                 # the site's tiers and caps: [{ kind: provenance, tier: desk }, { panel: "*contrib*", max: more }]; keys panel, kind, title, sutra, entity (globs), tier or max
     packs: {}                 # a pack's rules, for the entity kinds it owns: { market-risk: [{ panel: "*contrib*", tier: more }] }
-    pages: {}                 # the VaR and exposure pages and the landings: { var: { contrib: glance, tiles: { max: glance } } }
+    pages: {}                 # the VaR and exposure pages: { var: { contrib: glance, tiles: { max: glance } } }
   # What an error page advises, by the DRS code the server answered with ({kind} and {id} fill in); "default" for any other
   error_advice:
     DRS-1001: Check the identifier, or type part of it in the command line to see what exists.
@@ -218,15 +224,8 @@ builder:                     # Build workbench, New (/build/new); docs/guides/RA
   pack_load_max_mb: 2048     # Admin -> Packs -> a pack -> Load data: the largest file the console streams on to the server (which has drishti.loads.upload-max-mb)
   tools_dir: ../tools        # the repository's tools/ folder (the Pack designer runs tools/packgen/designer_job.py from it); relative to drishti-console/
   studio_kind: sample        # the kind a new Design and "Open in Studio" preview a brought document as (a pasted document has no kind of its own)
-lakes:                       # Admin -> Data loads -> Lakes (/admin/lakes): a large JSON file into a Delta lake (docs/guides/CLI_REFERENCE.md)
-  roots: ${DRISHTI_LAKE_ROOTS:}   # the lake roots this console may write, comma-separated (the Delta connectors' root); empty: <data dir>/delta, as the server
-  max_upload_mb: 4096        # largest file uploaded (streamed to the console's temporary folder, never held in memory)
-  scan_docs: 20000           # documents read to suggest the id, date and classifiers (the build reads them all)
-  engine: auto               # auto (the parallel Java loader when lakes.jar or the server jar is found, else deltalake), java, deltalake
-  jar: ""                    # a drishti-server exec jar for the writer, for a one-off (--jar); empty: the newest one in <home>/lib (python tools/drishti.py build jar)
-  python: ""                 # the Python that runs tools/lake/build.py (default: the console's own)
-  keep_min: 240              # minutes an upload and a finished build are kept
-  jobs: 2                    # builds running at once on this console
+lakes:                       # Admin -> Data loads -> Lakes (/admin/lakes): the tables are the server's answers; these settings are lake maintenance's only (core/lake_maint.py)
+  roots: ${DRISHTI_LAKE_ROOTS:}   # lake roots this console may maintain beside the roots of the local tables the server lists, comma-separated
   data_dir: ${DRISHTI_DATA_DIR:../data}   # <data>: Lakes -> Maintain keeps <data>/lakes/lake-maintenance.yaml (also lake maintain's default) and its history there
   maintenance_schedules: ${DRISHTI_LAKE_MAINTENANCE_SCHEDULES:true}   # run the lake-maintenance schedules in this console (false: run lake maintain --daemon instead)
 data_view:                   # Export data (EXPORT, /data; docs/guides/DATA_GUIDE.md "Export data"); switched by features.data
@@ -254,9 +253,6 @@ distribution: ${DRISHTI_DISTRIBUTION:}
 modules:
   parts_refresh_seconds: 5     # how often the console asks the server which modules are deployed (their console parts hosted under /m/<id>/, KERNEL_AND_MODULES.md 4.7); an applied change in this console is seen at once
 packs:
-  dir: ${DRISHTI_PACKS_DIR:../config/packs}   # the same packs directory the server uses (one variable sets both)
-  installed_dir: ${DRISHTI_PACKS_INSTALLED:}   # packs installed from the registry or by Deploy archive (the server's drishti.packs.installed-dir); blank: <data dir>/packs/installed
-  extra_dirs: ${DRISHTI_PACKS_EXTRA_DIRS:}   # further pack folders, comma-separated (examples/packs: the retired example packs), as on the server
   deploy_max_mb: 50          # largest pack archive Admin → Packs → Deploy archive takes (the server's drishti.packs.deploy.max-archive-mb refuses the same way, 413)
 static:                      # the console's own static files (/static/...), served compressed
   compress: true             # answer a request that accepts br or gzip with the compressed file (Brotli when the brotli package is installed); false: bytes as they are

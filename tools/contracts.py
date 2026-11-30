@@ -568,7 +568,8 @@ class Draft:
         if dated != "snapshot":
             self.review.append("due time of each business date is not known: state it (for example, by 06:00 New York the next business day).")
             return {"frequency": "daily", "due": "to be confirmed"}
-        script = ROOT / "tools" / "feeds" / "sources" / (self.pack.replace("-", "_") + ".py")
+        script = next((s for s in (ROOT / "tools" / "loaders" / d / (self.pack.replace("-", "_") + ".py") for d in ("external", "news")) if s.is_file()),
+                      ROOT / "tools" / "loaders" / "external" / (self.pack.replace("-", "_") + ".py"))
         if script.is_file():
             self.review.append(f"a snapshot refreshed when its data feed runs ({script.relative_to(ROOT)}; drishti.py feed run): confirm the refresh cadence.")
         return {"frequency": "static", "due": "to be confirmed"}
@@ -964,7 +965,9 @@ def drift(contract: dict, packs_dir: Path = PACKS, testdata: Path = TESTDATA) ->
         if seen is not None:
             out += [f"{(path + '.') if path else ''}{n} is in the data but not in the contract" for n in seen if n not in names]
             for n in seen:
-                if n in links and n in names and not next(f for f in fs if f["name"] == n).get("link") and links[n] != kind:
+                # a number (a rate, an amount) is never the id of a kind: a name it shares with a link field of the pack graph is a coincidence
+                if n in links and n in names and not next(f for f in fs if f["name"] == n).get("link") and links[n] != kind \
+                        and next(f for f in fs if f["name"] == n)["type"] not in NUMBER:
                     out.append(f"{(path + '.') if path else ''}{n} links to {links[n]} in the pack graph but not in the contract")
     return out
 

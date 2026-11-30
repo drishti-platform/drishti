@@ -17,7 +17,7 @@
 
 # Data contracts of the core pack
 
-One section per command of the pack: the shape of its data, how it is stored and checked, and what a person still has to confirm. The rules every contract shares are in [the contracts README](../README.md); the index of every command is [packs/README.md](README.md). The pack's README, [config/packs/core/core/README.md](../../../config/packs/core/core/README.md), links each kind here and to its example (tools/packgen/common/guide_data.py) next to where each kind's data comes from (*Data retrieval*).
+One section per command of the pack: the shape of its data, how it is stored and checked, and what a person still has to confirm. The rules every contract shares are in [the contracts README](../README.md); the index of every command is [packs/README.md](README.md). The pack's README, [modules/reference-data/packs/core/README.md](../../../modules/reference-data/packs/core/README.md), links each kind here and to its example (tools/packgen/common/guide_data.py) next to where each kind's data comes from (*Data retrieval*).
 
 | Command | Kind | Class | Status | Fields | To review |
 |---|---|---|---|---|---|
@@ -38,7 +38,7 @@ A legal entity the bank trades with: identifiers (LEI, UEN), rating, sector, cou
 
 |  |  |
 |---|---|
-| Contract | [counterparty.contract.yaml](../../../config/packs/core/core/contracts/counterparty.contract.yaml) · version 1.1 |
+| Contract | [counterparty.contract.yaml](../../../modules/reference-data/packs/core/contracts/counterparty.contract.yaml) · version 1.1 |
 | Class | fundamental |
 | Status | active |
 | Source | counterparty-master |
@@ -230,7 +230,7 @@ Economic group of related counterparties (obligor group).
 
 |  |  |
 |---|---|
-| Contract | [counterparty-group.contract.yaml](../../../config/packs/core/core/contracts/counterparty-group.contract.yaml) · version 1.1 |
+| Contract | [counterparty-group.contract.yaml](../../../modules/reference-data/packs/core/contracts/counterparty-group.contract.yaml) · version 1.1 |
 | Class | fundamental |
 | Status | active |
 | Source | counterparty-master |
@@ -306,7 +306,7 @@ Issuer of bonds and reference entity for CDS.
 
 |  |  |
 |---|---|
-| Contract | [issuer.contract.yaml](../../../config/packs/core/core/contracts/issuer.contract.yaml) · version 1.0 |
+| Contract | [issuer.contract.yaml](../../../modules/reference-data/packs/core/contracts/issuer.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | counterparty-master |
@@ -397,7 +397,7 @@ A clearing house with its default fund and margin model.
 
 |  |  |
 |---|---|
-| Contract | [ccp.contract.yaml](../../../config/packs/core/core/contracts/ccp.contract.yaml) · version 1.0 |
+| Contract | [ccp.contract.yaml](../../../modules/reference-data/packs/core/contracts/ccp.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | clearing-system |
@@ -472,7 +472,7 @@ The bank's own booking entity.
 
 |  |  |
 |---|---|
-| Contract | [legal-entity.contract.yaml](../../../config/packs/core/core/contracts/legal-entity.contract.yaml) · version 1.1 |
+| Contract | [legal-entity.contract.yaml](../../../modules/reference-data/packs/core/contracts/legal-entity.contract.yaml) · version 1.1 |
 | Class | fundamental |
 | Status | active |
 | Source | entity-master |
@@ -588,7 +588,7 @@ A trading book: owner desk, trades and risk.
 
 |  |  |
 |---|---|
-| Contract | [book.contract.yaml](../../../config/packs/core/core/contracts/book.contract.yaml) · version 1.1 |
+| Contract | [book.contract.yaml](../../../modules/reference-data/packs/core/contracts/book.contract.yaml) · version 1.1 |
 | Class | fundamental |
 | Status | active |
 | Source | org-master |
@@ -604,7 +604,7 @@ A trading book: owner desk, trades and risk.
 
 | Field | Type | Presence | Unit | Description | Example or values | Link |
 |---|---|---|---|---|---|---|
-| `BOOK_ID` | id | required |  | The record's id (the business key) | `BOOK-COMM-1` (pattern `^BOOK-`) | `path-book` |
+| `BOOK_ID` | id | required |  | The record's id (the business key) | `BOOK-COMM-1` (pattern `^BOOK-`) |  |
 | `NAME` | text | required |  | The book's display name: its desk's name and the book's number (Commodities · book 1). | `Commodities · book 1` |  |
 | `DESK_NAME` | text | derived |  | The name of the desk the book sits under (the desk's NAME). *the NAME of the book's DESK, looked up by Drishti; a master file does not carry it* | `Commodities` |  |
 | `TRADE_COUNT` | integer | derived |  | How many trades are booked in the book. *a roll-up Drishti computes from the book's trade valuations; a master file does not carry it and an upstream value is ignored* | `28` |  |
@@ -631,14 +631,13 @@ A trading book: owner desk, trades and risk.
 | `MATURITY_BUCKET` | text | required |  | The remaining maturity bucket of the trade: 0-1Y, 1-2Y, 2-5Y, 5-10Y or 10Y+. | `0-1Y` |  |
 | `MTM` | amount | required | USD | The trade's MTM, in the bank's reporting currency (USD in the demo). | `3656838` |  |
 
-**Links:** `BOOK_ID` → `path-book`, `DESK` → `desk`, `TOP_TRADES[].TRADE_ID` → `trade`.
+**Links:** `DESK` → `desk`, `TOP_TRADES[].TRADE_ID` → `trade`.
 
 **Validation**
 
 - required: fields `BOOK_ID`, `NAME`, `DESK`
 - unique: key `BOOK_ID`; per business_date
 - pattern: field BOOK_ID; pattern ^BOOK-
-- link: field BOOK_ID; kind path-book
 - range: field TRADE_COUNT; min 0
 - link: field DESK; kind desk
 - link: field TOP_TRADES[].TRADE_ID; kind trade
@@ -709,7 +708,7 @@ A trading desk: books, limits and risk results.
 
 |  |  |
 |---|---|
-| Contract | [desk.contract.yaml](../../../config/packs/core/core/contracts/desk.contract.yaml) · version 1.1 |
+| Contract | [desk.contract.yaml](../../../modules/reference-data/packs/core/contracts/desk.contract.yaml) · version 1.1 |
 | Class | fundamental |
 | Status | active |
 | Source | org-master |
@@ -835,7 +834,7 @@ A trader and their books.
 
 |  |  |
 |---|---|
-| Contract | [trader.contract.yaml](../../../config/packs/core/core/contracts/trader.contract.yaml) · version 1.0 |
+| Contract | [trader.contract.yaml](../../../modules/reference-data/packs/core/contracts/trader.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | org-master |
@@ -917,7 +916,7 @@ Business-day calendar (USNY, TARGET, GBLO, JPTO…).
 
 |  |  |
 |---|---|
-| Contract | [calendar.contract.yaml](../../../config/packs/core/core/contracts/calendar.contract.yaml) · version 1.0 |
+| Contract | [calendar.contract.yaml](../../../modules/reference-data/packs/core/contracts/calendar.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | reference-master |
@@ -1013,7 +1012,7 @@ An account at a CCP holding cleared trades and margin.
 
 |  |  |
 |---|---|
-| Contract | [clearing-account.contract.yaml](../../../config/packs/core/core/contracts/clearing-account.contract.yaml) · version 1.0 |
+| Contract | [clearing-account.contract.yaml](../../../modules/reference-data/packs/core/contracts/clearing-account.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
 | Source | clearing-system |

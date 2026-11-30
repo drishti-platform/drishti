@@ -1,0 +1,169 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# Data contract of the listed-company kind (command CO): docs/contracts/README.md section 16.
+# Drafted by `drishti.py contract bootstrap listed-company`; owned by people from then on: confirm the review points, then remove them.
+kind: listed-company
+mnemonic: CO
+pack: news-and-markets
+version: '1.0'
+class: fundamental
+status: active
+title: Listed company
+description: 'A listed company: its live quote and price history (yfinance connector) and its news headlines (news connector), both computed on
+  demand.'
+source: reference
+grain: One row per listed company, keyed by COMPANY_ID.
+key:
+- COMPANY_ID
+id-pattern:
+- ^CO-
+dated-by: snapshot
+cadence:
+  frequency: static
+  due: to be confirmed
+binding-hint:
+  lake-table: news.listed-company
+  test-data:
+  - data/testdata/news-and-markets/listed-company
+fields:
+- name: COMPANY_ID
+  type: id
+  presence: required
+  description: The record's id (the business key)
+  example: CO-AAPL
+  pattern: ^CO-
+- name: TICKER
+  type: text
+  presence: required
+  description: The company's stock exchange ticker (AAPL); the quote's and the headlines' symbol.
+  example: AAPL
+- name: NAME
+  type: text
+  presence: required
+  description: The company's name as listed (Apple Inc.).
+  example: Apple Inc.
+- name: ALIASES
+  type: text list
+  presence: required
+  description: 'Other names of the company the news connector accepts in a headline (its relevance step); ALIAS_TEXT is the same list as text.'
+- name: ALIAS_TEXT
+  type: text
+  presence: required
+  description: Other names the headlines may use for the company, comma-separated ("Apple Inc, AAPL, iPhone"); the news search's aliases.
+  example: Apple Inc, AAPL, iPhone
+- name: EXCHANGE
+  type: text
+  presence: required
+  description: The exchange the company is listed on (Nasdaq, NYSE).
+  example: Nasdaq
+  enum:
+  - NYSE
+  - Nasdaq
+- name: SECTOR
+  type: text
+  presence: required
+  description: The company's sector (Technology, Financials …), a label of the pack.
+  example: Technology
+- name: COUNTRY
+  type: text
+  presence: required
+  description: The company's home country, ISO 3166-1 alpha-2 (US, GB).
+  example: US
+- name: ECONOMY
+  type: id
+  presence: required
+  description: 'The company''s home economy: an id of the world-economy pack''s economy kind (ECON-<ISO 3166-1 alpha-3>).'
+  example: ECON-USA
+  pattern: ^ECON-
+  link: economy
+- name: QUOTE_ID
+  type: id
+  presence: required
+  description: 'The company''s quote: a QUOTE_ID of the quote kind (QUOTE-<ticker>).'
+  example: QUOTE-AAPL
+  pattern: ^QUOTE-
+  link: quote
+- name: NEWS_ID
+  type: id
+  presence: required
+  description: 'The company''s headlines with the relevance filter on: a NEWS_ID of the news kind (NEWS-<name>).'
+  example: NEWS-Apple
+  pattern: ^NEWS-
+  link: news
+- name: NEWS_ALL_ID
+  type: id
+  presence: required
+  description: 'The company''s headlines without the relevance filter: a NEWS_ID of the news kind (NEWS-<name>~all).'
+  example: NEWS-Apple~all
+  pattern: ^NEWS-
+  link: news
+links:
+- field: ECONOMY
+  kind: economy
+- field: QUOTE_ID
+  kind: quote
+- field: NEWS_ID
+  kind: news
+- field: NEWS_ALL_ID
+  kind: news
+validation:
+- rule: required
+  fields:
+  - COMPANY_ID
+  - TICKER
+  - NAME
+  - ALIASES
+  - ALIAS_TEXT
+  - EXCHANGE
+  - SECTOR
+  - COUNTRY
+  - ECONOMY
+  - QUOTE_ID
+  - NEWS_ID
+  - NEWS_ALL_ID
+- rule: unique
+  key:
+  - COMPANY_ID
+  per: snapshot
+- rule: pattern
+  field: COMPANY_ID
+  pattern: ^CO-
+- rule: enum
+  field: EXCHANGE
+  values:
+  - NYSE
+  - Nasdaq
+- rule: link
+  field: ECONOMY
+  kind: economy
+- rule: link
+  field: QUOTE_ID
+  kind: quote
+- rule: link
+  field: NEWS_ID
+  kind: news
+- rule: link
+  field: NEWS_ALL_ID
+  kind: news
+notes: []
+review:
+- 'required inferred from 100% coverage in 20 documents (20 samples): confirm each required field is mandatory upstream, and each optional one
+  may be empty.'
+- 'key COMPANY_ID is the field holding the sample catalogue''s id (CO-AAPL): confirm it is the business key.'
+- 'source ''reference'' is the test data''s _meta.source (synthetic): name the production system that delivers it.'
+- 'the pack also names ''Hand-written reference data (topics and listed companies)'' for this kind (news-topic, listed-company): state when each
+  source applies.'
+- 'a snapshot refreshed when the news-and-markets data feed runs: confirm the refresh cadence.'
+- 'enum values inferred from the data, not from a glossary: EXCHANGE: confirm they are closed lists.'

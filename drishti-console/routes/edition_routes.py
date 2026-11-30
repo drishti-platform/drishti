@@ -100,7 +100,7 @@ async def render_landing(request, ed: Edition, landing: str, cards: list):
         except BackendError:
             recents = []
     template, extra = ed.landing_template, {}
-    if ":" in template:                                  # a hosted module's page (economy:world_landing.html), in the module's own environment
+    if ":" in template:                                  # a hosted module's page (external-data:world_landing.html), in the module's own environment
         from starlette.templating import Jinja2Templates
 
         from core import modules as _modules

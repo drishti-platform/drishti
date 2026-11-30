@@ -16,7 +16,7 @@
 # (drishti-console/plugins/banking) draws them until the console part moves into the module (a later release).
 format: 2
 module: banking
-title: Banking and risk
+title: Risk
 routes:
 - id: var
   path: /var
@@ -83,31 +83,6 @@ routes:
   sutra: banking/ccube
   function: CCUBE
   title: Counterparty cube
-- id: trd
-  path: /trading/trade/{id}
-  sutra: trading/trade
-  function: TRD
-  title: Trade
-- id: ctrd
-  path: /trading/counterparty-trades/{id}
-  sutra: trading/counterparty-trades
-  function: CTRD
-  title: Counterparty trades (derived from trades)
-- id: ptrd
-  path: /trading/portfolio-trades/{id}
-  sutra: trading/portfolio-trades
-  function: PTRD
-  title: Portfolio trades (derived from trades)
-- id: ltrd
-  path: /trading/legal-entity-trades/{id}
-  sutra: trading/legal-entity-trades
-  function: LTRD
-  title: Legal entity trades (derived from trades)
-- id: itrd
-  path: /trading/index-trades/{id}
-  sutra: trading/index-trades
-  function: ITRD
-  title: Index trades (derived from trades)
 - id: scn
   path: /market-risk/stress-scenario/{id}
   sutra: market-risk/stress-scenario

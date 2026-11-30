@@ -30,6 +30,7 @@ One section per command of the pack: the shape of its data, how it is stored and
 | [COLL](#coll-collateral-balance-collateral-balance) | `collateral-balance` | fundamental | active | 8 | 5 |
 | [MC](#mc-margin-call-margin-call) | `margin-call` | fundamental | active | 11 | 6 |
 | [SIMM](#simm-isda-simm-initial-margin-simm) | `simm` | fundamental | active | 8 | 4 |
+| [SIMMP](#simmp-isda-simm-parameter-files-simm-parameters) | `simm-parameters` | input | active | 3 | 1 |
 | [XRUN](#xrun-exposure-simulation-run-simulation-run) | `simulation-run` | input | active | 24 | 3 |
 | [XPATH](#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path) | `exposure-path` | input | active | 22 | 6 |
 | [EXP](#exp-exposure-profile-of-a-scope-computed-exposure-result) | `exposure-result` | computed | active | 27 | 0 |
@@ -1047,6 +1048,45 @@ A real record, the most complete of the first rows (the one with the most non-em
   "COUNTERPARTY": "CP-ALDERSHOT"
 }
 ```
+
+## SIMMP: ISDA SIMM parameter files (`simm-parameters`)
+
+The bank's licensed ISDA SIMM parameter files, one row a version, the file as delivered; the ccr engine reads them as a lake table (R2), never from a host folder.
+
+|  |  |
+|---|---|
+| Contract | [simm-parameters.contract.yaml](../../../modules/banking/packs/counterparty-risk/contracts/simm-parameters.contract.yaml) · version 1.0 |
+| Class | input |
+| Status | active |
+| Source | the bank's ISDA SIMM licence (the calibration ISDA publishes for each version) |
+| Grain | One row per SIMM version, keyed by VERSION; a version is reference data, read on every date. |
+| Key | `VERSION` |
+| Id pattern | — |
+| Dated by | `business_date` |
+| Cadence | on change (due: before the version's effective date (ISDA publishes a version about twice a year)) |
+| Binding hint | lake table `collateral.simm-parameters`; the site binds it (`config/bindings.yaml`, Admin → Data bindings) |
+| Test data | data/testdata/counterparty-risk/simm-parameters |
+
+**Fields**
+
+| Field | Type | Presence | Unit | Description | Example or values | Link |
+|---|---|---|---|---|---|---|
+| `VERSION` | id | required |  | The SIMM version as the file names it (its version key). | `TOY-1` |  |
+| `EFFECTIVE_FROM` | date | optional |  | The first date the version applies to, as the file states it. | `2026-01-01` |  |
+| `TEXT` | text | required |  | The parameter file as delivered (YAML, the structure of docs/architecture/capital-parameters/simm.yaml); its SHA-256 is the provenance of every SIMM figure. |  |  |
+
+**Validation**
+
+- required: fields `VERSION`, `TEXT`
+- unique: key `VERSION`; per business_date
+
+**Notes**
+
+- The test data holds the TOY file of the SIMM tests (round illustrative numbers, NOT ISDA's): it proves the formulas, never a margin. A bank loads its own licensed files.
+
+**To review (1)**
+
+- source: name the system that delivers the licensed files (the bank's ISDA SIMM licence) and who loads a new version.
 
 ## XRUN: Exposure simulation run (`simulation-run`)
 

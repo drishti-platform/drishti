@@ -15,14 +15,16 @@ FROM python:3.13-slim
 RUN useradd --system --uid 10001 drishti
 WORKDIR /opt/drishti/console
 COPY drishti-console/requirements.txt .
+# requirements.txt takes drishti-lake from --find-links ../lib/wheels (no public registry): the wheel the build made (lib/wheels, lib/lake-wheel.pin)
+COPY lib/wheels/ /opt/drishti/lib/wheels/
 RUN pip install --no-cache-dir -r requirements.txt
 COPY drishti-console/ .
 COPY --from=pyodide /src/drishti-console/web/static/vendor/pyodide/ web/static/vendor/pyodide/
 # The help centre renders the repository's documents, so they ship with the console.
 COPY docs/ /opt/drishti/docs/
-COPY config/packs/ /opt/drishti/config/packs/
 COPY config/lenses/ /opt/drishti/config/lenses/
 COPY config/distributions/ /opt/drishti/config/distributions/
+COPY config/profiles/profile-names.json /opt/drishti/config/profiles/profile-names.json
 # Build -> New pack makes its bundle with the same module as `drishti.py pack bundle` (builder.tools_dir, ../tools from the console).
 COPY tools/packbundle.py /opt/drishti/tools/packbundle.py
 COPY .mvn/maven.config /opt/drishti/.mvn/maven.config

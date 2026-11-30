@@ -224,7 +224,7 @@ for a service manager, is in [5.3](#53-running-as-services-systemd): it needs `D
 | Setting | Meaning |
 |---|---|
 | `-Djava.io.tmpdir=<data>/tmp/server` (the script sets it) | Java's temporary folder: DuckDB, RocksDB and CatBoost unpack their native libraries there (DuckDB 60 MB a start), not in `/tmp`, and the server removes stale copies at start. Only the command line moves it (or `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=…`); without it the server warns in its log and on Admin → Health |
-| [`DRISHTI_PACKS`](../admin/CONFIGURATION.md#every-placeholder) (`drishti.packs.enabled`) | the packs to load, comma-separated; a pack's parents load with it (`market-risk` brings `core`, `market-data`, `trading`). Unset (`default`): the packs of every module that is on, less those a module marks off by default; the word `default` may stand in a list (the demo profile's `default,us-equities,gleif,funds`) |
+| [`DRISHTI_PACKS`](../admin/CONFIGURATION.md#every-placeholder) (`drishti.packs.enabled`) | the packs to load, comma-separated; a pack's parents load with it and a pack that `includes` others brings them (`trading` brings its six source packs); `-name` switches a pack off (`default,-wss`) (`market-risk` brings `core`, `market-data`, `trading`). Unset (`default`): the packs of every module that is on (every shipped pack is on by default); the word `default` may stand in a list (`default,my-pack`) |
 | `DRISHTI_STUDIO_SAVE=true` | lets the Build workbench save Sutras (the view layouts); only in authoring environments |
 | `DRISHTI_SECURITY_ENABLED=true` | sign-in on: every call needs a token. Off by default |
 | [`DRISHTI_TOKEN_SECRET`](../admin/CONFIGURATION.md#every-placeholder) | the secret the server and the console share to sign tokens, at least 32 bytes. The value above is the development secret: never on a shared machine |
@@ -450,7 +450,7 @@ warehouse `<data>/iceberg`; nothing is copied into `config/`). On Linux and macO
 |---|---|---|
 | Local paths | | `C:\lakes\drishti`, `\\fileserver\lakes`, `file:/C:/lakes`, paths with spaces all work; S3 with the connector's `s3.*` settings |
 | Replacing a DuckDB file while the server reads it | Windows cannot rename over an open file | load a new file and switch the connector's `path`, or stop the server first |
-| `tools\drill.sh`, `tools\bench\*.sh` (internal test tooling) | they need bash | `tools\drishti.py` for starting and stopping the server and console, lakes (`lake demo --engine java`), packs, loads (`data load --store <store>`) and feeds (`drishti.py feed run <feed>`), `tools\rolling.py` for upgrades; the Python tools run as they are; or Git Bash or WSL |
+| `tools\drill.sh`, `tools\bench\*.sh` (internal test tooling) | they need bash | `tools\drishti.py` for starting and stopping the server and console, lakes (`lake demo --engine java`), packs, loads (`data load --store <store>`) and feeds (`drishti.py feed run <feed>`), `tools\cluster roll` for upgrades; the Python tools run as they are; or Git Bash or WSL |
 | `docker compose` (`deploy\`) | Linux containers | Docker Desktop runs them; the jar runs natively |
 | Python in BI, compute in fork mode | the strict sandbox needs Linux | stays off on Windows, with that reason ([section 15](#15-compute-workers)) |
 
@@ -725,6 +725,38 @@ many users. A stop closes open live streams after `server.shutdown_seconds` (5);
 Consoles on several hosts relay to each other (`DRISHTI_CONSOLE_RELAY_ACROSS_HOSTS=true`, one `DRISHTI_CONSOLE_RELAY_KEY`, ports 17490 to
 17493 open between them), so a load balancer needs no sticky sessions ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md)).
 
+### 5.7 The console as its own deployable
+
+The console (`drishti-console`, Python) is a program of its own: it holds its templates, its static files and its own configuration, and it reaches the
+server **only by the server's published API** (`/api/v1`, `/public`). It reads no folder of the server (its config, lakes, identity database,
+modules or data folder), so it runs on a **separate host** that holds nothing of the server, or as **several instances behind a load balancer**. A guard test
+(`drishti-console/tests/test_console_boundary_guard.py`) keeps it so.
+
+**What a console host needs**
+
+| Need | What |
+|---|---|
+| Python | 3.13 you prepared yourself (Drishti installs nothing); the libraries of `drishti-console/requirements.txt`, from the wheel pack (§2.3) |
+| Files | the `drishti-console/` folder, and the `docs/` folder beside it (the pages Help renders); the binary package carries both, and `python tools/drishti.py start console` runs from it |
+| Settings | the console's own: `backend.url` (`DRISHTI_BACKEND_URL`), or `backend.urls` for a cluster (`DRISHTI_BACKEND_URLS`), `server.port`, `server.workers`, `auth.token_secret` (the server's `drishti.security.secret`), `DRISHTI_SESSION_SECRET`; a site file `config/application.local.yaml` for the rest ([CONFIGURATION.md](../admin/CONFIGURATION.md)) |
+| State | its own folder `<data dir>/console` (the server list it learned, user stamps, the hosted module parts it fetched) and its temp folder; both can be lost, nothing is kept there that the server does not hold |
+| Start | `python3.13 tools/drishti.py start console --server https://drishti-a:18480` (or `drishti-console/run_drishti_web.py`) |
+
+**Start-up handshake.** Before the console opens its port it asks the server's API version (`GET /api/v1/version`). A server outside the console's
+supported range stops the start with one line (`[FAIL] the server at … speaks API 2.0, newer than this console supports …`); a server that is not up yet
+is not a refusal (start order does not matter). See [API_REFERENCE.md](API_REFERENCE.md#1-conventions), *The API's version*. Upgrade the servers and the
+consoles of one release together; a console may be older or newer by minor versions inside its range.
+
+**Several instances.** Nothing a request needs lives in one process only (nothing per person in the process: the session is a signed cookie the server
+verifies, every per-person cache is rebuilt from the server and dropped when the server's stamp changes). So any instance may take any request:
+
+- the same `DRISHTI_SESSION_SECRET`, `auth.token_secret` and `DRISHTI_CONSOLE_RELAY_KEY` on every instance (from the secret store);
+- **sticky sessions are not needed** when the instances relay to each other: `DRISHTI_CONSOLE_RELAY_ACROSS_HOSTS=true`, ports 17490 to 17493 open between
+  the console hosts only (a live page's stream is held by one worker; its later calls are passed on, [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md#74-no-sticky-sessions-the-console-relay));
+- **without the relay across hosts, the balancer must be sticky** (by source address or a cookie of its own) for the live pages and the pack wizard's job calls
+  only; every other page needs no stickiness;
+- the balancer probes `GET /readyz` (`200` when the server is reachable and speaks a compatible API, else `503`) and `GET /healthz`.
+
 ## 6. Configure
 
 Every setting of every kind, with its type, default, environment variable, meaning and whether a change needs a restart, is in one
@@ -896,11 +928,23 @@ and secrets and embedded applications declared in configuration; Python and Java
   Admin pages and brand; check with `curl -s http://<server>/public/about` (`"edition": {"name": "drishti.risk", ...}`). A lens is a
   workspace each person opens for their own session; it arranges and hides nothing: [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
+#### Engine JARs: where they live, upgrade and rollback
+
+Drishti Risk's two engines (`market-risk` and `ccr`) are two JARs in the release's engine lib folder, `releases/<version>/lib/engines`
+(`<home>/lib/engines` on a single machine; `drishti.engine-lib.path`). A release carries the pair it was tested with, so installing a release
+installs its engines. **Upgrade**: the release switch of [section 11](#11-upgrade-and-rollback) of the production guide moves the engine JARs with
+the release; an engine JAR is read at start only, so a node picks up a new one at its next start. **Rollback**: switch the release link back (the
+previous release's JARs come with it). VaR runs in the module's code as shipped; `DRISHTI_VAR_ROUTE=engine` and `DRISHTI_VAR_CONSUMERS_ROUTE=engine`
+put it on the engine without touching a JAR. A JAR copied into `lib/ext` is not loaded; Admin → Health says where it belongs. Check an
+installation: Admin → Engines shows each engine's JAR, state and card (sessions, prepared dates, the linear algebra in use and why).
+The routes, the answers cache, prepared dates, kept images and the retired settings are described once, in
+[ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host).
+
 ### 6.6 Connectors: where a pack reads its data
 
 A pack does not carry connection settings: it **names** the connectors it reads through (`connectors:` in `pack.yaml`) and says which answers
 each kind (`routes:`). A **connector** is a **template** shipped by a module (a file of a source module's `connectors/` folder, such as
-`modules/source-endur/connectors/`, or an entry of a pack's `connectors:` section: the plugin, a Delta lake, JSON Lines files, a database…,
+`modules/trading-systems/packs/endur/connectors/`, or an entry of a pack's `connectors:` section: the plugin, a Delta lake, JSON Lines files, a database…,
 and its settings), read where it is, with a site's **override** over it when there is one: a
 file in `config/connectors/` (`DRISHTI_CONNECTORS_DIR`) named after the connector that holds only the keys it changes, or a
 `[connector.<name>]` section of the settings file. The reference, with an
@@ -1120,7 +1164,7 @@ touched by `pack deploy`: copy during the day, switch at the moment you choose.
 ### 8.2 Make a bundle
 
 ```bash
-python3 tools/drishti.py pack bundle modules/banking/packs/trading --out dist
+python3 tools/drishti.py pack bundle modules/trading-systems/packs/trading --out dist
 ```
 
 ```text
@@ -1212,7 +1256,7 @@ rmdir ../stage
 What you tested is what you ship: build once, on CI, and copy the same file through the stages.
 
 ```text
-git (modules/banking/packs/trading, tag v1.0.1)
+git (modules/trading-systems/packs/trading, tag v1.0.1)
    │  CI: pack check, pack bundle
    ▼
 trading-1.0.1.tar.gz + .sha256        ← built ONCE, stored as a CI artifact
@@ -1248,7 +1292,7 @@ Never write into the folder the server reads while it is half-finished: write el
 - **Files root** (`<root>/<domain>/<business-date>/<kind>.jsonl`; the connector lists folders every 30 s):
 
   ```bash
-  python3 tools/drishti.py data ingest --from new-day.jsonl --pack modules/banking/packs/trading --store files --root /srv/stage/files
+  python3 tools/drishti.py data ingest --from new-day.jsonl --pack modules/trading-systems/packs/trading --store files --root /srv/stage/files
   cp -r /srv/stage/files/trading/2026-10-05 /srv/drishti/files/trading/.2026-10-05.part     # a dot name the connector skips
   mv /srv/drishti/files/trading/.2026-10-05.part /srv/drishti/files/trading/2026-10-05      # the rename is atomic
   ```
@@ -1309,8 +1353,8 @@ jobs:
         with: { python-version: "3.13" }
       - run: python -m pip install pyyaml
       - run: ./mvnw -q -DskipTests package -pl :drishti-app -am        # the exec jar that lint and test use
-      - run: python tools/drishti.py pack check modules/banking/packs/trading --strict --junit build/reports
-      - run: python tools/drishti.py pack bundle modules/banking/packs/trading --out dist
+      - run: python tools/drishti.py pack check modules/trading-systems/packs/trading --strict --junit build/reports
+      - run: python tools/drishti.py pack bundle modules/trading-systems/packs/trading --out dist
       - run: python tools/drishti.py pack verify dist/trading-*.tar.gz
       - uses: actions/upload-artifact@v4
         with: { name: trading-bundle, path: "dist/trading-*" }
@@ -1568,6 +1612,8 @@ $ curl -s -X POST .../uninstalled/20261012T142658-connector-scratch-conn/restore
 | *administrators only* | only an administrator may use the page; a token cannot |
 
 ## 11. Security checklist
+
+The rules a production server must meet, and the checks that enforce them, are in [PRODUCTION_STANDARD.md](../admin/PRODUCTION_STANDARD.md): set `drishti.profile=production` and the server and the console refuse to start while any is broken. Under it the first administrator of section 4.4 also needs `DRISHTI_SEED_ADMIN=true` (the safe default is off) with your own `DRISHTI_SEED_USERNAME` and `DRISHTI_SEED_PASSWORD`.
 
 Work through this for every shared installation. Each item says how to check it.
 
@@ -2298,7 +2344,7 @@ python3 tools/drishti.py admin capacity --set Trades=450000 --set Positions=4500
 python3 tools/drishti.py admin capacity --xlsx capacity.xlsx --inputs both
 ```
 
-To calibrate the planner to your servers, change a coefficient in `capacity/planner.yaml` and run `python3 tools/sizing_planner.py` (it rewrites the
+To calibrate the planner to your servers, change a coefficient in `capacity/planner.yaml` and run `python3 tools/drishti.py admin capacity-workbook` (it rewrites the
 workbook, the template and the test vectors; `--check` fails while any is stale).
 
 ### 14.7 Busy protection: refuse politely, never fall over
@@ -2375,6 +2421,10 @@ gain depends on how many overlapping scopes are summed at once, [BENCHMARK.md](.
 one thread per call (no `OPENBLAS_NUM_THREADS`). The settings: `drishti.native.blas.mode` (`auto`: native where it fits, else Java with a loud
 warning; `java`: Java, chosen, silent, and the switch cannot turn it on), `drishti.native.cache-dir` (`<data>/native-cache`, must be writable),
 `max-bytes-mb`, `blas.max-call-mb` and `blas.canary-interval` (the self-test against Java, `6h`) ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
+
+The risk engines bind their own linear algebra (`linear-algebra: auto|java` in `config/engines/market-risk.yaml`), once at start, and fall back to
+Java with the reason on the engine's card: [ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host). Java is the
+same figures to the bit.
 
 **How to verify**: the start-up log says `BLAS: mode auto, native (bundled OpenBLAS 0.3.26), 1 thread per call` (or `BLAS: mode java, …`); Admin →
 Health, *Native libraries*, with every cluster member's binding (`GET /api/v1/admin/health` → `native.blas`); `python3 tools/drishti.py server blas
@@ -2547,11 +2597,11 @@ the same way (16.3). The examples use a small lake with two trade tables built b
 
 ### 16.2 Maintain from the page or the command line
 
-**The tables.** **Admin → Data loads → Lakes** (`/admin/lakes`; the lake roots are `lakes.roots`, `DRISHTI_LAKE_ROOTS`, default `<data>/delta`) lists
+**The tables.** **Admin → Data loads → Lakes** (`/admin/lakes`; the tables are the lake files' and the server answers for them; the roots this console may maintain are those of the local tables the server lists and `lakes.roots`, `DRISHTI_LAKE_ROOTS`) lists
 every table with its rows, files, size, partitions, business dates, last build and **Maintenance** (its settings, or *Maintained by its publisher: not
 built by drishti.py lake build: read only here*, with its box disabled). Tick tables, **Select all**, or **Select a domain**; the line under the table
 shows the equivalent command with **Copy**. A table's name opens its page, read from its Delta log alone (it opens at once on millions of rows):
-summary, the connectors that read it, business dates with rows and partitions, columns and their roles, the newest 30 commits, its `lake build` runs,
+summary, the connectors that read it, business dates with rows and partitions, columns and their roles, its `lake build` runs,
 maintenance and table properties.
 
 ![The lakes with Maintain: a table another system published is read only](../admin/img/lake-maintenance/lake-maintain-tables.png)
@@ -2680,24 +2730,15 @@ Throughput, memory and the 2.3M-position sizing of the loader are measured in [B
 - **Memory does not grow with the file**: reading holds one document at a time; writing holds one batch plus its Parquet encoding for any number of documents.
 - **Disk**: the lake takes about 10% of the pretty-printed input. 300,000 such deals: a 4.2 GB export, about 400 MB of lake per date.
 - **Partitions**: each date times each classifier value is a folder; keep classifiers to a few dozen values (`lake scan` shows the counts) and compact.
-- **The console's Lakes page** streams an upload to its temporary folder (room for the file) and runs the same builder; `lakes.jobs` (2) bounds the
-  builds at once, so plan memory for two batches.
 - **Millions of documents**: the parallel lake loader (`--engine java`) parses and writes on every core with
   memory set by `memory.budget-mb` ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md), [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md)).
 
-**Loading a file from the browser**: Admin → Data loads (`/admin/loads`, what each pack expects and what landed) → **Load a file into a lake** opens the
-Lakes page, the browser form of `lake build`. 1. **The file**: a `.json` array, `.jsonl`, `.ndjson` or `.gz`, streamed to the console's temporary folder
-as it uploads (up to `lakes.max_upload_mb`, 4,096 MB). 2. **Id, business date and classifiers**: the console scans the first `lakes.scan_docs` (20,000)
-documents and lists every field with how often it is present and its values; the business date comes from the file's name (`book.2026-10-16.json`), else
-business today, never a row's field ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)); tick **Classifier** for
-partition columns and **Promote** for real columns. 3. **Where it goes**: a new lake (a root, a domain, a kind) or an existing table; what to do when a
-date is there; the pack whose connector should read it; **Bind** writes the connector's file (validated, atomic, audited, history kept); **Tell the
-server** announces each date. 4. **Build**: a separate process running Drishti Lake's loader with the same lock and summary; the page shows progress,
-the rows per date and classifier, the rejects by reason and a link to one record. The process never holds a token: binding and announcing are done by
-the console as the administrator. The build, lake maintenance and a table's own page run beside the lakes, with the lake engine of the install's
-`tools/` (`builder.tools_dir`): a console on another machine (one that holds only its own folder and the documents shipped with it) shows the Lakes page
-and a table's page with *This console is not on the server's machine*, offers no form, and still lists the lake files as the server reads them; open
-the page on a console on the server's machine.
+**Loading a file from the browser**: Admin → Data loads → **Upload** (`/admin/loads/upload`) is the one way a file reaches a table: the console streams it to
+the server's data inbox (`POST /api/v1/admin/dataload/upload`) and the server loads it, for the browser and for `drishti.py dataload ready` alike
+([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#35-upload-a-file-and-build-its-ready-admin--data-loads--upload)). The console opens no lake folder: **Admin → Data loads →
+Lakes** (`/admin/lakes`) lists the lakes and each table's figures as the server answers (`GET /api/v1/admin/lakes/tables`, a table's page `…/tables/detail`, the run
+logs `…/runs`; [API_REFERENCE.md](API_REFERENCE.md)), so it shows the same on a console on another machine. Lake maintenance (Lakes → Maintain) still runs the
+install's `tools/` beside the lakes (`builder.tools_dir`) and is offered only on a console that has them.
 
 ### 16.5 Scheduling the jobs
 
@@ -2705,7 +2746,7 @@ the page on a console on the server's machine.
 
 ```cron
 # m  h  dom mon dow  command
-30 21 *   *   1-5  cd /opt/drishti && python3 tools/drishti.py lake build --from /srv/drop/endur-$(date +\%F).json.gz --pack modules/banking/packs/trading --kind trade --connector trade-endur --key TRADE_ID --lake /srv/drishti/delta --as-of $(date +\%F) --partition-by PRODUCT_TYPE --signal http://localhost:18480 --token-file /etc/drishti/loads.token -q >> /var/log/drishti/lake-build.log 2>&1
+30 21 *   *   1-5  cd /opt/drishti && python3 tools/drishti.py lake build --from /srv/drop/endur-$(date +\%F).json.gz --pack modules/trading-systems/packs/trading --kind trade --connector trade-endur --key TRADE_ID --lake /srv/drishti/delta --as-of $(date +\%F) --partition-by PRODUCT_TYPE --signal http://localhost:18480 --token-file /etc/drishti/loads.token -q >> /var/log/drishti/lake-build.log 2>&1
 ```
 
 Or as a systemd timer (a missed run is caught up after a reboot; `systemctl status` shows the exit code):
@@ -2720,7 +2761,7 @@ After=network-online.target
 Type=oneshot
 User=drishti
 WorkingDirectory=/opt/drishti
-ExecStart=/bin/sh -c 'python3 tools/drishti.py lake build --from /srv/drop/endur-$(date +%%F).json.gz --pack modules/banking/packs/trading --kind trade --connector trade-endur --key TRADE_ID --lake /srv/drishti/delta --as-of $(date +%%F) --partition-by PRODUCT_TYPE --signal http://localhost:18480 --token-file /etc/drishti/loads.token -q'
+ExecStart=/bin/sh -c 'python3 tools/drishti.py lake build --from /srv/drop/endur-$(date +%%F).json.gz --pack modules/trading-systems/packs/trading --kind trade --connector trade-endur --key TRADE_ID --lake /srv/drishti/delta --as-of $(date +%%F) --partition-by PRODUCT_TYPE --signal http://localhost:18480 --token-file /etc/drishti/loads.token -q'
 # 2 (written with rejects) is not a failure of the unit; alert on it from the summary instead
 SuccessExitStatus=2
 Environment=DRISHTI_LAKE_HEAP=2g
@@ -2846,18 +2887,21 @@ Run it from cron as the `drishti` user (`30 1 * * * /opt/drishti/backup.sh`) and
 2. **Back up** ([17.1](#171-a-nightly-backup)) and keep the old jar: `cp drishti-server.jar drishti-server-$(date +%F).jar`.
 3. **Build or fetch** the release: `./mvnw -B clean package -DskipTests` (the jar and the modules).
 4. **Stop** both: `sudo systemctl stop drishti-console drishti-server` (or `python tools/drishti.py stop all`; Windows `py -3.13 tools\drishti.py stop all`).
-5. **Replace** the jar, `bin/`, `modules/`, `config/` (keep your own files in it: overrides in `config/connectors/`, module switches you
+5. **Replace** the jar, the engine JARs in `lib/engines` (the pair of this release; `lib/ext` stays), `bin/`, `modules/`, `config/` (keep your own files in it: overrides in `config/connectors/`, module switches you
    changed), `drishti-console/`, `tools/` and `docs/` (keep your settings files and your local files), then
-   the two pip commands with the new release's wheel pack in case the libraries changed ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)), then `python3 tools/drishti.py setup`, which only checks.
+   the two pip commands with the new release's wheel pack **into a Python of its own when the pins changed** (never into the one the running release uses: `python tools/drishti.py upgrade check <new release folder>` says which case it is) ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)), then `python3 tools/drishti.py setup`, which only checks.
    **Coming from a release that generated connector files or installed modules into the data folder**, move that state aside first: the
    list and the commands are in [DEPLOYMENT_AND_QA_GUIDE.md › Upgrading an older install](../DEPLOYMENT_AND_QA_GUIDE.md#41-upgrading-an-older-install-start-from-clean-state).
 6. **Start** the server, then the console: servers before consoles, always (a console newer than its server cannot sign anyone in).
 7. **Verify**: `curl -s localhost:18480/actuator/info` shows the new `version`, `curl -s localhost:18480/actuator/health/readiness` shows
    `{"status":"UP"}`, Admin → Health shows `OK`, and a view opens.
 
+**On a production Linux machine** keep the releases side by side and switch one link, so that a rollback is the same switch back with the previous Python
+untouched: [the production deployment guide, section 11](#11-upgrade-and-rollback) (backups before the switch, the check, the acceptance, the rollback, tried once).
+
 With Docker: build the images with the new tag, change the `image:` tags and run `docker compose --env-file deploy/.env -f deploy/docker/compose.yaml up
 -d` (named volumes are kept). **Rollback**: stop, put the old jar (or image tag) back, restore the backup if the new version changed stored data, start.
-A cluster is upgraded one node at a time with the rolling upgrade runner, `python tools/rolling.py`, servers first and the consoles last
+A cluster is upgraded one node at a time with the rolling upgrade runner, `python tools/drishti.py cluster roll`, servers first and the consoles last
 ([CLUSTER_GUIDE.md › Rolling upgrades](CLUSTER_GUIDE.md#82-rolling-upgrades)).
 
 **What a start does after an upgrade, by itself**: it writes no connector file. A connector file an older release generated is
@@ -3540,25 +3584,24 @@ address), never `localhost`. Commands that change the machine run as root (`sudo
 ### Quick path
 
 The whole install on one Linux machine, as root, in order. Each line says what you should see; the sections after it give the detail.
-`<release>` is the release's folder name, `PY` is the dedicated Python 3.13 of step 1.
+`<release>` is the release's folder name, `BASE` is the Python 3.13 of step 1 and `PY` the release's own Python made from it (step 4).
 
 1. **A dedicated Python 3.13** for Drishti alone: `/opt/python3.13/bin/python3.13 --version` says `Python 3.13.<n>` ([section 1](#1-what-you-need)).
    Never the operating system's `python3` and never a Python shared with other work: installing Drishti's pinned libraries **upgrades pandas,
    pyarrow, tzdata and others in that Python**. Drishti never creates an environment or runs pip itself; a virtual environment you make yourself
    from that Python is fine (then `PY` is its `python`).
 2. **Java 21 and the folders**: `java -version` says 21; make the user and folders of [section 2](#2-lay-out-the-machine).
-3. **Unzip the release and the Linux wheel pack**, both into folders (setup never opens a zip):
-   `sudo unzip -q drishti-platform-<release>-source.zip -d /opt/drishti/<release>` and
-   `sudo unzip -q drishti-platform-<release>-wheels-linux-x64-py313.zip -d /root/drishti-wheels`. `ls /root/drishti-wheels | head` lists `.whl` files
-   (if the zip made one more folder inside, the `--find-links` folder is that one).
-4. **Build once**, in the folder that holds `build_all.py`: `cd /opt/drishti/<release> && sudo $PY build_all.py --skip-tests` ends without error, and
-   `ls drishti/lib/drishti-server-*-exec.jar` lists exactly one jar ([section 3](#3-install-a-release)).
-5. **Install the libraries**: two pip commands, one each, from `drishti/drishti-console`, offline from the unzipped pack:
-   `sudo $PY -m pip install --no-index --find-links /root/drishti-wheels -r requirements.txt` then
-   `sudo $PY -m pip install --no-index --find-links /root/drishti-wheels -r ../config/compute/locks/python.lock`; both end `Successfully installed ...`
-   (or `Requirement already satisfied`).
+3. **Unpack the binary package** into its own release folder (one archive holds the server, the modules, the console, the tools and the Python
+   libraries; nothing is built on this machine): `sudo mkdir -p /opt/drishti/releases/<release> && sudo tar -xzf drishti-<release>-linux-x64.tar.gz -C /opt/drishti/releases/<release> --strip-components=1`,
+   then `cd /opt/drishti/releases/<release> && sudo $BASE verify_package.py` says **`package verified`** ([section 3](#3-install-a-release)).
+4. **Make this release's Python and install the libraries** (offline, from the package's `wheels/` folder): `sudo $BASE -m venv /opt/drishti/python/<release>`,
+   link it in (`ln -s`, section 3), then two pip commands, one each, with that Python (`PY`):
+   `sudo $PY -m pip install --no-index --find-links wheels -r wheels/requirements.txt` then
+   `sudo $PY -m pip install --no-index --find-links wheels -r wheels/python.lock`; both end `Successfully installed ...`
+   (or `Requirement already satisfied`). Then make the release `current`: `sudo ln -sfn releases/<release> /opt/drishti/current`.
+5. **The data folder**: `sudo -u drishti $PY /opt/drishti/current/drishti/tools/drishti.py setup --data-dir /srv/drishti/data` makes its layout.
 6. **Write `/etc/drishti/prod.ini`** ([4.1](#41-the-settings-file)), the secrets ([4.2](#42-the-secrets)) and the environment ([4.5](#45-the-environment-file)).
-7. **Check with setup**: `sudo $PY /opt/drishti/<release>/drishti/tools/drishti.py setup --settings /etc/drishti/prod.ini` ends with the line
+7. **Check with setup**: `sudo $PY /opt/drishti/current/drishti/tools/drishti.py setup --settings /etc/drishti/prod.ini --wheels /opt/drishti/current/wheels` ends with the line
    **`Drishti is ready.`** Any `[FAIL]` line names its fix: [3.1](#31-what-setup-tells-you). Setup changes nothing in the Python.
 8. **Disk**: the data folder's disk has at least 20 GB free (`df -h /srv/drishti/data`), or you lowered `drishti.disk.min-free-gb` in `prod.ini`
    ([2](#2-lay-out-the-machine)); below the guard a VaR date is refused with 503.
@@ -3580,7 +3623,7 @@ The whole install on one Linux machine, as root, in order. Each line says what y
 8. [TLS and the reverse proxy](#8-tls-and-the-reverse-proxy)
 9. [Check it works](#9-check-it-works)
 10. [Operate: logs, health, backups](#10-operate-logs-health-backups)
-11. [Upgrade](#11-upgrade)
+11. [Upgrade and rollback](#11-upgrade-and-rollback)
 12. [Security checklist](#12-security-checklist)
 13. [Troubleshooting](#13-troubleshooting)
 14. [Command line reference](#command-line-reference)
@@ -3590,10 +3633,9 @@ The whole install on one Linux machine, as root, in order. Each line says what y
 | Need | Detail |
 |---|---|
 | **Linux**, 64-bit, systemd | Ubuntu 22.04+ or RHEL 9+ |
-| **Java 21**, a JDK | the distribution's `openjdk-21-jdk` / `java-21-openjdk-devel`, or a Temurin 21 `.tar.gz`; `java -version` says 21 |
-| **A Python 3.13 base** | the release's wheel pack is for Python 3.13. Use the distribution's `python3.13` package where it has one, else build python.org's source once into `/opt/python3.13` (below). The operating system's own `python3` is not used when it is not 3.13, and a distribution's Python refuses `pip install` into itself (PEP 668): Drishti's libraries never go into it |
-| **The release** | `drishti-platform-<release>-source.zip`: the platform folder (`build_all.py`, `drishti/` and the products it is built on). There is no binary archive: the release is built on the machine once with `build_all.py` ([section 3](#3-install-a-release)), which needs the JDK 21 and Maven's libraries (a company mirror, or a filled `~/.m2`) |
-| **The offline wheel pack** | `drishti-platform-<release>-wheels-linux-x64-py313.zip`: every Python library the console and the server's Python work need, and the pinned Lake wheel. No package index is needed on the machine |
+| **Java 21** | a 21 runtime: the distribution's `openjdk-21-jre-headless` / `java-21-openjdk-headless` (a JDK also works), or a Temurin 21 `.tar.gz`; `java -version` says 21. It runs the server; nothing is compiled |
+| **A Python 3.13 base** | the package's wheels are for Python 3.13. Use the distribution's `python3.13` package where it has one, else build python.org's source once into `/opt/python3.13` (below). The operating system's own `python3` is not used when it is not 3.13, and a distribution's Python refuses `pip install` into itself (PEP 668): Drishti's libraries never go into it |
+| **The release** | **the binary package** `drishti-<release>-linux-x64.tar.gz` (and its `.sha256`): the server jar, the module packages (`.dmod`), the console, the operator tools, the config templates, the systemd unit templates, the help documents, the licences, **the pinned Python libraries** (`wheels/`, offline) and `MANIFEST.json` (the versions of Drishti and of its pinned products, the hashes). It is built once per release by the build pipeline from the release's tags (`make_binary.py --release <release> --target linux-x64`), never on this machine: **the host needs no Maven, no compiler, no source and no internet** |
 | **A database** | PostgreSQL for a cluster or any shared use ([section 5](#5-database)); SQLite is the default of a single node |
 | **Memory** | the server's heap plus about 1 GB, plus RAM for the page cache of the mapped hot files; the console about 1 GB (4 worker processes). About 4 GB of heap per 400,000 trades a day, 8 GB for a million or more |
 | **Disk** | the data folder (lakes if local, hot files, caches, logs, dumps): size it with the sizing planner |
@@ -3621,29 +3663,46 @@ with the pip commands of [section 3](#3-install-a-release), and `setup` only che
 A virtual environment you make yourself from it works the same (use its `python` wherever this guide says `/opt/python3.13/bin/python3.13`).
 Both services run that Python; it is owned by root and read-only to the service user.
 
-**Sizing.** Before a large deployment, plan it: `python3 tools/sizing_planner.py --out <folder>` writes the single-node planner workbook (the
+**Sizing.** Before a large deployment, plan it: `python3 tools/drishti.py admin capacity-workbook --out <folder>` writes the single-node planner workbook (the
 committed copy is `docs/architecture/Drishti-Sizing-Planner.xlsx`), and **Admin → Capacity** compares today against the plan
 ([CLUSTER_GUIDE.md › Sizing](CLUSTER_GUIDE.md#15-sizing-memory-cpu-and-disk), [OPERATIONS_GUIDE.md › Memory, caches and capacity](OPERATIONS_GUIDE.md#14-memory-caches-and-capacity)).
 
 ### 2. Lay out the machine
 
 ```text
-/opt/drishti/<release>/        the platform folder of one release (build_all.py, the products); read only to the service user
-/opt/drishti/<release>/drishti/      the install folder (DRISHTI_HOME)
-/opt/python3.13/                    the Python 3.13 Drishti runs with, its libraries installed by you with the two pip commands; setup only checks (drishti.python)
+/opt/drishti/releases/<release>/       one release, unpacked from its binary package (drishti/, wheels/, MANIFEST.json, SHA256SUMS); root-owned, read only to the service user
+/opt/drishti/releases/<release>/drishti/   the install folder of that release
+/opt/drishti/python/<release>/        the Python of that release (made from the base Python 3.13, its libraries installed by you with the two pip commands; setup only checks)
+/opt/drishti/releases/<release>/python  ->  /opt/drishti/python/<release>        (a link you make)
+/opt/drishti/current   ->  releases/<release>     the running release: DRISHTI_HOME is /opt/drishti/current/drishti, drishti.python is /opt/drishti/current/python/bin/python3.13
+/opt/drishti/previous  ->  releases/<old>         what a rollback switches back to (made by the first upgrade)
 /srv/drishti/data/             the data folder (DRISHTI_DATA_DIR): everything Drishti writes; owned by drishti
 /etc/drishti/prod.ini          the settings file: folders, lakes, databases, brokers (no secret in it)
 /etc/drishti/secrets.ini       optional: passwords of the databases, brokers and lakes, given last (mode 600)
 /etc/drishti/secrets.env       the secrets as environment variables (mode 600, root)
 /etc/drishti/drishti.env       the non-secret environment of both services (mode 644)
-/etc/drishti/release.env       which release runs (the file to change on an upgrade)
+/etc/drishti/release.env       the release's paths: all through /opt/drishti/current, so it never changes on an upgrade
 /etc/drishti/server.args       the server's JVM options
+/etc/drishti/                  ALSO the site folder (drishti.site.dir): every site file and every Admin change, never the release:
+    connectors/                  connector overrides (only the keys a site changes), bindings.yaml, placement.yaml
+    engines/                     the engines' switches Admin -> Engines writes (a missing file: the jar's own default)
+    modules/, access/            module switches (over the release's shipped ones), licence.yaml, lenses, roles, assignments
+    lakes/                       the site's lake files (a lake and the tables it holds, by path)
+    ai/, mcp/, bi/               provider and MCP server files; the site's own BI files (read after the release's)
+    console/application.local.yaml   the console's own approved settings
+    application.local.yaml       the server's approved settings (Admin -> Configuration, four eyes)
 ```
+
+The release folder is **never written**: root-owned and read only to the service user. Admin writes only to the site folder and the data
+folder; a write that would land in the release is refused (`DRS-1038`) with the way out. Resolution is always release defaults, then the
+site's files over them, then the secrets in memory ([PRODUCTION_STANDARD.md, Site configuration](../admin/PRODUCTION_STANDARD.md#2-site-configuration)).
+The site folder is `/etc/drishti`; give it to the service user (`sudo chown -R drishti:drishti /etc/drishti/{connectors,engines,modules,access,lakes,console}`), and keep `secrets.*` root-owned.
 
 ```bash
 sudo useradd --system --home-dir /srv/drishti --shell /usr/sbin/nologin drishti
-sudo mkdir -p /opt/drishti /srv/drishti/data /etc/drishti
+sudo mkdir -p /opt/drishti/releases /opt/drishti/python /srv/drishti/data /etc/drishti/{connectors,engines,modules,access,lakes,console}
 sudo chown drishti:drishti /srv/drishti/data
+sudo chown -R drishti:drishti /etc/drishti/{connectors,engines,modules,access,lakes,console}   # the site's folders: what Admin writes
 sudo chmod 750 /srv/drishti/data
 ```
 
@@ -3670,40 +3729,47 @@ default). Local lakes sit on the data disk or on a mount named in their lake fil
 ### 3. Install a release
 
 ```bash
-# as root. PY is the dedicated Python 3.13 (section 1)
-PY=/opt/python3.13/bin/python3.13
+# as root. BASE is the Python 3.13 of section 1; each release gets its own Python made from it
+BASE=/opt/python3.13/bin/python3.13 ; REL=<release> ; R=/opt/drishti/releases/$REL ; PY=/opt/drishti/python/$REL/bin/python3.13
 
-# 1. unpack the release into its own folder (one folder per release, never over another) and build it once, in the folder that holds
-#    build_all.py (when the zip holds one top folder, cd into it): the products, then Drishti's server jar into drishti/lib and its
-#    module packages into drishti/modules (no tests)
-sudo mkdir -p /opt/drishti/<release> && sudo unzip -q /root/drishti-platform-<release>-source.zip -d /opt/drishti/<release>
-cd /opt/drishti/<release> && sudo $PY build_all.py --skip-tests
-ls /opt/drishti/<release>/drishti/lib/drishti-server-*-exec.jar          # exactly one jar (the start refuses two)
-ls /opt/drishti/<release>/drishti/modules/*.dmod | head -3               # the module packages
+# 1. check the archive against the checksum published with it, unpack it into its own folder (one folder per release, never over another)
+#    and verify every file of it: no build, no Maven, no network
+cd /root && sha256sum -c drishti-$REL-linux-x64.tar.gz.sha256
+sudo mkdir -p $R && sudo tar -xzf drishti-$REL-linux-x64.tar.gz -C $R --strip-components=1
+cd $R && sudo $BASE verify_package.py                                    # "package verified: <n> files"
+ls $R/drishti/lib/drishti-server-*-exec.jar                              # exactly one jar (the start refuses two)
+ls $R/drishti/modules/*.dmod | head -3                                   # the module packages
+cat $R/MANIFEST.json                                                     # the versions of Drishti and of the pinned products, the hashes
 
-# 2. the wheel pack, UNZIPPED (setup does not open a zip)
-sudo unzip -q /root/drishti-platform-<release>-wheels-linux-x64-py313.zip -d /root/drishti-wheels
+# 2. this release's own Python (never shared with a running release whose pins differ), linked into the release; then the libraries
+#    from the package's wheels/ folder: two pip commands, one each (the lock file carries hashes, so pip takes it in its own run), offline
+sudo $BASE -m venv /opt/drishti/python/$REL && sudo ln -s /opt/drishti/python/$REL $R/python
+cd $R
+sudo $PY -m pip install --no-index --find-links wheels -r wheels/requirements.txt
+sudo $PY -m pip install --no-index --find-links wheels -r wheels/python.lock
 
-# 3. the Python libraries: two pip commands, one each (the lock file carries hashes, so pip takes it in its own run), offline
-cd /opt/drishti/<release>/drishti/drishti-console
-sudo $PY -m pip install --no-index --find-links /root/drishti-wheels -r requirements.txt
-sudo $PY -m pip install --no-index --find-links /root/drishti-wheels -r ../config/compute/locks/python.lock
+# 3. make it the running release, make the data folder's layout (as the service user), write /etc/drishti/prod.ini (4.1) and let setup CHECK
+#    everything; it ends with "Drishti is ready." or "Drishti is NOT ready: N to fix"
+sudo ln -sfn releases/$REL /opt/drishti/current
+sudo -u drishti $PY /opt/drishti/current/drishti/tools/drishti.py setup --data-dir /srv/drishti/data
+sudo $PY /opt/drishti/current/drishti/tools/drishti.py setup --settings /etc/drishti/prod.ini --wheels /opt/drishti/current/wheels
 
-# 4. write /etc/drishti/prod.ini (4.1), then let setup CHECK everything; it ends with "Drishti is ready." or "Drishti is NOT ready: N to fix"
-sudo $PY /opt/drishti/<release>/drishti/tools/drishti.py setup --settings /etc/drishti/prod.ini
-
-# 5. the install is root-owned and not writable by the service user
-sudo chown -R root:root /opt/drishti/<release> && sudo chmod -R go-w /opt/drishti/<release>
+# 4. the release is root-owned and not writable by the service user
+sudo chown -R root:root $R && sudo chmod -R go-w $R
 ```
 
-The build needs the JDK 21 and Maven's libraries (a company mirror, or a filled `~/.m2` of root). Your own jars (JDBC drivers, connector
-plugins) go in `/opt/drishti/<release>/drishti/lib/ext`; copy them from the previous release on an upgrade.
+The package holds no source and no site configuration. The host needs only Java 21 and the dedicated Python: no Maven libraries, no mirror. Your own
+jars (JDBC drivers, connector plugins) go in `/opt/drishti/releases/<release>/drishti/lib/ext`; copy them from the previous release on an upgrade.
+Where the package comes from: the release pipeline builds it once from the release's tags (`make_binary.py --release <release> --target linux-x64`
+in the platform's index repository, on a build machine with the JDK and the product repositories; the wheel pack is made on the same machine from
+the pinned requirements), publishes the archive with its `.sha256`, and keeps `MANIFEST.json` as the record of what is in it. The same inputs give
+the same bytes.
 
 `setup --settings /etc/drishti/prod.ini` reads and keeps your settings file (never moves it), adds `drishti.python` (the Python it ran with:
 the one both services and the server's compute work use) and writes no developer settings folder or IDE files in the home of whoever runs
 it. `setup --check` changes nothing and only reports (exit 1 when something needs doing). The Python is shared by every release that names
-it, and a release whose pins differ changes it for the others: keep one release per machine, or give each release its own Python (a
-second prefix, or a virtual environment you make yourself) named in that release's `drishti.python`.
+it, and a release whose pins differ changes it for the others: **give each release its own Python** (a second prefix, or a virtual
+environment you make yourself), linked into the release as `python` and named once through `current` ([section 11](#11-upgrade-and-rollback)).
 
 #### 3.1 What setup tells you
 
@@ -3718,7 +3784,7 @@ every `[FAIL]` ends with `Fix:`. Run it again after each fix.
 | `[FAIL] libraries: no wheel pack found` | no folder with the `.whl` files where setup looked | unzip the pack and name it: `setup --wheels /root/drishti-wheels` (or `DRISHTI_WHEELS`) |
 | `[FAIL] wheel pack` ... another system, architecture or Python version | the pack is for another machine or not Python 3.13 | fetch the `linux-x64-py313` pack of this release |
 | `this Python is managed by the operating system` | setup ran with the distribution's Python (`EXTERNALLY-MANAGED`, PEP 668) | run setup with the dedicated Python 3.13 (or your own virtual environment); never `--break-system-packages` |
-| `[FAIL] the server jar: no server jar in <home>/lib` | the release is not built | `cd` to the folder with `build_all.py`, run `$PY build_all.py --skip-tests` (step 1) |
+| `[FAIL] the server jar: no server jar in <home>/lib` | the package was not unpacked completely (or the wrong folder is named) | unpack the package again, `verify_package.py` says which file is missing or changed |
 | `<n> server jars` | an old jar is still in `lib/` | keep exactly one `drishti-server-*-exec.jar` (your jars live in `lib/ext`) |
 | `[FAIL] Java` ... `Java <n> is older than 21` | the JDK found is too old | install JDK 21; point `JAVA_HOME` or `drishti.java.home` in `prod.ini` at it |
 | `[FAIL] <file>: <folder> is not writable` | the account running setup cannot write the settings file or the data folder | run setup as root (or as `drishti` for the data folder), or fix the owner of `/etc/drishti` and `/srv/drishti/data` |
@@ -3738,16 +3804,21 @@ for a small machine (Admin → Health → Disk shows what holds it).
 ```ini
 # /etc/drishti/prod.ini: no secret in this file; a value runs to the end of its line, so no comment after a value
 [roots]
-drishti.home=/opt/drishti/<release>/drishti
+drishti.home=/opt/drishti/current/drishti
+# the release's own Python, through the link: setup would otherwise write the resolved folder and an upgrade would not switch it
+drishti.python=/opt/drishti/current/python/bin/python3.13
 drishti.data.dir=/srv/drishti/data
-drishti.modules.home=/opt/drishti/<release>/drishti/modules
+drishti.modules.home=/opt/drishti/current/drishti/modules
+# the site folder: every site file and every Admin change; the release is never written (production refuses to start without it)
+drishti.site.dir=/etc/drishti
 
 [console.backend]
 url=http://127.0.0.1:18480
 ```
 
-`setup` ([3.1](#31-what-setup-tells-you)) adds `drishti.python`, the Python the server starts for its Python work (feeds, compute workers); the
-console runs under the same interpreter ([6.2](#62-the-console-unit)).
+`drishti.python` is the Python the server starts for its Python work (feeds, compute workers); the console runs under the same interpreter
+([6.2](#62-the-console-unit)). Write it as the `current` link as above: `setup` ([3.1](#31-what-setup-tells-you)) does not change a line that is
+there (it says `[skip] drishti.python`), so the upgrade switches the Python with the release.
 
 Both services read the file (`-Ddrishti.settings.file=` on the server, `--settings` on the console, which takes only the keys under
 `console.` and the keys it shares with the server). An explicit `-D` or command-line argument beats the files; the files beat the
@@ -3812,7 +3883,7 @@ The built-in development administrator `drishti-dev-admin` with its default pass
 
 #### 4.5 The environment file
 
-`/etc/drishti/drishti.env` (mode 644, no secret) is read by both services; `/etc/drishti/release.env` names the release that runs:
+`/etc/drishti/drishti.env` (mode 644, no secret) is read by both services; `/etc/drishti/release.env` names the release folders **through the `current` link**, so an upgrade never edits it:
 
 ```bash
 sudo tee /etc/drishti/drishti.env >/dev/null <<'EOF'
@@ -3828,9 +3899,9 @@ DRISHTI_CONSOLE_HOST=127.0.0.1
 DRISHTI_CONSOLE_PORT=17480
 EOF
 sudo tee /etc/drishti/release.env >/dev/null <<'EOF'
-DRISHTI_HOME=/opt/drishti/<release>/drishti
+DRISHTI_HOME=/opt/drishti/current/drishti
 DRISHTI_DATA_DIR=/srv/drishti/data
-DRISHTI_MODULES_HOME=/opt/drishti/<release>/drishti/modules
+DRISHTI_MODULES_HOME=/opt/drishti/current/drishti/modules
 EOF
 ```
 
@@ -3838,8 +3909,8 @@ EOF
 machine, so only the reverse proxy reaches it ([section 8](#8-tls-and-the-reverse-proxy)); `SERVER_ADDRESS=127.0.0.1` does the same for the
 server on a single machine (**remove it on a cluster node**, [section 7](#7-cluster-more-nodes)). `DRISHTI_SECURE_COOKIE` stays unset
 (cookies are `Secure` by default). Leave `DRISHTI_AI_ENABLED`, `DRISHTI_MCP_ENABLED`, `DRISHTI_OFFLINE`, `DRISHTI_STUDIO_SAVE` and the data
-inbox as shipped unless you want them ([12](#12-security-checklist)). Modules and engines are switched in `config/modules/<module>.yaml`
-(`enabled: true/false`) and `config/engines/<engine>.yaml`; Admin → Modules and Admin → Engines show and change them, and a change takes
+inbox as shipped unless you want them ([12](#12-security-checklist)). Modules and engines are switched in the site folder, `/etc/drishti/modules/<module>.yaml`
+(`enabled: true/false`) and `/etc/drishti/engines/<engine>.yaml`; Admin → Modules and Admin → Engines show and change them, and a change takes
 effect at the next start. Every variable: [CONFIGURATION.md](../admin/CONFIGURATION.md#every-placeholder).
 
 #### 4.6 The JVM options
@@ -3914,7 +3985,7 @@ the Python of section 3 running `run_drishti_web.py`. Neither goes through `tool
 
 #### 6.1 The server unit
 
-`/etc/systemd/system/drishti-server.service` (the shipped `deploy/systemd/drishti-server.service`, with this guide's layout):
+`/etc/systemd/system/drishti-server.service` (shipped in the package as `drishti/deploy/systemd/prod/drishti-server.service`, this guide's layout; copy it):
 
 ```ini
 [Unit]
@@ -3952,7 +4023,7 @@ WantedBy=multi-user.target
 
 #### 6.2 The console unit
 
-`/etc/systemd/system/drishti-console.service`:
+`/etc/systemd/system/drishti-console.service` (shipped as `drishti/deploy/systemd/prod/drishti-console.service`):
 
 ```ini
 [Unit]
@@ -3967,7 +4038,7 @@ WorkingDirectory=/srv/drishti
 EnvironmentFile=/etc/drishti/drishti.env
 EnvironmentFile=/etc/drishti/release.env
 EnvironmentFile=/etc/drishti/secrets.env
-ExecStart=/bin/sh -c 'exec /opt/python3.13/bin/python3.13 "$DRISHTI_HOME"/drishti-console/run_drishti_web.py --settings /etc/drishti/prod.ini'
+ExecStart=/bin/sh -c 'exec /opt/drishti/current/python/bin/python3.13 "$DRISHTI_HOME"/drishti-console/run_drishti_web.py --settings /etc/drishti/prod.ini'
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
@@ -4028,8 +4099,8 @@ service user, with the cluster key in the command's environment so the check can
 files hold only the reference `${DRISHTI_NET_SECRET}`):
 
 ```bash
-PY=/opt/python3.13/bin/python3.13
-D=/opt/drishti/<release>/drishti/tools/drishti.py
+PY=/opt/drishti/current/python/bin/python3.13
+D=/opt/drishti/current/drishti/tools/drishti.py
 NET=/srv/drishti/data/nodes/drishti-b/net
 KEY=$(sudo sed -n 's/^DRISHTI_NET_SECRET=//p' /etc/drishti/secrets.env)
 sudo -u drishti mkdir -p "$NET"
@@ -4152,7 +4223,7 @@ lists the folders under `/srv/drishti/data`; **Admin → Configuration → Resol
 From a terminal, as the same Python (`--token-file` names a file holding an administrator's personal API token, mode 600):
 
 ```bash
-PY=/opt/python3.13/bin/python3.13; D=/opt/drishti/<release>/drishti/tools/drishti.py
+PY=/opt/drishti/current/python/bin/python3.13; D=/opt/drishti/current/drishti/tools/drishti.py
 sudo $PY $D server health --server http://127.0.0.1:18480 --token-file /root/drishti.token     # exit 0 only when the status is OK
 sudo $PY $D doctor --server http://127.0.0.1:18480 --token-file /root/drishti.token           # green/yellow/red lines, each with a fix; exit 1 on any red
 ```
@@ -4200,8 +4271,8 @@ Back up **what Drishti writes and what you configured**; caches are rebuilt. The
 |---|---|---|
 | the identity database | **daily** | SQLite: `sqlite3 /srv/drishti/data/identity/drishti.db ".backup '/backup/drishti/identity.db'"` (safe while running); PostgreSQL: `pg_dump -Fc drishti` |
 | `<data>/fstore/`, `governance/`, `packs/`, `loads/`, `reports/`, `net/` and `nodes/*/net/` (the node's `node-id` and net files) | **yes** | copy |
-| the site's changes under the release's `config/` (modules, engines, connector overrides, tables, BI), `lib/ext`, your own Sutras | **yes**, in version control | commit or copy |
-| `/etc/drishti/` (`prod.ini`, `secrets.ini`, `secrets.env`, units) | **yes**, securely | copy; the secrets also in your vault |
+| `lib/ext`, your own Sutras | **yes**, in version control | commit or copy |
+| `/etc/drishti/` (the site folder: `prod.ini`, `connectors/`, `engines/`, `modules/`, `access/`, `lakes/`, `console/`, `application.local.yaml`; and `secrets.ini`, `secrets.env`, units) | **yes**, securely | copy; version control for everything but the secrets, which are also in your vault |
 | the lakes (`<data>/delta/` or the bucket) | by their owners | your data platform's policy |
 | `<data>/cache`, `derived`, `index`, `bi-store`, `tmp`, `dumps`, `logs` | no | rebuilt, or diagnostics |
 | `<data>/state/<connector>/` of ActiveMQ and RabbitMQ connectors | if used | with the server stopped |
@@ -4228,45 +4299,187 @@ Lake compaction and the lake build run as their own scheduled units ([OPERATIONS
 value in `secrets.env` on every machine and restart all servers and consoles together; everyone signs in again
 ([OPERATIONS_GUIDE.md › The token secret is a master key](OPERATIONS_GUIDE.md#112-the-token-secret-is-a-master-key)).
 
-### 11. Upgrade
+### 11. Upgrade and rollback
 
-The install folder is replaced, never edited; the settings, the secrets and the data folder are kept. **Run the two pip commands again** with the
-new release's wheel pack (they change only what the new pins need), then `setup` to check.
+An upgrade swaps **one thing**: which release folder `current` points at. Each release has its own folder and its own Python beside the
+others; the site's settings, secrets and data folder are outside every release and are never replaced. Nothing is installed by Drishti and
+nothing is installed into a Python that is running: the new release's libraries go into **another** Python, made and filled by you
+(`setup` and `upgrade check` only check them). A rollback is the same switch the other way, with the previous release and its Python still as
+they were.
 
-```bash
-# 1. read RELEASE_NOTES.md and CHANGELOG.md of the new release; back up (10.3) and note the running release
-# 2. unpack and build the new release beside the old one; its libraries: your pip command with its wheel pack (section 3)
-sudo mkdir -p /opt/drishti/<new> && sudo unzip -q /root/drishti-platform-<new>-source.zip -d /opt/drishti/<new>
-PY=/opt/python3.13/bin/python3.13
-cd /opt/drishti/<new> && sudo $PY build_all.py --skip-tests
-sudo unzip -q /root/drishti-platform-<new>-wheels-linux-x64-py313.zip -d /root/drishti-wheels-<new>
-cd /opt/drishti/<new>/drishti/drishti-console                      # the new pack, unzipped: the two pip commands
-sudo $PY -m pip install --no-index --find-links /root/drishti-wheels-<new> -r requirements.txt
-sudo $PY -m pip install --no-index --find-links /root/drishti-wheels-<new> -r ../config/compute/locks/python.lock
-sudo $PY /opt/drishti/<new>/drishti/tools/drishti.py setup --settings /etc/drishti/prod.ini     # checks: "Drishti is ready."
-sudo chown -R root:root /opt/drishti/<new> && sudo chmod -R go-w /opt/drishti/<new>
-
-# 3. carry over what the site added: your jars, and the site's changed config files (compare the two config folders)
-sudo cp -a /opt/drishti/<old>/drishti/lib/ext/. /opt/drishti/<new>/drishti/lib/ext/
-diff -r /opt/drishti/<old>/drishti/config /opt/drishti/<new>/drishti/config
-
-# 4. stop (the console, then the server), switch the release, start (the server, then the console)
-sudo systemctl stop drishti-console drishti-server
-sudo sed -i 's#/opt/drishti/<old>/drishti#/opt/drishti/<new>/drishti#' /etc/drishti/release.env /etc/drishti/prod.ini
-sudo systemctl start drishti-server && curl -s http://127.0.0.1:18480/actuator/health/readiness
-sudo systemctl start drishti-console
+```text
+/opt/drishti/releases/2.9.11/            the release folder: drishti-console/, tools/, lib/, modules/, config/ (read only, root)
+/opt/drishti/releases/2.9.11/python  ->  /opt/drishti/python/2.9.11      the Python of THAT release (a link you make)
+/opt/drishti/releases/2.9.12/  and  .../python -> /opt/drishti/python/2.9.12
+/opt/drishti/current   ->  releases/2.9.12     the running release: the only link an upgrade changes
+/opt/drishti/previous  ->  releases/2.9.11     what a rollback switches back to
+/etc/drishti/prod.ini, release.env, secrets.*   the site's files, outside the releases
 ```
 
-`prod.ini` names the release in `drishti.home` and `drishti.modules.home`: the `sed` changes both (`drishti.python` names the Python, not the release). Then check the
-version in **Admin → Health** (or `/actuator/info` with an administrator's token) and run [section 9](#9-check-it-works).
+A Python whose pins did not change may be the same prefix for two releases (`ln -s` to it from both); when the pins changed it must be another
+prefix, because installing into the first would change the libraries of the console that is running on it, and of the rollback target.
+Retired settings names are not migrated: the new server **refuses to start** and names each key to use instead (section 11.4).
 
-- The database schema is applied again at the start (idempotent, no migrations). Keep the backup of before the upgrade.
-- **A cluster upgrades one node at a time**, servers first, consoles last, draining each before its stop: `tools/rolling.py` does it from an
+#### 11.1 An install made in the old layout: make it switchable once
+
+An install made as section 3 says is already switchable (`current` exists). Only an older install, unpacked as `/opt/drishti/<old>/drishti`,
+needs this once, in the window of its first upgrade, with both services stopped. `<old>` is the release now running.
+
+```bash
+sudo systemctl stop drishti-console drishti-server
+sudo mkdir -p /opt/drishti/releases /opt/drishti/python
+sudo mv /opt/drishti/<old> /opt/drishti/releases/<old>                          # the unpacked release is the release folder
+sudo ln -s /opt/python3.13 /opt/drishti/python/<old>                            # the Python it runs with, as its own prefix
+sudo ln -s /opt/drishti/python/<old> /opt/drishti/releases/<old>/python
+sudo ln -sfn releases/<old> /opt/drishti/current
+sudo sed -i -e 's#/opt/drishti/<old>/drishti#/opt/drishti/current/drishti#g' -e 's#^drishti.python=.*#drishti.python=/opt/drishti/current/python/bin/python3.13#' /etc/drishti/prod.ini
+sudo sed -i 's#/opt/drishti/<old>/drishti#/opt/drishti/current/drishti#g' /etc/drishti/release.env
+sudo sed -i 's#/opt/python3.13/bin/python3.13#/opt/drishti/current/python/bin/python3.13#' /etc/systemd/system/drishti-console.service
+sudo systemctl daemon-reload && sudo systemctl start drishti-server drishti-console
+```
+
+`prod.ini` and `release.env` now name `/opt/drishti/current` and never change again. The site's settings stay in `/etc/drishti`
+(`drishti.site.dir`) and the data folder where it was.
+
+#### 11.2 Prepare the new release (the old one keeps running)
+
+```bash
+NEW=2.9.12 ; BASE=/opt/python3.13/bin/python3.13 ; R=/opt/drishti/releases/$NEW
+# 1. read RELEASE_NOTES.md and CHANGELOG.md of the new release (retired settings, storage changes); back up (11.3)
+# 2. unpack the new binary package beside the others (nothing is built), verify it, carry over the site's own jars
+cd /root && sha256sum -c drishti-$NEW-linux-x64.tar.gz.sha256
+sudo mkdir -p $R && sudo tar -xzf drishti-$NEW-linux-x64.tar.gz -C $R --strip-components=1
+(cd $R && sudo $BASE verify_package.py)
+sudo cp -a /opt/drishti/current/drishti/lib/ext/. $R/drishti/lib/ext/
+# 3. ask what the new release needs of its Python and of the site (read only)
+sudo /opt/drishti/current/python/bin/python3.13 $R/drishti/tools/drishti.py --settings /etc/drishti/prod.ini upgrade check $R
+```
+
+The report says whether the pins changed (the lines `changed: markdown>=3.6  ->  markdown>=3.7` name each), what to do, and about the site
+folder: that `drishti.site.dir` is set, is a folder outside both releases, and that its settings files hold no key the new release does not know.
+
+- **Pins unchanged**: the new release may use the running Python: `sudo ln -s /opt/drishti/python/<old> /opt/drishti/python/$NEW`.
+- **Pins changed**: make a Python in its own prefix, `sudo $BASE -m venv /opt/drishti/python/$NEW` (or build another prefix from python.org's
+  source, or copy the running one), then run the two pip commands **with that Python** from the new release's `wheels/` folder, exactly the lines
+  the check prints under `run yourself`:
+
+```bash
+cd $R
+sudo /opt/drishti/python/$NEW/bin/python3.13 -m pip install --no-index --find-links wheels -r wheels/requirements.txt
+sudo /opt/drishti/python/$NEW/bin/python3.13 -m pip install --no-index --find-links wheels -r wheels/python.lock
+```
+
+Then link it into the release, run the check again until it exits 0, and lock the folder:
+
+```bash
+sudo ln -s /opt/drishti/python/$NEW $R/python
+sudo /opt/drishti/python/$NEW/bin/python3.13 $R/drishti/tools/drishti.py --settings /etc/drishti/prod.ini upgrade check $R --python /opt/drishti/python/$NEW/bin/python3.13   # exit 0
+sudo chown -R root:root $R && sudo chmod -R go-w $R
+```
+
+The check exits 1 (a `[FAIL]`) when the Python named is the running release's while the pins changed, when a library is missing or at the
+wrong version, when the folder is incomplete, when it is the running release itself, or when the site folder is missing or inside a release.
+Its `[TODO]` lines are what you confirm: settings keys of the site's files that the new release's `CONFIGURATION.md` does not list (a retired
+key refuses the start, 11.4), and modules the new release drops.
+
+#### 11.3 Switch (the maintenance window)
+
+```bash
+NEW=2.9.12 ; OLD=$(basename "$(readlink -f /opt/drishti/current)") ; B=/backup/drishti/pre-$NEW
+PY=/opt/drishti/current/python/bin/python3.13 ; DR="$PY /opt/drishti/current/drishti/tools/drishti.py --settings /etc/drishti/prod.ini"   # the RUNNING release's Python and tools
+# 1. drain and stop: the console first, then the server (the stop drains first, section 6.1)
+sudo systemctl stop drishti-console
+export DRISHTI_DRAIN_TOKEN_FILE=/root/drishti-drain.token                                # an administrator's personal API token with the node:drain scope (mode 600)
+sudo -E -u drishti $DR node drain --server http://127.0.0.1:18480 --wait 240
+sudo systemctl stop drishti-server
+# 2. back up with everything stopped: the site's files, the identity database, the content store (rollback puts them back)
+sudo mkdir -p $B && sudo cp -a /etc/drishti $B/etc-drishti && sudo cp -a /srv/drishti/data/identity /srv/drishti/data/fstore $B/
+#    PostgreSQL identity database instead of data/identity:  sudo -u postgres pg_dump -Fc drishti > $B/identity.dump
+# 3. switch: previous = the running release, current = the new one, each in one atomic rename
+sudo ln -sfn releases/$OLD /opt/drishti/previous
+sudo ln -sfn releases/$NEW /opt/drishti/current.new && sudo mv -T /opt/drishti/current.new /opt/drishti/current
+# 4. start, servers before consoles (after the switch $PY and $DR name the NEW release's Python and tools)
+sudo systemctl start drishti-server && sudo -u drishti $DR node wait-ready --server http://127.0.0.1:18480      # now the NEW release's
+sudo systemctl start drishti-console
+# 5. acceptance: the new version answers and readiness is UP; then a signed-in look at Admin → Health and the checks of section 9
+curl -s http://127.0.0.1:18480/actuator/info | grep -o '"version":"[^"]*"'
+curl -s http://127.0.0.1:18480/actuator/health/readiness
+```
+
+Accepted: the version is the new one, readiness is `UP`, Admin → Health shows `OK` and a view opens ([section 9](#9-check-it-works)). Remove nothing yet: keep the previous release, its Python
+and the backup until the new release has run a business day. The database schema is applied again at the start (idempotent; **there are no
+migrations**), which is why the backup of step 2 is the way back if the new release changed stored data.
+
+#### 11.4 When a retired settings key stops the start
+
+The new server (and the console) refuses to start when a settings name that was retired is still set, and says which key replaces each one:
+
+```text
+the server cannot start: settings names that were retired are still set; rename each one:
+  <old key> (set in /etc/drishti/prod.ini) is retired: use <new key>
+```
+
+Nothing is read from the old name and nothing is migrated. **Fix**: edit `/etc/drishti/prod.ini` (or the file named after "set in") to the
+new key and start again; the backup `$B/etc-drishti` keeps the old file. The previous release does not know the new key: a rollback puts
+the old files back (below). Run `upgrade check` first to see such keys before the window.
+
+#### 11.5 Roll back
+
+Use it when the acceptance fails or the new release must not run. The previous release folder and its Python were not touched, so this is the
+switch in reverse and a start:
+
+```bash
+sudo systemctl stop drishti-console drishti-server
+OLD=$(basename "$(readlink -f /opt/drishti/previous)")
+sudo ln -sfn releases/$OLD /opt/drishti/current.new && sudo mv -T /opt/drishti/current.new /opt/drishti/current       # release AND its Python
+# only when the new release started and took traffic or you edited the site's files: put the backup of 11.3 step 2 back
+sudo rm -rf /etc/drishti.failed && sudo mv /etc/drishti /etc/drishti.failed && sudo cp -a $B/etc-drishti /etc/drishti
+sudo mv /srv/drishti/data/identity /srv/drishti/data/identity.failed && sudo mv /srv/drishti/data/fstore /srv/drishti/data/fstore.failed
+sudo cp -a $B/identity $B/fstore /srv/drishti/data/        # PostgreSQL: sudo -u postgres pg_restore --clean --if-exists -d drishti $B/identity.dump
+sudo systemctl start drishti-server && sudo systemctl start drishti-console
+curl -s http://127.0.0.1:18480/actuator/info | grep -o '"version":"[^"]*"'                  # the old version again
+```
+
+`current` carries both the release and its Python (the `python` link inside the folder), so nothing else is switched; the previous Python was
+never written to. What the old release did meanwhile, the restore removes (changes made after the backup are lost: that is why you stop
+before the backup and accept quickly). If the new release never started with the data (it refused to start, 11.4), the data restore lines are
+not needed. When all is well again, move the failed folders away and keep them for the investigation.
+
+#### 11.6 Tried once
+
+Tried on a scratch machine on 2026-11-28 from the package built from the merged tree: release `i8a` installed from `drishti-i8a-linux-x64.tar.gz`
+(3,871 files, `package verified`), its own Python, `current -> releases/i8a`, the release folder read only, settings only in the site folder
+(`drishti.site.dir`), the data folder apart, the production profile with a first administrator from `DRISHTI_SEED_*`. The scratch folder stands in for
+`/opt/drishti`, `/etc/drishti` and `/srv/drishti/data`. An Admin change (Admin -> Engines, pivot off) landed in the site folder (`find <release> -newer`
+empty). A copy of the release stands in for the next one (`i8b`, same pins, so `python/i8b` is a link to the same prefix).
+
+```text
+$ drishti.py --settings prod.ini upgrade check releases/i8b          (run with the running release's Python)
+[ OK ] the new release is i8b at .../opt/drishti/releases/i8b/drishti
+[ OK ] the running release is i8a at .../opt/drishti/releases/i8a/drishti
+[ OK ] the Python pins are unchanged: the running release's Python can serve the new release as it is (still verified below)
+[ OK ] .../python/i8b/bin/python3.13 has every library of the new release at the pinned version (requirements.txt, python.lock, the Lake wheel)
+[ OK ] the site folder .../etc/drishti is outside both releases and stays as it is (1 settings file(s) compared with the new release)
+[ OK ] every key of the 11 site settings keys is in the new release's configuration catalogue (a retired key would refuse the start)
+[ OK ] the same 12 modules in both
+[TODO] before the switch: back up the identity database and the content store ..., and keep the previous release folder and its Python
+upgrade check: 0 to fix before the switch, 1 to do or confirm; no switch is blocked                                     [exit 0]
+$ drishti.py node drain --server http://127.0.0.1:29481 --wait 60       (DRISHTI_DRAIN_TOKEN_FILE set)
+drishti-node: safe to stop                                                                                           [exit 0]
+current -> releases/i8b; previous -> releases/i8a        (the server's DRISHTI_HOME is .../current/drishti; its open files are under releases/i8b)
+readiness {"status":"UP"}  console /readyz {"status":"UP","server":"reachable"}  sign-in as the first administrator: 303; the Admin change is still there
+rollback: stop both, current -> releases/i8a, the backup of etc, identity and fstore put back, start:
+readiness {"status":"UP"}, console UP, sign-in 303; the server's open files are under releases/i8a
+```
+
+Without `DRISHTI_DRAIN_TOKEN_FILE` (or `DRISHTI_DRAIN_TOKEN`) a server with sign-in on answers the drain with 401 and the tool says so and goes on to the stop.
+After a rollback `previous` still names the release that was running before the upgrade: set it to the failed release (`ln -sfn releases/<failed> /opt/drishti/previous`) when you
+keep that folder for the investigation.
+
+- **A cluster upgrades one node at a time**, servers first, consoles last, draining each before its stop: `drishti.py cluster roll` does it from an
   inventory (`deploy/rolling.example.yaml`; `--dry-run` prints every step). Releases run side by side during the roll
-  ([CLUSTER_GUIDE.md › Rolling upgrades](CLUSTER_GUIDE.md#82-rolling-upgrades)).
-- **Roll back:** stop both, point `release.env` and `prod.ini` at the previous release (its environment is still in its folder), restore the
-  pre-upgrade backup if the new release changed stored data, start.
-- Remove an old release when nothing needs it: `sudo rm -rf /opt/drishti/<old>`.
+  ([CLUSTER_GUIDE.md › Rolling upgrades](CLUSTER_GUIDE.md#82-rolling-upgrades)); on each node the release and its Python are switched as above.
+- Remove an old release when nothing needs it (a business day later): `sudo rm -rf /opt/drishti/releases/<old> /opt/drishti/python/<old>`.
 
 ### 12. Security checklist
 
@@ -4308,18 +4521,18 @@ More: [OPERATIONS_GUIDE.md › Troubleshooting](OPERATIONS_GUIDE.md#21-troublesh
 
 ### Command line reference
 
-Every operator command in one place. `PY` is the dedicated Python 3.13 (`/opt/python3.13/bin/python3.13`), `D` is
-`/opt/drishti/<release>/drishti/tools/drishti.py`, `<settings>` is `/etc/drishti/prod.ini`. In production the two services are run by
+Every operator command in one place. `PY` is the running release's Python (`/opt/drishti/current/python/bin/python3.13`), `D` is
+`/opt/drishti/current/drishti/tools/drishti.py`, `<settings>` is `/etc/drishti/prod.ini`. In production the two services are run by
 systemd ([section 6](#6-run-as-services-systemd)); `start`, `stop` and `status` are the terminal's tools for a machine without units.
 
 | Command | What it does | What you should see |
 |---|---|---|
-| `cd /opt/drishti/<release> && sudo $PY build_all.py --skip-tests` | builds the products and Drishti's server jar and module packages, once per release | ends without error; one `drishti/lib/drishti-server-*-exec.jar` |
-| `cd drishti/drishti-console && sudo $PY -m pip install --no-index --find-links <pack folder> -r requirements.txt` | installs the console's and server's Python libraries from the unzipped wheel pack (never from the network) | `Successfully installed ...` or `Requirement already satisfied` |
-| `sudo $PY -m pip install --no-index --find-links <pack folder> -r ../config/compute/locks/python.lock` | the second pip command: the server's compute pool (hash-locked, so its own run) | the same |
+| `cd /opt/drishti/releases/<release> && sudo $BASE verify_package.py` | checks every file of the unpacked binary package against its `SHA256SUMS` (nothing is built on the host) | `package verified: <n> files`; else the changed, missing or unlisted files |
+| `cd /opt/drishti/releases/<release> && sudo $PY -m pip install --no-index --find-links wheels -r wheels/requirements.txt` | installs the console's Python libraries from the package's `wheels/` folder (never from the network) | `Successfully installed ...` or `Requirement already satisfied` |
+| `sudo $PY -m pip install --no-index --find-links wheels -r wheels/python.lock` | the second pip command: the server's compute pool (hash-locked, so its own run) | the same |
 | `sudo $PY $D setup --settings <settings>` | checks Java 21, the jar, the modules, the folders and every library name by name; writes `drishti.python` into the settings file; installs nothing | `[  ok]` lines, then **`Drishti is ready.`** (else `[FAIL] ... Fix:`, [3.1](#31-what-setup-tells-you)) |
 | `sudo $PY $D setup --settings <settings> --check` | the same, changing nothing | exit 0 when nothing is to do, 1 otherwise |
-| `sudo $PY $D setup --settings <settings> --wheels <folder>` | names the unzipped wheel pack in the pip commands setup prints | the printed pip commands name that folder |
+| `sudo $PY $D setup --settings <settings> --wheels /opt/drishti/current/wheels` | names the package's `wheels/` folder in the pip commands setup prints | the printed pip commands name that folder |
 | `sudo systemctl enable --now drishti-server` / `drishti-console` | starts and enables a service; `systemctl stop` drains the server first | `systemctl is-active` says `active` |
 | `$PY $D --settings <settings> start server` / `start console` / `start all` | starts the server or the console from a terminal, with the same settings file as the units (add `--background` to keep your shell) | the log says started; `status` lists it |
 | `$PY $D --settings <settings> status` | the servers and consoles of this install and their ports | one line each; nothing running prints so |

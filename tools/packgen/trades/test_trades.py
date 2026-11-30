@@ -89,7 +89,7 @@ class CommonSchemaTest(unittest.TestCase):
         self.assertGreater(changed, 20)
 
     def test_the_packs_trade_samples_have_the_common_schema(self):
-        samples = ROOT / "modules" / "banking" / "packs" / "trading" / "samples"
+        samples = ROOT / "modules" / "trading-systems" / "packs" / "trading" / "samples"
         systems = set()
         docs = [(f.name, json.loads(f.read_text(encoding="utf-8"))) for f in (samples / "trade").glob("*.json")]        # one file per deal (before 2.3)
         docs += [(f"trade.jsonl:{n}", json.loads(line)) for f in samples.glob("trade*.jsonl")                          # samples/<kind>.jsonl (2.3)
@@ -104,10 +104,10 @@ class CommonSchemaTest(unittest.TestCase):
         """Each (source system, product type) the generators book is matched by one Sutra file of the pack, and each Endur sub type
         shows its own panel (when:) inside its product's one Sutra: no inferred trade, no catch-all, no two Sutras for one."""
         import re
-        sutras = ROOT / "modules" / "banking" / "packs" / "trading" / "sutras"
+        packs = ROOT / "modules" / "trading-systems" / "packs"         # each source system's own pack holds its trade pages (packs/<system>/sutras)
         matches: dict[tuple[str, str], list[str]] = {}
         whens: dict[str, set[str]] = {}
-        for f in sutras.rglob("*.sutra.yaml"):
+        for f in sorted(packs.glob("*/sutras/**/*.sutra.yaml")):
             text = f.read_text(encoding="utf-8")
             if not re.search(r"^match:.*kind: trade,", text, re.M):     # a trade page, not a screen that reads trades (book-desk)
                 continue
@@ -128,18 +128,23 @@ class CommonSchemaTest(unittest.TestCase):
 
     def test_every_trade_connector_carries_its_own_layout(self):
         """A layout shared as a YAML anchor reached only the first connector (the others read no columns, so drop-downs and pivots
-        saw one system): the manifest spells it out for each. The trade connectors live in their source modules (one table per
-        system, modules/source-<system>/connectors/trade-<system>.yaml); the layout stays in the trading pack's lake: entries."""
+        saw one system): each source system's pack spells out its own. The trade connector and its layout live in the system's pack
+        (modules/trading-systems/packs/<system>/pack.yaml: connectors: trade-<system>, lake: tables:), one table a system."""
         import yaml
-        text = (ROOT / "modules" / "banking" / "packs" / "trading" / "pack.yaml").read_text(encoding="utf-8")
-        self.assertNotRegex(text, r"[&*]id\d")
-        tables = yaml.safe_load(text)["lake"]["tables"]        # the layout lives in the pack's lake: entries (DATA_LAKE_GUIDE.md)
-        files = sorted((ROOT / "modules").glob("source-*/connectors/trade-*.yaml"))
-        files = [f for f in files if not f.stem.endswith("-live")]
-        self.assertGreaterEqual(len(files), len(S.SYSTEMS))
-        for f in files:
-            entry = yaml.safe_load(f.read_text(encoding="utf-8"))["settings"]["lake-tables"]
-            self.assertIn("SOURCE_SYSTEM", tables[entry]["promote"], f.name)
+        packs = ROOT / "modules" / "trading-systems" / "packs"
+        found = 0
+        for d in sorted(packs.iterdir()):
+            f = d / "pack.yaml"
+            text = f.read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"[&*]id\d", d.name)
+            doc = yaml.safe_load(text)
+            for name, conn in (doc.get("connectors") or {}).items():
+                if not name.startswith("trade-") or conn.get("plugin") != "delta" or "lake-tables" not in (conn.get("settings") or {}):   # the -live connectors read Kafka
+                    continue
+                found += 1
+                entry = conn["settings"]["lake-tables"]
+                self.assertIn("SOURCE_SYSTEM", doc["lake"]["tables"][entry]["promote"], name)
+        self.assertGreaterEqual(found, len(S.SYSTEMS))
 
 
 if __name__ == "__main__":

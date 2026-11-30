@@ -50,11 +50,11 @@ public final class EngineCatalogue {
     /**
      * One engine of the catalogue.
      *
-     * @param id its id ({@code frtb-sa})
-     * @param title its name for people ({@code FRTB-SA})
+     * @param id its id ({@code beta-x})
+     * @param title its name for people ({@code Beta X})
      * @param about one line of what it computes
      * @param file its file under config/engines/
-     * @param switchKey its switch ({@code drishti.engines.frtb-sa.enabled})
+     * @param switchKey its switch ({@code drishti.engines.beta-x.enabled})
      * @param env the switch's environment variable
      * @param retired the switch's old names: a site that sets one is refused at start, naming the switch
      * @param shipped the switch as shipped

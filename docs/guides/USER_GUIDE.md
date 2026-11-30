@@ -57,6 +57,7 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 | [Share a view with a note](#share-a-view-with-a-note), [Your inbox](#your-inbox) | Send a view to colleagues; what they sent you |
 | [Monitors](#monitors), [Alerts](#alerts), [Workspaces](#workspaces) | Watching many entities at once |
 | [Approvals](#approvals) | Everything waiting for your four eyes, in one queue |
+| [Your Home](#your-home) | The role Home you open from the Home picker: Needs you, your role's panels, pin, hide and move them |
 | [Your settings](#your-settings), [Themes](#themes), [Domain packs](#domain-packs-choosing-what-you-see) | Making the console yours |
 | [The workbench](#the-workbench-changing-how-a-screen-looks) | Changing how a screen looks |
 | [Administration](ADMIN_GUIDE.md#29-the-admin-pages-at-a-glance) | Users, roles, packs, audit, health, caches, capacity |
@@ -68,7 +69,8 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 
 | Page | Address | What it is for |
 |---|---|---|
-| Landing (Home) | `/` | The start page, with a button to open the terminal; signed in, the fact of the day and quick cards ([Home: the fact of the day](#home-the-fact-of-the-day)) |
+| Landing | `/` | The start page, with a button to open the terminal; signed in, the fact of the day and quick cards ([Home: the fact of the day](#home-the-fact-of-the-day)); when you work in a lens, `/` opens that lens's landing (its default, or the one you picked) |
+| Your Home | `/home` | The role Home, opt-in (Account menu → *Your Home (by role)*, or choose `/home` as your landing page in Settings): figures, Needs you, Pinned, exceptions and what changed ([Your Home](#your-home)) |
 | Terminal | `/t` | The command line, your pinned entities and example commands |
 | View | `/v/<kind>/<id>` | One entity, laid out in full (for example `/v/trade/MX-20000001`) |
 | Pick list and search results | `/s?q=…` | Entities a command names (`TRD MX-200000`) or a `where` search finds |
@@ -89,6 +91,65 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 | Admin | `/admin/users`, `/admin/roles`, `/admin/audit`, `/admin/packs`, `/admin/connectors`, `/admin/artifacts`, `/admin/loads`, `/admin/lakes`, `/admin/collab`, `/admin/embedding`, `/admin/net`, `/admin/health`, `/admin/caches` (and `/admin/ai`, `/admin/bi`, `/admin/tokens`, `/admin/access` where those features are on) | Users, roles, audit log, packs, connectors, installed artifacts, data loads, lakes (Delta, the default; Iceberg tables where configured: a **Format** column, and Iceberg maintenance with orphan-file removal, [OPERATIONS_GUIDE.md › Lake maintenance: Admin → Lakes → Maintain and `lake maintain`, section 8](OPERATIONS_GUIDE.md#163-iceberg-lakes)), collaboration moderation, embedding, Drishti\*net, health and caches (admins only) |
 | Help | `/help` | Tutorials, guides and every reference |
 | About | `/about` | The product page: features, measured performance, competitive analysis, technology, licence (system details for admins: `/admin/health`) |
+
+## Your Home
+
+**Your Home** is the Home made for your role (`/home`). It is opt-in: signing in lands where it always did (the terminal, or the landing page you chose in
+Settings), and you open Your Home from **Account → Your Home (by role)** or make `/home` your landing page in Settings. The functions list stays in the menu and in the command
+line (`Ctrl+K` / `⌘K`). Your Home is a set of panels drawn from the figures the server already holds for you, so what you see follows your
+roles and, like every table, your row rules and masks. The panels are the parts of your role's Home (a Rachana screen of library parts), so a
+panel looks and behaves like the same part anywhere else in Drishti.
+
+**What is on it**
+
+- **Figures first:** the key figures of your role with their change since the reference cut-off and a small history, each one opening its function.
+- **Needs a look (exceptions) and Since:** what needs you now (for example a failed load or a high exception), and what moved since the cut-off.
+  **Snooze for 4 hours** on a panel that needs attention puts it to sleep (it comes back when the time is up).
+- **Needs you:** what waits for you and nobody else, worst first (at most eight): the alerts raised for you that are not resolved or snoozed, and
+  the approvals in your inbox that you may decide (four eyes: never your own request). Each row names what it is and opens the page that owns it
+  (**ALERTS**, **APPROVALS**). Another person's alerts and approvals never appear here. **Snooze for 4 hours** puts the panel to sleep.
+- **Pinned:** the entities you pinned with **Pin** on a view (up to 20), as kind and id, in the order you pinned them. Empty until you pin one.
+- **Your role's working panels,** best first for the role. A risk manager sees firm VaR, expected shortfall, the backtest light, limit utilisation by
+  desk and exposure against limits; a trader their positions and P&L; a credit officer exposure against limits; an economist the indicators, the
+  release calendar and headlines (the external-data module supplies them). Every Home also has **Quick mnemonics**, **Data loads** and
+  **Since you were here**.
+- **Since you were here:** what the server recorded since you were last on your Home (data loads, limit moves, measures that moved, such as new
+  variants in a cohort or a desk's VaR). The first time you come there is no earlier visit and the panel reads since the Home's reference cut-off.
+  A refresh or a click on the page does not move that time; only coming back after more than half an hour does.
+- **A genomics Home** (for the genomicist roles): cohort samples, new variants since the cut-off, the strongest associations with a small
+  association map (the tallest peak of each stretch of the genome, coloured by chromosome), ClinVar updates for the genes your cohorts carry,
+  the genomics data loads (the ClinVar and Ensembl feeds and the files of your own that were read) and, under **Needs you**, any VCF file that failed validation.
+- **A market-data Home** (for the market-data roles): the desk tiles (USD OIS 10Y, the 2s10s slope, the EUR/USD one-month at-the-money vol, the
+  CDS median) with their day change, the USD OIS curve, the biggest moves of the last weeks, the data checks (what is stale, has gaps or is broken)
+  and the data loads.
+
+**Make it yours.** Each panel has its own buttons in its header:
+
+| Button | Does |
+|---|---|
+| **Pin** / **Unpin** | keeps the panel at the top, in the order you pinned (up to 8) |
+| **Up**, **Down** | moves the panel in your order |
+| **Hide** | takes the panel off your Home; **Hidden: Show ...** above the page brings it back |
+| **Snooze for 4 hours** | on the panels that need attention |
+
+**Arrange my Home** (above the page, where your administrator allows it) lets you also drag panels and change their widths; **Reset layout** puts
+the Home's own layout back. What you pin, hide, move or snooze, when you last visited and your start Home are **your own setting** on the server,
+so they follow you to every browser and are never seen by anyone else. Light and dark follow your theme.
+
+**Which Home opens first.** Each role is tied to a Home (the risk manager's, the trader's, the genomicist's, the market-data Home); you are offered the
+Homes of your roles, and only while the module that owns a Home is on. With one Home there is nothing to choose. With several, the page head has a
+**Home** picker and the one you choose becomes your start Home (kept on the server, so it opens the same on any browser).
+
+**View as (administrators).** An administrator is offered every Home of every module that is on, and the top of their Home has **View as**:
+**My Home** and one button for each Home, which shows that Home in place. This is the quickest way to see what each role sees, with one limit that never
+moves: every figure is still read as *you*, under your row rules and masks, so an administrator who may not read a desk's rows sees that Home with those
+rows left out. The server refuses **View as** to anyone who is not an administrator; everyone else chooses a start Home with the picker.
+
+**A lens keeps its landing.** When you work in a lens (Risk, Trading, Market, World), `/` shows the lens's own landing (its default, or the one you
+picked on Home). The role Homes stay available from **Account → Your Home (by role)** and are not the default.
+
+**Two layouts.** Most roles get the calm layout: panels in three columns, room to read. Risk-manager roles get the cockpit: the figures in one row
+first, denser. On a phone the panels stack, in the order of your Home.
 
 ## Home: the fact of the day
 
@@ -1156,14 +1217,9 @@ the distribution of scenario P&L; the worst scenarios, the path, the history, co
 wait under *More on this page* (a tap opens that tab); a tap on a tile opens its Explain as a sheet from the bottom; *What-if* and
 *Construct your basket* are for the desktop. On the exposure page the tiles come first, then the profile; the tabs and the scope tree wait
 under *More*. An
-edition's Home keeps its command line, its tiles and its first card; other tables show five rows with *Show all*; charts, maps and the
-quick links wait under *More*.
+Home stacks its panels in your order, one column wide; tables show a few rows with *Show all*.
 
 ![The VaR page on a phone: More on this page lists each tab and panel; What-if and the basket are on the desktop](img/phone/05-var-page-dark.png)
-
-![Drishti Risk's Home on a phone, dark theme: the headline tiles in full, then VaR by desk](img/phone/06-landing-dark.png)
-
-![The end of the same Home in the light theme: a table at a glance with Show all, the quick links under More on this page](img/phone/07-landing-more-light.png)
 
 **The Domains menu on a phone** opens as a list with a heading per column (Blotter, Risk, Markets ...); each entry runs its command as on a desktop (44 px rows, the command on the right), and an entry ending in `…` puts its words in the command line for you to finish.
 
@@ -1446,7 +1502,7 @@ node answering, the embedding app) is in [The engine: snapshot, deltas, scale, r
 `blotters/<name>.live.yaml` in a module, or `config/blotters/` for a site's own: a Rachana live-table declaration
 ([LIVE_TABLES.md](https://github.com/drishti-platform/drishti-rachana/blob/main/docs/guides/LIVE_TABLES.md) section 2) with Drishti's profile
 keys (`kind`, `links`, the edit's `roles`, `save` and `editable-by`). The trading module's
-[`trade.live.yaml`](../../modules/trading/blotters/trade.live.yaml) in short:
+[`trade.live.yaml`](../../modules/trading-systems/blotters/trade.live.yaml) in short:
 
 ```yaml
 rachana: 1
@@ -2398,7 +2454,7 @@ any browser.
 
 Click **Save settings**.
 
-**Pinning.** **Pin** in a view's title line adds the entity to *Pinned* on the terminal home (`/t`), up
+**Pinning.** **Pin** in a view's title line adds the entity to *Pinned* on the terminal home (`/t`) and on your Home, up
 to 20. The button then reads **Pinned**; press it again to unpin.
 
 **Changing your password.** Type the current password and the new one twice (at least 10 characters,

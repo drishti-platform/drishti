@@ -48,11 +48,19 @@ final class PackagedServer implements AutoCloseable {
     private final Process process;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     final String base;
+    /** The {@code Authorization} header of every request (a server with sign-in on: the speed check's tokens); null: none. */
+    private volatile String authorization;
+    private volatile boolean riskAnswers = true;
 
     private PackagedServer(Path work, Process process, int port) {
         this.work = work;
         this.process = process;
         this.base = "http://127.0.0.1:" + port;
+    }
+
+    /** The server's process id (the speed check reads its resident memory). */
+    long pid() {
+        return process.pid();
     }
 
     /** The exec jar of this reactor, as the pom names it. */
@@ -78,16 +86,48 @@ final class PackagedServer implements AutoCloseable {
     }
 
     /**
+     * The Python that builds the tests' lakes: the one Python Drishti runs its Python work with, {@code DRISHTI_PYTHON} (the environment the test
+     * run inherits). It must import {@code drishti_lake} (installed there, or the pinned wheel in {@code lib/wheels}, tools/lake/lakewheel.py); when
+     * it cannot, the test fails saying what to put where. No virtual environment is made or assumed.
+     */
+    static String lakePython() throws IOException, InterruptedException {
+        String py = System.getenv().getOrDefault("DRISHTI_PYTHON", "").trim();
+        if (py.isEmpty() || !Files.isRegularFile(Path.of(py))) {
+            throw new IllegalStateException("the lake tests need a Python with drishti_lake: set DRISHTI_PYTHON to its path (now '" + py + "'); the pinned "
+                    + "wheel goes in lib/wheels, see lib/lake-wheel.pin");
+        }
+        Process p = new ProcessBuilder(py, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import lakewheel", REPO.resolve("tools/lake").toString())
+                .redirectErrorStream(true).start();
+        String out = new String(p.getInputStream().readAllBytes());
+        if (p.waitFor() != 0) {
+            throw new IllegalStateException("the lake tests need a Python with drishti_lake, and " + py + " has none: " + out.strip()
+                    + "\nInstall drishti-console/requirements.txt into it, or put the pinned wheel in " + REPO.resolve("lib/wheels") + ", or set DRISHTI_PYTHON to a python that has it");
+        }
+        return py;
+    }
+
+    /**
      * Builds the lake of the committed test data (the dates the golden holds) by the one loader, the server's exec jar, into {@code lake},
      * with the connector files beside it; a lake already built there is kept (a stamp file says it is whole).
      */
     static void buildLake(Path folder, String only) throws IOException, InterruptedException {
-        Path stamp = folder.resolve("BUILT");
-        if (Files.exists(stamp)) {
+        if (Files.exists(folder.resolve("BUILT"))) {
             return;
         }
+        // test classes run in parallel JVMs on one lake folder: one builds, the others wait for its stamp
+        Files.createDirectories(folder.toAbsolutePath().getParent());
+        try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(folder.resolveSibling(folder.getFileName() + ".build.lock"),
+                java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE); java.nio.channels.FileLock lock = ch.lock()) {
+            if (!Files.exists(folder.resolve("BUILT"))) {
+                buildLockedLake(folder, only);
+            }
+        }
+    }
+
+    private static void buildLockedLake(Path folder, String only) throws IOException, InterruptedException {
+        Path stamp = folder.resolve("BUILT");
         Files.createDirectories(folder);
-        List<String> cmd = new ArrayList<>(List.of(System.getProperty("drishti.python", "python3"), REPO.resolve("tools/drishti.py").toString(), "lake", "demo",
+        List<String> cmd = new ArrayList<>(List.of(lakePython(), REPO.resolve("tools/drishti.py").toString(), "lake", "demo",
                 "--lake", folder.resolve("delta").toString(), "--data-dir", folder.resolve("data").toString(), "--connectors-dir", folder.resolve("connectors").toString(),
                 "--as-of", "data", "--only", only, "--jar", execJar().toString(), "--no-signal", "-q"));
         Path log = folder.resolve("lake.log");
@@ -129,6 +169,23 @@ final class PackagedServer implements AutoCloseable {
 
     /** Starts the server over {@code lake} (a folder buildLake made) in {@code work}; returns when its readiness is UP and its VaR engine answers. */
     static PackagedServer start(Path work, Path lake, String today) throws IOException, InterruptedException {
+        return start(work, lake, today, Map.of());
+    }
+
+    /** As {@link #start(Path, Path, String)}, with the environment changed by {@code overrides} (an empty value removes the variable). */
+    static PackagedServer start(Path work, Path lake, String today, Map<String, String> overrides) throws IOException, InterruptedException {
+        return start(work, lake, today, overrides, null);
+    }
+
+    /** As {@link #start(Path, Path, String, Map)}, every request (readiness included) carrying {@code authorization} (null: none). */
+    static PackagedServer start(Path work, Path lake, String today, Map<String, String> overrides, String authorization)
+            throws IOException, InterruptedException {
+        return start(work, lake, today, overrides, authorization, true);
+    }
+
+    /** As the five-argument start; {@code riskAnswers} false waits for readiness only (a server without the Risk engines: the VaR status route does not answer 200). */
+    static PackagedServer start(Path work, Path lake, String today, Map<String, String> overrides, String authorization, boolean riskAnswers)
+            throws IOException, InterruptedException {
         Files.createDirectories(work);
         Path config = Files.createDirectories(work.resolve("config"));
         try (Stream<Path> s = Files.list(REPO.resolve("config"))) {
@@ -151,12 +208,25 @@ final class PackagedServer implements AutoCloseable {
                 Files.copy(p, modules.resolve(p.getFileName()), StandardCopyOption.REPLACE_EXISTING);   // the install's packages, as built
             }
         }
+        if (riskAnswers) {          // the engines the build placed in <repo>/lib/engines, as an install has them (links; a JAR a test dropped there stays)
+            Path built = REPO.resolve("lib").resolve("engines");
+            if (Files.isDirectory(built)) {
+                Path engines = Files.createDirectories(work.resolve("lib").resolve("engines"));
+                try (Stream<Path> s = Files.list(built)) {
+                    for (Path j : s.filter(x -> x.getFileName().toString().endsWith(".jar")).toList()) {
+                        if (!Files.exists(engines.resolve(j.getFileName()))) {
+                            Files.createSymbolicLink(engines.resolve(j.getFileName()), j.toAbsolutePath());
+                        }
+                    }
+                }
+            }
+        }
         int port;
         try (ServerSocket socket = new ServerSocket(0)) {
             port = socket.getLocalPort();
         }
         Path jvmTmp = Files.createDirectories(work.resolve("jvm-tmp"));
-        List<String> cmd = List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx1536m", "-Djava.io.tmpdir=" + jvmTmp,
+        List<String> cmd = List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx" + System.getProperty("sbs.xmx", "1536m"), "-Djava.io.tmpdir=" + jvmTmp,
                 "-Ddrishti.home=" + work, "-Ddrishti.data.dir=" + work.resolve("data"), "-Ddrishti.modules.home=" + modules, "-jar", execJar().toString());
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(work.toFile()).redirectErrorStream(true).redirectOutput(work.resolve("server.log").toFile());
         pb.environment().keySet().removeIf(k -> k.startsWith("DRISHTI_"));
@@ -170,8 +240,21 @@ final class PackagedServer implements AutoCloseable {
         env.put("DRISHTI_VAR_SCENARIO_WINDOW", "all");                                  // the whole scenario set (509 in the test data), not the 250-day default
         env.put("DRISHTI_VAR_HOT_DIR", work.resolve("var-hot").toString());
         env.put("DRISHTI_VAR_OFFICIAL_ROOT", work.resolve("var-official").toString());
+        env.put("LAKE_VAR_OFFICIAL_ROOT", work.resolve("var-official").toString());     // its reader (var-results: BI, the engine's var-history) reads where it publishes
         env.put("DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT", work.resolve("ccr-official").toString());
+        if (!System.getProperty("sbs.blas", "").isBlank()) {            // -Dsbs.blas=java|auto: the linear algebra of both paths (one setting)
+            env.put("DRISHTI_NATIVE_BLAS_MODE", System.getProperty("sbs.blas"));
+        }
+        overrides.forEach((k, v) -> {
+            if (v == null || v.isEmpty()) {
+                env.remove(k);
+            } else {
+                env.put(k, v);
+            }
+        });
         PackagedServer server = new PackagedServer(work, pb.start(), port);
+        server.authorization = authorization;
+        server.riskAnswers = riskAnswers;
         try {
             server.awaitReady(Duration.ofMinutes(10));
         } catch (RuntimeException | InterruptedException e) {
@@ -188,7 +271,7 @@ final class PackagedServer implements AutoCloseable {
                 throw new IllegalStateException("the server ended (" + process.exitValue() + "): " + tail(work.resolve("server.log")));
             }
             try {
-                if (status("/actuator/health/readiness") == 200 && status("/api/v1/risk/var/status") == 200) {
+                if (status("/actuator/health/readiness") == 200 && (!riskAnswers || status("/api/v1/risk/var/status") == 200)) {
                     return;
                 }
             } catch (IOException e) {
@@ -200,18 +283,88 @@ final class PackagedServer implements AutoCloseable {
     }
 
     private int status(String path) throws IOException, InterruptedException {
-        return http.send(HttpRequest.newBuilder(URI.create(base + path)).timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+        return http.send(request(path).timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 
-    /** One answer as JSON; an answer that is not 200 is an error naming the request. */
-    JsonNode get(String pathAndQuery) throws IOException, InterruptedException {
-        HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(base + pathAndQuery)).timeout(Duration.ofMinutes(5)).build(),
-                HttpResponse.BodyHandlers.ofString());
+    private HttpRequest.Builder request(String pathAndQuery) {
+        return request(pathAndQuery, authorization);
+    }
+
+    private HttpRequest.Builder request(String pathAndQuery, String auth) {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(base + pathAndQuery));
+        return auth == null ? b : b.header("Authorization", auth);
+    }
+
+    /**
+     * One answer as JSON asked as another person ({@code auth}: their bearer token); a date that cannot be opened just yet or an engine
+     * preparing it is asked again as a page does; not 200 is an error naming the request.
+     */
+    JsonNode get(String pathAndQuery, String auth) throws IOException, InterruptedException {
+        HttpResponse<String> r = http.send(request(pathAndQuery, auth).timeout(Duration.ofMinutes(5)).build(), HttpResponse.BodyHandlers.ofString());
+        for (int i = 0; i < 6 && r.statusCode() == 503 && r.body().contains("DRS-9502"); i++) {   // a date that cannot be opened just yet: as asked, again
+            Thread.sleep(15_000);
+            r = http.send(request(pathAndQuery, auth).timeout(Duration.ofMinutes(5)).build(), HttpResponse.BodyHandlers.ofString());
+        }
+        for (int i = 0; i < 600 && r.statusCode() == 503 && r.body().contains("DRS-1024"); i++) {   // an engine preparing the date: as a page does, after Retry-After
+            Thread.sleep(1_000L * r.headers().firstValue("Retry-After").map(Long::parseLong).orElse(2L));
+            r = http.send(request(pathAndQuery, auth).timeout(Duration.ofMinutes(5)).build(), HttpResponse.BodyHandlers.ofString());
+        }
         if (r.statusCode() != 200) {
             throw new IllegalStateException(r.statusCode() + " for " + pathAndQuery + ": " + r.body().substring(0, Math.min(300, r.body().length())));
         }
         return JSON.readTree(r.body());
     }
+
+    /** One answer as JSON (as the server's own caller); an answer that is not 200 is an error naming the request. */
+    JsonNode get(String pathAndQuery) throws IOException, InterruptedException {
+        return get(pathAndQuery, authorization);
+    }
+
+    /** One POST of a JSON body; an answer that is not 200 is an error naming the request. */
+    JsonNode post(String pathAndQuery, String json) throws IOException, InterruptedException {
+        HttpResponse<String> r = http.send(request(pathAndQuery).timeout(Duration.ofMinutes(5))
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
+        for (int i = 0; i < 600 && r.statusCode() == 503 && r.body().contains("DRS-1024"); i++) {   // an engine preparing the date: after Retry-After
+            Thread.sleep(1_000L * r.headers().firstValue("Retry-After").map(Long::parseLong).orElse(2L));
+            r = http.send(request(pathAndQuery).timeout(Duration.ofMinutes(5))
+                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
+        }
+        if (r.statusCode() != 200) {
+            throw new IllegalStateException(r.statusCode() + " for POST " + pathAndQuery + ": " + r.body().substring(0, Math.min(300, r.body().length())));
+        }
+        return JSON.readTree(r.body());
+    }
+
+    /** One POST of a JSON body that creates something; an answer that is not 201 is an error naming the request. */
+    JsonNode created(String pathAndQuery, String json) throws IOException, InterruptedException {
+        HttpResponse<String> r = http.send(request(pathAndQuery).timeout(Duration.ofMinutes(5))
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
+        for (int i = 0; i < 600 && r.statusCode() == 503 && r.body().contains("DRS-1024"); i++) {   // an engine preparing the date: after Retry-After
+            Thread.sleep(1_000L * r.headers().firstValue("Retry-After").map(Long::parseLong).orElse(2L));
+            r = http.send(request(pathAndQuery).timeout(Duration.ofMinutes(5))
+                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
+        }
+        if (r.statusCode() != 201) {
+            throw new IllegalStateException(r.statusCode() + " for POST " + pathAndQuery + ": " + r.body().substring(0, Math.min(300, r.body().length())));
+        }
+        return JSON.readTree(r.body());
+    }
+
+    /** Any request: the status and the body as JSON (an empty object when the body is not JSON). */
+    Answer send(String method, String pathAndQuery) throws IOException, InterruptedException {
+        HttpResponse<String> r = http.send(request(pathAndQuery).timeout(Duration.ofMinutes(5))
+                .method(method, HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+        JsonNode body;
+        try {
+            body = JSON.readTree(r.body().isBlank() ? "{}" : r.body());
+        } catch (IOException e) {
+            body = JSON.createObjectNode();
+        }
+        return new Answer(r.statusCode(), body, r.body());
+    }
+
+    /** A status, the body as JSON and as text. */
+    record Answer(int status, JsonNode json, String text) {}
 
     @Override
     public void close() {
@@ -229,7 +382,7 @@ final class PackagedServer implements AutoCloseable {
     static String tail(Path log) {
         try {
             String s = Files.readString(log);
-            return s.substring(Math.max(0, s.length() - 1500));
+            return s.length() <= 20_000 ? s : s.substring(0, 6_000) + "\n...\n" + s.substring(s.length() - 6_000);   // the reason is often at the top, the summary at the end
         } catch (IOException e) {
             return "(no log " + log + ")";
         }

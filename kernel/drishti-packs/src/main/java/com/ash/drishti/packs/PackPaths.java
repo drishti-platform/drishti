@@ -26,7 +26,7 @@ public final class PackPaths {
 
     /**
      * The packs enabled when {@code drishti.packs.enabled} is not set and no distribution names them: the kernel's packs and the packs of
-     * every module, less those a module marks {@code off-by-default} ({@link com.ash.drishti.packs.distribution.Distributions#defaultPacks}).
+     * every module (every shipped pack is on by default; {@link com.ash.drishti.packs.distribution.Distributions#defaultPacks}).
      */
     public static String defaultEnabled(Environment env) {
         return String.join(",", com.ash.drishti.packs.distribution.Distributions.defaultPacks(env));

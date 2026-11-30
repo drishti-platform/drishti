@@ -65,6 +65,9 @@ public class ApiExceptionHandler {
         if (e instanceof com.ash.drishti.server.bi.runs.RunProblem x) {
             return run(x).getBody();
         }
+        if (e instanceof com.ash.drishti.api.error.EnginePreparing x) {
+            return preparing(x).getBody();
+        }
         if (e instanceof com.ash.drishti.server.caches.RefusedForNow x) {
             return refusedForNow(x).getBody();
         }
@@ -76,6 +79,9 @@ public class ApiExceptionHandler {
         }
         if (e instanceof com.ash.drishti.server.engines.EngineOffException x) {
             return engineOff(x);
+        }
+        if (e instanceof com.ash.drishti.api.lifecycle.ComponentSuspended x) {
+            return suspended(x);
         }
         if (e instanceof DrishtiException x) {
             return drishti(x);
@@ -149,6 +155,23 @@ public class ApiExceptionHandler {
         return b.body(p);
     }
 
+    /**
+     * An engine preparing the snapshot asked (ENGINE_SPEC 7.2 rule 5): {@code 503}, {@code DRS-1024}, {@code Retry-After}, and the words
+     * the console's one busy message shows ({@code busy}, {@code title}: Preparing 2026-09-30, {@code because}: the stage, {@code work}).
+     */
+    @ExceptionHandler(com.ash.drishti.api.error.EnginePreparing.class)
+    org.springframework.http.ResponseEntity<ProblemDetail> preparing(com.ash.drishti.api.error.EnginePreparing e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+        p.setTitle(e.title());
+        p.setProperty("code", e.errorCode().code());
+        p.setProperty("busy", true);
+        p.setProperty("work", "preparing");
+        p.setProperty("because", e.because());
+        p.setProperty("retryAfterSeconds", e.retryAfterSeconds());
+        return org.springframework.http.ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
+                .header(org.springframework.http.HttpHeaders.RETRY_AFTER, Long.toString(e.retryAfterSeconds())).body(p);
+    }
+
     /** A date refused for room and remembered (VAR_GUIDE.md section 26.8): its code, and {@code Retry-After} the seconds left. */
     @ExceptionHandler(com.ash.drishti.server.caches.RefusedForNow.class)
     org.springframework.http.ResponseEntity<ProblemDetail> refusedForNow(com.ash.drishti.server.caches.RefusedForNow e) {
@@ -192,11 +215,21 @@ public class ApiExceptionHandler {
         return p;
     }
 
+    /** A suspended module, pack or connector (docs/architecture/LIFECYCLE.md): {@code 503 DRS-1037} naming it, who suspended it and since when. */
+    @ExceptionHandler(com.ash.drishti.api.lifecycle.ComponentSuspended.class)
+    ProblemDetail suspended(com.ash.drishti.api.lifecycle.ComponentSuspended e) {
+        ProblemDetail p = drishti(e);
+        e.properties().forEach(p::setProperty);
+        return p;
+    }
+
     @ExceptionHandler(DrishtiException.class)
     ProblemDetail drishti(DrishtiException e) {
         HttpStatus status = HttpStatus.valueOf(e.errorCode().httpStatus());
         if (RefusalLog.expected(e)) {
             refusals.refused(e);                     // another node is down or slow: one short line per change, counted (SOAK-06)
+        } else if (e instanceof com.ash.drishti.api.lifecycle.ComponentSuspended) {
+            LOG.debug("refused: {}", e.getMessage());   // an administrator suspended it: expected, never a fault (the audit has the suspend)
         } else if (status.is5xxServerError() && com.ash.drishti.api.UnreadableData.in(e).isPresent()) {
             // the source said what cannot be read and what to do (an Iceberg table moved, a codec not read): one line, no stack trace (QA3B-03)
             LOG.warn("request failed: {}", e.getMessage());

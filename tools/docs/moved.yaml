@@ -140,11 +140,12 @@ moved:
   - {from: 'drishti-console/web/guides/sharing-and-discussion.md', to: 'docs/guides/USER_GUIDE.md', how: merge}
   - {from: 'examples/packs/climate-risk/guides/climate-risk.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'examples/packs/finance/guides/write-your-first-sutra.md', to: '', how: delete, note: 'deleted outright'}
-  - {from: 'examples/packs/genomics/guides/genomics.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'examples/packs/genomics-fixture/guides/genomics.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'examples/packs/liquidity-risk/guides/liquidity-risk.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'examples/packs/logistics/guides/logistics.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'examples/packs/operational-risk/guides/operational-risk.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'examples/packs/retail-banking/guides/retail-banking.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'lib/engines/README.md', to: 'lib/README.md', how: merge}
   - {from: 'modules/banking/packs/counterparty-risk/guides/counterparty-risk.md', to: 'docs/guides/EXPOSURE_GUIDE.md', how: merge}
   - {from: 'modules/banking/packs/market-risk/guides/market-risk.md', to: 'docs/guides/VAR_GUIDE.md', how: merge}
   - {from: 'modules/banking/packs/trading/guides/trading-products.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
@@ -176,21 +177,21 @@ moved:
   - {from: 'tools/mrloader/README.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'tools/mrloader/docs/DAILY_RUNBOOK.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'tools/mrloader/docs/README.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'tools/mrloader/docs/agreement.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/book.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/collateral-balance.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/counterparty-group.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/counterparty.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/credit-limit.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/csa.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/desk-pnl.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/desk.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/legal-entity.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/netting-set.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/position-sensitivity.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/risk-factor.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/trade-valuation.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/docs/var-limit.md', to: '', how: delete, note: 'tools/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/agreement.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/book.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/collateral-balance.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/counterparty-group.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/counterparty.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/credit-limit.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/csa.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/desk-pnl.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/desk.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/legal-entity.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/netting-set.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/position-sensitivity.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/risk-factor.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/trade-valuation.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
+  - {from: 'tools/mrloader/docs/var-limit.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
   - {from: 'tools/mrloader/samples/README.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
   # --- lane rows below (appended by hand; kept by --write) ---
   # lane C (READMEs under the README standard)
@@ -869,11 +870,11 @@ moved:
   - {from: 'docs/tutorials/01-first-15-minutes.md#step-34--limits-and-errors', to: 'docs/tutorials/05-an-entity-over-time.md#step-8--limits-and-errors', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
   - {from: 'docs/tutorials/12-a-day-of-bank-data.md#step-1--say-when-you-expect-data', to: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-8--say-when-you-expect-data', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
   - {from: 'docs/tutorials/12-a-day-of-bank-data.md#step-2--announce-a-load-from-the-command-line', to: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-9--announce-a-load-from-the-command-line', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
-  - {from: 'docs/tutorials/12-a-day-of-bank-data.md#step-3--a-failed-batch', to: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-10--a-failed-batch', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
-  - {from: 'docs/tutorials/12-a-day-of-bank-data.md#step-4--the-same-through-the-api', to: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-11--the-same-through-the-api', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
-  - {from: 'docs/tutorials/12-a-day-of-bank-data.md#step-5--read-the-history-and-what-is-due', to: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-12--read-the-history-and-what-is-due', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
-  - {from: 'docs/tutorials/12-a-day-of-bank-data.md#step-6--an-alert-for-a-missing-day', to: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-13--an-alert-for-a-missing-day', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
-  - {from: 'docs/tutorials/12-a-day-of-bank-data.md#step-7--take-a-day-back-out', to: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-14--take-a-day-back-out', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
+  - {from: 'docs/tutorials/12-a-day-of-bank-data.md#step-3--a-failed-batch', to: 'docs/guides/DATA_LAKE_GUIDE.md#181-a-failed-batch', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
+  - {from: 'docs/tutorials/12-a-day-of-bank-data.md#step-4--the-same-through-the-api', to: 'docs/guides/DATA_LAKE_GUIDE.md#182-the-same-through-the-api', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
+  - {from: 'docs/tutorials/12-a-day-of-bank-data.md#step-5--read-the-history-and-what-is-due', to: 'docs/guides/DATA_LAKE_GUIDE.md#183-read-the-history-and-what-is-due', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
+  - {from: 'docs/tutorials/12-a-day-of-bank-data.md#step-6--an-alert-for-a-missing-day', to: 'docs/guides/DATA_LAKE_GUIDE.md#184-an-alert-for-a-missing-day', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
+  - {from: 'docs/tutorials/12-a-day-of-bank-data.md#step-7--take-a-day-back-out', to: 'docs/guides/DATA_LAKE_GUIDE.md#185-take-a-day-back-out', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
   - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#part-b--one-file-per-lake', to: 'docs/tutorials/13-one-file-per-lake.md', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
   - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-8--read-the-demo-lakes-file', to: 'docs/tutorials/13-one-file-per-lake.md#step-1--read-the-demo-lakes-file', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
   - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-9--a-connector-names-the-lake', to: 'docs/tutorials/13-one-file-per-lake.md#step-2--a-connector-names-the-lake', how: redirect, note: 'tutorial split into focused tasks (i7n)'}
@@ -996,3 +997,8 @@ moved:
   - {from: 'docs/guides/DATA_GUIDE.md#1115-the-samples', to: 'docs/guides/BANK_DATA_GUIDE.md#915-the-samples', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/DATA_GUIDE.md#1116-json-lines-one-format-for-every-loader', to: 'docs/guides/BANK_DATA_GUIDE.md#916-json-lines-one-format-for-every-loader', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/DATA_GUIDE.md#1117-the-scripts', to: 'docs/guides/BANK_DATA_GUIDE.md#917-the-scripts', how: redirect, note: 'section moved'}
+  - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-10--a-failed-batch', to: 'docs/guides/DATA_LAKE_GUIDE.md#181-a-failed-batch', how: redirect, note: 'tutorial 16 shortened: the reference steps moved to the guide (i8)'}
+  - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-11--the-same-through-the-api', to: 'docs/guides/DATA_LAKE_GUIDE.md#182-the-same-through-the-api', how: redirect, note: 'tutorial 16 shortened: the reference steps moved to the guide (i8)'}
+  - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-12--read-the-history-and-what-is-due', to: 'docs/guides/DATA_LAKE_GUIDE.md#183-read-the-history-and-what-is-due', how: redirect, note: 'tutorial 16 shortened: the reference steps moved to the guide (i8)'}
+  - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-13--an-alert-for-a-missing-day', to: 'docs/guides/DATA_LAKE_GUIDE.md#184-an-alert-for-a-missing-day', how: redirect, note: 'tutorial 16 shortened: the reference steps moved to the guide (i8)'}
+  - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-14--take-a-day-back-out', to: 'docs/guides/DATA_LAKE_GUIDE.md#185-take-a-day-back-out', how: redirect, note: 'tutorial 16 shortened: the reference steps moved to the guide (i8)'}

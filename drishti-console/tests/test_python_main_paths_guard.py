@@ -50,6 +50,8 @@ ALLOWED: list[tuple[str, str, str]] = [
     ("tools/drillkit/affected.py", './/m:module', "an XPath, not a path"),
     ("tools/launch/procs.py", "here = Path.cwd() if cwd is None else cwd", "where the person stands, only to print a command relative to it; never opened"),
     ("tools/launch/pylibs.py", 'LOCK = Path("config")', "a suffix joined onto the install folder (home / LOCK), never opened from the working folder"),
+    ("tools/settingsfile.py", 'PROFILE_NAMES = Path("config")', "a suffix joined onto the install folder (home / PROFILE_NAMES), never opened from the working folder"),
+    ("tools/launch/upgradecheck.py", 'MUST = (Path("drishti-console")', "suffixes joined onto the release folder being checked, never opened from the working folder"),
     ("tools/launch/pylibs.py", 'REQ_FILE = Path("drishti-console")', "a suffix joined onto the install folder, never opened from the working folder"),
     ("tools/docs/shots/t05.py", "text.replace(\"./docs/tutorials", "the old text in a stored connector file, replaced by the absolute folder"),
     ("tools/drillkit/affected.py", '"./mvnw"', "run with cwd=ROOT (the drill's own subprocess call)"),

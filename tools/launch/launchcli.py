@@ -56,7 +56,7 @@ def add_options(p: argparse.ArgumentParser, verb: str, what: str) -> None:
     for flag, kw in common:
         p.add_argument(flag, **kw)
     p.add_argument("--demo", action="store_true", help="the demo profile, config/profiles/demo.ini (the offline demo on the lakes; the same file the IDE's demo launcher names), with DEVELOPMENT secrets and the drishti-dev-admin account: NOT FOR PRODUCTION")
-    p.add_argument("--distribution", metavar="NAME", help="risk, finance, genomics, all, or a file path (DRISHTI_DISTRIBUTION); docs/architecture/KERNEL_AND_MODULES.md")
+    p.add_argument("--distribution", metavar="NAME", help="risk, finance, public-sector, genomics, all, or a file path (DRISHTI_DISTRIBUTION); docs/architecture/KERNEL_AND_MODULES.md")
     p.add_argument("--background", action="store_true", help="detach: log and pid file under the data folder (logs/, run/)")
     if what == "server":
         p.add_argument("--port", type=int, help="the server's port (default server.port of the settings files, else DRISHTI_PORT, else 18480)")
@@ -309,7 +309,7 @@ def register(groups, add) -> None:
                            description=f"Builds {text}. The server jar holds no module: a module is a package beside it. One Maven run (packaging/dist) "
                                        "builds the modules' jars, packs every module with the one packer (module pack of the server classes, Java), runs the "
                                        "conformance checks and installs the packages (an older version of a module removed, first-party.yaml written).",
-                           epilog=f"examples:\n  {P} build {verb}" + (f"\n  {P} build modules banking source-endur   (only those packages are installed)" if verb == "modules" else f"\n  {P} build all --no-copy"))
+                           epilog=f"examples:\n  {P} build {verb}" + (f"\n  {P} build modules banking trading-systems   (only those packages are installed)" if verb == "modules" else f"\n  {P} build all --no-copy"))
         if verb == "modules":
             bm.add_argument("ids", nargs="*", metavar="ID", help="only these modules (default: every module folder under <home>/modules)")
         bm.add_argument("--java-home", metavar="DIR", help="the JDK to build with (Java 21+)")
@@ -352,6 +352,18 @@ def register(groups, add) -> None:
     lg.add_argument("--run", metavar="NAME", help='run the launcher called NAME (the whole name or a prefix naming one), exactly as its file holds it: its folder, command and environment; e.g. --run "Drishti: run server (demo)"')
     lg.add_argument("--input", metavar="VALUE", help="with --run: the value a launcher asks for in the IDE (for example the file to load)")
     lg.set_defaults(func=lambda a, extra: __import__("launchers").main(a), cmd=None)
+
+    up = groups.add_parser("upgrade", help="upgrade check <new-release-dir>: read-only; what to do before switching to a new release (Python pins, settings keys, modules)",
+                           formatter_class=RAW, description=__import__("upgradecheck").__doc__,
+                           epilog=f"examples:\n  {P} --settings /etc/drishti/prod.ini upgrade check /opt/drishti/releases/2.9.12 --python /opt/drishti/python/2.9.12/bin/python3.13\n"
+                                  f"  {P} upgrade check /opt/drishti/releases/2.9.12 --current /opt/drishti/current --json")
+    ups = up.add_subparsers(dest="cmd", metavar="COMMAND", required=True)
+    uc = ups.add_parser("check", help="check <new-release-dir>: compare the new release with the running one; change nothing (exit 1: something blocks the switch)", formatter_class=RAW)
+    uc.add_argument("new_release", metavar="NEW_RELEASE_DIR", help="the new release's folder (the one holding drishti-console/ and tools/, or its parent holding drishti/)")
+    uc.add_argument("--current", metavar="DIR", help="the running release (default drishti.home of --settings, else DRISHTI_HOME)")
+    uc.add_argument("--python", metavar="PY", help="the Python made for the new release (default drishti.python of --settings); it is only asked what it has installed")
+    uc.add_argument("--json", action="store_true", help="the report as JSON")
+    uc.set_defaults(func=lambda a, extra: _run(__import__("upgradecheck").main, a))
 
     st = groups.add_parser("status", help="status: the resolved home, data, modules and java; then every process started with drishti.py start",
                            formatter_class=RAW, epilog=f"examples:\n  {P} status\n  {P} status --cluster deploy/stack/stack.yaml\n"

@@ -68,7 +68,7 @@ schemas:
       - { key: "menus[].id", type: string, meaning: "The menu's id (what an edition's menus.<id> names)" }
       - { key: "menus[].label", type: string, meaning: "Its name in the top bar" }
       - { key: "menus[].icon", type: string, meaning: "Its Bootstrap icon name" }
-      - { key: "menus[].domain", type: string, default: core, meaning: "The domain module the menu belongs to (banking, economy; core when not said): the domain split moves its entries" }
+      - { key: "menus[].domain", type: string, default: core, meaning: "The domain module the menu belongs to (banking, external-data; core when not said): the domain split moves its entries" }
       - { key: "menus[].also", type: list, default: "[]", meaning: "Items listed in other menus that this menu's strip also draws, by id (the Admin tabs' BI settings and My account, the BI rail's Pivot and Build home), without listing them twice" }
       - { key: "menus[].personal", type: boolean, default: "false", meaning: "The person's own menu (My account): never drawn as a top menu" }
       - { key: "menus[].subject", type: boolean, default: "false", meaning: "A lens's subject menu (Curves, Economies ...): drawn only where an edition's menus.top names it" }
@@ -144,7 +144,7 @@ schemas:
       - { key: "sections[].groups[].guides[].children[].doc", type: string, meaning: "A repository document under docs/ rendered as it is" }
       - { key: "sections[].groups[].guides[].children[].icon", type: string, meaning: "Its icon" }
       - { key: "sections[].groups[].guides[].children[].summary", type: string, meaning: "The row's summary, also searched" }
-      - { key: "sections[].groups[].guides[].domain", type: string, default: core, meaning: "The domain module the page belongs to (core, banking, capitalmarkets, economy): while it is off for the person the page is not listed, searched or served" }
+      - { key: "sections[].groups[].guides[].domain", type: string, default: core, meaning: "The domain module the page belongs to (core, banking, external-data, news-and-events, reference-data): while it is off for the person the page is not listed, searched or served" }
       - { key: "sections[].groups[].guides[].lenses", type: list, default: none, meaning: "The lenses that show the page (none: every lens; the full product shows every page)" }
       - { key: knowledge, type: map, default: shipped, meaning: "\"What does this mean?\" beside a data page: screen or kind -> the Knowledge page or glossary entry that explains it" }
       - { key: "knowledge.<name>", type: string, meaning: "One screen or kind and its Knowledge target" }
@@ -336,7 +336,7 @@ schemas:
       - { key: pack, type: string, meaning: "Required: the pack's name, equal to its folder's name (else the pack is refused)" }
       - { key: version, type: string, default: "0", meaning: "X.Y.Z, shown in About, Admin -> Health and Admin -> Packs and checked by deploys and the registry" }
       - { key: code, type: string, default: none, meaning: "The pack's short code: typed alone it opens the pack's overview (/p/<pack>); must not equal a mnemonic" }
-      - { key: domain, type: string, default: core, meaning: "The domain it serves (core, banking, economy, capitalmarkets): a pack of a domain loads only while a module of that domain is on (docs/architecture/KERNEL_AND_MODULES.md)" }
+      - { key: domain, type: string, default: core, meaning: "The domain it serves (core, banking, external-data, news-and-events, reference-data): a pack of a domain loads only while a module of that domain is on (docs/architecture/KERNEL_AND_MODULES.md)" }
       - { key: title, type: string, default: "the pack's name", meaning: "Its name in menus, help and admin pages" }
       - { key: description, type: string, default: "", meaning: "One paragraph for About and the help centre" }
       - { key: sample, type: boolean, default: "false", meaning: "A demonstration pack: drishti.packs.samples can hide it from business users" }
@@ -474,6 +474,10 @@ schemas:
 # Environment variables no settings file above names: read by the packs' manifests, the example connector files, the code or the tools.
 # by: server, console, packs, tools.
 env:
+  - { name: DRISHTI_SITE_DIR, by: console, default: "<config> (the developer layout)", sets: "the site folder (drishti.site.dir)", meaning: "The folder of every site file and every Admin change (production: /etc/drishti); the release folder is never written. The console reads its own approved settings from <site>/console/application.local.yaml (core/config.py local_file); unset: drishti-console/config/application.local.yaml. Set by the settings file key drishti.site.dir, which the console shares with the server" }
+  - { name: DRISHTI_ENGINE_JAR, by: tools, default: "(none)", sets: "the sample engine's JAR the drop-in drill uses", meaning: "A built sample engine JAR for the drop-in drill (tools/drillkit/dropin.py); unset: drishti-engine is cloned at the pinned ref and built" }
+  - { name: DRISHTI_ENGINE_REPO, by: tools, default: "the pinned engine repository", sets: "where the drop-in drill reads drishti-engine", meaning: "A local clone of drishti-engine the drop-in drill reads instead of GitHub (tools/drillkit/dropin.py)" }
+  - { name: DRISHTI_DRILL_TMP, by: tools, default: "<home>/data/tmp", sets: "the drop-in drill's temporary folder", meaning: "The folder the drop-in drill works in (tools/drillkit/dropin.py); removed when the drill ends" }
   - { name: DRISHTI_KERNEL_JAR, by: tools, default: "lib/drishti-server-*-exec.jar", sets: "the server jar `module run` starts", meaning: "The server jar `drishti.py module run` starts, before the one in <home>/lib (tools/modulecli.py)" }
   - { name: DRISHTI_HOME, by: tools, default: "the folder holding tools/drishti.py", sets: "the install folder (drishti.home)", meaning: "THE install root of drishti.py setup, build, start, stop and status (read only; Drishti's own jars in <home>/lib): --home, else drishti.home of --settings, else DRISHTI_HOME, else the tools' own folder (the Java order: the settings file beats the environment); --home naming another folder is refused, a settings file or DRISHTI_HOME naming one is a WARNING and not used (tools/javacmd.py find_home)" }
   - { name: DRISHTI_MODULES_HOME, by: tools, default: "<the install folder>/modules", sets: "the modules folder (drishti.modules.home)", meaning: "The server's modules folder: the .dmod files it boots at start. drishti.py module list and pack new --deploy read it; the server takes drishti.modules.home" }
@@ -499,6 +503,18 @@ env:
   - { name: DRISHTI_MR_DERIVED_ENABLED, by: packs, default: "true", sets: "market-risk's derived connector", meaning: "The market-risk pack's derived kinds on or off" }
   - { name: DRISHTI_STREAM_TRADING, by: packs, default: "false", sets: "trading-stream enabled", meaning: "Turn on the trading pack's trading-stream Kafka connector" }
   - { name: DRISHTI_TRADING_TOPIC, by: packs, default: drishti.trading.trades, sets: "trading-stream topic", meaning: "The trading stream's topic" }
+  - { name: DRISHTI_STREAM_ENDUR, by: packs, default: "false", sets: "trade-endur-live enabled", meaning: "Turn on the endur pack's live Kafka connector (trade-endur-live)" }
+  - { name: DRISHTI_ENDUR_TOPIC, by: packs, default: drishti.trading.endur.trades, sets: "trade-endur-live topic", meaning: "The topic of the endur pack's live trades" }
+  - { name: DRISHTI_STREAM_CALYPSO, by: packs, default: "false", sets: "trade-calypso-live enabled", meaning: "Turn on the calypso pack's live Kafka connector (trade-calypso-live)" }
+  - { name: DRISHTI_CALYPSO_TOPIC, by: packs, default: drishti.trading.calypso.trades, sets: "trade-calypso-live topic", meaning: "The topic of the calypso pack's live trades" }
+  - { name: DRISHTI_STREAM_MUREX, by: packs, default: "false", sets: "trade-murex-live enabled", meaning: "Turn on the murex pack's live Kafka connector (trade-murex-live)" }
+  - { name: DRISHTI_MUREX_TOPIC, by: packs, default: drishti.trading.murex.trades, sets: "trade-murex-live topic", meaning: "The topic of the murex pack's live trades" }
+  - { name: DRISHTI_STREAM_WSS, by: packs, default: "false", sets: "trade-wss-live enabled", meaning: "Turn on the wss pack's live Kafka connector (trade-wss-live)" }
+  - { name: DRISHTI_WSS_TOPIC, by: packs, default: drishti.trading.wss.trades, sets: "trade-wss-live topic", meaning: "The topic of the wss pack's live trades" }
+  - { name: DRISHTI_STREAM_SWAPONE, by: packs, default: "false", sets: "trade-swapone-live enabled", meaning: "Turn on the swapone pack's live Kafka connector (trade-swapone-live)" }
+  - { name: DRISHTI_SWAPONE_TOPIC, by: packs, default: drishti.trading.swapone.trades, sets: "trade-swapone-live topic", meaning: "The topic of the swapone pack's live trades" }
+  - { name: DRISHTI_STREAM_ICI, by: packs, default: "false", sets: "trade-ici-live enabled", meaning: "Turn on the ici pack's live Kafka connector (trade-ici-live)" }
+  - { name: DRISHTI_ICI_TOPIC, by: packs, default: drishti.trading.ici.trades, sets: "trade-ici-live topic", meaning: "The topic of the ici pack's live trades" }
   - { name: DRISHTI_STREAM_STALE_AFTER, by: packs, default: 15m, sets: "trading-stream stale-after", meaning: "The trading stream is stale after this long without a message" }
   - { name: DRISHTI_STREAM_DISK_CACHE, by: packs, default: "true", sets: "trading-stream disk cache", meaning: "The trading stream's disk cache on or off" }
   - { name: DRISHTI_CACHE_ROOT, by: packs, default: "<data>/cache", sets: "trading-stream cache root", meaning: "Disk cache root (one folder per connector)" }
@@ -552,11 +568,11 @@ env:
   - { name: DRISHTI_ARROW_EXCHANGE_MB, by: tools, default: "512", sets: "the launchers' -XX:MaxDirectMemorySize and -Ddrishti.arrow.max-bytes", meaning: "Arrow's budget in MB beyond Arrow Flight: the compute workers' exchange and BI answers sent as Arrow (the official Arrow library's buffers are direct memory); added to the direct-memory limit with Flight's memory.total-mb when its engine is on (tools/lake/memory_caps.py)" }
   - { name: DRISHTI_ARROW_MB, by: tools, default: "512", sets: "the Windows and ECS launchers' -XX:MaxDirectMemorySize and -Ddrishti.arrow.max-bytes", meaning: "Arrow's whole budget in MB, used as it is (an ECS task has no Python: set it to what tools/lake/memory_caps.py --arrow-only prints); unset, the Windows launcher asks memory_caps.py and the ECS entrypoint uses 512" }
   - { name: DRISHTI_LAKE_MEMORY_, by: tools, default: "", sets: "one store's cap for the launchers", meaning: "Prefix: DRISHTI_LAKE_MEMORY_<STORE>_MAX_MB overrides one in-memory lake store's max-mb when the launchers compute the direct-memory limit (tools/lake/memory_caps.py)" }
-  - { name: DRISHTI_DRAIN_TOKEN, by: tools, default: ~, sets: "rolling.py, drishti.py node", meaning: "An administrator's personal API token with the node:drain scope: drishti.py node and the rolling upgrade runner drain a server with it (secret; else DRISHTI_DRAIN_TOKEN_FILE, else DRISHTI_TOKEN)" }
+  - { name: DRISHTI_DRAIN_TOKEN, by: tools, default: ~, sets: "cluster roll, drishti.py node", meaning: "An administrator's personal API token with the node:drain scope: drishti.py node and the rolling upgrade runner drain a server with it (secret; else DRISHTI_DRAIN_TOKEN_FILE, else DRISHTI_TOKEN)" }
   - { name: DRISHTI_DRAIN_TOKEN_FILE, by: tools, default: ~, sets: "drishti.py node", meaning: "A file holding the drain token (instead of DRISHTI_DRAIN_TOKEN)" }
   - { name: DRISHTI_DRAIN_WAIT, by: "server, tools", default: "90", sets: "drishti.node.drain.on-stop-wait-seconds, drishti.py node drain", meaning: "Seconds a stop (the server's own drain on SIGTERM, or drishti.py node drain) waits for safeToStop after the drain (ECS on Fargate: at most 120 s for the whole stop)" }
   - { name: DRISHTI_NODE_URL, by: tools, default: "http://localhost:18480", sets: "drishti.py node", meaning: "The server drishti.py node drains and checks" }
-  - { name: DRISHTI_HEARTBEAT_SECONDS, by: tools, default: "30", sets: "build_demo_lakes.py", meaning: "How often a long lake build prints that it is alive" }
+  - { name: DRISHTI_HEARTBEAT_SECONDS, by: tools, default: "30", sets: "lake demo-all", meaning: "How often a long lake build prints that it is alive" }
   - { name: DRISHTI_LAKE_LOADER_HEAP, by: tools, default: ~, sets: "lake load", meaning: "The Java lake loader's heap" }
   - { name: LAKE_CLASSPATH, by: tools, default: ~, sets: "every Java lake tool the command line starts (lake load, check, undo, retention, relocate, maintain, lakes)", meaning: "Development: the class path of Drishti Lake (and of drishti-lake-host, for the loader with Drishti's catalog) the tools start their Java mains on, instead of the server's exec jar; the same variable Drishti Lake's own Python tools read" }
   - { name: DRISHTI_LAKE_HEAP, by: tools, default: ~, sets: "lake build", meaning: "The Java lake writer's heap" }

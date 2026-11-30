@@ -22,7 +22,7 @@ title: GLEIF legal entities, ownership and identifier mappings   # one line for 
 description: >-                        # what the feed holds, in a sentence or two
   The Global LEI Foundation's golden copy (level 2 relationships and reporting exceptions), the LEI records of the pack's universe from
   the LEI API, and the ISIN/BIC-to-LEI mapping files: core reference data for every counterparty.
-class: gleif.GleifFeed                 # the Feed class that pulls: <module>.<Class>, the module in tools/feeds/sources/ (or beside this file)
+class: gleif.GleifFeed                 # the Feed class that pulls: <module>.<Class>, the module in tools/loaders/(external|news)/ (or beside this file)
 source:                                # the external source
   provider: GLEIF                      # who publishes it
   url: https://www.gleif.org           # the provider's page
@@ -51,5 +51,5 @@ datasets:                              # each dataset the feed writes: its rows'
 options:                               # free settings the feed's class reads (run.option); --set NAME=VALUE overrides one
   args: []                             # arguments given to the source before the command line's (e.g. [--scope, "NAME:allianz,CAP:200"])
 snapshot:                              # what --snapshot does: refresh the committed demo snapshot instead of loading
-  note: refreshes config/packs/core/gleif (samples, guide) and data/testdata/gleif, as the pack's generator writes them   # a line for the docs
+  note: refreshes modules/reference-data/packs/gleif (samples, guide) and data/testdata/gleif, as the pack's generator writes them   # a line for the docs
 # keys: {api_key: ${SOME_API_KEY}}     # (GLEIF needs none) API keys as environment variables only: a key written in a file is refused

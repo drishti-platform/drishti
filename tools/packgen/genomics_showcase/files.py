@@ -36,6 +36,11 @@ sys.path.insert(0, str(ROOT / "tools" / "testdata"))
 sys.path.insert(0, str(ROOT / "tools" / "packgen" / "common"))
 import spec as S  # noqa: E402
 import packsamples as PSAMP  # noqa: E402
+import sutradoc as SD  # noqa: E402  (the structured doc fields of a Sutra)
+
+
+#: the Help page of the genomics module's guide (drishti-console/config/help.yaml)
+GUIDE_PAGE = "module-genomics-1"
 
 
 def _load(name: str, path: Path):
@@ -197,7 +202,7 @@ def about(pack: str) -> str:
             if f.unit:
                 e["unit"] = f.unit
             gl[f.name] = e
-        kinds[k.kind] = {"title": k.title, "about": ABOUT[k.kind], "guide": pack, "glossary": gl}
+        kinds[k.kind] = {"title": k.title, "about": ABOUT[k.kind], "guide": GUIDE_PAGE, "glossary": gl}
     return (HEADER + f"\n# About this page: what the {pack} pack's kinds and fields mean (the README, the contracts and the About card read it).\n"
             "# Written by " + GENERATOR + " from tools/packgen/genomics_showcase/spec.py.\n"
             + dump({"about": 1, "vocabulary": {}, "kinds": kinds})
@@ -280,7 +285,8 @@ def pack_files(pack: str, docs: dict, story: dict, readme: bool = True) -> dict:
     for k in S.kinds_of(pack):
         out[d / "contracts" / f"{k.kind}.contract.yaml"] = contract(k)
         ex = next(iter(reference(pack, docs, story)[k.kind]))
-        out[d / "sutras" / f"{k.kind}.v1.sutra.yaml"] = sutra(k, ex)
+        f = d / "sutras" / f"{k.kind}.v1.sutra.yaml"
+        out[f] = SD.enrich(sutra(k, ex), f)
     out[d / "config" / "about.yaml"] = about(pack)
     ref = reference(pack, docs, story)
     for name, text in PSAMP.files(ref, [e for e in catalog(ref)], catalog_indent=None).items():

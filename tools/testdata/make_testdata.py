@@ -24,8 +24,8 @@ trades/wss, trades/swapone, trades/ici (a few hundred each, mocked in each syste
 then <pack>/<kind> for every kind of core, market-data, counterparty-risk and market-risk (universe.py). Each folder holds one file per
 business date named by the lake table it feeds, <table>.<YYYY-MM-DD>.jsonl.gz (docs/guides/DATA_LAKE_GUIDE.md section 5.2): the
 first day's the whole snapshot, each later day's what changed (history.py); the market-risk pack's VaR data (positions, P&L vectors, hierarchies, the
-nodes' 250-day history, portfolios) is dated by its files instead (``dated-by``: every row's date its file's; tools/packgen/var/make_var_data.py). world-economy and news-and-markets are static reference data already in the
-repository (their packs' samples), so the manifest points at them instead of copying them. The news-and-markets pack's quotes and
+nodes' 250-day history, portfolios) is dated by its files instead (``dated-by``: every row's date its file's; tools/packgen/var/make_var_data.py). the economy module's packs (world-economy, news-and-markets, the six public-sector packs) are real public data: committed snapshots
+(data/testdata/<pack>/<kind>/, written by their feeds' --snapshot and listed by publicsnap.py, kept here as they are). The news-and-markets pack's quotes and
 headlines are a real snapshot captured by capture_market.py (data/testdata/news-and-markets/, kept here and listed as they are), and
 so are the us-equities and gleif packs' public data (data/testdata/us-equities/, data/testdata/gleif/: written by their generators,
 publicsnap.py; kept and listed as they are). The manifest, data/testdata/testdata.yaml, says for each dataset its pack, kind, connector, key, partitions, files and counts: `lake demo` reads only it. Never reads a real
@@ -44,7 +44,21 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
-from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+from resolved import pack_dir as _resolved_pack_dir, pack_dirs  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+
+
+def pack_dir(pack: str, root=None) -> Path:
+    """A pack's folder: the resolver's, else an example pack (examples/packs/<pack>: compute-demo belongs to no module)."""
+    example = ROOT / "examples" / "packs" / pack
+    try:
+        found = _resolved_pack_dir(pack, root) if root is not None else _resolved_pack_dir(pack)
+    except Exception:
+        if (example / "pack.yaml").is_file():
+            return example
+        raise
+    # the resolver names <site>/<pack> (not there) for a pack no layer has: an example pack is in examples/packs
+    return example if not (found / "pack.yaml").is_file() and (example / "pack.yaml").is_file() else found
+
 import capture_market as CM  # noqa: E402
 import history as H  # noqa: E402
 import marketdays as MK  # noqa: E402
@@ -52,7 +66,7 @@ import publicsnap as PS  # noqa: E402
 import universe as UV  # noqa: E402
 
 PACKS = ("core", "market-data", "trading", "counterparty-risk", "market-risk", "world-economy", "news-and-markets", "compute-demo")
-FROM_SAMPLES = ("world-economy", "news-and-markets", "compute-demo")
+FROM_SAMPLES = ("compute-demo",)       # the others are committed snapshots (publicsnap.py PACKS: the economy module's packs)
 SYSTEMS = ("ENDUR", "CALYPSO", "MUREX")
 KEEP = (CM.PACK, *PS.PACKS)   # real, dated snapshots (capture_market.py, the us-equities and gleif generators): never regenerated here
 
@@ -82,11 +96,11 @@ def table_of(packs_dir: Path, pack: str, connector: str, kind: str) -> str:
     import yaml
     spec = yaml.safe_load((pack_dir(pack, packs_dir) / "pack.yaml").read_text(encoding="utf-8"))
     st = ((spec.get("connectors") or {}).get(connector) or {}).get("settings") or {}
-    if not st:                       # a connector a source module ships (trade-endur, one table per trading system): its template
-        for f in sorted((ROOT / "modules").glob("*/connectors/*.yaml")):
-            doc = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
-            if isinstance(doc, dict) and (doc.get("name") or f.stem) == connector:
-                st = doc.get("settings") or {}
+    if not st:                       # a connector a source system's pack carries (trade-endur is endur's; it extends trading): that pack's manifest
+        for name, folder in pack_dirs().items():
+            other = yaml.safe_load((folder / "pack.yaml").read_text(encoding="utf-8")) or {}
+            if connector in (other.get("connectors") or {}):
+                spec, st = other, (other["connectors"][connector] or {}).get("settings") or {}
                 break
     entries = st.get("lake-tables") or []
     entries = [x.strip() for x in entries.split(",")] if isinstance(entries, str) else [str(x).strip() for x in entries]

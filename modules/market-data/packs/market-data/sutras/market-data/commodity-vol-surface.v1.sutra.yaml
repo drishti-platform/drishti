@@ -16,6 +16,7 @@
 rachana: 1.2
 sutra: commodity-vol-surface
 version: 1
+libraries: [core@1]
 description: Implied vols by delivery month and moneyness.
 doc:
   summary: "Implied vols by delivery month and moneyness."
@@ -28,6 +29,15 @@ doc:
   examples:
     - "/v/commodity-vol-surface/CMDV-BRENT"
     - "CMDV CMDV-BRENT"
+  category: "Market data"
+  tags: ["commodity-vol-surface", "market-data", "chart", "table"]
+  use-when: "You have one commodity volatility surface (its id, or a link from another screen) and want to read it in full: implied vols by delivery month and moneyness."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One commodity volatility surface record (kind commodity-vol-surface); the page reads SURFACE_ID, COMMODITY, ATM_FRONT, GRID."
+    sample-row: {"SURFACE_ID": "CMDV-BRENT", "COMMODITY": "Brent crude oil", "ATM_FRONT": 31.32}
+  example: "CMDV CMDV-BRENT"
+  keywords: ["commodity vol surface", "commodity volatility surface", "market data"]
   since: "2.7.0"
 match: { kind: commodity-vol-surface, priority: 10 }
 title: { pill: Market data · Commodity volatility surface, id: $.SURFACE_ID }
@@ -46,16 +56,18 @@ panels:
       - { label: "90%", bind: "@.M_90", fmt: price2 }
       - { label: "100%", bind: "@.M_100", fmt: price2 }
       - { label: "110%", bind: "@.M_110", fmt: price2 }
-  - id: grid
-    kind: table
-    title: Vol (%)
-    key: F2
-    rows: $.GRID
-    columns:
-      - { label: Month, bind: "@.MONTH" }
-      - { label: "90%", bind: "@.M_90", fmt: price2 }
-      - { label: ATM, bind: "@.M_100", fmt: price2 }
-      - { label: "110%", bind: "@.M_110", fmt: price2 }
+  - use: core/data-table@1
+    as: grid
+    with:
+      id: grid
+      title: Vol (%)
+      key: F2
+      rows: $.GRID
+      columns:
+        - { label: Month, bind: "@.MONTH" }
+        - { label: "90%", bind: "@.M_90", fmt: price2 }
+        - { label: ATM, bind: "@.M_100", fmt: price2 }
+        - { label: "110%", bind: "@.M_110", fmt: price2 }
   - { use: series-line@1, with: { id: atm, title: ATM by month, area: right, rows: $.GRID, x: MONTH, y: M_100 } }
   - { use: data-provenance@1 }
 keys: { F8: impact, F9: raw }

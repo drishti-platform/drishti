@@ -10,8 +10,6 @@ modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/Banki
 modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/BankingModuleOnTest.java
 modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/BankingTestHarness.java
 modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/BankingTestServer.java
-modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/CapitalMarketsModuleOffTest.java
-modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/EconomyModuleOffTest.java
 modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/PublicSectorLensTest.java
 modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/TokenScopeGuardTest.java
 modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/exposure/ExposureApiTest.java
@@ -71,3 +69,5 @@ modules/banking/java/banking-service/src/test/java/com/ash/drishti/server/editio
 modules/banking/java/banking-service/src/test/java/com/ash/drishti/server/edition/EditionTradingServerTest.java
 modules/banking/java/banking-service/src/test/java/com/ash/drishti/server/engines/EngineApiTest.java
 modules/banking/java/banking-service/src/test/java/com/ash/drishti/server/metrics/PlatformMetricsApiTest.java
+modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/ExternalDataModuleOffTest.java
+modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/NewsAndEventsModuleOffTest.java

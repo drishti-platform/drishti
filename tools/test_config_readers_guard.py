@@ -46,6 +46,10 @@ ALLOWED = {
     "tools/connector_upgrade_fixture.py": "builds the old releases' connector files from git for the upgrade test (writes a scratch site)",
     "tools/upgrade_fixture.py": "reads an old release's default packs and manifests from git (git show at a tag), not the site's folders",
     "tools/settings_catalogue.py": "the settings document names the site's rules file and connector examples (docs, no reading of packs)",
+    "tools/module_catalogue.py": "the catalogue of the shipped content of a checkout the caller names (it compares two trees before and after a module move; reads files only)",
+    "tools/docs/corpus.py": "classifies the documents' own paths by pattern (where a pack's guide lived); it reads no configuration",
+    "tools/test_module_rationalisation.py": "a test that pins the shipped modules' manifests (every pack on by default); it reads the shipped files to check them",
+    "drishti-console/tests/test_source_systems_contract.py": "a test that pins the shipped source-system packs' connectors against the SOURCE_SYSTEM contract",
     "tools/packdiff.py": "compares two pack archives the user names (their own pack.yaml files, not the site's)",
 }
 #: Harnesses and tests build scratch sites (a tree of their own, never the checkout's files) and start servers with settings: they may
@@ -85,7 +89,7 @@ def _chain(node: ast.AST) -> list:
 
 
 def _pathlike(s: str) -> bool:
-    """A path text below a configuration folder (``config/packs/core/gleif``, ``config/connectors/x.yaml``) or the site's rules file."""
+    """A path text below a configuration folder (``modules/reference-data/packs/gleif``, ``config/connectors/x.yaml``) or the site's rules file."""
     s = s.strip()
     return " " not in s and ("config/dataload.yaml" in s or any(f"{t}/" in s and not s.endswith(f"{t}/") for t in TEXTS[:2]))
 

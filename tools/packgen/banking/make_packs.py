@@ -208,6 +208,7 @@ def manifest(name: str) -> dict:
     fields = {f: {"kind": kind, "label": label} for f, (kind, label) in T.graph_fields().items() if kind in kinds}
     # the domain each pack serves (docs/architecture/KERNEL_AND_MODULES.md): the core pack is the core's, the others the banking module's
     m = {"pack": name, "domain": "core" if name == "core" else "banking", "version": "1.0.0", "code": CODES[name], "title": p["title"], "description": p["description"], "extends": p["requires"],
+         **({"includes": ["endur", "calypso", "murex", "ici", "swapone", "wss"]} if name == "trading" else {}),   # switching trading on switches its source-system packs on (PackLoader.expand)
          "kinds": kinds, "sutras": "sutras", "formats": "config/formats.yaml",
          **({"semantics": "config/semantics.yaml"} if name == "core" else {}),
          "mnemonics": {specs[k].mnemonic: {"kind": k, "label": specs[k].label} for k in kinds},
@@ -268,7 +269,30 @@ def manifest(name: str) -> dict:
         m["roles"] = ROLES[name]
     if not m["graph"]["badges"]:
         del m["graph"]["badges"]
+    if name == "counterparty-risk":
+        add_simm_parameters(m)
     return m
+
+
+def _after(d: dict, key: str, new_key: str, value) -> dict:
+    """``d`` with ``new_key: value`` placed right after ``key``."""
+    out = {}
+    for k, v in d.items():
+        out[k] = v
+        if k == key:
+            out[new_key] = value
+    return out
+
+
+def add_simm_parameters(m: dict) -> None:
+    """SIMM's licensed parameter files (an R2 addition beside the restructuring): the kind simm-parameters beside simm, its word SIMMP,
+    served by the collateral store with the version and the date it applies from promoted."""
+    m["kinds"].insert(m["kinds"].index("simm") + 1, "simm-parameters")
+    m["mnemonics"] = _after(m["mnemonics"], "SIMM", "SIMMP", {"kind": "simm-parameters", "label": "ISDA SIMM parameter files"})
+    store = m["connectors"]["collateral-store"]
+    store["kinds"].insert(store["kinds"].index("simm") + 1, "simm-parameters")
+    store["settings"]["layout"] = {**store["settings"].get("layout", {}), "simm-parameters": {"columns": ["VERSION", "EFFECTIVE_FROM"]}}
+    m["routes"] = _after(m["routes"], "simm", "simm-parameters", "collateral-store")
 
 
 def add_var_kinds(m: dict) -> None:
@@ -359,9 +383,8 @@ def files() -> dict[Path, str]:
             for cname in TRADE_SYSTEMS:
                 form["connectors"].pop(cname, None)
             form["routes"].pop("trade", None)
-        if name == "trading":     # one table a trading system, always: WSS, SwapOne and ICI (modules/source-wss, -swapone, -ici) too
-            for system in ("wss", "swapone", "ici"):
-                form["lake"]["tables"][f"trading.trade_{system}"] = {"kind": "trade", "promote": ["SOURCE_SYSTEM"], "sort-by": ["id"]}
+        if name == "trading":     # one table a trading system: each source pack (modules/trading-systems/packs/<system>) keeps its own lake entry
+            form.pop("lake", None)
         body = yaml.dump(form, Dumper=_Plain, sort_keys=False, allow_unicode=True,
                          width=140)
         out[pack_dir(name) / "pack.yaml"] = f"{HEADER}\n\n{GENERATED}\n# {layout.PACKS[name]['title']} pack for Drishti.\n{body}{kept(name)}"

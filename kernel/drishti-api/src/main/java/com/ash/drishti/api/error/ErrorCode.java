@@ -66,6 +66,11 @@ public enum ErrorCode {
     /** The engine's file changed on disk since the page read it, or its folder cannot be written (DRISHTI_ENGINES_DIR). */
     ENGINE_FILE_CONFLICT("DRS-1023", 409),
     /**
+     * An engine is preparing the snapshot asked (ENGINE_SPEC 7.2 rule 5, ENG-5025): its session is opening; the answer says since when and
+     * the stage, and {@code Retry-After}; the page shows the one busy message, counting down, and asks again by itself.
+     */
+    ENGINE_PREPARING("DRS-1024", 503),
+    /**
      * A module is off here (docs/architecture/KERNEL_AND_MODULES.md): not installed, not licensed or switched off by an administrator. Its API
      * answers 404 in words, never 403 (nothing is forbidden; the module is not here).
      */
@@ -82,6 +87,21 @@ public enum ErrorCode {
     PLACEMENT_STALE("DRS-1031", 409),
     /** A module part with no placed node up (or not placed at all): unavailable, never run on an unplaced node. */
     MODULE_PART_UNAVAILABLE("DRS-1032", 503),
+    /**
+     * A lifecycle transition that the component's state does not allow (docs/architecture/LIFECYCLE.md): resume of a component that is not
+     * suspended, suspend of one that is not running, anything but shutdown after a failure. Nothing was changed.
+     */
+    LIFECYCLE_REFUSED("DRS-1036", 409),
+    /**
+     * A suspended module, pack or connector (docs/architecture/LIFECYCLE.md): it answers no new request until it is resumed; its state and
+     * caches are kept. 503: the component is here and comes back unchanged.
+     */
+    COMPONENT_SUSPENDED("DRS-1037", 503),
+    /**
+     * A site file or an Admin change would be written inside the release folder, which is never written (docs/admin/PRODUCTION_STANDARD.md,
+     * "Site configuration"): site files and Admin changes go to the site folder ({@code drishti.site.dir}). Nothing was written.
+     */
+    RELEASE_FOLDER_READ_ONLY("DRS-1038", 409),
     /** The Sutra text could not be parsed. */
     SUTRA_PARSE("DRS-2001", 422),
     /** The Sutra parsed but is not valid (a rule of its kind is broken). */
@@ -320,7 +340,7 @@ public enum ErrorCode {
      * out of the run's grid); counted and listed in the answer's provenance, never padded.
      */
     EXPOSURE_ROW_REJECTED("DRS-5444", 422),
-    /** Exposure: a date's netting-set matrices need more memory than the budget (drishti.ccr.exposure.memory-budget-gb). */
+    /** Exposure: a date's netting-set matrices need more memory than the budget (the exposure engine's memory-budget setting). */
     EXPOSURE_CAPACITY("DRS-5445", 503),
     /** A connector file or draft that fails validation. */
     CONNECTOR_INVALID("DRS-5031", 422),

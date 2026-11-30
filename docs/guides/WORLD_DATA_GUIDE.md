@@ -19,6 +19,8 @@ The public data of the world packs: companies, economies, funds and ETFs, entiti
 sector. Each part says what the data is, where it comes from, how to refresh it and what it may be used for. The last two parts are
 the worked example, on the committed data.
 
+**The daily routine, on one page, for Windows and Linux:** [tools/loaders/external/README.md](../../tools/loaders/external/README.md) (reference, statistics and market feeds) and [tools/loaders/news/README.md](../../tools/loaders/news/README.md) (news and events); the engine behind them is [tools/loaders/common/README.md](../../tools/loaders/common/README.md). This guide is the depth behind them.
+
 ## Contents
 
 - [Funds and ETFs](#funds-and-etfs)
@@ -76,20 +78,19 @@ Part III · Where the data comes from
 
 ### 1. Turning the pack on
 
-The pack is **off by default**, like `us-equities` and `gleif`, and needs `us-equities` (its holdings link to the companies there; with
-`gleif` on, the LEIs open their records too). Load it and build its tables into the lake:
+The pack is **on by default**, like every shipped pack (an administrator switches one off in Admin → Artifacts), and needs `us-equities` (its holdings
+link to the companies there; with `gleif` on, the LEIs open their records too). Build its tables into the lake:
 
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-export DRISHTI_PACKS=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,gleif,funds
-python3 tools/drishti.py lake demo                    # every table; or: python3 tools/build_demo_lakes.py --only funds
+python3 tools/drishti.py lake demo                    # every table; or: python3 tools/drishti.py lake demo-all --only funds
 ```
 
 On Windows, `py -3.13 tools\drishti.py start server --demo` loads the public-data packs including `funds`, and
-`py -3.13 tools\build_demo_lakes.py --only funds` builds its three tables. The demo cluster (`deploy/stack/stack.yaml`) loads it on
+`py -3.13 tools\drishti.py lake demo-all --only funds` builds its three tables. The demo cluster (`deploy/stack/stack.yaml`) loads it on
 every node. Type `FUNDS` and press Enter: the pack's overview lists its three commands with their counts (what the pack holds is in
-[the funds pack README](../../modules/capital-markets/packs/funds/README.md)).
+[the funds pack README](../../modules/external-data/packs/funds/README.md)).
 
 The pack's data is served by its Delta connector `funds-store` from the lake, never by the demo connector: a server with
 `DRISHTI_DEMO_ENABLED=false` opens every page.
@@ -247,9 +248,9 @@ Funds tracking the S&P 500, by net assets (a fund opens its page)  (table, track
 
 ## Part II · The data contracts
 
-The contracts are `modules/capital-markets/packs/funds/contracts/<kind>.contract.yaml` (checked by `python3 tools/contracts.py check`, published as
+The contracts are `modules/external-data/packs/funds/contracts/<kind>.contract.yaml` (checked by `python3 tools/contracts.py check`, published as
 [docs/contracts/packs/funds.md](../contracts/packs/funds.md)); each column's meaning is the pack's glossary,
-`modules/capital-markets/packs/funds/config/about.yaml`, written by `tools/packgen/funds/make.py` from `tools/packgen/funds/fundsglossary.py`. Every column's
+`modules/external-data/packs/funds/config/about.yaml`, written by `tools/packgen/funds/make.py` from `tools/packgen/funds/fundsglossary.py`. Every column's
 type, key, meaning (with its unit) and source is the contract; a real record of the snapshot with every field explained is the kind's
 example on [docs/contracts/packs/funds.md](../contracts/packs/funds.md). The sources are the SEC data sets' tables and columns:
 **N-PORT** `FUND_REPORTED_INFO`, `FUND_REPORTED_HOLDING`, `IDENTIFIERS`, `MONTHLY_TOTAL_RETURN`, the derivative tables of part C.11;
@@ -258,28 +259,28 @@ in `num.tsv`.
 
 ### 8. fund
 
-One document per fund, keyed by `TICKER` (command `FUND`); the count is in [the funds pack README](../../modules/capital-markets/packs/funds/README.md); stored as the Delta table `<root>/funds/fund/` with the
+One document per fund, keyed by `TICKER` (command `FUND`); the count is in [the funds pack README](../../modules/external-data/packs/funds/README.md); stored as the Delta table `<root>/funds/fund/` with the
 promoted columns `TICKER, NAME, TYPE, TICKERS, ADVISER, INDEX_ID, NET_ASSETS, EXPENSE_RATIO, HOLDING_COUNT, REPORT_DATE, RANK` (the
 search form and the type-ahead read them; the type-ahead also `NAME` and `TICKERS`). Links: a holding's `COMPANY` to `USEQ`
 (us-company), `FUND` to another `FUND`, `LEI`, `ADVISER_LEI`, `CUSTODIAN_LEI` and a counterparty's `CPTY_LEI` to `LEI` (gleif's
 lei-entity), `INDEX_ID` to `IDX` (index-membership).
 
-**Fields and example.** Every field (its type, whether it is required, its unit, its meaning and the checks on it) is the kind's data contract, [`fund.contract.yaml`](../../modules/capital-markets/packs/funds/contracts/fund.contract.yaml), published as [FUND: `fund`](../contracts/packs/funds.md#fund-fund-or-etf-fund); a real record of the test data with every field explained is its [example](../contracts/packs/funds.md#example-funds-fund).
+**Fields and example.** Every field (its type, whether it is required, its unit, its meaning and the checks on it) is the kind's data contract, [`fund.contract.yaml`](../../modules/external-data/packs/funds/contracts/fund.contract.yaml), published as [FUND: `fund`](../contracts/packs/funds.md#fund-fund-or-etf-fund); a real record of the test data with every field explained is its [example](../contracts/packs/funds.md#example-funds-fund).
 
 ### 9. fund-holder
 
-One document per us-equities company held by at least one fund, keyed by the company's `TICKER` (command `HELD`); the count is in [the funds pack README](../../modules/capital-markets/packs/funds/README.md). Built
+One document per us-equities company held by at least one fund, keyed by the company's `TICKER` (command `HELD`); the count is in [the funds pack README](../../modules/external-data/packs/funds/README.md). Built
 from every holding of every fund (not only those a fund page keeps): a holding is the company when its ticker is the company's, else
 (an equity) when its CUSIP is one some fund filed with the company's ticker, its issuer LEI is the company's, or its issuer name is the
 company's (legal suffixes and punctuation aside).
 
-**Fields and example.** Every field (its type, whether it is required, its unit, its meaning and the checks on it) is the kind's data contract, [`fund-holder.contract.yaml`](../../modules/capital-markets/packs/funds/contracts/fund-holder.contract.yaml), published as [HELD: `fund-holder`](../contracts/packs/funds.md#held-funds-holding-a-company-fund-holder); a real record of the test data with every field explained is its [example](../contracts/packs/funds.md#example-funds-fund-holder).
+**Fields and example.** Every field (its type, whether it is required, its unit, its meaning and the checks on it) is the kind's data contract, [`fund-holder.contract.yaml`](../../modules/external-data/packs/funds/contracts/fund-holder.contract.yaml), published as [HELD: `fund-holder`](../contracts/packs/funds.md#held-funds-holding-a-company-fund-holder); a real record of the test data with every field explained is its [example](../contracts/packs/funds.md#example-funds-fund-holder).
 
 ### 10. index-funds
 
 One document per us-equities index that at least one fund tracks, keyed by `INDEX` (command `TRACK`): SP500, NDX, DJIA.
 
-**Fields and example.** Every field (its type, whether it is required, its unit, its meaning and the checks on it) is the kind's data contract, [`index-funds.contract.yaml`](../../modules/capital-markets/packs/funds/contracts/index-funds.contract.yaml), published as [TRACK: `index-funds`](../contracts/packs/funds.md#track-funds-tracking-an-index-index-funds); a real record of the test data with every field explained is its [example](../contracts/packs/funds.md#example-funds-index-funds).
+**Fields and example.** Every field (its type, whether it is required, its unit, its meaning and the checks on it) is the kind's data contract, [`index-funds.contract.yaml`](../../modules/external-data/packs/funds/contracts/index-funds.contract.yaml), published as [TRACK: `index-funds`](../contracts/packs/funds.md#track-funds-tracking-an-index-index-funds); a real record of the test data with every field explained is its [example](../contracts/packs/funds.md#example-funds-index-funds).
 
 ### 11. Validation and conventions
 
@@ -382,7 +383,7 @@ On Windows (from the repository folder; the console's Python, nothing else to in
 py -3.13 tools\drishti.py feed status funds
 py -3.13 tools\drishti.py feed run funds --dry-run
 py -3.13 tools\drishti.py feed run funds
-py -3.13 tools\build_demo_lakes.py --only funds
+py -3.13 tools\drishti.py lake demo-all --only funds
 ```
 
 The dry run names every request and writes nothing:
@@ -398,7 +399,7 @@ dry run: funds, sources tickers, nasdaq, nport, ncen, rr, gleif
     https://www.sec.gov/files/dera/data/form-n-port-data-sets/2026q2_nport.zip
     https://www.sec.gov/files/dera/data/form-n-port-data-sets/2026q1_nport.zip
   ...
-  then: tools/packgen/funds/make.py -> modules/capital-markets/packs/funds and data/testdata; then make.py --check
+  then: tools/packgen/funds/make.py -> modules/external-data/packs/funds and data/testdata; then make.py --check
 ```
 
 A quarterly source tries the newest quarters first and takes the published ones (N-PORT one, N-CEN and the summaries four); a quarter
@@ -442,28 +443,28 @@ Each dataset: what it is for, whether it is required and where its sample lives,
 | Dataset (kind) | What it is for | Required? | Sample files (`data/testdata/…`) | Guide |
 |---|---|---|---|---|
 | [`fund`](#182-fund-the-funds-fact-sheet-and-holdings) | the FUND page, its holdings and look-through | **yes** | `funds/fund/fund.tar` | [8](#8-fund) |
-| [`fund-holder`](#183-fund-holder-who-holds-a-company) | the funds holding each issuer | for HELD and the company page | `funds/fund-holder/fund-holder.*.jsonl.gz` | [9](#9-fund-holder) |
+| [`fund-holder`](#183-fund-holder-who-holds-a-company) | the funds holding each issuer | for HELD and the company page | `funds/fund-holder/fund-holder.tar` | [9](#9-fund-holder) |
 | [`index-funds`](#184-index-funds-funds-tracking-an-index) | the funds tracking each index | for TRACK and the index page | `funds/index-funds/index-funds.*.jsonl.gz` | [10](#10-index-funds) |
 
 ### 18.2 `fund`: the fund's fact sheet and holdings
 
 One document per fund: its identity, share classes, fees, returns and its holdings, the FUND page and the Look-through holdings tab.
 
-- **Data contract:** [`fund`](../contracts/packs/funds.md#fund-fund-or-etf-fund) (FUND), key `TICKER`; 88 fields, 60 required; the file [`fund.contract.yaml`](../../modules/capital-markets/packs/funds/contracts/fund.contract.yaml).
+- **Data contract:** [`fund`](../contracts/packs/funds.md#fund-fund-or-etf-fund) (FUND), key `TICKER`; 88 fields, 60 required; the file [`fund.contract.yaml`](../../modules/external-data/packs/funds/contracts/fund.contract.yaml).
 - **Example:** [a real record of the test data](../contracts/packs/funds.md#example-funds-fund) (files `data/testdata/funds/fund/fund.tar`).
 
 ### 18.3 `fund-holder`: who holds a company
 
 One row per held company: the funds that hold it and how much, read by HELD and the company page's Held by funds panel.
 
-- **Data contract:** [`fund-holder`](../contracts/packs/funds.md#held-funds-holding-a-company-fund-holder) (HELD), key `TICKER`; 16 fields, 14 required; the file [`fund-holder.contract.yaml`](../../modules/capital-markets/packs/funds/contracts/fund-holder.contract.yaml).
-- **Example:** [a real record of the test data](../contracts/packs/funds.md#example-funds-fund-holder) (files `data/testdata/funds/fund-holder/fund-holder.*.jsonl.gz`).
+- **Data contract:** [`fund-holder`](../contracts/packs/funds.md#held-funds-holding-a-company-fund-holder) (HELD), key `TICKER`; 16 fields, 14 required; the file [`fund-holder.contract.yaml`](../../modules/external-data/packs/funds/contracts/fund-holder.contract.yaml).
+- **Example:** [a real record of the test data](../contracts/packs/funds.md#example-funds-fund-holder) (files `data/testdata/funds/fund-holder/fund-holder.tar`).
 
 ### 18.4 `index-funds`: funds tracking an index
 
 One row per index: the funds that track it, read by TRACK and the index page.
 
-- **Data contract:** [`index-funds`](../contracts/packs/funds.md#track-funds-tracking-an-index-index-funds) (TRACK), key `INDEX`; 8 fields, 8 required; the file [`index-funds.contract.yaml`](../../modules/capital-markets/packs/funds/contracts/index-funds.contract.yaml).
+- **Data contract:** [`index-funds`](../contracts/packs/funds.md#track-funds-tracking-an-index-index-funds) (TRACK), key `INDEX`; 8 fields, 8 required; the file [`index-funds.contract.yaml`](../../modules/external-data/packs/funds/contracts/index-funds.contract.yaml).
 - **Example:** [a real record of the test data](../contracts/packs/funds.md#example-funds-index-funds) (files `data/testdata/funds/index-funds/index-funds.*.jsonl.gz`).
 <!-- guide-data:end -->
 
@@ -506,23 +507,23 @@ file and the data inbox are the [data lake guide](DATA_LAKE_GUIDE.md).
 
 ### 19.1 The module
 
-drishti-feeds is the Python package `tools/feeds/` beside the other command-line tools, with one feed file per feed in
+drishti-feeds is the Python package `tools/loaders/common/` beside the other command-line tools, with one feed file per feed in
 `config/feeds/`. It is a package of the tools rather than a Maven module because the pull is Python (every source is an HTTP API or a
 bulk file that Python reads with its standard library) and the load is not new code at all: the module calls `drishti.py lake build`,
 which runs the parallel loader in the server's jar, or drops files into the data inbox. Nothing in it writes a lake.
 
 | Part | File | Does |
 |---|---|---|
-| the Feed base class, the feed file, one run's files | `tools/feeds/feedbase.py` | section 8; checks `config/feeds/<feed>.yaml` (section 7) |
-| one run end to end, the run ledger | `tools/feeds/feedrunner.py` | lock → pull → files → check → load → state → ledger → one log line |
-| the three load routes | `tools/feeds/feedload.py` | section 4 |
-| the schedule entries | `tools/feeds/feedschedule.py` | section 5 |
-| the command line | `tools/feeds/cli.py` | `drishti.py feed list|run|status|schedule` |
-| the polite HTTP client and download cache | `tools/feeds/pullkit.py` | User-Agent, pause, retries with back-off, `Retry-After`, the cache |
-| each source's pull | `tools/feeds/sources/<module>.py` | one module per source (a feed file's `class:`) |
+| the Feed base class, the feed file, one run's files | `tools/loaders/common/feedbase.py` | section 8; checks `config/feeds/<feed>.yaml` (section 7) |
+| one run end to end, the run ledger | `tools/loaders/common/feedrunner.py` | lock → pull → files → check → load → state → ledger → one log line |
+| the three load routes | `tools/loaders/common/feedload.py` | section 4 |
+| the schedule entries | `tools/loaders/common/feedschedule.py` | section 5 |
+| the command line | `tools/loaders/common/cli.py` | `drishti.py feed list|run|status|schedule` |
+| the polite HTTP client and download cache | `tools/loaders/common/pullkit.py` | User-Agent, pause, retries with back-off, `Retry-After`, the cache |
+| each source's pull | `tools/loaders/(external|news)/<module>.py` | one module per source (a feed file's `class:`) |
 | the command | `python3 tools/drishti.py feed run` (Linux, macOS), `py -3.13 tools\drishti.py feed run` (Windows) | what cron, systemd and Task Scheduler run |
 
-Every external source of the packs is pulled this way: each pack's source module in `tools/feeds/sources/` (gleif, us-equities, funds,
+Every external source of the packs is pulled this way: each pack's source module in `tools/loaders/(external|news)/` (gleif, us-equities, funds,
 world-economy, news-and-markets, market-data) is a feed's pull, and the same module refreshes its pack's committed demo snapshot with
 `feed run <feed> --snapshot` (section 3.4). There is one way to pull external data.
 
@@ -643,7 +644,7 @@ generator writes its files where they live (the samples and guide, `data/testdat
 (section 9) is written into the repository only with `--internal-ok`.
 
 ```bash
-python3 tools/drishti.py feed run gleif --snapshot          # config/packs/core/gleif (samples, guide) and data/testdata/gleif
+python3 tools/drishti.py feed run gleif --snapshot          # modules/reference-data/packs/gleif (samples, guide) and data/testdata/gleif
 python3 tools/drishti.py lake demo                          # then rebuild the demo lake from it
 ```
 
@@ -818,7 +819,7 @@ feed: gleif                            # the name: lower case, digits, dashes; t
 title: GLEIF legal entities, ownership and identifier mappings
 description: >-                        # optional: what it holds, in a sentence or two
   The Global LEI Foundation's golden copy ...
-class: gleif.GleifFeed                 # <module>.<Class>: tools/feeds/sources/<module>.py (or a module beside the feed file)
+class: gleif.GleifFeed                 # <module>.<Class>: tools/loaders/(external|news)/<module>.py (or a module beside the feed file)
 source:
   provider: GLEIF
   url: https://www.gleif.org
@@ -847,7 +848,7 @@ datasets:                              # each: the rows' pack and kind, and the 
 options:                               # free settings the feed's class reads with run.option(name); --set NAME=VALUE overrides
   args: []
 snapshot:                              # optional: what --snapshot does (args for the source; a note)
-  note: refreshes config/packs/core/gleif and data/testdata/gleif
+  note: refreshes modules/reference-data/packs/gleif and data/testdata/gleif
 ```
 
 | Dataset key | Means |
@@ -864,7 +865,7 @@ A feed is a feed file (section 7) and one class. The class pulls; the base class
 dated files and their manifest, the state, the lock, the ledger, the load.
 
 ```python
-# tools/feeds/sources/worldbank.py
+# tools/loaders/(external|news)/worldbank.py
 from feedbase import Feed, FeedError
 
 BASE = "https://api.worldbank.org/v2"
@@ -903,7 +904,7 @@ options:
   indicators: [NY.GDP.MKTP.CD, SP.POP.TOTL]
 ```
 
-**The API** (stable; `tools/feeds/feedbase.py`):
+**The API** (stable; `tools/loaders/common/feedbase.py`):
 
 | Call | Gives |
 |---|---|
@@ -939,7 +940,7 @@ A source whose terms do not allow redistribution is never written into a committ
 `--internal-ok` (with `--snapshot`); without it the feed refuses (exit 2) and explains why in words:
 
 ```text
-refused: .../modules/economy/packs/world-economy is a committed folder of the repository, and these sources may not be redistributed:
+refused: .../modules/external-data/packs/world-economy is a committed folder of the repository, and these sources may not be redistributed:
   - IMF World Economic Outlook (DataMapper): the IMF's terms allow reuse with attribution, but commercial reuse needs the IMF's permission; ...
 Write them to the data folder instead (leave out --out, or point it outside the repository), or pass --internal-ok
 if the result stays inside your organisation (internal demos only).
@@ -952,13 +953,13 @@ them (`drishti.py feed run world-economy -- --no-imf`) or get permission.
 
 ### 19.10 Tests
 
-`tools/feeds/tests/` runs every feed against **recorded responses** (`tools/feeds/tests/fixtures/`), never the network: the feed file's
+`tools/loaders/common/tests/` runs every feed against **recorded responses** (`tools/loaders/common/tests/fixtures/`), never the network: the feed file's
 checks, a pull with its dated files, manifest and state, the next run pulling only what is new, an idempotent re-run, retries with
 back-off, the lock, the ledger and status, the inbox route's `.ready` and tar, the java and python routes into a temporary lake (with the
 server's jar), the command line and the schedule output. One `--live` smoke per feed is for a person to run by hand:
 
 ```bash
-python3 -m pytest tools/feeds/tests/test_live.py --live -k gleif        # the real source, into a scratch data folder
+python3 -m pytest tools/loaders/common/tests/test_live.py --live -k gleif        # the real source, into a scratch data folder
 ```
 ### 19.11 Every external source at a glance
 
@@ -1069,7 +1070,7 @@ python3 tools/drishti.py feed run world-economy --snapshot --internal-ok --offli
 
 Where it writes:
 
-- With `--internal-ok` (and no widening): the committed `tools/realdata/dataset/`, `modules/economy/packs/world-economy/`,
+- With `--internal-ok` (and no widening): the committed `tools/realdata/dataset/`, `modules/external-data/packs/world-economy/`,
   `tools/packgen/world/about.yaml` and the generated tables of this page's world-economy section (`tools/realdata/realdata.py docs`). Commit the result.
 - Otherwise: `<data>/datafeeds/sources/world-economy/` with `sources.yaml` (what this build used), `dataset/`, `packs/world-economy/`
   and `about/`. Serve that pack with `DRISHTI_PACKS_DIR` or copy what you need.
@@ -1100,7 +1101,7 @@ removed). It is not marked `sample: true`. (It was two packs, `economics` and `p
 the two halves keep their names below.)
 
 The data is fetched and normalised by a repeatable tool, `tools/realdata/`, and committed to git as a small normalised dataset (`tools/realdata/dataset/`, 2.4 MB) plus the
-generated pack documents. The raw downloads are cached outside the repository and are never committed.
+generated pack documents. The pack's data is its committed snapshot, `data/testdata/world-economy/<kind>/` (listed in `data/testdata/testdata.yaml`; `python3 tools/drishti.py feed run world-economy --snapshot --internal-ok` refreshes it from a live run), built into the lake by `drishti.py lake demo` and read by the pack's Delta connectors `macro-store` and `civic-store`; its `samples/` keep a few reference documents only. The raw downloads are cached outside the repository and are never committed.
 
 > **Licence note: IMF data is for internal demonstration only.** The IMF World Economic Outlook data in this pack (the [`economic-forecast`](../contracts/packs/world-economy.md#example-world-economy-economic-forecast) ([contract](../contracts/packs/world-economy.md#fcst-economic-forecast-economic-forecast)) documents, and the
 > `debt` and `net_lending` series that feed each economy's debt ratio and fiscal position) is kept for **internal demos only**. The IMF's terms allow reuse with
@@ -1115,9 +1116,9 @@ generated pack documents. The raw downloads are cached outside the repository an
 <!-- realdata:begin sources -->
 | Source | Dataset and vintage | Licence | Terms |
 |---|---|---|---|
-| World Bank, World Development Indicators | World Development Indicators (updated 2026-10-08) | CC BY 4.0 | https://datacatalog.worldbank.org/public-licenses#cc-by |
+| World Bank, World Development Indicators | World Development Indicators (updated ) | CC BY 4.0 | https://datacatalog.worldbank.org/public-licenses#cc-by |
 | World Bank, Worldwide Governance Indicators | Worldwide Governance Indicators (updated 2026-09-25) | CC BY 4.0 | https://datacatalog.worldbank.org/public-licenses#cc-by |
-| International Monetary Fund, World Economic Outlook (DataMapper) | World Economic Outlook (April 2026 edition) | IMF Copyright and Terms of Use: reuse with attribution; commercial reuse needs the IMF's permission | https://www.imf.org/en/About/copyright-and-terms |
+| International Monetary Fund, World Economic Outlook (DataMapper) | World Economic Outlook (October 2026 edition) | IMF Copyright and Terms of Use: reuse with attribution; commercial reuse needs the IMF's permission | https://www.imf.org/en/About/copyright-and-terms |
 | UNDP, Human Development Report: composite indices time series | Human Development Index time series (2025 report) | CC BY 3.0 IGO | https://creativecommons.org/licenses/by/3.0/igo/ |
 | CIA, The World Factbook (factbook.json mirror, CC0) | The World Factbook (mirror commit 144d6977b2) | Public domain (U.S. Government work); the factbook.json mirror is CC0 1.0 | https://github.com/factbook/factbook.json/blob/master/LICENSE.md |
 <!-- realdata:end sources -->
@@ -1170,8 +1171,8 @@ Each document has a `provenance` object (shown by the *Data source and licence* 
 
 <!-- realdata:begin provenance -->
 ```json
-"provenance": {"source": "International Monetary Fund, World Economic Outlook (DataMapper)", "dataset": "World Economic Outlook (April 2026 edition)",
-  "retrievedAt": "2026-10-10", "licence": "IMF Copyright and Terms of Use: reuse with attribution; commercial reuse needs the IMF's permission",
+"provenance": {"source": "International Monetary Fund, World Economic Outlook (DataMapper)", "dataset": "World Economic Outlook (October 2026 edition)",
+  "retrievedAt": "2026-11-27", "licence": "IMF Copyright and Terms of Use: reuse with attribution; commercial reuse needs the IMF's permission",
   "attribution": "Source: International Monetary Fund, World Economic Outlook database, https://www.imf.org/external/datamapper.",
   "url": "https://www.imf.org/external/datamapper"}
 ```
@@ -1341,7 +1342,7 @@ python3 tools/realdata/realdata.py all --refresh      # download again, normalis
 python3 tools/realdata/realdata.py check              # clean when everything committed matches
 python3 tools/packgen/world/make.py --check           # clean when the pack matches the dataset
 python3 tools/packgen/politics/make.py --check
-python3 tools/drishti.py pack check modules/economy/packs/world-economy modules/economy/packs/world-economy
+python3 tools/drishti.py pack check modules/external-data/packs/world-economy modules/external-data/packs/world-economy
 python3 -m pytest tools/realdata/tests
 ```
 
@@ -1362,7 +1363,7 @@ name; unmatched profiles are listed in `meta.json` (`factbookUnmatched`: depende
 pack tests are one to five real countries per kind (India, the United States, Brazil, Nigeria, Japan) with `expect.yaml` (`noErrors`, `nonEmpty`, help coverage 100%); which ones is in `tools/realdata/pack_tests.yaml`.
 
 ```
-$ python3 tools/drishti.py pack check modules/economy/packs/world-economy modules/economy/packs/world-economy
+$ python3 tools/drishti.py pack check modules/external-data/packs/world-economy modules/external-data/packs/world-economy
 == economics: sutra lint: exit 0
 == economics: sutra test: exit 0
      economy: help coverage 8/8 (100%)
@@ -1379,7 +1380,7 @@ The pictures are made by `tools/docs/shots/realdata.py` (`python3 tools/docs/scr
 
 #### news-and-markets
 
-**Sources:** `quote` and `news`, both **internal only** (section 19.11). The topics and listed companies are hand-written reference data (`modules/economy/packs/news-and-markets/tools/make_samples.py`).
+**Sources:** `quote` and `news`, both **internal only** (section 19.11). The topics and listed companies are hand-written reference data (`modules/news-and-events/packs/news-and-markets/tools/make_samples.py`), committed as `data/testdata/news-and-markets/{news-topic,listed-company}` and built into the lake by `drishti.py lake demo`.
 
 `drishti.py feed run news-and-markets` wraps `tools/testdata/capture_market.py` (also `drishti.py testdata capture-market`): the
 documents come through Drishti's own live connectors, so they have exactly the shape the Sutras read. It starts a scratch server
@@ -1458,7 +1459,7 @@ second (its limit is 10); GLEIF and Wikidata about one a second.
 `data/testdata/us-equities/<kind>/<kind>.<date>.jsonl.gz` (the load rules' name), listed in `data/testdata/testdata.yaml`; the pack's `samples/` folder keeps
 only a few reference documents and its guide and README are rebuilt. The server reads the data from the demo lake through the pack's
 Delta connector `us-equities-store`, never through the demo connector, so after a refresh rebuild the lake:
-`python3 tools/drishti.py lake demo` (or `python3 tools/build_demo_lakes.py`).
+`python3 tools/drishti.py lake demo` (or `python3 tools/drishti.py lake demo-all`).
 
 ```bash
 python3 tools/drishti.py feed status us-equities                           # also the committed pack's companies and retrieval date
@@ -1486,7 +1487,7 @@ python3 tools/drishti.py feed run us-equities --snapshot -- prices --server http
   `<data>/datafeeds/sources/us-equities/testdata/us-equities/<kind>/`, checked with `make.py --check --pack`. Its cache is
   `scoped/<hash>` inside the cache, seeded from the plain cache less what the scope changes (submissions for `FILINGS`, facts for
   `YEARS` and `CONCEPT`, the Wikidata members for `INDEX`). `--into-pack` writes a widened build over the committed pack, on
-  purpose only; without it `--out modules/capital-markets/packs/us-equities` with a scope is refused.
+  purpose only; without it `--out modules/external-data/packs/us-equities` with a scope is refused.
 - **Prices are internal only.** The pack ships no prices; the `prices` source reads `price-history/PX-<ticker>` through the
   pack's `us-equities-prices` connector of a running server where you switched it on (`DRISHTI_US_EQUITIES_PRICES_ENABLED=true`,
   `--server`, `--token-file`, `--delay` at least 2 s, `--limit N`). It is the feed `yahoo-prices` (internal only, off as shipped) and writes
@@ -1546,7 +1547,7 @@ python3 tools/drishti.py feed run gleif --snapshot -- golden golden-lei api mapp
 - **A widened build goes to the data folder**: `<data>/datafeeds/sources/gleif/packs/gleif`, a whole pack (the hand-written manifest,
   Sutras and help copied, reference samples and guide generated), with its snapshot in `<data>/datafeeds/sources/gleif/testdata/gleif/`,
   checked with `make.py --check --pack`. `--into-pack` writes it over the
-  committed pack, on purpose only (never with `golden-lei`); without it `--out config/packs/core/gleif` with a scope is refused.
+  committed pack, on purpose only (never with `golden-lei`); without it `--out modules/reference-data/packs/gleif` with a scope is refused.
 
 **Check it:** `make.py --check` (run by the feed); `LEI 8I5DZWZKVSZI1NUHU748 <GO>` opens an entity, `LEIG ALL <GO>` every group.
 **Offline:** `feed run gleif --snapshot --offline` reproduces the committed data from the cache byte for byte.
@@ -1564,7 +1565,7 @@ one at a time.
 a quarter) and stay in `<data>/datafeeds/sources/cache/funds`, never in git; a file younger than `--max-age` hours (a week by default) is
 reused. **Where `--snapshot` writes:** the committed snapshot, gzipped JSON Lines under `data/testdata/funds/<kind>/` (the fund kind
 in parts of about 1.2 MB, 5.5 MB in all), listed in `data/testdata/testdata.yaml` and served from the demo lake by the pack's Delta
-connector `funds-store`; `samples/`, the README, the guide and the glossary (`config/about.yaml`) of `modules/capital-markets/packs/funds`. Rebuild
+connector `funds-store`; `samples/`, the README, the guide and the glossary (`config/about.yaml`) of `modules/external-data/packs/funds`. Rebuild
 the demo lake after it: `python3 tools/drishti.py lake demo`. A plain `feed run funds` loads the same kinds into `capitalmarket`.
 
 ```bash
@@ -1653,7 +1654,7 @@ feed) is the [External data guide](WORLD_DATA_GUIDE.md); every column of every k
 
 | Part | What it is |
 |---|---|
-| Module | `economy`: content only (packs, functions, lenses; no Java of its own), declared by its own manifest (`modules/economy/module.yaml`, the one source the access registry reads), and switched by `config/modules/economy.yaml` ([ACCESS_MODEL.md](../architecture/KERNEL_AND_MODULES.md)). One module (the owner, 2026-11-07): the public sector is not licensed or switched apart from the economy |
+| Module | `economy`: content only (packs, functions, lenses; no Java of its own), declared by its own manifest (`modules/external-data/module.yaml`, the one source the access registry reads), and switched by `config/modules/external-data.yaml` ([ACCESS_MODEL.md](../architecture/KERNEL_AND_MODULES.md)). One module (the owner, 2026-11-07): the public sector is not licensed or switched apart from the economy |
 | Lens | **Public sector** (`publicsector`, in `META-INF/drishti/lenses.yaml`): the ten functions below; offered while the economy module is on |
 | World lens | carries the free news too: `PRESS`, `PREL` and `GDELT` |
 | Packs | `world-development`, `central-banks`, `national-statistics`, `oecd`, `official-news`, `gdelt-events`, each with `domain: economy` |
@@ -1680,16 +1681,16 @@ The packs' own codes open their overviews: `WDEV`, `CBNK`, `STCAN`, `OECDP`, `ON
 ### 20.2 Turn it on, or off
 
 The economy module is **on** as shipped (installed with the core server, licensed by the development licence, `enabled: true`). The
-public-sector packs load when the server's pack list names them:
+public-sector packs are on by default, like every shipped pack (a site switches one off in Admin → Artifacts, or names its own list in
+`DRISHTI_PACKS`):
 
 ```bash
-DRISHTI_PACKS=core,world-economy,world-development,central-banks,national-statistics,oecd,official-news,gdelt-events \
-  java -jar lib/drishti-server-*-exec.jar
+java -jar lib/drishti-server-*-exec.jar
 ```
 
 and a person opens the Public sector lens from Views (`drishti.lenses: risk,world,publicsector`).
 
-**Off** is the economy module off (`config/modules/economy.yaml` `enabled: false`, `POST /api/v1/admin/modules`, or
+**Off** is the economy module off (`config/modules/external-data.yaml` `enabled: false`, `POST /api/v1/admin/modules`, or
 `DRISHTI_MODULES_ECONOMY_ENABLED=false`, then a restart): all eight of its packs and their connectors do not load, its functions (these
 ten and the economy's own) are gone everywhere (command line, type-ahead, search, menus, the APIs behind them, `404 DRS-1026`), and the
 World and Public sector lenses are not offered. Banking, capital markets and GLEIF are unaffected. A single function is switched off on
@@ -1736,14 +1737,18 @@ address and `INTERNAL_ONLY`. Each pack's README (`config/packs/<pack>/README.md`
 
 **One record.** Each kind's example (a real record, every field explained) is its section on the data-sample pages, linked from the table above; the fields are its contract.
 
-The packs' `samples/` keep a few documents (from the feeds' recorded fixtures, `python3 tools/packgen/publicsector/make.py`) for the
-renderer's tests; they are never served beside the lake: demo and real data never mix
-([DATA_LAKE_GUIDE.md section 6](DATA_LAKE_GUIDE.md)).
+The data of the six packs is their committed snapshot, `data/testdata/<pack>/<kind>/<kind>.<date>.jsonl.gz`, written from a live run by
+`python3 tools/drishti.py feed run <feed> --snapshot` (the latest data, small selection) and listed in `data/testdata/testdata.yaml` with the lake
+it goes to: `drishti.py lake demo` loads it into `worldlake` or `newslake`, once, under the newest business date, and the packs' Delta connectors
+read it (`mode.<kind>: effective`: the newest load on or before the day asked). Each pack's README says where its data comes from and how to refresh
+it; `data/testdata/README.md` has the one table of every file. The packs' `samples/` keep a few reference documents for the README and the
+renderer's tests; they are never served ([DATA_LAKE_GUIDE.md section 6](DATA_LAKE_GUIDE.md)). `central-banks` needs `DRISHTI_FRED_API_KEY`
+for the Federal Reserve series; without it the snapshot holds the Bank of Canada's only.
 
 ### 20.5 The feeds
 
 Each pack has one feed on drishti-feeds: a feed file `config/feeds/<pack>.yaml` (every key: [External data](WORLD_DATA_GUIDE.md))
-and a Feed class in `tools/feeds/sources/`. Each pulls only what is new, writes one JSON Lines file a kind and business date with its
+and a Feed class in `tools/loaders/(external|news)/`. Each pulls only what is new, writes one JSON Lines file a kind and business date with its
 manifest (rows, SHA-256), and is loaded into its lake, replacing that date (a re-run is idempotent).
 
 | Feed | Source | Default selection (`options:`) | Incremental by | Daily at (local) |
@@ -1826,12 +1831,12 @@ says what is missing.
 
 ### 20.8 Tests
 
-All run without the network, on recorded responses (`tools/feeds/tests/fixtures/publicsector/`, recorded on 2026-11-07 for the business
+All run without the network, on recorded responses (`tools/loaders/common/tests/fixtures/publicsector/`, recorded on 2026-11-07 for the business
 date 2026-11-06 with a narrower selection, `selection.yaml`):
 
 | Test | Checks |
 |---|---|
-| `tools/feeds/tests/test_publicsector.py` | each feed's documents against their contracts (fields, types, keys, patterns); the files, manifest and the inbox's `.ready`; the second run of the day finds nothing new; the runner and its ledger; no FRED key: the Bank of Canada still loads; one publisher down never fails the others; every source's licence; internal-only releases; the parsers (RSS 2.0, RSS 1.0, Atom, debug text before the XML, SDMX-JSON, GDELT's columns); the samples and READMEs current |
+| `tools/loaders/common/tests/test_publicsector.py` | each feed's documents against their contracts (fields, types, keys, patterns); the files, manifest and the inbox's `.ready`; the second run of the day finds nothing new; the runner and its ledger; no FRED key: the Bank of Canada still loads; one publisher down never fails the others; every source's licence; internal-only releases; the parsers (RSS 2.0, RSS 1.0, Atom, debug text before the XML, SDMX-JSON, GDELT's columns); the samples and READMEs current |
 | `tools/test_empty_lakes.py` | `worldlake` and `newslake` hold exactly these packs' tables, only these packs read them, the other named lakes ship empty |
 | `EconomyModuleOffTest`, `PublicSectorLensTest` (drishti-banking) | the economy module off: its eight packs, connectors, functions and both lenses gone, banking, capital markets and GLEIF unaffected; on: the six packs, their connectors, functions and the lens there |
 | `drishti-console/tests/test_public_sector_browser.py` | the feeds' recorded output loaded into a scratch worldlake and newslake, a real server and console: each screen drawn with its map, chart, table and links |
@@ -1845,7 +1850,7 @@ date 2026-11-06 with a narrower selection, `selection.yaml`):
 | `CBANK CBANK-FED` has no policy rate | the FRED key is not set where the feed runs | set `DRISHTI_FRED_API_KEY`, run `feed run central-banks --since <date>` |
 | a publisher shows *failed: kept releases shown* | its feed was unreachable or changed its address | open its `feed:` address; correct it in `config/feeds/official-news.yaml` |
 | the GDELT map is empty for a country | fewer than `min-events` events that day | lower `min-events`; a country's events depend on the news |
-| `WDI` is unknown on the command line | the module is off, or the packs are not in the server's pack list | `GET /api/v1/modules` (`off` and its reason); `config/modules/economy.yaml`; `DRISHTI_PACKS` |
+| `WDI` is unknown on the command line | the module is off, or the packs are not in the server's pack list | `GET /api/v1/modules` (`off` and its reason); `config/modules/external-data.yaml`; `DRISHTI_PACKS` |
 | `feed run` exits 2 | the feed file is wrong (an unknown key is named) | fix the key it names |
 
 ### 20.10 Later sources
@@ -1860,8 +1865,7 @@ One walk through the whole guide, about 30 minutes: pull the public-sector data,
 and entity pages that the shipped data gives you, then change what a feed pulls. Each step shows the screen, the command line and the
 YAML behind it. Every option, source and licence is in sections 19 and 20; the packs' own pages are in the pack sections below.
 
-**You need:** a server and console running on the demo lake with
-`DRISHTI_PACKS=core,world-economy,world-development,central-banks,national-statistics,oecd,official-news,gdelt-events,us-equities,gleif,funds`
+**You need:** a server and console running on the demo lake with the default packs (every shipped pack is on by default)
 ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine)); a network to the public sources for steps 1 and 7 (the
 feeds' tests use recorded answers); for the command-line steps `DRISHTI_SERVER=http://localhost:18480` and `DRISHTI_TOKEN=...`
 (My account → API tokens), or sign-in off. An optional [free FRED key](https://fred.stlouisfed.org/docs/api/api_key.html) in
@@ -1896,7 +1900,7 @@ You should see six `feed ok` lines and six green rows in Admin → Data loads �
 
 ![WDI WDI-CAN: Canada's development profile, its indicators and the world map by GDP per head](../tutorials/img/t46/03-wdi-canada.jpg)
 
-The screens are Sutras of the packs (`modules/economy/packs/world-development/sutras/development-profile.v1.sutra.yaml` and its
+The screens are Sutras of the packs (`modules/external-data/packs/world-development/sutras/development-profile.v1.sutra.yaml` and its
 neighbours), built from the UI kit; what each pack's kinds hold is in its contract page, for example
 [world-development.md](../contracts/packs/world-development.md). The screens are described in section 20.3.
 
@@ -2025,10 +2029,10 @@ ultimate parent with every entity it consolidates) and of 107 large financial in
 important banks, other large banks, insurers, asset managers and market infrastructures. Everything is published data under
 **CC0**, not samples.
 
-The pack is **off by default**: add it to the packs a server loads, `DRISHTI_PACKS=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,gleif`
+The pack is **on by default**, like every shipped pack (switch it off in Admin → Artifacts)
 (it needs no other pack; with `us-equities` on, a company and its LEI record link both ways).
 
-![The entity page: JPMorgan Chase & Co. with a child opened beside its children table](../../config/packs/core/gleif/guides/images/gleif-entity.jpg)
+![The entity page: JPMorgan Chase & Co. with a child opened beside its children table](../../modules/reference-data/packs/gleif/guides/images/gleif-entity.jpg)
 
 ### What you can open
 
@@ -2074,7 +2078,7 @@ Segments of the groups: US equities 485, Bank 66, G-SIB 17, Insurer 16, Asset ma
 
 **Where the data lives.** The documents are committed as Drishti's standard test data: one gzipped JSON Lines snapshot per
 kind, `data/testdata/gleif/<kind>/<kind>.<date>.jsonl.gz`, listed in `data/testdata/testdata.yaml`. `python3 tools/drishti.py lake demo`
-(or `python3 tools/build_demo_lakes.py`) builds them into the demo lake, the same documents on every business day it holds, and the
+(or `python3 tools/drishti.py lake demo-all`) builds them into the demo lake, the same documents on every business day it holds, and the
 pack's Delta connector `gleif-store` serves them. Nothing is served by the demo connector: a server with `DRISHTI_DEMO_ENABLED=false`
 opens every page of the pack from the lake. The pack's `samples/` folder keeps only a few reference documents for this guide and the
 README.
@@ -2121,13 +2125,13 @@ python3 tools/packgen/gleif/make.py --check                       # no network: 
 ```
 
 After a refresh, rebuild the lake so the server reads the new snapshot: `python3 tools/drishti.py lake demo` (or
-`python3 tools/build_demo_lakes.py`), then restart the server or let it pick the tables up at its next refresh.
+`python3 tools/drishti.py lake demo-all`), then restart the server or let it pick the tables up at its next refresh.
 
 The picture above is made by `tools/packgen/gleif/shot.py` (its own scratch server and console on 18760 and 18761).
 
 ### Data retrieval
 
-Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../config/packs/core/gleif/README.md#data-contracts) and [*Data retrieval*](../../config/packs/core/gleif/README.md#data-retrieval).
+Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/reference-data/packs/gleif/README.md#data-contracts) and [*Data retrieval*](../../modules/reference-data/packs/gleif/README.md#data-retrieval).
 
 ## The funds pack
 
@@ -2138,10 +2142,9 @@ turnover, calendar-year returns). Everything is published data retrieved on 2026
 No prices or NAV history. The full guide, with the data contract of every kind and where the data comes from, is
 `docs/guides/WORLD_DATA_GUIDE.md`; the worked example (section 21) walks through it.
 
-The pack is **off by default**: add it to the packs a server loads, after `us-equities` (its holdings link to the companies there):
-`DRISHTI_PACKS=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,gleif,funds`.
+The pack is **on by default**, like every shipped pack; it loads after `us-equities` (its holdings link to the companies there).
 
-![The FUND page: Invesco QQQ's fact sheet, its look-through and its index tabs](../../modules/capital-markets/packs/funds/guides/images/funds-fund.jpg)
+![The FUND page: Invesco QQQ's fact sheet, its look-through and its index tabs](../../modules/external-data/packs/funds/guides/images/funds-fund.jpg)
 
 ### What you can open
 
@@ -2160,14 +2163,14 @@ With `us-equities` on, a company page (`USEQ AAPL`) has the tabs **Held by funds
 | Kind | Documents | What one holds |
 |---|---|---|
 | `fund` | 200 | identity and share classes, census facts, fees and returns, flows, concentration, holdings by asset type, issuer type, country and SIC division, derivatives and counterparties, the 600 largest holdings (with the totals of the rest), the fund against its index |
-| `fund-holder` | 586 | one us-equities company: every fund that holds it, its weight, value and shares in each |
+| `fund-holder` | 2,454 | one us-equities company: every fund that holds it, its weight, value and shares in each |
 | `index-funds` | 3 | one us-equities index: the funds that track it, with net assets, expense ratio and active share |
 
 Holdings kept: 73,577 of 411,796 (a fund keeps its 600 largest; the reverse look-through counts every one). Funds by type: Mutual fund 117, ETF 50, Mutual fund with an ETF share class 31, ETF (unit investment trust) 2.
 
 **Where the data lives.** The documents are committed as Drishti's standard test data, gzipped JSON Lines under
 `data/testdata/funds/<kind>/` (the fund kind in parts of about 1.2 MB, 5.7 MB in all), listed in `data/testdata/testdata.yaml`.
-`python3 tools/drishti.py lake demo` (or `python3 tools/build_demo_lakes.py`) builds them into the demo lake and the pack's Delta
+`python3 tools/drishti.py lake demo` (or `python3 tools/drishti.py lake demo-all`) builds them into the demo lake and the pack's Delta
 connector `funds-store` serves them; nothing is served by the demo connector. `samples/` keeps a few reference documents.
 
 ### Data sources and licences
@@ -2200,18 +2203,18 @@ python3 tools/packgen/funds/make.py --check              # no network: the pack 
 
 ### Data retrieval
 
-Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/capital-markets/packs/funds/README.md#data-contracts) and [*Data retrieval*](../../modules/capital-markets/packs/funds/README.md#data-retrieval).
+Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/external-data/packs/funds/README.md#data-contracts) and [*Data retrieval*](../../modules/external-data/packs/funds/README.md#data-retrieval).
 
 ## The us-equities pack
 
-Public data on the companies of the **Dow Jones Industrial Average, the Nasdaq-100 and the S&P 500**: 586 companies with their
+Public data on the companies of the **Dow Jones Industrial Average, the Nasdaq-100, the S&P 500 and the Russell 2000**: 2,508 companies with their
 SEC filings, ten years of annual financials from their XBRL filings, their LEI, their SIC sector and the indexes they belong to.
-Everything here is published data, not samples, retrieved on 2026-10-24; prices are not included (see *Prices: internal use only*).
+Everything here is published data, not samples, retrieved on 2026-11-27; prices are not included (see *Prices: internal use only*).
 
-The pack is **off by default**: add it to the packs a server loads, `DRISHTI_PACKS=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities`
+The pack is **on by default**, like every shipped pack (switch it off in Admin → Artifacts)
 (it needs no other pack; with `world-economy` and `news-and-markets` on, its companies link to them).
 
-![The company page: Apple Inc., with its latest filing opened beside the filings](../../modules/capital-markets/packs/us-equities/guides/images/us-equities-company.jpg)
+![The company page: Apple Inc., with its latest filing opened beside the filings](../../modules/external-data/packs/us-equities/guides/images/us-equities-company.jpg)
 
 ### What you can open
 
@@ -2231,12 +2234,12 @@ The concepts are `REVENUE`, `NET-INCOME`, `ASSETS`, `LIABILITIES`, `EQUITY`, `EP
 
 | Kind | Documents | What one holds |
 |---|---|---|
-| [`us-company`](../contracts/packs/us-equities.md#example-us-equities-us-company) ([contract](../contracts/packs/us-equities.md#useq-us-company-us-company)) | 586 | CIK, ticker, exchange and listing market, SIC with its description and division, state of incorporation, fiscal year end, LEI, headquarters, founded, website, index memberships, the latest year's figures, ten years of financials, the latest 20 filings |
-| [`index-membership`](../contracts/packs/us-equities.md#example-us-equities-index-membership) ([contract](../contracts/packs/us-equities.md#idx-index-members-index-membership)) | 6 | the members of the S&P 500, Nasdaq-100, Dow and Russell 2000 as their tracking ETF (SPY, QQQ, DIA, IWM) reports holding them, and the bank lists, with their sector and latest revenue; members by sector |
-| `sic-sector` | computed (194 codes and `ALL`) | the companies of one SIC code ranked by revenue; `ALL` lists every code. Computed from the companies when asked by the derived connector `us-equities-groupings`: nothing is stored |
+| [`us-company`](../contracts/packs/us-equities.md#example-us-equities-us-company) ([contract](../contracts/packs/us-equities.md#useq-us-company-us-company)) | 2,508 | CIK, ticker, exchange and listing market, SIC with its description and division, state of incorporation, fiscal year end, LEI, headquarters, founded, website, index memberships, the latest year's figures, ten years of financials, the latest 20 filings |
+| [`index-membership`](../contracts/packs/us-equities.md#example-us-equities-index-membership) ([contract](../contracts/packs/us-equities.md#idx-index-members-index-membership)) | 7 | the members of the S&P 500, Nasdaq-100, Dow and Russell 2000 as their tracking ETF (SPY, QQQ, DIA, IWM) reports holding them, and the bank lists, with their sector and latest revenue; members by sector |
+| `sic-sector` | computed (342 codes and `ALL`) | the companies of one SIC code ranked by revenue; `ALL` lists every code. Computed from the companies when asked by the derived connector `us-equities-groupings`: nothing is stored |
 | [`filing-feed`](../contracts/packs/us-equities.md#example-us-equities-filing-feed) ([contract](../contracts/packs/us-equities.md#edgar-edgar-filings-browser-filing-feed)) | 6 | the latest 300 filings of the companies, all forms or one |
-| `filing` | 11,691 | one filing: form, filing and report dates, document, 8-K items, links to the document and its EDGAR index |
-| [`financial-fact`](../contracts/packs/us-equities.md#example-us-equities-financial-fact) ([contract](../contracts/packs/us-equities.md#fact-financial-fact-financial-fact)) | 4,026 | one concept of one company: up to ten annual values with the change, the XBRL tag and the filing each came from |
+| `filing` | 49,987 | one filing: form, filing and report dates, document, 8-K items, links to the document and its EDGAR index |
+| [`financial-fact`](../contracts/packs/us-equities.md#example-us-equities-financial-fact) ([contract](../contracts/packs/us-equities.md#fact-financial-fact-financial-fact)) | 16,813 | one concept of one company: up to ten annual values with the change, the XBRL tag and the filing each came from |
 | `price-history` | live only | the quote, a year of daily prices and the analytics computed from them when read (returns, volatility, drawdown, beta against the benchmark), from the price connector when a site switches it on; nothing is stored |
 
 Members per index or list: Dow Jones Industrial Average 30, Nasdaq-100 99, S&P 500 495, Major US banks 39, Canadian banks 6, Major UK banks 4. The bank lists (BANKS-US, BANKS-CA, BANKS-UK) are kept by Drishti (`LISTS` in
@@ -2249,7 +2252,7 @@ equity. Banks and insurers report revenue under several tags; where none of the 
 
 **Where the data lives.** The documents are committed as Drishti's standard test data: one gzipped JSON Lines snapshot per
 kind, `data/testdata/us-equities/<kind>/<kind>.<date>.jsonl.gz`, listed in `data/testdata/testdata.yaml`. `python3 tools/drishti.py lake demo`
-(or `python3 tools/build_demo_lakes.py`) builds them into the demo lake, the same documents on every business day it holds, and the
+(or `python3 tools/drishti.py lake demo-all`) builds them into the demo lake, the same documents on every business day it holds, and the
 pack's Delta connector `us-equities-store` serves them. Nothing is served by the demo connector: a server with `DRISHTI_DEMO_ENABLED=false`
 opens every page of the pack from the lake. The pack's `samples/` folder keeps only a few reference documents for this guide and the
 README.
@@ -2312,14 +2315,14 @@ seven concepts, so the cache stays small. Prices are never part of a refresh int
 snapshot to the data folder only (internal use only). Set `DRISHTI_FEEDS_USER_AGENT` to your own name and contact before running it.
 
 After a refresh, rebuild the lake so the server reads the new snapshot: `python3 tools/drishti.py lake demo` (or
-`python3 tools/build_demo_lakes.py`), then restart the server or let it pick the tables up at its next refresh.
+`python3 tools/drishti.py lake demo-all`), then restart the server or let it pick the tables up at its next refresh.
 
 The picture
 above is made by `tools/packgen/us_equities/shot.py` (its own scratch server and console on 18742 and 18743).
 
 ### Data retrieval
 
-Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/capital-markets/packs/us-equities/README.md#data-contracts) and [*Data retrieval*](../../modules/capital-markets/packs/us-equities/README.md#data-retrieval).
+Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/external-data/packs/us-equities/README.md#data-contracts) and [*Data retrieval*](../../modules/external-data/packs/us-equities/README.md#data-retrieval).
 
 ## The central-banks pack
 
@@ -2341,7 +2344,7 @@ domain, the lens, the feeds and their licences: the [Public sector guide](WORLD_
 
 ### Data retrieval
 
-Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/economy/packs/central-banks/README.md#data-contracts) and [*Data retrieval*](../../modules/economy/packs/central-banks/README.md#data-retrieval).
+Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/external-data/packs/central-banks/README.md#data-contracts) and [*Data retrieval*](../../modules/external-data/packs/central-banks/README.md#data-retrieval).
 
 ## The gdelt-events pack
 
@@ -2361,7 +2364,7 @@ feed keeps 30 days of aggregates (`config/feeds/gdelt-events.yaml`). The domain,
 
 ### Data retrieval
 
-Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/economy/packs/gdelt-events/README.md#data-contracts) and [*Data retrieval*](../../modules/economy/packs/gdelt-events/README.md#data-retrieval).
+Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/news-and-events/packs/gdelt-events/README.md#data-contracts) and [*Data retrieval*](../../modules/news-and-events/packs/gdelt-events/README.md#data-retrieval).
 
 ## The national-statistics pack
 
@@ -2380,7 +2383,7 @@ pack. The domain, the lens, the feeds and their licences: the [Public sector gui
 
 ### Data retrieval
 
-Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/economy/packs/national-statistics/README.md#data-contracts) and [*Data retrieval*](../../modules/economy/packs/national-statistics/README.md#data-retrieval).
+Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/external-data/packs/national-statistics/README.md#data-contracts) and [*Data retrieval*](../../modules/external-data/packs/national-statistics/README.md#data-retrieval).
 
 ## The news-and-markets pack (sample)
 
@@ -2391,8 +2394,8 @@ links to its own headlines (`newsId`), so `CPTY CP-NORTHBRIDGE` shows a *Headlin
 ### News
 
 A sample pack: fifteen topics (central banks, countries, companies and themes), and for each the news about it, **computed when you open the page**
-by the [news connector](../connectors/types/news/README.md) from Google News. The topic list is static reference data in `samples/news-topic.jsonl`
-(written by `tools/make_samples.py`); the headlines are live.
+by the [news connector](../connectors/types/news/README.md) from Google News. The topic list is static reference data in `data/testdata/news-and-markets/news-topic`
+(written by `tools/make_samples.py`, built into the lake by `lake demo`); the headlines are live.
 
 !!! warning "Off until you turn it on, and names leave your network when you do"
     The connector is disabled as shipped. Turn it on with `DRISHTI_NEWS_ENABLED=true` (or Admin, Connectors, `news`). From then on the name of every topic
@@ -2428,7 +2431,7 @@ While the connector is off the headline panels are empty and say `waiting for NE
 
 #### Changing it
 
-- **Topics:** edit the list in `tools/make_samples.py` and run `python3 modules/economy/packs/news-and-markets/tools/make_samples.py`; it rewrites `samples/` and the
+- **Topics:** edit the list in `tools/make_samples.py` and run `python3 modules/news-and-events/packs/news-and-markets/tools/make_samples.py`; it rewrites `samples/` and the
   alias block of the connector template in `pack.yaml`. The connector file `config/connectors/news.yaml` is written once from the template and is yours
   after that; add `aliases.<Name_with_underscores>` lines to it for new topics.
 - **Filters:** `relevance`, `allow-sources`, `deny-sources`, `max-items`, `cache-ttl-seconds` and the rest in the connector file; see [NEWS.md](../connectors/types/news/README.md#settings).
@@ -2446,7 +2449,7 @@ is code rather than a store. See [Domain packs](BUILD_GUIDE.md#31-the-packs-that
 A sample pack: twenty well-known listed companies, each with a **quote and a price chart** computed on demand by the
 [yfinance connector](../connectors/types/yfinance/README.md) and the **news about the company** computed on demand by the
 [news connector](../connectors/types/news/README.md). The company list (ticker, name, other names,
-exchange, sector, country) is static reference data in `samples/listed-company.jsonl`, written by `modules/economy/packs/news-and-markets/tools/make_samples.py`.
+exchange, sector, country) is static reference data in `samples/listed-company.jsonl`, written by `modules/news-and-events/packs/news-and-markets/tools/make_samples.py`.
 
 !!! warning "Internal demonstrations only; off until you turn it on"
     Yahoo's chart endpoint is **unofficial** and its terms restrict its use: do not use this pack in production or redistribute what it shows. Both connectors are
@@ -2501,7 +2504,7 @@ ticker is simply not found.
 
 #### Changing it
 
-- **Companies:** edit the list in `modules/economy/packs/news-and-markets/tools/make_samples.py` and run it (it also rewrites the aliases of the news connector template).
+- **Companies:** edit the list in `modules/news-and-events/packs/news-and-markets/tools/make_samples.py` and run it (it also rewrites the aliases of the news connector template).
 - **History:** `range` and `interval` in `config/connectors/yfinance.yaml` (for example `1y` and `1wk`); caching and retries in the same file; see [YFINANCE.md](../connectors/types/yfinance/README.md#settings).
 - **Percent format:** the pack defines `pc2` (a value already in percent, with a sign and ` %`).
 
@@ -2513,7 +2516,7 @@ This is a sample pack of the kind `drishti.packs.samples` can hide from business
 
 ### Data retrieval
 
-Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/economy/packs/news-and-markets/README.md#data-contracts) and [*Data retrieval*](../../modules/economy/packs/news-and-markets/README.md#data-retrieval).
+Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/news-and-events/packs/news-and-markets/README.md#data-contracts) and [*Data retrieval*](../../modules/news-and-events/packs/news-and-markets/README.md#data-retrieval).
 
 ## The oecd pack
 
@@ -2532,7 +2535,7 @@ unit (the Data Explorer's "Developer API" button gives both). The domain, the le
 
 ### Data retrieval
 
-Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/economy/packs/oecd/README.md#data-contracts) and [*Data retrieval*](../../modules/economy/packs/oecd/README.md#data-retrieval).
+Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/external-data/packs/oecd/README.md#data-contracts) and [*Data retrieval*](../../modules/external-data/packs/oecd/README.md#data-retrieval).
 
 ## The official-news pack
 
@@ -2555,7 +2558,7 @@ the organisation, and Export data refuses them. The domain, the lens, the feeds 
 
 ### Data retrieval
 
-Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/economy/packs/official-news/README.md#data-contracts) and [*Data retrieval*](../../modules/economy/packs/official-news/README.md#data-retrieval).
+Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/news-and-events/packs/official-news/README.md#data-contracts) and [*Data retrieval*](../../modules/news-and-events/packs/official-news/README.md#data-retrieval).
 
 ## The world-development pack
 
@@ -2576,7 +2579,7 @@ feeds and their licences: the [Public sector guide](WORLD_DATA_GUIDE.md).
 
 ### Data retrieval
 
-Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/economy/packs/world-development/README.md#data-contracts) and [*Data retrieval*](../../modules/economy/packs/world-development/README.md#data-retrieval).
+Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/external-data/packs/world-development/README.md#data-contracts) and [*Data retrieval*](../../modules/external-data/packs/world-development/README.md#data-retrieval).
 
 ## World economy pack
 
@@ -2742,4 +2745,4 @@ Role `analyst`: kinds `jurisdiction`, `party`, `office-holder`, `election`, `reg
 
 ### Data retrieval
 
-Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/economy/packs/world-economy/README.md#data-contracts) and [*Data retrieval*](../../modules/economy/packs/world-economy/README.md#data-retrieval).
+Every kind's data contract and example, where its data comes from (an external source and its feed, a generator, or a Drishti engine), how it reaches the lake and how to check it are generated into the pack's README: [*Data contracts*](../../modules/external-data/packs/world-economy/README.md#data-contracts) and [*Data retrieval*](../../modules/external-data/packs/world-economy/README.md#data-retrieval).

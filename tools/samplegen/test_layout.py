@@ -66,8 +66,15 @@ class Settings(unittest.TestCase):
         self.assertIsNone(Layout.from_settings(nested, "book"))
 
     def test_the_trading_pack_declares_the_trade_layout(self):
-        lay = layout.layouts_for_domain("trading")["trade"]
-        self.assertEqual((lay.sort_by, lay.file_rows, lay.row_group_rows), ("id", 250_000, 1_000))
+        # one table a trading system, each declared by its own source-system pack (the kind's layout is the last pack's): the three systems
+        # with the big books carry the tuned file and row-group sizes
+        tables = layout.layouts_by_table("trading")
+        for table in ("trade_endur", "trade_calypso", "trade_murex"):
+            kind, big = tables[table]
+            self.assertEqual((kind, big.sort_by, big.file_rows, big.row_group_rows), ("trade", "id", 250_000, 1_000), table)
+        self.assertEqual({"trade_endur", "trade_calypso", "trade_murex", "trade_wss", "trade_ici", "trade_swapone"} - set(tables), set())
+        self.assertEqual(layout.layouts_for_domain("trading")["trade"].sort_by, "id")
+        lay = tables["trade_endur"][1]
         self.assertTrue({"TRADE_ID", "SOURCE_SYSTEM", "PRODUCT_TYPE", "COUNTERPARTY", "PORTFOLIO"} <= set(lay.columns), lay.columns)
         self.assertEqual(layout.layouts_for_domain("reference"), {})
 

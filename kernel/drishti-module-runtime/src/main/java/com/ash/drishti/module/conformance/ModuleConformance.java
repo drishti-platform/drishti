@@ -419,12 +419,32 @@ public final class ModuleConformance {
         // secret is the site's: a ${...} placeholder, never a value
         String folder = str(map(m.section("connectors")).get("folder"));
         String templates = folder == null ? null : folder.endsWith("/") ? folder : folder + "/";
+        // a pack carries the same two as a source module, by the pack's own rules: its examples to copy (packs/<pack>/connectors/examples/,
+        // as ModuleTemplates reads them) and the inbox rules its manifest names (pack.yaml dataload:)
+        Set<String> rules = new TreeSet<>();
+        String dataload = str(m.section("dataload"));
+        if (dataload != null) {
+            rules.add(dataload);
+        }
+        for (String f : files) {
+            if (PACK_MANIFEST.matcher(f).matches()) {
+                try {
+                    String r = str(yaml(dir, f).get("dataload"));
+                    if (r != null) {
+                        rules.add(f.substring(0, f.lastIndexOf('/') + 1) + r);
+                    }
+                } catch (IllegalArgumentException e) {
+                    // a manifest that does not read as YAML is reported below (packManifest)
+                }
+            }
+        }
         for (String f : files) {
             if (!isText(f) || f.startsWith("META-INF/")) {
                 continue;
             }
             String text = text(dir, f);
-            if (templates != null && f.startsWith(templates) && (f.endsWith(".yaml") || f.endsWith(".yml"))) {
+            boolean example = PACK_EXAMPLE.matcher(f).matches();
+            if ((example || templates != null && f.startsWith(templates)) && (f.endsWith(".yaml") || f.endsWith(".yml"))) {
                 Matcher t = SECRET.matcher(text);
                 if (t.find()) {
                     out.add(f + " has \"" + t.group().trim() + "\": a connector template keeps no secret; the site's secret store does");
@@ -447,7 +467,7 @@ public final class ModuleConformance {
             // the parsed document, so a sentence that says "the prices connector: off as shipped" is not one
             // a source module's connector templates and inbox rules (connectors/, dataload.yaml) name connectors by design: the site copies
             // a template to its connector folder; secrets are still refused in them
-            boolean tpl = f.equals(str(m.section("dataload")));
+            boolean tpl = rules.contains(f);
             boolean yaml = !tpl && !DmodManifest.FILE.equals(f) && (f.endsWith(".yaml") || f.endsWith(".yml"));
             String found = s.find() ? s.group() : yaml ? connectorKey(dir, f, text) : null;
             if (found != null) {
@@ -464,6 +484,9 @@ public final class ModuleConformance {
 
     /** A pack's manifest inside a package ({@code packs/<pack>/pack.yaml}). */
     private static final Pattern PACK_MANIFEST = Pattern.compile("packs/[^/]+/pack\\.ya?ml");
+
+    /** A pack's connector examples to copy ({@code packs/<pack>/connectors/examples/}): connector templates, as a source module's are. */
+    private static final Pattern PACK_EXAMPLE = Pattern.compile("packs/[^/]+/connectors/examples/.+");
 
     /** A pack manifest: its {@code connectors:} templates keep the site's values as placeholders; nothing else in it names a connector. */
     private static List<String> packManifest(Path dir, String f, String text) {
@@ -659,23 +682,65 @@ public final class ModuleConformance {
         return out;
     }
 
+    /**
+     * The module set of the runtime checks, by the distribution's rule (a module brings the modules it requires, transitively): the
+     * module, then every module its manifest requires (not optional), found among the {@code --with} packages and the packages in the
+     * checked package's own folder. A required module found nowhere is left out, so the runtime refuses the module with its reason.
+     */
     private static List<Path> install(Path dmod, DmodManifest m, Path run, List<Path> with) throws IOException {
         ModuleFolder.delete(run);
         Path modules = run.resolve("modules");
+        Map<String, List<Path>> offered = offered(dmod, run, with);
         List<Path> dirs = new ArrayList<>();
-        for (Path w : with) {
-            Path peek = run.resolve("peek");
-            Dmod.unpack(w, peek);
-            DmodManifest wm = ModuleFolder.manifest(peek);
-            ModuleFolder.delete(peek);
-            Path wat = modules.resolve(wm.id()).resolve(wm.version());
-            Dmod.unpack(w, wat);
-            dirs.add(wat);
+        Set<String> done = new java.util.HashSet<>(List.of(m.id()));
+        java.util.ArrayDeque<DmodManifest> todo = new java.util.ArrayDeque<>(List.of(m));
+        while (!todo.isEmpty()) {
+            for (DmodManifest.Requirement r : todo.removeFirst().requires()) {
+                if (r.optional() || !done.add(r.id())) {
+                    continue;
+                }
+                for (Path p : offered.getOrDefault(r.id(), List.of())) {
+                    DmodManifest rm = peek(p, run);
+                    if (r.range().contains(rm.version())) {
+                        Path at = modules.resolve(rm.id()).resolve(rm.version());
+                        Dmod.unpack(p, at);
+                        dirs.add(at);
+                        todo.add(rm);
+                        break;
+                    }
+                }
+            }
         }
         Path at = modules.resolve(m.id()).resolve(m.version());
         Dmod.unpack(dmod, at);
         dirs.add(at);
         return dirs;
+    }
+
+    /** The packages a required module may come from, by id: the {@code --with} ones first, then those beside the checked package. */
+    private static Map<String, List<Path>> offered(Path dmod, Path run, List<Path> with) throws IOException {
+        List<Path> all = new ArrayList<>(with);
+        Path folder = dmod.toAbsolutePath().getParent();
+        if (folder != null && Files.isDirectory(folder)) {
+            try (Stream<Path> s = Files.list(folder)) {
+                s.filter(p -> p.getFileName().toString().endsWith(".dmod") && !p.equals(dmod.toAbsolutePath())).sorted().forEach(all::add);
+            }
+        }
+        Map<String, List<Path>> out = new LinkedHashMap<>();
+        for (Path p : all) {
+            out.computeIfAbsent(peek(p, run).id(), k -> new ArrayList<>()).add(p);
+        }
+        return out;
+    }
+
+    private static DmodManifest peek(Path dmod, Path run) throws IOException {
+        Path peek = run.resolve("peek");
+        try {
+            Dmod.unpack(dmod, peek);
+            return ModuleFolder.manifest(peek);
+        } finally {
+            ModuleFolder.delete(peek);
+        }
     }
 
     private static ModuleRuntime runtime(KernelFacts facts) {

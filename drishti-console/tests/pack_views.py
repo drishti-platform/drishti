@@ -115,3 +115,15 @@ def bind(server: str) -> dict:
             why = e.read().decode("utf-8", "replace")[:400] if hasattr(e, "read") else ""
             skipped.append(f"{f.relative_to(ROOT)}: {e} {why}")
     return {"views": got, "skipped": skipped}
+
+
+def with_source_packs(packs: str) -> str:
+    """A DRISHTI_PACKS list that names ``trading`` with the source-system packs beside it (Endur, Calypso, Murex, ...: the packs of the
+    trading pack's own module, wherever the resolver finds it). Since the source-system modules, kind trade's routes and connectors are
+    those packs' (one trade kind, a pack per trading system), so a stack that switches packs on by name and names only ``trading`` would
+    serve no trade at all."""
+    names = [p.strip() for p in packs.split(",") if p.strip()]
+    if "trading" not in names:
+        return packs
+    home = pack_dir("trading").parent
+    return ",".join(names + sorted(n for n, d in pack_dirs().items() if d.parent == home and n not in names))

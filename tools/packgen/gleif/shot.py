@@ -14,7 +14,7 @@
 
 """The picture of the gleif pack's guide (docs/guides/WORLD_DATA_GUIDE.md), written to its guides/images/.
 
-The pack is off by default, so this script starts its own scratch server and console with it on (18760/18761 unless
+This script starts its own scratch server and console with the pack on (18760/18761 unless
 DRISHTI_SHOTS_SERVER_PORT / DRISHTI_SHOTS_CONSOLE_PORT say otherwise), takes the picture and stops them (build the server first):
 
     python3 tools/packgen/gleif/shot.py [--work DIR]

@@ -106,7 +106,7 @@ AREAS = [
          "([ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md#21-compute-engines-on-or-off), [ARCHITECTURE.md](../architecture/ARCHITECTURE.md#27-compute-engines)). "
          "The old switch names are listed last: a site that sets one stops the server at start, which names the new key."),
     Area("modules", "Modules: `config/modules/*.yaml`",
-         "One file per module (banking, capitalmarkets, economy), `config/modules/<module>.yaml` (`DRISHTI_MODULES_DIR`): the administrator's switch, and for a module in a jar of "
+         "One file per module (banking, external-data, news-and-events), `config/modules/<module>.yaml` (`DRISHTI_MODULES_DIR`): the administrator's switch, and for a module in a jar of "
          "its own (banking) its name, so a server without the jar knows it and leaves it off as not installed; the module's manifest ships in its jar and the access registry reads both ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md), "
          "[OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions)). `drishti.modules.<module>.enabled` (`DRISHTI_MODULES_<MODULE>_ENABLED`) wins over the file. A module "
          "is on when installed, licensed and enabled; a change takes effect at the next start."),
@@ -130,7 +130,7 @@ AREAS = [
          "A lens file (`config/lenses/<module>/<lens>.yaml`): a workspace a person opens, read by the console (`core/edition.py`); it "
          "arranges Home and the menus and never hides anything. The feature presets a distribution may name (`features:` of "
          "`config/distributions/kernel.yaml`, read by the server's `EditionEnvironmentPostProcessor` and the console) and the default packs "
-         "(the kernel's, `kernel.yaml` `kernel.packs`, and every module's, less those its manifest marks `packs.off-by-default`). What exists is the distribution's; the site's own configuration wins over any "
+         "(the kernel's, `kernel.yaml` `kernel.packs`, and every module's: every shipped pack is on by default). What exists is the distribution's; the site's own configuration wins over any "
          "preset ([ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md#12-what-a-lens-is))."),
     Area("profiles", "Profiles: `config/profiles/*.ini`",
          "A profile is a committed settings file of the install (the settings file's format, [above](#the-settings-file--ddrishtisettingsfile)): "
@@ -440,7 +440,10 @@ def engine_rows() -> tuple[list[Row], list[str]]:
     catalogue += yaml.safe_load((ENGINES_JAR / "catalogue.yaml").read_text(encoding="utf-8")).get("engines") or []
     files = {e["file"] for e in catalogue}
     on_disk = {p.name for p in ENGINES_DIR.glob("*.yaml")}
-    for name in sorted(on_disk - files):
+    # a hosted engine (an engine JAR in <home>/lib/engines, docs/architecture/ENGINES_IN_DRISHTI.md) has its file and no catalogue entry: the
+    # host reads every file of config/engines itself; its file says so in its first comment
+    hosted = {n for n in on_disk - files if "<home>/lib/engines" in (ENGINES_DIR / n).read_text(encoding="utf-8")}
+    for name in sorted(on_disk - files - hosted):
         problems.append(f"config/engines/{name}: no engine of the catalogue (kernel/drishti-server/src/main/resources/engines/catalogue.yaml) names it")
     lakes = ROOT / "config" / "lakes"                                               # the shipped lake files and their jar copies (Lakes):
     for lake in sorted([*lakes.glob("*.yaml"), *lakes.glob("*/*.yaml")]):            # a domain folder's in its module's jar
@@ -463,6 +466,11 @@ def engine_rows() -> tuple[list[Row], list[str]]:
             problems.append(f"{k} is in both application.yaml and config/engines/{e['file']}: an engine's key lives in its file only")
         rows += yaml_rows("engines", [f], "server (each node its own)", "restart", None,   # grouped by key, as the server area (stable anchors)
                           collapse=COLLAPSE["server"])
+    for name in sorted(hosted):                          # a hosted engine's file is in the area too: every key of every file of config/engines
+        f = ENGINES_DIR / name
+        for k in sorted(_flat_keys(yaml.safe_load(f.read_text(encoding="utf-8"))) & app_keys):
+            problems.append(f"{k} is in both application.yaml and config/engines/{name}: an engine's key lives in its file only")
+        rows += yaml_rows("engines", [f], "server (each node its own)", "restart", None, collapse=COLLAPSE["server"])
     for e in catalogue:
         for alias in e.get("retired") or []:
             rows.append(Row("engines", "Old names (refused at start)", "kernel/drishti-server/src/main/resources/engines/catalogue.yaml", alias, "boolean",

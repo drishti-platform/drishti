@@ -221,7 +221,7 @@ one your team already uses. Drishti needs only its packages installed in it.
 1. Find its path. Windows: `py -0p` lists every installed Python with its path (for example
    `C:\Users\you\AppData\Local\Programs\Python\Python313\python.exe`); Linux and macOS: `which python3`.
 2. Drishti Lake's pinned Python wheel is in `lib/wheels` when you start from the platform source zip or the wheel pack; only a git clone builds it (see [QUICKSTART_DEVELOPERS.md section 1.3](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment); `python tools/lake/lakewheel.py` checks it). Then install the libraries yourself, once, with that Python. Unzip the offline wheel pack into `%USERPROFILE%\drishti-wheels` (`~/drishti-wheels`). Windows:
-   the two pip commands from `drishti-console` ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup); your own Python works too). Then, from the clone, run `<that python> tools/drishti.py setup`: it writes the settings, the JVM files and `drishti.python` and CHECKS the libraries ("Drishti is ready."); `setup --check` names every library that is missing or has the wrong version (exit 1) and changes nothing. `pip install -r drishti-console/requirements-polars.txt` is only for `tools/mrloader`.
+   the two pip commands from `drishti-console` ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup); your own Python works too). Then, from the clone, run `<that python> tools/drishti.py setup`: it writes the settings, the JVM files and `drishti.python` and CHECKS the libraries ("Drishti is ready."); `setup --check` names every library that is missing or has the wrong version (exit 1) and changes nothing. `pip install -r drishti-console/requirements-polars.txt` is only for `tools/loaders/mrloader`.
 
    Drishti never runs pip: not `setup`, not `start`, not the server's compute environments. When a library is missing, setup prints that same pip command
    for the Python that ran it. `setup` needs nothing installed beforehand, not even PyYAML. Setup writes the Python it ran with as `drishti.python` in `dev.ini` (when absent, or when it names a missing Python;
@@ -234,9 +234,9 @@ one your team already uses. Drishti needs only its packages installed in it.
    compute environments run with `drishti.python` as it is, and a missing library is an error naming it and the pip command. In PyCharm: the launcher **Drishti: setup**.
 3. Choose it in PyCharm (section 2.3, step 2). Every Python launcher then uses it: they store no interpreter path of their own.
 
-The command-line tools in `tools/mrloader/` use Polars; the one Python may not carry it: either
+The command-line tools in `tools/loaders/mrloader/` use Polars; the one Python may not carry it: either
 `python3 -m pip install -r drishti-console/requirements-polars.txt` into it, or give those scripts another interpreter (Python 3.13
-or later with Polars, NumPy and PyYAML) in their own run configuration. The details are in `tools/mrloader/README.md`.
+or later with Polars, NumPy and PyYAML) in their own run configuration. The details are in `tools/loaders/mrloader/README.md`.
 
 ### 2.3 PyCharm: open `drishti\drishti-console`
 
@@ -366,8 +366,11 @@ always loaded from its verified package, never from its folder.
 - **Java (IntelliJ):** a class or method from its gutter icon, a module with **Run 'All Tests'**, everything with **drishti → Lifecycle → verify** in the Maven tool window.
   **Clear the `DRISHTI_*` variables in test configurations** (and in the JUnit template): server tests set their own packs and fail when `DRISHTI_PACKS` and its siblings are set.
   Tests that need a broker or a database start it in Docker (Testcontainers) and are skipped without Docker.
+  The tests that compare VaR on the engine with the module's code (`*SideBySideTest`, `PreparedDateTest`, `RiskSpeedCheckTest`) use the JARs in `lib/engines` (or `-Ddrishti.risk.jars=<folder>` in the
+  run configuration's VM options, section 9.6) and skip without any; `RiskOffTest` needs none.
 - **Python (PyCharm):** **Settings → Tools → Python Integrated Tools → Default test runner: pytest**, then **Run 'pytest in tests'** on `drishti-console/tests`.
-  Browser tests (`*_browser.py`) need `python3 -m playwright install chromium` once; tests that start the server jar,
+  Browser tests (`*_browser.py`) and the PDF tool need Playwright and `python3 -m playwright install chromium` once, which you run yourself (the check is in
+  [QUICKSTART_DEVELOPERS.md section 1.3](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment); Drishti installs nothing); tests that start the server jar,
   or pack a module with it, need it built (section 1.3). Both are skipped otherwise.
 - Keep local data small: ten thousand trades at most.
 
@@ -725,21 +728,23 @@ wrong. Each step says what you should see; if you do not, the row of section 6 i
 
 ## 9. The whole platform in one IDE
 
-Drishti is built on four products that live in their own repositories ([QUICKSTART_DEVELOPERS.md section 1](../QUICKSTART_DEVELOPERS.md#1-get-the-code-and-set-up-the-machine)),
+Drishti is built on six products that live in their own repositories ([QUICKSTART_DEVELOPERS.md section 1](../QUICKSTART_DEVELOPERS.md#1-get-the-code-and-set-up-the-machine)),
 side by side under one folder:
 
 ```
 ~/IdeaProjects/drishti-platform/            (Windows C:\Users\<you>\IdeaProjects\drishti-platform\)
-    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/
+    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-engine/  drishti-risk/
 ```
+
+`drishti-engine` is the engine API and its kit; `drishti-risk` is Drishti Risk, the engines `market-risk` and `ccr` ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
 
 ### 9.1 One window per repository, the usual way
 
 Open each repository root as its own project (**File, Open**): in IntelliJ link the repository's `java/pom.xml` in the Maven tool window (Drishti:
 the root `pom.xml`); in PyCharm the Python part (`python/` in Rachana and Lake, `drishti-console/` and `tools/` in Drishti) is marked as sources.
-Each project shows its own launchers in its own run-configuration folder (**Tools**, **Rachana**, **Lake**, **Elements**, **Drishti**), with the verbs
+Each project shows its own launchers in its own run-configuration folder (**Tools**, **Rachana**, **Lake**, **Engine**, **Risk**, **Elements**, **Drishti**), with the verbs
 of the standard: `build all` and `test` everywhere, `install release (tag only)` where a repository publishes jars, `run ...` for programs.
-The install order is **tools, Rachana, Lake, then Drishti**, from release tags only; run each `install release (tag only)` launcher on a checkout of the
+The install order is **tools, Rachana, Lake, Engine, Risk, then Drishti** (Drishti reads Risk's two engine JARs as files, section 9.6), from release tags only; run each `install release (tag only)` launcher on a checkout of the
 tag, never on a branch ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVELOPERS.md#2-build) does it in one command).
 
 ### 9.2 All repositories in one IntelliJ window
@@ -747,10 +752,11 @@ tag, never on a branch ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVEL
 To search, navigate and refactor across repositories, open Drishti and attach the others as modules of the same window:
 
 1. **File, Open** the `drishti/` folder, then **File, Project Structure, Modules, +, Import Module**: choose `drishti-tools/java/pom.xml`, then
-   `drishti-rachana/java/pom.xml`, `drishti-lake/java/pom.xml`, each as a **Maven** project (or, in the Maven tool window, **+** and choose the pom).
+   `drishti-rachana/java/pom.xml`, `drishti-lake/java/pom.xml`, `drishti-engine/java/pom.xml` and `drishti-risk/java/pom.xml`, each as a **Maven** project (or, in the Maven tool window, **+** and choose the pom).
+   Drishti Risk's modules (`risk-api`, `risk-kernel`, `risk-market`, `risk-ccr`, `risk-engine-market`, `risk-engine-ccr`, `risk-guards`) and the engine's (`engine-api`, `engine-host`, `engine-tck`, ...) then appear beside Drishti's own, and a search or a rename reaches all of them.
    Elements, which has no Java, is attached with **Import Module, Create module from existing sources** on its `js/` folder.
 2. Set the one project SDK to JDK 21 (section 1.2) and **Maven, Runner, JRE: Use Project JDK**.
-3. A change in an attached repository is compiled in the IDE, but Drishti's build reads the product's jar from `~/.m2` (the installed tag), so to run
+3. A change in an attached repository is compiled in the IDE, but Drishti's build reads the product's jar from `~/.m2` (the installed tag; Risk's from its two engine JARs, section 9.6), so to run
    Drishti against such a change build the product with its own `build all` launcher into a scratch repository
    (`-Dmaven.repo.local=<folder>`, the product's `BUILD_AND_IDE.md`), never install a branch into `~/.m2`.
 4. Each attached repository keeps its own launchers: add its launchers by opening that repository in a second window (9.1) when you need to run
@@ -760,13 +766,17 @@ To search, navigate and refactor across repositories, open Drishti and attach th
 
 PyCharm: open the `drishti/` root; add the other repositories' Python parts as content roots (**Settings, Project, Project Structure, Add Content
 Root**: `drishti-rachana/python`, `drishti-lake/python`), mark each `src` or package folder as sources, and keep one interpreter, the Python you
-run Drishti with (its libraries from `setup`), for Drishti; a product with its own requirements names its own in its guide.
+run Drishti with (its libraries from `setup`), for Drishti; a product with its own requirements names its own in its guide. `drishti-engine` and `drishti-risk` are Java
+(their `tools/` folder holds sample-data generators only), so PyCharm needs nothing of them.
 
 ### 9.4 Windows
 
 Paths are the Windows form of the layout above; no `.exe` is needed for any of it. `JAVA_HOME` is `C:\jdk-21`, and behind a company network
 the Maven runner needs `-Djavax.net.ssl.trustStoreType=Windows-ROOT` (section 1.4). Playwright's browsers for the browser tests install into the
-user's profile with `py -3.13 -m playwright install chromium`.
+user's profile with `py -3.13 -m playwright install chromium`. The engine JARs are Java files like any other: **no `.exe` and no native tool is added**. Windows runs
+VaR on the engine like Linux; only the engine's OpenBLAS may not load there, and it then computes the same figures with Java (the card of the engine in Admin → Engines says
+so; this is normal, not a fault: [ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host)). Maven for the two repositories needs the same
+`-Djavax.net.ssl.trustStoreType=Windows-ROOT` behind a company network, and the same `mvnw.cmd`.
 
 ### 9.5 From the release zip: build and run with no hand editing
 
@@ -775,9 +785,25 @@ The platform's own IDE guide, `IDE_GUIDE.md` at the top of the release zip (and 
 console: one launcher, **`platform-clean-install`**, builds everything without tests (on Windows trusting the Windows certificate store), then
 this guide's server and console launchers run Drishti (sections 2.1, 3.1, 2.4, 3.2).
 
+### 9.6 The engine JARs: build Risk, run Drishti on it
+
+VaR runs on Drishti Risk's engines by default, so a server needs the two Risk JARs in its `lib/engines` folder (the folder is `<home>/lib/engines`; without
+them the server still starts and every VaR route says which engine is missing).
+
+- **A release or a normal build:** build Risk first (**Risk: build all** in the `drishti-risk` project), then `Drishti: build all` (or `Platform build all`, which does both in order):
+  the Drishti build copies both JARs from `../drishti-risk` into `lib/engines` and stops with the folder it looked in when they are not built.
+- **A change of your own in Risk:** run **Risk: build all** (IntelliJ launcher, VS Code task of the same name) in the `drishti-risk` project, copy
+  `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar` from `java/risk-engine-market/target/` and `java/risk-engine-ccr/target/` into `drishti/lib/engines/` (replace the pair; never leave two
+  JARs for one engine: the server blocks it, `ENG-1006`), and restart the server launcher. The JARs are files, so no Maven install of a branch is involved.
+- **VaR on the engine without touching the folder:** environment variable `DRISHTI_VAR_ROUTE=engine` (and `DRISHTI_VAR_CONSUMERS_ROUTE=engine`) on the server
+  launcher: IntelliJ *Run → Edit Configurations → Environment variables*; PyCharm and VS Code `env` of the launch entry.
+- **Tests that compare the two paths** (`testing/drishti-modules-it`, [DEVELOPER_GUIDE.md section 6.1](DEVELOPER_GUIDE.md#61-testing-the-engine-path)): they use the JARs in
+  `lib/engines`; to use another folder add `-Ddrishti.risk.jars=<folder>` to the Maven run's *VM options* (IntelliJ: Run configuration, *Runner → VM Options*; VS Code: the task's
+  command line). With no JARs they skip, naming the property.
+
 ## 10. Visual Studio Code
 
-For developers and testers who work in VS Code. Every component of the Drishti platform (Drishti, Rachana, Lake, Tools, Elements) carries a
+For developers and testers who work in VS Code. Every component of the Drishti platform (Drishti, Rachana, Lake, Tools, Engine, Risk, Elements) carries a
 **workspace file** at its root, `<product>.code-workspace` (for Drishti, `drishti.code-workspace`), with the same build, test, check and run
 actions as the IntelliJ and PyCharm launchers (sections 1 to 9): one **task** per Maven or Python launcher, one **launch** entry
 (F5, debuggable) per Java application and per Python program, under the same names. The convention is the platform's launcher standard:
@@ -795,7 +821,7 @@ then run the tasks **Drishti: build demo lakes**, **Drishti: run server (demo)**
 | **JDK 21** | Linux `/usr/lib/jvm/java-21-openjdk-amd64`, macOS `/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home`, Windows `C:\jdk-21` |
 | **Python 3.13** with the libraries | your two pip commands from the wheel pack in `~/drishti-wheels` (section 2.2: `requirements.txt`, then `config/compute/locks/python.lock`, in `drishti-console`), then `tools/drishti.py setup` checks ([QUICKSTART_DEVELOPERS.md section 1.3](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment)) |
 | **VS Code** with the extensions the workspace recommends | Extension Pack for Java (`vscjava.vscode-java-pack`), Python (`ms-python.python`, `ms-python.debugpy`, `ms-python.vscode-pylance`), YAML (`redhat.vscode-yaml`); VS Code offers them when the workspace opens |
-| The platform's other repositories, built and installed | tools, Rachana and Lake from their tags into `~/.m2`, in that order (`build_all.py --release <name>` does it) ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVELOPERS.md#2-build)); their versions: the index repository's [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md) |
+| The platform's other repositories, built and installed | tools, Rachana, Lake and the Engine API from their tags into `~/.m2`, in that order, then Drishti Risk (its two JARs go to `lib/engines`, section 9.6) (`build_all.py --release <name>` does it) ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVELOPERS.md#2-build)); their versions: the index repository's [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md) |
 
 ### 10.2 Open a repository
 
@@ -840,7 +866,7 @@ debugger, `debugpy`). To start both without a debugger, run their tasks. Both re
 
 To work across the platform (a change in Drishti that needs one in Lake), use one **multi-root workspace**: **File, Open Workspace from File**
 on any one product's workspace, then **File, Add Folder to Workspace** for each of the others under `~/IdeaProjects/drishti-platform/`
-(`drishti`, `drishti-rachana`, `drishti-elements`, `drishti-lake`, `drishti-tools`), then **File, Save Workspace As** into
+(`drishti`, `drishti-rachana`, `drishti-elements`, `drishti-lake`, `drishti-tools`, `drishti-engine`, `drishti-risk`; the workspaces `drishti-engine.code-workspace` and `drishti-risk.code-workspace` carry the tasks `Engine: build all`, `Risk: build all`, `Risk: test`, `Risk: check guards`, ...), then **File, Save Workspace As** into
 `~/IdeaProjects/drishti-platform/` itself (beside the clones, outside every repository, so it is never committed; the index repository `drishti-platform` also ships a ready `drishti-platform.code-workspace`). The
 tasks and launches of the workspaces you did not open are not merged into it; run them from their own workspace (a second VS Code window
 costs nothing), and use the multi-root one for searching, reading and editing across repositories. A change in a product repository reaches Drishti only

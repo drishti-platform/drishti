@@ -114,7 +114,7 @@ def test_the_bi_menu_is_shown_to_people_with_the_power_only(stack, browser):
     page.fill("#lu", "nobi")
     page.fill("#lp", PASSWORD)
     page.click("button[type=submit]")
-    page.wait_for_url("**/t")
+    page.wait_for_url(lambda u: "/login" not in u)                 # sign-in lands on /home now
     assert page.locator('.tbar-menus a[href="/bi/catalogue"]').count() == 0
     assert page.goto(CONSOLE_URL + "/bi/catalogue").status == 403
     expect(page.locator("body")).to_contain_text("needs the bi power")

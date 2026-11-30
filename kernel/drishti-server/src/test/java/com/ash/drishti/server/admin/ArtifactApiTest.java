@@ -80,7 +80,8 @@ class ArtifactApiTest {
         r.add("drishti.packs.installed-dir", () -> root.resolve("installed").toString());
         r.add("drishti.packs.overlay", () -> root.resolve("added.yaml").toString());
         r.add("drishti.bi.dir", () -> root.resolve("bi").toString());
-        r.add("drishti.tables.root", () -> root.resolve("tables").toString());
+        r.add("drishti.tables.root", () -> root.resolve("tables-release").toString());      // the release layer: empty here
+        r.add("drishti.tables.site", () -> root.resolve("tables").toString());          // the site layer, the only one Admin writes: under the test's folder, never the source tree
         r.add("drishti.sources.connectors-dir", () -> root.resolve("connectors").toString());
         r.add("drishti.admin.uninstalled-dir", () -> root.resolve("uninstalled").toString());
         r.add("drishti.admin.hidden-bi-file", () -> root.resolve("hidden.txt").toString());

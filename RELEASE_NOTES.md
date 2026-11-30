@@ -13,6 +13,76 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2.9.11.i8: release notes
+
+*The production release.* A layout every site shares, a profile that refuses an unsafe start, a Home for every role (opt-in; the lens landings stay the default), one table catalogue,
+loaders with a page per load type, and VaR in-tree as shipped (the Drishti Risk market-risk and ccr engines are bundled and one switch away).
+
+## What changes for users
+
+- **Home:** your role's Home (opt-in: Account menu, Your Home (by role); signing in lands where it did before) (cards, Needs you, what changed since your last visit); pin, hide, move and snooze cards,
+  switch Calm and Cockpit, **View as** another role.
+- **Data loads:** Admin, Data loads, **Upload** takes a data file, builds its `.ready` from a form and checks both against the kind's contract;
+  Help has a page for every load type.
+- **Genomics** screens read the genomics lake tables.
+
+## Upgrade notes
+
+Read these before you stop the running release. The upgrade is a side-by-side switch (`OPERATIONS_GUIDE`, Production deployment, section 11).
+
+1. **The site folder.** Production needs `drishti.site.dir` (`DRISHTI_SITE_DIR`, `/etc/drishti`): a folder outside every release that holds the
+   site's files and every Admin change. The server and the console refuse to start without it. A write that would land in the release is
+   refused (`DRS-1038`). Move the site's overrides (connectors, engines, modules, access, lakes, console) there before the switch.
+2. **The production profile.** `drishti.profile=production` refuses to start and names the fix when: sign-in is off, the token secret is
+   under 32 bytes, the built-in administrator or demo users are seeded, the demo source or a development switch is on, engines are not pinned
+   or not licensed, a clustered node uses SQLite, TLS is not stated (`drishti.production.tls=proxy`), a clustered node advertises plain HTTP
+   without `drishti.production.net-tls=mesh`, or the console's cookies are not secure. The rules and their checks:
+   `docs/admin/PRODUCTION_STANDARD.md`. The `demo` profile keeps the open start.
+3. **The layout.** Unpack each release into `/opt/drishti/releases/<version>` with its own Python in `/opt/drishti/python/<version>`
+   (linked as `<release>/python`); `current` names the running release and `previous` the one a rollback returns to; `prod.ini`,
+   `release.env` and the units name `/opt/drishti/current` and never change again. An install made in the old layout is made switchable once
+   (guide, 11.1). The data folder stays where it was and is never inside a release.
+4. **The upgrade check.** Run `tools/drishti.py --settings /etc/drishti/prod.ini upgrade check <new release folder>` with the running
+   release's Python: it is read only and says whether the Python pins changed (then make a new Python in its own prefix and run the two pip
+   commands it prints), that the site folder is set and outside both releases, and which settings keys the new release does not know.
+5. **Retired names stop the start.** Retired settings keys (`drishti.edition`, `drishti.branding.*`) refuse the start and name the key to
+   use instead; the VaR route switch is `drishti.module.banking.var.route` (a key ending in `.path` is a folder). Retired module ids
+   (`economy`, `capital-markets`) refuse the start and name the module that replaces them.
+6. **Demo users** on the demo profile are `drishti-dev-admin`, `drishti-dev-risk`, `drishti-dev-genomics` and `drishti-dev-market`
+   (password = user id + `123`); production never creates them, and Admin warns while any still signs in with a published password.
+7. **Install from the binary package** (`make_binary.py`): no Maven, no compiler, no network on the host; verify it with
+   `verify_package.py` ("package verified"), then the two pip commands from its `wheels/` folder. Carry over your own jars in `lib/ext`.
+8. **The console is its own deployable.** It needs a server whose `GET /api/v1/version` it accepts, and opens no lake folder: lake tables,
+   details and run logs come from the server.
+9. **Reporting currency.** A request in a currency other than the reporting one is answered by converting the book first; a few figures in
+   another currency move by a unit or two against i7n. `drishti.module.banking.var.reporting-currency` (USD as shipped) is the installation's
+   one currency setting.
+10. **Drishti Risk ships in the release; VaR answers as in i7n.** `lib/engines` holds the two Drishti Risk JARs (`market-risk`, `ccr`):
+    the release and the container images carry them. Every VaR route (`...var.route`) and what reads VaR inside Drishti (`...var.consumers.route`:
+    the role Homes, the regulatory report runs), exposure and SIMM are `in-tree` as shipped, so every VaR page, Home and API call answers
+    every shape it answered in i7n. `DRISHTI_VAR_ROUTE=engine`, `DRISHTI_VAR_CONSUMERS_ROUTE=engine` or `path=engine` asks the engine; it
+    still refuses some shapes and answers fewer keys (i9a switches both once each route's engine answer has the in-tree shape). Carry the two
+    JARs into `lib/engines` of a release you assemble yourself.
+    The JARs are Drishti Risk 0.1.0 (branch `release/0.1.0`, commit 1623ffd plus the version); SHA-256: `drishti-risk-market-0.1.0.jar`
+    `102233c34dc4a16a778ae002d105aaa0183bc4665bf6ee12b80d72119f981b70`, `drishti-risk-ccr-0.1.0.jar`
+    `0839f3e3fd35d581ae66fbfcf0b89bc8a31210c0770790fb5b61b6b22b372746`. Two kit findings of the market JAR are known and fixed in the next
+    release (`delivery / links closed`: javacpp `Slf4jLogger`; `scan / closed`: 72 hostcompat findings); the recorded bit-for-bit runs pass.
+11. **Every pack is on by default.** The eight that were off in i7n (`us-equities`, `funds` and the six public-sector packs) are on, so their
+    menus, words and data load at start; switch a pack off in Admin, Artifacts.
+12a. **Pack lists: `includes` and `-name`.** `DRISHTI_PACKS` (`drishti.packs.enabled`) accepts `-name` to switch a pack off, also when another pack
+    includes it (`default,-wss`); a pack whose manifest says `includes` brings those packs (`trading` brings `endur`, `calypso`, `murex`, `ici`,
+    `swapone`, `wss`). An include that does not load is listed in Health `packsNotLoaded`; it never stops the start.
+12. **More retired ids.** The module ids `trading` and the six `source-*` are retired too (use `trading-systems` and its source packs) and
+    refuse the start with the name to use.
+13. **The loader scripts moved.** `tools/mrloader/*.py` and `tools/feeds/*` are under `tools/loaders/`; nothing is left at the old paths
+    (no shim), so change any job, unit or note that names `python3 tools/mrloader/...`.
+
+## Known limits
+
+Production is Linux; Windows is for demonstration and QA. Exposure and SIMM stay in-tree until i9.
+
+---
+
 # Drishti 2.9.11.i7n: release notes
 
 *A documentation release on i7m: the guide merges.* No product behaviour changes.

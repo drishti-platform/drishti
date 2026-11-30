@@ -124,7 +124,8 @@ def test_drishti_risk_starts_everyone_in_the_risk_workspace_which_hides_nothing_
     r = c.get("/go", params={"q": "ECON CAN <GO>"}, follow_redirects=False)            # what Drishti Risk leaves out does not exist
     assert r.status_code == 303 and "DRS-4023" in r.headers["location"]
     centre = help_pages(c)
-    assert 'href="/help/knowledge-risk"' in centre and 'href="/help/bi-guide"' in centre and 'href="/help/knowledge-world"' not in centre
+    assert 'href="/help/knowledge-risk"' in centre and 'href="/help/bi-guide"' in centre
+    assert 'href="/help/knowledge-world"' in centre      # its gleif pack is on by default in Drishti Risk's reference-data (owner 2026-11-28: every pack on)
     assert "competitive" not in t[t.index('class="site-footer"'):]
 
 
@@ -245,7 +246,7 @@ def test_world_home_offers_its_three_landings_and_remembers_the_choice(backend, 
     c = _client(app)
     home = c.get("/").text
     assert 'data-world-landing="desk"' in home and "data-risk-landing" not in home        # A, the default
-    assert "/m/economy/static/1.0.0/js/drishti_world-landing.js" in home and "/m/economy/static/1.0.0/css/drishti_world-landing.css" in home
+    assert "/m/external-data/static/1.0.0/js/drishti_world-landing.js" in home and "/m/external-data/static/1.0.0/css/drishti_world-landing.css" in home
     assert 'data-home-card="ECON CAN"' in home and 'data-home-card="FUND SPY"' in home
     assert ">World desk<" in home and ">Explorer<" in home and ">World map<" in home
     assert 'href="/home/landing/explorer"' in home and 'href="/home/landing/map"' in home
@@ -323,7 +324,7 @@ def test_two_lenses_each_person_opens_either_and_switches_between_them(backend, 
 def test_a_landing_template_must_be_a_home_landing_page():
     from core.edition import Edition
     assert Edition("x", {"home": {"template": "../base.html"}}).landing_template == "home/risk_landing.html"
-    assert Edition("x", {"home": {"template": "economy:world_landing.html"}}).landing_template == "economy:world_landing.html"
+    assert Edition("x", {"home": {"template": "external-data:world_landing.html"}}).landing_template == "external-data:world_landing.html"
     assert Edition("x", {"home": {"landings": ["desk", "explorer"], "titles": {"explorer": "Look up"}}}).landing_titles() == \
         {"desk": "Risk desk", "explorer": "Look up"}
 

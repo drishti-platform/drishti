@@ -31,6 +31,7 @@ kinds:
 - collateral-balance
 - margin-call
 - simm
+- simm-parameters
 - simulation-run
 - exposure-path
 - exposure-result
@@ -47,6 +48,7 @@ commands:
   COLL: collateral-balance
   MC: margin-call
   SIMM: simm
+  SIMMP: simm-parameters
   XRUN: simulation-run
   XPATH: exposure-path
   EXP: exposure-result
@@ -202,7 +204,7 @@ Nested structures:
 | `TRADES[]` | `TRADE_ID` (string): The member trade., `STATUS` (string), `PRODUCT` (string): The kind of instrument the trade is., `ASSET_CLASS` (string), `CURRENCY` (string), `BOOK` (string), `NOTIONAL` (number): The reference amount of the trade, in the trade's own currency. (trade currency), `MATURITY` (date): The date the trade ends., `MATURITY_BUCKET` (string), `MTM` (integer): The trade's current value, from the bank's side. (USD) |
 | `BY_ASSET[]` | `ASSET` (string), `MTM` (integer) |
 
-Links: `AGREEMENT` → `agreement`, `COLLATERAL_BALANCE` → `collateral-balance`, `CREDIT_LIMIT` → `credit-limit`, `CSA` → `csa`, `CVA_RESULT` → `cva`, `SACCR` → `sa-ccr`, `SIMM` → `simm`, `TRADE_ID` → `trade`.
+Links: `AGREEMENT` → `agreement`, `COLLATERAL_BALANCE` → `collateral-balance`, `CREDIT_LIMIT` → `credit-limit`, `CSA` → `csa`, `CVA_RESULT` → `cva`, `SACCR` → `sa-ccr`, `SIMM` → `simm`.
 
 ### `credit-limit`
 
@@ -382,6 +384,14 @@ Nested structures:
 
 Links: `NETTING_SET` → `netting-set`.
 
+### `simm-parameters`
+
+**ISDA SIMM parameter files** · mnemonic `SIMMP` · read through connector `collateral-store`.
+
+**Id:** set by its connector (no samples ship).
+
+No samples ship: documents are read live from its connector `collateral-store` (plugin `delta`).
+
 ### `simulation-run`
 
 **Exposure simulation run** · mnemonic `XRUN` · read through connector `exposure-store`.
@@ -436,7 +446,7 @@ Fields, from 1 sample document:
 | `PATH_ROW_ID` | string | `XR-2026-09-30-01~CLY-3000280~0` | <run>~<trade>~<grid index> |
 | `BUSINESS_DATE` | date | `2026-09-30` | — |
 | `RUN_ID` | string | `XR-2026-09-30-01` | link to `simulation-run` |
-| `TRADE_ID` | string | `CLY-3000280` | link to `trade` |
+| `TRADE_ID` | string | `CLY-3000280` | — |
 | `SOURCE_SYSTEM` | string | `CALYPSO` | — |
 | `NETTING_SET` | string | `NS-ALDERSHOT-FRA` | The trade's netting set (denormalised; the netting set's membership wins); link to `netting-set` |
 | `COUNTERPARTY` | string | `CP-ALDERSHOT` | — |
@@ -456,7 +466,7 @@ Fields, from 1 sample document:
 | `PRICER` | string | `testgen-factor-walk` | — |
 | `BATCH_ID` | string | `XB-2026-09-30-01` | — |
 
-Links: `NETTING_SET` → `netting-set`, `RUN_ID` → `simulation-run`, `TRADE_ID` → `trade`.
+Links: `NETTING_SET` → `netting-set`, `RUN_ID` → `simulation-run`.
 
 ### `exposure-result`
 
@@ -546,6 +556,7 @@ No samples ship: documents are read live from its connector `ccr-derived` (plugi
 | `COLL` | `collateral-balance` | Collateral balance |
 | `MC` | `margin-call` | Margin call |
 | `SIMM` | `simm` | ISDA SIMM initial margin |
+| `SIMMP` | `simm-parameters` | ISDA SIMM parameter files |
 | `XRUN` | `simulation-run` | Exposure simulation run |
 | `XPATH` | `exposure-path` | Exposure path (a trade's MtM on every path at a grid date) |
 | `EXP` | `exposure-result` | Exposure profile of a scope (computed) |
@@ -599,7 +610,7 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 |---|---|---|---|
 | `legal-store` | `delta` | `agreement`, `csa` | `${DRISHTI_LAKE_ENABLED:true}` |
 | `credit-store` | `delta` | `netting-set`, `credit-limit`, `cva`, `sa-ccr` | `${DRISHTI_LAKE_ENABLED:true}` |
-| `collateral-store` | `delta` | `collateral-balance`, `margin-call`, `simm` | `${DRISHTI_LAKE_ENABLED:true}` |
+| `collateral-store` | `delta` | `collateral-balance`, `margin-call`, `simm`, `simm-parameters` | `${DRISHTI_LAKE_ENABLED:true}` |
 | `ccr-derived` | `derived` | `nset-mtm`, `cpty-mtm` | `${DRISHTI_CCR_DERIVED_ENABLED:true}` |
 | `exposure-results` | `delta` | `exposure-official-cpty` | `${DRISHTI_EXPOSURE_ENABLED:true}` |
 | `exposure-store` | `delta` | `simulation-run`, `exposure-path` | `${DRISHTI_LAKE_ENABLED:true}` |
@@ -626,6 +637,7 @@ Every kind of the pack has a data contract: a YAML file beside the pack (`module
 | `COLL` | `collateral-balance` | fundamental | `BALANCE_ID` | One row per collateral balance per business date, keyed by BALANCE_ID. | [COLL: Collateral balance](../../../../docs/contracts/packs/counterparty-risk.md#coll-collateral-balance-collateral-balance) (`contracts/collateral-balance.contract.yaml`) | [example](../../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-collateral-balance) |
 | `MC` | `margin-call` | fundamental | `CALL_ID` | One row per margin call per business date, keyed by CALL_ID. | [MC: Margin call](../../../../docs/contracts/packs/counterparty-risk.md#mc-margin-call-margin-call) (`contracts/margin-call.contract.yaml`) | [example](../../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-margin-call) |
 | `SIMM` | `simm` | fundamental | `CALC_ID` | One row per isda simm initial margin per business date, keyed by CALC_ID. | [SIMM: ISDA SIMM initial margin](../../../../docs/contracts/packs/counterparty-risk.md#simm-isda-simm-initial-margin-simm) (`contracts/simm.contract.yaml`) | [example](../../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-simm) |
+| `SIMMP` | `simm-parameters` | input | `VERSION` | One row per SIMM version, keyed by VERSION; a version is reference data, read on every date. | [SIMMP: ISDA SIMM parameter files](../../../../docs/contracts/packs/counterparty-risk.md#simmp-isda-simm-parameter-files-simm-parameters) (`contracts/simm-parameters.contract.yaml`) | — (no test data) |
 | `XRUN` | `simulation-run` | input | `RUN_ID` | One row per simulation run and business date, keyed by RUN_ID; the newest complete run of a date answers. | [XRUN: Exposure simulation run](../../../../docs/contracts/packs/counterparty-risk.md#xrun-exposure-simulation-run-simulation-run) (`contracts/simulation-run.contract.yaml`) | [example](../../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-simulation-run) |
 | `XPATH` | `exposure-path` | input | `PATH_ROW_ID` | One row per trade, grid date and run per business date, keyed by PATH_ROW_ID (<run>~<trade>~<grid index>); sparse by maturity. | [XPATH: Exposure path (a trade's MtM on every path at a grid date)](../../../../docs/contracts/packs/counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path) (`contracts/exposure-path.contract.yaml`) | [example](../../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-exposure-path) |
 | `EXP` | `exposure-result` | computed | — | One answer per question (the scope asked for, its parameters q, collateral and run, and the business date), computed when asked. | [EXP: Exposure profile of a scope (computed)](../../../../docs/contracts/packs/counterparty-risk.md#exp-exposure-profile-of-a-scope-computed-exposure-result) (`contracts/exposure-result.contract.yaml`) | — (computed when asked) |
@@ -650,6 +662,7 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 | `COLL` | `collateral-balance` | synthetic: `python3 tools/testdata/make_testdata.py` (and `python3 tools/packgen/banking/make_data.py` for samples/) | `data/testdata/counterparty-risk/collateral-balance/` → `lake demo` → connector `collateral-store` |
 | `MC` | `margin-call` | synthetic: `python3 tools/testdata/make_testdata.py` (and `python3 tools/packgen/banking/make_data.py` for samples/) | `data/testdata/counterparty-risk/margin-call/` → `lake demo` → connector `collateral-store` |
 | `SIMM` | `simm` | synthetic: `python3 tools/testdata/make_testdata.py` (and `python3 tools/packgen/banking/make_data.py` for samples/) | `data/testdata/counterparty-risk/simm/` → `lake demo` → connector `collateral-store` |
+| `SIMMP` | `simm-parameters` | synthetic: `python3 tools/testdata/make_testdata.py` (and `python3 tools/packgen/banking/make_data.py` for samples/) | `data/testdata/counterparty-risk/simm-parameters/` → connector `collateral-store` |
 | `XRUN` | `simulation-run` | synthetic: `python3 tools/packgen/ccr/make_ccr_data.py` | `data/testdata/counterparty-risk/simulation-run/` → `lake demo` → connector `exposure-store` |
 | `XPATH` | `exposure-path` | synthetic: `python3 tools/packgen/ccr/make_ccr_data.py` | `data/testdata/counterparty-risk/exposure-path/` → `lake demo` → connector `exposure-store` |
 | `EXP` | `exposure-result` | computed by Drishti: the reactive connector exposure-engine (java engine com.ash.drishti.banking.exposure.ExposureResultEngine); see the [Exposure guide](../../../../docs/guides/EXPOSURE_GUIDE.md) | nothing to load: computed from its inputs when asked |
@@ -667,9 +680,9 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 
 ### Into the lake, checking, offline
 
-- **The lake.** `python3 tools/drishti.py lake demo` reads `data/testdata/testdata.yaml` and writes every dataset (test data, the packs' samples and the committed public-data snapshots) into `<data>/delta/<domain>/<kind>/`, where the pack's Delta connector serves it; a computed kind needs nothing loaded. `lake build` loads your own large JSON exports the same way ([Command line](../../../../docs/guides/CLI_REFERENCE.md)).
+- **The lake.** `python3 tools/drishti.py lake demo` reads `data/testdata/testdata.yaml` and writes every dataset (test data, the committed public-data snapshots) into `<data>/delta/<domain>/<kind>/`, where the pack's Delta connector serves it; a computed kind needs nothing loaded. `lake build` loads your own large JSON exports the same way ([Command line](../../../../docs/guides/CLI_REFERENCE.md)).
 - **Checking.** `python3 tools/contracts.py check` compares every contract with the pack and its data; each generator's `--check` (above) fails when the committed files differ from what it would write; in the console, `<MNEMONIC> <GO>` lists a kind and the pack's code opens its overview with the count of each kind.
-- **Offline.** Everything committed works without a network: the test data, the samples and the public-data snapshots are in the repository and `lake demo` reads only them. A data feed runs offline from its download cache (`--offline`); a connector that reaches the internet (news, yfinance, the public-data feeds) is off as shipped and never starts on a machine configured offline (`drishti.offline.plugins`).
+- **Offline.** Everything committed works without a network: the test data and the public-data snapshots are in the repository and `lake demo` reads only them. A data feed runs offline from its download cache (`--offline`); a connector that reaches the internet (news, yfinance, the public-data feeds) is off as shipped and never starts on a machine configured offline (`drishti.offline.plugins`).
 
 ## See also
 

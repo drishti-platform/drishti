@@ -21,6 +21,7 @@ module's visual. Skipped without the server jar or the module's package (python 
 from __future__ import annotations
 
 import json
+import shutil
 import time
 import urllib.request
 
@@ -48,6 +49,10 @@ def genomics(tmp_path_factory):
     (modules / "first-party.yaml").write_bytes((ROOT / "modules" / "first-party.yaml").read_bytes())    # the genomics package is the product's own
     placement = work / "placement.yaml"
     placement.write_text("modules:\n  genomics:\n    parts:\n      api: { nodes: [local] }\n", encoding="utf-8")
+    # the genomics lake (genomicslake: variant, sample, gene) the shared demo lake's build made beside its Delta lake (tiny; a copy, the cache is read only)
+    from var_stack import shared_folder
+    src, dst = shared_folder(tmp_path_factory) / "genomicslake", work / "data" / "delta" / "genomicslake"
+    shutil.copytree(src, dst)
     env = {"DRISHTI_DISTRIBUTION": "genomics", "DRISHTI_MODULES_HOME": str(modules), "DRISHTI_PLACEMENT_FILE": str(placement),
            "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true"}
     for st in wb_live._stack(tmp_path_factory, env, work=work):

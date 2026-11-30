@@ -60,6 +60,12 @@ class SettingsTest {
         patchAs(cy, "{\"refresh\":{\"trade/x\":{\"all\":\"yes\"}}}").andExpect(status().isBadRequest());
     }
 
+    /** The role Home's per-person state is the Homes API's, not a settings key: the settings refuse it (HomeStateTest holds its rules). */
+    @Test
+    void theRoleHomeStateIsNotASetting() throws Exception {
+        patchAs("ana-" + System.nanoTime(), "{\"homeCards\":{\"pins\":[\"var\"]}}").andExpect(status().isBadRequest());
+    }
+
     /** The lens and the edition landing a person chose (LENSES.md 8) are kept and read back, as the console needs them. */
     @Test
     void theLensAndTheChosenLandingAreReadBack() throws Exception {

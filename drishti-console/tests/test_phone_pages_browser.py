@@ -45,7 +45,7 @@ TARGETS = r"""() => {
   const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && !e.closest('[hidden], [aria-hidden=true], .skip-link') && r.bottom > 0; };
   const big = r => Math.min(r.width, r.height) >= 43.5;
-  const inline = e => { if (e.tagName !== 'A' || getComputedStyle(e).display !== 'inline') return false;
+  const inline = e => { if (e.tagName !== 'A' || !['inline', 'inline-block'].includes(getComputedStyle(e).display)) return false;
     const p = e.closest('p, li, td, dd, dt, h1, h2, h3, h4, label, small, figcaption') || e.parentElement;
     return p && (p.textContent || '').trim().length > (e.textContent || '').trim().length + 12; };
   for (const e of document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, [role=button], summary')) {

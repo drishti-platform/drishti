@@ -214,6 +214,9 @@ def _stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", shar
     next file asking the same, when ``shared``) when the caller's fixture ends. ``ready(stack)``: run once after a start, before a shared
     server's folder is fingerprinted (what the server does by itself at start is never counted against the file)."""
     import lane_servers
+    if "trading" in (extra_env.get("DRISHTI_PACKS") or ""):          # kind trade's routes are the source-system packs' (pack_views)
+        from pack_views import with_source_packs
+        extra_env = {**extra_env, "DRISHTI_PACKS": with_source_packs(extra_env["DRISHTI_PACKS"])}
     if lane_servers.enabled() and work is None and (shared or lane or (not extra_env and not auth)):
         # one server per lane (TEST_HARNESS.md, "Lane servers"): the default set-up and every read-only shared one; the file keeps its own
         # names on it. own_console: the file's console reads settings from this process's environment (a console of its own, in front of
@@ -263,6 +266,14 @@ def _prepare_work(work: Path) -> None:
         for sub in (ROOT / "config").iterdir():    # each committed part linked; the site's own parts never (SITE_CONFIG)
             if sub.name not in SITE_CONFIG:
                 (work / "config" / sub.name).symlink_to(sub)
+        site_packs = work / "config" / "packs"      # the site's packs folder: the committed one (if any) and the examples' compute-demo (a pack of
+        if site_packs.is_symlink():                 # no module: examples/packs holds it, a test enables it by name)
+            site_packs.unlink()
+        site_packs.mkdir(exist_ok=True)
+        for src in ((ROOT / "config" / "packs").iterdir() if (ROOT / "config" / "packs").is_dir() else []):
+            (site_packs / src.name).symlink_to(src)
+        if (ROOT / "examples" / "packs" / "compute-demo").is_dir() and not (site_packs / "compute-demo").exists():
+            (site_packs / "compute-demo").symlink_to(ROOT / "examples" / "packs" / "compute-demo")
         (work / "config" / "connectors").mkdir()   # empty: the server writes the packs' connector files there at its first start, as in a
                                                    # clean checkout, and a deployed test pack's file lands in the scratch copy
     for name in ("modules", "lib"):                # the module folders (the kernel's packs and jars) beside the config, as the server reads them
@@ -271,7 +282,7 @@ def _prepare_work(work: Path) -> None:
 
 
 def _launch_server(work: Path, port: int, extra_env: dict, heap: str, own_session: bool = False) -> subprocess.Popen:
-    env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work), "DRISHTI_PORT": str(port),
+    env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work), "DRISHTI_PORT": str(port), "DRISHTI_PYTHON": sys.executable,
            **{k: os.environ[k] for k in ("DRISHTI_DISK_MINFREEGB", "DRISHTI_DISK_MINFREEPERCENT") if k in os.environ}, **extra_env}  # conftest's guard
     # the server's heap: 768 MB for a page's worth of data; a file whose server holds a year of VaR history says so (heap="1536m")
     return subprocess.Popen(java_cmd(str(JAVA), [f"-Xmx{heap}", *launch()], tmp=work / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,

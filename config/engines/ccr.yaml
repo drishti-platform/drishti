@@ -1,0 +1,48 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+
+# config/engines/ccr.yaml: Drishti Risk's counterparty engine (docs/architecture/ENGINES_IN_DRISHTI.md; docs/plans/R2_CUT_PLAN.md). The engine
+# comes from drishti-risk-ccr-<version>.jar in <home>/lib/engines; without the JAR this file reads "not installed" and nothing else is
+# affected. Inputs are bound to the counterparty-risk pack's kinds (trade-valuation from the market-risk pack).
+drishti:
+  engines:
+    ccr:
+      enabled: true   # run the counterparty engine on this node (Admin -> Engines); false: gone everywhere
+      changed: { by: "", at: "", reason: "" }   # the last change made from Admin -> Engines or drishti.py (written by the server)
+      inputs:
+        simulation-run: { kinds: [ simulation-run ] }   # the kind the simulation runs are read from
+        exposure-path: { kinds: [ exposure-path ] }   # the kind the simulated exposure paths are read from
+        netting-set: { kinds: [ netting-set ] }   # the kind the netting sets are read from
+        csa: { kinds: [ csa ], as-of: on-or-before }   # a reference kind: each CSA as last loaded on or before the date (in-tree reads it so)
+        collateral-balance: { kinds: [ collateral-balance ] }   # the kind the collateral balances are read from
+        trade-valuation: { kinds: [ trade-valuation ] }   # the kind the trade valuations are read from (the market-risk pack)
+        credit-limit: { kinds: [ credit-limit ] }   # the kind the credit limits are read from
+        credit-limit-bucket: { kinds: [ credit-limit ], as-of: on-or-before, field: BUCKETS }   # each limit's tenor buckets: the items of its BUCKETS list, under its LIMIT_ID
+        # SIMM (R2): every input a lake table known by its kind; the licensed parameter files are the simm-parameters kind (one row a
+        # version, TEXT the file as delivered), never a host folder; the elements are the items of each sensitivity record's SENSITIVITIES list
+        sensitivity-element: { kinds: [ position-sensitivity ], field: SENSITIVITIES }
+        risk-factor: { kinds: [ risk-factor ] }   # the kind the SIMM risk factors are read from
+        simm-parameters: { kinds: [ simm-parameters ] }   # the kind the licensed SIMM parameter files are read from (one row a version)
+        fx-spot: { kinds: [ fx-spot ] }   # the kind the FX spot rates are read from (SIMM's conversion to its currency)
+      options:
+        # the netting-set matrices as the exposure tier keeps them (drishti.ccr.exposure.tier): mapped = float32 rows as the hot file, so the two paths agree to the bit
+        vector-tier: ${drishti.ccr.exposure.tier:${DRISHTI_EXPOSURE_TIER:mapped}}
+      snapshot: { hot: 1, viewers: 8 }   # one business date kept open, every viewer's session of it (at most 8, the least recently used leaving first); another date's answers stay in the host's cache
+      limits:              # one date's paths and the book built from them for each visibility asked; the first ask of a date reads its paths
+        memory-mb: 768     # the engine's memory budget
+        request-seconds: 300   # the longest one request may take
+        disk-gb: ${DRISHTI_CCR_KEPT_GB:20}   # the paths kept on disk (a number: block style, so the placeholder stays unquoted and reads as a number)
+      access:
+        visibility: row-rules   # who sees which rows: row-rules (the row rules of the person)

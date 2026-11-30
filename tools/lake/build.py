@@ -210,7 +210,8 @@ def pack_defaults(pack: pathlib.Path, kind: str | None, connector: str | None = 
     kind = kind or (kinds[0] if len(kinds) == 1 else None)
     out["kind"] = kind
     if delta:
-        name, c = delta[0]
+        serving = [(n, c) for n, c in delta if kind and kind in (c.get("kinds") or [])]
+        name, c = (serving or delta)[0]      # the connector that serves the kind (credit-store for netting-set), not the pack's first
         st = c.get("settings") or {}
         out["connector"], out["domain"] = name, st.get("domain") or out["pack"]
         out["lake_domain"] = st.get("domain")      # the connector's own domain (a lake-form template's lake-tables: name it): it picks the table
@@ -496,6 +497,8 @@ def run(a, say=print) -> tuple[int, dict]:
     """The whole build; returns (exit code, summary). Never raises for a data problem: it is in the summary. A pack's child kinds of the
     table (``ingest: {child-of}``, DATA_LAKE_GUIDE.md section 5.7) are built after it, each from its parent's array, in the same format;
     the parallel loader does that itself (the same rules), so only a build by the Python path does it here."""
+    import lakeconfig
+    lakeconfig.use_data_dir(getattr(a, "data_dir", None))   # --data-dir: the lake reader and every child take it
     before = (getattr(a, "lake", None), getattr(a, "format", "delta"), getattr(a, "mode", None), getattr(a, "_mode_given", False))
     code, summary = _run_table(a, say)
     if code in (EXIT_OK, EXIT_PARTIAL) and not a.dry_run and not getattr(a, "plan", False) and summary.get("status") in ("ok", "partial") \
@@ -587,7 +590,8 @@ def refused_home(a, name: str) -> pathlib.Path:
 
 def data_dir() -> pathlib.Path:
     """The configured data folder: DRISHTI_DATA_DIR, else the repository's data folder."""
-    return pathlib.Path(os.environ.get("DRISHTI_DATA_DIR") or (HERE.parents[1] / "data"))
+    import lakeconfig
+    return lakeconfig.data_dir()
 
 
 PARTITION_NAME_REFUSED = set(" ,;{}()\n\t=/\\%:#?*\"'[]^") | {chr(c) for c in range(32)} | {"\x7f"}
@@ -610,7 +614,8 @@ def _go(a, p, as_of, lake, table, summary, prog, started, say, remote_root: str 
     staging = None
     if remote_root:
         import tempfile
-        staging = pathlib.Path(tempfile.mkdtemp(prefix="drishti-build-")) / summary["run"]
+        import lakeconfig
+        staging = pathlib.Path(tempfile.mkdtemp(prefix="drishti-build-", dir=lakeconfig.loader_work_dir())) / summary["run"]
     elif lake:
         table_path = pathlib.Path(summary["table"])
         old = lake / STATE / "staging" / f"{table_path.parent.name}--{table_path.name}"
@@ -738,10 +743,11 @@ def _go_java(a, p, as_of, lake, table, summary, prog, started, say, staging, rem
     """The whole build by the parallel lake loader (tools/lake/javaload.py): this run holds the lock and keeps the run log."""
     import tempfile
     import javaload
+    import lakeconfig
     summary["engine"], summary["engineWhy"] = "java-loader", why
     scratch = None
     if staging is None:                                    # a dry run without --lake: a scratch folder for the loader's files
-        scratch = pathlib.Path(tempfile.mkdtemp(prefix="drishti-build-"))
+        scratch = pathlib.Path(tempfile.mkdtemp(prefix="drishti-build-", dir=lakeconfig.loader_work_dir()))
         staging = scratch / summary["run"]
     target = str(remote_root or lake or staging / "dry-run-lake")
     prog.update(force=True, phase="loading", engine="java-loader")
@@ -950,6 +956,8 @@ def add_arguments(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
                    "docs/guides/DATA_LAKE_GUIDE.md), or a folder, the old form (the options and the pack decide)")
     g.add_argument("--lake-root", metavar="DIR", help="with --lake NAME: write the lake's layout under this folder instead of its root (a scratch "
                    "or test lake)")
+    g.add_argument("--data-dir", metavar="DIR", help="the data folder a lake NAME's root is under (default drishti.data.dir of the settings file, else "
+                   "DRISHTI_DATA_DIR, else this checkout's data/): the lake files' ${drishti.data.dir}")
     g.add_argument("--domain", help="the lake domain (default: the pack's Delta connector's domain)")
     g.add_argument("--pack", metavar="DIR", help="a pack folder: domain, kind, key, date and promoted columns from its pack.yaml")
     g.add_argument("--connector", help="which of the pack's Delta connectors the table is for (one per source system: trade-endur); default: the first")

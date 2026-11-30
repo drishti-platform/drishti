@@ -1,0 +1,7 @@
+{"kind":"central-bank","id":"CBANK-BOC","title":"CBANK CBANK-BOC","subtitle":"Bank of Canada · Canada"}
+{"kind":"central-bank","id":"CBANK-FED","title":"CBANK CBANK-FED","subtitle":"Federal Reserve · United States"}
+{"kind":"rate-series","id":"CBSER-BOC-AVG_INTWO","title":"CBSER CBSER-BOC-AVG_INTWO","subtitle":"CORRA, Canadian overnight repo rate average · Bank of Canada"}
+{"kind":"rate-series","id":"CBSER-BOC-BD_CDN_10YR_DQ_YLD","title":"CBSER CBSER-BOC-BD_CDN_10YR_DQ_YLD","subtitle":"Government of Canada 10-year benchmark yield · Bank of Canada"}
+{"kind":"rate-series","id":"CBSER-BOC-BD_CDN_2YR_DQ_YLD","title":"CBSER CBSER-BOC-BD_CDN_2YR_DQ_YLD","subtitle":"Government of Canada 2-year benchmark yield · Bank of Canada"}
+{"kind":"rate-series","id":"CBSER-BOC-FXUSDCAD","title":"CBSER CBSER-BOC-FXUSDCAD","subtitle":"USD/CAD daily exchange rate · Bank of Canada"}
+{"kind":"rate-series","id":"CBSER-BOC-V39079","title":"CBSER CBSER-BOC-V39079","subtitle":"Bank of Canada target for the overnight rate · Bank of Canada"}

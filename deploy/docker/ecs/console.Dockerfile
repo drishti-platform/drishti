@@ -30,11 +30,11 @@ COPY drishti-console/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY drishti-console/ .
 COPY --from=pyodide /src/drishti-console/web/static/vendor/pyodide/ web/static/vendor/pyodide/
-# the help centre renders the repository's documents; packs as shipped, outside the EFS paths (as in the server image)
+# the help centre renders the repository's documents
 COPY docs/ /opt/drishti/docs/
-COPY config/packs/ /opt/drishti/shipped/packs/
 COPY config/lenses/ /opt/drishti/config/lenses/
 COPY config/distributions/ /opt/drishti/config/distributions/
+COPY config/profiles/profile-names.json /opt/drishti/config/profiles/profile-names.json
 COPY tools/packbundle.py /opt/drishti/tools/packbundle.py
 COPY .mvn/maven.config /opt/drishti/.mvn/maven.config
 COPY LICENSE CHANGELOG.md RELEASE_NOTES.md THIRD-PARTY-NOTICES.md /opt/drishti/
@@ -45,7 +45,6 @@ RUN python -m compileall -q /opt/drishti/console && chmod 0555 /opt/drishti/bin/
  && chown drishti:drishti /opt/drishti/data /opt/drishti/config /opt/drishti/sutras
 USER drishti
 ENV DRISHTI_DATA_DIR=/opt/drishti/data \
-    DRISHTI_PACKS_DIR=/opt/drishti/shipped/packs \
     DRISHTI_AI_DIR=/opt/drishti/config/ai \
     DRISHTI_MCP_DIR=/opt/drishti/config/mcp \
     DRISHTI_CONSOLE_DATA_DIR=/opt/drishti/data/console \

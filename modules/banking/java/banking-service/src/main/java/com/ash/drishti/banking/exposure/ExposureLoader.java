@@ -181,6 +181,70 @@ final class ExposureLoader {
                 versions, List.of());
     }
 
+    /**
+     * A date's reference alone (R2: the engine path's tree reads no paths): the run the date answers with, its grid, every netting set the
+     * reference data knows with its CSA terms and data-quality flags, the counterparties' names, the groups and the credit limits; the date
+     * as an {@link ExposureDate} without a book. Nothing of the exposure paths is read.
+     */
+    ExposureReference reference(LocalDate date) {
+        AsOf asOf = AsOf.of(date);
+        StringBuilder key = new StringBuilder(date.toString());
+        for (String kind : props.kinds().all()) {                       // every kind the reference reads (and the paths': the date's version)
+            key.append('|').append(router.dataVersion(kind, asOf).orElse(""));
+        }
+        return references.get(key.toString(), k -> readReference(date));
+    }
+
+    /**
+     * The references {@link #reference(LocalDate)} keeps, once per date and data version of every kind it reads (a new load of any of them is a
+     * new key, never a stale reference): bounded in bytes ({@link #REFERENCE_BYTES}, each weighed by {@link #weight(ExposureReference)}),
+     * least recently used out; listed and purged with {@code exposure.views} (Admin, Caches).
+     */
+    private final com.github.benmanes.caffeine.cache.Cache<String, ExposureReference> references =
+            com.github.benmanes.caffeine.cache.Caffeine.newBuilder().maximumWeight(REFERENCE_BYTES)
+                    .weigher((String k, ExposureReference r) -> (int) Math.min(Integer.MAX_VALUE, 2L * k.length() + weight(r))).recordStats().build();
+
+    /** The most bytes the kept references take (a date's reference of 10,000 netting sets is a few MB). */
+    static final long REFERENCE_BYTES = 128L << 20;
+
+    /**
+     * A reference's weight in bytes, estimated from what it holds: per netting set, name, group member, limit (and bucket), CSA's terms
+     * and flag, a fixed part for the objects and their texts, and the grid's dates.
+     */
+    static long weight(ExposureReference r) {
+        ExposureDate d = r.date();
+        long b = 512L + 48L * (r.grid() == null ? 0 : r.grid().size());
+        b += 192L * d.known().size();
+        b += 128L * d.names().size();
+        for (List<String> g : d.groups().values()) {
+            b += 96L + 56L * g.size();
+        }
+        for (ExposureDate.Limit l : d.limits().values()) {
+            b += 160L + 96L * l.buckets().size();
+        }
+        b += 320L * r.terms().size();
+        for (List<String> f : r.flags().values()) {
+            b += 96L + 56L * f.size();
+        }
+        return b;
+    }
+
+    com.github.benmanes.caffeine.cache.Cache<String, ExposureReference> referenceCache() {
+        return references;
+    }
+
+    private ExposureReference readReference(LocalDate date) {
+        AsOf asOf = AsOf.of(date);
+        DataNode run = run(date, documents(props.kinds().run(), asOf));
+        Reference ref = reference(date, asOf, run);
+        ExposureDate d = new ExposureDate(date, null, ref.known, ref.names, ref.groups, ref.limits, version(date), java.time.Instant.now(), 0, Map.of(),
+                Map.of(), List.of());
+        return new ExposureReference(d, text(run, "RUN_ID"), grid(date, run), Map.copyOf(ref.terms), Map.copyOf(ref.flags));
+    }
+
+    /** A date's reference without its paths: the date (no book), its run, grid, each known netting set's CSA terms and data-quality flags. */
+    record ExposureReference(ExposureDate date, String runId, ExposureGrid grid, Map<String, CsaTerms> terms, Map<String, List<String>> flags) {}
+
     /** Streams the run's rows into a new book, then writes its hot file (or keeps it on the heap). */
     private ExposureBook build(LocalDate date, AsOf asOf, DataNode run, Reference ref, String digest) {
         ExposureGrid grid = grid(date, run);
@@ -414,17 +478,7 @@ final class ExposureLoader {
                 r.names.put(e.getKey(), n);
             }
         }
-        for (Map.Entry<String, DataNode> e : documents(k.group(), asOf).entrySet()) {
-            List<String> ms = new ArrayList<>();
-            DataNode m = e.getValue().get("MEMBERS");
-            for (int i = 0; i < m.size(); i++) {
-                String id = text(m.get(i), "ID");
-                if (id != null) {
-                    ms.add(id);
-                }
-            }
-            r.groups.put(e.getKey(), ms);
-        }
+        r.groups.putAll(groups(asOf));
         for (Map.Entry<String, DataNode> e : documents(k.limit(), asOf).entrySet()) {     // the approved limit of the credit-limit record (LIM is parked)
             DataNode l = e.getValue();
             String cp = text(l, "COUNTERPARTY");
@@ -444,6 +498,26 @@ final class ExposureLoader {
             }
         }
         return r;
+    }
+
+    /**
+     * The date's connected groups and their member counterparties, read alone (no run, no book): the reference the loaded date keeps, and
+     * what the engine path passes the {@code ccr} engine for a {@code GROUP:} scope (R2).
+     */
+    Map<String, List<String>> groups(AsOf asOf) {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        for (Map.Entry<String, DataNode> e : documents(props.kinds().group(), asOf).entrySet()) {
+            List<String> ms = new ArrayList<>();
+            DataNode m = e.getValue().get("MEMBERS");
+            for (int i = 0; i < m.size(); i++) {
+                String id = text(m.get(i), "ID");
+                if (id != null) {
+                    ms.add(id);
+                }
+            }
+            out.put(e.getKey(), ms);
+        }
+        return out;
     }
 
     /**
@@ -530,7 +604,7 @@ final class ExposureLoader {
         try {
             boolean whole = router.documents(kind, asOf, (EntityDocument d) -> out.put(d.ref().id(), d.data()));
             if (!whole) {
-                var listing = router.listAcross(kind, 100_000, java.time.Duration.ofSeconds(30), asOf, new com.ash.drishti.engine.source.SourceFailures());
+                var listing = router.listAcross(kind, 100_000, java.time.Duration.ofSeconds(30), asOf, new com.ash.rachana.bind.SourceFailures());
                 var refs = listing.hits().stream().map(h -> h.ref()).toList();
                 router.fetchAll(refs, java.time.Duration.ofSeconds(30), asOf).forEach((ref, d) -> out.put(ref.id(), d.data()));
             }

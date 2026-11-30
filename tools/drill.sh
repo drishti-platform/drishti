@@ -26,7 +26,7 @@
 #   tools/drill.sh --fix        a fix drill: the gate, then only the lanes that have not passed at an ancestor of HEAD or that the commits
 #                               since their last pass can reach (tools/drillkit/drill_lanes.py); a console lane that failed in some files
 #                               runs those and the files the fix reaches. Never skips a lane the commits touch. The release drill is --full.
-#   tools/drill.sh --lanes a,b  the gate, then these lanes only (browser, other, tools-a, tools-b, java21, java25, containers, anywhere); verify only
+#   tools/drill.sh --lanes a,b  the gate, then these lanes only (browser, other, tools-a, tools-b, java21, java25, containers, anywhere, dropin); verify only
 #   DRILL_CONTAINERS=full|smoke the containers lane: full runs every Testcontainers test after the browser lane as well as the smoke test;
 #                               smoke never; default: full only when the diff since origin/main needs it (container_smoke.py full-needed)
 #   tools/drill.sh --resume     a full drill that skips what already passed at this very commit: every finished test of the lanes is a line of
@@ -57,7 +57,7 @@
 #      recorded (<data>/drill/durations.json). The browser lane's memory is sampled (<data>/drill/monitor-browser.csv) and every
 #      browser file over the per-file time budget is flagged (<data>/drill/budget-browser.txt; tools/drill-budgets.txt lists the
 #      files allowed over it, each with its reason); every page a browser test opens is timed (<data>/drill/pageloads.jsonl), and
-#      after the lanes p95 and median per page are printed, slowest first, and written to docs/admin/BENCHMARK.md 18.2;
+#      after the lanes p95 and median per page are printed, slowest first, and kept in <data>/drill/.../pageloads.txt (release prep copies them into BENCHMARK.md 18.2);
 #    - the Python tool tests;
 #    - the Java 21 verify (clean verify -P api-docs, every test but the container tests) in a copy of the committed tree, so it
 #      cannot touch the jar the console runs; and the Java 25 lane, in a copy too: the whole tree compiled on Java 25 and the tests of
@@ -134,6 +134,7 @@ echo "drill: mode = $MODE$([[ $GATE_ONLY == 1 ]] && echo ' (gate only)')$([[ $PU
 # the Python of the tests: DRISHTI_PYTHON (passed in from outside: any interpreter with drishti-console/requirements-test.txt), else
 # python3 on the PATH; the drill makes no environment and names none
 PY="${DRISHTI_PYTHON:-python3}"
+export DRISHTI_PYTHON="$PY"      # the lanes (Java ITs, PackagedServer, the servers the tests start) use this one interpreter too
 if ! command -v "$PY" >/dev/null; then
   echo "drill: no Python at $PY: set DRISHTI_PYTHON to a Python with drishti-console/requirements-test.txt installed" >&2
   exit 1
@@ -161,7 +162,8 @@ if [[ -n "$pins_off" ]]; then
   echo "       install the pins into it: $PY -m pip install -r drishti-console/requirements-test.txt (or set DRISHTI_PYTHON to a Python that has them)" >&2
   exit 1
 fi
-DATA="${DRISHTI_DATA_DIR:-data}"; mkdir -p "$DATA/drill"; LOGS=$(cd "$DATA/drill" && pwd -P)
+unset DRISHTI_DATA_DIR            # the caller's data folder (the owner's stack) is never the drill's: logs, tmp and the stale-state step live in <repo>/data
+DATA="data"; mkdir -p "$DATA/drill"; LOGS=$(cd "$DATA/drill" && pwd -P)
 # the previous run's failure logs are kept in runs/<when>/ (the last 20 runs), so a flake's traceback is not lost to the next run
 if compgen -G "$LOGS/console-*.txt" >/dev/null || compgen -G "$LOGS/rerun-*.log" >/dev/null || compgen -G "$LOGS/*.log" >/dev/null; then
   prev="$LOGS/runs/$(date -r "$LOGS/durations.json" +%Y%m%d-%H%M%S 2>/dev/null || date +%Y%m%d-%H%M%S)"; mkdir -p "$prev"
@@ -315,8 +317,7 @@ gate_static() {   # most of these run the server jar (resolve --json): they wait
     "python3 tools/license_headers.py"
     "python3 tools/settings_catalogue.py --check"      # CONFIGURATION.md's every setting: each key has a meaning, every variable indexed, current
     "python3 tools/contracts.py check"                 # every command has a data contract that matches its pack and data
-    "python3 tools/contracts.py docs --check"          # the contracts' pages are current
-    "python3 tools/testdata/sample_docs.py --check"    # the data samples' pages are current
+    "python3 tools/contracts.py docs --check"          # the contracts' pages are current (each kind's example: the samples' pages are gone)
     "python3 tools/api_docs.py check-python")          # every public Python function, class and method has a docstring and type hints
   # (tools/test_no_hidden_names.py runs in the tool tests only: its pack-make case needs the server jar, which the gate runs before)
   local gen
@@ -416,7 +417,7 @@ gate_java() {
 # ---- stage two ---------------------------------------------------------------------------------------------------------------
 # The tools' tests: EVERY test file under tools/ (tools/**/test_*.py, and the tests/ folders as folders), found, not listed: a test
 # file nobody named never ran. Each file runs in a pytest process of its own (the tools put themselves on sys.path; a module of one
-# must not shadow another's), all in one uv environment (deltalake, pyarrow, PyYAML, pytest, moto for the S3 simulators, polars and numpy for tools/mrloader); a failed
+# must not shadow another's), all in one uv environment (deltalake, pyarrow, PyYAML, pytest, moto for the S3 simulators, polars and numpy for tools/loaders/mrloader); a failed
 # file fails its lane after every file ran, so one drill shows every failure. Two lanes run side by side (about 15 minutes each
 # beside each other): tools-a the tools' own command tests and the test data check, tools-b the tools' folders (lake, generators, public data,
 # benchmarks) with three long command tests (schema to pack, the sample pages, the generators). The gate built the exec jar: the tests that start the Java loader run.
@@ -556,7 +557,7 @@ copy_verify() {   # name, JDK, Drishti*net test ports, whether the copy's data/ 
   # each finished test class reaches the journal as Surefire writes its report (a watcher; the last scan after Maven ends)
   local wpid=""
   python3 "$REPO/$JOURNAL_PY" java-watch --root "$copy" --lane "$name" & wpid=$!
-  DRISHTI_NET_IT_PORTS="$ports" JAVA_HOME="$jdk" ./mvnw -q -o "${goals[@]}" -Dsurefire.rerunFailingTestsCount=1 "$@" ${DRILL_MVN_ARGS:-} || rc=$?
+  DRISHTI_NET_IT_PORTS="$ports" JAVA_HOME="$jdk" ./mvnw -q -o "${goals[@]}" --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "$@" ${DRILL_MVN_ARGS:-} || rc=$?
   if [[ -n "${TIMING_AFTER:-}" ]]; then   # the tests that measure time (tag timing), alone on the machine: once the lanes named have finished
     after 14400 "${TIMING_AFTER[@]}" || true; echo "drill: $name timing tests start at $(date +%T)"
     JAVA_HOME="$jdk" ./mvnw -q -o test-compile surefire:test@timing-budget-tests -Dsurefire.rerunFailingTestsCount=1 ${DRILL_MVN_ARGS:-} || rc=1
@@ -619,6 +620,14 @@ release_anywhere() {
   DRILL_LANE=anywhere DRILL_RESUME_FILE="$LOGS/resume-anywhere.jsonl" PYTHONPATH="$PWD/tools/drillkit${PYTHONPATH:+:$PYTHONPATH}" \
     timeout --kill-after=60 2400 "$PY" -m pytest -q -rfE -p no:cacheprovider -p drill_timings "$ANYWHERE_TEST" || rc=$?
   (( rc == 5 && RESUME )) && rc=0; return $rc   # three server starts of 100-140 s each beside the other lanes, the checks and a lake load
+}
+
+# The dropin lane (TEST_HARNESS.md, "The drop-in test"): plug-and-play proven every release against the server jar as built. The sample engine
+# JAR (built from drishti-engine at the pin in tools/drillkit/dropin.json) is copied into an unpacked install's lib/engines with its engine file;
+# lifecycle, health, stats, suspend and resume, a licence that does not grant its product (ENG-1014), an incompatible engine API (ENG-1002),
+# removal (nothing left) and a pack and a connector dropped in the same way. Its result table ends the job log, data/drill/dropin.log. About 10 minutes (six server starts).
+release_dropin() {
+  timeout --kill-after=60 2400 "$PY" tools/drillkit/dropin.py run   # its stdout is the job log, data/drill/dropin.log: the steps as they pass, then the result table
 }
 
 # The containers lane (TEST_HARNESS.md, "The container smoke test"): the images as shipped, built and booted on the host's network beside
@@ -800,7 +809,7 @@ else
   elif [[ -n $ONLY_LANES ]]; then
     for lane in ${ONLY_LANES//,/ }; do RUN_LANE[$lane]=1; done
   else
-    for lane in browser other tools-a tools-b java21 java25 containers anywhere; do RUN_LANE[$lane]=1; done
+    for lane in browser other tools-a tools-b java21 java25 containers anywhere dropin; do RUN_LANE[$lane]=1; done
   fi
   stage2=()
   for lane in console-browser console-other tools-a tools-b anywhere; do resume_list "$lane"; done
@@ -821,6 +830,7 @@ else
   [[ -n ${RUN_LANE[java21]:-} ]] && { start_job java21 niced 5 java21_verify; stage2+=(java21); }
   [[ -n ${RUN_LANE[containers]:-} ]] && { start_job containers niced 5 containers; stage2+=(containers); }
   [[ -n ${RUN_LANE[anywhere]:-} ]] && { start_job anywhere niced 5 release_anywhere; stage2+=(anywhere); }
+  [[ -n ${RUN_LANE[dropin]:-} ]] && { start_job dropin niced 5 release_dropin; stage2+=(dropin); }
   if [[ -n ${RUN_LANE[java25]:-} ]]; then
     if [[ -x "$JAVA25_HOME/bin/java" ]]; then start_job java25 niced 10 java25_verify; stage2+=(java25)
     else echo "drill: no JDK 25 at $JAVA25_HOME (set JAVA25_HOME): the forward-compatibility run is skipped" >&2; fi
@@ -836,8 +846,9 @@ else
       $( [[ ${RC[$n]} != stopped ]] && cat "$LOGS/failed-$lane.txt" 2>/dev/null )
     fi
   done
-  # p95 and median per page, slowest first; the latest into BENCHMARK.md 18.2 (reported, never failed: the tests' budget is 10 s)
-  python3 tools/drillkit/pageloads.py "$LOGS/pageloads.jsonl" --top 25 --write docs/admin/BENCHMARK.md || true
+  # p95 and median per page, slowest first (reported, never failed: the tests' budget is 10 s)
+  # the table stays under the drill's logs (a drill never edits the tree); release prep copies it with --write docs/admin/BENCHMARK.md
+  python3 tools/drillkit/pageloads.py "$LOGS/pageloads.jsonl" --top 25 | tee "$LOGS/pageloads.txt" || true
   # the visual snapshots: each changed page (its test failed the lane) and the goldens this commit refreshed (TEST_HARNESS.md)
   python3 drishti-console/tests/snapshots.py "$LOGS/snapshots.jsonl" || true
   refreshed=$(git diff --name-only HEAD~1 HEAD -- drishti-console/tests/snapshots/ 2>/dev/null | cut -d/ -f4 | sort -u | tr '\n' ' ')

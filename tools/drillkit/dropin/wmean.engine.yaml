@@ -1,0 +1,28 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The sample engine's engine file for the drop-in test (docs/architecture/TEST_HARNESS.md 3.33): copied to <home>/config/engines/wmean.yaml.
+drishti:
+  engines:
+    wmean:
+      enabled: true
+      snapshot: { hot: 2 }
+      inputs:
+        observations: { kinds: [ observation ] }       # the kind of the drop-in pack, which conforms to stats/observation@1
+      triggers:
+        - { on: request }
+      outputs:
+        mean-by-group: { serve: [ protocol ], live: false }
+      access: { visibility: row-rules }          # required (engine specification 9.1): who sees which rows; the host's rule is the person's row rules
+      limits: { memory-mb: 64, request-seconds: 10 }

@@ -21,7 +21,7 @@ With a cache, --check rebuilds every document from it. Without one (a fresh clon
 (data/testdata/gleif/) and rebuilds what is derived from it (the reference samples, the README), so it needs no network.
 
 The documents follow Drishti's standard data pattern (tools/testdata/publicsnap.py): one gzipped JSON Lines snapshot per kind under
-data/testdata/gleif/<kind>/, listed in data/testdata/testdata.yaml, built into the lake by tools/build_demo_lakes.py and served by
+data/testdata/gleif/<kind>/, listed in data/testdata/testdata.yaml, built into the lake by drishti.py lake demo-all and served by
 the pack's Delta connector. samples/ keeps only a few reference documents for the README and docs; nothing is served from it.
 The pack's manifest, Sutras, fragments and help are hand-written; this writes the snapshot, samples/ and the README
 (the pack's story is a section of docs/guides/WORLD_DATA_GUIDE.md since i7k).
@@ -292,7 +292,7 @@ def main(argv: list[str], extra: list[str] | None = None, cap: int | None = None
     p = argparse.ArgumentParser(description="Build the gleif pack from the fetched cache (no network).")
     p.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
     p.add_argument("--check", action="store_true")
-    p.add_argument("--pack", type=Path, help="the pack folder to write or check (default config/packs/core/gleif; "
+    p.add_argument("--pack", type=Path, help="the pack folder to write or check (default modules/reference-data/packs/gleif; "
                                                "drishti.py feed run gleif points a widened build at the data folder)")
     p.add_argument("--testdata", type=Path, help="the test data folder the snapshot goes to (default data/testdata for the committed "
                                                   "pack; beside a widened build's pack folder otherwise)")

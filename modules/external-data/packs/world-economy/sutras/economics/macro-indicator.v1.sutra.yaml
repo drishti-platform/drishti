@@ -1,0 +1,59 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+
+# Hand-written since 2.7.0 (Sutra Next phase 1): built from the Drishti UI kit (config/ui-kit/fragments, loaded by every server).
+# tools/packgen/world/make.py leaves it alone (hand_written); SutraNextEquivalenceTest proves it draws exactly what the generated
+# layout drew.
+rachana: 1.2
+sutra: macro-indicator
+version: 1
+description: "One headline statistic of one economy: the series, the latest value, the change and the rank among economies."
+doc:
+  summary: "One headline statistic of one economy: its history, the latest value, the change and its rank among economies."
+  description: >-
+    One page per indicator of an economy (GDP growth, inflation, debt): its history by year, what the series is, the data
+    source and licence, how the view was built and its links (F7 opens the economy). The strip gives the indicator, the
+    latest value, its unit and year, the previous value and the rank among economies.
+  params: {}
+  emits: []
+  expects: []
+  examples:
+    - "/v/macro-indicator/MACRO-BRA-GDP-GROWTH"
+    - "MACRO MACRO-BRA-GDP-GROWTH"
+  category: "Economics"
+  tags: ["macro-indicator", "economics"]
+  use-when: "You have one macro indicator (its id, or a link from another screen) and want to read it in full: one headline statistic of one economy: its history, the latest value, the change and its rank among economies."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One macro indicator record (kind macro-indicator); the page reads INDICATOR_ID, NAME, LATEST, UNIT, LATEST_YEAR, PREVIOUS, RANK, HISTORY, FACTS, ECONOMY."
+    sample-row: {"INDICATOR_ID": "MACRO-ABW-AGRICULTURE", "NAME": "Aruba · Agriculture, value added", "INDICATOR": "Agriculture, value added", "COUNTRY_NAME": "Aruba", "UNIT": "% of GDP", "LATEST": 0.0395295, "LATEST_YEAR": "2023", "PREVIOUS": 0.0341749}
+  example: "MACRO MACRO-BRA-GDP-GROWTH"
+  see-also: ["economy"]
+  keywords: ["macro indicator", "economics"]
+  since: "2.7.0"
+match: { kind: macro-indicator, priority: 10 }
+title: { pill: Economics · Macro indicator, id: $.INDICATOR_ID }
+strip:
+  - { label: Indicator, bind: $.NAME }
+  - { label: Latest, bind: $.LATEST, fmt: price2, emphasis: true }
+  - { label: Unit, bind: $.UNIT }
+  - { label: Year, bind: $.LATEST_YEAR }
+  - { label: Previous, bind: $.PREVIOUS, fmt: price2 }
+  - { label: Rank, bind: $.RANK, fmt: amount0 }
+panels:
+  - { use: series-line@1, with: { id: history, title: History, key: F2, rows: $.HISTORY, x: YEAR, y: VALUE, fmt: price2 } }
+  - { use: field-list@1, with: { id: facts, title: About this series, area: right, rows: $.FACTS } }
+  - { use: source-footer@1 }
+keys: { F7: "link($.ECONOMY, 'economy')", F8: impact, F9: raw }

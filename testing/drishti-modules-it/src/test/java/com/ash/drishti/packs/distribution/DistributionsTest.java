@@ -101,15 +101,16 @@ class DistributionsTest {
     @Test
     void theModulesManifestsDriveTheFilterAndARequiredModuleComesAlong() {
         java.util.Map<String, ModuleManifests.Entry> known = ModuleManifests.read(SOURCE);
-        assertThat(known).containsKeys("banking", "market-data", "capitalmarkets", "economy");
+        assertThat(known).containsKeys("banking", "market-data", "reference-data", "external-data", "news-and-events", "trading-systems");
         List<String> order = List.copyOf(known.keySet());
         assertThat(order.indexOf("market-data")).isLessThan(order.indexOf("banking"));
-        assertThat(known.get("banking").requires()).containsExactly("market-data");
+        assertThat(known.get("banking").requires()).containsExactlyInAnyOrder("market-data", "reference-data", "trading-systems");
         assertThat(known.get("banking").packs()).doesNotContain("market-data");
         assertThat(known.get("market-data").packs()).containsExactly("market-data");
-        assertThat(known.get("economy").packs()).contains("world-economy", "central-banks", "gdelt-events");
+        assertThat(known.get("external-data").packs()).contains("world-economy", "central-banks");
+        assertThat(known.get("news-and-events").packs()).contains("gdelt-events");
         assertThat(DIR.resolve("modules.yaml")).doesNotExist();                       // the hand mapping is gone: one source of truth
-        assertThat(ModuleManifests.withRequired(List.of("banking"), known)).containsExactly("banking", "market-data");
+        assertThat(ModuleManifests.withRequired(List.of("banking"), known)).containsExactlyInAnyOrder("banking", "market-data", "reference-data", "trading-systems");
         assertThat(read("risk").packs()).contains("market-data", "trading").doesNotContain("world-economy", "us-equities");
         assertThatThrownBy(() -> Distributions.read(Distributions.file(DIR, "risk"), DIR.resolve(Distributions.KERNEL),
                 com.ash.drishti.api.resolution.ModuleHomes.none(), Path.of(TestRoots.repo(), "config", "packs")))
@@ -120,12 +121,12 @@ class DistributionsTest {
     @Test
     void riskCarriesTheTradeBlotterAndTheSixSources() throws Exception {
         List<String> mods = read("risk").modules();
-        assertThat(mods).contains("trading", "source-endur", "source-calypso", "source-murex", "source-wss", "source-swapone", "source-ici");
-        assertThat(read("risk").spec().path("modules").toString()).contains("\"trading\"");
+        assertThat(mods).contains("trading-systems").doesNotContain("trading", "source-endur", "source-calypso", "source-murex", "source-wss", "source-swapone", "source-ici");
+        assertThat(read("risk").spec().path("modules").toString()).contains("\"trading-systems\"");
         assertThat(java.util.stream.StreamSupport.stream(read("risk").spec().path("modules").spliterator(), false).anyMatch(
-                m -> "trading".equals(m.path("id").asText()) && m.path("required").asBoolean())).isTrue();
-        assertThat(java.nio.file.Files.readString(MODULES.resolve("trading/console/plugin.yaml"))).as("the Risk menu's Trade blotter, from the trading module").contains("Trade blotter", "/live/trade");
-        assertThat(read("finance").modules()).doesNotContain("banking", "trading");
+                m -> "trading-systems".equals(m.path("id").asText()) && m.path("required").asBoolean())).isTrue();
+        assertThat(java.nio.file.Files.readString(MODULES.resolve("trading-systems/console/plugin.yaml"))).as("the Risk menu's Trade blotter, from the trading module").contains("Trade blotter", "/live/trade");
+        assertThat(read("finance").modules()).doesNotContain("banking", "trading-systems");
     }
 
     /**
@@ -182,20 +183,20 @@ class DistributionsTest {
         assertThat(env.getProperty("drishti.branding.product")).isEqualTo("Drishti");
         assertThat(env.getProperty("drishti.lenses")).isEqualTo("default");          // every lens of the modules that are on (LensOffer)
         assertThat(PackPaths.enabled(env)).isEqualTo(PackPaths.defaultEnabled(env));
-        assertThat(PackPaths.enabled(env).split(",")).contains("genomics-showcase").doesNotContain("us-equities");
+        assertThat(PackPaths.enabled(env).split(",")).contains("genomics-showcase", "us-equities");   // every pack on by default (owner 2026-11-28)
         assertThat(read("all").all()).isTrue();
         assertThat(Distributions.builtInAll().all()).isTrue();
     }
 
     @Test
-    void theOldKeysAreNotReadAndHealthNamesThem() {
-        StandardEnvironment env = boot("drishti.edition", "risk", "drishti.branding.tagline", "Our own line");
-        assertThat(Editions.of(env)).isSameAs(Edition.NONE);              // the old edition is not read: only a distribution filters
-        assertThat(env.getProperty("drishti.branding.tagline")).as("the distribution file says it").isEqualTo("Any data. Any domain. One grammar.");
-        String notes = env.getProperty(EditionEnvironmentPostProcessor.INFO + ".deprecated");
-        assertThat(notes).contains("drishti.edition is no longer read").contains("drishti.branding.tagline is no longer read");
-        StandardEnvironment both = boot("drishti.edition", "risk", "drishti.distribution", "finance");
-        assertThat(Editions.of(both).name()).isEqualTo("drishti.finance");
+    void theOldKeysStopTheStartAndNameTheNewOnes() {
+        assertThatThrownBy(() -> boot("drishti.edition", "risk", "drishti.branding.tagline", "Our own line"))   // RetiredNames: nothing is read from an old name
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("drishti.edition (set in site) is retired: use a distribution file")
+                .hasMessageContaining("drishti.branding.tagline (set in site) is retired: use brand: in the distribution file");
+        assertThatThrownBy(() -> boot("drishti.edition", "risk", "drishti.distribution", "finance"))             // a distribution beside it does not excuse it
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("drishti.edition (set in site) is retired");
+        assertThat(boot("drishti.distribution", "finance").getProperty("drishti.branding.tagline")).as("the distribution file says it").isNotBlank();
     }
 
     @Test
@@ -204,7 +205,7 @@ class DistributionsTest {
         Map<String, List<String>> server = EditionEnvironmentPostProcessor.featureMapping(DIR, "server");
         assertThat(server).containsEntry("calc", List.of("drishti.calc.enabled")).containsEntry("var", List.of("drishti.engines.var.enabled"));
         assertThat(EditionEnvironmentPostProcessor.featureMapping(DIR, "console")).containsEntry("build", List.of("features.build"));
-        Path dir = java.nio.file.Files.createTempDirectory(Path.of(TestRoots.module(), "target"), "dist");
+        Path dir = java.nio.file.Files.createTempDirectory(java.nio.file.Files.createDirectories(Path.of(TestRoots.module(), "target")), "dist");
         java.nio.file.Files.copy(DIR.resolve(Distributions.KERNEL), dir.resolve(Distributions.KERNEL));
         java.nio.file.Files.writeString(dir.resolve("drishti.mine.yaml"), String.join("\n", "format: 1", "distribution: drishti.mine",
                 "brand: { product: Mine }", "modules: [{ id: banking }]", "features: { calc: off, var: on, exposure: off }", ""));
@@ -218,7 +219,7 @@ class DistributionsTest {
     void genomicsBootsOnTheKernelAlone() {
         Distribution g = read("genomics");
         assertThat(g.packs()).as("none of the kernel's packs (no counterparty, book or desk): only the module's own showcase packs")
-                .containsExactlyInAnyOrder("genomics-showcase", "protein-engineering");
+                .containsExactlyInAnyOrder("genomics", "genomics-showcase", "protein-engineering");
         assertThat(g.wordsOff()).contains("VAR", "EXP");
         assertThat(g.modules()).containsExactly("genomics");                            // its manifest: modules/genomics (the SDK's layout)
         assertThat(g.domains()).containsEntry("genomics", "genomics");
@@ -226,6 +227,6 @@ class DistributionsTest {
         StandardEnvironment env = boot("drishti.distribution", "genomics");
         assertThat(Editions.of(env).commandShown("CRV")).isFalse();
         assertThat(Editions.of(env).commandShown("CPTY")).isFalse();
-        assertThat(env.getProperty("drishti.packs.enabled")).as("only the module's own packs").isEqualTo("genomics-showcase,protein-engineering");
+        assertThat(env.getProperty("drishti.packs.enabled")).as("only the module's own packs").isEqualTo("genomics,genomics-showcase,protein-engineering");
     }
 }

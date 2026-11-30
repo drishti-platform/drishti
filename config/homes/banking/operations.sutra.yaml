@@ -1,0 +1,118 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The Operations Home (milestone H1): KPI strip and exceptions first, what changed since the cut-off, the role's working area, a right rail.
+# Built only from library fragments (core, finance of drishti-rachana); every table is a home table served for the person
+# (ROLE_HOME_SUTRAS.md 2). Not yet run.
+rachana: 1.2
+sutra: home-operations
+version: 1
+libraries: [core@1, finance@1]
+title: { id: "'Operations'" }
+match: { kind: home }
+data:
+  meta:      { table: home_meta }
+  kpis:      { table: home_kpis,      key: [LABEL] }
+  kpi_hist:  { table: home_kpi_history }
+  exc:       { table: home_exceptions }
+  chg:       { table: home_changes }
+  loads:     { table: home_loads }
+  needs:     { table: home_needs }
+  pinned:    { table: home_pinned }
+  held:      { table: home_held_changes }
+  mnem:      { table: home_mnemonics }
+  cal:       { table: home_calendar }
+  news:      { table: home_news }
+  digest:    { table: home_digest }
+layout:
+  user-can-arrange: true                     # "arrange my Home": the person's own order and sizes, kept per person (ROLE_HOME_SUTRAS 3)
+  areas:
+    - "exc chg rail"
+    - "loads held rail"
+    - "visit visit visit"
+  columns: [4, 5, 3]
+  phone: [exc, chg, loads, held, rail, visit]
+panels:
+  - use: core/exceptions-list@1
+    as: exc
+    area: exc
+    with:
+      title: Exceptions first
+      rows: { from: $.exc, columns: { severity: SEVERITY, message: MESSAGE, key: SUBJECT, open: COMMAND } }
+  - use: core/change-feed@1
+    as: chg
+    area: chg
+    with:
+      title: Since
+      since: "${first($.meta).SINCE}"
+      rows: { from: $.chg, columns: { key: SUBJECT, measure: MEASURE, before: THEN, after: NOW, change: CHANGE, why: WHY, kind: KIND, open: COMMAND } }
+  - use: core/data-table@1
+    as: loads
+    area: loads
+    with:
+      title: Loads and feeds
+      search: true
+      limit: 50
+      rows: $.loads
+      columns: [ { label: Pack, bind: "@.PACK" }, { label: Kind, bind: "@.KIND" }, { label: Business date, bind: "@.BUSINESS_DATE" }, { label: State, bind: "@.STATE" }, { label: Deadline, bind: "@.DEADLINE" } ]
+  - use: core/data-table@1
+    as: held
+    area: held
+    # a table, not core/held-changes: that fragment is a live panel over a data: table entry, and the Home binds its tables itself
+    with:
+      title: Pending changes
+      search: false
+      limit: 20
+      rows: $.held
+      columns: [ { label: Change, bind: "@.CHANGE" }, { label: State, bind: "@.STATE" }, { label: Summary, bind: "@.SUMMARY" }, { label: By, bind: "@.BY" }, { label: At, bind: "@.AT" }, { label: Message, bind: "@.MESSAGE" } ]
+  - use: core/exceptions-list@1
+    as: needs
+    area: rail
+    with:
+      title: Needs you
+      rows: { from: $.needs, columns: { severity: SEVERITY, message: MESSAGE, key: SUBJECT, open: COMMAND } }
+  - use: core/data-table@1
+    as: pinned
+    area: rail
+    with:
+      title: Pinned
+      search: false
+      limit: 8
+      rows: $.pinned
+      columns: [ { label: Kind, bind: "@.KIND" }, { label: Id, bind: "@.ID" } ]
+  - use: core/data-table@1
+    as: mnem
+    area: rail
+    with:
+      title: Quick mnemonics
+      search: false
+      limit: 12
+      rows: $.mnem
+      columns: [ { label: Mnemonic, bind: "@.MNEMONIC" }, { label: About, bind: "@.ABOUT" } ]
+  - use: core/calendar-list@1
+    as: cal
+    area: rail
+    with:
+      rows: { from: $.cal, columns: { date: DATE, time: TIME, title: TITLE, kind: KIND, open: COMMAND } }
+  - use: core/headline-rail@1
+    as: news
+    area: rail
+    with:
+      rows: { from: $.news, columns: { date: AT, headline: HEADLINE, source: SOURCE, link: LINK } }
+  - use: core/event-timeline@1
+    as: visit
+    area: visit
+    with:
+      title: Since you were here
+      rows: { from: $.digest, columns: { date: AT, label: TEXT } }

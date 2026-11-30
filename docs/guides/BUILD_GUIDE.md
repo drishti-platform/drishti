@@ -91,7 +91,7 @@ helpdesk/
     └── client.jsonl
 ```
 
-The largest shipped pack, `modules/banking/packs/trading/`, uses the same parts:
+The largest shipped pack, `modules/trading-systems/packs/trading/`, uses the same parts:
 
 ```text
 trading/
@@ -660,7 +660,7 @@ published public data such as the us-equities and gleif packs):
    file a business day (the first the snapshot, then each day's changes), or one dated snapshot the same on every day, or a tar of
    `<table>/<YYYY-MM-DD>/` folders where a date is several files; each dataset listed in `data/testdata/testdata.yaml` with its pack, kind,
    Delta connector and key (`tools/testdata/make_testdata.py` and `tools/testdata/publicsnap.py` write it; never by hand);
-2. `python3 tools/drishti.py lake demo` (or `tools/build_demo_lakes.py`) builds them into the demo lake;
+2. `python3 tools/drishti.py lake demo` (or `drishti.py lake demo-all`) builds them into the demo lake;
 3. a Delta connector in the pack's `pack.yaml` serves them (`plugin: delta`, its `domain`, the kinds, `layout.<kind>.columns` for the fields
    searches and the search form filter on, `layout.<kind>.type-ahead` for the columns a name is found by).
 
@@ -832,6 +832,8 @@ resolved from the environment when the server starts (`root: ${HELPDESK_FILES_RO
 | `connectors` | server | `[helpdesk-store]`, or `helpdesk-store: { plugin: file, … }` | The connectors the pack reads through: a list names site connectors; a mapping names them **and** suggests each one's definition | [4.8](#48-connectors-the-pack-names-them-the-site-owns-them) |
 | `connectors` (mapping) | server | `helpdesk-store: { plugin: file, … }` | The pack's connector names, each with its suggested definition | [4.8](#48-connectors-the-pack-names-them-the-site-owns-them) |
 | `routes` | server | `ticket: helpdesk-store` | Which connector answers a kind | [4.8](#48-connectors-the-pack-names-them-the-site-owns-them) |
+| `dataload` | server | `dataload.yaml` | The pack's own inbox routing rules (a file inside the pack's folder, the format of `config/dataload.yaml`); a rule that names no `pack:` belongs to this pack, so it is matched only while the pack is switched on, and its files wait in the inbox (with the reason in words) while it is off | [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md) |
+| `mappings` | server | `trade: mappings/murex-trade.yaml` | A kind's map (native fields to canonical, files inside the pack's folder): the `map:` of a connector the pack declares with that one kind and no `map:` of its own; a connector may also write `map: ${pack.dir}/mappings/x.yaml`, `${pack.dir}` being the pack's folder | [4.8](#48-connectors-the-pack-names-them-the-site-owns-them) |
 | `ingest` | tooling | `trade: { key: TRADE_ID, date: BUSINESS_DATE, flatten: { NOTIONAL: LEGS[0].NOTIONAL } }` | The id and business date of each kind for `data ingest --pack`, `lake build --pack` and `pack check`; `flatten`: values inside lists written as plain fields and columns. Ignored by the server | [5.1](#51-large-kinds-the-lake-layout) |
 | `alerts` | server | `- { kind: ticket, name: …, when: "$.AGE_HOURS > 24" }` | Suggested alert rules | step 9 |
 | `sutras`, `formats`, `semantics`, `samples`, `about` | server | `sutras: sutras` | Where the pack's folders and files are | below |
@@ -1039,7 +1041,7 @@ from the day before marked. `history:` only shapes it, per kind:
 
 ```yaml
 history:
-  trade:                                    # modules/banking/packs/trading/pack.yaml
+  trade:                                    # modules/trading-systems/packs/trading/pack.yaml
     exclude: [_meta]                        # never shown
     ignore-changes: [SOURCE_UPDATE_TIME, INPUT_DATE]   # shown, but a change here is not "a change"
     parts: [LEGS, EVENTS]                   # top-level lists shown as counts (default: every list or object)
@@ -1696,7 +1698,7 @@ answer is `?locale=` on the explain request, else the user's *Language of help t
 
 **Generated packs.** A generated pack's `config/about.yaml` is copied from a hand-kept source in the generator folder
 (`tools/packgen/banking/about/<pack>.yaml`, `tools/packgen/<generator>/about.yaml`): edit that source and regenerate. A pack built on public data
-has its refresh script in `tools/feeds/` ([WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md#198-writing-a-feed)).
+has its refresh script in `tools/loaders/common/` ([WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md#198-writing-a-feed)).
 
 **Check it.** Load the pack: a file with a problem lists it (`DRS-2040` to `DRS-2044`). Press `?` on an entity, also as a user whose role is not `raw`.
 `sutra lint modules/<module>/packs/<pack>` warns (`DRS-2046`, `DRS-2047`) about a `panels.<id>` that matches no panel and each field a Sutra shows that
@@ -2380,17 +2382,15 @@ Data, **Map**, **Layout**, Finalize and Deploy.
 - **Layout.** *Its own table* (`trading.trade_<system>`): one table a trading system, always, as every shipped source module does; *a shared
   table + where* only reads a table a site already lands several systems in (`where: SOURCE_SYSTEM = '<SYS>'`); optionally a Kafka
   listener, off until the site sets its servers.
-- **Finalize.** The module `source-<system>` is written and checked: `module.yaml`, the connector, the map (`mappings/`), the inbox rule
-  (`dataload.yaml`: `<system>-*.jsonl*`, the date from the name) and the module's **section** of the kind's page (`sections:`). **Install** is
+- **Finalize.** The pack `<system>` is written, checked and bundled: `pack.yaml` (the connectors, `mappings:`, `dataload:`), the map (`mappings/`) and the inbox rule
+  (`dataload.yaml`: `<system>-*.jsonl*`, the date from the name). **Install** is
   step 6: the download.
 
-The module's `sections:` entry names a fragment (`sutras/trade-swapone.v1.fragment.yaml`) and the kind it joins. While the module runs, the
-fragment's panels are appended to every Sutra of that kind and shown when their own `when:` holds (here `$.SOURCE_SYSTEM == 'SWAPONE'`: the
-native fields with no canonical field); when the module is switched off or removed they leave the page. One implementation serves every module
-(`SutraBlocks.contribute`).
+The native fields no canonical field takes stay in the stored row, as the system sent them: Raw JSON shows them, and a Sutra added to the source pack can show them
+(a source pack has no page section of its own).
 
 The same on the command line: `drishti.py pack new --source-for trade --system SWAPONE <file>` (its own table, `trading.trade_swapone`) prints
-the map, `--map-edits` fixes it, `--deploy` installs the module. The whole path, from the file to the blotter and a row rule, is
+the map, `--map-edits` fixes it, `--deploy` copies the pack to the site's packs folder. The whole path, from the file to the blotter and a row rule, is
 [the source system tutorial](BUILD_GUIDE.md).
 
 ## 9. A deep trading JSON, from one file to a deployed pack
@@ -2719,6 +2719,152 @@ does not carry (a quantity that is always null, resets that are always empty, a 
   Create → New pack and the server's deploy check refuse anything else. For your own JSON Lines files the New pack page's default source is the **File
   connector** (its generated template tells you to set `root`).
 
+### 10.1 After `pack make`: the folder, verify, preview, deploy, history and rollback
+
+[Tutorial 19, Step 7](../tutorials/19-build-a-pack-and-a-screen.md#step-7--the-same-from-the-command-line-pack-make) runs `pack make` on the desk quotes; this is what it leaves and what to do with it.
+
+This is the folder it made:
+
+```text
+$ find build/desk-quotes -maxdepth 3
+build/desk-quotes
+build/desk-quotes/bundle
+build/desk-quotes/bundle/desk-quotes-1.2.0.manifest.json
+build/desk-quotes/bundle/desk-quotes-1.2.0.tar.gz
+build/desk-quotes/bundle/desk-quotes-1.2.0.tar.gz.sha256
+build/desk-quotes/config
+build/desk-quotes/config/drishti-site.yaml
+build/desk-quotes/data
+build/desk-quotes/data/delta
+build/desk-quotes/data/delta/desk-quotes
+build/desk-quotes/MANIFEST.json
+build/desk-quotes/pack
+build/desk-quotes/pack/desk-quotes
+build/desk-quotes/pack/desk-quotes/config
+build/desk-quotes/pack/desk-quotes/generated
+build/desk-quotes/pack/desk-quotes/pack.yaml
+build/desk-quotes/pack/desk-quotes/README.md
+build/desk-quotes/pack/desk-quotes/samples
+build/desk-quotes/pack/desk-quotes/sutras
+build/desk-quotes/pack/desk-quotes/tests
+build/desk-quotes/README.txt
+build/desk-quotes/run-server.ps1
+build/desk-quotes/run-server.sh
+```
+
+The pack it made, `build/desk-quotes/pack/desk-quotes/pack.yaml`, names the kind, its mnemonic and the columns a search shows, and routes the kind to its own Delta store:
+
+```yaml
+pack: desk-quotes
+version: 1.2.0
+code: DQ
+kinds:
+- desk-quote
+mnemonics:
+  DQ:
+    kind: desk-quote
+    label: Desk quote
+columns:
+  desk-quote: [INSTRUMENT, CURRENCY, BID, ASK, MID, VENUE, AS_OF]
+connectors:
+- desk-quotes-store
+routes:
+  desk-quote: desk-quotes-store
+```
+
+On this server that store reads `<data>/delta/desk-quotes`, which is empty until you copy `build/desk-quotes/data/delta/desk-quotes` there (Admin → Health then lists
+`desk-quotes-store` as `DOWN: cannot reach ...`); the quotes keep being served by the `desk-quotes` connector of tutorial 15, which serves the same kind.
+
+Verify the bundle, as a colleague would before deploying it:
+
+```text
+$ python3 tools/drishti.py pack verify build/desk-quotes/bundle/desk-quotes-1.2.0.tar.gz
+verify build/desk-quotes/bundle/desk-quotes-1.2.0.tar.gz: desk-quotes 1.2.0
+  checksums ok
+  schema    ok
+  server    ok
+  sutra     ok
+verified
+```
+
+Ask the server what a deploy would do, without doing it (`--preview` discards the upload):
+
+```text
+$ python3 tools/drishti.py server packs deploy build/desk-quotes/bundle/desk-quotes-1.2.0.tar.gz --preview
+archive desk-quotes-1.2.0.tar.gz (4559 bytes, sha256 2ef97e13fb4c877c...)
+  ok    archive         4559 bytes, sha256 2ef97e13fb4c877c...
+  ok    checksum        matches the sha256 you gave
+  warn  signature       not signed; sign it with a publisher key listed in drishti.packs.registry.trusted-keys to prove where it came from
+  ok    unpack          20 files, 16 KB; no path leaves the pack folder, no links
+  ok    pack.yaml       desk-quotes 1.2.0
+  ok    manifest        19 files listed; every checksum matches; nothing unlisted
+  ok    server version  needs >=2.2.0, this is 2.6.7
+  ok    sutra lint      2 Sutra file(s) passed
+  ok    sutra test      2 Sutra file(s) passed
+  ok    dependencies    extends no other pack
+
+Preview: desk-quotes 1.0.0 (loaded) -> 1.2.0 (newer)
+  CHANGE (1)
+    version                    desk-quotes   1.0.0 -> 1.2.0
+  summary: 1 change
+
+preview only: nothing was deployed
+```
+
+You should see the checks again and a **Preview** that says `desk-quotes 1.0.0 (loaded) -> 1.2.0 (newer)` with the changes counted. (This output was captured with a 1.0.0 that
+was itself made by `pack make`, so only the version differs; after the page's 1.0.0 the preview also lists `sutra added desk-quote-reuters` under SELECTION and the changed
+Sutra and glossary under CHANGE.) Then deploy it for real, look at the history, roll back and look again:
+
+```text
+$ python3 tools/drishti.py server packs deploy build/desk-quotes/bundle/desk-quotes-1.2.0.tar.gz
+archive desk-quotes-1.2.0.tar.gz (4559 bytes, sha256 2ef97e13fb4c877c...)
+  ok    archive         4559 bytes, sha256 2ef97e13fb4c877c...
+  ok    checksum        matches the sha256 you gave
+  warn  signature       not signed; sign it with a publisher key listed in drishti.packs.registry.trusted-keys to prove where it came from
+  ok    unpack          20 files, 16 KB; no path leaves the pack folder, no links
+  ok    pack.yaml       desk-quotes 1.2.0
+  ok    manifest        19 files listed; every checksum matches; nothing unlisted
+  ok    server version  needs >=2.2.0, this is 2.6.7
+  ok    sutra lint      2 Sutra file(s) passed
+  ok    sutra test      2 Sutra file(s) passed
+  ok    dependencies    extends no other pack
+
+Preview: desk-quotes 1.0.0 (loaded) -> 1.2.0 (newer)
+  CHANGE (1)
+    version                    desk-quotes   1.0.0 -> 1.2.0
+  summary: 1 change
+
+deployed desk-quotes 1.2.0 (replacing 1.0.0): Applied now; no restart.
+```
+
+```text
+$ python3 tools/drishti.py server packs history --pack desk-quotes --limit 6
+  when (UTC)           action    pack         version  replaced  by
+  -------------------  --------  -----------  -------  --------  -----------------
+  2026-10-17 21:42:46  deploy    desk-quotes  1.2.0    1.0.0     drishti-dev-admin
+  2026-10-17 21:41:43  rollback  desk-quotes  1.0.0    1.1.0     drishti-dev-admin
+  2026-10-17 21:41:43  deploy    desk-quotes  1.1.0    1.0.0     drishti-dev-admin
+  2026-10-17 21:41:01  deploy    desk-quotes  1.0.0              drishti-dev-admin
+  kept for rollback, desk-quotes: 1.0.0, 1.1.0
+```
+
+```text
+$ python3 tools/drishti.py server packs rollback desk-quotes --version 1.0.0
+rolled desk-quotes back to 1.0.0 (replacing 1.2.0): Applied now; no restart.
+```
+
+```text
+$ python3 tools/drishti.py server packs history --pack desk-quotes --limit 3
+  when (UTC)           action    pack         version  replaced  by
+  -------------------  --------  -----------  -------  --------  -----------------
+  2026-10-17 21:42:47  rollback  desk-quotes  1.0.0    1.2.0     drishti-dev-admin
+  2026-10-17 21:42:46  deploy    desk-quotes  1.2.0    1.0.0     drishti-dev-admin
+  2026-10-17 21:41:43  rollback  desk-quotes  1.0.0    1.1.0     drishti-dev-admin
+  kept for rollback, desk-quotes: 1.2.0, 1.1.0
+```
+
+You should see the rollback recorded and the pack back at `1.0.0`. A **breaking** change (a kind or mnemonic removed or renamed) makes `deploy` stop with exit 1 until you add `--accept-breaking`.
+
 ## 11. What a Sutra is, and when one applies
 
 A **Sutra** is one YAML file, `<name>.v<N>.sutra.yaml`, that holds one layout: which panels to draw, in which order, bound to which parts of a JSON
@@ -3005,7 +3151,7 @@ Preview it against another counterparty (`CP-NORTHPLAINS`): the same layout serv
 
 ## 13. Rachana-EL step by step
 
-Every `bind`, `rows`, `where` and `highlight` is a Rachana-EL expression. The step-by-step build-up (paths, `@` and `#index`, filters and projection, functions, formats and tones, conditions) is [Rachana, Writing Sutras, 13. Rachana-EL, step by step](https://github.com/drishti-platform/drishti-rachana/blob/v1.0.1-ide4/docs/WRITING_SUTRAS.md#13-rachana-el-step-by-step), on a small order document. In Drishti the document to try it on is the Murex swap `MX-20000001`: look at it with `curl -s -H "$AUTH" $DRISHTI/entities/trade/MX-20000001/raw | python3 -m json.tool` (its shape is in [section 6.1](#61-the-shape-of-the-document)). Every function is in [FUNCTIONS.md](FUNCTIONS.md) and the [reference](RACHANA_REFERENCE.md#functions).
+Every `bind`, `rows`, `where` and `highlight` is a Rachana-EL expression. The step-by-step build-up (paths, `@` and `#index`, filters and projection, functions, formats and tones, conditions) is [Rachana, Writing Sutras, 13. Rachana-EL, step by step](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/docs/WRITING_SUTRAS.md#13-rachana-el-step-by-step), on a small order document. In Drishti the document to try it on is the Murex swap `MX-20000001`: look at it with `curl -s -H "$AUTH" $DRISHTI/entities/trade/MX-20000001/raw | python3 -m json.tool` (its shape is in [section 6.1](#61-the-shape-of-the-document)). Every function is in [FUNCTIONS.md](FUNCTIONS.md) and the [reference](RACHANA_REFERENCE.md#functions).
 
 ## 14. A trade view, built step by step
 
@@ -3224,10 +3370,10 @@ when it is not true the panel is left out, with no empty box. The shipped `endur
 
 ### 14.7 Placing panels: `layout:` and phones
 
-Without `layout:` panels flow (main column, `area: right` column, `span` and `height`); to place them yourself draw the screen as named areas, or group panels in folding sections, and give each heavy panel a phone tier: [Rachana, Writing Sutras, 9. Layout: placing panels](https://github.com/drishti-platform/drishti-rachana/blob/v1.0.1-ide4/docs/WRITING_SUTRAS.md#9-layout-placing-panels). `sutra lint` checks it (`DRS-2059`); the Drishti side is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#layout-the-grid-areas-split-tabs-sections) and [section 32](#32-designing-for-phones).
+Without `layout:` panels flow (main column, `area: right` column, `span` and `height`); to place them yourself draw the screen as named areas, or group panels in folding sections, and give each heavy panel a phone tier: [Rachana, Writing Sutras, 9. Layout: placing panels](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/docs/WRITING_SUTRAS.md#9-layout-placing-panels). `sutra lint` checks it (`DRS-2059`); the Drishti side is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#layout-the-grid-areas-split-tabs-sections) and [section 32](#32-designing-for-phones).
 
 Put the blocks of 14.2 to 14.6 under one `panels:` and you have a complete trade view. The [reference's annotated example](RACHANA_REFERENCE.md#a-complete-example-annotated)
-is the same layout with every line commented, and `modules/banking/packs/trading/sutras/murex/irs-fixfloat.v1.sutra.yaml` is the one the server uses,
+is the same layout with every line commented, and `modules/trading-systems/packs/murex/sutras/irs-fixfloat.v1.sutra.yaml` is the one the server uses,
 built from shared blocks.
 
 ## 15. Matching several Sutras
@@ -3329,7 +3475,7 @@ directory is read recursively and Drishti infers nothing from a folder name ([Fo
 trading pack keeps:
 
 ```text
-modules/banking/packs/trading/sutras/
+modules/trading-systems/packs/trading/sutras/
   common/      deal-ticket, legs, flow-schedule, events, payments, deal-footer  (*.v1.block.yaml, shared panels)
   endur/       one Sutra per Endur product type (5): endur-comswap matches "$.SOURCE_SYSTEM == 'ENDUR' && $.PRODUCT_TYPE == 'ComSwap'"
   calypso/     one Sutra per Calypso product type (51): govt-bond, repo, fx-forward, cds-single …
@@ -3502,7 +3648,7 @@ the plain name, even for a pack's own); `since`.
 - **Generated Sutras use fragments.** The pack generators turn a panel into a kit fragment use only when the fragment draws it exactly (a plain line →
   `series-line@1`, plain bars → `ranked-bars@1`, a key/value list over an object → `field-list@1`, a curve's pillars → `curve-table@1`, provenance and
   links → `data-provenance@1` / `linked-entities@1`, the source and licence last → `source-footer@1`); anything else stays written in place. Lint a pack
-  (`sutra lint modules/banking/packs/trading`) or the whole root (`sutra lint config/packs`): each pack folder loads its fragments under its own
+  (`sutra lint modules/trading-systems/packs/trading`) or the whole root (`sutra lint config/packs`): each pack folder loads its fragments under its own
   namespace either way, and a pack may use another pack's fragment by its qualified name when both are linted together.
 - **Changing a fragment.** Never change what a released version draws: write `name.v2.fragment.yaml` and move Sutras one at a time; to prove a move
   changes nothing, compare the view models before and after for a full and a masked reader.
@@ -3602,7 +3748,7 @@ Previewed on `MX-20000001`, you should see four tabs, `NS-MERIDIAN-RE-FRA` to `N
 
 Pack screens are written with fragments that talk to each other through events
 ([Sutra Next](RACHANA_REFERENCE.md#sutra-next-fragments-events-children-sources-layout-and-forms)). The trading pack's book desk
-(`modules/banking/packs/trading/sutras/pages/book-desk.v1.sutra.yaml`; open `/v/portfolio-trades/BOOK-RATES-2?sutra=book-desk`) shows all of it, shortened:
+(`modules/trading-systems/packs/trading/sutras/pages/book-desk.v1.sutra.yaml`; open `/v/portfolio-trades/BOOK-RATES-2?sutra=book-desk`) shows all of it, shortened:
 
 ```yaml
 panels:
@@ -3641,7 +3787,7 @@ You rarely need to write these by hand: the **Sutra designer** ([section 25](#25
 
 ## 21. Expandable row groups: pivot `by` lists and tree tables
 
-Two opt-in features let rows hold rows: a **pivot** with a `by` list (nested groups with subtotals) and a **tree table** (`children`); `expand` sets how many levels open first. How to write them, with an example of each: [Rachana, Panel kinds, Row groups](https://github.com/drishti-platform/drishti-rachana/blob/v1.0.1-ide4/docs/PANEL_KINDS.md#row-groups-pivot-by-lists-and-tree-tables). In Drishti, when each level is a different thing use `levels`
+Two opt-in features let rows hold rows: a **pivot** with a `by` list (nested groups with subtotals) and a **tree table** (`children`); `expand` sets how many levels open first. How to write them, with an example of each: [Rachana, Panel kinds, Row groups](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/docs/PANEL_KINDS.md#row-groups-pivot-by-lists-and-tree-tables). In Drishti, when each level is a different thing use `levels`
 ([section 9.6](#96-drill-down-leg--cash-flow--resets), [levels](RACHANA_REFERENCE.md#levels-drill-down-level-by-level)); runnable versions: [pivot-row-groups](examples/README.md#pivot-row-groups) and [tree-table](examples/README.md#tree-table). Do not confuse the **`pivot` panel kind** with the **`pivot:` option** that gives a table a user-driven Pivot.
 
 ## 22. Dates, live data, imperfect data and controls
@@ -3693,7 +3839,7 @@ panels:
     value: MTM
 ```
 
-Declaring controls, reading `ctl.<id>` in `where`, `limit`, `rows` and `title`, the value of each kind and `on-select` (a click on a bar or row sets a control): [Rachana, Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.0.1-ide4/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose). A reference to a control the Sutra does not declare is `DRS-2036`; a default that does not fit the kind is `DRS-2039`.
+Declaring controls, reading `ctl.<id>` in `where`, `limit`, `rows` and `title`, the value of each kind and `on-select` (a click on a bar or row sets a control): [Rachana, Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose). A reference to a control the Sutra does not declare is `DRS-2036`; a default that does not fit the kind is `DRS-2039`.
 
 **Try it.** Open `NSET NS-MERIDIAN-RE-NY <GO>`: the table reads *Member trades (343 of 343)* with a net of `+99,704,064`; choose *Asset class Rates* and set
 the slider to 250m, and the title gains `· Rates`. From the command line, with the values in the address:
@@ -3799,6 +3945,56 @@ command opening a full view (`DomainPacksTest`), the trading coverage (`SutraCov
 (`ShippedExamplesPacksTest`), every documented example previewing (`ExamplePreviewTest`, `ConnectorExamplesTest`), the generators' `--check`, and the
 copyright header (`LicenseHeaderTest`). Running them is in [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md). A pack of your own outside this repository gets the
 same guarantees from `pack check` in its CI and the checklist on a scratch server.
+
+### 24.1 The same checks from the command line: `sutra lint` and `sutra preview`
+
+The workbench's Problems tab ([tutorial 19, Step 12](../tutorials/19-build-a-pack-and-a-screen.md#step-12--check-it)) runs these checks; a CI job runs them from the command line. Put the Sutra and one document side by side and lint it:
+
+```bash
+mkdir -p desk-test && cp docs/tutorials/data/desk-book.sutra.yaml desk-test/
+cp docs/tutorials/data/desks/desk-rates.json desk-test/desk-book.json
+python3 tools/drishti.py sutra lint desk-test/desk-book.sutra.yaml
+```
+
+```text
+$ python3 tools/drishti.py sutra lint desk-test/desk-book.sutra.yaml
+ok      desk-test/desk-book.sutra.yaml
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'MTM' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'VAR_99' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+...
+[exit 0]
+```
+
+You should see `ok desk-test/desk-book.sutra.yaml` and a list of warnings, one per field the screen shows, `DRS-2047 field 'MTM' is shown but has no glossary entry`: the screen works, but nothing yet says what its fields mean. (Lint is quiet by
+default about help text: exit 0; `--strict` makes these warnings fail the run.)
+
+```text
+$ python3 tools/drishti.py sutra lint --strict desk-test/desk-book.sutra.yaml
+ok      desk-test/desk-book.sutra.yaml
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'MTM' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'VAR_99' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'LIMIT_USE' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'OPEN_TRADES' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'HEAD_OF_DESK' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'CODE' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'NET_MTM' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'NOTIONAL' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'TRADES.ID' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'TRADES.PRODUCT' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'TRADES.NOTIONAL' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'TRADES.MTM' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+desk-test/desk-book.sutra.yaml:15 warning DRS-2047 field 'TRADES.MATURITY' is shown but has no glossary entry (kinds.desk.glossary in config/about.yaml, or a vocabulary entry)
+[exit 1]
+```
+
+`preview` renders every sample and reports panels in error:
+
+```text
+$ python3 tools/drishti.py sutra preview desk-test/desk-book.sutra.yaml
+desk-book / desk-book.json: 1 panels, 0 in error
+```
+
+You should see `1 panels, 0 in error`.
 
 ## 25. The Build workbench
 
@@ -3933,7 +4129,7 @@ All the problems of a file are reported at once. `sutra lint` and the server log
 | `{ id: group, kind: graph, title: Group, agreements and netting sets, … }` | `DRS-2023 option 'agreements and netting sets' is not valid for 'graph' panels` (in `{ }` a comma ends the value) | quote it: `title: "Group, agreements and netting sets"` |
 | `where: "@.ID == ctl.set"` with no control `set` | `DRS-2036 'ctl.set' reads a control the Sutra does not declare (it has no controls:)` | declare the control ([22.4](#224-controls-let-the-reader-choose)) |
 | `{ use: deal-ticket@3 }` | `DRS-2048 no block deal-ticket@3 (blocks: deal-footer, deal-ticket, events, legs, flow-schedule, payments)` | a version that exists, or `use: deal-ticket` for the newest |
-| saving `counterparty@1` from the workbench | `DRS-2028 counterparty@1 is already defined in …/config/packs/core/core/sutras/…/counterparty.v1.sutra.yaml` | new name, or `version: 2` |
+| saving `counterparty@1` from the workbench | `DRS-2028 counterparty@1 is already defined in …/modules/reference-data/packs/core/sutras/…/counterparty.v1.sutra.yaml` | new name, or `version: 2` |
 | no `rachana:` line | `DRS-2009 missing 'rachana: 1' (the Rachana language version) at the top` | add `rachana: 1.2` as the first key |
 | `rachana: 2` | `DRS-2009 'rachana: 2' is not a language version this server reads (it reads 1)` | `rachana: 1.2` |
 | `notes:` followed by a list | `DRS-2012 'notes' is plain text` | `notes: \|` and indented text |
@@ -3967,7 +4163,7 @@ Edits and switching write-back on are in [ADMIN_GUIDE.md › 28 Write-back and a
 
 ### 28.1 A form beside the table
 
-The book desk's trades (`modules/banking/packs/trading/sutras/pages/book-desk.v1.sutra.yaml`) carry this form. Open
+The book desk's trades (`modules/trading-systems/packs/trading/sutras/pages/book-desk.v1.sutra.yaml`) carry this form. Open
 `/v/portfolio-trades/BOOK-RATES-2?sutra=book-desk` and click a trade.
 
 ![The form beside the book desk's trades: the counterparty locked, a warning under the notional and the Draft · not saved badge](img/designer/form-beside.jpg)
@@ -4096,7 +4292,7 @@ masked is not offered, and a carried value that is masked makes the hint say *Hi
 
 ### 28.5 The expressions
 
-Rules and hints use a small expression language, the same in the browser and on the server: [Rachana, Writing Sutras, 11. Forms, the rule language](https://github.com/drishti-platform/drishti-rachana/blob/v1.0.1-ide4/docs/WRITING_SUTRAS.md#11-forms-letting-people-edit-records). A rule that reads a lookup's carried value is checked in the browser only; the server checks it again when it writes.
+Rules and hints use a small expression language, the same in the browser and on the server: [Rachana, Writing Sutras, 11. Forms, the rule language](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/docs/WRITING_SUTRAS.md#11-forms-letting-people-edit-records). A rule that reads a lookup's carried value is checked in the browser only; the server checks it again when it writes.
 
 ### 28.6 Checking a form
 
@@ -4458,7 +4654,7 @@ generated file says so near the top (`# Generated by tools/packgen/banking/make_
 | `world-economy` | `tools/packgen/world/make.py` (economics and politics halves, real public data through `tools/realdata/`), on the common builder `tools/packgen/common/packbuild.py` |
 | the test data (`data/testdata/`) | `tools/testdata/make_testdata.py` (deterministic; `--check` says whether the files are current) |
 | the example packs in `examples/packs/` | `tools/packgen/<area>/make.py`, on the same builder with `retired=True` |
-| `news-and-markets` | hand-written; its samples come from `modules/economy/packs/news-and-markets/tools/make_samples.py` |
+| `news-and-markets` | hand-written; its samples come from `modules/news-and-events/packs/news-and-markets/tools/make_samples.py` |
 
 The banking and world-economy generators build documents with short internal names and turn them into UPPER_SNAKE at one boundary,
 `tools/packgen/common/upper.py`; a new field in a generator is written in UPPER_SNAKE without more work. The connectors that build their own documents
@@ -4466,8 +4662,8 @@ The banking and world-economy generators build documents with short internal nam
 
 **Never edit a generated file by hand.** A hand edit is lost the next time the generator runs, and before that it fails the build: every generator runs in
 check mode (`python3 tools/packgen/banking/make_packs.py --check` prints `5 pack manifests up to date (71 Calc snippets)`; `make_sutras.py --check`
-`186 Sutras up to date`). After a hand edit to `modules/banking/packs/trading/pack.yaml` the first stops with `pack manifests out of date; run
-make_packs.py: ['modules/banking/packs/trading/pack.yaml']`; the packbuild generators also refuse files they did not write
+`186 Sutras up to date`). After a hand edit to `modules/trading-systems/packs/trading/pack.yaml` the first stops with `pack manifests out of date; run
+make_packs.py: ['modules/trading-systems/packs/trading/pack.yaml']`; the packbuild generators also refuse files they did not write
 (`<pack> pack out of date; run tools/packgen/<area>/make.py. stale=[] extra=[…]`). A top-level section of a banking pack's manifest the taxonomy does not
 say (the `history:` sections, the trading pack's `ingest:`) is kept in `tools/packgen/banking/kept/<pack>.yaml` and appended as written.
 
@@ -4476,7 +4672,7 @@ say (the `history:` sections, the trading pack's `ingest:`) is kept in `tools/pa
 1. Find the generator named in the file's comment: `tools/packgen/banking/make_packs.py`.
 2. Change its input: add `"TRADER_ID"` after `"COUNTERPARTY"` in the trade columns of the `COLUMNS` table.
 3. Run the generator without `--check`: `python3 tools/packgen/banking/make_packs.py`.
-4. `git diff modules/banking/packs/trading/pack.yaml` shows `- TRADER_ID` added under `columns: trade:`.
+4. `git diff modules/trading-systems/packs/trading/pack.yaml` shows `- TRADER_ID` added under `columns: trade:`.
 5. Wait for the reload, type `TRD MX-200000`: the pick list has a *Trader ID* column (`•••` for a role without `raw`: the shipped setting masks it).
 6. Commit the generator **and** the files it wrote, together.
 
@@ -4688,7 +4884,7 @@ commands: {BKC: book-copy, LOAN: loan, LIBS: pack overview}
 depends-on: {packs: [core], connectors: [library-store], plugins: [delta], settings: [DRISHTI_LAKE_ENABLED]}
 sources:
 - {name: The library's catalogue, licence: Proprietary, internal-only: false, used-for: book-copy}
-refresh: tools/feeds/library.py      # or the generator, when the data has no refresh script
+refresh: tools/loaders/common/library.py      # or the generator, when the data has no refresh script
 generated-by: tools/packgen/library/make.py
 ---
 # The library pack
@@ -4760,19 +4956,19 @@ this table is the map. Seven packs are on by default; the others are turned on b
 
 | Pack | Code | Extends | Mnemonics | Try | README |
 |---|---|---|---|---|---|
-| `core` | `CORE` | — | `CPTY` `GRP` `ISS` `CCP` `LE` `BOOK` `DESK` `TRDR` `CAL` `CLR` | `CPTY CP-NORTHBRIDGE`, `LE LE-NY` | [core](../../config/packs/core/core/README.md) |
+| `core` | `CORE` | — | `CPTY` `GRP` `ISS` `CCP` `LE` `BOOK` `DESK` `TRDR` `CAL` `CLR` | `CPTY CP-NORTHBRIDGE`, `LE LE-NY` | [core](../../modules/reference-data/packs/core/README.md) |
 | `market-data` | `MKT` | `core` | `CRV` `REPO` `FX` `FXF` `FXV` `IRV` `CPV` `EQ` `EQX` `DIV` `EQV` `CDS` `INF` `INFC` `CMD` `CMDC` `CMDV` `FIX` `BND` `CORR` | `CRV CRV-USD-OIS`, `FXV FXV-EURUSD` | [market-data](../../modules/market-data/packs/market-data/README.md) |
-| `trading` | `TRDS` | `core`, `market-data` | `TRD` (three source systems) · `CTRD` `PTRD` `LTRD` `ITRD` (derived) | `TRD MX-20000001`, `TRD 1000001`, `CTRD CP-ALDERSHOT` | [trading](../../modules/banking/packs/trading/README.md) |
+| `trading` | `TRDS` | `core`, `market-data` | `TRD` (three source systems) · `CTRD` `PTRD` `LTRD` `ITRD` (derived) | `TRD MX-20000001`, `TRD 1000001`, `CTRD CP-ALDERSHOT` | [trading](../../modules/trading-systems/packs/trading/README.md) |
 | `counterparty-risk` | `CCR` | `trading` | `AGR` `CSA` `NSET` `LIM` `EXP` `CVA` `SACCR` `COLL` `MC` `SIMM` | `AGR AGR-NORTHBRIDGE-ISDA`, `NSET NS-SUMMIT-NY` | [counterparty-risk](../../modules/banking/packs/counterparty-risk/README.md) |
 | `market-risk` | `MRSK` | `market-data`, `trading` | `VAR` `SCN` `STR` `FRTB` `PNL` `TVAL` | `VAR VAR-RATES`, `TVAL TVAL-MX-20000001` | [market-risk](../../modules/banking/packs/market-risk/README.md) |
-| `world-economy` | `WRLD` | — | `ECON` `MACRO` `FCST` `LABR` `FISC` `ECG` `REGE` `JUR` `PARTY` `OFFC` `ELEC` `REGN` `SOCI` (real public data; the IMF part is for internal demonstrations only) | `ECON ECON-IND` | [world-economy](../../modules/economy/packs/world-economy/README.md) |
-| `news-and-markets` | `NWMK` | — | `TOPIC` `NEWS` `CO` `QUOTE` (a sample pack; its news and yfinance connectors are off as shipped) | `TOPIC TOPIC-FED` | [news-and-markets](../../modules/economy/packs/news-and-markets/README.md) |
-| `us-equities` | `USEQS` | — | `USEQ` `IDX` `SIC` `EDGAR` `FILING` `FACT` `PXH` (off by default; prices live only and internal) | `USEQ AAPL`, `IDX SP500` | [us-equities](../../modules/capital-markets/packs/us-equities/README.md) |
-| `gleif` | `GLEIF` | — | `LEI` `LEIG` `LEIR` `LEIC` `LEIM` (off by default; with `us-equities` on, a company and its LEI link both ways) | `LEI 8I5DZWZKVSZI1NUHU748`, `LEIG ALL` | [gleif](../../config/packs/core/gleif/README.md) |
-| `funds` | `FUNDS` | — | `FUND` `HELD` `TRACK` (off by default, after `us-equities`; [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)) | `FUND QQQ`, `HELD AAPL` | [funds](../../modules/capital-markets/packs/funds/README.md) |
-| `compute-demo` | `CMPD` | — | `PBOOK` `PSTRIP` `PSUM` `PSUMJ` (a sample pack for reactive connectors; [tutorial 19, Part C](../tutorials/25-computed-panels.md)) | `PSUM …` | [compute-demo](../../config/packs/core/compute-demo/README.md) |
+| `world-economy` | `WRLD` | — | `ECON` `MACRO` `FCST` `LABR` `FISC` `ECG` `REGE` `JUR` `PARTY` `OFFC` `ELEC` `REGN` `SOCI` (real public data; the IMF part is for internal demonstrations only) | `ECON ECON-IND` | [world-economy](../../modules/external-data/packs/world-economy/README.md) |
+| `news-and-markets` | `NWMK` | — | `TOPIC` `NEWS` `CO` `QUOTE` (a sample pack; its news and yfinance connectors are off as shipped) | `TOPIC TOPIC-FED` | [news-and-markets](../../modules/news-and-events/packs/news-and-markets/README.md) |
+| `us-equities` | `USEQS` | — | `USEQ` `IDX` `SIC` `EDGAR` `FILING` `FACT` `PXH` (prices live only and internal) | `USEQ AAPL`, `IDX SP500` | [us-equities](../../modules/external-data/packs/us-equities/README.md) |
+| `gleif` | `GLEIF` | — | `LEI` `LEIG` `LEIR` `LEIC` `LEIM` (with `us-equities` on, a company and its LEI link both ways) | `LEI 8I5DZWZKVSZI1NUHU748`, `LEIG ALL` | [gleif](../../modules/reference-data/packs/gleif/README.md) |
+| `funds` | `FUNDS` | — | `FUND` `HELD` `TRACK` (after `us-equities`; [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)) | `FUND QQQ`, `HELD AAPL` | [funds](../../modules/external-data/packs/funds/README.md) |
+| `compute-demo` | `CMPD` | — | `PBOOK` `PSTRIP` `PSUM` `PSUMJ` (a sample pack for reactive connectors; [tutorial 19, Part C](../tutorials/25-computed-panels.md)) | `PSUM …` | [compute-demo](../../examples/packs/compute-demo/README.md) |
 | genomics showcase (genomics module) | `GENOMICS` `PROTENG` | — | `genomics-showcase` and `protein-engineering`: the showcase's synthetic cohort and protein campaign (off by default, read from the demo lake; [GENOMICS_SHOWCASE.md](../../modules/genomics/docs/guide.md)) | `GWAS RESPONSE`, `PROTEIN HLXK7` | [genomics-showcase](../../modules/genomics/packs/genomics-showcase/README.md) |
-| public sector (economy module) | `WDEV` `CBNK` `STCAN` `OECDP` `ONEWS` `GDLT` | — | world development, central banks, national statistics, OECD, official news, GDELT events ([WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)) | | [world-development](../../modules/economy/packs/world-development/README.md), [central-banks](../../modules/economy/packs/central-banks/README.md), [national-statistics](../../modules/economy/packs/national-statistics/README.md), [oecd](../../modules/economy/packs/oecd/README.md), [official-news](../../modules/economy/packs/official-news/README.md), [gdelt-events](../../modules/economy/packs/gdelt-events/README.md) |
+| public sector (economy module) | `WDEV` `CBNK` `STCAN` `OECDP` `ONEWS` `GDLT` | — | world development, central banks, national statistics, OECD, official news, GDELT events ([WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)) | | [world-development](../../modules/external-data/packs/world-development/README.md), [central-banks](../../modules/external-data/packs/central-banks/README.md), [national-statistics](../../modules/external-data/packs/national-statistics/README.md), [oecd](../../modules/external-data/packs/oecd/README.md), [official-news](../../modules/news-and-events/packs/official-news/README.md), [gdelt-events](../../modules/news-and-events/packs/gdelt-events/README.md) |
 
 **Links between packs.** A `core` counterparty carries its country of risk and two link fields that open other packs when they are on: `ECONOMY`
 (`ECON-<alpha-3>`, its economy in `world-economy`) and `NEWS_ID` (its headlines in `news-and-markets`). Agreements and CSAs belong to `counterparty-risk`,
@@ -4837,10 +5033,12 @@ without a restart, on *Admin → Packs* (`/admin/packs`):
 | **refused** | Could not be loaded, with the reason and the retry state | fix it, or **Retry now** |
 
 Switching off, at every user's next click: the pack's kinds cannot be opened (`DRS-5002`) and links to them show disabled; its mnemonics, suggestions,
-examples, guides, starter workspaces and monitors disappear; `GET /api/v1/packs` stops listing it. Its Sutras, connectors and routes stay loaded, so
-switching it back on is instant. **A pack that a switched-on pack builds on cannot be switched off** (*Needed by …: switch those off first*;
+examples, guides, starter workspaces and monitors disappear; `GET /api/v1/packs` stops listing it. Its Sutras are no longer offered for their kind
+(a source system's pack owns no kind, so its Sutras follow the pack, not a kind's owner), its connectors are stopped (the pack's own, not one another pack names),
+its inbox rules are not matched (the files wait in the inbox) and the Help pages that name it (`pack:` in a `help.yaml` page) leave Help. Everything stays loaded,
+so switching it back on is instant. **A pack that a switched-on pack builds on cannot be switched off** (*Needed by …: switch those off first*;
 `DRS-5001 'trading' is needed by [counterparty-risk, market-risk]; switch those off first`); **switching a pack on switches on everything it builds on**;
-a pack that is not loaded cannot be switched on. The choice is kept in the identity database (`drishti_pack_state`), survives restarts, reaches the
+a pack that is not loaded cannot be switched on. The choice is kept in the switches ledger (`drishti_switch`, in the identity database), survives restarts, reaches the
 other servers sharing that database within `drishti.identity.refresh-seconds`, and is audited (`pack-enabled`, `pack-disabled`). For programs:
 `GET /api/v1/admin/packs` lists each pack with `loaded`, `enabled` and `requiredBy`; `PUT /api/v1/admin/packs/<name>` with `{"enabled": false}`
 switches one ([API_REFERENCE.md](API_REFERENCE.md)).
@@ -4931,7 +5129,7 @@ python3 tools/drishti.py lake demo
   trading/trade_murex: … rows over 60 days
   legal/agreement: … rows over 60 days
   …
-Demo lake ready: …/data/delta/demo: 103 tables, 60 business days 2026-07-08 to 2026-09-30, built in 943 s
+Demo lake ready: …/data/delta/demo: 116 tables, 60 business days 2026-07-08 to 2026-09-30, built in 943 s
 Connector files:
   civic-store: generated by the server at its first start (reads …/data/delta/demo)
   …
@@ -4995,7 +5193,7 @@ On a phone a page does not get every panel. Each panel has a **phone tier**, set
 
 ### 32.1 Phone tiers: must, glance, more, desk
 
-The four tiers (`must`, `glance`, `more`, `desk`), the compact options and the kind defaults: [Rachana, Writing Sutras, Phone tiers](https://github.com/drishti-platform/drishti-rachana/blob/v1.0.1-ide4/docs/WRITING_SUTRAS.md#phone-tiers).
+The four tiers (`must`, `glance`, `more`, `desk`), the compact options and the kind defaults: [Rachana, Writing Sutras, Phone tiers](https://github.com/drishti-platform/drishti-rachana/blob/v1.1.2/docs/WRITING_SUTRAS.md#phone-tiers).
 
 - A page always has a **must** panel: with none configured, its first panel is must.
 - A **tablet** (640 to 1000 px) keeps the page's layout less the desk panels, which wait under *More on this page*. A **desktop** is unchanged, and *Show
@@ -5142,18 +5340,18 @@ ICI). The page shows the connector it will write. **Finalize** makes the module 
 
 ```bash
 python3 tools/drishti.py pack new --source-for trade --system SWAPONE \
-    --lake-name swaplake --out modules/source-swapone --deploy --modules-dir modules drop/swapone-2026-07-08.jsonl.gz
+    --lake-name swaplake --deploy drop/swapone-2026-07-08.jsonl.gz
 ```
 
-**The YAML.** The module's parts, under one set of manifest keys:
+**The YAML.** The pack's parts, in one folder (a pack of the module `trading-systems`, as the six shipped systems are):
 
 ```text
-source-swapone/
-  module.yaml                              connectors, mappings, dataload, sections
-  connectors/source-swapone.yaml           the connector
+swapone/
+  pack.yaml                                extends trading; connectors: (inline), mappings:, dataload:, sections:, an example role
   mappings/swapone-trade.yaml              the field map
   dataload.yaml                            the inbox rule
-  sutras/trade-swapone.v1.fragment.yaml    its section of the trade page
+  sutras/swapone-native-fields.v1.section.yaml   the native-fields section of the trade page (pack.yaml sections:), shown for SwapOne rows only
+  config/about.yaml                        the README's intro
 ```
 
 ```yaml
@@ -5177,6 +5375,8 @@ dataload:
       connector: source-swapone
       date-from: name
 ```
+
+The section is what a trader sees under the common trade page for a SwapOne trade: the SwapOne names (`SWAP_ID`, `PAY_LEG.NOTIONAL`, ...) next to their values; switch the pack off and it is gone. Edit the file to add panels (any Rachana panel, fragments included).
 
 Copy the `.dmod` into the server's modules folder and restart the server. You should see `source-swapone` listed as loaded on **Admin → Modules**.
 
@@ -5266,13 +5466,12 @@ You should see, signed in as that person, only `SW1-…` ids in `TRD`, and *not 
 
 ### Step 8 · Switch it off and on
 
-**In the UI.** **Admin → Modules**, `source-swapone`, **Disable**. The trades of SwapOne leave the trade kind, the section leaves the page, and nothing
-else changes. **Enable** brings them back.
+**In the UI.** **Admin → Artifacts**, the pack `swapone`, switch off. The trades of SwapOne leave the trade kind, its connectors, screens and inbox rule go with them, and nothing
+else changes. Switch on brings them back.
 
-**On the command line.** The switch is the file below and the server's API: `POST /api/v1/admin/modules` with `{"module": "source-swapone", "enabled": false, "reason": "..."}`
-writes it (an administrator; audited). A change takes effect at the next start.
+**On the command line.** The switch is the server's API: `PUT /api/v1/admin/packs/swapone` (an administrator; audited, kept in the identity database). A change takes effect at once, no restart.
 
-**The YAML.** `config/modules/source-swapone.yaml` holds `enabled: false` while it is off.
+**The YAML.** None: the pack's state is kept in the identity database; `drishti.packs.enabled` lists the packs on at start.
 
 You should see, while it is off, no `SW1-…` trade in `TRD` and no **SWAPONE fields** section; after **Enable**, both back.
 

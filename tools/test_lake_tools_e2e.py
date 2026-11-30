@@ -41,6 +41,7 @@ D1, D2, D3 = "2026-10-05", "2026-10-06", "2026-10-07"
 
 def _jar() -> str:
     found = sorted(glob.glob(str(HOME / "kernel" / "drishti-server" / "target" / "drishti-server-*-exec.jar")), key=os.path.getmtime)
+    found = found or sorted(glob.glob(str(HOME / "lib" / "drishti-server-*-exec.jar")), key=os.path.getmtime)      # `drishti.py build jar` puts it in lib/
     found = [j for j in found if not j.endswith("-sources.jar")]
     assert found, "the server's exec jar is not built: run ./mvnw package first"
     return found[-1]
@@ -326,7 +327,7 @@ def test_data_load_puts_the_demo_data_into_the_store(store, work, jar):
 
 def test_lake_demo_builds_the_demo_lake_and_its_dates_delete(work, jar):
     lake = work.dir / "demo-lake"
-    cli(work, "lake", "demo", "--lake", lake, "--data-dir", work.dir / "data", "--engine", "java", "--jar", jar, "--only", "core", "--no-signal",
+    cli(work, "lake", "demo", "--lake", lake, "--data-dir", work.dir / "data", "--connectors-dir", work.dir / "connectors", "--engine", "java", "--jar", jar, "--only", "core", "--no-signal",
         "--as-of", "data", "-q", timeout=1800)
     tables = [t for t in lake.glob("*/*") if t.is_dir() and not t.parent.name.startswith("_") and not t.name.startswith("_")]
     assert tables, f"no tables under {lake}"
@@ -340,14 +341,14 @@ def test_lake_demo_builds_the_demo_lake_and_its_dates_delete(work, jar):
 # ---- mr_run: the sample day, loaded, and its delete plan run -------------------------------------------------------------------------
 
 def test_mr_run_sample_day_loads_and_its_delete_plan_removes_it(work, jar):
-    from mrloader import mr_gen
+    from loaders.mrloader import mr_gen
     day = "2026-11-18"
     src = work.dir / "src"
     mr_gen.generate(src, day)
     mr_gen.generate_pvf(src, day)
     lake = work.dir / "e2elake"                                   # a name that is no lake file is a folder under the working folder
-    dayfile = TOOLS / "mrloader" / "days" / "sample.yaml"
-    base = [sys.executable, str(TOOLS / "mrloader" / "mr_run.py"), "--date", day, "--from", str(src), "--day", str(dayfile), "--lake", "e2elake"]
+    dayfile = TOOLS / "loaders" / "mrloader" / "days" / "sample.yaml"
+    base = [sys.executable, str(TOOLS / "loaders" / "mrloader" / "mr_run.py"), "--date", day, "--from", str(src), "--day", str(dayfile), "--lake", "e2elake"]
     env = {**work.env, "DRISHTI_JAR": jar}
     r = subprocess.run(base + ["--out", str(work.dir / "out"), "--load"], env=env, cwd=str(work.dir), capture_output=True, text=True, timeout=1800)
     assert r.returncode == 0, r.stdout[-2500:] + r.stderr[-2500:]
@@ -441,7 +442,7 @@ def test_the_inbox_loads_a_file_the_server_reads_it_and_delete_removes_it(server
     assert _rows_of(w, "desk", day) == 10
     assert cli(w, "data", "landed", "--pack", "core", "--kind", "desk", "--date", day, "--rows", "10", "--batch", "e2e").returncode == 0
     assert "desk" in cli(w, "data", "loads", "--pack", "core").stdout
-    cli(w, "lake", "delete", "--lake", "demo", "--table", "reference/desk", "--date", day, "--yes", "--jar", jar)       # tells the server
+    cli(w, "lake", "delete", "--lake", w.dir / "srv" / "delta" / "demo", "--table", "reference/desk", "--date", day, "--yes", "--pack", "core", "--jar", jar)       # tells the server (the lake by its folder: DRISHTI_DATA_DIR, a folder outside the checkout, is ignored)
     for _ in range(60):                       # the server has heard of the delete when it no longer finds the date: 0 rows, or no such folder
         p = cli(w, "data", "get", "desk", "--date", day, "--count", ok=False)
         if p.returncode != 0 or int(p.stdout.split("rows ")[1].split(" of")[0]) == 0:

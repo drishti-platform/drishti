@@ -149,7 +149,7 @@ def test_a_reader_without_the_bi_power_is_refused(stack, browser):
     page.fill("#lu", "nobi")
     page.fill("#lp", PASSWORD)
     page.click("button[type=submit]")
-    page.wait_for_url("**/t")
+    page.wait_for_url(lambda u: "/login" not in u)                 # sign-in lands on /home now
     assert page.goto(CONSOLE_URL + "/bi/datasets").status == 403
     assert page.goto(CONSOLE_URL + "/bi/d/" + DATASET).status == 403
     assert "BI is not available to you" in page.content()

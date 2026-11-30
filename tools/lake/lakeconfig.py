@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The lake files (``config/lakes/<lake>.yaml``, docs/guides/DATA_LAKE_GUIDE.md) for the Python tools: ``lake build``, ``lake demo``,
-``build_demo_lakes.py``, ``lake check`` and ``lake show``.
+``lake demo-all``, ``lake check`` and ``lake show``.
 
 There is ONE reader of the lake files, in Java (Drishti Lake's ``com.ash.lake.config.LakesCli``): this module runs it and
 reads its JSON, so the rules (defaults, ``${ENV}`` references, checks, the pack-entry rule) exist once. The Java is found as the parallel
@@ -70,12 +70,14 @@ def command(jar: str | None = None, java: str | None = None) -> list[str]:
     java_bin = writers.find_java(java)
     if not java_bin:
         raise LakeConfigError("no java found to read the lake files (drishti.java.home in the settings file, DRISHTI_JAVA_HOME, JAVA_HOME, or java on the PATH)")
+    d = str(data_dir())                               # the lake files' ${drishti.data.dir}: the data folder of this run (--data-dir, settings, env)
+    folders = [f"-Ddrishti.data.dir={d}", f"-Dlake.data.dir={d}"]
     cp = os.environ.get("LAKE_CLASSPATH")
     if cp and not jar:
-        return java_cmd(java_bin, ["-cp", cp, MAIN, "lakes"])
+        return java_cmd(java_bin, [*folders, "-cp", cp, MAIN, "lakes"])
     j = writers.find_jar(jar)
     if j:
-        return java_cmd(java_bin, [f"-Dloader.main={MAIN}", "-jar", j, "lakes"])
+        return java_cmd(java_bin, [*folders, f"-Dloader.main={MAIN}", "-jar", j, "lakes"])
     raise LakeConfigError("cannot read the lake files: no server exec jar in <home>/lib (python tools/drishti.py build jar) or LAKE_CLASSPATH names Drishti Lake's jars (lake-config and its dependencies)")
 
 
@@ -126,8 +128,45 @@ OFFICIAL_ROOT_REF = "${" + DEMO_ROOT_ENV + ":${lake.data.dir:${drishti.data.dir}
 
 
 def data_dir() -> pathlib.Path:
-    """The data folder: DRISHTI_DATA_DIR, else this checkout's data/."""
-    return pathlib.Path(os.environ.get("DRISHTI_DATA_DIR") or (ROOT / "data"))
+    """The data folder, the ONE answer of every lake tool (the Java order of javacmd.launch_roots): --data-dir (use_data_dir), else
+    ``drishti.data.dir`` of the settings file, else DRISHTI_DATA_DIR, else this checkout's data/. Under the production profile the last is
+    refused (pre-gate S14): staging and lake writes never land in a release."""
+    import javacmd
+    import settingsfile
+    if not data_named() and settingsfile.profile_of(javacmd.settings()[1]) == "production":
+        raise SystemExit("no data folder named under the production profile: the tools would write into the release's data/. Name it with "
+                         "--data-dir, drishti.data.dir in the settings file, or DRISHTI_DATA_DIR (/srv/drishti/data)")
+    return javacmd.launch_roots(data_dir=_OVERRIDE or None)["data"][0]
+
+
+_OVERRIDE: str = ""
+
+
+def loader_work_dir() -> pathlib.Path:
+    """The folder a loader stages in: <data>/tmp/loaders (made on demand), never the system temp folder (often memory-backed and
+    outside the data folder)."""
+    d = data_dir() / "tmp" / "loaders"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def data_named() -> bool:
+    """Whether a data folder was named at all (--data-dir, the settings file or DRISHTI_DATA_DIR) rather than this checkout's default."""
+    import javacmd
+    return bool(_OVERRIDE or (javacmd.settings()[1].get("drishti.data.dir") or "").strip() or (os.environ.get("DRISHTI_DATA_DIR") or "").strip())
+
+
+def use_data_dir(path) -> pathlib.Path | None:
+    """A command's ``--data-dir``: from now on this process, the lake reader it starts (``drishti.data.dir``, ``lake.data.dir``) and every
+    child (a lake build, a loader) take THIS folder as the data folder. Without one (None or empty) nothing changes."""
+    global _OVERRIDE
+    if not path:
+        return None
+    p = pathlib.Path(path).expanduser().resolve()
+    _OVERRIDE = str(p)
+    os.environ["DRISHTI_DATA_DIR"] = str(p)
+    _table.cache_clear()
+    return p
 
 
 def lakes_parent(data: pathlib.Path | None = None, fmt: str = "delta") -> pathlib.Path:
@@ -140,6 +179,17 @@ def default_root(name: str, data: pathlib.Path | None = None, fmt: str = "delta"
     if name == "demo" and os.environ.get(DEMO_ROOT_ENV):
         return pathlib.Path(os.environ[DEMO_ROOT_ENV])
     return lakes_parent(data, fmt) / name
+
+
+def locate(root, domain: str, table: str) -> str:
+    """Where a table is when the lake's layout puts it: ``<root>/<domain>/<table>``. The one join of the Python tools (the Java side's is
+    TableCatalogue.join); a table a lake file gives its own ``uri:`` is found by ``table()['location']`` instead."""
+    return "/".join(p for p in (str(root).rstrip("/"), str(domain).strip("/"), str(table).strip("/")) if p)
+
+
+def locate_path(root, domain: str, table: str = "") -> pathlib.Path:
+    """:func:`locate` as a Path (a domain's own folder when ``table`` is empty): the join of a lake on a local disk."""
+    return pathlib.Path(locate(root, domain, table))
 
 
 def root(name: str = "demo", folder: pathlib.Path | None = None) -> str:
@@ -158,6 +208,31 @@ def root(name: str = "demo", folder: pathlib.Path | None = None) -> str:
         if (folder or lakes_dir()).joinpath(f"{name}.yaml").is_file() or name == "demo":
             return str(default_root(name))
         raise
+
+
+def entry(lake: str, name: str, folder: pathlib.Path | None = None) -> dict:
+    """The lake file's entry of table ``name`` (``<domain>.<table>``, the symbolic name) in lake ``lake``, as the one reader describes it:
+    ``location``, ``format``, ``contract``, ``how`` (configured or fallback), partition-columns, promote, vectors, id, load-mode."""
+    for lk in dump(folder).get("lakes") or []:
+        if lk.get("lake") == lake:
+            for t in lk.get("tables") or []:
+                if t.get("name") == name:
+                    return t
+            raise LakeConfigError(f"lake {lake} has no table {name} ({', '.join(t['name'] for t in lk.get('tables') or [])})")
+    raise LakeConfigError(f"no lake named {lake} in {folder or lakes_dir()}")
+
+
+def bind(lake: str, name: str, folder: pathlib.Path | None = None) -> dict:
+    """A table by its symbolic name for a reader or writer that wants ``(root, domain, table)``: the entry plus the three, its location cut at
+    its last two folders (as the server's connectors read it), wherever the table is and whatever its depth."""
+    e = dict(entry(lake, name, folder))
+    loc = str(e["location"]).rstrip("/")
+    head, _, table = loc.rpartition("/")
+    root, _, domain = head.rpartition("/")
+    if not (root and domain and table):
+        raise LakeConfigError(f"table {name}: location {loc} needs a folder and a parent folder (s3://bucket/area/table)")
+    e.update({"root": root, "domain": domain, "table": table})
+    return e
 
 
 def demo_root() -> pathlib.Path:
@@ -233,3 +308,14 @@ def register(sub, add) -> None:
     c.add_argument("--dir", help="the lake folder (default LAKE_LAKES_DIR, else config/lakes)")
     c.add_argument("--connectors-dir", help="the connector files (default DRISHTI_CONNECTORS_DIR, else config/connectors)")
     c.add_argument("--json", action="store_true")
+    e = add(sub, "entries", lambda a, extra: _entries(a), "lake entries: write every table of the lake files as an explicit entry (uri, format, contract) "
+            "from where the lake's layout puts it today; a bank then edits each uri to the real location", [],
+            "example:\n  drishti.py lake entries --write\nWithout --write it lists what it would add. Guide: docs/admin/TABLE_CATALOGUE.md")
+    e.add_argument("--dir", help="the lake folder (default LAKE_LAKES_DIR, else config/lakes)")
+    e.add_argument("--write", action="store_true")
+
+
+def _entries(a) -> int:
+    import catalogue_entries
+    argv = ["--lakes-dir", str(a.dir or lakes_dir())] + (["--write"] if a.write else [])
+    return catalogue_entries.main(argv)

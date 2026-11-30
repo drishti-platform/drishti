@@ -109,6 +109,22 @@ public final class PackAccess {
         return commands;
     }
 
+    /** Every pack's lifecycle on this node (docs/architecture/LIFECYCLE.md section 3); none until the server wires it. */
+    private volatile com.ash.drishti.packs.PackLifecycles lifecycles;
+
+    /** Wires the packs' lifecycle: a kind of a suspended pack answers {@code 503 DRS-1037} ({@link #requireServing}). */
+    public void lifecycles(com.ash.drishti.packs.PackLifecycles l) {
+        this.lifecycles = l;
+    }
+
+    /** The gate of the pack lifecycle: throws {@link com.ash.drishti.api.lifecycle.ComponentSuspended} when the kind's pack is suspended here. */
+    public void requireServing(String kind) {
+        com.ash.drishti.packs.PackLifecycles l = lifecycles;
+        if (l != null && kind != null) {
+            l.requireServing(kind);
+        }
+    }
+
     /** True when an administrator turned the kind's command off. */
     public boolean commandOff(String kind) {
         CommandSwitches c = commands;
@@ -226,13 +242,72 @@ public final class PackAccess {
                 throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + pack + "' is needed by " + needs + "; switch those off first");
             }
             states.set(pack, false, actor, reason);
+            follow(pack, false, actor);
             return;
         }
         for (String p : closure(pack)) {
             if (!states.enabled(p) || p.equals(pack)) {
                 states.set(p, true, actor, reason);
+                follow(p, true, actor);
             }
         }
+    }
+
+    /**
+     * Applies the stored switch of each of {@code packs} to this node's lifecycle (pre-gate S17): at start, every installed pack (one switched
+     * off before the restart would otherwise start RUNNING, its connectors pulling), and whenever a switch reaches this node from another
+     * (the switches ledger's gossip), the packs it names, so every node of a cluster suspends and resumes, not only the one that took the
+     * Admin call. A pack already in its switch's state is left as it is; a pack not named is never touched (a lifecycle suspend stays).
+     *
+     * @return the packs whose state changed here
+     */
+    public List<String> reconcile(java.util.Collection<String> packs, String actor) {
+        com.ash.drishti.packs.PackLifecycles l = lifecycles;
+        List<String> changed = new ArrayList<>();
+        Set<String> here = new java.util.HashSet<>(installed());
+        if (l != null) {
+            for (String p : packs) {
+                if (!here.contains(p)) {
+                    continue;
+                }
+                try {
+                    changed.addAll(l.follow(p, states.enabled(p), actor));
+                } catch (RuntimeException e) {
+                    org.slf4j.LoggerFactory.getLogger(PackAccess.class).warn("pack {}: its switch ({}) was not applied on this node: {}", p,
+                            states.enabled(p) ? "on" : "off", e.toString());
+                }
+            }
+        }
+        if (!changed.isEmpty()) {
+            fireSwitchListeners();                                      // a switch that came from another node moves this node's source systems too
+        }
+        return changed;
+    }
+
+    /** The switch also stops (or restarts) the pack's own connectors and gate: one switch, one state (the lifecycle's suspend and resume). */
+    private void follow(String pack, boolean on, String actor) {
+        com.ash.drishti.packs.PackLifecycles l = lifecycles;
+        if (l != null) {
+            l.follow(pack, on, actor);
+        }
+        fireSwitchListeners();
+    }
+
+    private void fireSwitchListeners() {
+        switchListeners.forEach(r -> {
+            try {
+                r.run();
+            } catch (RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger(PackAccess.class).warn("a pack switch listener failed: {}", e.toString());
+            }
+        });
+    }
+
+    private final java.util.List<Runnable> switchListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Told after every pack switch (a source system follows its pack: SourceSystemsWiring). */
+    public void onSwitch(Runnable r) {
+        switchListeners.add(r);
     }
 
     private Set<String> closure(String pack) {

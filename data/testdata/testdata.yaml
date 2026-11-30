@@ -21515,67 +21515,11 @@ datasets:
   files:
   - risk-factor.2026-09-30.jsonl.gz
   bytes: 21745
-- samples: modules/economy/packs/world-economy/samples
-  pack: world-economy
-  kind: economic-forecast
-  connector: macro-store
-- samples: modules/economy/packs/world-economy/samples
-  pack: world-economy
-  kind: economy
-  connector: macro-store
-- samples: modules/economy/packs/world-economy/samples
-  pack: world-economy
-  kind: election
-  connector: civic-store
-- samples: modules/economy/packs/world-economy/samples
-  pack: world-economy
-  kind: fiscal-position
-  connector: macro-store
-- samples: modules/economy/packs/world-economy/samples
-  pack: world-economy
-  kind: jurisdiction
-  connector: civic-store
-- samples: modules/economy/packs/world-economy/samples
-  pack: world-economy
-  kind: labour-market
-  connector: macro-store
-- samples: modules/economy/packs/world-economy/samples
-  pack: world-economy
-  kind: macro-indicator
-  connector: macro-store
-- samples: modules/economy/packs/world-economy/samples
-  pack: world-economy
-  kind: office-holder
-  connector: civic-store
-- samples: modules/economy/packs/world-economy/samples
-  pack: world-economy
-  kind: party
-  connector: civic-store
-- samples: modules/economy/packs/world-economy/samples
-  pack: world-economy
-  kind: region
-  connector: civic-store
-- samples: modules/economy/packs/world-economy/samples
-  pack: world-economy
-  kind: region-economy
-  connector: macro-store
-- samples: modules/economy/packs/world-economy/samples
-  pack: world-economy
-  kind: social-indicator
-  connector: civic-store
-- samples: modules/economy/packs/news-and-markets/samples
-  pack: news-and-markets
-  kind: listed-company
-  connector: news-store
-- samples: modules/economy/packs/news-and-markets/samples
-  pack: news-and-markets
-  kind: news-topic
-  connector: news-store
-- samples: config/packs/core/compute-demo/samples
+- samples: examples/packs/compute-demo/samples
   pack: compute-demo
   kind: path-book
   connector: compute-demo-store
-- samples: config/packs/core/compute-demo/samples
+- samples: examples/packs/compute-demo/samples
   pack: compute-demo
   kind: path-strip
   connector: compute-demo-store
@@ -21585,156 +21529,156 @@ datasets:
   connector: news-store
   key: QUOTE_ID
   snapshot: true
-  captured: '2026-10-18T03:24:33Z'
+  captured: '2026-11-27T22:34:37Z'
   source: Yahoo Finance (yfinance connector)
   documents: 20
   files:
-  - quote.2026-10-18.jsonl.gz
-  bytes: 133684
+  - quote.2026-11-27.jsonl.gz
+  bytes: 137126
 - folder: news-and-markets/news
   pack: news-and-markets
   kind: news
   connector: news-store
   key: NEWS_ID
   snapshot: true
-  captured: '2026-10-18T03:24:33Z'
+  captured: '2026-11-27T22:34:37Z'
   source: Google News (news connector)
   documents: 71
   files:
-  - news.2026-10-18.jsonl.gz
-  bytes: 144798
+  - news.2026-11-27.jsonl.gz
+  bytes: 149514
 - folder: us-equities/us-company
   pack: us-equities
   kind: us-company
   connector: us-equities-store
   key: TICKER
   snapshot: true
-  captured: '2026-10-24'
+  captured: '2026-11-27'
   source: SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities)
-  documents: 586
+  documents: 2508
   files:
-  - us-company.2026-10-24.jsonl.gz
-  bytes: 491135
+  - us-company.2026-11-27.jsonl.gz
+  bytes: 1985573
 - folder: us-equities/index-membership
   pack: us-equities
   kind: index-membership
   connector: us-equities-store
   key: INDEX
   snapshot: true
-  captured: '2026-10-24'
+  captured: '2026-11-27'
   source: SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities)
-  documents: 6
+  documents: 7
   files:
-  - index-membership.2026-10-24.jsonl.gz
-  bytes: 25976
+  - index-membership.2026-11-27.jsonl.gz
+  bytes: 92070
 - folder: us-equities/filing-feed
   pack: us-equities
   kind: filing-feed
   connector: us-equities-store
   key: FEED
   snapshot: true
-  captured: '2026-10-24'
+  captured: '2026-11-27'
   source: SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities)
   documents: 6
   files:
-  - filing-feed.2026-10-24.jsonl.gz
-  bytes: 22503
+  - filing-feed.2026-11-27.jsonl.gz
+  bytes: 32211
 - folder: us-equities/filing
   pack: us-equities
   kind: filing
   connector: us-equities-store
   key: ACCESSION
   snapshot: true
-  captured: '2026-10-24'
+  captured: '2026-11-27'
   source: SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities)
-  documents: 11691
+  documents: 49987
   files:
-  - filing.2026-10-24.jsonl.gz
-  bytes: 320445
+  - filing.2026-11-27.jsonl.gz
+  bytes: 1422799
 - folder: us-equities/financial-fact
   pack: us-equities
   kind: financial-fact
   connector: us-equities-store
   key: FACT_ID
   snapshot: true
-  captured: '2026-10-24'
+  captured: '2026-11-27'
   source: SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities)
-  documents: 4026
+  documents: 16813
   files:
-  - financial-fact.2026-10-24.jsonl.gz
-  bytes: 418308
+  - financial-fact.2026-11-27.jsonl.gz
+  bytes: 1654478
 - folder: gleif/lei-entity
   pack: gleif
   kind: lei-entity
   connector: gleif-store
   key: LEI
   snapshot: true
-  captured: '2026-10-25'
+  captured: '2026-11-27'
   source: GLEIF LEI records, relationship records and mapping files (drishti.py feed run gleif)
-  documents: 9937
+  documents: 10207
   files:
-  - lei-entity.2026-10-25.jsonl.gz
-  bytes: 2081825
+  - lei-entity.2026-11-27.jsonl.gz
+  bytes: 2160006
 - folder: gleif/lei-relationship
   pack: gleif
   kind: lei-relationship
   connector: gleif-store
   key: RELATIONSHIP_ID
   snapshot: true
-  captured: '2026-10-25'
+  captured: '2026-11-27'
   source: GLEIF LEI records, relationship records and mapping files (drishti.py feed run gleif)
-  documents: 9347
+  documents: 9572
   files:
-  - lei-relationship.2026-10-25.jsonl.gz
-  bytes: 460787
+  - lei-relationship.2026-11-27.jsonl.gz
+  bytes: 473677
 - folder: gleif/lei-mapping
   pack: gleif
   kind: lei-mapping
   connector: gleif-store
   key: IDENTIFIER
   snapshot: true
-  captured: '2026-10-25'
+  captured: '2026-11-27'
   source: GLEIF LEI records, relationship records and mapping files (drishti.py feed run gleif)
-  documents: 3381
+  documents: 3514
   files:
-  - lei-mapping.2026-10-25.jsonl.gz
-  bytes: 43100
+  - lei-mapping.2026-11-27.jsonl.gz
+  bytes: 45235
 - folder: funds/fund
   pack: funds
   kind: fund
   connector: funds-store
   key: TICKER
   snapshot: true
-  captured: '2026-10-26'
+  captured: '2026-11-27'
   source: SEC Form N-PORT, Form N-CEN and risk/return summary data sets, SEC and Nasdaq Trader ticker files, GLEIF (drishti.py feed run funds)
   documents: 200
   files:
   - fund.tar
-  bytes: 5027840
+  bytes: 5058560
 - folder: funds/fund-holder
   pack: funds
   kind: fund-holder
   connector: funds-store
   key: TICKER
   snapshot: true
-  captured: '2026-10-26'
+  captured: '2026-11-27'
   source: SEC Form N-PORT, Form N-CEN and risk/return summary data sets, SEC and Nasdaq Trader ticker files, GLEIF (drishti.py feed run funds)
-  documents: 586
+  documents: 2454
   files:
-  - fund-holder.2026-10-26.jsonl.gz
-  bytes: 682851
+  - fund-holder.tar
+  bytes: 1495040
 - folder: funds/index-funds
   pack: funds
   kind: index-funds
   connector: funds-store
   key: INDEX
   snapshot: true
-  captured: '2026-10-26'
+  captured: '2026-11-27'
   source: SEC Form N-PORT, Form N-CEN and risk/return summary data sets, SEC and Nasdaq Trader ticker files, GLEIF (drishti.py feed run funds)
-  documents: 3
+  documents: 4
   files:
-  - index-funds.2026-10-26.jsonl.gz
-  bytes: 1096
+  - index-funds.2026-11-27.jsonl.gz
+  bytes: 1164
 - folder: genomics-showcase/study-gene
   pack: genomics-showcase
   kind: study-gene
@@ -21819,6 +21763,48 @@ datasets:
   files:
   - pathway-gene.2026-11-16.jsonl.gz
   bytes: 4215
+- folder: genomics/variant
+  pack: genomics
+  kind: variant
+  connector: genomics-store
+  key: VARIANT_ID
+  snapshot: true
+  captured: '2026-11-16'
+  source: the module's synthetic samples read by the genomics loader's readers (python3 tools/packgen/genomics_module/make.py)
+  documents: 120
+  files:
+  - variant.2026-11-16.jsonl.gz
+  bytes: 2912
+  lake: genomicslake
+  dates: last
+- folder: genomics/sample
+  pack: genomics
+  kind: sample
+  connector: genomics-store
+  key: SAMPLE_ID
+  snapshot: true
+  captured: '2026-11-16'
+  source: the module's synthetic samples read by the genomics loader's readers (python3 tools/packgen/genomics_module/make.py)
+  documents: 24
+  files:
+  - sample.2026-11-16.jsonl.gz
+  bytes: 262
+  lake: genomicslake
+  dates: last
+- folder: genomics/gene
+  pack: genomics
+  kind: gene
+  connector: genomics-store
+  key: GENE
+  snapshot: true
+  captured: '2026-11-16'
+  source: the module's synthetic samples read by the genomics loader's readers (python3 tools/packgen/genomics_module/make.py)
+  documents: 8
+  files:
+  - gene.2026-11-16.jsonl.gz
+  bytes: 512
+  lake: genomicslake
+  dates: last
 - folder: protein-engineering/protein
   pack: protein-engineering
   kind: protein
@@ -21903,3 +21889,351 @@ datasets:
   files:
   - design-round.2026-11-16.jsonl.gz
   bytes: 749
+- folder: central-banks/central-bank
+  pack: central-banks
+  kind: central-bank
+  connector: centralbank-store
+  key: BANK_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: FRED (Federal Reserve Bank of St. Louis; needs DRISHTI_FRED_API_KEY) and the Bank of Canada Valet API (drishti.py feed run central-banks
+    --snapshot)
+  documents: 2
+  files:
+  - central-bank.2026-11-27.jsonl.gz
+  bytes: 2353
+  lake: worldlake
+  dates: last
+- folder: central-banks/rate-series
+  pack: central-banks
+  kind: rate-series
+  connector: centralbank-store
+  key: SERIES_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: FRED (Federal Reserve Bank of St. Louis; needs DRISHTI_FRED_API_KEY) and the Bank of Canada Valet API (drishti.py feed run central-banks
+    --snapshot)
+  documents: 5
+  files:
+  - rate-series.2026-11-27.jsonl.gz
+  bytes: 10378
+  lake: worldlake
+  dates: last
+- folder: national-statistics/statistics-series
+  pack: national-statistics
+  kind: statistics-series
+  connector: statistics-store
+  key: SERIES_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: Statistics Canada Web Data Service (drishti.py feed run national-statistics --snapshot)
+  documents: 7
+  files:
+  - statistics-series.2026-11-27.jsonl.gz
+  bytes: 3631
+  lake: worldlake
+  dates: last
+- folder: oecd/oecd-country
+  pack: oecd
+  kind: oecd-country
+  connector: oecd-store
+  key: COUNTRY_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: OECD Data Explorer SDMX API (drishti.py feed run oecd --snapshot)
+  documents: 38
+  files:
+  - oecd-country.2026-11-27.jsonl.gz
+  bytes: 4343
+  lake: worldlake
+  dates: last
+- folder: oecd/oecd-series
+  pack: oecd
+  kind: oecd-series
+  connector: oecd-store
+  key: SERIES_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: OECD Data Explorer SDMX API (drishti.py feed run oecd --snapshot)
+  documents: 123
+  files:
+  - oecd-series.2026-11-27.jsonl.gz
+  bytes: 45357
+  lake: worldlake
+  dates: last
+- folder: world-development/development-profile
+  pack: world-development
+  kind: development-profile
+  connector: development-store
+  key: PROFILE_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank World Development Indicators API (drishti.py feed run world-development --snapshot)
+  documents: 217
+  files:
+  - development-profile.2026-11-27.jsonl.gz
+  bytes: 43211
+  lake: worldlake
+  dates: last
+- folder: world-development/development-series
+  pack: world-development
+  kind: development-series
+  connector: development-store
+  key: SERIES_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank World Development Indicators API (drishti.py feed run world-development --snapshot)
+  documents: 8729
+  files:
+  - development-series.2026-11-27.jsonl.gz
+  bytes: 1467311
+  lake: worldlake
+  dates: last
+- folder: gdelt-events/event-country
+  pack: gdelt-events
+  kind: event-country
+  connector: gdelt-store
+  key: EVENT_COUNTRY_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: GDELT 1.0 daily event files (drishti.py feed run gdelt-events --snapshot)
+  documents: 135
+  files:
+  - event-country.2026-11-27.jsonl.gz
+  bytes: 68270
+  lake: newslake
+  dates: last
+- folder: official-news/release-source
+  pack: official-news
+  kind: release-source
+  connector: officialnews-store
+  key: SOURCE_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: central banks' and regulators' press-release feeds (drishti.py feed run official-news --snapshot)
+  documents: 9
+  files:
+  - release-source.2026-11-27.jsonl.gz
+  bytes: 13013
+  lake: newslake
+  dates: last
+- folder: official-news/press-release
+  pack: official-news
+  kind: press-release
+  connector: officialnews-store
+  key: RELEASE_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: central banks' and regulators' press-release feeds (drishti.py feed run official-news --snapshot)
+  documents: 196
+  files:
+  - press-release.2026-11-27.jsonl.gz
+  bytes: 26821
+  lake: newslake
+  dates: last
+- folder: world-economy/economy
+  pack: world-economy
+  kind: economy
+  connector: macro-store
+  key: ECONOMY_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot
+    --internal-ok)
+  documents: 213
+  files:
+  - economy.2026-11-27.jsonl.gz
+  bytes: 68488
+  dates: last
+  internal-only: true
+- folder: world-economy/macro-indicator
+  pack: world-economy
+  kind: macro-indicator
+  connector: macro-store
+  key: INDICATOR_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot
+    --internal-ok)
+  documents: 3119
+  files:
+  - macro-indicator.2026-11-27.jsonl.gz
+  bytes: 335444
+  dates: last
+  internal-only: true
+- folder: world-economy/economic-forecast
+  pack: world-economy
+  kind: economic-forecast
+  connector: macro-store
+  key: FORECAST_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot
+    --internal-ok)
+  documents: 192
+  files:
+  - economic-forecast.2026-11-27.jsonl.gz
+  bytes: 78224
+  dates: last
+  internal-only: true
+- folder: world-economy/labour-market
+  pack: world-economy
+  kind: labour-market
+  connector: macro-store
+  key: LABOUR_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot
+    --internal-ok)
+  documents: 185
+  files:
+  - labour-market.2026-11-27.jsonl.gz
+  bytes: 25241
+  dates: last
+  internal-only: true
+- folder: world-economy/fiscal-position
+  pack: world-economy
+  kind: fiscal-position
+  connector: macro-store
+  key: FISCAL_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot
+    --internal-ok)
+  documents: 192
+  files:
+  - fiscal-position.2026-11-27.jsonl.gz
+  bytes: 34803
+  dates: last
+  internal-only: true
+- folder: world-economy/region-economy
+  pack: world-economy
+  kind: region-economy
+  connector: macro-store
+  key: REGION_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot
+    --internal-ok)
+  documents: 59
+  files:
+  - region-economy.2026-11-27.jsonl.gz
+  bytes: 2988
+  dates: last
+  internal-only: true
+- folder: world-economy/jurisdiction
+  pack: world-economy
+  kind: jurisdiction
+  connector: civic-store
+  key: JURISDICTION_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot
+    --internal-ok)
+  documents: 216
+  files:
+  - jurisdiction.2026-11-27.jsonl.gz
+  bytes: 154273
+  dates: last
+  internal-only: true
+- folder: world-economy/party
+  pack: world-economy
+  kind: party
+  connector: civic-store
+  key: PARTY_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot
+    --internal-ok)
+  documents: 282
+  files:
+  - party.2026-11-27.jsonl.gz
+  bytes: 16220
+  dates: last
+  internal-only: true
+- folder: world-economy/office-holder
+  pack: world-economy
+  kind: office-holder
+  connector: civic-store
+  key: OFFICE_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot
+    --internal-ok)
+  documents: 430
+  files:
+  - office-holder.2026-11-27.jsonl.gz
+  bytes: 67559
+  dates: last
+  internal-only: true
+- folder: world-economy/election
+  pack: world-economy
+  kind: election
+  connector: civic-store
+  key: ELECTION_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot
+    --internal-ok)
+  documents: 378
+  files:
+  - election.2026-11-27.jsonl.gz
+  bytes: 66039
+  dates: last
+  internal-only: true
+- folder: world-economy/region
+  pack: world-economy
+  kind: region
+  connector: civic-store
+  key: REGION_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot
+    --internal-ok)
+  documents: 7
+  files:
+  - region.2026-11-27.jsonl.gz
+  bytes: 3339
+  dates: last
+  internal-only: true
+- folder: world-economy/social-indicator
+  pack: world-economy
+  kind: social-indicator
+  connector: civic-store
+  key: INDICATOR_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: World Bank (WDI, WGI, country list), IMF World Economic Outlook, UNDP HDI, CIA World Factbook (drishti.py feed run world-economy --snapshot
+    --internal-ok)
+  documents: 4297
+  files:
+  - social-indicator.2026-11-27.jsonl.gz
+  bytes: 1006139
+  dates: last
+  internal-only: true
+- folder: news-and-markets/listed-company
+  pack: news-and-markets
+  kind: listed-company
+  connector: news-store
+  key: COMPANY_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: the pack's own lists (modules/news-and-events/packs/news-and-markets/README.md)
+  documents: 20
+  files:
+  - listed-company.2026-11-27.jsonl.gz
+  bytes: 1186
+  dates: last
+- folder: news-and-markets/news-topic
+  pack: news-and-markets
+  kind: news-topic
+  connector: news-store
+  key: TOPIC_ID
+  snapshot: true
+  captured: '2026-11-27'
+  source: the pack's own lists (modules/news-and-events/packs/news-and-markets/README.md)
+  documents: 15
+  files:
+  - news-topic.2026-11-27.jsonl.gz
+  bytes: 871
+  dates: last

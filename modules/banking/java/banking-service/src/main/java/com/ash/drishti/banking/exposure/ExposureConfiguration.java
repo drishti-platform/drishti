@@ -104,23 +104,29 @@ public class ExposureConfiguration {
 
     @Bean(destroyMethod = "close")
     ExposureOfficial exposureOfficial(ExposureService svc, ExposureProperties props, ObjectProvider<LoadService> loads,
-            ObjectProvider<com.ash.drishti.engine.source.SourceRegistry> sources) {
+            ObjectProvider<com.ash.drishti.engine.source.SourceRegistry> sources, ObjectProvider<ExposureEnginePath> enginePath,
+            ObjectProvider<com.ash.drishti.kernel.api.services.Engines> engines) {
         var off = props.official();                                      // a folder or s3://, Delta (the default) or Iceberg (2.9.5)
         ExposureOfficial o = new ExposureOfficial(svc, new ExposurePublisher(com.ash.drishti.banking.official.OfficialSink.of(off.format(),
-                off.root(), off.storage(), off.retentionYears()), off.jsonl()));
+                off.root(), off.storage(), off.retentionYears(),
+                com.ash.drishti.banking.official.OfficialSink.uris("ccr-official", java.util.List.of(ExposurePublisher.NODES, ExposurePublisher.CPTY))), off.jsonl()));
         LoadService l = loads.getIfAvailable();
         if (l != null) {
             l.onReady(r -> o.onLoad(r.kind(), r.businessDate()));          // the data-load signal reloads the date, then captures it
             l.onDeleted(r -> o.onDeleted(r.kind(), r.businessDate()));     // a date deleted from the lake: dropped, never captured
         }
-        o.onPublished(() -> sources.ifAvailable(r -> r.retryFailingFor(ExposurePublisher.CPTY)));   // the exposure-results connector
+        o.onPublished(() -> {                                           // the exposure-results connector serves the new commit from now on
+            sources.ifAvailable(r -> r.written(ExposurePublisher.CPTY));
+            engines.ifAvailable(e -> e.inputsChanged(ExposurePublisher.CPTY));
+        });
+        o.engine(enginePath::getIfAvailable);                           // R2: the record's figures from the ccr engine when exposure.route says so
         return o;
     }
 
     /** The exposure figures views show (the kernel collects every ViewAugmenter: its own context's beans, a module's through the bridge). */
     @Bean
-    ExposureFigures exposureFigures(ExposureService svc, ExposureViews views) {
-        return new ExposureFigures(svc, views);
+    ExposureFigures exposureFigures(ExposureService svc, ExposureViews views, ExposureEnginePath engine) {
+        return new ExposureFigures(svc, views, engine);
     }
 
     /** A trade page's Risk links: its exposure. */

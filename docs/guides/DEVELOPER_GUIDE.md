@@ -171,6 +171,7 @@ server nor Spring, and the Delta and Iceberg source plugins read the lake throug
 | `run-configs/`, `drishti-console/run-configs/` | The IDE launchers, each project's own (IntelliJ opens `drishti`, PyCharm `drishti-console`), in the folders **IntelliJ-drishti-build/-run/-test** and **PyCharm-console-setup/-data/-run/-check**; as ordinary `*.run.xml` files, no `.idea` in the source: [IDE_GUIDE.md](IDE_GUIDE.md) |
 | `data/testdata/` | The committed test data: sixty business days of every dataset the seven packs read (5,000 trades a day per source system), `.jsonl.gz`, with `testdata.yaml` and a README ([data/testdata/README.md](../../data/testdata/README.md)) |
 | `tools/drishti.py` | The one command line over the tools below and the server's REST: `sutra`, `pack ...` (`new`, `make`, `check`, `about-check`, `diff`, `i18n`, `publish`, `install`, `regenerate`, `catalogue`, `bundle`, `verify`, `deploy`, `rollback`, `keygen`), `data ingest|load|profile`, `server health|packs|smoke`, `connector ...`, `bi ...`, `view get|explain`, `design ...`, `lake build|publish|scan|status|demo|maintain`, `doctor`, `completion`, `docs shots`; the `test_cli_*.py` and `test_drishti_cli.py` suites cover it. See [CLI_REFERENCE.md](CLI_REFERENCE.md) and [CLI_REFERENCE.md](CLI_REFERENCE.md) |
+| `tools/loaders/` | the daily loaders, one parent folder: `mrloader/` (the bank's PVF and CSV files), `external/` (public reference, statistics and market feeds), `news/` (news and events feeds), `common/` (the one feed engine behind `drishti.py feed`), `genomics/` (planned); each folder has a README for the person doing the daily loads ([tools/loaders/README.md](../../tools/loaders/README.md)) |
 | `tools/lake/` | the lake commands (`lake build|publish|scan|status|demo|maintain|undo|delete`): thin front ends that configure and start Drishti Lake's loader and upkeep (the writer is chosen by `--engine`, [CLI_REFERENCE.md section 7.6](CLI_REFERENCE.md#76-the-lake-writers---engine)) and add Drishti's parts (the data-load signal, the BI-store stamp, the lake files); the loading rules, guards, archives and maintenance are Lake's ([LOADER.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md)) |
 | `tools/testdata/` | `make_testdata.py` (writes `data/testdata`, deterministic, `--check`), `universe.py` (the fictitious counterparties, books and legal entities), `test_testdata.py`, `test_deterministic.py` (the same bytes on every Python) |
 | `tools/packgen/` | Pack generators: `banking/` (the five banking packs from one taxonomy, `make_data.py` for their samples and `--lake`/`--jsonl`), `trades/` (the common trade schema every source system writes, `schema.py`, and the ENDUR, CALYPSO and MUREX generators), `common/` (`packbuild.py`, `packsamples.py`, `walks.py`, `upper.py`), `world/`, `economics/`, `politics/`, and the retired packs' generators |
@@ -243,7 +244,7 @@ three ways:
 
 The packer and the verifier are `ModuleCli` inside the server jar (`<Drishti folder>/lib`, made by the build; `drishti.py … --jar` names another one). `pack` takes a folder in the `.dmod` layout (`module.yaml` at its root);
 the jar named in `module.yaml`'s `java.jars` is either already under `java/` or given with `--jar`. `verify` takes a `.dmod` (a folder only with `--manifest-only`) and
-`--conformance` for C1–C14, `--project <dir>` (the sources C10 reads), `--with <.dmod>` (a module it requires); exit 0 when every check passed, 1 when one failed or
+`--conformance` for C1–C14, `--project <dir>` (the sources C10 reads), `--with <.dmod>` (more packages to take the modules it requires from; those beside it are always looked at); exit 0 when every check passed, 1 when one failed or
 the module was refused, 2 for usage. `inspect` prints the manifest, the parts and the hash list's verdict; `visual <folder> --id <module> --name <kind>` adds a visual. A Gradle build, for example. Run these from your module project's folder (the one with `module.yaml` at its top; the code is the Maven or Gradle project under `java/<id>/`).
 
 ```bash
@@ -361,6 +362,7 @@ the kernel API (`com.ash.drishti.kernel.api`) and the entity types its signature
 | `module.DrishtiModule` (the manifest's `java.entry`) | started with the kernel's `ModuleContext` (kinds as rows, settings `drishti.module.<id>.*`, its data folder, audit, the business date); stopped before its context closes |
 | `approvals.ApprovalSource`, `explain.Explainer`, `view.ViewAugmenter`, `pivot.PivotSourceProvider` | the Approvals queue, Explain this number, the views, the pivot's sources |
 | `health.HealthFigures`, `capacity.CapacityFigures` | Health and the capacity page |
+| `home.MeasureSource`, `home.HomeTable` | the role Homes: a module's engine figures (KPIs, followed measures, limits) and its home tables, read live while the module is loaded |
 | `vocabulary.DomainVocabulary`, `official.OfficialResults` | the domain words, the readers of official results |
 | `ai.AiToolProvider` | held for the AI layer |
 
@@ -374,7 +376,7 @@ class loader then asks the kernel for those kernel packages too (never a library
 build it loads on (`module pack --kernel-build ID` or `--kernel-jar FILE`, default the build of the server jar that packs). Anything else is refused in words: an allowance
 on a third-party module or on a first-party claim that does not verify (C1), or another kernel build ("built for kernel X, this is Y:
 install the matching module", V3). `module inspect` and `drishti.py module list` print the origin; Health's module rows carry it.
-`check --with a.dmod,b.dmod` installs the modules it requires beside it for the runtime checks; a module with an allowance is made with its
+For the runtime checks `check` installs the modules it requires (transitively, not optional) beside it, from the packages in its own folder and any `check --with a.dmod,b.dmod`; a module with an allowance is made with its
 beans lazy there (the harness has no kernel beans).
 
 **What the bridge also connects for a first-party module's allowance** (banking's beans, as the in-process wiring had them): a connector
@@ -405,7 +407,7 @@ failure a sentence naming the file and the fix:
 | C6 Routes namespaced | `plugin.yaml` format 2, unique route ids, paths inside the module (served under `/m/<id>/`), each page present; no code in the console part |
 | C7 Help, guide, tutorial present | README with front matter, the Help file, at least one guide and one tutorial, every relative link and image of `docs/` present |
 | C8 Data contracts present | each provided kind has `packs/<pack>/contracts/<kind>.yaml` with `contract-format: 1`, a `binding-hint:` and no `storage:`; each need names a contract range |
-| C9 No secrets, no connectors, pure Python | private keys, cloud keys, `jdbc:` anywhere; connector and secret keys (`connector:`, `password:`, `token:` …) in YAML; the `python:` section's entry points present, every `requires:` vendored as a pure-Python wheel, nothing compiled |
+| C9 No secrets, no connectors, pure Python | private keys, cloud keys, `jdbc:` anywhere; connector and secret keys (`connector:`, `password:`, `token:` …) in YAML, except in connector templates (a source module's `connectors:` folder, a pack's `connectors:` entries and `connectors/examples/`) and inbox rules (`dataload:` of the module or a pack), where hosts and secrets stay `${...}` placeholders; the `python:` section's entry points present, every `requires:` vendored as a pure-Python wheel, nothing compiled |
 | C10 Licence headers | the publisher's copyright at the top of every Java source, script and style |
 | C11 Functions answer | loaded into `ModuleRuntime`, every function word has a route that answers 200 |
 | C12 Two people at once | no static field that is not final, and no static collection that is not unmodifiable (the class initialiser's `List.of`, `Map.copyOf`, `Collections.unmodifiable…`, `Stream.toList`), in the module's classes; a field that is one value for the whole engine on purpose carries `@EngineWide("why")` (kernel API) |
@@ -431,7 +433,7 @@ Help comes from `docs/help.yaml` (`sections:` with `pages:` of `file:` relative 
 **Templates** live in `console/templates/` (or `console/pages/`) and are rendered in the module's **own Jinja environment**: they extend
 `kernel/page.html` (the console's shell: top bar, command line, theme; blocks `title`, `assets`, `page` or `content`, `aside`, `scripts`),
 use the Elements macros of `kernel/elements.html` through `elements` (`elements.card`, `elements.grid`, `elements.header`,
-`elements.notice`) and the phone parts of `kernel/phone.html`, and name their own files `<id>:<path>`. Nothing else is reachable: a
+`elements.notice`) and the phone parts of `drishti-console/web/templates/kernel/phone.html`, and name their own files `<id>:<path>`. Nothing else is reachable: a
 template that includes or extends any other console template is refused. The context has `module` (id, version, title), `route`,
 `params`, `asset(path)` (`/m/<id>/static/<version>/<path>`, cached a year: the version busts it), `url_for(route_id, **params)` and
 `api(path)`, besides the shell's own values.
@@ -493,11 +495,11 @@ kernel with it alone ([KERNEL_AND_MODULES.md section 20.4](../architecture/KERNE
 
 1. **Generated.** `mvn archetype:generate -DarchetypeArtifactId=drishti-module-archetype -DgroupId=org.helixlab -DartifactId=genomics
    -Dpackage=org.helixlab.genomics -Ddomain=genomics` (the first commit of the module is the archetype's output, unchanged).
-2. **The VCF reader** (`VcfConnector`, a `SourcePlugin`): reads `data/samples/*.vcf` inside the package and `<data>/modules/genomics/vcf/`
-   (plain or gzipped VCF 4.x); one `variant` per alternate allele, the samples and their `##SAMPLE` cohorts (`Vcf`, `GenomicsData`, one
-   immutable snapshot).
-3. **The kinds** `gene` and `cohort` (`GenomicsKinds`, a `KindProvider`), computed from the variants and `gene.jsonl`; the contracts in
-   `packs/genomics/contracts/`.
+2. **The data from the lake** (`GenomicsData`, one immutable snapshot): the kinds `variant`, `sample`, `gene` and `cohort` of the module's
+   `genomics` pack, read through the kernel's bindings (the pack's Delta connector `genomics-store` over the lake `genomicslake`); the module
+   opens no file. VCF files reach the lake through the genomics loader (`tools/loaders/genomics`), one variant row per alternate allele.
+3. **The cohorts**, computed by the module from the samples and the variants they carry (a loaded cohort row adds to or replaces one); the
+   contracts in `packs/genomics/contracts/`.
 4. **The API** (`GenomicsController`, `@ModuleApi("genomics")`): `/api/v1/genomics/variants`, `/genes/{id}`, `/cohorts/{id}`; the Rachana
    function `genomics_af_class(af)`.
 5. **One page folder**, `console/pages/explorer.html`, for the six routes (`VARIANT`, `GENE`, `COHORT` and their lists), drawn with the
@@ -1819,6 +1821,31 @@ Habits that keep the suite fast and reliable:
 - Prefer one assertion chain that reads like the behaviour (`assertThat(p99).as("warm p99 ms").isLessThan(50)`).
 - Name tests as sentences: `aMissingFigureIsAnEmptyPanelNotAnError`.
 
+### 6.1 Testing the engine path
+
+VaR runs on Drishti Risk's `market-risk` engine ([ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host)), and the
+module's own code stays as the other path, so every test of it asks both. They live in `testing/drishti-modules-it` and need the folder of Risk's
+engine JARs: the ones the Drishti build placed in `<repo>/lib/engines` (linked into the test server's `lib/engines`), or the folder `-Ddrishti.risk.jars=<folder>` names; with neither they skip with that reason. Run them with
+`./mvnw -o verify -pl testing/drishti-modules-it -Dtest=<names>` (one Maven run, every name in it) after the products are installed ([QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md) section 2).
+
+| Test | What it proves |
+|---|---|
+| `RiskSideBySideTest`, `RiskSideBySideCadTest`, `RiskMaxPartsSideBySideTest` | one packaged server asked each VaR route twice, `path=in-tree` and `path=engine` (tree, contributions, scope kinds, lenses, what-ifs, history, statistics, backtesting, captures, another reporting currency, the largest-parts cut): the named fields are equal, VaR and ES to the last bit. Any difference is listed with its words and fails the test |
+| `ConsumersSideBySideTest`, `HomesSideBySideTest` | the same for what reads VaR inside Drishti: the role Homes' tables and the reports' records |
+| `ExposureSideBySideTest`, `ExposureHomesSideBySideTest`, `SimmSideBySideTest` | the same for exposure and SIMM (their default stays in-tree; these keep the engine path proven) |
+| `PackagedVarGoldenTest` | the headline figures of the committed sample lake, asserted by name |
+| `RiskSpeedCheckTest` (`-Dspeed.gate=true -Dspeed.pages=true`) | a lake of 100,000 positions: the engine's figures equal in-tree's, the page families' timings (bank, desk, book, tree, positions, role Homes) against the page bar, two viewers of one date in turn, a warm repeat with no cache miss. Figures and method: [BENCHMARK.md](../admin/BENCHMARK.md) |
+| `PreparedDateTest` | an ask at start is told "preparing", the date is ready shortly after, a load committed while people ask never produces an error or a stale figure, and the first ask after it is answered from the cache |
+| `RiskOffTest` | no engine JAR in `lib/engines`: the server starts, and every VaR route answers one sentence naming the missing engine |
+| the guards | `KernelNamesNoEngineTest` (the kernel names no engine), `ShapedAnswersGuardTest`, `CachesWeighedInBytesTest`, `ArchitectureRulesTest`, `ModuleSettingsSiteSetsTest` (retired settings stop the start), the engine host's own `EngineHostTest` |
+
+Both tiers of the engine's rows are run (`-Dsbs.tier=mapped|heap`). The speed check and the side-by-sides start a server and build lakes with
+the Python that has Drishti's libraries (`-Dspeed.python=<python>` or `-Ddrishti.python=<python>`); keep the lakes small unless you are measuring ([the
+rule](#6-testing-strategy): thousands of trades on a laptop, 100,000 positions only for the speed check, one heavy job at a time).
+
+The browser and PDF tests need Playwright with Chromium in that Python: the check and the install commands are in [QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment). A test that needs it
+skips, with the reason, when it is absent; nothing installs it.
+
 ## 7. Debugging
 
 ### 7.1 Where to look
@@ -2709,7 +2736,7 @@ Drishti finds plugins with the JDK's `ServiceLoader` (`PluginDiscovery` in `dris
 2. Make the jar visible: put it in the server's **lib folder** (`drishti.lib.path`, default `<home>/lib/ext`). Every jar there
    is loaded at start into one lib class loader under the kernel's (it never replaces a kernel class); a jar added needs no rebuild,
    only a restart. A shipped plugin is a Maven dependency of `drishti-server` instead. A connector that only one module's kinds use
-   ships **inside that module** (the genomics module's VCF reader, section 1.8): it goes with the module.
+   ships **inside that module**: it goes with the module.
 
 A plugin whose name no connector uses and that is not listed under `plugins` starts with empty settings, and, if it
 needs one, stays idle (see below). `GET /api/v1/sources` lists the running connectors; the failures are under
@@ -3236,7 +3263,7 @@ work that uses it is kept, marked *needs module freight*, and comes back with it
 |---|---|---|
 | to read a new kind of **store, protocol or file format** that any pack or module may use (a database, a broker, a vendor's files) | a **plugin**, in a jar | it knows no domain; the site makes as many connectors of it as it needs, each a file |
 | to bring a domain's **kinds, computations, functions, API, pages and Help** | a **module** (section 12.1) | it reads its data through bindings and connectors it never names |
-| a reader that **only one module's kinds** use (a format no one else reads) | a plugin **inside that module** | it arrives, starts and leaves with the module: the genomics module's VCF reader ([section 1.9](#19-the-genomics-sample-step-by-step)) |
+| a reader that **only one module's kinds** use (a format no one else reads) | a plugin **inside that module** | it arrives, starts and leaves with the module (a format that is not data in a lake; the files of a lake are loaded by a loader, as the genomics sample's VCF files are, [section 1.9](#19-the-genomics-sample-step-by-step)) |
 | a library several connectors or modules share (a JDBC driver) | neither: put the jar in `lib/` | one class loader for everyone |
 
 **1. Start from the shipped pattern.** Each shipped plugin is `plugins/drishti-plugin-<name>/`: a `pom.xml` depending on `drishti-api`,
@@ -3527,7 +3554,7 @@ A blotter is a declaration, not code: one live table of Rachana's engine ([Live 
 
 1. In your module, add `blotters/<name>.live.yaml`: `rachana: 1`, `live-table`, the `kind`, `snapshot` and `stream` (the kind), an optional
    `where` (Rachana-EL over the row), `key`, `version`, `columns`, `links`, `retention` and, for edits, `edit:` (a Rachana form with
-   `save:`; no key field: the table's key names the row). The trading module's [`trade.live.yaml`](../../modules/trading/blotters/trade.live.yaml)
+   `save:`; no key field: the table's key names the row). The trading module's [`trade.live.yaml`](../../modules/trading-systems/blotters/trade.live.yaml)
    is the worked example.
 2. List it in `module.yaml` (`blotters: {folder: blotters, list: [<name>]}`) and the kind in `data/needs.yaml`.
 3. The site binds the kind (`config/bindings.yaml`: `read:` the store, `live:` the messaging connector) and, for edits, gives the connector a

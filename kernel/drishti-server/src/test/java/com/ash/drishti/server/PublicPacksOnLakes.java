@@ -43,9 +43,10 @@ import org.springframework.test.web.servlet.MockMvc;
  * news-and-markets, static reference data). Nothing is served from a pack's samples. The subclasses share one context.
  */
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.enabled=false",
-        "drishti.packs.enabled=core,world-economy,news-and-markets,us-equities,gleif,funds",
+        "drishti.packs.enabled=core,world-economy,news-and-markets,us-equities,gleif,funds,central-banks,national-statistics,oecd,world-development,official-news,gdelt-events",
         "drishti.sources.plugins.file.enabled=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
+        "drishti.security.roles.masked.kinds[0]=*", "drishti.security.roles.masked.raw=false",
         "drishti.security.roles.full.kinds[0]=*", "drishti.security.roles.full.raw=true"})
 @AutoConfigureMockMvc
 abstract class PublicPacksOnLakes {
@@ -55,7 +56,7 @@ abstract class PublicPacksOnLakes {
 
     @DynamicPropertySource
     static void lake(DynamicPropertyRegistry r) {
-        Path lake = PublicPackLakes.lake("world-economy", "news-and-markets", "us-equities", "gleif", "funds");
+        Path lake = PublicPackLakes.lake("world-economy", "news-and-markets", "us-equities", "gleif", "funds", "central-banks", "national-statistics", "oecd", "world-development", "official-news", "gdelt-events");
         try {                                                      // the connector files are written from the packs' templates at start
             Path dir = Path.of(CONNECTORS);
             if (Files.isDirectory(dir)) {

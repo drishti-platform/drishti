@@ -593,7 +593,7 @@ All under `/api/v1/risk/exposure`. Every `GET` takes `asOf` (the business date; 
 | `GET /compare` | `a`, `b` (an id or `now`) | both, the change, PFE per tenor, trades added and removed |
 | `GET /status` | | the settings, runs loaded, hot files, sizes |
 | `GET /retention` | | each date held: what the retention keeps, the dates whose trade paths are beyond their window |
-| `GET /official` | `asOf` | the official record of a date |
+| `GET /official` | `asOf`, `trades` | the official record of a date; `trades=true` adds every trade's EE contribution the record kept (`tradeContributions`) |
 | `POST /official` | `asOf` | take the official capture now (administrators) |
 | `POST /reload` | | drop the loaded dates (administrators) |
 
@@ -1235,7 +1235,7 @@ names the format and the table in `publishError`. A table keeps the format it wa
 BI's `exposure-results` connector follows the format by itself (generated as `plugin: iceberg` over the official root; a file never
 edited follows a change, an edited one is kept and listed; `lake demo` leaves the file to the server).
 
-**Exposure from an Iceberg CCR lake.** `simulation-run` and `exposure-path` may live in Iceberg (`build_demo_lakes.py --store
+**Exposure from an Iceberg CCR lake.** `simulation-run` and `exposure-path` may live in Iceberg (`lake demo-all --store
 risk=iceberg` switches `exposure-store.yaml` with the market-risk pack's `risk-store.yaml`): the same day on Delta and on Iceberg gives
 EE, PFE, EPE, the profiles, the contributions and the official records equal to the cent (`ExposureFormatEqualityTest`). Exposure has
 one reporting currency, so there is no second one to compare.
@@ -1747,14 +1747,14 @@ amounts and initial margin held.
 The core pack's counterparties: the `CPTY:` scope adds the exposures of a counterparty's netting sets per path; the name and rating
 label the explorer.
 
-- **Data contract:** [`counterparty`](../contracts/packs/core.md#cpty-counterparty-counterparty) (CPTY), key `COUNTERPARTY_ID`; 19 fields, 4 required; the file [`counterparty.contract.yaml`](../../config/packs/core/core/contracts/counterparty.contract.yaml).
+- **Data contract:** [`counterparty`](../contracts/packs/core.md#cpty-counterparty-counterparty) (CPTY), key `COUNTERPARTY_ID`; 19 fields, 4 required; the file [`counterparty.contract.yaml`](../../modules/reference-data/packs/core/contracts/counterparty.contract.yaml).
 - **Example:** [a real record of the test data](../contracts/packs/core.md#example-core-counterparty) (files `data/testdata/core/counterparty/counterparty.*.jsonl.gz`).
 
 ### 29.8 `counterparty-group`: connected groups
 
 A group of connected counterparties (a parent and its subsidiaries): the `GROUP:` scope.
 
-- **Data contract:** [`counterparty-group`](../contracts/packs/core.md#grp-counterparty-group-counterparty-group) (GRP), key `GROUP_ID`; 5 fields, 2 required; the file [`counterparty-group.contract.yaml`](../../config/packs/core/core/contracts/counterparty-group.contract.yaml).
+- **Data contract:** [`counterparty-group`](../contracts/packs/core.md#grp-counterparty-group-counterparty-group) (GRP), key `GROUP_ID`; 5 fields, 2 required; the file [`counterparty-group.contract.yaml`](../../modules/reference-data/packs/core/contracts/counterparty-group.contract.yaml).
 - **Example:** [a real record of the test data](../contracts/packs/core.md#example-core-counterparty-group) (files `data/testdata/core/counterparty-group/counterparty-group.*.jsonl.gz`).
 <!-- guide-data:end -->
 

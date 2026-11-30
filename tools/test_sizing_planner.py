@@ -18,7 +18,9 @@ from __future__ import annotations
 
 import os
 import re
+import pathlib
 import shutil
+import tempfile
 import sys
 import unittest
 import xml.etree.ElementTree as ET
@@ -33,8 +35,7 @@ NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 class SizingPlannerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = sp.ROOT / "data" / "tmp" / f"sizing-planner-test-{os.getpid()}"
-        cls.tmp.mkdir(parents=True, exist_ok=True)
+        cls.tmp = pathlib.Path(tempfile.mkdtemp(prefix="sizing-planner-test-"))     # the session's own temp folder, never the checkout's data/
         cls.path = cls.tmp / sp.OUT.name
         sp.write(sp.build(), cls.path)
         cls.parts = sp.read(cls.path)
@@ -200,6 +201,8 @@ class SizingPlannerTest(unittest.TestCase):
         files = {str(p.relative_to(sp.TEMPLATE_OUT)).replace("\\", "/"): re.sub(r"<!--.*?-->\s*", "", p.read_text(encoding="utf-8"), flags=re.S)
                  for p in sp.TEMPLATE_OUT.rglob("*") if p.is_file()}
         meta = json.loads(files.pop("template.json"))
+        by_source = {v: k for k, v in meta["files"].items()}          # a part kept under a visible source name (_rels/root.rels.xml) is the workbook's _rels/.rels
+        files = {by_source.get(name, name): text for name, text in files.items()}
         self.assertEqual(sorted(files), sorted(meta["parts"]))
         self.assertEqual(set(meta["inputs"]), {i["name"] for i in sp.PLAN["inputs"]})
         self.assertIn("{{PRODUCT}}", files["docProps/core.xml"])

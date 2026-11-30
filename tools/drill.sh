@@ -157,7 +157,8 @@ if ! command -v "$PY" >/dev/null; then
 fi
 # the test servers run the compute pool `python` in this interpreter: a library at another version than the lock refuses every Python run
 # (DRS-9074) and fails a dozen browser tests hours later; stop now with the remedy (requirements-test.txt installs the pins)
-pins_off=$("$PY" - config/compute/locks/python.in <<'PYEOF'
+pins_of() {   # the pins the interpreter differs on (run with the caller's PYTHONPATH, or with `env -u PYTHONPATH` as the test servers see it)
+  "$@" - config/compute/locks/python.in <<'PYEOF'
 import sys
 from importlib import metadata
 off = []
@@ -172,10 +173,16 @@ for raw in open(sys.argv[1], encoding="utf-8"):
             off.append(f"{name.strip()} {have} (pinned {want.strip()})")
 print("; ".join(off))
 PYEOF
-)
+}
+pins_off=$(pins_of "$PY"); pins_off_clean=$(pins_of env -u PYTHONPATH "$PY")
 if [[ -n "$pins_off" ]]; then
   echo "drill: the Python $PY (DRISHTI_PYTHON) differs from config/compute/locks/python.in: $pins_off" >&2
   echo "       install the pins into it: $PY -m pip install -r drishti-console/requirements-test.txt (or set DRISHTI_PYTHON to a Python that has them)" >&2
+  exit 1
+fi
+if [[ "$pins_off" != "$pins_off_clean" ]]; then
+  echo "drill: the pins differ with and without PYTHONPATH: the test servers get no PYTHONPATH. With it: '${pins_off:-all match}'; without it: '${pins_off_clean:-all match}'" >&2
+  echo "       put the pinned libraries into the interpreter $PY itself (or unset PYTHONPATH)" >&2
   exit 1
 fi
 unset DRISHTI_DATA_DIR            # the caller's data folder (the owner's stack) is never the drill's: logs, tmp and the stale-state step live in <repo>/data
@@ -201,6 +208,49 @@ DRILL_TMP="${DRISHTI_DRILL_TMP:-$DATA/tmp/drill}"; mkdir -p "$DRILL_TMP"; DRILL_
 # so a mistyped one can never empty a home or a repository
 [[ "$(basename "$DRILL_TMP")" == *drill* ]] || { echo "drill: DRISHTI_DRILL_TMP=$DRILL_TMP is not a drill folder (its name must hold \"drill\")" >&2; exit 2; }
 export TMPDIR="$DRILL_TMP"
+
+# ---- pre-checks: stop before the lanes with the reason, never skip silently ------------------------------------------------------
+# the caller's DRISHTI_* settings are not the drill's: remove every one tools/testenv.py does not keep (the harness variables), and name them
+removed=$(python3 - <<'PYEOF'
+import os, sys
+sys.path.insert(0, "tools")
+import testenv
+print(" ".join(sorted(k for k in os.environ if k.startswith("DRISHTI_") and not testenv.is_harness(k)
+                       and k not in ("DRISHTI_RISK_HOME", "DRISHTI_TOOLS_HOME"))))
+PYEOF
+)
+for v in $removed; do unset "$v"; done
+[[ -z "$removed" ]] || echo "drill: removed from the environment (the caller's product settings): $removed"
+pre_fail() { echo "drill: pre-check failed: $*" >&2; exit 1; }
+# Maven reads its repository from -Dmaven.repo.local, never ~/.m2
+m2=$(grep -o -e '-Dmaven\.repo\.local=[^ ]*' <<< "${MAVEN_OPTS:-} ${DRILL_MVN_ARGS:-}" | head -1 | cut -d= -f2-)
+[[ -n "$m2" ]] || pre_fail "no -Dmaven.repo.local in MAVEN_OPTS or DRILL_MVN_ARGS (set DRISHTI_LOCAL_MAVEN_REPO in tools/drill-i9a.env); Maven would use ~/.m2"
+# a repository that holds this revision's own artefacts is read before the reactor's (and the SDK build test puts it ahead of the SDK's own)
+rev=$(sed -n 's/^-Drevision=//p' .mvn/maven.config | head -1)
+if [[ -n "$rev" ]]; then
+  held=$(ls -d "$m2"/com/ash/drishti/*/"$rev" 2>/dev/null | head -3 | tr '\n' ' ')
+  [[ -z "$held" ]] || pre_fail "the Maven repository $m2 holds this revision ($rev): $held; remove them (rm -rf $m2/com/ash/drishti/*/$rev)"
+fi
+if [[ "$MODE" != docs ]]; then
+  lw=$("$PY" tools/lake/lakewheel.py 2>&1 || true)
+  grep -q '(ok)' <<< "$lw" || pre_fail "the pinned Lake wheel is not in lib/wheels (python tools/lake/lakewheel.py did not print (ok)): $(tail -3 <<< "$lw" | tr '\n' ' ')"
+fi
+"$PY" -c "import fastapi, playwright, pytest, xdist" 2>/dev/null || pre_fail "$PY lacks fastapi, playwright, pytest or xdist (a browser lane would skip its files and pass): $PY -m pip install -r drishti-console/requirements-test.txt"
+compgen -G "${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}/chromium*" >/dev/null || pre_fail "no Chromium under PLAYWRIGHT_BROWSERS_PATH (${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}): playwright install chromium"
+if [[ "$MODE" != docs && "${DRILL_MVN_ARGS:-}" == *drishti.risk.home* ]]; then
+  rec=$(grep -o -e '-Ddrishti\.risk\.recorded=[^ ]*' <<< "$DRILL_MVN_ARGS" | head -1 | cut -d= -f2-)
+  [[ -f "$rec" ]] || pre_fail "the CCR recorder file of the side by side is missing: '${rec:-not named in DRILL_MVN_ARGS}' (-Ddrishti.risk.recorded)"
+fi
+# a java left by an earlier run, an IDE or a test server keeps memory and the fixed scratch ports: listed, never killed
+orphans=""
+for d in /proc/[0-9]*; do
+  [[ "$(cat "$d/comm" 2>/dev/null)" == java ]] || continue
+  cwd=$(readlink "$d/cwd" 2>/dev/null || true)
+  for under in "$(pwd -P)" "${DRISHTI_DRILL_COPY_DIR:-$(cd .. && pwd -P)/$(basename "$(pwd -P)")-drill-copies}" "$DRILL_TMP"; do
+    [[ "$cwd" == "$under" || "$cwd" == "$under"/* ]] && { orphans+="  pid ${d#/proc/} in $cwd"$'\n'; break; }
+  done
+done
+[[ -z "$orphans" ]] || { echo "drill: pre-check failed: java processes are running from the checkout, the copies or the drill's temp folder (stop them yourself, by PID):" >&2; printf '%s' "$orphans" >&2; exit 1; }
 DURATIONS="$LOGS/durations.json"; KNOWN=tools/drill-known.txt; PLAN=tools/drillkit/drill_plan.py
 T0=$SECONDS; STAGES=()
 # The journal (tools/drillkit/drill_journal.py): one line per finished test of the stage-two lanes, so a killed drill resumes (--resume).
@@ -836,6 +886,11 @@ else
   fi
   [[ "$MODE" == docs ]] || python3 "$GATE_PY" write --file "$GATE_MARKER" --commit "$DRILL_COMMIT"
   stage_done "gate ($(IFS=,; echo "${gate_jobs[*]}"))" $t
+fi
+if [[ "$MODE" != docs ]]; then   # the gate's build placed Drishti Risk's engine JARs: two, and which ones answered is in this log
+  mapfile -t engine_jars < <(ls "$REPO"/lib/engines/*.jar 2>/dev/null)
+  (( ${#engine_jars[@]} == 2 )) || { echo "drill: pre-check failed: $REPO/lib/engines holds ${#engine_jars[@]} engine JARs, expected 2 (python tools/drishti.py build all)" >&2; exit 1; }
+  echo "drill: engine JARs (sha256):"; sha256sum "${engine_jars[@]}" | sed 's/^/  /'
 fi
 if (( GATE_ONLY )); then
   echo "drill: stages (gate only):"; printf '  %s\n' "${STAGES[@]}"; echo "  total $(( SECONDS - T0 ))s"

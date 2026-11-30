@@ -51,6 +51,8 @@ class PacksServedWithoutDemoTest {
      *  (its sample is the pack's samples/pnl-vector.jsonl; the generator's trade-grain flag still writes it). */
     static final Set<String> EXEMPT = Set.of("us-equities/price-history", "market-risk/var-official", "counterparty-risk/exposure-official-cpty",
             "market-risk/pnl-vector",
+            // the seeded synthetic history: demo-only by decision (i9a D1), written by the server's own seeding into its own table, never test data
+            "market-risk/var-official-synthetic",
             // SIMM's licensed parameter files: a site loads the version it licenses, nothing is shipped (DRISHTI_RISK: SIMM inputs)
             "counterparty-risk/simm-parameters",
             // a site's own cohort tables, read in by the loader with its samples; the demo data has samples, genes and variants only

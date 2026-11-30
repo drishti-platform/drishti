@@ -124,11 +124,20 @@ class NewsInMemorySentinelTest {
 
     // ------------------------------------------------------------------------------------------------------------ the feed
 
+    /** The kind's committed snapshot (the one file of its data/testdata folder, whatever its date). */
+    private static Path snapshot(String kind) {
+        try (var files = Files.list(REPO.resolve("data/testdata/news-and-markets/" + kind))) {
+            return files.filter(f -> f.getFileName().toString().startsWith(kind + ".")).sorted().reduce((a, b) -> b).orElseThrow();
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     private static HttpServer feed() {
         try {
             Map<String, byte[]> bodies = Map.of(
-                    "news", marked(gz(REPO.resolve("data/testdata/news-and-markets/news/news.2026-10-18.jsonl.gz")), "news"),
-                    "quote", marked(gz(REPO.resolve("data/testdata/news-and-markets/quote/quote.2026-10-18.jsonl.gz")), "quote"),
+                    "news", marked(gz(snapshot("news")), "news"),
+                    "quote", marked(gz(snapshot("quote")), "quote"),
                     "news-topic", marked(Files.readAllBytes(REPO.resolve("modules/news-and-events/packs/news-and-markets/samples/news-topic.jsonl")), "news-topic"),
                     "listed-company", marked(Files.readAllBytes(REPO.resolve("modules/news-and-events/packs/news-and-markets/samples/listed-company.jsonl")), "listed-company"));
             HttpServer s = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);

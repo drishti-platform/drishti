@@ -56,17 +56,16 @@ class ImperfectDataTest {
     @Autowired ObjectMapper mapper;
     @Autowired JsonCodec codec;
 
+    /** Every pack's Sutras in one registry, as the server reads them: a source system's deal screens use the blocks of the trading pack they extend. */
     static List<Sutra> allSutras() throws Exception {
-        List<Sutra> out = new ArrayList<>();
-        try (Stream<Path> packs = com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath().normalize().getParent().getParent()).packDirs().stream()) {
-            for (Path pack : packs.filter(p -> Files.isDirectory(p.resolve("sutras"))).sorted().toList()) {
-                try (SutraRegistry r = new SutraRegistry(new RachanaProperties(List.of(pack.resolve("sutras").toString()), false,
-                        null, null, null, null, null, null, null, null), com.ash.drishti.rachana.LiveCompiler.current())) {
-                    out.addAll(r.all());
-                }
-            }
+        List<String> dirs;
+        try (Stream<Path> packs = com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDirs().stream()) {
+            dirs = packs.filter(p -> Files.isDirectory(p.resolve("sutras"))).sorted().map(p -> p.resolve("sutras").toString()).toList();
         }
-        return out;
+        try (SutraRegistry r = new SutraRegistry(new RachanaProperties(dirs, false,
+                null, null, null, null, null, null, null, null), com.ash.drishti.rachana.LiveCompiler.current())) {
+            return new ArrayList<>(r.all());
+        }
     }
 
     /** Scalars become the string "x"; arrays become objects and objects arrays, one level down. */
@@ -126,7 +125,7 @@ class ImperfectDataTest {
         var m = java.util.regex.Pattern.compile("(?ms)^```yaml\\s*$\\n((?:#[^\\n]*\\n|\\s*\\n)*rachana:.*?)^```\\s*$").matcher(guide);
         assertThat(m.find()).isTrue();
         Sutra s = com.ash.drishti.rachana.DrishtiRachana.parser().parse(m.group(1), "BUILD_GUIDE.md", "docs");
-        DataNode trade = codec.read(com.ash.drishti.common.PackSamples.document(Path.of(TestRoots.repo(), "modules", "banking", "packs", "trading", "samples"), "trade", "MX-20000001").orElseThrow());
+        DataNode trade = codec.read(com.ash.drishti.common.PackSamples.document(com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDir("trading").resolve("samples"), "trade", "MX-20000001").orElseThrow());
         ViewModel vm = pipeline.preview(Optional.of(s), new EntityDocument(EntityRef.of("trade", "MX-20000001"), trade,
                 new Provenance("test", 1, Instant.now(), false)));
         assertThat(vm.panels()).allSatisfy(p -> assertThat(p.empty()).as(p.id()).isFalse());

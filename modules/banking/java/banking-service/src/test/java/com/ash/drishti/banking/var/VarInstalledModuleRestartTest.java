@@ -56,6 +56,8 @@ class VarInstalledModuleRestartTest {
     void varAnswersFromTheInstalledModuleAfterEachRestart() throws Exception {
         Path repo = TestDataBook.root();
         install(repo.resolve("modules/market-data"), work, "drishti-market-data.jar");              // banking requires it
+        install(repo.resolve("modules/reference-data"), work, "drishti-reference-data.jar");        // and these two
+        install(repo.resolve("modules/trading-systems"), work, "drishti-trading-systems.jar");
         Path modules = install(repo.resolve("modules/banking"), work, "drishti-banking.jar", "drishti-compute-banking.jar");
         assertThat(modules.resolve("banking-1.0.0.dmod")).isRegularFile();
         Path data = Files.createDirectories(work.resolve("data"));
@@ -67,7 +69,7 @@ class VarInstalledModuleRestartTest {
         props.put("lake.lakes.dir", repo.resolve("config/lakes").toString());
         props.put("drishti.modules.home", modules.toString());             // where the installer put the package; the runtime finds no class in its stand-in jars: banking's are here
         props.put("drishti.modules.sources", "false");
-        props.put("drishti.packs.enabled", "market-data,market-risk");
+        props.put("drishti.packs.enabled", "market-data,trading,market-risk");
         props.put("drishti.sources.plugins.demo.enabled", "false");      // the demo off, as the owner's stack runs
         props.put("drishti.sources.connectors-dir", Files.createDirectories(work.resolve("connectors")).toString());
         props.put("drishti.rachana.hot-reload", "false");

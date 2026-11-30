@@ -132,3 +132,5 @@ i9a has changed almost every existing lane-C file since main (`git diff bd803e0f
 
 ## Owner decisions (2026-11-30)
 O1: pending restart (a node never pulls switches from peers at start). O2: the launch setting stays above the ledger, shown in Admin. O3: an unreadable switch database stops the start, in words.
+
+- O4 (owner 2026-11-30): the switch state column is a NUMBER, never BOOLEAN (portable across SQLite/Postgres and later databases): 1 on, 0 off, -1 reset (tombstone); both complete schema files change together (no migrations).

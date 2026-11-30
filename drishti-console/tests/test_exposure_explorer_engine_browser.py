@@ -14,10 +14,9 @@
 
 """The exposure explorer on a server with the routes on the engine (docs/plans/I9A_ANALYSIS.md, sections 1.3 and 6, T7): EXP BANK opens without a
 console error, the bank's tiles show the figures the API answers, and the tabs open (the counterparty board, a netting set's collateral and
-trades); the contributions by counterparty and the profile files are asked. Expected-red with the causes X1 to X6 (and the headline's key
-differences) until lanes C1, E2 and C2 land: xfailed now, xpassed the day each passes.
+trades); the contributions by counterparty and the profile files are asked. Every case must pass (no expected-red cause is listed: risk_engine_stack.ALLOWED_RED is empty).
 
-Skipped when Playwright, Chromium, the built server jar or a JDK is missing."""
+A missing Playwright, Chromium, server jar or JDK skips the file on a developer's machine and fails it in a drill (tools/testenv.py)."""
 import json
 import urllib.request
 

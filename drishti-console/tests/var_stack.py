@@ -134,7 +134,7 @@ def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = 
     ``auth``: sign-in on (the development administrator: drishti-dev-admin / drishti-dev-admin123).
 
     ``route``: ``"engine"`` or ``"in-tree"``: the four risk route switches (var, var consumers, exposure, SIMM) set to it (i9a, T13); None leaves
-    the shipped defaults (all in-tree). A switch named in ``env`` wins.
+    the shipped defaults (every risk route on the engine: the engine JARs must be in lib/engines). A switch named in ``env`` wins.
 
     ``shared``: the file only reads (TEST_HARNESS.md, "Shared read-only servers"): the next file on this worker asking for the same lake
     and settings gets this server without a start. Its own folders are then inside the server's scratch folder (relative to it), so the

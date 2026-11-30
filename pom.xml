@@ -113,7 +113,7 @@
          server's own, shared with every engine JAR of <home>/lib/engines; provided in each module (the exec jar carries them). develop until 1.0. -->
     <drishti.engine.version>0.1.0-SNAPSHOT</drishti.engine.version>
     <!-- Drishti Risk (github.com/drishti-platform/drishti-risk): the market-risk and ccr engine JARs the build places in <home>/lib/engines (packaging/dist), the
-         ones the R2 default route (asked with var.route = engine; in-tree is the default) asks. Pinned like the other products: i9a builds against 0.2.0-SNAPSHOT (drishti-risk i9a branches; 0.1.0 is the released v0.1.0 that i8 ships). drishti.risk.home is the built drishti-risk checkout (its java/risk-engine-*/target holds the JARs); -Ddrishti.risk.home=... names another. -->
+         ones the R2 default route (the engine is the default route; var.route = in-tree asks the in-tree path) asks. Pinned like the other products: i9a builds against 0.2.0-SNAPSHOT (drishti-risk i9a branches; 0.1.0 is the released v0.1.0 that i8 ships). drishti.risk.home is the built drishti-risk checkout (its java/risk-engine-*/target holds the JARs); -Ddrishti.risk.home=... names another. -->
     <drishti.risk.version>0.2.0-SNAPSHOT</drishti.risk.version>
     <drishti.risk.home>${maven.multiModuleProjectDirectory}/../drishti-risk</drishti.risk.home>
     <drishti.home.engines>${drishti.home.lib}/engines</drishti.home.engines>

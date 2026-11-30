@@ -106,8 +106,8 @@ def install(tmp_path_factory) -> Path:
     target = dest / "lib"
     target.mkdir(parents=True, exist_ok=True)
     shutil.copy2(jar, target / jar.name)
-    # the engine JARs the build places in lib/engines (Drishti Risk's market-risk and ccr), as a release ships them. R1: the shipped default
-    # routes are in-tree (config/engines/var.yaml), so an install without them proves that default; lib/ is git-ignored and a fresh worktree has none
+    # the engine JARs the build places in lib/engines (Drishti Risk's market-risk and ccr), as a release ships them. The shipped default
+    # routes are the engine (config/engines/*.yaml), so an install needs them (without them a risk route answers 503); lib/ is git-ignored and a fresh worktree has none
     engines = sorted((ROOT / "lib" / "engines").glob("*.jar"))
     if engines:
         (target / "engines").mkdir(exist_ok=True)

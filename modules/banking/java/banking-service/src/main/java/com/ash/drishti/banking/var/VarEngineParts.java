@@ -569,8 +569,50 @@ final class VarEngineParts {
         return out;
     }
 
-    /** The parts of a request: the host's labels, each part's rows in the engine's index, a node's id when the part is one. */
-    private record Plan(List<VarViews.Part> parts, List<List<Integer>> rows, List<String> nodes, boolean cut) {}
+    /**
+     * The parts of a request: the host's labels, each part's rows in the engine's index, a node's id when the part is one; {@code trades}
+     * non-null when the parts are trades cut to {@code max-parts} (the engine lists the largest: {@code part-by: trade}, {@code top}).
+     */
+    private record Plan(List<VarViews.Part> parts, List<List<Integer>> rows, List<String> nodes, boolean cut, TradeCut trades) {
+        Plan(List<VarViews.Part> parts, List<List<Integer>> rows, List<String> nodes, boolean cut) {
+            this(parts, rows, nodes, cut, null);
+        }
+    }
+
+    /**
+     * The trades of a scope holding more than {@code max-parts}, as the in-tree route lists them: the host labels the largest by gross size
+     * (its own rule, the engine's {@code top} rule) and the engine measures them, listing its {@code top} largest and the REST row with the
+     * totals over every trade. A trade the engine lists that the host did not keep (a tie at the cut ranked otherwise in the engine's book) is
+     * labelled when it comes, so a row is never lost; the parts stay at about {@code max-parts}, never every trade of the scope.
+     */
+    static final class TradeCut {
+        private final List<VarViews.Part> parts;
+        private final List<List<Integer>> rows;
+        private final java.util.function.IntFunction<VarViews.Part> label;
+        private final Map<Integer, Integer> at = new java.util.HashMap<>();
+
+        /** {@code parts} and {@code rows} (each one engine row) are the plan's own lists, added to in place; {@code label} labels an engine row. */
+        TradeCut(List<VarViews.Part> parts, List<List<Integer>> rows, java.util.function.IntFunction<VarViews.Part> label) {
+            this.parts = parts;
+            this.rows = rows;
+            this.label = label;
+            for (int i = 0; i < rows.size(); i++) {
+                at.put(rows.get(i).get(0), i);
+            }
+        }
+
+        /** The plan's index of the part of an engine row ({@code TRADE} of {@code scope-contributions}), labelled and added when not kept. */
+        int at(int engineRow) {
+            Integer i = at.get(engineRow);
+            if (i != null) {
+                return i;
+            }
+            parts.add(label.apply(engineRow));
+            rows.add(List.of(engineRow));
+            at.put(engineRow, parts.size() - 1);
+            return parts.size() - 1;
+        }
+    }
 
     /** The rows of one position of the engine's index inside the scope. */
     private static List<Integer> ownRows(EngineScopeBook book, ScopeResolver.Resolution res, String position) {
@@ -638,26 +680,39 @@ final class VarEngineParts {
                 VarViews.Sizer z = new VarViews.Sizer(b);
                 List<Integer> os = new ArrayList<>();
                 s.set().forEach(os::add);
-                if (os.size() > svc.props().maxParts()) {
-                    throw new DrishtiException(ErrorCode.BAD_REQUEST, res.canonical() + " holds " + os.size() + " trades, more than max-parts ("
-                            + svc.props().maxParts() + "): the engine measures the totals over all of them for positions only; use by=position");
+                for (int o : VarViews.largest(os, svc.props().maxParts(), z::trade)) {   // more than max-parts: the largest, as in-tree
+                    VarViews.Part pt = tradePart(p, b, book, res, date, o);
+                    parts.add(pt);
+                    rows.add(List.of(book.tradeOrdinalAnyCase(pt.key())));
                 }
-                for (int o : VarViews.largest(os, svc.props().maxParts(), z::trade)) {
-                    VarViews.Part pt = VarViews.trade(b, o, false);
-                    int e = book.tradeOrdinalAnyCase(pt.key());
-                    if (e < 0 || !res.set().contains(e)) {
-                        throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + VarEnginePath.ENGINE + " has no trade " + pt.key()
-                                + " in " + res.canonical() + " on " + date);
+                if (os.size() <= svc.props().maxParts()) {
+                    return new Plan(parts, rows, null, false);
+                }
+                TradeCut cut = new TradeCut(parts, rows, e -> {          // the engine's top and REST row: the totals over every trade
+                    int o = b.tradeOrdinalAnyCase(book.tradeId(e));
+                    if (o < 0) {
+                        throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + VarEnginePath.ENGINE + " listed a trade of "
+                                + res.canonical() + " the host does not hold on " + date);
                     }
-                    Map<String, Object> attrs = new LinkedHashMap<>(pt.attrs());
-                    attrs.replaceAll((k, v) -> v != null && svc.access().masked(p, k) ? com.ash.drishti.api.DataNode.MASK : v);
-                    parts.add(new VarViews.Part(pt.key(), pt.scope(), pt.label(), pt.kind(), null, pt.size(), attrs));
-                    rows.add(List.of(e));
-                }
-                return new Plan(parts, rows, null, false);
+                    return tradePart(p, b, book, res, date, o);
+                });
+                return new Plan(parts, rows, null, true, cut);
             }
             default -> throw new DrishtiException(ErrorCode.BAD_REQUEST, "by is child, node, part, position or trade, not " + by);
         }
+    }
+
+    /** A trade part of the scope labelled by the host (its attributes masked for the caller), its row in the engine's index checked. */
+    private VarViews.Part tradePart(Principal p, VarBook b, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, int o) {
+        VarViews.Part pt = VarViews.trade(b, o, false);
+        int e = book.tradeOrdinalAnyCase(pt.key());
+        if (e < 0 || !res.set().contains(e)) {
+            throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + VarEnginePath.ENGINE + " has no trade " + pt.key()
+                    + " in " + res.canonical() + " on " + date);
+        }
+        Map<String, Object> attrs = new LinkedHashMap<>(pt.attrs());
+        attrs.replaceAll((k, v) -> v != null && svc.access().masked(p, k) ? com.ash.drishti.api.DataNode.MASK : v);
+        return new VarViews.Part(pt.key(), pt.scope(), pt.label(), pt.kind(), null, pt.size(), attrs);
     }
 
     /** The trade columns the engine's book keeps, as it lists them for a refusal in words. */
@@ -773,13 +828,17 @@ final class VarEngineParts {
         Map<String, Object> params = scopeParams(res, currency, through);
         int max = svc.props().maxParts();
         Map<Integer, Integer> byPosition = new LinkedHashMap<>();
-        boolean cutPositions = plan.cut() && plan.parts().size() > 0 && plan.parts().get(0).kind().equals("position");
+        boolean cutTrades = plan.trades() != null;                       // more trades than max-parts: the engine's top and REST row
+        boolean cutPositions = !cutTrades && plan.cut() && plan.parts().size() > 0 && plan.parts().get(0).kind().equals("position");
         if (cutPositions) {
             params.put("part-by", "position");
             params.put("top", max);
             for (int i = 0; i < plan.parts().size(); i++) {
                 byPosition.put(book.positionIndexAnyCase(plan.parts().get(i).key()), i);
             }
+        } else if (cutTrades) {
+            params.put("part-by", "trade");
+            params.put("top", max);
         } else if (!plan.parts().isEmpty()) {
             params.put("parts", flat(plan.rows()));
             if (plan.nodes() != null) {
@@ -818,7 +877,8 @@ final class VarEngineParts {
                 rest = c;
                 continue;
             }
-            Integer at = cutPositions ? byPosition.get(((Number) c.get("POSITION")).intValue()) : part;
+            Integer at = cutPositions ? byPosition.get(((Number) c.get("POSITION")).intValue())
+                    : cutTrades ? (Integer) plan.trades().at(((Number) c.get("TRADE")).intValue()) : part;
             if (at == null) {
                 throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + VarEnginePath.ENGINE + " listed a position of "
                         + res.canonical() + " the host does not hold on " + date);

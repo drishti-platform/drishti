@@ -24,7 +24,8 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    (Lake 0.9.3 rows moved to i9c, owner 2026-11-29.)
 4. Console lake maintenance API + Delta commits/protocol/properties on the table page.
 6. (owner 2026-11-30) One Fable review of memory footprint (heap, copies, caches, mapped/Arrow use) and execution speed across
-   kernel, modules, engines, Lake and console: a ranked list of opportunities, each with evidence (file:line, measurements), expected
+   the WHOLE platform: Drishti (kernel, modules, engines, console), Drishti Risk, the platform engines, Lake, Tools, and also
+   Drishti Elements and Drishti Rachana (browser memory, render and data paths, compile/serve speed): a ranked list of opportunities, each with evidence (file:line, measurements), expected
    gain, risk and the measurement that proves it. Analysis only, no code; the owner picks what is built. Runs on the released i9a
    (after the merge), building on I9B_HEAP_PLAN.md, the i9a speed JSONs and the SIMM speed accepted for i9a.
 5. Alongside, in the product repositories only (owner 2026-11-30): Vyuha requests wave 2 (P1) as Elements 3.5 / Rachana 1.3.

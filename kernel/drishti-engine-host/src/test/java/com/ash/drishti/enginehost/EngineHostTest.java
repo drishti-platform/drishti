@@ -352,6 +352,62 @@ class EngineHostTest {
         }
     }
 
+    /**
+     * The once more after a moved input waits for the successor's preparation (the data-version trigger preparing the new version) up to
+     * the request's own deadline, not the open wait: a preparation longer than {@code open-wait-seconds} but within
+     * {@code request-seconds} answers the person asking, never "ask again" because of a commit (i9a mini-drill product defect 1).
+     */
+    @Test
+    void theAskAfterAMovedInputWaitsForTheSuccessorsPreparationUpToItsOwnDeadline(@TempDir Path root) throws Exception {
+        String file = Fixtures.GROUP_TOTALS.replace("      access:", "      limits: { request-seconds: 30, open-wait-seconds: 1 }\n"
+                + "      asks:\n        prepare-totals: { prepare: true, as: system, outputs: [ totals ] }\n      access:");
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", file), null);
+        java.util.concurrent.atomic.AtomicInteger reads = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.CountDownLatch preparing = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService trigger = java.util.concurrent.Executors.newSingleThreadExecutor();
+        HostedEngine[] engine = new HostedEngine[1];
+        List<java.util.concurrent.Future<?>> prepared = new java.util.concurrent.CopyOnWriteArrayList<>();
+        Fixtures.Kinds data = new Fixtures.Kinds() {
+            @Override
+            public java.util.Optional<ColumnSet> columns(String kind, java.util.Collection<String> paths, LocalDate date) {
+                int n = reads.incrementAndGet();
+                if (n == 1) {                                           // another writer commits while the ask's session reads ...
+                    put("item", new ColumnSet(new String[] {"i1"}, Map.of("QTY", new double[] {99}, "AMOUNT", new double[] {9.0}),
+                            Map.of("GROUP", new String[] {"A"}), LocalDate.of(2026, 11, 20)));
+                    stamps.put("item", "v2");
+                    // ... and its trigger prepares the new version, which takes longer than the open wait (2.5 s against 1 s)
+                    prepared.add(trigger.submit(() -> engine[0].runAsk("prepare-totals", com.ash.engine.RequestClass.EVENT)));
+                    try {
+                        preparing.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                } else if (n == 2) {
+                    preparing.countDown();
+                    try {
+                        Thread.sleep(2500);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                return super.columns(kind, paths, date);
+            }
+        };
+        data.sets.putAll(Fixtures.items().sets);
+        data.stamps.putAll(Fixtures.items().stamps);
+        try (EngineHost host = Fixtures.host(s, data)) {
+            host.start();
+            engine[0] = host.require("group-totals");
+            Answer next = engine[0].ask(TOTALS, ANN);                   // no ENG-5025 "ask again" though the preparation outlasts the open wait
+            assertThat(next.stamp().inputs()).containsEntry("items", "item=v2");
+            assertThat(rows(next)).containsExactly(new Object[] {"A", 1L, 99L, 9.0});
+            assertThat(prepared).hasSize(1);
+            prepared.get(0).get(30, java.util.concurrent.TimeUnit.SECONDS);
+        } finally {
+            trigger.shutdownNow();
+        }
+    }
+
     /** The once more is bounded: an input that moves at every read is refused in words ("preparing", ENG-5025) after the second session. */
     @Test
     void anInputThatKeepsMovingIsRefusedAsPreparingAfterOneMoreAsk(@TempDir Path root) throws Exception {

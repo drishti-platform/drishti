@@ -642,7 +642,8 @@ public final class HostedEngine implements AutoCloseable {
             viewers.put(signature, viewer);
         }
         Duration timeout = Duration.ofSeconds(Math.max(1, file.limits().requestSeconds()));
-        HostControl control = new HostControl(Instant.now().plus(timeout), Clock.systemUTC(), false);
+        Instant deadline = Instant.now().plus(timeout);
+        HostControl control = new HostControl(deadline, Clock.systemUTC(), false);
         Preparing mine = PREPARER.get();
         AnswerCache cache = ask.publish() ? null : answers;             // a published ask always runs (its tables are written)
         Answer answer = null;
@@ -658,12 +659,15 @@ public final class HostedEngine implements AutoCloseable {
             }
         }
         for (int attempt = 0; answer == null && attempt < 2; attempt++) {   // none kept: asked of a session (once more when its input moved)
+            // the first try waits (briefly) the open wait; the once more after a moved input waits for the successor's preparation up
+            // to the request's own deadline: a commit is never a reason to say "ask again" (a real timeout still is, in words)
+            Duration wait = attempt == 0 ? openWait(ask.requestClass()) : untilDeadline(ask.requestClass(), deadline);
             if (mine != null) {
                 mine.control().set(control);                            // the stage the engine names while it prepares, for those who wait
-            } else if (!sessions.servesStale(key)) {
-                awaitPrepared(snapshot, ask.requestClass());            // no stale version answers meanwhile: wait (briefly) for the preparation
+            } else if (attempt > 0 || !sessions.servesStale(key)) {
+                awaitPrepared(snapshot, wait);                          // no stale version answers meanwhile: wait for the preparation
             }
-            try (Admission.Permit permit = admission.admit(ask.requestClass(), id); Sessions.Lease lease = sessions.lease(key, control, openWait(ask.requestClass()), mine != null)) {
+            try (Admission.Permit permit = admission.admit(ask.requestClass(), id); Sessions.Lease lease = sessions.lease(key, control, wait, mine != null)) {
                 LakeInputs.CURRENT.set(control);
                 ASKING.set(key);
                 ASKING_SESSION.set(lease.session());
@@ -691,8 +695,8 @@ public final class HostedEngine implements AutoCloseable {
                 }
             } catch (EngineException e) {
                 // an input moved past the version the session opened on (a capture, a seeding, the start's source systems): that session
-                // is out of service; the ask is made once more on a session of the new version (the open wait bounds an interactive
-                // ask, a preparation waits for its open), so neither a user nor a preparation is told "ask again" for a commit
+                // is out of service; the ask is made once more on a session of the new version (an interactive ask waits for the
+                // successor's preparation up to its own deadline, a preparation waits for its open), so neither a user nor a preparation is told "ask again" for a commit
                 if (attempt > 0 || !LakeInputs.movedSinceOpened(e)) {
                     throw e;
                 }
@@ -1159,7 +1163,7 @@ public final class HostedEngine implements AutoCloseable {
                 new java.util.concurrent.CompletableFuture<>());
         Preparing was = preparing.putIfAbsent(snapshot, p);
         if (was != null) {
-            awaitPrepared(snapshot, RequestClass.EVENT);               // another preparation of it runs: these after it (from its cache)
+            awaitPrepared(snapshot, openWait(RequestClass.EVENT));     // another preparation of it runs: these after it (from its cache)
             for (Named n : group) {
                 out.add(ask(n.request(), n.as()));
             }
@@ -1217,15 +1221,15 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     /**
-     * Waits for a preparation of {@code snapshot} running now: an interactive ask at most the open wait, then {@code ENG-5025} with the
-     * stage the engine names; any other until it ends. Nothing to wait for: returns at once.
+     * Waits for a preparation of {@code snapshot} running now: at most {@code wait} (an interactive ask: the open wait, or its own deadline
+     * after a moved input), then {@code ENG-5025} with the stage the engine names; {@code null}: until it ends. Nothing to wait for: returns
+     * at once.
      */
-    private void awaitPrepared(Snapshot snapshot, RequestClass c) throws EngineException {
+    private void awaitPrepared(Snapshot snapshot, Duration wait) throws EngineException {
         Preparing p = preparing.get(snapshot);
         if (p == null) {
             return;
         }
-        Duration wait = openWait(c);
         try {
             if (wait == null) {
                 p.done().get();
@@ -1244,6 +1248,14 @@ public final class HostedEngine implements AutoCloseable {
             Thread.currentThread().interrupt();
             throw new EngineException("ENG-5010", Kind.CANCELLED, "interrupted while " + snapshot.text() + " was prepared");
         }
+    }
+
+    /**
+     * How long the once more after a moved input waits for the successor's preparation and open: an interactive ask until its own deadline
+     * ({@code limits.request-seconds}, at least one second), others until it opens.
+     */
+    private static Duration untilDeadline(RequestClass c, Instant deadline) {
+        return c == RequestClass.INTERACTIVE ? Duration.ofMillis(Math.max(1000, Duration.between(Instant.now(), deadline).toMillis())) : null;
     }
 
     /** How long a request of {@code c} waits for an opening session: interactive ones {@code limits.open-wait-seconds}, others until it opens. */

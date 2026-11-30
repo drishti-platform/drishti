@@ -115,6 +115,10 @@ public final class HostedEngine implements AutoCloseable {
     private volatile Sessions sessions;
     /** The engine's kept images (ENGINE_SPEC 18 rule 8): {@code <data>/engines/<id>/kept}, mapped through the kernel's FileMaps. */
     private volatile KeptImages kept;
+    /** The calls of the live generation (review D1): each ask that leases a session is counted; a switch-off drains them, then pins. */
+    private volatile CallsInFlight calls = new CallsInFlight();
+    /** Generations switched off while a call still held them: their sessions and images stay mapped until it ends (owner Q1). */
+    private final List<CallsInFlight> pinned = new java.util.concurrent.CopyOnWriteArrayList<>();
     /**
      * The host's answer cache (engine specification 13 rule 6), one for every engine of the host (null: off): a final answer kept by its
      * stamp (engine version, descriptor, options, the input stamps of the session that answered, the request with its visibility
@@ -307,6 +311,8 @@ public final class HostedEngine implements AutoCloseable {
     private Health withNotes(Health h) {
         List<String> extra = new ArrayList<>();
         preparing.keySet().stream().map(sn -> "preparing " + sn.text()).sorted().forEach(extra::add);
+        extra.addAll(calls.notes());                                    // switching off: calls in flight (review D1)
+        pinned.forEach(g -> extra.addAll(g.notes()));                   // switched off, a call still running: memory pinned (owner Q1)
         extra.addAll(hostNotes.get());
         if (extra.isEmpty()) {
             return h;
@@ -338,6 +344,21 @@ public final class HostedEngine implements AutoCloseable {
     public long memoryBytes() {
         Sessions s = sessions;
         return s == null ? 0 : s.memoryBytes();
+    }
+
+    /** Bytes kept mapped for calls that were running when the engine was switched off (owner Q1: pinned until they end or the node restarts). */
+    public long pinnedBytes() {
+        return pinned.stream().mapToLong(CallsInFlight::pinnedBytes).sum();
+    }
+
+    /** Calls still running in generations already switched off (their sessions and images pinned). */
+    public int pinnedCalls() {
+        return pinned.stream().mapToInt(CallsInFlight::held).sum();
+    }
+
+    /** The live generation's calls (package: the tests hold a call through it). */
+    CallsInFlight calls() {
+        return calls;
     }
 
     /** The engine's own log lines (its context's log) into the server's log, each once, as they are written. */
@@ -436,6 +457,7 @@ public final class HostedEngine implements AutoCloseable {
             EngineInstance inst = new EngineInstance(id, engine, jar.loader());
             executor = ex;
             context = ctx;
+            calls = new CallsInFlight();                                 // a new generation: its own calls (an old one may still be pinned)
             admission = new Admission(file.limits().concurrent());
             instance = inst;
             sessions = new Sessions(inst, file.snapshot().hot(), file.snapshot().viewers(), this::inputsFor, this::sessionClosed);
@@ -476,7 +498,7 @@ public final class HostedEngine implements AutoCloseable {
     /** RUNNING to SUSPENDED: new requests refused at once (ENG-5023), those in flight drain within the cancel latency; state and sessions kept. */
     public void suspend(String actor, String why) throws EngineException {
         EngineInstance i = require("suspend");
-        Duration grace = descriptor().limits() == null || descriptor().limits().cancelLatency() == null ? Duration.ofSeconds(1) : descriptor().limits().cancelLatency();
+        Duration grace = cancelLatency();
         String reason = (why == null || why.isBlank() ? "suspended" : why) + (actor == null || actor.isBlank() ? "" : " (by " + actor + " at " + Instant.now() + ")");
         transition(actor, "suspend", () -> i.suspend(reason, grace, null));
     }
@@ -487,7 +509,20 @@ public final class HostedEngine implements AutoCloseable {
         transition(actor, "resume", i::resume);
     }
 
-    /** Sessions closed, then the instance shut down and its threads released; harmless twice. The live outputs are forgotten. */
+    /** The descriptor's cancel latency (one second when it names none): the bounded wait of a suspend and of a switch-off. */
+    private Duration cancelLatency() {
+        Descriptor d = descriptor();
+        return d == null || d.limits() == null || d.limits().cancelLatency() == null ? Duration.ofSeconds(1) : d.limits().cancelLatency();
+    }
+
+    /**
+     * The switch-off (review D1, owner Q1): new asks are refused at once ({@code ENG-5023}, "switching off"); the calls in flight get the
+     * cancel latency to end, are cancelled through their controls, and get it again; then the instance shuts down (Admin reads "off").
+     * The generation's sessions, kept images and threads are released at once when no call holds them; a call still running (one that
+     * ignores its cancel) holds them: they stay mapped, <b>pinned</b> ({@link #pinnedBytes}, said in the health), and are released when
+     * the last such call ends, never under it: an unmap under a reading thread is a fault of the process. A new start meanwhile is a new
+     * generation beside the pinned one. Harmless twice. The live outputs are forgotten.
+     */
     public void shutdown(String actor) {
         lock.lock();
         try {
@@ -495,14 +530,12 @@ public final class HostedEngine implements AutoCloseable {
             if (i == null || i.state() == LifecycleState.SHUTDOWN) {
                 return;
             }
+            CallsInFlight held = calls;
             Sessions s = sessions;
-            if (s != null) {
-                s.close();
-            }
             KeptImages k = kept;
-            if (k != null) {
-                k.close();                                              // unmapped; the files stay for the next start to find
-            }
+            ExecutorService ex = executor;
+            java.util.function.BooleanSupplier opening = () -> s != null && s.states().stream().anyMatch(x -> "opening".equals(x.state()));
+            boolean idle = held.stop(cancelLatency(), opening);       // no new ask; bounded wait, cancel, bounded wait
             inputsByKey.clear();
             viewers.clear();
             purgeAnswers(null);
@@ -511,10 +544,27 @@ public final class HostedEngine implements AutoCloseable {
             } catch (EngineException e) {
                 // shutdown never throws; recorded by transition
             }
-            ExecutorService ex = executor;
-            if (ex != null) {
-                ex.shutdownNow();
+            Runnable release = () -> {
+                try {
+                    if (s != null) {
+                        s.close();                                      // the calls ended: no session is held
+                    }
+                    if (k != null) {
+                        k.close();                                      // unmapped; the files stay for the next start to find
+                    }
+                    if (ex != null) {
+                        ex.shutdownNow();
+                    }
+                } finally {
+                    pinned.remove(held);
+                }
+            };
+            if (!idle) {
+                pinned.add(held);
+                LOG.warn("engine {}: switched off with {} call(s) still running after twice its cancel latency; their sessions and kept images "
+                        + "stay mapped (pinned) until they end", id, held.held());
             }
+            held.releaseWhenIdle(release, () -> k == null ? 0 : k.bytes(), opening);
             outputs.forget(id);
 
         } finally {
@@ -665,49 +715,63 @@ public final class HostedEngine implements AutoCloseable {
                 answer = entry.answer();
             }
         }
-        for (int attempt = 0; answer == null && attempt < 2; attempt++) {   // none kept: asked of a session (once more when its input moved)
-            // the first try waits (briefly) the open wait; the once more after a moved input waits for the successor's preparation up
-            // to the request's own deadline: a commit is never a reason to say "ask again" (a real timeout still is, in words)
-            Duration wait = attempt == 0 ? openWait(ask.requestClass()) : untilDeadline(ask.requestClass(), deadline);
-            if (mine != null) {
-                mine.control().set(control);                            // the stage the engine names while it prepares, for those who wait
-            } else if (attempt > 0 || !sessions.servesStale(key)) {
-                awaitPrepared(snapshot, wait);                          // no stale version answers meanwhile: wait for the preparation
+        CallsInFlight held = calls;                                     // review D1: a call that leases a session is counted
+        boolean entered = false;
+        if (answer == null) {
+            if (!held.enter(control)) {
+                throw new EngineException("ENG-5023", Kind.REFUSED, id + " is switching off; ask again when it is started");
             }
-            try (Admission.Permit permit = admission.admit(ask.requestClass(), id); Sessions.Lease lease = sessions.lease(key, control, wait, mine != null)) {
-                LakeInputs.CURRENT.set(control);
-                ASKING.set(key);
-                ASKING_SESSION.set(lease.session());
-                try {
-                    // the stamp after the lease: the session is open, so the stamp names the input versions it holds; a stamp naming a
-                    // source with no version is never kept nor served (two contents could share it)
-                    String stamp = cache == null || unversioned(lease.session()) ? null : context.stamp(snapshot, request).text();
-                    Flight got = stamp == null ? null : singleFlight(stamp, cache, control, () -> askSession(i, lease, request, control), snapshot);
-                    if (got == null) {
-                        answer = askSession(i, lease, request, control);
-                        forwardLog();
-                    } else {
-                        answer = got.answer();
-                        entry = got.kept();
-                    }
-                    if (lease.note() != null) {                         // a stale session answering while its successor opens (7.2 rule 4)
-                        List<String> notes = new ArrayList<>(answer.notes());
-                        notes.add(lease.note());
-                        answer = new Answer(answer.status(), answer.tables(), answer.missing(), answer.stamp(), notes);
-                    }
-                } finally {
-                    ASKING.remove();
-                    ASKING_SESSION.remove();
-                    LakeInputs.CURRENT.remove();
+            entered = true;
+        }
+        try {
+            for (int attempt = 0; answer == null && attempt < 2; attempt++) {   // none kept: asked of a session (once more when its input moved)
+                // the first try waits (briefly) the open wait; the once more after a moved input waits for the successor's preparation up
+                // to the request's own deadline: a commit is never a reason to say "ask again" (a real timeout still is, in words)
+                Duration wait = attempt == 0 ? openWait(ask.requestClass()) : untilDeadline(ask.requestClass(), deadline);
+                if (mine != null) {
+                    mine.control().set(control);                            // the stage the engine names while it prepares, for those who wait
+                } else if (attempt > 0 || !sessions.servesStale(key)) {
+                    awaitPrepared(snapshot, wait);                          // no stale version answers meanwhile: wait for the preparation
                 }
-            } catch (EngineException e) {
-                // an input moved past the version the session opened on (a capture, a seeding, the start's source systems): that session
-                // is out of service; the ask is made once more on a session of the new version (an interactive ask waits for the
-                // successor's preparation up to its own deadline, a preparation waits for its open), so neither a user nor a preparation is told "ask again" for a commit
-                if (attempt > 0 || !LakeInputs.movedSinceOpened(e)) {
-                    throw e;
+                try (Admission.Permit permit = admission.admit(ask.requestClass(), id); Sessions.Lease lease = sessions.lease(key, control, wait, mine != null)) {
+                    LakeInputs.CURRENT.set(control);
+                    ASKING.set(key);
+                    ASKING_SESSION.set(lease.session());
+                    try {
+                        // the stamp after the lease: the session is open, so the stamp names the input versions it holds; a stamp naming a
+                        // source with no version is never kept nor served (two contents could share it)
+                        String stamp = cache == null || unversioned(lease.session()) ? null : context.stamp(snapshot, request).text();
+                        Flight got = stamp == null ? null : singleFlight(stamp, cache, control, () -> askSession(i, lease, request, control), snapshot);
+                        if (got == null) {
+                            answer = askSession(i, lease, request, control);
+                            forwardLog();
+                        } else {
+                            answer = got.answer();
+                            entry = got.kept();
+                        }
+                        if (lease.note() != null) {                         // a stale session answering while its successor opens (7.2 rule 4)
+                            List<String> notes = new ArrayList<>(answer.notes());
+                            notes.add(lease.note());
+                            answer = new Answer(answer.status(), answer.tables(), answer.missing(), answer.stamp(), notes);
+                        }
+                    } finally {
+                        ASKING.remove();
+                        ASKING_SESSION.remove();
+                        LakeInputs.CURRENT.remove();
+                    }
+                } catch (EngineException e) {
+                    // an input moved past the version the session opened on (a capture, a seeding, the start's source systems): that session
+                    // is out of service; the ask is made once more on a session of the new version (an interactive ask waits for the
+                    // successor's preparation up to its own deadline, a preparation waits for its open), so neither a user nor a preparation is told "ask again" for a commit
+                    if (attempt > 0 || !LakeInputs.movedSinceOpened(e)) {
+                        throw e;
+                    }
+                    LOG.info("engine {}: {} {}: {}; asked once more on the new version", id, ask.outputs(), snapshot.text(), e.getMessage());
                 }
-                LOG.info("engine {}: {} {}: {}; asked once more on the new version", id, ask.outputs(), snapshot.text(), e.getMessage());
+            }
+        } finally {
+            if (entered) {
+                held.exit(control);                                     // the last call of a switched-off generation releases it
             }
         }
         Answer gated = OutputGate.apply(d, answer, viewer, binding);   // on every answer, kept or not

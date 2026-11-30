@@ -648,13 +648,73 @@ public final class KindSources implements TabularSource.Resolver {
         return sampledTypes.getOrDefault(source + "|" + version + "|" + path, "string");
     }
 
-    /** The document fields of a kind on a date for a person: sampled once per data version and mask signature, then kept. */
+    /** The samples running now, per source and data version: a catalogue that waited its bound leaves its sample running for the next ask. */
+    private final Map<String, java.util.concurrent.CompletableFuture<Map<String, DocPath>>> sampling = new ConcurrentHashMap<>();
+    /** How long a catalogue on this thread waits for a document sample ({@link #catalogueWithin}); null: until it ends (a query needs its fields). */
+    private static final ThreadLocal<java.time.Duration> SAMPLE_WAIT = new ThreadLocal<>();
+    /** A field list's wait for the document sample: the promoted columns answer at once after it, the document fields on the next ask. */
+    public static final java.time.Duration CATALOGUE_SAMPLE_WAIT = java.time.Duration.ofSeconds(3);
+
+    /**
+     * Runs a field list (the pivot catalogue) whose document sample waits at most {@code wait} (i9a: a catalogue asked while the start's
+     * data-map build read the same lake timed out): past it the catalogue answers from what it has, the promoted columns with the source's
+     * metadata, and says in its notes that the document fields are being sampled; the sample goes on and the next catalogue has them.
+     */
+    public <T> T catalogueWithin(java.time.Duration wait, java.util.function.Supplier<T> call) {
+        java.time.Duration was = SAMPLE_WAIT.get();
+        SAMPLE_WAIT.set(wait);
+        try {
+            return call.get();
+        } finally {
+            if (was == null) {
+                SAMPLE_WAIT.remove();
+            } else {
+                SAMPLE_WAIT.set(was);
+            }
+        }
+    }
+
+    /**
+     * The document fields of a kind on a date for a person: sampled once per data version and mask signature, then kept. One sample of a
+     * key runs at a time (a second asker joins it); a field list ({@link #catalogueWithin}) waits for it at most its bound.
+     */
     private Map<String, DocPath> shape(DataViewService.Dataset d, LocalDate day, Principal p, String version, java.util.Set<String> promoted) {
         String key = d.kind() + "|" + version;
         Map<String, DocPath> have = shapes.get(key);
         if (have != null) {
             return have;
         }
+        long t0 = System.nanoTime();
+        java.util.concurrent.CompletableFuture<Map<String, DocPath>> run = sampling.computeIfAbsent(key, k -> {
+            java.util.concurrent.CompletableFuture<Map<String, DocPath>> f = new java.util.concurrent.CompletableFuture<>();
+            Thread.ofVirtual().name("drishti-pivot-sample-" + d.kind()).start(() -> {
+                try {
+                    f.complete(sample(d, day, p, key, promoted));
+                } catch (RuntimeException e) {
+                    f.complete(Map.of());
+                } finally {
+                    sampling.remove(k, f);
+                }
+            });
+            return f;
+        });
+        java.time.Duration wait = SAMPLE_WAIT.get();
+        try {
+            return wait == null ? run.get() : run.get(Math.max(0, wait.toMillis()), java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (java.util.concurrent.TimeoutException e) {
+            sampled.put(d.kind(), "its documents of " + (day == null ? "today" : day) + " are being sampled (" + (System.nanoTime() - t0) / 1_000_000
+                    + " ms waited): the promoted columns are listed now; ask again in a few seconds for the document fields");
+            return Map.of();                                      // not kept: the sample goes on and keeps its fields
+        } catch (java.util.concurrent.ExecutionException e) {
+            return Map.of();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Map.of();
+        }
+    }
+
+    /** One sample of a kind's documents: at most {@link #SAMPLE}, the read stopped there (the router passes a reader's stop on as it is). */
+    private Map<String, DocPath> sample(DataViewService.Dataset d, LocalDate day, Principal p, String key, java.util.Set<String> promoted) {
         List<Map<?, ?>> docs = new ArrayList<>();
         try {
             data.walk(d, day, DataSelection.parse(List.of(), List.of()), List.of(DataViewService.DOCUMENT), entitlements.masks(p) ? entitlements.redactor(p)
@@ -662,7 +722,7 @@ public final class KindSources implements TabularSource.Resolver {
                         if (docs.size() < SAMPLE && row.get(DataViewService.DOCUMENT) instanceof Map<?, ?> m) {
                             docs.add(m);
                         }
-                        return true;                              // never stopped early: a source of several connectors takes a stop as a failure
+                        return docs.size() < SAMPLE;              // stopped at the sample: never every document of the date
                     });
         } catch (java.io.IOException | RuntimeException e) {
             sampled.put(d.kind(), "no sample of its documents: " + e.getMessage());

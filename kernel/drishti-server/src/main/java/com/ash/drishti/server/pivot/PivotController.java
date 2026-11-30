@@ -114,7 +114,8 @@ public class PivotController {
     @GetMapping("/catalogue")
     public Map<String, Object> catalogue(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @RequestParam String source,
             @RequestParam(required = false) String date) {
-        return core.catalogue(on(p), source, date);
+        // the field list waits for a source's document sample a bounded time, then answers from the source's metadata and says so (i9a)
+        return kinds.catalogueWithin(KindSources.CATALOGUE_SAMPLE_WAIT, () -> core.catalogue(on(p), source, date));
     }
 
     @PostMapping("/query")

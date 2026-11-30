@@ -287,6 +287,11 @@ def _launch_server(work: Path, port: int, extra_env: dict, heap: str, own_sessio
     env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work), "DRISHTI_PORT": str(port), "DRISHTI_PYTHON": sys.executable,
            "DRISHTI_MARKET_RISK_REQUEST_SECONDS": "300",   # the engine's deadline (30 s by default) is the load's, not the test's; extra_env below wins
            **{k: os.environ[k] for k in ("DRISHTI_DISK_MINFREEGB", "DRISHTI_DISK_MINFREEPERCENT") if k in os.environ}, **extra_env}  # conftest's guard
+    # a lake folder given relative (var_stack.own_folders(shared=True): "data/var/official") is a place inside this server's own folder; lake uris
+    # must be absolute, so it is resolved against the server's working folder here, one place, before the process starts
+    for k, v in list(env.items()):
+        if k.startswith(("LAKE_", "DRISHTI_")) and k.endswith(("_ROOT", "_HOT_DIR")) and v and not os.path.isabs(v) and "://" not in v:
+            env[k] = str(work / v)
     # the server's heap: 768 MB for a page's worth of data; a file whose server holds a year of VaR history says so (heap="1536m")
     import live_traces
     live_traces.register_server_log(work / "server.log")   # the failure hook saves its tail (live_traces.py)

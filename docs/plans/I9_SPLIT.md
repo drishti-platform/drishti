@@ -23,6 +23,10 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 3. One-way audit rows: four switch stores, Jinja entity pages, browser risk maths, facts_expr → Rachana-EL, F7 javacmd error base.
    (Lake 0.9.3 rows moved to i9c, owner 2026-11-29.)
 4. Console lake maintenance API + Delta commits/protocol/properties on the table page.
+6. (owner 2026-11-30) One Fable review of memory footprint (heap, copies, caches, mapped/Arrow use) and execution speed across
+   kernel, modules, engines, Lake and console: a ranked list of opportunities, each with evidence (file:line, measurements), expected
+   gain, risk and the measurement that proves it. Analysis only, no code; the owner picks what is built. Runs on the released i9a
+   (after the merge), building on I9B_HEAP_PLAN.md, the i9a speed JSONs and the SIMM speed accepted for i9a.
 5. Alongside, in the product repositories only (owner 2026-11-30): Vyuha requests wave 2 (P1) as Elements 3.5 / Rachana 1.3.
    Starts after i9a's Wave 1 tags (Elements 3.4, Rachana 1.2); one Fable analysis first (backlog vs current Elements/Rachana and
    Drishti's needs, tests to write), then lanes on Sonnet (Opus only where the plan says). No Drishti file; Drishti keeps its pins

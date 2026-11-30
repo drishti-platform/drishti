@@ -396,8 +396,13 @@ final class ConnectorInstance implements SourcePlugin {
     }
 
     @Override
-    public String health() {
-        return delegate.health();
+    public com.ash.engine.Health health() {
+        return delegate.health();                // the same check: the registry's guard asks this instance
+    }
+
+    @Override
+    public java.util.Optional<String> livePaused() {
+        return delegate.livePaused();
     }
 
     @Override

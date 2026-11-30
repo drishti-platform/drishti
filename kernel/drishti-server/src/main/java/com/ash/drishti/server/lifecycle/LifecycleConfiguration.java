@@ -15,8 +15,8 @@
  */
 package com.ash.drishti.server.lifecycle;
 
-import com.ash.drishti.api.lifecycle.ComponentHealth;
 import com.ash.drishti.engine.source.SourceRegistry;
+import com.ash.engine.Health;
 import com.ash.drishti.identity.AuditLog;
 import com.ash.drishti.packs.Pack;
 import com.ash.drishti.packs.PackLifecycles;
@@ -36,7 +36,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.actuate.health.Health;
 import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.annotation.Bean;
@@ -62,7 +61,10 @@ public class LifecycleConfiguration {
         return new ModuleLifecycles(() -> {
             ModuleNode n = node.getIfAvailable();
             return n == null ? null : n.runtime();
-        }, packs, sources);
+        }, packs, sources, id -> {
+            ModuleNode n = node.getIfAvailable();
+            return n == null ? List.of() : n.entries(id);
+        });
     }
 
     @Bean
@@ -78,12 +80,12 @@ public class LifecycleConfiguration {
     }
 
     /**
-     * {@code /actuator/health}'s {@code lifecycle}: each module, pack and connector that is not UP, with its status and reasons. Always UP
+     * {@code /actuator/health}'s {@code lifecycle}: each module, pack, connector and engine that is not UP, with its status and reasons. Always UP
      * itself: a suspended or degraded part is an administrator's choice or a dependency's state, never the server's fault (as {@code engines}).
      */
     @Bean
     public HealthIndicator lifecycleHealthIndicator(LifecycleService service) {
-        return () -> Health.up().withDetails(service.healthSummary()).build();
+        return () -> org.springframework.boot.actuate.health.Health.up().withDetails(service.healthSummary()).build();
     }
 
     /** When the server is ready: the actions and the world wired, the booted parts RUNNING, the gate in place, the digest and metrics on. */
@@ -98,6 +100,10 @@ public class LifecycleConfiguration {
         ConnectorManager connectors = ctx.getBean(ConnectorManager.class);
         PackReloader reloader = ctx.getBean(PackReloader.class);
         ObjectProvider<EngineRegistry> engines = ctx.getBeanProvider(EngineRegistry.class);
+        ObjectProvider<com.ash.drishti.enginehost.EngineHost> hosted = ctx.getBeanProvider(com.ash.drishti.enginehost.EngineHost.class);
+        EngineLifecycles hostedEngines = new EngineLifecycles(hosted::getIfAvailable);
+        service.engines(hostedEngines);                                       // the hosted engines on the one board
+        ObjectProvider<com.ash.drishti.server.bindings.BindingService> bindings = ctx.getBeanProvider(com.ash.drishti.server.bindings.BindingService.class);
         // the modules' packs come from the resolution (a scan of folders): read once here and after each change of the packs, never per health call
         java.util.concurrent.atomic.AtomicReference<Map<String, List<String>>> modulePacks = new java.util.concurrent.atomic.AtomicReference<>(modulePacks(env));
         reloader.onChange(actor -> modulePacks.set(modulePacks(env)));
@@ -109,12 +115,20 @@ public class LifecycleConfiguration {
                     if (r != null) {
                         r.entries().forEach(x -> out.add(x.id()));
                     }
+                    com.ash.drishti.enginehost.EngineHost h = hosted.getIfAvailable();
+                    if (h != null) {
+                        h.engines().forEach(x -> out.add(x.id()));
+                    }
                     return out;
                 },
                 modulePacks::get,
                 () -> moduleConnectors(modulePacks.get(), registry),
                 sources::health,
-                id -> engineHealth(engines.getIfAvailable(), id)));
+                id -> engineHealth(hostedEngines, hosted.getIfAvailable(), engines.getIfAvailable(), id),
+                com.ash.drishti.packs.PackHealth.of(() -> {
+                    var b = bindings.getIfAvailable();
+                    return b == null ? null : b.lastResolution();
+                }, pack -> modulesOf(modulePacks.get(), pack), id -> preparing(hosted.getIfAvailable(), id))));
         reloader.onChange(packs::sync);
         packs.sync(com.ash.drishti.engine.source.SourceRegistry.SYSTEM);
         service.modules().sync(com.ash.drishti.engine.source.SourceRegistry.SYSTEM);
@@ -170,21 +184,50 @@ public class LifecycleConfiguration {
         return out;
     }
 
-    /** An engine's health from the engine registry's state: running is UP, starting DEGRADED, anything else DOWN with its word and reason. */
-    static ComponentHealth engineHealth(EngineRegistry r, String id) {
+    /** The modules whose packs include {@code pack}. */
+    static Set<String> modulesOf(Map<String, List<String>> packsOf, String pack) {
+        Set<String> out = new LinkedHashSet<>();
+        packsOf.forEach((module, list) -> {
+            if (list.contains(pack)) {
+                out.add(module);
+            }
+        });
+        return out;
+    }
+
+    /** A hosted engine's dates still preparing, in words; empty when ready (or not hosted here). A field read of the engine host. */
+    static java.util.Optional<String> preparing(com.ash.drishti.enginehost.EngineHost host, String id) {
+        if (host == null) {
+            return java.util.Optional.empty();
+        }
+        return host.engine(id).flatMap(h -> {
+            List<Map<String, String>> now = h.preparingNow();
+            return now.isEmpty() ? java.util.Optional.<String>empty()
+                    : java.util.Optional.of(String.join(", ", now.stream().map(m -> m.get("snapshot") + " (" + m.get("stage") + ")").toList()));
+        });
+    }
+
+    /**
+     * An engine's health for a pack that uses it: a hosted engine's verdict from the board (the engine host's last poll); else a compute
+     * engine's from the engine registry's state (running is UP, starting DEGRADED, suspended SUSPENDED, anything else DOWN with its word).
+     */
+    static Health engineHealth(EngineLifecycles hostedEngines, com.ash.drishti.enginehost.EngineHost host, EngineRegistry r, String id) {
         Instant now = Instant.now();
+        if (host != null && host.engine(id).isPresent()) {
+            return hostedEngines.health(id);
+        }
         if (r == null || !r.known(id)) {
-            return ComponentHealth.of(ComponentHealth.Status.DOWN, "not installed", now);
+            return Health.down(now, "not installed");
         }
         EngineRegistry.State s = r.state(id);
         String why = s.word() + (r.reason(id).isEmpty() ? "" : ": " + r.reason(id));
         if ("SUSPENDED".equals(s.name())) {
-            return ComponentHealth.of(ComponentHealth.Status.SUSPENDED, why, now);   // the engine specification's suspend (section 7.1)
+            return Health.suspended(now, why);   // the engine specification's suspend (section 7.1)
         }
         return switch (s) {
-            case RUNNING -> ComponentHealth.up(now);
-            case STARTING -> ComponentHealth.of(ComponentHealth.Status.DEGRADED, why, now);
-            default -> ComponentHealth.of(ComponentHealth.Status.DOWN, why, now);
+            case RUNNING -> Health.up(now);
+            case STARTING -> Health.degraded(now, why);
+            default -> Health.down(now, why);
         };
     }
 }

@@ -122,7 +122,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
     /** How long the rebuild after a purge waits for more purges (a burst of data-load signals) before it reads. */
     private Duration rebuildDelay = Duration.ofSeconds(5);
     private final AtomicLong builds = new AtomicLong();
-    private volatile String health = "UP (nothing computed yet)";
+    private volatile com.ash.engine.Health health = new com.ash.engine.Health(com.ash.engine.Health.State.UP, java.util.List.of("nothing computed yet"), java.time.Instant.now());
 
     @Override
     public PluginManifest manifest() {
@@ -263,8 +263,8 @@ public final class DerivedSourcePlugin implements SourcePlugin {
                 out.put("folder", String.valueOf(storeRoot));
             }
         }
-        if (!"UP".equals(health)) {
-            out.put("health", health);
+        if (health.state() != com.ash.engine.Health.State.UP || !health.reasons().isEmpty()) {
+            out.put("health", com.ash.drishti.api.lifecycle.HealthView.line(health));
         }
         return out;
     }
@@ -395,7 +395,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
         return health;
     }
 
@@ -469,7 +469,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
                         }
                     } catch (RuntimeException | OutOfMemoryError e) {
                         // the last computation stays in use; out of memory is said, not left to kill the thread silently
-                        health = (e instanceof OutOfMemoryError ? "DEGRADED: " : "DOWN: ") + e;
+                        health = e instanceof OutOfMemoryError ? com.ash.engine.Health.degraded(java.time.Instant.now(), String.valueOf(e)) : com.ash.engine.Health.down(java.time.Instant.now(), String.valueOf(e));
                         LOG.warn("derived pages for {} could not be refreshed: {}", asOf, e.toString());
                     } finally {
                         synchronized (cache) {
@@ -499,18 +499,18 @@ public final class DerivedSourcePlugin implements SourcePlugin {
                     // lost connection); the next reader builds the pages
                     LOG.info("derived pages for {} wait for the server to start: {}", asOf, e.getMessage());
                 } else {
-                    health = "DOWN: " + e.getMessage();
+                    health = com.ash.engine.Health.down(java.time.Instant.now(), String.valueOf(e.getMessage()));
                     LOG.warn("derived pages for {} could not be built: {}", asOf, e.toString());
                 }
                 f.completeExceptionally(e);
             } catch (OutOfMemoryError e) {
                 // never leave the computation pending: every later reader would wait on it forever
                 // DEGRADED, not DOWN: DOWN makes the registry restart the connector, which would run out of memory again
-                health = "DEGRADED: out of memory building the pages (lower max-stream, or give the server more heap)";
+                health = com.ash.engine.Health.degraded(java.time.Instant.now(), "out of memory building the pages (lower max-stream, or give the server more heap)");
                 LOG.error("derived pages {} for {} ran out of memory: lower its max-stream setting or raise -Xmx", sourceName, asOf);
-                f.completeExceptionally(new IllegalStateException(health, e));
+                f.completeExceptionally(new IllegalStateException(com.ash.drishti.api.lifecycle.HealthView.line(health), e));
             } catch (Error e) {
-                health = "DOWN: " + e;
+                health = com.ash.engine.Health.down(java.time.Instant.now(), String.valueOf(e));
                 f.completeExceptionally(e);
                 throw e;
             }
@@ -663,7 +663,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             }
         }
         // a cut build is said where an administrator looks (Admin -> Health), not only in the log
-        health = partial.isEmpty() ? "UP" : "DEGRADED: partial: " + String.join("; ", partial);
+        health = partial.isEmpty() ? com.ash.engine.Health.up(java.time.Instant.now()) : com.ash.engine.Health.degraded(java.time.Instant.now(), "partial: " + String.join("; ", partial));
         say(announce, "derived pages {} ({}) built in {} s: {}", sourceName, asOf.live() ? "latest" : asOf.businessDate(),
                 String.format("%.1f", (System.nanoTime() - started) / 1e9), byKind.entrySet().stream()
                         .map(e -> e.getKey() + " " + e.getValue().size() + " pages from " + String.format("%,d", scanned.getOrDefault(e.getKey(), 0)))
@@ -859,7 +859,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             store.close();
             throw e;
         }
-        health = "UP";
+        health = com.ash.engine.Health.up(java.time.Instant.now());
         say(announce, "derived pages {} ({}) built in {} s on disk ({} MB): {}", sourceName, date, String.format("%.1f", (System.nanoTime() - started) / 1e9),
                 store.sizeOnDisk() / (1024 * 1024), frozen.entrySet().stream()
                         .map(t -> t.getKey() + " " + t.getValue().size() + " pages from " + String.format("%,d", scanned.getOrDefault(t.getKey(), 0)))

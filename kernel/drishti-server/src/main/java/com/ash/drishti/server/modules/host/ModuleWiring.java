@@ -191,6 +191,11 @@ public final class ModuleWiring {
         names.add(name);
     }
 
+    /** The entries of {@code id} started by {@link #started}, while it is loaded; none otherwise. */
+    public List<DrishtiModule> entries(String id) {
+        return List.copyOf(entries.getOrDefault(id, List.of()));
+    }
+
     /** A module started: its contributions connected, then its entry started. A failure fails the module's start (nothing stays). */
     public void started(LoadedModule module, Contributions contributions) {
         Map<String, String> where = new java.util.LinkedHashMap<>();

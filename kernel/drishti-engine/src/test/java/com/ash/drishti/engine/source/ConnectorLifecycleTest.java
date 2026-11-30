@@ -89,7 +89,8 @@ class ConnectorLifecycleTest {
         Puller.LOG.clear();
         var props = new SourcesProperties(Map.of(), null, Map.of("puller", new SourcesProperties.PluginSettings(false, Map.of())), Duration.ofSeconds(1),
                 null, Map.of(), null, "off", null, Duration.ZERO);
-        return new SourceRegistry(List.of(new Puller()), props, new JsonCodec());
+        return new SourceRegistry(List.of(new Puller()), props, new JsonCodec())
+                .healthCalls(new com.ash.drishti.api.lifecycle.HealthCalls(Duration.ofSeconds(30)));   // never late on a loaded machine
     }
 
     private static SourcesProperties.ConnectorSettings on() {

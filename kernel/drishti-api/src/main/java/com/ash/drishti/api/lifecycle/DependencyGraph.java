@@ -307,25 +307,27 @@ public final class DependencyGraph {
 
     /**
      * {@code id}'s own health with its required dependencies folded in: a dependency DOWN or SUSPENDED makes the part DEGRADED (never DOWN:
-     * it still serves what does not read it), with a reason naming the dependency and its status; DEGRADED dependencies are named too.
+     * it still serves what does not read it), with a reason naming the dependency and its status; DEGRADED dependencies are named too. A
+     * dependency whose only reason is "live updates paused" ({@link com.ash.engine.Health#livePausedOnly}) is skipped: a site with no broker
+     * is not degraded (owner ruling 2026-11-30).
      */
-    public ComponentHealth rollUp(String id, ComponentHealth own, Function<String, ComponentHealth> healthOf) {
-        ComponentHealth h = own;
+    public com.ash.engine.Health rollUp(String id, com.ash.engine.Health own, Function<String, com.ash.engine.Health> healthOf) {
+        com.ash.engine.Health h = own;
         for (Dependency d : dependencies(id)) {
             if (d.optional() || d.edge() == Edge.CONTAINS) {
                 continue;
             }
-            ComponentHealth dep = nodes.contains(d.to()) ? healthOf.apply(d.to()) : null;
+            com.ash.engine.Health dep = nodes.contains(d.to()) ? healthOf.apply(d.to()) : null;
             if (dep == null) {
-                h = h.with(ComponentHealth.of(ComponentHealth.Status.DEGRADED, "needs " + d.to() + ", which does not exist here", own.checkedAt()), null);
-            } else if (dep.status() != ComponentHealth.Status.UP) {
-                String why = d.to() + ", which is " + dep.status().name().toLowerCase(java.util.Locale.ROOT)
+                h = h.with(com.ash.engine.Health.degraded(own.checkedAt(), "needs " + d.to() + ", which does not exist here"), null);
+            } else if (dep.state() != com.ash.engine.Health.State.UP && !dep.livePausedOnly()) {
+                String why = d.to() + ", which is " + dep.state().name().toLowerCase(java.util.Locale.ROOT)
                         + (dep.reasons().isEmpty() ? "" : " (" + dep.reasons().get(0) + ")");
-                h = h.with(ComponentHealth.of(ComponentHealth.Status.DEGRADED, "needs " + why, own.checkedAt()), null);
+                h = h.with(com.ash.engine.Health.degraded(own.checkedAt(), "needs " + why), null);
             }
         }
-        if (own.status() == ComponentHealth.Status.SUSPENDED || own.status() == ComponentHealth.Status.DOWN) {
-            return new ComponentHealth(own.status(), h.reasons(), own.checkedAt());
+        if (own.state() == com.ash.engine.Health.State.SUSPENDED || own.state() == com.ash.engine.Health.State.DOWN) {
+            return new com.ash.engine.Health(own.state(), h.reasons(), own.checkedAt());
         }
         return h;
     }

@@ -124,15 +124,15 @@ public final class SourceRouter implements com.ash.drishti.common.LiveSettings {
     }
 
     /**
-     * The stream connectors of {@code kind} that wait for their broker (their health says {@code WAITING}): a page of the kind serves
-     * the lake snapshot and says its live updates are paused. Each entry is the connector's own words.
+     * The stream connectors of {@code kind} whose live updates are paused ({@link SourcePlugin#livePaused}: their broker is away): a page of
+     * the kind serves the lake snapshot and says its live updates are paused. Each entry is the connector's name and its own words. A field
+     * read of each connector, never its health check.
      */
     public List<String> livePaused(String kind) {
         List<String> out = new java.util.ArrayList<>();
         for (SourcePlugin p : registry.plugins()) {
-            if ((p.manifest().kinds().contains(kind) || bound.getOrDefault(kind, List.of()).contains(p.manifest().name()))
-                    && SourceHealth.of(p) == SourceHealth.WAITING) {
-                out.add(p.manifest().name() + ": " + p.health().replaceFirst("^WAITING:\\s*", ""));
+            if (p.manifest().kinds().contains(kind) || bound.getOrDefault(kind, List.of()).contains(p.manifest().name())) {
+                p.livePaused().ifPresent(words -> out.add(p.manifest().name() + ": " + words));
             }
         }
         return out;

@@ -68,7 +68,8 @@ class SourceRegistryRetryTest {
         var props = new SourcesProperties(Map.of(), null, Map.of("stubbed", new SourcesProperties.PluginSettings(false, Map.of())), Duration.ofSeconds(1),
                 null, initial, null, "off", null, Duration.ZERO);
         RetryPolicy fast = new RetryPolicy(true, Duration.ofMillis(100), 2.0, Duration.ofMillis(400), 0, 3);
-        return new SourceRegistry(List.of(new Stubbed()), props, new JsonCodec(), fast);
+        return new SourceRegistry(List.of(new Stubbed()), props, new JsonCodec(), fast)
+                .healthCalls(new com.ash.drishti.api.lifecycle.HealthCalls(Duration.ofSeconds(30)));   // never late on a loaded machine
     }
 
     private static SourcesProperties.ConnectorSettings cs() {

@@ -44,6 +44,9 @@ import org.junit.jupiter.api.Test;
  */
 class LivePausedTest {
 
+    /** A bound no answer misses on a loaded machine: the late path is HealthCallsTest's, on latches. */
+    private static final HealthCalls ROOMY = new HealthCalls(Duration.ofSeconds(30));
+
     /** A stream connector with no broker: the lake snapshot is served, the live updates wait. */
     public static final class Streamer implements SourcePlugin {
         volatile Health state = BrokerWaiting.waiting(Instant.now(), "h:9092");
@@ -103,7 +106,7 @@ class LivePausedTest {
     @Test
     void aWaitingConnectorIsDegradedOnItsRowAndThePageOfItsKindSaysLiveUpdatesArePaused() {
         SourcesProperties props = props();
-        SourceRegistry r = new SourceRegistry(List.of(new Streamer(), new Sick()), props, new JsonCodec());
+        SourceRegistry r = new SourceRegistry(List.of(new Streamer(), new Sick()), props, new JsonCodec()).healthCalls(ROOMY);
         assertThat(r.apply("trades-live", new SourcesProperties.ConnectorSettings("streamer", true, List.of("trade"), Map.of())).state()).isEqualTo("RUNNING");
         Health h = r.health("trades-live");
         assertThat(h.state()).isEqualTo(Health.State.DEGRADED);
@@ -119,7 +122,7 @@ class LivePausedTest {
     @Test
     void aConnectedConnectorIsUpAndNoPageSaysPaused() {
         SourcesProperties props = props();
-        SourceRegistry r = new SourceRegistry(List.of(new Streamer()), props, new JsonCodec());
+        SourceRegistry r = new SourceRegistry(List.of(new Streamer()), props, new JsonCodec()).healthCalls(ROOMY);
         r.apply("trades-live", new SourcesProperties.ConnectorSettings("streamer", true, List.of("trade"), Map.of()));
         Streamer running = (Streamer) ((ConnectorInstance) r.plugin("trades-live").orElseThrow()).delegate();
         running.state = Health.up(Instant.now());
@@ -131,7 +134,7 @@ class LivePausedTest {
 
     @Test
     void aConnectorWhoseCheckThrowsIsDegradedAndStillServed() {
-        SourceRegistry r = new SourceRegistry(List.of(new Sick()), props(), new JsonCodec());
+        SourceRegistry r = new SourceRegistry(List.of(new Sick()), props(), new JsonCodec()).healthCalls(ROOMY);
         assertThat(r.apply("notes", new SourcesProperties.ConnectorSettings("sick", true, List.of("note"), Map.of())).state()).isEqualTo("RUNNING");
         Health h = r.health("notes");
         assertThat(h.state()).isEqualTo(Health.State.DEGRADED);

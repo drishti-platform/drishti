@@ -81,7 +81,10 @@ final class SuspendedSource implements InvocationHandler {
             return null;                                   // the registry closes the real plugin itself, at shutdown
         }
         if (n.equals("health") && (args == null || args.length == 0)) {
-            return "SUSPENDED: " + real.health();
+            return com.ash.engine.Health.suspended(java.time.Instant.now(), "suspended by " + machine.by());   // the stand-in's own verdict: the real check is not asked
+        }
+        if (n.equals("livePaused") && (args == null || args.length == 0)) {
+            return java.util.Optional.empty();             // suspended, not paused: the page says the connector is suspended
         }
         if (!PASS.contains(n)) {
             machine.recorder().refused();

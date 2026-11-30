@@ -306,8 +306,21 @@ public final class LifecycleMachine {
     }
 
     /** The health the state alone implies; a part folds its own knowledge into it. */
-    public ComponentHealth stateHealth() {
-        return ComponentHealth.ofState(state, failure, clock.instant());
+    public com.ash.engine.Health stateHealth() {
+        return stateHealth(state, failure, clock.instant());
+    }
+
+    /**
+     * The health a lifecycle state implies before anything else is known: RUNNING is UP, SUSPENDED is SUSPENDED, FAILED is DOWN with its
+     * failure, the rest DOWN with the state's word.
+     */
+    public static com.ash.engine.Health stateHealth(LifecycleState s, String failure, java.time.Instant at) {
+        return switch (s) {
+            case RUNNING -> com.ash.engine.Health.up(at);
+            case SUSPENDED -> com.ash.engine.Health.suspended(at, "suspended by an administrator");
+            case FAILED -> com.ash.engine.Health.down(at, failure == null || failure.isBlank() ? "failed to start" : failure);
+            default -> com.ash.engine.Health.down(at, "not running (" + s.word() + ")");
+        };
     }
 
     public ComponentStats stats() {

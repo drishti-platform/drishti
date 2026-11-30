@@ -221,15 +221,9 @@ public class EngineHostConfiguration {
         };
     }
 
-    /** LIFECYCLE.md section 7: 0 up, 1 degraded, 2 suspended, 3 down. */
+    /** LIFECYCLE.md section 7: 0 up, 1 degraded, 2 suspended, 3 down ({@link Health.State#severity}: the same numbers, by name). */
     static double health(EngineHost host, String id) {
-        Health.State s = last(host, id).map(e -> e.health().state()).orElse(Health.State.DOWN);
-        return switch (s) {
-            case UP -> 0;
-            case DEGRADED -> 1;
-            case SUSPENDED -> 2;
-            case DOWN -> 3;
-        };
+        return last(host, id).map(e -> e.health().state()).orElse(Health.State.DOWN).severity();
     }
 
     /**
@@ -243,7 +237,7 @@ public class EngineHostConfiguration {
             Map<String, Object> d = new LinkedHashMap<>();
             d.put("platform", host.platform());
             for (HostedEngine h : host.engines()) {
-                Health hh = h.health();
+                Health hh = last(host, h.id()).map(HealthBoard.Entry::health).orElse(Health.of(h.lifecycle(), java.time.Instant.now()));   // the board's last poll: no engine is called
                 d.put(h.id(), h.state() + (h.words().isBlank() ? "" : ": " + h.words()) + " | " + hh.state() + (hh.reasons().isEmpty() ? "" : " " + hh.reasons()));
             }
             if (!host.packNotes().isEmpty()) {

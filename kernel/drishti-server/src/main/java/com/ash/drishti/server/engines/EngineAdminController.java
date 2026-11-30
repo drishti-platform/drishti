@@ -316,7 +316,7 @@ public class EngineAdminController {
         com.ash.drishti.enginehost.EngineHost h = engineHost;
         if (h != null) {
             h.engine(id).filter(x -> x.descriptor() != null).ifPresent(x -> r.put("hosted",
-                    com.ash.drishti.server.enginehost.EngineHostController.card(x)));
+                    com.ash.drishti.server.enginehost.EngineHostController.card(h, x)));
         }
         return r;
     }

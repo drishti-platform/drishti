@@ -65,7 +65,8 @@ class HealthCallsTest {
     void aLateCheckKeepsTheLastVerdictOnceThenIsLateAndOneCallIsInFlight() throws Exception {
         HealthCalls calls = new HealthCalls(SHORT);
         Health good = Health.up(Instant.parse("2026-11-30T10:00:00Z"));
-        calls.bounded("engine:slow", () -> good);        // answers at once (a constant), well inside any bound
+        calls.bounded("engine:slow", () -> good);
+        assertThat(calls.pending("engine:slow").get(1, TimeUnit.MINUTES)).as("the last verdict is recorded, in time or not").isEqualTo(good);
         CountDownLatch release = new CountDownLatch(1);
         AtomicInteger asked = new AtomicInteger();
         java.util.function.Supplier<Health> hanging = () -> {
@@ -87,8 +88,8 @@ class HealthCallsTest {
         release.countDown();
         Health answered = calls.pending("engine:slow").get(1, TimeUnit.MINUTES);
         assertThat(answered.reasons()).containsExactly("cache: thrashing");
-        Health next = calls.bounded("engine:slow", () -> good);
-        assertThat(next).as("answered again: the new verdict, the late run over").isEqualTo(good);
+        calls.bounded("engine:slow", () -> good);
+        assertThat(calls.pending("engine:slow").get(1, TimeUnit.MINUTES)).as("answered again: the new verdict, the late run over").isEqualTo(good);
     }
 
     @Test

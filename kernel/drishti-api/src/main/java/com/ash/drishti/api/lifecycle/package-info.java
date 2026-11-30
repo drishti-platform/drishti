@@ -18,7 +18,8 @@
  * the engine specification (drishti-engine spec/1/SPEC.md section 7.1), with the same states and the same five transitions:
  * {@link com.ash.drishti.api.lifecycle.Lifecycle} (the contract), {@link com.ash.drishti.api.lifecycle.LifecycleState} and
  * {@link com.ash.drishti.api.lifecycle.Transition} (the table), {@link com.ash.drishti.api.lifecycle.LifecycleMachine} (the one
- * implementation of the table, with the request gate and the drain), {@link com.ash.drishti.api.lifecycle.ComponentHealth} and
+ * implementation of the table, with the request gate and the drain), {@link com.ash.engine.Health} (the family's one health shape, through
+ * {@link com.ash.drishti.api.lifecycle.HealthCalls} and written by {@link com.ash.drishti.api.lifecycle.HealthView}) and
  * {@link com.ash.drishti.api.lifecycle.ComponentStats} (what every part reports, cheaply), {@link com.ash.drishti.api.lifecycle.StatsRecorder}
  * (how it counts).
  */

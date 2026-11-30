@@ -190,7 +190,7 @@ public class CatalogController {
         for (SourcePlugin p : sources.plugins()) {
             var m = p.manifest();
             out.add(new ApiDtos.SourceInfo(m.name(), m.version(), m.kinds(), m.capabilities().live(), m.capabilities().search(),
-                    m.capabilities().reverseLookup(), p.health()));
+                    m.capabilities().reverseLookup(), com.ash.drishti.api.lifecycle.HealthView.line(sources.health(m.name()))));   // the board's verdict, bounded
         }
         return new ApiDtos.SourcesResponse(out, sources.failures());
     }

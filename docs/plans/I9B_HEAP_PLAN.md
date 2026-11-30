@@ -209,3 +209,6 @@ A6 → H-T1 green → ZK or i9c. ZV runs beside ZH. One heavy run proves H-T1; i
 - The hit index's kinds (whether path and vector rows are indexed for type-ahead): 321,230 entries are measured, their need is not.
 - Whether the path file's ids are unique per (trade, grid index, run): the duplicate rule in 2.1 assumes they may not be.
 - Lane A's and K's current descriptors beyond the grep (`api: "0.1"` in all nine).
+
+## Owner decisions (2026-11-30)
+All as recommended: D1 API 0.1.1 additive (0.2 later removes Batch/VectorSink); D2 host-owned mapped file per table version; D3 vectors as stored (float64); D4 engine memory as a heap share by default, memory-mb kept as an optional ceiling; D5 no Z2b/Z3 in i9b; D6 H-T1 bar 1024m, zero squeezes, peak live <= 600 MB at the 15,000-trade lake; D7 market-risk (ZK) only if measured at 100,000 positions, else i9c.

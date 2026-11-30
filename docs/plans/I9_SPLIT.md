@@ -26,6 +26,9 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 7. (owner 2026-11-30) Portable column types: no BOOLEAN or BIT in any schema (flags as numbers; BLOB stays allowed).
    Convert both complete schema files together (today ~12 BOOLEAN in schema-postgres.sql), the identity mappings, and a guard
    test that fails on BOOLEAN/BIT; with lane C's switch table (O4: 1 on, 0 off, -1 reset).
+   NO migrations: both schema files (schema-postgres.sql, schema-sqlite.sql) are fresh and complete (a new database is
+   created from them alone; an upgrade notes what an operator recreates). Fable verifies both files: complete, equivalent to
+   each other and to the entity mappings, no BOOLEAN/BIT, every table and index the code uses.
 6. (owner 2026-11-30) One Fable review of memory footprint (heap, copies, caches, mapped/Arrow use) and execution speed across
    the WHOLE platform: Drishti (kernel, modules, engines, console), Drishti Risk, the platform engines, Lake, Tools, and also
    Drishti Elements and Drishti Rachana (browser memory, render and data paths, compile/serve speed): a ranked list of opportunities, each with evidence (file:line, measurements), expected

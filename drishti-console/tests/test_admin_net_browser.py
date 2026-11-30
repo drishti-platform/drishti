@@ -143,11 +143,15 @@ def test_a_drain_is_sent_and_the_page_offers_undrain(browser, net_console):
     url, backend = net_console
     page = browser.new_page()
     page.goto(url + "/admin/net")
-    page.locator("[data-action=drain]").click()
+    page.wait_for_function("() => !!(window.Drishti && window.Drishti.Net && window.Drishti.Net.refresh)")   # the page's script has attached its handlers
+    with page.expect_navigation():                                                               # the action reloads the page
+        page.locator("[data-action=drain]").click()
     page.locator("[data-action=undrain]").wait_for(timeout=10000)
     assert ("POST", "/drain") in [(m, p) for m, p, *_ in backend.net_calls]
     assert "Drained" in page.locator("[data-summary]").inner_text()
-    page.locator("[data-action=undrain]").click()
+    page.wait_for_function("() => !!(window.Drishti && window.Drishti.Net && window.Drishti.Net.refresh)")   # the page's script has attached its handlers
+    with page.expect_navigation():
+        page.locator("[data-action=undrain]").click()
     page.locator("[data-action=drain]").wait_for(timeout=10000)
     page.close()
 

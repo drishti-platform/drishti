@@ -62,3 +62,43 @@ def test_the_browsers_refuse_the_live_ports_too():
     import select_helpers
     assert select_helpers._live_url("http://127.0.0.1:18480/x") and select_helpers._live_url("http://localhost:17480")
     assert not select_helpers._live_url("http://127.0.0.1:20000/") and not select_helpers._live_url("http://10.0.0.5:18480/")
+
+
+def test_the_browser_pac_sends_live_ports_to_a_closed_port():
+    import select_helpers
+    pac = select_helpers.live_pac()
+    for port in (18480, 18791, 18792, 17480):
+        assert str(port) in pac
+    assert "PROXY 127.0.0.1:9" in pac and "DIRECT" in pac
+    kw = select_helpers._with_live_block("chromium", {"args": ["--x"]})
+    assert "--x" in kw["args"] and any(a.startswith("--proxy-pac-url=data:application/x-javascript-config;base64,") for a in kw["args"])
+    assert "--proxy-bypass-list=<-loopback>" in kw["args"]
+    assert select_helpers._with_live_block("webkit", {}) == {}
+
+
+def test_a_chromium_page_cannot_reach_a_live_port():
+    """Proof in a real browser: a page on a free port fetches a live port and the connection fails (needs Playwright's Chromium)."""
+    pytest = __import__("pytest")
+    sync_api = pytest.importorskip("playwright.sync_api")
+    import http.server, threading, socket
+    import select_helpers
+    select_helpers.install_playwright_timeouts()
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        free = probe.getsockname()[1]
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", free), http.server.SimpleHTTPRequestHandler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with sync_api.sync_playwright() as p:
+            try:
+                b = p.chromium.launch()
+            except Exception as e:
+                pytest.skip(f"no chromium: {e}")
+            page = b.new_page()
+            page.goto(f"http://127.0.0.1:{free}/")
+            outcomes = page.evaluate("""async (ports) => Promise.all(ports.map(p => fetch('http://127.0.0.1:' + p + '/', {mode: 'no-cors'}).then(() => 'reached', () => 'refused')))""",
+                                     [18480, 18791, 18792, 17480])
+            b.close()
+        assert outcomes == ["refused"] * 4
+    finally:
+        srv.shutdown()

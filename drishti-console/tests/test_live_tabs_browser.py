@@ -120,11 +120,16 @@ def browser():
 
 # Counts changes to a view's strip (each frame repaints a strip cell) in a page or a pane.
 COUNT_TICKS = """() => {
-  if (window.__ticks === undefined) {
-    window.__ticks = 0;
+  if (window.__ticks === undefined) { window.__ticks = 0; window.__tickStrip = null; }
+  const attach = () => {
     const strip = document.querySelector('.strip');
-    if (strip) { new MutationObserver(() => { window.__ticks++; }).observe(strip, { subtree: true, childList: true, characterData: true }); }
-  }
+    if (strip && strip !== window.__tickStrip) {      // a strip drawn later, or replaced, is watched too
+      window.__tickStrip = strip;
+      new MutationObserver(() => { window.__ticks++; }).observe(strip, { subtree: true, childList: true, characterData: true });
+    }
+  };
+  attach();
+  if (!window.__tickWatch) { window.__tickWatch = new MutationObserver(attach); window.__tickWatch.observe(document, { subtree: true, childList: true }); }
   return window.__ticks;
 }"""
 

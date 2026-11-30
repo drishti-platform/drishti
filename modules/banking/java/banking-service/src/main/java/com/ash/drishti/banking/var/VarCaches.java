@@ -46,10 +46,18 @@ public final class VarCaches implements com.ash.drishti.server.caches.CacheGroup
         com.ash.drishti.api.DatesInUse.register(svc, VarService::openDates);
     }
 
-    /** Joins the answers and the views to the one cache budget (D3): the answers to {@code engine.answers}, the views to {@code small}. */
+    /**
+     * Joins the answers and the views to the one cache budget (D3): the answers to {@code engine.answers}, the views to {@code small}. On
+     * {@code var.route} engine the in-tree answers stay out of the pool (i9a heap A3: nobody fills them there, and a member that holds
+     * nothing took an even part of the pool from the host's answer cache); they keep their own limit.
+     */
     @Override
     public void join(com.ash.drishti.server.caches.MemoryBudget b) {
-        b.join("engine.answers", com.ash.drishti.server.caches.MemoryBudget.of("var.answers", svc.answers(), VarService.ANSWERS_BYTES));
+        if (svc.engineRouteNow()) {
+            b.leave("var.answers");
+        } else {
+            b.join("engine.answers", com.ash.drishti.server.caches.MemoryBudget.of("var.answers", svc.answers(), VarService.ANSWERS_BYTES));
+        }
         b.join("small", com.ash.drishti.server.caches.MemoryBudget.of("var.views", svc.access().cache(), (long) svc.props().viewCacheMb() << 20));
         b.join("small", com.ash.drishti.server.caches.MemoryBudget.of(NAMES, svc.loader().namesCache(), VarLoader.NAMES_BYTES));
         b.join("small", com.ash.drishti.server.caches.MemoryBudget.of(STANDALONES, svc.partTotals().cache(), VarPartTotals.OWN_LIMIT));

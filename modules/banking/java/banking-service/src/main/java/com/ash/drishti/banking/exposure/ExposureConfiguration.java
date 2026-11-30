@@ -90,8 +90,8 @@ public class ExposureConfiguration {
 
     /** The exposure engine's caches in Admin, Caches (2.9.7). */
     @Bean
-    public ExposureCaches exposureCaches(ExposureService svc) {
-        return new ExposureCaches(svc);
+    public ExposureCaches exposureCaches(ExposureService svc, org.springframework.core.env.Environment env) {
+        return new ExposureCaches(svc, () -> "engine".equalsIgnoreCase(env.getProperty(ExposureEnginePath.SETTING, "in-tree").trim()));
     }
 
     /** Explain an exposure figure (kind exposure, the one Explain of THIN_CONSOLE_DESIGN.md section 8.3). */

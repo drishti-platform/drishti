@@ -549,6 +549,11 @@ public final class VarService implements AutoCloseable {
         this.onEngineRoute = onEngine == null ? () -> false : onEngine;
     }
 
+    /** True when the family's route is the engine now (i9a heap A2, A3). */
+    boolean engineRouteNow() {
+        return onEngineRoute.getAsBoolean();
+    }
+
     /** True when {@code drishti.module.banking.var.route} is engine; a value that is neither is taken as in-tree here (asks refuse it). */
     static boolean engineRoute(org.springframework.core.env.Environment env) {
         return "engine".equalsIgnoreCase(env.getProperty(VarEnginePath.SETTING, "in-tree").trim());

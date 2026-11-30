@@ -157,3 +157,6 @@ again); nothing leaked (request threads flat, pinned bytes shown). No case is ma
 `S/lifecycle` and the body of lane B's code; the `Supplier` and `peer` call paths at run time (D5a is read from signatures); whether
 `FileMaps` takes the shared arena or the cleaner on the packaged JVM (D1 holds for the cleaner; the arena path fails closed instead);
 drishti-risk's engines; `compute/reactive`; the console's cluster views; MH section 7's cost figures (none measured).
+
+## Owner decisions (2026-11-30)
+Q1-Q9 all as recommended (pinned mapped memory of abandoned calls; EngineContext.workers() in API 0.1.1; Windows/macOS first-party Python pools standard, user-code pool off; OOM outside an engine → unhealthy + readiness DOWN, no auto-exit until i9c; scan refuses only System.exit/Runtime.halt; module failed only on faults with cool-down; ENG-1016 only when explicit ceilings exceed the pool; guards + baselines in i9b, narrowed parent context with phase 2; all five launchers folded in i9b).

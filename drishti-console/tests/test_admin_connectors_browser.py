@@ -291,7 +291,8 @@ def test_edit_test_save_disable_and_uninstall_is_the_only_way_out(browser, conn_
     page.wait_for_function("() => document.querySelector('[data-setting=\"pool-size\"]').value === '12'")   # the YAML edit reached the form
     assert page.evaluate("window.__changes") == 1                                                  # one "change" on leaving, none for the page's own text
     dlg.locator("[data-f-description]").fill("Orders database")
-    dlg.locator("[data-save]").click()
+    with page.expect_navigation():                                                                  # Save calls reloadSoon(): the next step runs on the reloaded page
+        dlg.locator("[data-save]").click()
     page.wait_for_function("() => document.querySelector('tr[data-conn=\"orders-db\"] .text-muted-d') !== null && document.body.innerText.includes('Orders database')", timeout=15000)
     assert "pool-size: 12" in backend.files["orders-db"]["text"] and "description: Orders database" in backend.files["orders-db"]["text"]
     assert "${ORDERS_DB_PASSWORD}" in backend.files["orders-db"]["text"] and "hunter2" not in backend.files["orders-db"]["text"]
@@ -311,8 +312,9 @@ def test_edit_test_save_disable_and_uninstall_is_the_only_way_out(browser, conn_
     dlg.locator("[data-close]").click()
 
     # --- disable and enable from the list (nothing uses it: no question)
-    page.locator("tr[data-conn='orders-db']").get_by_role("button", name="Disable orders-db").click()
-    page.wait_for_function("() => document.querySelector('tr[data-conn=\"orders-db\"]').innerText.includes('disabled')", timeout=15000)
+    with page.expect_navigation():                                                                  # Disable calls reloadSoon()
+        page.locator("tr[data-conn='orders-db']").get_by_role("button", name="Disable orders-db").click()
+    page.wait_for_function("() => (r => r && r.innerText.includes('disabled'))(document.querySelector('tr[data-conn=\"orders-db\"]'))", timeout=15000)
     assert _flat(backend.files["orders-db"]["text"])["enabled"] is False
 
     # --- one way out for a file connector: Uninstall (archived, restorable), no separate Delete
@@ -337,11 +339,13 @@ def test_a_connector_packs_use_asks_before_it_is_switched_off_and_is_never_delet
     conf.locator("[data-confirm-no]").click()
     assert _flat(backend.files["item-store"]["text"])["enabled"] is True
     row.get_by_role("button", name="Disable item-store").click()
-    conf.locator("[data-confirm-yes]").click()
-    page.wait_for_function("() => document.querySelector('tr[data-conn=\"item-store\"]').innerText.includes('disabled')", timeout=15000)
+    with page.expect_navigation():                                                                  # Disable calls reloadSoon()
+        conf.locator("[data-confirm-yes]").click()
+    page.wait_for_function("() => (r => r && r.innerText.includes('disabled'))(document.querySelector('tr[data-conn=\"item-store\"]'))", timeout=15000)
     assert any(c[4].get("confirm") == "true" for c in backend.calls if c[1] == "/connectors/item-store/enabled")
-    page.locator("tr[data-conn='item-store']").get_by_role("button", name="Enable item-store").click()
-    page.wait_for_function("() => document.querySelector('tr[data-conn=\"item-store\"]').innerText.includes('running')", timeout=15000)
+    with page.expect_navigation():                                                                  # Enable calls reloadSoon()
+        page.locator("tr[data-conn='item-store']").get_by_role("button", name="Enable item-store").click()
+    page.wait_for_function("() => (r => r && r.innerText.includes('running'))(document.querySelector('tr[data-conn=\"item-store\"]'))", timeout=15000)
     page.close()
 
 

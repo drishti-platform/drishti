@@ -18,7 +18,9 @@ Every case must pass on the engine path.
 
 Skipped when Playwright, Chromium, the built server jar or a JDK is missing."""
 import json
+import shutil
 import urllib.request
+from pathlib import Path
 
 import pytest
 
@@ -28,9 +30,15 @@ from test_var_explorer_browser import open_var
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
 
 
+#: the toy parameter file the SIMM tests install (the licensed ISDA files are never in the repository): without one no SIMM figure exists
+SIMM_TOY = Path(__file__).resolve().parents[2] / "modules/banking/java/banking-compute/src/test/resources/simm/simm-toy.yaml"
+
+
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    yield from engine_stack(tmp_path_factory)
+    params = tmp_path_factory.mktemp("simm-parameters")
+    shutil.copy(SIMM_TOY, params / SIMM_TOY.name)
+    yield from engine_stack(tmp_path_factory, DRISHTI_SIMM_PARAMETERS=str(params))
 
 
 def _api(base, path):

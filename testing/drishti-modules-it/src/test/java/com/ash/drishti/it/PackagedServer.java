@@ -409,6 +409,7 @@ final class PackagedServer implements AutoCloseable {
             }
         });
         PackagedServer server = new PackagedServer(work, pb.start(), port);
+        com.ash.drishti.testkit.LiveFailures.registerLog(work.resolve("server.log"));   // a failing test's live block carries its tail
         server.authorization = authorization;
         server.riskAnswers = riskAnswers;
         server.watchHeap();                                             // i9a heap A0: the evidence at the first squeeze line

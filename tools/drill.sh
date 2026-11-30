@@ -197,7 +197,16 @@ if compgen -G "$LOGS/console-*.txt" >/dev/null || compgen -G "$LOGS/rerun-*.log"
   [[ -d "$LOGS/snapshot-diffs" ]] && cp -rp "$LOGS/snapshot-diffs" "$prev"/ 2>/dev/null || true   # a failed snapshot's images outlive the next run
   rm -f "$prev/flakes.log"
   ls -1d "$LOGS"/runs/*/ 2>/dev/null | sort | head -n -20 | xargs -r rm -rf
+  [[ -f "$LOGS/live-failures.log" ]] && cp -p "$LOGS/live-failures.log" "$prev"/ 2>/dev/null || true
+  [[ -d "$LOGS/failures" ]] && cp -rp "$LOGS/failures" "$prev"/ 2>/dev/null || true
 fi
+# Live failures (owner rule 2026-11-30): every test (browser, Python, Java IT) appends a failure's details to this file the moment it fails
+# (drishti-console/tests/live_traces.py, testkit LiveFailures); a browser failure's screenshots, console errors, server-log tail and trace
+# go to $LOGS/failures/<test>/. The drill mirrors each new line into its own log while the lanes run (a tail started and killed here by PID).
+rm -rf "$LOGS/failures"; : > "$LOGS/live-failures.log"
+export DRILL_LIVE_FAILURES="$LOGS/live-failures.log" DRILL_FAILURES_DIR="$LOGS/failures"
+tail -n 0 -F "$DRILL_LIVE_FAILURES" 2>/dev/null > >(sed -u 's/^/live-failure: /') &
+LIVE_TAIL_PID=$!
 date +%Y%m%d-%H%M%S > "$LOGS/last-start.txt"
 rm -f "$LOGS"/*.secs "$LOGS"/timings-*.json "$LOGS"/rerun-*.log "$LOGS"/console-*.txt "$LOGS"/monitor-*.csv "$LOGS"/budget-*.txt   # this run's own; durations.json and flakes.log stay
 # Every temporary file of the drill goes to a folder on disk under the data folder (git-ignored with the rest of data/), never the
@@ -766,6 +775,7 @@ java25_verify() {
 DRILL_MARK=$(mktemp "$DRILL_TMP/drill-mark.XXXXXX")
 drill_cleanup() {
   stop_jobs 2>/dev/null || true
+  [[ -n "${LIVE_TAIL_PID:-}" ]] && kill "$LIVE_TAIL_PID" 2>/dev/null || true   # the live-failure mirror, by its PID
   python3 tools/drillkit/lake_cache.py prune >/dev/null 2>&1 || true
   find "$DATA/tmp" -maxdepth 1 -type d -name 'stale-*' -mtime +7 -exec rm -rf {} + 2>/dev/null || true   # D3: the moved-aside server states of earlier drills, after a week
   python3 "$PLAN" merge --durations "$DURATIONS" "$LOGS"/timings-*.json 2>/dev/null || true
@@ -985,6 +995,10 @@ else
     (( STAGED )) && echo "drill: staged: group $group done in $(( SECONDS - group_start ))s"
   done < <(python3 tools/drillkit/drill_lanes.py stages $( (( STAGED )) && echo --staged ) "${selected[@]}")
   python3 "$JOURNAL_PY" summary
+  if compgen -G "$LOGS/failures/*" >/dev/null; then
+    echo "drill: failure folders (screenshots, console errors, server-log tails) in $LOGS/failures:"; ls -1 "$LOGS/failures" | sed 's/^/  /'
+  fi
+  [[ -s "$LOGS/live-failures.log" ]] && echo "drill: $(grep -c '^FAILED ' "$LOGS/live-failures.log") failure block(s) in $LOGS/live-failures.log"
   # a browser lane that skipped more than the mini-drill's count has run less than it should (a file skipped whole for a missing library
   # still counts here; the pre-check holds the libraries). Raise the number only with the mini-drill's own count in the commit message.
   BROWSER_SKIPPED_MAX=${DRILL_BROWSER_SKIPPED_MAX:-100}

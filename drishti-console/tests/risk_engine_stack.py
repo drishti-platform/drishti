@@ -100,5 +100,7 @@ class Faults:
 
     def __init__(self, pg):
         self.errors: list[str] = []
+        import live_traces
+        live_traces.register_faults(self)
         pg.on("pageerror", lambda e: self.errors.append(f"pageerror: {e}"))
         pg.on("console", lambda m: self.errors.append(f"console: {m.text}") if m.type == "error" else None)

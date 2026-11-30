@@ -148,6 +148,10 @@ class Browsers:
                 await page.route("**/*", route)
             try:
                 yield page
+            except BaseException as e:   # the test failed inside the page's block: its screenshot and errors now, before the reset
+                import live_traces
+                await live_traces.save_async_page(page, e)
+                raise
             finally:
                 try:
                     await self._reset(ctx, show_everything)

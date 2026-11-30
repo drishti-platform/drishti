@@ -288,6 +288,8 @@ def _launch_server(work: Path, port: int, extra_env: dict, heap: str, own_sessio
            "DRISHTI_MARKET_RISK_REQUEST_SECONDS": "300",   # the engine's deadline (30 s by default) is the load's, not the test's; extra_env below wins
            **{k: os.environ[k] for k in ("DRISHTI_DISK_MINFREEGB", "DRISHTI_DISK_MINFREEPERCENT") if k in os.environ}, **extra_env}  # conftest's guard
     # the server's heap: 768 MB for a page's worth of data; a file whose server holds a year of VaR history says so (heap="1536m")
+    import live_traces
+    live_traces.register_server_log(work / "server.log")   # the failure hook saves its tail (live_traces.py)
     return subprocess.Popen(java_cmd(str(JAVA), [f"-Xmx{heap}", *launch()], tmp=work / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,
                             stdout=(work / "server.log").open("w"), stderr=subprocess.STDOUT, start_new_session=own_session)
 

@@ -105,6 +105,19 @@ final class VarLoader {
     }
 
     /**
+     * True when a connector holds {@code date}'s vectors or scenario PVs (the dates the engine path can answer: one it does not hold is
+     * refused, DRS-1001); true too when no source can say without reading data (then the ask finds out).
+     */
+    boolean holds(LocalDate date) {
+        java.util.Optional<java.util.NavigableSet<LocalDate>> v = router.heldDates(props.kinds().vector());
+        java.util.Optional<java.util.NavigableSet<LocalDate>> pv = router.heldDates(props.kinds().scenarioPv());
+        if (v.isEmpty() && pv.isEmpty()) {
+            return true;
+        }
+        return v.map(s -> s.contains(date)).orElse(false) || pv.map(s -> s.contains(date)).orElse(false);
+    }
+
+    /**
      * The nearest business date on or before {@code date} that has P&amp;L (vectors or scenario PVs) <b>and</b> a normal scenario set, or null
      * (a compare date such as "1 week" ago may fall on a day with P&amp;L but no set: the answer is the nearest earlier date that has both).
      */

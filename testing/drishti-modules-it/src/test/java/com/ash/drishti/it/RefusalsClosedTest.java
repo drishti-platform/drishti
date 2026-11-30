@@ -81,7 +81,8 @@ class RefusalsClosedTest {
             case "X2" -> new String[] {"GET", X + "/scope/profile?asOf=" + DATE + "&scope=BANK&format=csv"};
             case "X3" -> new String[] {"POST", X + "/predeal?asOf=" + DATE, "{\"counterparty\":\"CP-ALDERSHOT\",\"assetClass\":\"Rates\",\"notional\":\"50m\",\"maturity\":\"2031-09-30\"}"};
             case "X4" -> new String[] {"GET", X + "/scope/contributions?asOf=" + DATE + "&scope=BANK&by=netting-set&alone=true"};
-            case "X5" -> new String[] {"GET", X + "/scope/contributions?asOf=" + DATE + "&scope=BANK&by=nettingSet"};
+            // the access levels on the parts (by netting set: the level hides a set's trades); "nettingSet" is no by value on either path (400)
+            case "X5" -> new String[] {"GET", X + "/scope/contributions?asOf=" + DATE + "&scope=BANK&by=netting-set"};
             case "X6" -> new String[] {"GET", X + "/scope/contributions?asOf=" + DATE + "&scope=BANK&by=counterparty"};
             default -> throw new IllegalArgumentException(cause);
         };

@@ -267,6 +267,12 @@ class ExposureSpeedCheckTest {
     static final long BAR_FIRST_MS = Long.getLong("speed.bar.first-ms", 1000);
     /** D3: warm asks (netting set and SIMM, p50) accepted up to this many times in-tree ({@code -Dspeed.bar.ratio}), with a small slack for a 1 ms in-tree. */
     static final double BAR_RATIO = Double.parseDouble(System.getProperty("speed.bar.ratio", "2.0"));
+
+    /**
+     * The SIMM total p50 the owner accepted on the engine whatever the in-tree time (2026-11-30, i9a: engine 20 ms against in-tree 7 ms at
+     * the 10K lake, "20 ms is ok"; i9b's engine and heap review looks at SIMM speed again). Above it the 2x bar applies as before.
+     */
+    static final long SIMM_ACCEPTED_MS = Long.getLong("speed.simm.accepted-ms", 25);
     static final long BAR_SLACK_MS = 5;
 
     /** The bars (plan I9A_ANALYSIS section 4, decision D3) against the numbers the run put in {@code out}; the words of each bar missed. */
@@ -280,7 +286,10 @@ class ExposureSpeedCheckTest {
             missed.add("SIMM total p50 not measured: no netting set answered SIMM on both paths (the lake needs the sensitivities and DRISHTI_SIMM_PARAMETERS; first "
                     + "refusal " + out.get("simm_first_refusal") + ")");
         } else {
-            ratio(missed, "SIMM total p50", num(out, "simm_p50_ms_engine"), num(out, "simm_p50_ms_in-tree"));
+            long simm = num(out, "simm_p50_ms_engine");
+            if (simm > SIMM_ACCEPTED_MS) {                              // owner 2026-11-30: a SIMM total of 20 ms on the engine is accepted
+                ratio(missed, "SIMM total p50", simm, num(out, "simm_p50_ms_in-tree"));
+            }
         }
         return missed;
     }

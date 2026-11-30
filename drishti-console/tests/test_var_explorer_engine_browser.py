@@ -23,7 +23,7 @@ import urllib.request
 
 import pytest
 
-from risk_engine_stack import Faults, engine_stack
+from risk_engine_stack import Faults, engine_stack, warm
 from test_var_explorer_browser import open_var, painted
 from test_var_lens_browser import TILE, lens_painted, money
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
@@ -42,6 +42,7 @@ def _api(base, path):
 
 def test_the_bank_opens_without_a_console_error_and_the_tiles_show_the_figures(stack, browser):
     base = str(stack)
+    warm(base, "/api/var/scope?scope=BANK")
     api = _api(base, "/api/var/scope?scope=BANK")
     pg = open_var(browser, base, "/var?scope=BANK")
     faults = Faults(pg)
@@ -54,6 +55,7 @@ def test_the_bank_opens_without_a_console_error_and_the_tiles_show_the_figures(s
 
 def test_the_tabs_open_without_a_console_error(stack, browser):
     base = str(stack)
+    warm(base, "/api/var/scope?scope=BANK")
     for tab in ("hist", "contrib", "captures"):
         pg = open_var(browser, base, f"/var?scope=BANK&tab={tab}")
         faults = Faults(pg)
@@ -64,6 +66,7 @@ def test_the_tabs_open_without_a_console_error(stack, browser):
 
 
 def test_the_lens_picker_redraws_the_page(stack, browser):
+    warm(str(stack), "/api/var/scope?scope=BANK")
     pg = open_var(browser, str(stack), "/var?scope=BANK&h=10d&m=sqrt10")
     faults = Faults(pg)
     lens_painted(pg, "10D-SQRT10|0.99|0.975")

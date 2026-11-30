@@ -65,6 +65,36 @@ def engine_stack(tmp_path_factory, **more: str):
     yield from var_server(tmp_path_factory, shared_lake(tmp_path_factory), route="engine", DRISHTI_VAR_SCENARIO_WINDOW="all", **more)
 
 
+def warm(base: str, *paths: str, seconds: float = 180.0) -> None:
+    """Asks each API path until it answers 200, so a page opened next finds the engine's date prepared (an interactive ask of a date still opening
+    answers 503 DRS-1024 "preparing", Retry-After; the browser logs that as a console error and :class:`Faults` fails the test). Any other status
+    fails at once; the 180 s are for each path."""
+    import json
+    import time
+    import urllib.error
+    import urllib.request
+    for path in paths:
+        end = time.monotonic() + seconds
+        while True:
+            try:
+                with urllib.request.urlopen(base + path, timeout=60) as r:
+                    if r.status == 200:
+                        break
+            except urllib.error.HTTPError as e:
+                body = e.read().decode("utf-8", "replace")
+                code = ""
+                try:
+                    code = str(json.loads(body).get("code", ""))
+                except ValueError:
+                    pass
+                if e.code != 503 or ("DRS-1024" not in code and "DRS-1024" not in body and not e.headers.get("Retry-After")):
+                    raise AssertionError(f"warm {path}: HTTP {e.code} {body[:300]}") from e
+                delay = float(e.headers.get("Retry-After") or 2)
+                if time.monotonic() + delay > end:
+                    raise AssertionError(f"warm {path}: still preparing after {seconds:.0f} s: {body[:300]}") from e
+                time.sleep(min(max(delay, 0.5), 10))
+
+
 class Faults:
     """What a page logs to its console as an error, and its uncaught errors: attach before the page loads, read after."""
 

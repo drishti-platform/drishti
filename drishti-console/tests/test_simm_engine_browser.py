@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pytest
 
-from risk_engine_stack import Faults, engine_stack
+from risk_engine_stack import Faults, engine_stack, warm
 from test_exposure_explorer_browser import _engine_ready
 from test_var_explorer_browser import open_var
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
@@ -52,6 +52,7 @@ def test_the_page_lists_the_netting_sets_and_opens_a_record_without_a_console_er
     listed = _api(base, "/api/simm/netting-sets")
     assert listed["rows"], listed
     first = listed["rows"][0]["nettingSet"]
+    warm(base, "/api/simm?nettingSet=" + first)
     pg = open_var(browser, base, "/simm?nettingSet=" + first)
     faults = Faults(pg)
     wait(pg, "document.querySelector('[data-sm-pane]') !== null", 180)

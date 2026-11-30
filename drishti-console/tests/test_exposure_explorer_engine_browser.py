@@ -23,7 +23,7 @@ import urllib.request
 
 import pytest
 
-from risk_engine_stack import Faults, engine_stack
+from risk_engine_stack import Faults, engine_stack, warm
 from test_exposure_explorer_browser import PAINT_S, SET, _engine_ready, painted
 from test_var_explorer_browser import open_var
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
@@ -62,6 +62,7 @@ def test_the_contributions_by_counterparty_and_the_profile_files(stack):
 def test_a_netting_set_opens_its_tabs(stack, browser):
     base = str(stack)
     _engine_ready(base)
+    warm(base, "/api/exposure/scope?scope=" + SET)   # a cold engine answers 503 "preparing" to the first ask, and the page would log it
     pg = open_var(browser, base, "/exposure?scope=" + SET)
     faults = Faults(pg)
     wait(pg, "document.querySelector('[data-exposure]') && document.querySelector('[data-exposure]').dataset.painted === %r" % SET, PAINT_S)

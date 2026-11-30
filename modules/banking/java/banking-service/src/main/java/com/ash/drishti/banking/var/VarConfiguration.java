@@ -81,6 +81,7 @@ public class VarConfiguration {
         svc.shards(new VarShards(props, sharding, shardSettings, loader, new com.ash.drishti.server.shard.ShardPeers(VarSharding.MEASURE.service(), net::getIfAvailable, digests::getIfAvailable), access,
                 sums).start());
         VarPositions.install(new VarPositions(svc));
+        svc.onEngineRoute(() -> VarService.engineRoute(env));          // i9a heap A2: no in-tree currency books built ahead on the engine route
         seedSystemBaskets(svc, packs, env);
         return svc;
     }
@@ -374,6 +375,12 @@ public class VarConfiguration {
         VarProperties props = e.getApplicationContext().getBean(VarProperties.class);
         VarService svc = e.getApplicationContext().getBean(VarService.class);
         if (!svc.running()) {
+            return;
+        }
+        if (VarService.engineRoute(e.getApplicationContext().getEnvironment())) {
+            // i9a heap A2: on var.route engine nothing reads the in-tree dates: neither the date before is opened at start nor the newest
+            // captured in-tree (the next data-load signal or an asked capture records it; after a switch back to in-tree they open cold)
+            org.slf4j.LoggerFactory.getLogger(VarConfiguration.class).info("VaR: var.route engine: no in-tree date opened or captured at start");
             return;
         }
         // drishti.var.preload-previous-date (config/engines/var.yaml): the business date before the newest opened too, after the newest,

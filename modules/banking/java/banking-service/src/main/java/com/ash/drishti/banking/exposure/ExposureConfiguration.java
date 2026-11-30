@@ -165,6 +165,12 @@ public class ExposureConfiguration {
         if (!svc.running() || !props.official().enabled() || !props.official().onStart()) {
             return;
         }
+        if ("engine".equalsIgnoreCase(e.getApplicationContext().getEnvironment().getProperty(ExposureEnginePath.SETTING, "in-tree").trim())) {
+            // i9a heap A2: on exposure.route engine the capture would open the in-tree date at start, which nothing else reads there; the
+            // next data-load signal or an asked capture records the date
+            org.slf4j.LoggerFactory.getLogger(ExposureConfiguration.class).info("exposure: exposure.route engine: no in-tree date captured at start");
+            return;
+        }
         e.getApplicationContext().getBean(ExposureOfficial.class).later(() -> svc.loader().latest());
     }
 }

@@ -541,12 +541,28 @@ public final class VarService implements AutoCloseable {
 
     // ---------------------------------------------------------------------------------------------------------------- currencies
 
+    /** True when {@code var.route} is engine (i9a heap A2): the in-tree currency books are not built ahead. */
+    private volatile java.util.function.BooleanSupplier onEngineRoute = () -> false;
+
+    /** Sets what says the family's route is the engine (the configuration's; tests leave it in-tree). */
+    void onEngineRoute(java.util.function.BooleanSupplier onEngine) {
+        this.onEngineRoute = onEngine == null ? () -> false : onEngine;
+    }
+
+    /** True when {@code drishti.module.banking.var.route} is engine; a value that is neither is taken as in-tree here (asks refuse it). */
+    static boolean engineRoute(org.springframework.core.env.Environment env) {
+        return "engine".equalsIgnoreCase(env.getProperty(VarEnginePath.SETTING, "in-tree").trim());
+    }
+
     /**
      * Queues the listed currencies of a date just loaded (once per date and version), when the date is among the newest
      * {@code currency-retention-dates} and the tiered memory is on (a heap date would hold every currency's vectors on the heap: there
      * they stay on first ask). Then the retention: listed-currency files of older dates are deleted.
      */
     private void buildAhead(VarDate usd) {
+        if (onEngineRoute.getAsBoolean()) {
+            return;                                                     // i9a heap A2: on var.route engine nobody reads the in-tree currency books
+        }
         if (!loader.tier().mapped() || props.currencies().size() <= 1 || !aheadQueued.add(usd.date() + "|" + usd.version())) {
             return;
         }

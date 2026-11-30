@@ -31,3 +31,4 @@ plugins/drishti-plugin-s3/src/main/java/com/ash/drishti/plugin/s3/S3SourcePlugin
 modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/frtb/FrtbService.java#cache  FRTB-SA answers per scope and lens, 64, TTL 10 min; to weigh with the 2.9.11.a benchmark
 modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/simm/SimmService.java#cache  SIMM answers per netting set and regime, TTL 10 min; to weigh with the 2.9.11.a benchmark
 modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/simm/SimmService.java#overridden  parsed parameter files with a validator's overrides, 32, small
+modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/ExposureAccess.java#rules  each entry is one row-rule string of a person's exposure access levels (a few hundred bytes); 512 entries

@@ -286,7 +286,7 @@ final class VarEngineShape {
     private Map<String, Object> provenance(Facts f, String kind) {
         VarDate d = dateFor(f);
         Map<String, Object> m = d == null ? bare(f) : held(f, kind, d);
-        m.put("engine", "market-risk engine (Drishti Risk)");
+        m.put("engine", "market-risk engine (" + com.ash.drishti.common.Branding.current().feature("Risk") + ")");
         m.put("tier", "market-risk engine's index of the date");
         m.put("computedAt", Instant.now().toString());
         m.put("computeMs", f.computeMs());

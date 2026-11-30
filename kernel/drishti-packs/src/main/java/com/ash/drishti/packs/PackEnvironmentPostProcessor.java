@@ -207,7 +207,7 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
         }
         List<String> unknown = named.stream().map(String::trim).filter(n -> !n.startsWith("-") && failed.getOrDefault(n, "").contains("(DRS-1041)")).toList();
         if (!unknown.isEmpty()) {
-            throw new IllegalStateException("Drishti will not start under the production profile: DRISHTI_PACKS (drishti.packs.enabled) names "
+            throw new IllegalStateException(com.ash.drishti.common.Branding.current().productOr("The server") + " will not start under the production profile: DRISHTI_PACKS (drishti.packs.enabled) names "
                     + (unknown.size() == 1 ? "a pack" : "packs") + " no layer has: " + String.join(", ", unknown)
                     + ". Fix: correct the name or take it out (the development and demo profiles start and report it in Health)");
         }

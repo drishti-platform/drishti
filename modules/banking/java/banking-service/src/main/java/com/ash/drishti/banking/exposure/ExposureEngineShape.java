@@ -195,7 +195,7 @@ final class ExposureEngineShape {
                 + ", EPE and EEPE over min(1 year, the longest maturity) = " + out.get("horizonYears") + " years");
         m.put("contributions", "PFE: the " + es.props().contributionWindow() + " paths around the quantile at the peak date, scaled to add up "
                 + "to the peak; EE and EPE: each part's mean (Euler)");
-        m.put("engine", "ccr engine (Drishti Risk)");
+        m.put("engine", "ccr engine (" + com.ash.drishti.common.Branding.current().feature("Risk") + ")");
         m.put("view", p == null || es.access().levels(p).isEmpty() ? "every counterparty at trades level"
                 : "restricted by access level (the engine answers the netting sets your levels let you see)");
         m.put("tier", "ccr engine's book of the date");

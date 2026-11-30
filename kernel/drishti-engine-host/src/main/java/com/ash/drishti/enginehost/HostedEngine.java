@@ -1469,7 +1469,7 @@ public final class HostedEngine implements AutoCloseable {
 
     /**
      * Whether a data-version trigger watches one of the inputs that moved: its {@code inputs:} list (none: every input). An input it does not
-     * watch (market-risk's var-history: a capture, a seeding) leaves the session stale for its next ask but never re-prepares the date.
+     * watch (an engine's official-records input: a capture, a seeding) leaves the session stale for its next ask but never re-prepares the date.
      */
     static boolean watches(EngineFile.Trigger t, java.util.Set<String> moved) {
         List<String> watched = t.inputs() != null && !t.inputs().isEmpty() ? t.inputs() : t.input() == null ? List.of() : List.of(t.input());

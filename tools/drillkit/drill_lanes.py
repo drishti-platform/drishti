@@ -70,13 +70,20 @@ LANE_RULES: tuple[tuple[str, frozenset[str]], ...] = (
 )
 
 
+STAGES = (("browser",), ("other", "tools-a", "tools-b", "anywhere", "dropin", "containers"), ("java21", "java25"))
+
+
 def stage_groups(selected: list[str], staged: bool) -> list[list[str]]:
-    """The groups of lanes the drill starts one after the other: all at once, or with --staged the browser lane alone, then the rest."""
+    """The groups of lanes the drill starts one after the other: all at once, or with --staged three: the browser lane alone (what load breaks),
+    then the console and tool lanes with the anywhere, drop-in and container lanes, then the Java lanes (each class a server)."""
     lanes = [l for l in LANES if l in set(selected)]
-    if not staged or "browser" not in lanes:
+    if not staged:
         return [lanes] if lanes else []
-    rest = [l for l in lanes if l != "browser"]
-    return [["browser"], rest] if rest else [["browser"]]
+    groups = [[l for l in lanes if l in stage] for stage in STAGES]
+    rest = [l for l in lanes if not any(l in stage for stage in STAGES)]   # a lane none of the three names runs with the last group
+    if rest:
+        groups[-1] += rest
+    return [g for g in groups if g]
 
 
 def lanes_for(path: str) -> frozenset[str]:

@@ -229,7 +229,7 @@ m2=$(grep -o -e '-Dmaven\.repo\.local=[^ ]*' <<< "${MAVEN_OPTS:-} ${DRILL_MVN_AR
 rev=$(sed -n 's/^-Drevision=//p' .mvn/maven.config | head -1)
 if [[ -n "$rev" ]]; then
   held=$( { compgen -G "$m2/com/ash/drishti/*/$rev" || true; } | head -3 | tr '\n' ' ')   # (ls -d would list "." under nullglob)
-  [[ -z "$held" ]] || pre_fail "the Maven repository $m2 holds this revision ($rev): $held; remove them (rm -rf $m2/com/ash/drishti/*/$rev)"
+  [[ -z "$held" ]] || pre_fail "the Maven repository $m2 holds this revision ($rev): $held; delete those folders (the com/ash/drishti/*/$rev ones) and run again"
 fi
 if [[ "$MODE" != docs ]]; then
   lw=$("$PY" tools/lake/lakewheel.py 2>&1 || true)
@@ -439,12 +439,12 @@ console_files() {   # name, workers, failed files re-run at a time, then the fil
 console_run() {   # console_files' run, its serial group and its re-runs (name, workers, reruns, dist, verbose, parallel, serial, out: the caller's)
   local rc=0
   DRISHTI_SNAPSHOT_REPORT="$LOGS/snapshots.jsonl" DRISHTI_SNAPSHOT_DIFFS="$LOGS/snapshot-diffs" DRISHTI_PAGELOAD_LOG="$LOGS/pageloads.jsonl" DRISHTI_SWEEP_OUT="$LOGS/sweep" DRILL_MIN_FREE_GB="${DRILL_MIN_FREE_GB:-6}" DRILL_TIMINGS_OUT="$LOGS/timings-$name.json" PYTHONPATH="$PWD/tools/drillkit${PYTHONPATH:+:$PYTHONPATH}" \
-    timeout --kill-after=60 "$LANE_LIMIT" "$PY" -m pytest -q "${verbose[@]}" -rfE -p drill_timings -n "$workers" --dist "$dist" --no-loadscope-reorder "$@" \
+    timeout --kill-after=60 "$LANE_LIMIT" "$PY" -m pytest -q "${verbose[@]}" -rfEs -p drill_timings -n "$workers" --dist "$dist" --no-loadscope-reorder "$@" \
       "${parallel[@]}" > "$out" 2>&1 || rc=$?
   if (( ${#serial[@]} )) && (( rc == 0 || rc == 1 )); then   # the serial group: one test at a time, on the lane's server (5: none in these files)
     local src=0
     DRISHTI_SNAPSHOT_REPORT="$LOGS/snapshots.jsonl" DRISHTI_SNAPSHOT_DIFFS="$LOGS/snapshot-diffs" DRISHTI_PAGELOAD_LOG="$LOGS/pageloads.jsonl" DRISHTI_SWEEP_OUT="$LOGS/sweep" DRILL_MIN_FREE_GB="${DRILL_MIN_FREE_GB:-6}" DRILL_TIMINGS_OUT="$LOGS/timings-$name-serial.json" PYTHONPATH="$PWD/tools/drillkit${PYTHONPATH:+:$PYTHONPATH}" \
-      timeout --kill-after=60 "$LANE_LIMIT" "$PY" -m pytest -q "${verbose[@]}" -rfE -p drill_timings -n 0 "$@" "${serial[@]}" >> "$out" 2>&1 || src=$?
+      timeout --kill-after=60 "$LANE_LIMIT" "$PY" -m pytest -q "${verbose[@]}" -rfEs -p drill_timings -n 0 "$@" "${serial[@]}" >> "$out" 2>&1 || src=$?
     (( src == 5 )) && src=0
     (( src > rc )) && rc=$src
   fi
@@ -951,7 +951,11 @@ else
       dropin) start_job dropin niced 5 release_dropin ;;
       java25)
         if [[ -x "$JAVA25_HOME/bin/java" ]]; then start_job java25 niced 10 java25_verify
-        else echo "drill: no JDK 25 at $JAVA25_HOME (set JAVA25_HOME): the forward-compatibility run is skipped" >&2; return 1; fi ;;
+        else
+          echo "drill: no JDK 25 at $JAVA25_HOME (set JAVA25_HOME): the forward-compatibility run is skipped" >&2
+          unset "RUN_LANE[java25]"; echo 0 > "$LOGS/java25.secs"   # java21's timing step waits for this file: a lane that never starts must not stall it
+          return 1
+        fi ;;
     esac
     stage2+=("$( [[ $1 == browser || $1 == other ]] && echo "console-$1" || echo "$1")")
   }
@@ -981,6 +985,15 @@ else
     (( STAGED )) && echo "drill: staged: group $group done in $(( SECONDS - group_start ))s"
   done < <(python3 tools/drillkit/drill_lanes.py stages $( (( STAGED )) && echo --staged ) "${selected[@]}")
   python3 "$JOURNAL_PY" summary
+  # a browser lane that skipped more than the mini-drill's count has run less than it should (a file skipped whole for a missing library
+  # still counts here; the pre-check holds the libraries). Raise the number only with the mini-drill's own count in the commit message.
+  BROWSER_SKIPPED_MAX=${DRILL_BROWSER_SKIPPED_MAX:-100}
+  if [[ -n ${RUN_LANE[browser]:-} ]]; then
+    browser_skipped=$(python3 "$JOURNAL_PY" skipped --lane console-browser)
+    if (( browser_skipped > BROWSER_SKIPPED_MAX )); then
+      echo "drill: FAILED: the browser lane skipped $browser_skipped tests, over $BROWSER_SKIPPED_MAX (grep SKIPPED in $LOGS/console-browser.txt)" >&2; rc=1
+    fi
+  fi
   # what passed, for the next fix drill: a lane that ran whole and passed, or a console lane that ran whole and failed in some files
   for n in "${stage2[@]}"; do
     lane=${n#console-}

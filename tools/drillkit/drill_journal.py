@@ -137,18 +137,19 @@ def passed(journal: str, lane: str, commit: str) -> list[dict]:
 
 
 def java_done_classes(journal: str, lane: str, commit: str, tree: Path) -> list[str]:
-    """Top-level classes (fully qualified) with at least one line, none failed, every key still current."""
+    """Top-level classes (fully qualified) with at least one line, every line passed, every key still current. A class with a skipped test is not
+    done: it runs again on a resume, once the input it lacked is supplied."""
     by: dict[str, list[dict]] = {}
     for r in passed(journal, lane, commit):
         by.setdefault(top_class(r["id"].split("#", 1)[0]), []).append(r)
     return sorted(c for c, rs in by.items()
-                  if all(r["outcome"] != "failed" and r["key"] == java_key(tree, r["module"], c) for r in rs))
+                  if all(r["outcome"] == "passed" and r["key"] == java_key(tree, r["module"], c) for r in rs))
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("prune", "snapshot", "java-watch", "java-scan", "java-done", "summary", "resumed"):
+    for name in ("prune", "snapshot", "java-watch", "java-scan", "java-done", "summary", "resumed", "skipped"):
         p = sub.add_parser(name)
         p.add_argument("--journal", default=os.environ.get("DRILL_JOURNAL", str(ROOT / "data" / "drill" / "journal.jsonl")))
         p.add_argument("--commit", default=os.environ.get("DRILL_COMMIT", ""))
@@ -184,6 +185,8 @@ def main() -> int:
             print(len(done), file=sys.stderr)
     elif a.cmd == "resumed":   # shell side: note how many tests/classes a lane skipped
         append(a.resumed_file, {"lane": a.lane, "count": a.count})
+    elif a.cmd == "skipped":   # the number of skipped tests of a lane at the commit (the drill fails a lane that skipped too many)
+        print(sum(1 for r in passed(a.journal, a.lane, a.commit) if r["outcome"] == "skipped"))
     elif a.cmd == "summary":
         lanes: dict[str, dict] = {}
         for r in read(a.journal):

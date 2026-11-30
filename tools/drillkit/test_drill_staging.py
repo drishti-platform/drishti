@@ -39,12 +39,14 @@ class Staged(unittest.TestCase):
     def test_all_at_once_by_default(self):
         self.assertEqual(L.stage_groups(["java21", "browser", "other"], False), [["browser", "other", "java21"]])
 
-    def test_staged_runs_the_browser_lane_alone_first(self):
-        self.assertEqual(L.stage_groups(["other", "dropin", "browser", "tools-a"], True), [["browser"], ["other", "tools-a", "dropin"]])
+    def test_staged_runs_three_groups(self):
+        self.assertEqual(L.stage_groups(["java25", "other", "dropin", "browser", "tools-a", "java21", "containers"], True),
+                         [["browser"], ["other", "tools-a", "containers", "dropin"], ["java21", "java25"]])
 
-    def test_staged_without_the_browser_lane_is_one_group(self):
-        self.assertEqual(L.stage_groups(["other", "java21"], True), [["other", "java21"]])
+    def test_staged_leaves_out_an_empty_group(self):
+        self.assertEqual(L.stage_groups(["other", "java21"], True), [["other"], ["java21"]])
         self.assertEqual(L.stage_groups(["browser"], True), [["browser"]])
+        self.assertEqual(L.stage_groups(["java21", "java25"], True), [["java21", "java25"]])
         self.assertEqual(L.stage_groups([], True), [])
 
 

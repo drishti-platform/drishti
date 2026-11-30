@@ -27,6 +27,15 @@ def _xml(tree: Path, cls: str, failed: bool) -> None:
     (d / f"TEST-{cls}.xml").write_text(f'<testsuite name="{cls}"><testcase classname="{cls}" name="t" time="1">{body}</testcase></testsuite>')
 
 
+def test_java_done_does_not_count_a_class_with_a_skipped_test(tmp_path):
+    j = str(tmp_path / "j.jsonl")
+    d = tmp_path / "m" / "x" / "target" / "surefire-reports"
+    d.mkdir(parents=True)
+    (d / "TEST-p.S.xml").write_text('<testsuite name="p.S"><testcase classname="p.S" name="t" time="1"><skipped message="no input"/></testcase></testsuite>')
+    dj.scan(tmp_path, "java21", "c1", j, {})
+    assert dj.java_done_classes(j, "java21", "c1", tmp_path) == []
+
+
 def test_java_done_excludes_only_fully_passed_classes_at_the_same_commit(tmp_path):
     j = str(tmp_path / "j.jsonl")
     _xml(tmp_path, "p.A", False)

@@ -63,15 +63,9 @@ drishti:
       # (drishti.module.banking.var.window, all or N, the engine's words; .reporting-currency)
       triggers:
         - { on: request }
-        # then the business date before the newest (prepare-previous, after the newest; readiness never waits for it): what "Why it
-        # moved" compares the newest with, its book built once into its kept image and kept open, mapped, beside the newest (snapshot.hot 2)
-        - { on: start, ask: [ prepare-words, prepare-index, prepare-nodes, prepare-pnodes, prepare-previous ] }
+        - { on: start, ask: [ prepare-words, prepare-index, prepare-nodes, prepare-pnodes ] }
         - { on: data-version, inputs: [ pnl-vector, scenario-pv, scenario-set, fx-scenario, var-limit ],
-            ask: [ prepare-words, prepare-index, prepare-nodes, prepare-pnodes, prepare-previous ], quiet: 5s, max-wait: 60s }
-        # the official records (var-history: a capture's publish, a synthetic seed's one load, each signalled once): the newest date's
-        # records read again at once in the background (prepare-history), so a report run, a backtest or the period statistics never
-        # pays the date's reopen on a person's click; the book is not rebuilt for it (the scope answers are kept under their own stamps)
-        - { on: data-version, inputs: [ var-history ], ask: [ prepare-history ], quiet: 5s, max-wait: 60s }
+            ask: [ prepare-words, prepare-index, prepare-nodes, prepare-pnodes ], quiet: 5s, max-wait: 60s }
       asks:
         # prepare-words: the scope words of the latest date, made ready at start and on new data
         prepare-words: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ scope-words ] }
@@ -85,19 +79,9 @@ drishti:
         # prepare-pnodes: every node's parametric VaR of the latest date
         prepare-pnodes: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ node-pvar ],
                           params: { window: "${drishti.module.banking.var.window:250}", currency: "${drishti.module.banking.var.reporting-currency:USD}" } }
-        # prepare-previous: every node's VaR of the business date before the newest (snapshot date previous: the date before the newest the
-        # P&L vectors hold), so its book is in the kept image (<data>/engines/market-risk/kept) and its session open, mapped
-        prepare-previous: { prepare: true, as: system, snapshot: { date: previous }, outputs: [ node-var ],
-                            params: { window: "${drishti.module.banking.var.window:250}", currency: "${drishti.module.banking.var.reporting-currency:USD}" } }
-        # prepare-history: the newest date's backtest over the official records, every node (the backtesting route's own request, kept
-        # under its stamp): reads the records and the desk P&L into the date's session once
-        prepare-history: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ backtest, backtest-days ], params: { node: "" } }
-      # two business dates kept open, the newest and the date before (prepare-previous), each a mapped book of its kept image (about 55 MB
-      # of heap a date at 10K positions), every viewer's session of them (at most 8 a date, the least recently used leaving first); a
-      # third date asked closes the least recently used, never the newest (its sessions are used last); another date's answers stay in the host's cache
-      snapshot: { hot: 2, viewers: 8 }
+      snapshot: { hot: 1, viewers: 8 }   # one business date kept open, every viewer's session of it (at most 8, the least recently used leaving first); another date's answers stay in the host's cache
       limits:
-        memory-mb: ${DRISHTI_MARKET_RISK_MEMORY_MB:768}   # the books of the dates kept open: every window and currency asked of them (the speed check sets more)
+        memory-mb: ${DRISHTI_MARKET_RISK_MEMORY_MB:768}   # the books of one date: every window and currency asked of it (the speed check sets more)
         request-seconds: ${DRISHTI_MARKET_RISK_REQUEST_SECONDS:30}   # the longest one request may take (the engine library's default; ccr allows 300)
         open-wait-seconds: 2               # an interactive ask waits at most this for an opening date, then "preparing" (ENG-5025)
         disk-gb: ${DRISHTI_MARKET_RISK_KEPT_GB:20}   # the kept images of its books (<data>/engines/market-risk/kept), least recently used beyond leave; 0 keeps no limit

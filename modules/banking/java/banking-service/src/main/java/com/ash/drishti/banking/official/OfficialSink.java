@@ -108,8 +108,38 @@ public interface OfficialSink {
      * @param rows the rows, each a map of {@code columns}
      * @param id a row's id in the table
      */
-    long append(String table, LocalDate date, Map<String, String> columns, List<Map<String, Object>> rows,
-            Function<Map<String, Object>, String> id) throws IOException;
+    default long append(String table, LocalDate date, Map<String, String> columns, List<Map<String, Object>> rows,
+            Function<Map<String, Object>, String> id) throws IOException {
+        return appendDates(table, Map.of(date, rows), columns, (d, r) -> id.apply(r)).get(date);
+    }
+
+    /**
+     * Appends several dates' rows to the table in ONE load (a seeded history), creating the table on the first write; Drishti Lake's
+     * loader commits each date as its own commit. Returns each date's version, in date order.
+     *
+     * @param id a row's id in the table, given its date
+     */
+    java.util.SortedMap<LocalDate, Long> appendDates(String table, Map<LocalDate, List<Map<String, Object>>> rows, Map<String, String> columns,
+            java.util.function.BiFunction<LocalDate, Map<String, Object>, String> id) throws IOException;
+
+    /** The loader's rows of each date: the published columns promoted, the document those columns and {@code BUSINESS_DATE}. */
+    static Map<LocalDate, List<com.ash.drishti.lakehost.LakeRowsLoad.Row>> loaderRows(Map<LocalDate, List<Map<String, Object>>> rows,
+            Map<String, String> columns, java.util.function.BiFunction<LocalDate, Map<String, Object>, String> id) throws IOException {
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        Map<LocalDate, List<com.ash.drishti.lakehost.LakeRowsLoad.Row>> out = new java.util.TreeMap<>();
+        for (Map.Entry<LocalDate, List<Map<String, Object>>> e : rows.entrySet()) {
+            List<com.ash.drishti.lakehost.LakeRowsLoad.Row> day = new java.util.ArrayList<>(e.getValue().size());
+            for (Map<String, Object> r : e.getValue()) {
+                Map<String, Object> promoted = new java.util.LinkedHashMap<>();
+                columns.keySet().forEach(c -> promoted.put(c, r.get(c)));
+                Map<String, Object> doc = new java.util.LinkedHashMap<>(promoted);
+                doc.put("BUSINESS_DATE", e.getKey().toString());
+                day.add(new com.ash.drishti.lakehost.LakeRowsLoad.Row(id.apply(e.getKey(), r), json.writeValueAsString(doc), promoted));
+            }
+            out.put(e.getKey(), day);
+        }
+        return out;
+    }
 
     /** The JSON Lines of one commit beside the table: written whole, on the sink's storage. */
     default void writeJsonl(String table, LocalDate date, long version, List<? extends Map<String, ?>> docs) throws IOException {

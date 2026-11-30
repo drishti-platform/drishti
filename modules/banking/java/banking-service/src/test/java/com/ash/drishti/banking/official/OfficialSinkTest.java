@@ -84,6 +84,29 @@ class OfficialSinkTest {
                 .contains("\"lake.append-only\":\"true\"");
     }
 
+    /**
+     * A seeded history's dates in ONE load (i9a product defect 2: the synthetic seed was a load a date, each re-preparing its readers):
+     * every date lands with its own version, its rows as a one-date append writes them.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"delta", "iceberg"})
+    void severalDatesLandInOneLoadEachWithItsVersion(String format) throws Exception {
+        Path root = tmp.resolve(format + "-dates");
+        OfficialSink sink = OfficialSink.of(format, root.toString(), Map.of(), 7);
+        java.time.LocalDate before = OfficialTables.DAY.minusDays(1);
+        Map<java.time.LocalDate, List<Map<String, Object>>> rows = new java.util.TreeMap<>();
+        rows.put(OfficialTables.DAY, OfficialTables.rows(1, 2.0));
+        rows.put(before, OfficialTables.rows(1, 1.0));
+        java.util.SortedMap<java.time.LocalDate, Long> v = sink.appendDates(TABLE, rows, OfficialTables.columns(),
+                (d, r) -> r.get("NODE_ID") + "@" + d + "#v" + r.get("RESULT_VERSION"));
+        assertThat(v).containsOnlyKeys(before, OfficialTables.DAY);
+        assertThat(v.get(OfficialTables.DAY)).as("a commit a date (Drishti Lake's loader)").isNotEqualTo(v.get(before));
+        Map<String, Map<String, Object>> day = OfficialTables.read(format, root.toString(), TABLE, Map.of());
+        assertThat(day).hasSize(3).containsKey("MGMT~BANK@2026-09-30#v1");
+        assertThat(((Number) day.get("MGMT~BANK@2026-09-30#v1").get("VAR")).doubleValue()).isEqualTo(540.25 * 2.0);
+        assertThat(day.get("MGMT~BANK@2026-09-30#v1").get("BUSINESS_DATE")).isEqualTo("2026-09-30");
+    }
+
     /** Writers appending to one table at once: every commit lands (a lost race is retried on the newer version). */
     @ParameterizedTest
     @ValueSource(strings = {"delta", "iceberg"})

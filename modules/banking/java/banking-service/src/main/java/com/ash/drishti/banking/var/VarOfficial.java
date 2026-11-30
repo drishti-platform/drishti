@@ -373,16 +373,38 @@ final class VarOfficial implements AutoCloseable {
     }
 
     /**
-     * Publishes one synthetic demo record (i9a D1, {@link VarSyntheticHistory}) to its own table, {@code var-official-synthetic}, never to
-     * {@code var-official}: one row per node, as {@link #row} writes an official one, from the record's node figures; then the readers of
-     * the kind are told (the results connector and the market-risk engine's {@code var-history}, bound to it on a demo server only).
-     * Returns where it went, or why it was not published (the record is kept in the store either way).
+     * Publishes the synthetic demo records of a seed (i9a D1, {@link VarSyntheticHistory}) to their own table, {@code var-official-synthetic},
+     * never to {@code var-official}, in ONE load: one row per node of each date, as {@link #row} writes an official one, from the record's
+     * node figures; then the readers of the kind are told ONCE (the results connector and the market-risk engine's {@code var-history},
+     * bound to it on a demo server only): a seed of 259 dates re-prepares its readers once, never 259 times. Returns, per date, where it
+     * went, or why it was not published (the records are kept in the store either way).
      */
-    @SuppressWarnings("unchecked")
-    String publishSynthetic(LocalDate date, Map<String, Object> index) {
-        if (!svc.props().official().publish() || publisher.where() == null) {
-            return "not published: drishti.var.official.publish is off or has no root";
+    Map<LocalDate, String> publishSynthetic(Map<LocalDate, Map<String, Object>> indexes) {
+        Map<LocalDate, String> out = new java.util.TreeMap<>();
+        if (indexes.isEmpty()) {
+            return out;
         }
+        if (!svc.props().official().publish() || publisher.where() == null) {
+            indexes.keySet().forEach(d -> out.put(d, "not published: drishti.var.official.publish is off or has no root"));
+            return out;
+        }
+        Map<LocalDate, List<Map<String, Object>>> rows = new java.util.TreeMap<>();
+        indexes.forEach((d, index) -> rows.put(d, syntheticRows(index)));
+        try {
+            java.util.SortedMap<LocalDate, Long> versions = publisher.publishSynthetic(rows);
+            published.accept(VarPublisher.SYNTHETIC_TABLE);
+            versions.forEach((d, v) -> out.put(d, publisher.describeSynthetic(v)));
+        } catch (java.io.IOException | RuntimeException x) {
+            LOG.warn("the synthetic demo records of {} date(s) could not be published to {}: {}", indexes.size(), VarPublisher.SYNTHETIC_TABLE,
+                    x.getMessage());
+            indexes.keySet().forEach(d -> out.put(d, "not published: " + x.getMessage()));
+        }
+        return out;
+    }
+
+    /** One synthetic record's rows: a node each. */
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> syntheticRows(Map<String, Object> index) {
         Map<String, Map<String, Object>> nodes = (Map<String, Map<String, Object>>) index.get("nodes");
         Map<String, Object> inputs = index.get("inputs") instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
         long version = ((Number) index.getOrDefault("resultVersion", 1)).longValue();
@@ -431,14 +453,7 @@ final class VarOfficial implements AutoCloseable {
             r.put("TRAFFIC_LIGHT", null);
             rows.add(r);
         }
-        try {
-            long v = publisher.publishSynthetic(date, rows);
-            published.accept(VarPublisher.SYNTHETIC_TABLE);
-            return publisher.describeSynthetic(v);
-        } catch (java.io.IOException | RuntimeException x) {
-            LOG.warn("the synthetic demo record of {} could not be published to {}: {}", date, VarPublisher.SYNTHETIC_TABLE, x.getMessage());
-            return "not published: " + x.getMessage();
-        }
+        return rows;
     }
 
     /** Every node, hierarchy by hierarchy, parents before children. */

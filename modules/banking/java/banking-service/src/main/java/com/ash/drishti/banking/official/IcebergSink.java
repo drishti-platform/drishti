@@ -16,14 +16,10 @@
 package com.ash.drishti.banking.official;
 
 import com.ash.drishti.lakehost.LakeRowsLoad;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 
 /**
  * The official results as Iceberg tables (by configuration; Delta is the default): {@code <root>/risk-results/<table>} written by
@@ -36,7 +32,6 @@ import java.util.function.Function;
  */
 final class IcebergSink implements OfficialSink {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
     private final String root;
     private final Map<String, String> settings;
     private final int retentionDays;
@@ -70,19 +65,12 @@ final class IcebergSink implements OfficialSink {
     }
 
     @Override
-    public long append(String table, LocalDate date, Map<String, String> columns, List<Map<String, Object>> rows,
-            Function<Map<String, Object>, String> id) throws IOException {
+    public java.util.SortedMap<LocalDate, Long> appendDates(String table, Map<LocalDate, List<Map<String, Object>>> rows, Map<String, String> columns,
+            java.util.function.BiFunction<LocalDate, Map<String, Object>, String> id) throws IOException {
         sameFormat(table);
-        List<LakeRowsLoad.Row> out = new ArrayList<>();
-        for (Map<String, Object> r : rows) {
-            Map<String, Object> cols = new LinkedHashMap<>();
-            columns.keySet().forEach(c -> cols.put(c, r.get(c)));
-            Map<String, Object> doc = new LinkedHashMap<>(cols);
-            doc.put("BUSINESS_DATE", date.toString());
-            out.add(new LakeRowsLoad.Row(id.apply(r), JSON.writeValueAsString(doc), cols));
-        }
         String where = where(table);
         String path = OfficialSink.local(where) ? OfficialSink.folder(where).toString() : where;
-        return LakeRowsLoad.load("iceberg", path, FOLDER, table, date, "append", out, List.copyOf(columns.keySet()), List.of(), OfficialSink.properties(retentionDays), settings);
+        return LakeRowsLoad.loadDates("iceberg", path, FOLDER, table, OfficialSink.loaderRows(rows, columns, id), "append", List.copyOf(columns.keySet()),
+                List.of(), OfficialSink.properties(retentionDays), settings, Map.of());
     }
 }

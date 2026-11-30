@@ -147,18 +147,33 @@ final class VarPublisher {
     }
 
     /**
-     * Appends one date's synthetic demo rows (each a map of {@link #COLUMNS}; {@code SYNTHETIC} is set here, always true) to
-     * {@link #SYNTHETIC_TABLE} in one commit; returns the version written. Never the official table.
+     * Appends the synthetic demo rows of several dates (each a map of {@link #COLUMNS}; {@code SYNTHETIC} is set here, always true) to
+     * {@link #SYNTHETIC_TABLE} in ONE load (a seeded history: one load and one notice to its readers, never a load a date); returns each
+     * date's version. Never the official table.
      */
-    long publishSynthetic(LocalDate date, List<Map<String, Object>> rows) throws IOException {
-        List<Map<String, Object>> marked = new ArrayList<>(rows.size());
-        for (Map<String, Object> r : rows) {
-            Map<String, Object> m = new LinkedHashMap<>(r);
-            m.put("CONTRACT_VERSION", SYNTHETIC_CONTRACT_VERSION);
-            m.put("SYNTHETIC", Boolean.TRUE);
-            marked.add(m);
+    java.util.SortedMap<LocalDate, Long> publishSynthetic(Map<LocalDate, List<Map<String, Object>>> rows) throws IOException {
+        if (sink == null) {
+            throw new IOException("nowhere to publish to (drishti.var.official.root)");
         }
-        return publish(SYNTHETIC_TABLE, SYNTHETIC_COLUMNS, date, marked);
+        Map<LocalDate, List<Map<String, Object>>> marked = new java.util.TreeMap<>();
+        rows.forEach((date, day) -> {
+            List<Map<String, Object>> m = new ArrayList<>(day.size());
+            for (Map<String, Object> r : day) {
+                Map<String, Object> x = new LinkedHashMap<>(r);
+                x.put("CONTRACT_VERSION", SYNTHETIC_CONTRACT_VERSION);
+                x.put("SYNTHETIC", Boolean.TRUE);
+                m.add(x);
+            }
+            marked.put(date, m);
+        });
+        java.util.SortedMap<LocalDate, Long> versions = sink.appendDates(SYNTHETIC_TABLE, marked, SYNTHETIC_COLUMNS,
+                (date, r) -> r.get("NODE_ID") + "@" + date + "#v" + r.get("RESULT_VERSION"));
+        if (jsonl) {                                                // the same rows as JSON Lines beside the table, a file a commit
+            for (Map.Entry<LocalDate, Long> v : versions.entrySet()) {
+                sink.writeJsonl(SYNTHETIC_TABLE, v.getKey(), v.getValue(), docs(v.getKey(), marked.get(v.getKey()), SYNTHETIC_COLUMNS));
+            }
+        }
+        return versions;
     }
 
     private long publish(String table, Map<String, String> columns, LocalDate date, List<Map<String, Object>> rows) throws IOException {

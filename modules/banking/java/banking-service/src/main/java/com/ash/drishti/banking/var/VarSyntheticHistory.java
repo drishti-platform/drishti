@@ -89,6 +89,7 @@ final class VarSyntheticHistory {
         int publishedDays = 0;
         String publishNote = null;
         LocalDate first = null;
+        Map<LocalDate, Map<String, Object>> seeded = new java.util.TreeMap<>();
         int lo = Math.max(WINDOW, n - Math.max(1, days));
         for (int j = lo; j < n; j++) {
             LocalDate day = sd.get(j);
@@ -147,16 +148,21 @@ final class VarSyntheticHistory {
             index.put("scenarioWindow", WINDOW);
             index.put("inputs", rec.get("inputs"));
             index.put("nodes", out);
-            String where = official == null ? "not published: synthetic demo history" : official.publishSynthetic(day, index);
-            index.put("published", where);                         // risk-results/var-official-synthetic (...), never var-official
+            seeded.put(day, index);
+        }
+        // the whole seed published in ONE load and its readers told once (a seed re-prepares the engine's book once, never a date at a time)
+        Map<LocalDate, String> wheres = official == null ? Map.of() : official.publishSynthetic(seeded);
+        for (Map.Entry<LocalDate, Map<String, Object>> e : seeded.entrySet()) {
+            String where = wheres.getOrDefault(e.getKey(), "not published: synthetic demo history");
+            e.getValue().put("published", where);                  // risk-results/var-official-synthetic (...), never var-official
             if (where.startsWith("not published")) {
                 publishNote = where;
             } else {
                 publishedDays++;
             }
-            store.putIndex(day, index, VarDate.USD);
+            store.putIndex(e.getKey(), e.getValue(), VarDate.USD);
             written++;
-            first = first == null ? day : first;
+            first = first == null ? e.getKey() : first;
         }
         svc.audit(VarOfficialStore.OWNER, "var-synthetic-history", newest.toString(), "records=" + written);
         Map<String, Object> m = new LinkedHashMap<>();

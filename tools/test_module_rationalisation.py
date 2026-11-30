@@ -42,7 +42,8 @@ def after() -> dict:
 
 
 #: what R2 added beside the restructuring (not a move): SIMM's licensed parameter files, a kind of the counterparty-risk pack, and its word
-R2_ADDED = {"kinds": {"simm-parameters"}, "words": {"SIMMP"}, "lake-tables": {"collateral.simm-parameters"}}
+R2_ADDED = {"kinds": {"simm-parameters", "var-official-synthetic"}, "words": {"SIMMP", "VOFS"},
+            "lake-tables": {"collateral.simm-parameters", "risk-results.var-official-synthetic"}}
 
 
 def test_no_kind_word_connector_or_lake_table_changes(after):

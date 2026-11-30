@@ -961,7 +961,7 @@ Four settings choose who answers; each is `engine` as shipped (Drishti Risk's `m
   engine path therefore carries the run (`RUN_ID`, `BATCH_ID`), the resolved and unknown parts of the scope and the input versions of the
   date's reference, and states the **intake** (the files and counts the loader read) as not read, each such key `null`. A `null` there means "the engine
   did not read this", never "zero". Ask the same call with `path=in-tree` for the intake.
-- **Access levels are row rules.** On the engine path a role's exposure access levels are the person's row rules on `exposure-path`
+- **Access levels are row rules.** On the engine path a role's exposure access levels are the person's row rules on [`exposure-path`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-exposure-path) ([contract](../contracts/packs/counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path)) (XPATH)
   ([EXPOSURE_GUIDE.md](EXPOSURE_GUIDE.md)): the answers hold only the rows the viewer may see.
 - **Without the JARs** every route of an engine family answers one sentence naming the missing engine; switch the family to `in-tree`
   to keep answering from the module's code.

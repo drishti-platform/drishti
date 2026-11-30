@@ -90,3 +90,4 @@ modules/first-party.yaml
 
 # jqwik writes its database at the working directory; not tracked
 .jqwik-database
+.flattened-pom.xml

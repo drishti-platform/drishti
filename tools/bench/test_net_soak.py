@@ -232,7 +232,9 @@ class SoakConfigurationTest(unittest.TestCase):
             self.assertEqual(("demo", "trading.trade_endur"), (doc["settings"]["lake"], doc["settings"]["lake-tables"]))
             self.assertLessEqual(set(doc), {"plugin", "enabled", "kinds", "description", "settings", "name"})   # CONNECTOR_FILES section 3
             shared = self.lake(Path(tmp) / "shared", ["trading/trade_endur", "trading/trade_calypso", "reference/counterparty"])
-            self.assertEqual({"trade-murex", "trade-wss", "trade-swapone", "trade-ici", "market-store"}, set(net_soak.connector_files(shared, "trading")))
+            # the trading pack's own stores (it carries the legal, credit, collateral, exposure, risk and published-results tables) are off as well
+            self.assertEqual({"trade-murex", "trade-wss", "trade-swapone", "trade-ici", "market-store", "legal-store", "credit-store", "collateral-store",
+                              "exposure-store", "exposure-results", "risk-store", "var-results"}, set(net_soak.connector_files(shared, "trading")))
         self.assertEqual(["core", "market-data", "trading", "counterparty-risk"], net_soak.pack_closure("trading,counterparty-risk", net_soak.ROOT / "config" / "packs"))
 
     def test_no_node_loads_a_pack_its_lake_holds_nothing_of_nor_uses_deprecated_connector_flags(self):

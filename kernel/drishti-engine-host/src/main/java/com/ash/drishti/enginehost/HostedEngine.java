@@ -657,7 +657,7 @@ public final class HostedEngine implements AutoCloseable {
                 answer = entry.answer();
             }
         }
-        if (answer == null) {
+        for (int attempt = 0; answer == null && attempt < 2; attempt++) {   // none kept: asked of a session (once more when its input moved)
             if (mine != null) {
                 mine.control().set(control);                            // the stage the engine names while it prepares, for those who wait
             } else if (!sessions.servesStale(key)) {
@@ -689,6 +689,14 @@ public final class HostedEngine implements AutoCloseable {
                     ASKING_SESSION.remove();
                     LakeInputs.CURRENT.remove();
                 }
+            } catch (EngineException e) {
+                // an input moved past the version the session opened on (a capture, a seeding, the start's source systems): that session
+                // is out of service; the ask is made once more on a session of the new version (the open wait bounds an interactive
+                // ask, a preparation waits for its open), so neither a user nor a preparation is told "ask again" for a commit
+                if (attempt > 0 || !LakeInputs.movedSinceOpened(e)) {
+                    throw e;
+                }
+                LOG.info("engine {}: {} {}: {}; asked once more on the new version", id, ask.outputs(), snapshot.text(), e.getMessage());
             }
         }
         Answer gated = OutputGate.apply(d, answer, viewer, binding);   // on every answer, kept or not
@@ -730,8 +738,10 @@ public final class HostedEngine implements AutoCloseable {
             }
             return a;
         } catch (EngineException e) {
-            if (refusedIn(session) != null) {
+            EngineException refused = refusedIn(session);
+            if (refused != null) {
                 sessions.discard(session);
+                throw refused;                                          // the host's words (ENG-5025, the input that moved), whatever the engine made of it
             }
             throw e;
         }

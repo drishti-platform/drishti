@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * T12 of i9a lane T (docs/plans/I9A_ANALYSIS.md, section 6; "How i9 is built", rule 5): every route of the three families on the release default (no
- * {@code path}), against the recorded i7n shapes: the keys of the recorded answers all there (additions only), the goldens equal, BANK VaR 167,372,692 and ES
+ * {@code path}), against the recorded i7n shapes: the keys of the recorded answers all there (additions only), the goldens equal (250 scenarios, USD), BANK VaR 167,372,692 and ES
  * 210,131,972, DESK:RATES VaR 74,633,680 and ES 79,246,576. Green before the flip; it must stay green after: the day the default is the engine, this
  * is the behaviour diff the drill reads. One server of the release default per family, each on its own family's lake (the goldens on the VaR cases' book: MUREX and ENDUR trades; the
  * exposure and SIMM tables bring other trade rows into VaR's book and move its figures), the cases of T1 to T3 (no case names a cause here: none is expected short).
@@ -81,8 +81,10 @@ class BehaviourDiffTest {
                 var.post("/api/v1/risk/var/official?asOf=" + d, "{}");
             }
             checked = check(var, VarRouteShapeTest.cases(var), wrong, additions);
-            JsonNode bank = var.get("/api/v1/risk/var/scope?asOf=" + DATE + "&scope=NODE:MGMT~BANK");
-            JsonNode rates = var.get("/api/v1/risk/var/scope?asOf=" + DATE + "&scope=DESK:RATES");
+            // the goldens are the golden matrix's 2026-09-30/250/USD figures (VarGoldenMatrixTest.headlineFigures: 250 scenarios); this server
+            // offers the 509-day window, whose answer is the matrix's 509/USD case (112,041,646 / 160,143,809), so the window is asked for
+            JsonNode bank = var.get("/api/v1/risk/var/scope?asOf=" + DATE + "&window=250&scope=NODE:MGMT~BANK");
+            JsonNode rates = var.get("/api/v1/risk/var/scope?asOf=" + DATE + "&window=250&scope=DESK:RATES");
             assertThat(new long[] {bank.path("var").asLong(), bank.path("es").asLong(), rates.path("var").asLong(), rates.path("es").asLong()})
                     .as("the goldens: BANK VaR, ES; DESK:RATES VaR, ES").containsExactly(167_372_692L, 210_131_972L, 74_633_680L, 79_246_576L);
         } finally {

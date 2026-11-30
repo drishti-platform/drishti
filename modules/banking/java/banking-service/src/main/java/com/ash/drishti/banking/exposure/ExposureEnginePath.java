@@ -159,6 +159,7 @@ public class ExposureEnginePath {
      * {@code peakEeExact}, {@code peakPfeExact}), {@code path: engine}.
      */
     public Map<String, Object> scope(Principal p, String scope, LocalDate date, Measures m) {
+        long t0 = System.nanoTime();
         String set = nettingSet(scope);
         List<String> outs = new ArrayList<>(List.of("exposure-summary", "exposure-profile", "scope-resolution", "exposure-run", "exposure-flags",
                 "exposure-by-netting-set"));
@@ -195,8 +196,28 @@ public class ExposureEnginePath {
         }
         words(p, scope, date, m, a, out);
         runWords(date, a, out);
+        shape(p, date, m, a, at, out, t0);
         out.put("path", "engine");
         return out;
+    }
+
+    /** The in-tree keys no engine table carries (ancestors, limit, the collateral's words, the rest of the provenance): {@link ExposureEngineShape}. */
+    private void shape(Principal p, LocalDate date, Measures m, EngineAnswer a, Map<Double, EngineAnswer> at, Map<String, Object> out, long t0) {
+        ExposureService es = service();
+        ExposureService.Ask ask = ExposureService.Ask.of(es.props(), m.q(), m.collateral(), null, null);
+        List<Map<String, Object>> res = rows(a, "scope-resolution");
+        Map<String, Object> r = res == null || res.isEmpty() ? null : res.get(0);
+        String kind = r == null ? null : String.valueOf(r.get("KIND"));
+        String id = r == null || r.get("ID") == null ? null : String.valueOf(r.get("ID"));
+        // the limit's use: the peak PFE at the limit's confidence when the figures hold it, else the answer's own (as in-tree)
+        double lq = es.props().limitConfidence();
+        double atLimit = Double.NaN;
+        if (Math.abs(lq - ask.q()) >= 1e-12 && at.get(lq) != null) {
+            List<Map<String, Object>> s = rows(at.get(lq), "exposure-summary");
+            atLimit = s == null || s.isEmpty() ? Double.NaN : ((Number) s.get(0).get("PEAK_PFE")).doubleValue();
+        }
+        new ExposureEngineShape(es, views(), es.loader().reference(date)).scope(p, kind, id, rows(a, "exposure-by-netting-set"), ask, atLimit,
+                (System.nanoTime() - t0) / 1_000_000, out);
     }
 
     /**

@@ -48,8 +48,10 @@ public record ComponentStats(Instant since, Counts total, Counts window, Duratio
      * @param cacheMisses answers a cache did not hold
      */
     public record Counts(long requests, long errors, long refusals, long rowsRead, long rowsWritten, long bytes, long cacheHits, long cacheMisses) {
+        /** No activity: every count zero. */
         public static final Counts ZERO = new Counts(0, 0, 0, 0, 0, 0, 0, 0);
 
+        /** These counts added to {@code o}, field by field. */
         public Counts plus(Counts o) {
             return new Counts(requests + o.requests, errors + o.errors, refusals + o.refusals, rowsRead + o.rowsRead, rowsWritten + o.rowsWritten,
                     bytes + o.bytes, cacheHits + o.cacheHits, cacheMisses + o.cacheMisses);
@@ -62,6 +64,7 @@ public record ComponentStats(Instant since, Counts total, Counts window, Duratio
      * @param samples how many requests the percentiles are taken from
      */
     public record Latency(int samples, double p50, double p95, double p99, double max) {
+        /** No latency measured: no samples, every figure zero. */
         public static final Latency NONE = new Latency(0, 0, 0, 0, 0);
     }
 

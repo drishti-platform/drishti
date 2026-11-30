@@ -34,6 +34,7 @@ public final class ComponentSuspended extends DrishtiException {
     private final Instant since;
     private final String node;
 
+    /** A suspension on this node: the part {@code type} {@code name}, suspended by {@code by} since {@code since}. */
     public ComponentSuspended(Lifecycle.Type type, String name, String by, Instant since) {
         this(type, name, by, since, null);
     }
@@ -50,10 +51,12 @@ public final class ComponentSuspended extends DrishtiException {
         this.node = node;
     }
 
+    /** The sort of part that is suspended. */
     public Lifecycle.Type type() {
         return type;
     }
 
+    /** The name of the suspended part. */
     public String name() {
         return name;
     }

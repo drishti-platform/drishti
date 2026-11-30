@@ -16,7 +16,6 @@
 package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
@@ -75,7 +74,7 @@ class ExposureSideBySideTest {
             org.junit.jupiter.api.Assertions.assertTrue(!rec.isBlank() && Files.isRegularFile(Path.of(rec)),
                     "no recorder file of the ccr cases given (-Ddrishti.risk.recorded): the drill needs it");
         }
-        assumeTrue(!rec.isBlank() && Files.isRegularFile(Path.of(rec)), "no recorder file of the ccr cases given (-Ddrishti.risk.recorded)");
+        SideBySide.need(!rec.isBlank() && Files.isRegularFile(Path.of(rec)), "no recorder file of the ccr cases given (-Ddrishti.risk.recorded)");
         try (Reader r = Files.newBufferedReader(Path.of(rec))) {
             recorded = (List<Map<String, Object>>) ((Map<String, Object>) new Yaml().load(r)).get("cases");
         }

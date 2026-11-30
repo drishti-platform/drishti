@@ -64,6 +64,20 @@ final class SideBySide {
         org.junit.jupiter.api.Assumptions.assumeTrue(false, why);
     }
 
+    /**
+     * A precondition that must not pass in silence: false skips the test with {@code why} for a developer's run, and fails it in a drill
+     * ({@code DRILL_REQUIRE_ENGINES} set by {@code tools/drill.sh}), so a lane that ran none of these is never green.
+     */
+    static void need(boolean condition, String why) {
+        if (condition) {
+            return;
+        }
+        if (System.getenv("DRILL_REQUIRE_ENGINES") != null) {
+            org.junit.jupiter.api.Assertions.fail(why + ": the drill needs it, this test would be skipped");
+        }
+        org.junit.jupiter.api.Assumptions.assumeTrue(false, why);
+    }
+
     /** Copies every {@code *.jar} of {@code jars} into {@code <home>/lib/engines}, as a site copies them. */
     static void dropJars(Path jars, Path home) throws IOException {
         Path engines = Files.createDirectories(home.resolve("lib").resolve("engines"));

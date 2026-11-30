@@ -16,7 +16,6 @@
 package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.net.URLEncoder;
@@ -46,7 +45,7 @@ class PreparedDateTest {
     @Test
     void aDateIsPreparedAtStartAndAfterALoadAndNoAskWaitsLonger() throws Exception {
         int positions = Integer.getInteger("speed.positions", 0);
-        assumeTrue(positions > 0, "no speed check asked (-Dspeed.positions)");
+        SideBySide.need(positions > 0, "no speed check asked (-Dspeed.positions)");
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
         Path folder = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("speed-" + positions);

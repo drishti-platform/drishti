@@ -16,7 +16,6 @@
 package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
@@ -103,7 +102,7 @@ class RiskSpeedCheckTest {
     @BeforeAll
     static void start() throws Exception {
         positions = Integer.getInteger("speed.positions", 0);
-        assumeTrue(positions > 0 && positions <= 100_000, "no speed check asked (-Dspeed.positions, at most 100,000)");
+        SideBySide.need(positions > 0 && positions <= 100_000, "no speed check asked (-Dspeed.positions, at most 100,000)");
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
         folder = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("speed-" + positions);

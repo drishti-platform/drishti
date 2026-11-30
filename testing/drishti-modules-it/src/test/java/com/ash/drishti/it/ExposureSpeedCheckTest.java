@@ -16,7 +16,6 @@
 package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
@@ -58,7 +57,7 @@ class ExposureSpeedCheckTest {
 
     @BeforeAll
     static void start() throws Exception {
-        assumeTrue(Boolean.getBoolean("speed.exposure"), "no exposure speed check asked (-Dspeed.exposure=true)");
+        SideBySide.need(Boolean.getBoolean("speed.exposure"), "no exposure speed check asked (-Dspeed.exposure=true)");
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
         folder = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("speed-exposure");
@@ -69,7 +68,7 @@ class ExposureSpeedCheckTest {
             PackagedServer.buildLake(lake, SimmSideBySideTest.ONLY);
         } else {
             lake = Path.of(given);
-            assumeTrue(Files.exists(lake.resolve("BUILT")), "the lake " + lake + " is not built (no BUILT stamp)");
+            SideBySide.need(Files.exists(lake.resolve("BUILT")), "the lake " + lake + " is not built (no BUILT stamp)");
         }
         String tier = System.getProperty("sbs.tier", "");
         Path work = folder.resolve("server-" + (tier.isBlank() ? "mapped" : tier));

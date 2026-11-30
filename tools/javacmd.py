@@ -370,6 +370,11 @@ def root_flags(args: list, cwd=None, env=None) -> list:
         out.append(f"-Dlake.data.dir={given or (_SETTINGS_KEYS.get('drishti.data.dir') or '').strip() or ((os.environ if env is None else env).get('DRISHTI_DATA_DIR') or '').strip() or home / 'data'}")
     if not _named("drishti.modules.home", ("DRISHTI_MODULES_HOME",), args, env):
         out.append(f"-Ddrishti.modules.home={REPO / 'modules'}")
+    # the platform UI kit (fragments such as series-line@1): a server whose working folder is not this repository has no <home>/config/ui-kit,
+    # and UiKitDir finds the kit only there or beside drishti.packs.dir; this repository's kit is the default then (a site's own kit wins)
+    if not _named("drishti.ui-kit.dir", ("DRISHTI_UI_KIT_DIR",), args, env) and not (home / "config" / "ui-kit" / "fragments").is_dir() \
+            and (REPO / "config" / "ui-kit" / "fragments").is_dir():
+        out.append(f"-Ddrishti.ui-kit.dir={REPO / 'config' / 'ui-kit'}")
     return out
 
 

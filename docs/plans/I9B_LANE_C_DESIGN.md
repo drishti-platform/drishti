@@ -129,3 +129,6 @@ i9a has changed almost every existing lane-C file since main (`git diff bd803e0f
   working, and Admin says what overrides it. The cost is that, while such a setting exists, Admin cannot switch that module or engine.
 - **O3. A database that cannot be read.** Recommended: the server start and `resolve` both refuse, in words. Offline tools on a Postgres
   site then need the database to be reachable.
+
+## Owner decisions (2026-11-30)
+O1: pending restart (a node never pulls switches from peers at start). O2: the launch setting stays above the ledger, shown in Admin. O3: an unreadable switch database stops the start, in words.

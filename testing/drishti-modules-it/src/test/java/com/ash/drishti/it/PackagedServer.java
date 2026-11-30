@@ -139,6 +139,35 @@ final class PackagedServer implements AutoCloseable {
         return m;
     }
 
+    /**
+     * The heap in use after a full collection, in MB ({@code jcmd <pid> GC.run}, then {@code GC.heap_info}'s first {@code used}), or the
+     * reason it was not read (i9a: the market-risk engine's two warm dates measured on the heap, never estimated).
+     */
+    Object heapAfterGcMb() {
+        if (!process.isAlive()) {
+            return "not read: the server ended";
+        }
+        Path jcmd = Path.of(System.getProperty("java.home"), "bin", "jcmd");
+        try {
+            String text = "";
+            for (String cmd : List.of("GC.run", "GC.heap_info")) {
+                Process p = new ProcessBuilder(jcmd.toString(), Long.toString(process.pid()), cmd).redirectErrorStream(true).start();
+                text = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                if (!p.waitFor(120, java.util.concurrent.TimeUnit.SECONDS) || p.exitValue() != 0) {
+                    p.destroyForcibly();
+                    return "not read: " + cmd + ": " + text.substring(0, Math.min(300, text.length()));
+                }
+            }
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("used (\\d+)K").matcher(text);
+            return m.find() ? Long.parseLong(m.group(1)) / 1024 : "not read: no used figure in " + text.substring(0, Math.min(300, text.length()));
+        } catch (IOException | NumberFormatException e) {
+            return "not read: " + e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "not read: interrupted";
+        }
+    }
+
     /** The class histogram's largest rows (instances, bytes, class), or the reason it was not taken. */
     private Object histogram() {
         if (!process.isAlive()) {

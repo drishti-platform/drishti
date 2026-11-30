@@ -197,6 +197,7 @@ class RiskSpeedCheckTest {
         out.put("open_engine_asks", answers()[0] + answers()[1] - c0[0] - c0[1]);
         out.put("rss_mb_after_engine_open", rssMb());
         out.put("engine_card_after_open", card());
+        twoDatesWarm(out);
         // fail fast: a warm repeat of the same headline must come from the host's answer cache (a cache that cannot keep the date's
         // index makes every ask a miss, and the run would take most of an hour before it said so)
         long[] w0 = answers();
@@ -564,6 +565,50 @@ class RiskSpeedCheckTest {
 
     /** The engine's Admin card: state, isolation, sessions, memory, and each session's stage when the host reports one. */
     @SuppressWarnings("unchecked")
+    /**
+     * i9a: the market-risk engine with the newest date and the date before warm (its prepare-previous at start: snapshot.hot 2, both books
+     * mapped from their kept images): its memoryBytes, the dates open and the heap after a full collection, waited for up to 120 s; a lake
+     * with one date says so.
+     */
+    private static void twoDatesWarm(Map<String, Object> out) throws Exception {
+        Map<String, Object> m = new LinkedHashMap<>();
+        long t0 = System.nanoTime();
+        List<String> ready = List.of();
+        for (long until = System.nanoTime() + 120_000_000_000L; System.nanoTime() < until; Thread.sleep(1000)) {
+            ready = readyDates();
+            if (ready.size() >= 2) {
+                break;
+            }
+        }
+        m.put("dates_ready", ready);
+        m.put("waited_ms", (System.nanoTime() - t0) / 1_000_000);
+        if (ready.size() < 2) {
+            m.put("note", "fewer than two dates warm after 120 s: the lake holds one date, or the date before was not prepared (server.log: "
+                    + "\"the date before the newest\")");
+        }
+        Map<String, Object> card = card();
+        m.put("memory_bytes", card.get("memoryBytes"));
+        m.put("sessions", card.get("sessions"));
+        m.put("heap_after_gc_mb", server.heapAfterGcMb());
+        out.put("market_risk_two_dates_warm", m);
+    }
+
+    /** The business dates of the market-risk engine's ready sessions. */
+    private static List<String> readyDates() throws Exception {
+        List<String> out = new java.util.ArrayList<>();
+        for (JsonNode e : server.get("/api/v1/admin/engines/host").path("engines")) {
+            if (e.path("id").asText().equals("market-risk")) {
+                for (JsonNode st : e.path("sessionStates")) {
+                    String snap = st.path("snapshot").asText();
+                    if ("ready".equals(st.path("state").asText()) && !out.contains(snap)) {
+                        out.add(snap);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
     private static Map<String, Object> card() throws Exception {
         for (JsonNode e : server.get("/api/v1/admin/engines/host").path("engines")) {
             if (e.path("id").asText().equals("market-risk")) {

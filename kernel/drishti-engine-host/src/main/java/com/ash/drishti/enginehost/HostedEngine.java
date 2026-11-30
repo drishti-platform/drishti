@@ -134,6 +134,13 @@ public final class HostedEngine implements AutoCloseable {
     private final Map<Snapshot, Preparing> preparing = new ConcurrentHashMap<>();
     /** The preparation this thread runs (its own ask never waits for itself). */
     private static final ThreadLocal<Preparing> PREPARER = new ThreadLocal<>();
+    /**
+     * The snapshot word of a named ask for the business date before the newest ({@code snapshot: { date: previous }}, i9a): the date a
+     * "Why it moved" compares the newest with, prepared after the newest into its kept image and kept open beside it ({@code hot: 2}).
+     */
+    static final String PREVIOUS = "previous";
+    /** The snapshots of the date before being prepared now: readiness never waits for them (the newest answers meanwhile). */
+    private final Set<Snapshot> warming = ConcurrentHashMap.newKeySet();
 
     /** The session being asked on this thread: its own inputs stamp the answer (a stale session and its successor share a key). */
     private static final ThreadLocal<com.ash.engine.Session> ASKING_SESSION = new ThreadLocal<>();
@@ -1105,7 +1112,11 @@ public final class HostedEngine implements AutoCloseable {
 
     /** Runs a named ask of the engine file as its identity ({@code as}, default {@code system}) and publishes its tables. */
     public Answer runAsk(String name, RequestClass c) throws EngineException {
-        return runAsks(List.of(name), c).get(0);
+        List<Answer> a = runAsks(List.of(name), c);
+        if (a.isEmpty()) {                                              // an ask of the date before, and the inputs hold one date only
+            throw new EngineException("ENG-2001", Kind.UNAVAILABLE, id + ": its inputs hold no business date before the newest for " + name);
+        }
+        return a.get(0);
     }
 
     /**
@@ -1113,6 +1124,65 @@ public final class HostedEngine implements AutoCloseable {
      * snapshot shows "preparing" from the first until the last has filled the answer cache, so nobody sees it ready half prepared.
      */
     public List<Answer> runAsks(List<String> names, RequestClass c) throws EngineException {
+        List<Answer> out = new ArrayList<>(runInOrder(names.stream().filter(n -> !before(n)).toList(), c));
+        out.addAll(prepareBefore(names.stream().filter(this::before).toList(), c));
+        return out;
+    }
+
+    /** True when the named ask is of the business date before the newest ({@code snapshot: { date: previous }}). */
+    private boolean before(String name) {
+        EngineFile.NamedAsk a = file.asks().get(name);
+        return a != null && PREVIOUS.equals(String.valueOf(a.snapshot().get("date")));
+    }
+
+    /**
+     * The asks of the date before the newest, after the newest's (i9a): prepared into the date's kept image and kept open as a mapped
+     * snapshot beside the newest ({@code snapshot.hot} 2), so a "Why it moved" of the newest never opens it on a person's click. No date
+     * before the newest: nothing, said once in the log. The newest's sessions are used last, so a third date asked later evicts the date
+     * before, never the newest. Readiness never waits for this preparation ({@link #preparingWords}).
+     */
+    private List<Answer> prepareBefore(List<String> names, RequestClass c) throws EngineException {
+        if (names.isEmpty()) {
+            return List.of();
+        }
+        Optional<LocalDate> newest = latestDate();
+        if (previousDate().isEmpty()) {
+            LOG.info("engine {}: no business date before the newest ({}): {} not prepared", id, newest.map(LocalDate::toString).orElse("none"), names);
+            return List.of();
+        }
+        Named first = named(names.get(0), c);
+        warming.add(first.snapshot());
+        try {
+            long t0 = System.nanoTime();
+            List<Answer> out = runInOrder(names, c);
+            LOG.info("engine {}: {}, the date before the newest, prepared in {} ms and kept open beside it", id, first.snapshot().text(),
+                    (System.nanoTime() - t0) / 1_000_000);
+            return out;
+        } finally {
+            warming.remove(first.snapshot());
+            newest.ifPresent(d -> touch(d.toString()));
+        }
+    }
+
+    /** Uses each open, ready session of the date once more (no ask): the most recently used, so the pool's {@code hot} bound evicts others first. */
+    private void touch(String date) {
+        Sessions s = sessions;
+        if (s == null) {
+            return;
+        }
+        for (Sessions.Key k : s.keys()) {
+            if (date.equals(k.snapshot().dimensions().get("date")) && !s.isStale(k)) {
+                try (Sessions.Lease ignored = s.lease(k, HostControl.open(), Duration.ZERO)) {
+                    // used: nothing to do
+                } catch (EngineException | RuntimeException e) {
+                    // opening or closing: it is used soon enough by whoever asks
+                }
+            }
+        }
+    }
+
+    /** {@link #runAsks}' order: consecutive prepare asks of one snapshot are one preparation. */
+    private List<Answer> runInOrder(List<String> names, RequestClass c) throws EngineException {
         List<Answer> out = new ArrayList<>();
         int i = 0;
         while (i < names.size()) {
@@ -1150,6 +1220,11 @@ public final class HostedEngine implements AutoCloseable {
             snap.put("date", latestDate().map(LocalDate::toString).orElse(null));
             if (snap.get("date") == null) {
                 throw new EngineException("ENG-2001", Kind.UNAVAILABLE, id + ": no input of its data-version trigger holds a date yet");
+            }
+        } else if (PREVIOUS.equals(snap.get("date"))) {
+            snap.put("date", previousDate().map(LocalDate::toString).orElse(null));
+            if (snap.get("date") == null) {
+                throw new EngineException("ENG-2001", Kind.UNAVAILABLE, id + ": its inputs hold no business date before the newest yet");
             }
         }
         // a prepare ask opens the session and fills the answer cache, published nowhere (9.3 rule 4); any other publishes its tables
@@ -1265,6 +1340,34 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     /**
+     * The business date before the newest (the snapshot {@code previous}): the newest date before {@link #latestDate()} that the same input
+     * holds (the first data-version trigger input holding a date, else any bound kind); empty when it holds one date only or cannot say.
+     */
+    private Optional<LocalDate> previousDate() {
+        Optional<LocalDate> newest = latestDate();
+        if (newest.isEmpty()) {
+            return Optional.empty();
+        }
+        List<String> kinds = null;
+        for (EngineFile.Trigger t : file.triggers()) {
+            if ("data-version".equals(t.on()) && kinds == null) {
+                for (String input : t.inputs()) {
+                    InputBinder.Bound b = binding.inputs().get(input);
+                    if (b != null && b.kinds().stream().map(data::latest).anyMatch(Optional::isPresent)) {
+                        kinds = b.kinds();
+                        break;
+                    }
+                }
+            }
+        }
+        if (kinds == null) {
+            kinds = binding.inputs().values().stream().flatMap(b -> b.kinds().stream()).toList();
+        }
+        return kinds.stream().map(k -> data.dates(k).map(held -> held.lower(newest.get()))).flatMap(Optional::stream)
+                .filter(java.util.Objects::nonNull).max(java.util.Comparator.naturalOrder());
+    }
+
+    /**
      * The newest date of the snapshot {@code latest} (9.3 rule 4): the newest date the first input named by the data-version trigger holds
      * (its primary input; an input without a date is skipped), else the newest date of any bound kind.
      */
@@ -1295,11 +1398,21 @@ public final class HostedEngine implements AutoCloseable {
         if (names.isEmpty()) {
             return;
         }
+        List<String> newest = names.stream().filter(n -> !before(n)).toList();
+        List<String> previous = names.stream().filter(this::before).toList();
         Runnable work = () -> {
             try {
-                runAsks(names, RequestClass.EVENT);
+                runInOrder(newest, RequestClass.EVENT);
             } catch (EngineException | RuntimeException e) {
-                LOG.warn("engine {}: the {} trigger's asks {} failed: {}", id, on, names, e.getMessage());
+                LOG.warn("engine {}: the {} trigger's asks {} failed: {}", id, on, newest, e.getMessage());
+            }
+            if ("start".equals(on)) {
+                startQueued = false;                                    // readiness waits for the newest only, never the date before
+            }
+            try {
+                prepareBefore(previous, RequestClass.EVENT);
+            } catch (EngineException | RuntimeException e) {
+                LOG.warn("engine {}: the {} trigger's asks {} of the date before failed: {}", id, on, previous, e.getMessage());
             }
         };
         if (!"start".equals(on)) {
@@ -1338,7 +1451,7 @@ public final class HostedEngine implements AutoCloseable {
             }
         }
         for (Map.Entry<Snapshot, Preparing> e : preparing.entrySet()) {
-            if (!answering.contains(e.getKey().text())) {
+            if (!answering.contains(e.getKey().text()) && !warming.contains(e.getKey())) {
                 HostControl c = e.getValue().control().get();
                 return id + " prepares " + e.getKey().text() + ": " + (c == null || c.words() == null ? "opening" : c.words());
             }

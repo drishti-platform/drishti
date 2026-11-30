@@ -175,13 +175,29 @@ public final class DerivedSourcePlugin implements SourcePlugin {
         if (context.scheduler() == null) {
             return;
         }
-        context.scheduler().schedule(() -> {
+        firstComputation(context.scheduler(), System.nanoTime() + START_WAIT.toNanos(), 15);
+    }
+
+    /** How long the first computation after start waits for the engines' preparations at start (then it runs anyway). */
+    static final java.time.Duration START_WAIT = java.time.Duration.ofMinutes(10);
+
+    /**
+     * The first computation after start, {@code delaySeconds} from now; while the engines' preparations at start are queued or running
+     * (i9a heap A7: each reads its tables onto the heap) it is put off by 5 s, at most until {@code until}; the look never
+     * waits, it schedules again.
+     */
+    private void firstComputation(java.util.concurrent.ScheduledExecutorService scheduler, long until, long delaySeconds) {
+        scheduler.schedule(() -> {
+            if (com.ash.drishti.api.StartPreparations.busy() && System.nanoTime() < until) {
+                firstComputation(scheduler, until, 5);
+                return;
+            }
             try {
                 snapshot(AsOf.LATEST);
             } catch (RuntimeException e) {
                 // the first reader computes it
             }
-        }, 15, java.util.concurrent.TimeUnit.SECONDS);
+        }, delaySeconds, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     @Override

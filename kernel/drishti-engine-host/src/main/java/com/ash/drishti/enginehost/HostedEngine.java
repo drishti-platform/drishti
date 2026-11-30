@@ -1272,14 +1272,33 @@ public final class HostedEngine implements AutoCloseable {
         if (names.isEmpty()) {
             return;
         }
-        Thread.ofVirtual().name("drishti-engine-" + id + "-" + on).start(() -> {
+        Runnable work = () -> {
             try {
                 runAsks(names, RequestClass.EVENT);
             } catch (EngineException | RuntimeException e) {
                 LOG.warn("engine {}: the {} trigger's asks {} failed: {}", id, on, names, e.getMessage());
             }
+        };
+        if (!"start".equals(on)) {
+            Thread.ofVirtual().name("drishti-engine-" + id + "-" + on).start(work);
+            return;
+        }
+        // i9a heap A7: the start's preparations run one engine at a time (each reads its tables onto the heap; all at once filled it
+        // before anyone asked), and the start's other warm-up work waits for them (StartPreparations.busy)
+        com.ash.drishti.api.StartPreparations.Ticket turn = com.ash.drishti.api.StartPreparations.enqueue();
+        startQueued = true;
+        Thread.ofVirtual().name("drishti-engine-" + id + "-" + on).start(() -> {
+            try {
+                turn.run(work);
+            } finally {
+                startQueued = false;
+            }
         });
     }
+
+    /** True from a start's preparation queued until it ended (it may wait for another engine's turn: {@link #preparingWords}). */
+    private volatile boolean startQueued;
+
 
     /** True when a data-version trigger will prepare {@code snapshot}: its prepare ask's snapshot is the newest date, and this is it. */
     private boolean preparationDue(Snapshot snapshot) {

@@ -155,8 +155,7 @@ public class CalcController {
     }
 
     /**
-     * One risk statistic over the numbers in the body ({@code POST /calc/stats/hhi} with {@code {"amounts": [...]}}): Kupiec,
-     * maximum drawdown, Sharpe, HHI and the two FRTB aggregation formulas. The server computes every risk number; Calc only asks.
+     * One risk statistic over the numbers in the body ({@code POST /calc/stats/hhi} with {@code {"amounts": [...]}}): maximum drawdown, Sharpe, HHI and the two FRTB aggregation formulas. The server computes every risk number; Calc only asks.
      */
     @PostMapping("/calc/stats/{fn}")
     public Map<String, Object> stats(@PathVariable String fn, @RequestBody JsonNode body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {

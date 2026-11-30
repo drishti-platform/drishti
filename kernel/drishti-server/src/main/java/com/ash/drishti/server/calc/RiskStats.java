@@ -25,82 +25,57 @@ import java.util.Map;
 
 /**
  * The small risk statistics Calc asks the server for (the server computes every risk number; the browser only displays):
- * Kupiec's proportion-of-failures test, maximum drawdown, the Sharpe ratio, the Herfindahl-Hirschman index and the two
- * FRTB sensitivities-based aggregation formulas. Pure functions over the request's numbers.
+ * maximum drawdown, the Sharpe ratio, the Herfindahl-Hirschman index and the two
+ * FRTB sensitivities-based aggregation formulas. Pure functions over the request's numbers, refused in words when they are not
+ * numbers. Kupiec's test is not here: it moves with the VaR functions to the market-risk engine (one Kupiec, its Backtest).
  */
 public final class RiskStats {
 
     private RiskStats() {
     }
 
+    /** The longest list a statistic takes: one constant (no setting yet). A bucket of FRTB is a few dozen tenors; 10,000 is far past any use. */
+    static final int MAX_VECTOR = 10_000;
+
+    private static final String NAMES = "max-drawdown, sharpe, hhi, frtb-bucket-charge, frtb-across-buckets";
+
     /** Runs one statistic by name over a JSON body of its arguments. */
     public static Map<String, Object> run(String fn, JsonNode a) {
         Map<String, Object> out = new LinkedHashMap<>();
         switch (fn) {
-            case "kupiec-pof" -> out.putAll(kupiec(a.path("exceptions").asInt(), a.path("n").asInt(),
-                    a.path("confidence").asDouble(0.99)));
             case "max-drawdown" -> out.putAll(maxDrawdown(vec(a, "values")));
-            case "sharpe" -> out.put("value", sharpe(vec(a, "pnl"), a.path("periods").asInt(252)));
+            case "sharpe" -> out.put("value", sharpe(vec(a, "pnl"), periods(a)));
             case "hhi" -> out.put("value", hhi(vec(a, "amounts")));
-            case "frtb-bucket-charge" -> out.put("value", frtbBucket(vec(a, "ws"), matrix(a.path("rho"), vec(a, "ws").length)));
+            case "frtb-bucket-charge" -> {
+                double[] ws = vec(a, "ws");
+                out.put("value", frtbBucket(ws, correlation(a, "rho", ws.length)));
+            }
             case "frtb-across-buckets" -> {
                 double[] kb = vec(a, "kb");
-                out.put("value", frtbAcross(kb, vec(a, "sb"), matrix(a.path("gamma"), kb.length)));
+                double[] sb = vec(a, "sb");
+                if (kb.length != sb.length) {
+                    throw bad("'kb' and 'sb' are the same length (one per bucket): " + kb.length + " and " + sb.length);
+                }
+                out.put("value", frtbAcross(kb, sb, correlation(a, "gamma", kb.length)));
             }
-            default -> throw new DrishtiException(ErrorCode.BAD_REQUEST, "no statistic '" + fn
-                    + "': kupiec-pof, max-drawdown, sharpe, hhi, frtb-bucket-charge, frtb-across-buckets");
+            default -> throw bad("no statistic '" + fn + "': " + NAMES);
         }
         return out;
     }
 
-    public static Map<String, Object> kupiec(int exceptions, int n, double confidence) {
-        double p = 1 - confidence;
-        double x = exceptions;
-        double phat = n > 0 ? x / n : 0.0;
-        double lr = Math.max(-2 * (ll(p, x, n) - ll(phat, x, n)), 0.0);
-        double pvalue = erfc(Math.sqrt(lr / 2));
-        double scaled = n > 0 ? x * 250 / n : 0;
-        String light = scaled <= 4 ? "green" : scaled <= 9 ? "amber" : "red";
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("exceptions", exceptions);
-        m.put("days", n);
-        m.put("expected", p * n);
-        m.put("lr", lr);
-        m.put("pvalue", pvalue);
-        m.put("light", light);
-        return m;
+    private static DrishtiException bad(String words) {
+        return new DrishtiException(ErrorCode.BAD_REQUEST, words);
     }
 
-    private static double ll(double prob, double x, double n) {
-        double pr = Math.min(Math.max(prob, 1e-15), 1 - 1e-15);
-        return (n - x) * Math.log(1 - pr) + x * Math.log(pr);
-    }
-
-    /** Complementary error function, Numerical Recipes erfcc refined by a continued fraction for the tail (1e-15 relative). */
-    static double erfc(double x) {
-        if (x < 0) {
-            return 2 - erfc(-x);
+    private static int periods(JsonNode a) {
+        JsonNode p = a.path("periods");
+        if (p.isMissingNode()) {
+            return 252;
         }
-        if (x == 0) {
-            return 1.0;
+        if (!p.isIntegralNumber() || p.asInt() <= 0) {
+            throw bad("'periods' is a whole number above 0 (252 for daily returns), not " + p);
         }
-        if (x < 2.5) {                                   // Taylor series of erf
-            double sum = x, term = x;
-            for (int n = 1; n < 200; n++) {
-                term *= -x * x / n;
-                double t = term / (2 * n + 1);
-                sum += t;
-                if (Math.abs(t) < 1e-18 * Math.abs(sum)) {
-                    break;
-                }
-            }
-            return 1 - 2 / Math.sqrt(Math.PI) * sum;
-        }
-        double f = 0;                                    // continued fraction for the tail
-        for (int k = 120; k >= 1; k--) {
-            f = k / 2.0 / (x + f);
-        }
-        return Math.exp(-x * x) / Math.sqrt(Math.PI) / (x + f);
+        return p.asInt();
     }
 
     public static Map<String, Object> maxDrawdown(double[] v) {
@@ -168,17 +143,22 @@ public final class RiskStats {
         return h;
     }
 
-    public static double frtbBucket(double[] w, double[][] rho) {
+    /** Correlation between items i and j: one number for every pair (never held as a matrix) or a square matrix. */
+    interface Corr {
+        double at(int i, int j);
+    }
+
+    static double frtbBucket(double[] w, Corr rho) {
         double t = 0;
         for (int i = 0; i < w.length; i++) {
             for (int j = 0; j < w.length; j++) {
-                t += (i == j ? 1.0 : rho[i][j]) * w[i] * w[j];
+                t += (i == j ? 1.0 : rho.at(i, j)) * w[i] * w[j];
             }
         }
         return Math.sqrt(Math.max(0.0, t));
     }
 
-    public static double frtbAcross(double[] k, double[] s, double[][] g) {
+    static double frtbAcross(double[] k, double[] s, Corr g) {
         double total = across(k, s, g);
         if (total < 0) {                                 // the alternative: each S_b capped at +-K_b
             double[] c = new double[s.length];
@@ -190,51 +170,64 @@ public final class RiskStats {
         return Math.sqrt(Math.max(total, 0.0));
     }
 
-    private static double across(double[] k, double[] s, double[][] g) {
+    private static double across(double[] k, double[] s, Corr g) {
         double t = 0;
         for (int i = 0; i < k.length; i++) {
             t += k[i] * k[i];
             for (int j = 0; j < k.length; j++) {
                 if (i != j) {
-                    t += g[i][j] * s[i] * s[j];
+                    t += g.at(i, j) * s[i] * s[j];
                 }
             }
         }
         return t;
     }
 
+    private static double number(JsonNode e, String name, int index) {
+        if (e == null || !e.isNumber()) {
+            throw bad("'" + name + "'" + (index < 0 ? "" : "[" + index + "]") + " is not a number: "
+                    + (e == null || e.isMissingNode() ? "missing" : e.toString())
+                    + " (a missing value, text or a nested list: send plain numbers, leave gaps out)");
+        }
+        return e.asDouble();
+    }
+
     private static double[] vec(JsonNode a, String name) {
         JsonNode n = a.path(name);
         if (!n.isArray()) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "'" + name + "' is a list of numbers");
+            throw bad("'" + name + "' is a list of numbers" + (n.isMissingNode() ? " (it is missing)" : ""));
+        }
+        if (n.size() > MAX_VECTOR) {
+            throw bad("'" + name + "' has " + n.size() + " numbers; a statistic takes at most " + MAX_VECTOR);
         }
         double[] v = new double[n.size()];
         for (int i = 0; i < v.length; i++) {
-            v[i] = n.get(i).asDouble();
+            v[i] = number(n.get(i), name, i);
         }
         return v;
     }
 
-    /** A correlation given as one number (every pair) or a square matrix of the given size. */
-    private static double[][] matrix(JsonNode n, int size) {
-        double[][] m = new double[size][size];
+    /** A correlation given as one number (every pair, no matrix is built) or a square matrix of the given size. */
+    private static Corr correlation(JsonNode a, String name, int size) {
+        JsonNode n = a.path(name);
         if (n.isNumber()) {
-            for (double[] row : m) {
-                java.util.Arrays.fill(row, n.asDouble());
-            }
-            return m;
+            double r = n.asDouble();
+            return (i, j) -> r;
         }
+        String shape = "'" + name + "' is a number or a " + size + " x " + size + " matrix of numbers";
         if (!n.isArray() || n.size() != size) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the correlation is a number or a " + size + " x " + size + " matrix");
+            throw bad(shape + (n.isMissingNode() ? " (it is missing)" : ""));
         }
+        double[][] m = new double[size][size];
         for (int i = 0; i < size; i++) {
-            if (!n.get(i).isArray() || n.get(i).size() != size) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, "the correlation is a number or a " + size + " x " + size + " matrix");
+            JsonNode row = n.get(i);
+            if (!row.isArray() || row.size() != size) {
+                throw bad(shape);
             }
             for (int j = 0; j < size; j++) {
-                m[i][j] = n.get(i).get(j).asDouble();
+                m[i][j] = number(row.get(j), name + "[" + i + "]", j);
             }
         }
-        return m;
+        return (i, j) -> m[i][j];
     }
 }

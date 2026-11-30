@@ -25,7 +25,7 @@ CPython). Conventions, unless a function says otherwise:
 Contents: tenors and day counts · root finding · the normal distribution · curves (interpolation, forwards, par swap
 rates, annuities, bumps, bootstrap) · bonds (price, yield, duration, convexity, Z-spread) · options (Black-Scholes,
 Black-76, Garman-Kohlhagen, Bachelier, Greeks, implied vol, FX delta strikes and smiles, SVI) · realised volatility ·
-VaR / ES (until the market-risk engine serves them) · credit (hazard rates, survival, CVA). Kupiec, drawdown, Sharpe, HHI and
+VaR / ES / Kupiec (until the market-risk engine serves them) · credit (hazard rates, survival, CVA). Drawdown, Sharpe, HHI and
 FRTB aggregation are computed by the server (``drishti.stats``); a guard test allows no other risk function here.
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ __all__ = [
     "black_scholes", "bs_greeks", "black76", "black76_greeks", "garman_kohlhagen", "gk_greeks", "bachelier",
     "implied_vol", "fx_strike_from_delta", "smile_from_rr_bf", "svi_total_variance",
     "close_to_close_vol", "parkinson_vol", "garman_klass_vol",
-    "historical_var", "expected_shortfall", "parametric_var",
+    "historical_var", "expected_shortfall", "parametric_var", "kupiec_pof",
     "hazard_from_spread", "forward_hazards", "survival", "cva_from_profile",
 ]
 
@@ -662,6 +662,25 @@ def parametric_var(sigma: float, confidence: float = 0.99, mu: float = 0.0, hori
     """Normal (delta-normal) VaR as a positive loss: ``z sigma sqrt(h) - mu h`` for a daily P&L standard deviation
     ``sigma`` and mean ``mu``. Assumes normal P&L: it understates fat tails."""
     return float(norm_ppf(confidence) * sigma * math.sqrt(horizon_days) - mu * horizon_days)
+
+
+def kupiec_pof(exceptions: int, n: int, confidence: float = 0.99) -> dict:
+    """Kupiec's proportion-of-failures test of a VaR model: the likelihood ratio of ``exceptions`` breaches in ``n``
+    days against the expected rate ``1 - confidence``, its p-value (chi-squared, one degree of freedom) and the Basel
+    traffic light for 250 days at 99% (green up to 4, amber 5-9, red 10 or more)."""
+    p = 1 - confidence
+    x = int(exceptions)
+    phat = x / n if n else 0.0
+
+    def ll(prob):
+        prob = min(max(prob, 1e-15), 1 - 1e-15)
+        return (n - x) * math.log(1 - prob) + x * math.log(prob)
+
+    lr = max(-2 * (ll(p) - ll(phat)), 0.0)
+    pvalue = math.erfc(math.sqrt(lr / 2))                         # chi2(1) survival
+    scaled = x * 250 / n if n else 0
+    light = "green" if scaled <= 4 else "amber" if scaled <= 9 else "red"
+    return {"exceptions": x, "days": n, "expected": p * n, "lr": lr, "pvalue": pvalue, "light": light}
 
 
 # ---- credit ------------------------------------------------------------------------------------------------------------

@@ -25,7 +25,7 @@ the same reads as the screen, with your roles and the same redaction. Nothing he
     history(kind, id, field, days)   one field over the last business days as a DataFrame
     show(x, title=None)     a table (paged like Drishti's), a figure, or text
     chart(df, kind="line", x=None, y=None)   a line, bar, scatter or hist chart, drawn by the page in its theme
-    stats(name, **args)     a risk statistic the SERVER computes: kupiec-pof, max-drawdown, sharpe, hhi, frtb-bucket-charge,
+    stats(name, **args)     a risk statistic the SERVER computes: max-drawdown, sharpe, hhi, frtb-bucket-charge,
                             frtb-across-buckets (``await drishti.stats_async("hhi", amounts=[...])``)
     quant                   the snippets' pricing maths: Black-Scholes, curves, bonds, CVA, ... (``from drishti import quant``)
 """
@@ -188,12 +188,16 @@ def history(kind: str, id: str, field: str, days: int = 30):
                                 _call(kind, id, field, days)), field)
 
 
-def _plain(v):
-    """Numbers, lists and numpy / pandas values as plain JSON for the server."""
+def _plain(v, name: str = "a value"):
+    """Numbers, lists and numpy / pandas values as plain JSON for the server. A missing value (NaN, None) or a non-finite number
+    is refused here in words: sent as the token NaN it would not be JSON, and the page would answer with something unreadable."""
     if hasattr(v, "tolist"):
-        return v.tolist()
+        v = v.tolist()
     if isinstance(v, (list, tuple)):
-        return [_plain(x) for x in v]
+        return [_plain(x, f"{name}[{i}]") for i, x in enumerate(v)]
+    if v is None or (isinstance(v, float) and not math.isfinite(v)):
+        raise ValueError(f"{name} is not a number ({'missing' if v is None else v}): a statistic needs plain numbers, so drop or fill the gaps "
+                         f"first (for example series.dropna())")
     return v
 
 
@@ -206,14 +210,14 @@ def _stat(data: dict):
 
 def stats(name: str, **args):
     """A risk statistic, computed by the server (never in the browser): ``stats("hhi", amounts=[..])``, ``"sharpe"``
-    (pnl, periods), ``"max-drawdown"`` (values), ``"kupiec-pof"`` (exceptions, n, confidence), ``"frtb-bucket-charge"``
+    (pnl, periods), ``"max-drawdown"`` (values), ``"frtb-bucket-charge"``
     (ws, rho) and ``"frtb-across-buckets"`` (kb, sb, gamma)."""
-    return _stat(_sync("stats", {"fn": name, "body": {k: _plain(v) for k, v in args.items()}}, _call(name, **args)))
+    return _stat(_sync("stats", {"fn": name, "body": {k: _plain(v, k) for k, v in args.items()}}, _call(name, **args)))
 
 
 async def stats_async(name: str, **args):
     """``stats``, for browsers without JavaScript Promise Integration: ``await drishti.stats_async("hhi", amounts=[...])``."""
-    return _stat(await _async("stats", {"fn": name, "body": {k: _plain(v) for k, v in args.items()}}))
+    return _stat(await _async("stats", {"fn": name, "body": {k: _plain(v, k) for k, v in args.items()}}))
 
 
 async def get_async(kind: str, id: str, as_of=None) -> dict:

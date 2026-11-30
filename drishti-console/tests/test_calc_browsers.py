@@ -90,8 +90,8 @@ def _snippets():
 def test_every_starter_snippet_reads_with_await_so_it_runs_in_every_browser():
     snippets = _snippets()
     assert len(snippets) >= 7
-    plain = re.compile(r"\bdrishti\.(get|search|columns|history)\(")
-    unawaited = re.compile(r"(?<!await )\bdrishti\.(get|search|columns|history)_async\(")
+    plain = re.compile(r"\bdrishti\.(get|search|columns|history|stats)\(")
+    unawaited = re.compile(r"(?<!await )\bdrishti\.(get|search|columns|history|stats)_async\(")
     for name, code in snippets:
         body = "\n".join(line for line in code.splitlines() if not line.lstrip().startswith("#"))
         assert not plain.search(body), f"{name} reads with a plain call, which needs JSPI: use await drishti.<op>_async(...)"

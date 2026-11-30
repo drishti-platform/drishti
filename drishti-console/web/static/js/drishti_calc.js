@@ -175,9 +175,13 @@
   }
   function answer(m) {
     var a = {};
-    try { a = JSON.parse(m.args || '{}'); } catch (e) { a = {}; }
-    var url = urlFor(m.op, a);
     var reply = function (body) { if (worker) { worker.postMessage({ type: 'reply', rid: m.rid, body: JSON.stringify(body) }); } };
+    try { a = JSON.parse(m.args || '{}'); } catch (e) {
+      reply({ ok: false, code: 'DRS-5001', detail: 'the arguments of ' + m.op + ' are not JSON (a NaN or an infinity in a list?): ' + e.message });
+      return;
+    }
+    if (m.op === 'stats' && !a.fn) { reply({ ok: false, code: 'DRS-5001', detail: 'stats needs the name of a statistic: max-drawdown, sharpe, hhi, frtb-bucket-charge, frtb-across-buckets' }); return; }
+    var url = urlFor(m.op, a);
     if (!url) { reply({ ok: false, code: 'DRS-5001', detail: 'unknown read ' + m.op }); return; }
     if (running) { running.reads++; status('Reading ' + m.op + '…'); }
     var init = { credentials: 'same-origin' };

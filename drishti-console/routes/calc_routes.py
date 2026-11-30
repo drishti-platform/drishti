@@ -28,6 +28,7 @@ from core.backend import BackendError
 from routes.common import ident, packs
 
 router = APIRouter(prefix="/api/calc", include_in_schema=False)
+STATS_BODY_LIMIT = 1_000_000                       # bytes: 10,000 numbers is about 200 KB (the server also refuses a longer list)
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,79}$")
 
 
@@ -115,6 +116,6 @@ async def stats(request: Request, fn: str):
     if (refused := await _refused(request)) is not None:
         return refused
     try:
-        return await request.app.state.backend.calc_stats(fn, await json_body(request), ident(request))
+        return await request.app.state.backend.calc_stats(fn, await json_body(request, limit=STATS_BODY_LIMIT), ident(request))
     except BackendError as e:
         return _problem(e)

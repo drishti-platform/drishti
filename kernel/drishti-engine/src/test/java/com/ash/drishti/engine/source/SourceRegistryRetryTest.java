@@ -58,8 +58,8 @@ class SourceRegistryRetryTest {
         }
 
         @Override
-        public String health() {
-            return UP.get() ? "UP" : "DOWN: stub is down";
+        public com.ash.engine.Health health() {
+            return UP.get() ? com.ash.engine.Health.up(java.time.Instant.now()) : com.ash.engine.Health.down(java.time.Instant.now(), "stub is down");
         }
     }
 

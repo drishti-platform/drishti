@@ -24,7 +24,7 @@ import com.ash.drishti.api.PluginManifest;
 import com.ash.drishti.api.SourceCapabilities;
 import com.ash.drishti.api.SourceContext;
 import com.ash.drishti.api.SourcePlugin;
-import com.ash.drishti.api.lifecycle.ComponentHealth;
+import com.ash.engine.Health;
 import com.ash.drishti.api.lifecycle.ComponentSuspended;
 import com.ash.drishti.api.lifecycle.LifecycleEvent;
 import com.ash.drishti.api.lifecycle.LifecycleRefused;
@@ -76,8 +76,8 @@ class ConnectorLifecycleTest {
         }
 
         @Override
-        public String health() {
-            return pulling ? "UP" : "UP (paused)";
+        public Health health() {
+            return pulling ? Health.up(java.time.Instant.now()) : new Health(Health.State.UP, List.of("paused"), java.time.Instant.now());
         }
 
         public void close() {
@@ -113,7 +113,7 @@ class ConnectorLifecycleTest {
         assertThatThrownBy(() -> standIn.fetch(EntityRef.of("tick", "T-1"))).isInstanceOf(ComponentSuspended.class)
                 .hasMessageContaining("connector ticks is suspended").hasMessageContaining("by ops");
         assertThat(r.connector("ticks")).hasValueSatisfying(p -> assertThat(p).isSameAs(standIn));
-        assertThat(r.health("ticks").status()).isEqualTo(ComponentHealth.Status.SUSPENDED);
+        assertThat(r.health("ticks").state()).isEqualTo(Health.State.SUSPENDED);
         assertThat(r.stats("ticks").total().refusals()).isEqualTo(1);
         assertThat(Puller.LOG).containsExactly("start", "suspend");
 
@@ -121,7 +121,7 @@ class ConnectorLifecycleTest {
         assertThat(r.plugin("ticks").orElseThrow()).as("the same instance: nothing restarted or reloaded").isSameAs(real);
         assertThat(r.connector("ticks").orElseThrow()).isSameAs(real);
         assertThat(Puller.LOG).containsExactly("start", "suspend", "resume");
-        assertThat(r.health("ticks").status()).isEqualTo(ComponentHealth.Status.UP);
+        assertThat(r.health("ticks").state()).isEqualTo(Health.State.UP);
         assertThat(events).extracting(LifecycleEvent::auditAction).containsExactly("connector-init", "connector-start", "connector-suspend", "connector-resume");
     }
 

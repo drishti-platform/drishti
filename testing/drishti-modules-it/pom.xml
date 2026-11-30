@@ -48,6 +48,8 @@
     <drishti.risk.recorded></drishti.risk.recorded>
     <drishti.repo>${project.basedir}/../..</drishti.repo>
     <drishti.modules.home>${project.build.directory}/modules-home</drishti.modules.home>
+    <!-- the speed classes (tag timing: ExposureSpeedCheckTest, RiskSpeedCheckTest, PreparedDateTest) assert time: the parent pom's timing-budget-tests runs them here, alone -->
+    <drishti.timing.skip>false</drishti.timing.skip>
   </properties>
   <build>
     <plugins>

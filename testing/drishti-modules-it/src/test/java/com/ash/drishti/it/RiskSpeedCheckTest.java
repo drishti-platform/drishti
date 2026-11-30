@@ -49,6 +49,7 @@ import org.junit.jupiter.api.Test;
  * the design's section 6 is reported as the i9 targets ({@code i9_targets_not_met}). A warm repeat of the bank headline that misses the
  * host's answer cache stops the run at once (the partial JSON says why).
  */
+@org.junit.jupiter.api.Tag("timing")   // runs alone, after the other lanes (the parent pom's timing-budget-tests; drishti.timing.skip=false in this module)
 class RiskSpeedCheckTest {
 
     static final String DATE = "2026-09-30";
@@ -74,15 +75,12 @@ class RiskSpeedCheckTest {
     static final String DESK = "DESK-000";
     static final String DESK_RULE = "DESK = '" + DESK + "'";
 
-    @BeforeAll
-    static void start() throws Exception {
-        positions = Integer.getInteger("speed.positions", 0);
-        assumeTrue(positions > 0 && positions <= 100_000, "no speed check asked (-Dspeed.positions, at most 100,000)");
-        String jars = SideBySide.riskJars();
-        SideBySide.requireRiskJars(jars);
-        folder = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("speed-" + positions);
+    /**
+     * The speed check's lake: the demo lake and the vargen P&amp;L vectors loaded into it, built once under {@link PackagedServer#buildLake}'s lock
+     * and stamps (PreparedDateTest builds it through this too, in its own folder). {@code shared}: the folder holding the built lake/ and vargen/ (-Dspeed.lake: one shared copy).
+     */
+    static Path buildSpeedLake(Path folder, Path shared, int positions) throws Exception {
         // -Dspeed.lake: a folder holding a built lake/ and vargen/ (one shared copy, read only: lake data is data); none: built here once
-        Path shared = System.getProperty("speed.lake", "").isBlank() ? folder : Path.of(System.getProperty("speed.lake"));
         Path lake = shared.resolve("lake");
         PackagedServer.buildLake(lake, ONLY);
         Path vargen = shared.resolve("vargen");
@@ -99,6 +97,17 @@ class RiskSpeedCheckTest {
             }
             Files.writeString(vargen.resolve("LOADED"), "loaded\n");
         }
+        return lake;
+    }
+
+    @BeforeAll
+    static void start() throws Exception {
+        positions = Integer.getInteger("speed.positions", 0);
+        assumeTrue(positions > 0 && positions <= 100_000, "no speed check asked (-Dspeed.positions, at most 100,000)");
+        String jars = SideBySide.riskJars();
+        SideBySide.requireRiskJars(jars);
+        folder = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("speed-" + positions);
+        Path lake = buildSpeedLake(folder, System.getProperty("speed.lake", "").isBlank() ? folder : Path.of(System.getProperty("speed.lake")), positions);
         String tier = System.getProperty("sbs.tier", "");
         Path work = folder.resolve("server-" + (tier.isBlank() ? "mapped" : tier));
         RiskSideBySideTest.deleteTree(work);

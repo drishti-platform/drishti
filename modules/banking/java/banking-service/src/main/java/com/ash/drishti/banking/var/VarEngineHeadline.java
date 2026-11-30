@@ -1211,7 +1211,9 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         for (int i = 0; i < hp.rows().size(); i++) {
             all.addAll(hp.rows().get(i));
             all.add(-1);
-            byTrade.put(hp.rows().get(i).get(0), i);
+            if (!hp.rows().get(i).isEmpty()) {                         // a term with no trade allocated (all in an earlier term): a part of none, as in-tree
+                byTrade.put(hp.rows().get(i).get(0), i);
+            }
         }
         List<String> outputs;
         if (hp.parts().isEmpty()) {                                      // a supplied position or a trade: no parts; scope-var alone takes none

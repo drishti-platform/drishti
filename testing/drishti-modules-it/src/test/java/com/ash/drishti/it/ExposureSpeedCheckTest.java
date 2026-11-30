@@ -97,9 +97,25 @@ class ExposureSpeedCheckTest {
         }
     }
 
+    /**
+     * i9a heap A0: a failure of the check (an exception or an assertion) writes the speed JSON with the heap's evidence now (the class
+     * histogram's top 30 and the Admin caches report) and at the first squeeze line, then is thrown on as it was.
+     */
+    @org.junit.jupiter.api.extension.RegisterExtension
+    static final org.junit.jupiter.api.extension.TestExecutionExceptionHandler HEAP_AT_FAILURE = (context, t) -> {
+        if (server != null && folder != null) {
+            server.failed(folder.resolve("speed-exposure-" + (System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier")) + ".json"), OUT, t);
+        }
+        throw t;
+    };
+
+    /** What the running check measured so far (the speed JSON of a failure starts from it). */
+    static Map<String, Object> OUT = new LinkedHashMap<>();
+
     @Test
     void theEnginePathAgainstInTreeForTheExposureFamily() throws Exception {
         Map<String, Object> out = new LinkedHashMap<>();
+        OUT = out;
         out.put("tier", System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier"));
         out.put("rss_mb_start", rssMb());
         out.put("engine_card_start", card());
@@ -232,6 +248,7 @@ class ExposureSpeedCheckTest {
         out.put("engine_answers_hits", all[0]);
         out.put("engine_answers_misses", all[1]);
         out.put("engine_answers_bytes", all[2]);
+        out.put("heap_first_85", server.pressure() == null ? "none: the heap never passed the squeeze line" : server.pressure());   // i9a heap A0
         String line = PackagedServer.JSON.writeValueAsString(out);
         System.out.println("exposure speed check: " + line + "; first differences " + differ.stream().limit(5).toList());
         Files.writeString(folder.resolve("speed-exposure-" + out.get("tier") + ".json"), line + "\n");

@@ -161,10 +161,26 @@ class RiskSpeedCheckTest {
         }
     }
 
+    /**
+     * i9a heap A0: a failure of the check (an exception or an assertion) writes the speed JSON with the heap's evidence now (the class
+     * histogram's top 30 and the Admin caches report) and at the first squeeze line, then is thrown on as it was.
+     */
+    @org.junit.jupiter.api.extension.RegisterExtension
+    static final org.junit.jupiter.api.extension.TestExecutionExceptionHandler HEAP_AT_FAILURE = (context, t) -> {
+        if (server != null && folder != null) {
+            server.failed(folder.resolve("speed-" + (System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier")) + ".json"), OUT, t);
+        }
+        throw t;
+    };
+
+    /** What the running check measured so far (the speed JSON of a failure starts from it). */
+    static Map<String, Object> OUT = new LinkedHashMap<>();
+
     @Test
     void theEnginePathAgainstInTreeAtSpeedPositions() throws Exception {
         long started = System.nanoTime();
         Map<String, Object> out = new LinkedHashMap<>();
+        OUT = out;
         out.put("positions", positions);
         out.put("tier", System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier"));
         out.put("server_start_ms", startMs);
@@ -291,6 +307,7 @@ class RiskSpeedCheckTest {
         out.put("engine_answers_misses", all[1]);
         out.put("engine_answers_bytes", all[2]);
         cacheState(out, "end");
+        out.put("heap_first_85", server.pressure() == null ? "none: the heap never passed the squeeze line" : server.pressure());   // i9a heap A0
         List<String> gate = gate(out);
         out.put("gate_failed", gate);
         out.put("i9_targets_not_met", i9Targets(out));

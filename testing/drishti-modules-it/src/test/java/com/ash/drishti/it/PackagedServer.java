@@ -64,6 +64,139 @@ final class PackagedServer implements AutoCloseable {
         return process.pid();
     }
 
+    // ------------------------------------------------------------------------------------------------ heap evidence (i9a heap A0)
+
+    /** The memory budget's warning in server.log when the heap after a collection passed its squeeze line (85% of -Xmx). */
+    static final String SQUEEZE_LINE = "the heap after a collection passed";
+    /** The class histogram's rows kept: the largest holders. */
+    static final int HISTOGRAM_ROWS = 30;
+
+    /** The evidence taken at the first squeeze line in server.log (null: none yet). */
+    private volatile Map<String, Object> pressure;
+
+    /** The evidence taken at the first squeeze line (the heap's 85% line) of this server, or null when the heap never passed it. */
+    Map<String, Object> pressure() {
+        return pressure;
+    }
+
+    /**
+     * Watches server.log from the start: at the first squeeze line the heap's evidence ({@link #evidence}) is taken once, kept for the
+     * speed JSON ({@link #pressure}) and written to {@code heap-evidence.json} in the work folder at once (a run that dies later keeps it).
+     */
+    private void watchHeap() {
+        Path log = work.resolve("server.log");
+        Thread.ofVirtual().name("packaged-server-heap-watch").start(() -> {
+            long at = 0;
+            String carry = "";
+            while (process.isAlive() && pressure == null) {
+                try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(log, java.nio.file.StandardOpenOption.READ)) {
+                    long size = ch.size();
+                    if (size > at) {
+                        java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate((int) Math.min(size - at, 8L << 20));
+                        ch.read(buf, at);
+                        at += buf.position();
+                        String text = carry + new String(buf.array(), 0, buf.position(), java.nio.charset.StandardCharsets.UTF_8);
+                        if (text.contains(SQUEEZE_LINE)) {
+                            Map<String, Object> e = evidence("the first heap squeeze line (85% of -Xmx after a collection)");
+                            pressure = e;
+                            writeEvidence(e);
+                            return;
+                        }
+                        carry = text.substring(Math.max(0, text.length() - SQUEEZE_LINE.length()));
+                    }
+                } catch (IOException e) {
+                    // no log yet
+                }
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        });
+    }
+
+    /**
+     * The heap's evidence now: why, when, the class histogram's top {@value #HISTOGRAM_ROWS} ({@code jcmd <pid> GC.class_histogram}: what
+     * holds the heap, by class) and the Admin caches report ({@code /api/v1/admin/caches}: the budget, its pools and every cache). A part
+     * that cannot be read says why in its place.
+     */
+    Map<String, Object> evidence(String why) {
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("why", why);
+        m.put("at", java.time.Instant.now().toString());
+        m.put("class_histogram_top" + HISTOGRAM_ROWS, histogram());
+        try {
+            HttpResponse<String> r = http.send(request("/api/v1/admin/caches").timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.ofString());
+            m.put("caches", r.statusCode() == 200 ? JSON.readTree(r.body()) : "status " + r.statusCode() + ": " + r.body().substring(0, Math.min(300, r.body().length())));
+        } catch (IOException | RuntimeException e) {
+            m.put("caches", "not read: " + e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            m.put("caches", "not read: interrupted");
+        }
+        return m;
+    }
+
+    /** The class histogram's largest rows (instances, bytes, class), or the reason it was not taken. */
+    private Object histogram() {
+        if (!process.isAlive()) {
+            return "not taken: the server ended";
+        }
+        Path jcmd = Path.of(System.getProperty("java.home"), "bin", "jcmd");
+        try {
+            Process p = new ProcessBuilder(jcmd.toString(), Long.toString(process.pid()), "GC.class_histogram").redirectErrorStream(true).start();
+            String text = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            if (!p.waitFor(120, java.util.concurrent.TimeUnit.SECONDS) || p.exitValue() != 0) {
+                p.destroyForcibly();
+                return "not taken: " + text.substring(0, Math.min(300, text.length()));
+            }
+            List<Map<String, Object>> rows = new ArrayList<>();
+            for (String line : text.lines().toList()) {
+                String[] f = line.trim().split("\\s+");
+                if (f.length >= 4 && f[0].endsWith(":") && rows.size() < HISTOGRAM_ROWS) {
+                    Map<String, Object> r = new java.util.LinkedHashMap<>();
+                    r.put("instances", Long.parseLong(f[1]));
+                    r.put("bytes", Long.parseLong(f[2]));
+                    r.put("class", f[3]);
+                    rows.add(r);
+                }
+            }
+            return rows;
+        } catch (IOException | NumberFormatException e) {
+            return "not taken: " + e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "not taken: interrupted";
+        }
+    }
+
+    /** Writes evidence to {@code heap-evidence.json} in the work folder (a failure to write is printed, never thrown). */
+    void writeEvidence(Map<String, Object> e) {
+        try {
+            Files.writeString(work.resolve("heap-evidence.json"), JSON.writeValueAsString(e) + "\n");
+        } catch (IOException x) {
+            System.out.println("heap evidence not written: " + x);
+        }
+    }
+
+    /**
+     * A speed check failed (i9a heap A0): its speed JSON holds the failure, the heap's evidence now and the first squeeze line's, when there
+     * was one. Never throws: the test's own failure is what it reports.
+     */
+    void failed(Path speedJson, Map<String, Object> out, Throwable t) {
+        try {
+            Map<String, Object> m = new java.util.LinkedHashMap<>(out == null ? Map.of() : out);
+            m.put("failed", String.valueOf(t));
+            m.put("heap_at_failure", evidence("the speed check failed: " + t));
+            m.put("heap_first_85", pressure);
+            Files.writeString(speedJson, JSON.writeValueAsString(m) + "\n");
+        } catch (IOException | RuntimeException x) {
+            System.out.println("heap evidence of the failure not written: " + x);
+        }
+    }
+
     /** The exec jar of this reactor, as the pom names it. */
     static Path execJar() {
         String name = System.getProperty("drishti.exec.jar");
@@ -277,9 +410,11 @@ final class PackagedServer implements AutoCloseable {
         PackagedServer server = new PackagedServer(work, pb.start(), port);
         server.authorization = authorization;
         server.riskAnswers = riskAnswers;
+        server.watchHeap();                                             // i9a heap A0: the evidence at the first squeeze line
         try {
             server.awaitReady(Duration.ofMinutes(10));
         } catch (RuntimeException | InterruptedException e) {
+            server.writeEvidence(server.evidence("the server did not become ready: " + e.getMessage()));
             server.close();
             throw e;
         }

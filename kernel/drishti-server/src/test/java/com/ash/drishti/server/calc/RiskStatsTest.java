@@ -20,12 +20,19 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ash.drishti.api.error.DrishtiException;
+import com.ash.drishti.api.error.ErrorCode;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** The risk statistics return the numbers the browser's old Python (drishti_quant.py) returned. */
+/**
+ * The five risk statistics (drawdown, Sharpe, HHI, the two FRTB aggregation formulas) return the numbers the browser's old Python
+ * returned. Kupiec is not here: it waits with the VaR functions for the engine's Backtest (one Kupiec, not a third).
+ * {@code riskstats-vectors.json}: 50 cases per function, generated once from drishti_quant.py at commit b23f3b95df.
+ */
 class RiskStatsTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -38,53 +45,113 @@ class RiskStatsTest {
         return ((Number) m.get(k)).doubleValue();
     }
 
-    @Test
-    void kupiecMatchesTheOldPythonAndChiSquared() throws Exception {
-        Map<String, Object> k = run("kupiec-pof", "{\"exceptions\":0,\"n\":250,\"confidence\":0.99}");
-        assertEquals(5.025167926750226, d(k, "lr"), 1e-12);
-        assertEquals(0.024981503053456915, d(k, "pvalue"), 1e-12);
-        assertEquals("green", k.get("light"));
-        k = run("kupiec-pof", "{\"exceptions\":8,\"n\":250}");
-        assertEquals(7.7335507244945205, d(k, "lr"), 1e-12);
-        assertEquals(0.0054204051941277925, d(k, "pvalue"), 1e-12);
-        assertEquals("amber", k.get("light"));
-        k = run("kupiec-pof", "{\"exceptions\":12,\"n\":250}");
-        assertEquals(1.2961433017631004e-05, d(k, "pvalue"), 1e-15);
-        assertEquals("red", k.get("light"));
-        k = run("kupiec-pof", "{\"exceptions\":3,\"n\":100,\"confidence\":0.95}");
-        assertEquals(0.322975471817906, d(k, "pvalue"), 1e-12);
+    private static String refused(String fn, String body) {
+        DrishtiException e = assertThrows(DrishtiException.class, () -> run(fn, body));
+        assertEquals(ErrorCode.BAD_REQUEST, e.errorCode(), body);
+        return e.getMessage();
+    }
+
+    /** Relative 1e-12 (an absolute floor of 1e-12 for values near zero); NaN equals NaN. */
+    private static void same(double want, double got, String what) {
+        if (Double.isNaN(want)) {
+            assertTrue(Double.isNaN(got), what + ": wanted NaN, got " + got);
+            return;
+        }
+        assertEquals(want, got, Math.max(1e-12, 1e-12 * Math.abs(want)), what);
+    }
+
+    private static double num(JsonNode n) {
+        return n.isTextual() ? Double.parseDouble(n.asText()) : n.asDouble();
     }
 
     @Test
-    void drawdownSharpeAndHhi() throws Exception {
+    void fiftyRecordedCasesPerFunctionMatchThePythonTheyReplace() throws Exception {
+        JsonNode all;
+        try (InputStream in = RiskStatsTest.class.getResourceAsStream("/riskstats-vectors.json")) {
+            all = JSON.readTree(in);
+        }
+        int n = 0;
+        for (var it = all.fields(); it.hasNext();) {
+            var f = it.next();
+            assertEquals(50, f.getValue().size(), f.getKey());
+            for (JsonNode c : f.getValue()) {
+                String what = f.getKey() + " " + c.get("in");
+                Map<String, Object> got = RiskStats.run(f.getKey(), c.get("in"));
+                JsonNode out = c.get("out");
+                if (f.getKey().equals("max-drawdown")) {
+                    same(num(out.get("drawdown")), d(got, "drawdown"), what);
+                    assertEquals(out.get("peak").asInt(), got.get("peak"), what + " peak");           // positions exact
+                    assertEquals(out.get("trough").asInt(), got.get("trough"), what + " trough");
+                    @SuppressWarnings("unchecked") List<Double> series = (List<Double>) got.get("series");
+                    assertEquals(out.get("series").size(), series.size(), what);
+                    for (int i = 0; i < series.size(); i++) {
+                        same(num(out.get("series").get(i)), series.get(i), what + " series " + i);
+                    }
+                } else {
+                    same(num(out.get("value")), d(got, "value"), what);
+                }
+                n++;
+            }
+        }
+        assertEquals(250, n);
+    }
+
+    @Test
+    void theNamedExamplesStillHold() throws Exception {
         Map<String, Object> dd = run("max-drawdown", "{\"values\":[100,120,90,95,130,70,80]}");
         assertEquals(-60.0, d(dd, "drawdown"));
         assertEquals(4, dd.get("peak"));
         assertEquals(5, dd.get("trough"));
         assertEquals(List.of(0.0, 0.0, -30.0, -25.0, 0.0, -60.0, -50.0), dd.get("series"));
-        assertEquals(0.29814239699997197, d(run("sharpe", "{\"pnl\":[1,-1,1,-1,2],\"periods\":1}"), "value"), 1e-12);
-        assertEquals(4.991518229686048, d(run("sharpe", "{\"pnl\":[1,2,-1,3,0.5,-2]}"), "value"), 1e-12);
         assertEquals(0.5, d(run("hhi", "{\"amounts\":[5,-5]}"), "value"), 1e-15);
-        assertEquals(0.3, d(run("hhi", "{\"amounts\":[3,1,2,4]}"), "value"), 1e-12);
         assertTrue(Double.isNaN(d(run("hhi", "{\"amounts\":[0,0]}"), "value")));
-    }
-
-    @Test
-    void frtbAggregation() throws Exception {
-        assertEquals(6.082762530298219, d(run("frtb-bucket-charge", "{\"ws\":[3,4],\"rho\":0.5}"), "value"), 1e-12);
+        assertTrue(Double.isNaN(d(run("sharpe", "{\"pnl\":[1]}"), "value")));
         assertEquals(1.0, d(run("frtb-bucket-charge", "{\"ws\":[3,-4],\"rho\":1.0}"), "value"), 1e-12);
-        assertEquals(5.813776741499453, d(run("frtb-bucket-charge",
-                "{\"ws\":[3,4,-2],\"rho\":[[1,0.5,0.2],[0.5,1,0.3],[0.2,0.3,1]]}"), "value"), 1e-12);
-        assertEquals(5.0, d(run("frtb-across-buckets", "{\"kb\":[5,5],\"sb\":[5,-5],\"gamma\":0.5}"), "value"), 1e-12);
-        assertEquals(0.0, d(run("frtb-across-buckets", "{\"kb\":[1,1],\"sb\":[1,-1],\"gamma\":1.0}"), "value"), 1e-12);
-        assertEquals(4.8373546489791295, d(run("frtb-across-buckets",
-                "{\"kb\":[4,3,2],\"sb\":[1,-2,3],\"gamma\":[[0,0.5,0.2],[0.5,0,0.4],[0.2,0.4,0]]}"), "value"), 1e-12);
     }
 
     @Test
-    void badInputIsRefused() {
-        assertThrows(DrishtiException.class, () -> run("nope", "{}"));
-        assertThrows(DrishtiException.class, () -> run("hhi", "{\"amounts\":3}"));
-        assertThrows(DrishtiException.class, () -> run("frtb-bucket-charge", "{\"ws\":[1,2],\"rho\":[[1]]}"));
+    void kupiecIsNotServedHere() {
+        String words = refused("kupiec-pof", "{\"exceptions\":8,\"n\":500}");
+        assertTrue(words.contains("kupiec-pof") && !words.contains("kupiec-pof,") , words);
+        assertTrue(words.contains("max-drawdown, sharpe, hhi, frtb-bucket-charge, frtb-across-buckets"), words);
+    }
+
+    @Test
+    void anElementThatIsNotANumberIsRefusedInWordsNeverReadAsZero() {
+        assertTrue(refused("hhi", "{\"amounts\":[1,null,3]}").contains("'amounts'[1]"));
+        assertTrue(refused("hhi", "{\"amounts\":[1,\"x\",3]}").contains("'amounts'[1]"));
+        assertTrue(refused("hhi", "{\"amounts\":[1,[2],3]}").contains("'amounts'[1]"));
+        assertTrue(refused("hhi", "{\"amounts\":[1,\"NaN\"]}").contains("'amounts'[1]"));
+        assertTrue(refused("hhi", "{}").contains("'amounts'"));
+        assertTrue(refused("frtb-bucket-charge", "{\"ws\":[1,2],\"rho\":[[1,\"a\"],[0.5,1]]}").contains("rho"));
+        assertTrue(refused("frtb-bucket-charge", "{\"ws\":[1,2]}").contains("rho"));
+    }
+
+    @Test
+    void lengthsAndParametersAreChecked() {
+        assertTrue(refused("frtb-across-buckets", "{\"kb\":[1,2,3],\"sb\":[1,2],\"gamma\":0.5}").contains("same length"));
+        assertTrue(refused("sharpe", "{\"pnl\":[1,2,3],\"periods\":0}").contains("periods"));
+        assertTrue(refused("sharpe", "{\"pnl\":[1,2,3],\"periods\":2.5}").contains("periods"));
+        assertTrue(refused("frtb-bucket-charge", "{\"ws\":[1,2],\"rho\":[[1]]}").contains("2 x 2"));
+        assertTrue(refused("max-drawdown", "{\"values\":[]}").contains("max-drawdown"));
+    }
+
+    @Test
+    void aScalarCorrelationOverTheLimitIsRefusedAndNeverBuildsAMatrix() throws Exception {
+        int n = RiskStats.MAX_VECTOR;
+        StringBuilder ws = new StringBuilder("[");
+        for (int i = 0; i < n; i++) {
+            ws.append(i == 0 ? "" : ",").append("1");
+        }
+        ws.append(",1]");
+        String words = refused("frtb-bucket-charge", "{\"ws\":" + ws + ",\"rho\":0.5}");
+        assertTrue(words.contains("'ws'") && words.contains(String.valueOf(n)), words);
+        // at the limit a scalar correlation is answered without an n x n array (the 3.2 GB request of the review)
+        String atLimit = ws.substring(0, ws.length() - 3) + "]";
+        long before = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
+        double v = d(run("frtb-bucket-charge", "{\"ws\":" + atLimit + ",\"rho\":0.5}"), "value");
+        long after = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
+        assertEquals(Math.sqrt(n + 0.5 * ((double) n * n - n)), v, 1e-9 * v);
+        assertTrue(after - before < 100_000_000L, "no n x n matrix: " + (after - before));
     }
 }

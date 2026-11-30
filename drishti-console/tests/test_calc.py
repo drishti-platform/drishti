@@ -137,6 +137,20 @@ def test_risk_statistics_are_computed_by_the_server_through_the_users_identity(c
     assert r.status_code == 200 and r.json() == {"value": 0.5} and seen == [("hhi", {"amounts": [5, -5]}, "ash")]
 
 
+def test_a_statistic_body_over_the_cap_is_refused_413_before_the_server_sees_it(client, backend, calc_on, monkeypatch):
+    seen = []
+
+    async def calc_stats(fn, body, ident=None):
+        seen.append(fn)
+        return {"value": 1.0}
+
+    monkeypatch.setattr(backend, "calc_stats", calc_stats, raising=False)
+    big = {"amounts": [1.5] * 400_000}                                   # about 2 MB of JSON
+    r = client.post("/api/calc/stats/hhi", json=big)
+    assert r.status_code == 413 and r.json()["code"] == "DRS-5005" and seen == []
+    assert client.post("/api/calc/stats/hhi", json={"amounts": [1, 2]}).status_code == 200
+
+
 def test_the_backend_client_posts_a_statistic_to_the_server():
     import asyncio
 

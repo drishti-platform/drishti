@@ -327,6 +327,18 @@ def test_var_and_es_reproduce_the_engine_on_the_sample():
     assert close(q.parametric_var(1e6, 0.99, horizon_days=10), 2326347.874 * math.sqrt(10), 1e-9)
 
 
+def test_kupiec_against_the_chi_squared_distribution():
+    k = q.kupiec_pof(0, 250, 0.99)
+    assert close(k["lr"], -2 * 250 * math.log(0.99), 1e-12) and k["light"] == "green"
+    k = q.kupiec_pof(8, 250, 0.99)
+    p, x, n = 0.01, 8, 250
+    lr = -2 * ((n - x) * math.log(1 - p) + x * math.log(p) - (n - x) * math.log(1 - x / n) - x * math.log(x / n))
+    assert close(k["lr"], lr, 1e-12) and k["light"] == "amber"
+    if _stats is not None:
+        assert close(k["pvalue"], _stats.chi2.sf(lr, 1), 1e-10)
+    assert q.kupiec_pof(12, 250)["light"] == "red"
+
+
 # ---- credit and FRTB ----------------------------------------------------------------------------------------------------
 
 def test_hazard_survival_and_cva():
@@ -353,23 +365,23 @@ PRICING = {
     "black_scholes", "bs_greeks", "black76", "black76_greeks", "garman_kohlhagen", "gk_greeks", "bachelier",
     "implied_vol", "fx_strike_from_delta", "smile_from_rr_bf", "svi_total_variance",
     "close_to_close_vol", "parkinson_vol", "garman_klass_vol",
-    "historical_var", "expected_shortfall", "parametric_var",     # the three VaR functions wait for the market-risk engine
+    "historical_var", "expected_shortfall", "parametric_var", "kupiec_pof",     # the VaR functions and their backtest wait for the market-risk engine
     "hazard_from_spread", "forward_hazards", "survival", "cva_from_profile",
 }
 
 
 def test_quant_holds_pricing_and_the_three_var_functions_only():
-    """The server computes Kupiec, drawdown, Sharpe, HHI and FRTB aggregation; VaR, ES and parametric VaR stay here until the
-    market-risk engine serves them (no second VaR implementation on the server). A new public name needs a decision."""
+    """The server computes drawdown, Sharpe, HHI and FRTB aggregation; VaR, ES, parametric VaR and Kupiec stay here until the
+    market-risk engine serves them (its Backtest has the one Kupiec: no third copy) (no second VaR implementation on the server). A new public name needs a decision."""
     public = {n for n in dir(q) if not n.startswith("_") and getattr(getattr(q, n), "__module__", None) == q.__name__}
     assert public == PRICING, f"added {sorted(public - PRICING)}, missing {sorted(PRICING - public)}"
     assert set(q.__all__) == PRICING
 
 
 def test_the_risk_functions_are_gone_and_snippets_ask_the_server():
-    for gone in ("kupiec_pof", "max_drawdown", "sharpe", "hhi", "frtb_bucket_charge", "frtb_across_buckets"):
+    for gone in ("max_drawdown", "sharpe", "hhi", "frtb_bucket_charge", "frtb_across_buckets"):
         assert not hasattr(q, gone), gone
     for folder in ("tools/packgen/banking/snippets", "modules", "config/packs", "examples/packs"):
         for f in (ROOT / folder).rglob("*.py"):
             text = f.read_text(encoding="utf-8")
-            assert not re.search(r"\bq\.(kupiec_pof|max_drawdown|sharpe|hhi|frtb_\w+)\(", text), f
+            assert not re.search(r"\bq\.(max_drawdown|sharpe|hhi|frtb_\w+)\(", text), f

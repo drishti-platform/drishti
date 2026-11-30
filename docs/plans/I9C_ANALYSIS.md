@@ -257,3 +257,12 @@ about its caller (sajha not read). Where the "loader contract fixture (75 cases)
 `lake-host`'s `MappedIdMap` equals Lake's. Where `--server` defaults since `DEFAULT_SERVER` left the parser. Other callers of
 `layout.write_file` (`packgen/banking`, `lake/maintain.py` matched an import pattern only). The doc-block count is a grep of top-level
 `doc:` (a thin block counts as present). No file shared with heap Z1 was found for these items: a grep, not a proof.
+
+## Owner decisions (2026-11-30)
+- L1 tag Lake 0.9.3 now (after the i9a drill), 0.9.4 in i9c; L2 as recommended (not in 0.9.4).
+- **L3 KEEP the Python Iceberg writer (icebergwrite.py)**: not retired; 0.9.4 brings it onto the one-way design beside the Delta path.
+- G1, G3, G4 as recommended.
+- **G5: an OpenAI-API-compatible service will be available**: i9c includes one provider family speaking the OpenAI-compatible API (configurable base URL, key from secrets, model name); other families stay for i10.
+- W1 yes (run windows.yml by hand on i9a/c20).
+- **W2: NO .exe of any kind on the owner's Windows machine, including the launchers pip writes into Scripts\**: security blocks them. Install with no launchers (`py -3.13 -m pip ...`, never console scripts), the guide says so, and the bundle/installed-tree check fails on any .exe.
+- P1-P4 as recommended.

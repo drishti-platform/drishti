@@ -342,10 +342,10 @@ class SutraCliTest {
         assertThat(quiet.err()).doesNotContain("DRS-2055");
     }
 
-    /** {@code sutra lint config/packs}: the whole packs root, each pack's fragments under its own namespace (trading/deal-ticket@1). */
+    /** {@code sutra lint <packs root>}: a folder of packs (the trading-systems module's), each pack's fragments under its own namespace (trading/deal-ticket@1). */
     @Test
     void lintOverThePacksRootResolvesPackQualifiedFragments() throws IOException {
-        Run all = run("lint", ROOT.resolve("config/packs").toString());
+        Run all = run("lint", com.ash.drishti.api.resolution.ConfigResolution.repository(ROOT).packDir("trading").getParent().toString());
         assertThat(all.code()).as(all.err()).isZero();
         assertThat(all.out()).contains("murex/infl-linked-bond.v1.sutra.yaml").doesNotContain("PROBLEM ");
         assertThat(all.out()).doesNotContain("/tests/");

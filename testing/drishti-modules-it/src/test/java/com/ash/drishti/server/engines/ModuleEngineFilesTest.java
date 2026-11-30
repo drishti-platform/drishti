@@ -39,6 +39,8 @@ class ModuleEngineFilesTest {
         // a module's engines' files sit in the same site folder: named by its catalogue in its jar (drishti-banking's)
         yaml.readTree(REPO.resolve("modules/banking/java/banking-service/src/main/resources/" + EngineCatalogue.MODULE_RESOURCE).toFile()).path("engines")
                 .forEach(n -> files.add(n.path("file").asText(n.path("id").asText() + ".yaml")));
+        // Drishti Risk's engines (counterparty, market risk) ship in their own jars (lib/engines): their files sit in the site folder, "not installed" without the jar
+        files.addAll(List.of("ccr.yaml", "market-risk.yaml"));
         try (var listed = Files.list(site)) {
             assertThat(listed.map(f -> f.getFileName().toString()).sorted().toList()).as("a file without an engine")
                     .containsExactlyInAnyOrderElementsOf(files);

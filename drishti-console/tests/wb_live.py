@@ -285,6 +285,7 @@ def _prepare_work(work: Path) -> None:
 
 def _launch_server(work: Path, port: int, extra_env: dict, heap: str, own_session: bool = False) -> subprocess.Popen:
     env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work), "DRISHTI_PORT": str(port), "DRISHTI_PYTHON": sys.executable,
+           "DRISHTI_MARKET_RISK_REQUEST_SECONDS": "300",   # the engine's deadline (30 s by default) is the load's, not the test's; extra_env below wins
            **{k: os.environ[k] for k in ("DRISHTI_DISK_MINFREEGB", "DRISHTI_DISK_MINFREEPERCENT") if k in os.environ}, **extra_env}  # conftest's guard
     # the server's heap: 768 MB for a page's worth of data; a file whose server holds a year of VaR history says so (heap="1536m")
     return subprocess.Popen(java_cmd(str(JAVA), [f"-Xmx{heap}", *launch()], tmp=work / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,

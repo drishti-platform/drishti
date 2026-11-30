@@ -60,7 +60,11 @@ class Node:
         self.env = install_env(work / "home")
         self.env.update(DRISHTI_MODULES_HOME=str(modules), DRISHTI_DEMO_ENABLED="false", DRISHTI_OFFLINE="true", DRISHTI_PACKS="core",
                         DRISHTI_PORT=str(self.port))
-        self.cli = [sys.executable, str(ROOT / "tools" / "drishti.py")]
+        # the modules folder is named in a settings file of the node's own, as an operator does: the trust rule of drishti.py drops a DRISHTI_MODULES_HOME
+        # variable naming a folder outside the checkout (and outside its temp folder), which left the checkout's own modules/ to boot
+        ini = work / "node.ini"
+        ini.write_text(f"[node]\ndrishti.modules.home={modules}\n", encoding="utf-8")
+        self.cli = [sys.executable, str(ROOT / "tools" / "drishti.py"), "--settings", str(ini)]
 
     def start(self) -> str:
         """Starts the server; the new lines of its log (what this start said)."""

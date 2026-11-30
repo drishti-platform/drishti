@@ -50,6 +50,7 @@
     <drishti.modules.home>${project.build.directory}/modules-home</drishti.modules.home>
     <!-- the speed classes (tag timing: ExposureSpeedCheckTest, RiskSpeedCheckTest, PreparedDateTest) assert time: the parent pom's timing-budget-tests runs them here, alone -->
     <drishti.timing.skip>false</drishti.timing.skip>
+    <drishti.modules-it.forks>2</drishti.modules-it.forks>
   </properties>
   <build>
     <plugins>
@@ -84,6 +85,8 @@
           <!-- a JVM per test class: a module's functions are registered once per JVM (Rachana's function table is the process's), so two servers on the
                same packages in one JVM refuse the second ("provided twice") -->
           <reuseForks>false</reuseForks>
+          <!-- each class starts a real server (often two paths and a lake build): two side by side, not the other modules' four -->
+          <forkCount>${drishti.modules-it.forks}</forkCount>
           <systemPropertyVariables>
             <drishti.sdk.archetype>${project.basedir}/../../drishti-sdk/drishti-module-archetype/src/main/resources</drishti.sdk.archetype>
             <!-- the one folder a test fork writes into (TestRun in the tests): every path below and in the tests' properties is

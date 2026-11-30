@@ -33,6 +33,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "lake"))
 import lakeconfig  # noqa: E402  (where the lakes are)
+import javacmd  # noqa: E402
 
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:$|[T ])")
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
@@ -348,7 +349,7 @@ def make(a, cli) -> int:
                             force=True, catalog_samples=25, lake=data_dir if (date and a.store == "delta") else None, store=a.store,
                             files_root=data_dir if (date and a.store == "files") else None, kind=a.kind, key=f"{a.kind}={key}",
                             date=f"{a.kind}={date}" if date else None, match=a.match, skip_missing=False, samples=a.samples, min_docs=1, priority=10,
-                            fallback=a.fallback, name_prefix="", jar=cli.find_jar(a.jar), java=cli.find_java(a.java), recursive=a.recursive)
+                            fallback=a.fallback, name_prefix="", jar=str(javacmd.server_jar(a.jar)), java=javacmd.find_java(a.java), recursive=a.recursive)
     cli.need_yaml()
     if pfj.run(ns):
         raise MakeError("pack generation failed (see above)", 1)

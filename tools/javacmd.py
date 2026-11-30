@@ -124,7 +124,12 @@ MIN_JAVA = 21
 JAVA_HOME_KEY = "drishti.java.home"
 
 
-class JavaError(RuntimeError):
+class ResolveError(RuntimeError):
+    """The ONE base of every "cannot find what to run" failure (no Java, a wrong install folder, no server jar): the text is the one shape
+    ``<what>: <why>. Fix: <fix>`` (:func:`_failure`), so a caller catches this and prints the message as it is."""
+
+
+class JavaError(ResolveError):
     """No usable Java: said in words (which place was looked at, what it holds, and what to do)."""
 
 
@@ -144,7 +149,7 @@ def locate_java(explicit=None, java_home=None, env=None) -> tuple:
             return _home_java(e, "--java"), f"--java {explicit}"
         if e.is_file() or shutil.which(str(explicit)):
             return str(explicit) if e.is_file() else shutil.which(str(explicit)), f"--java {explicit}"
-        raise JavaError(f"--java {explicit}: no such file: give the java binary of a JDK {MIN_JAVA} (or --java-home <the JDK folder>)")
+        raise JavaError(_failure("Java", f"--java {explicit} is no such file", f"give the java binary of a JDK {MIN_JAVA} (or --java-home <the JDK folder>)"))
     from_file = (_SETTINGS_KEYS.get(JAVA_HOME_KEY) or "").strip()
     for name, home in (("--java-home", java_home), (f"{JAVA_HOME_KEY} (settings file)", from_file), ("DRISHTI_JAVA_HOME", (env.get("DRISHTI_JAVA_HOME") or "").strip()),
                        ("JAVA_HOME", (env.get("JAVA_HOME") or "").strip())):
@@ -211,7 +216,7 @@ def describe_java(explicit=None, java_home=None, env=None) -> dict:
             "problem": "" if v >= MIN_JAVA else f"Java {v} is older than {MIN_JAVA}"}
 
 
-class HomeError(RuntimeError):
+class HomeError(ResolveError):
     """The install folder named is not the one the running tools come from (one release's tools against another's install)."""
 
 
@@ -228,13 +233,14 @@ def find_home(explicit=None, env=None, keys=None) -> tuple:
                         ("DRISHTI_HOME", (env.get("DRISHTI_HOME") or "").strip())):
         if value:
             if not Path(value).expanduser().is_absolute():   # explicit paths: never taken under the working folder
-                raise HomeError(f"{name} is {value}, a relative path: name the install folder as an absolute path (or unset "
-                                f"{name.split(' ')[0]}; the default is the folder tools/drishti.py lives in)")
+                raise HomeError(_failure("the install folder", f"{name} is {value}, a relative path",
+                                         f"name the install folder as an absolute path (or unset {name.split(' ')[0]}; the default is the "
+                                         "folder tools/drishti.py lives in)"))
             home = Path(value).expanduser().resolve()
             if home != REPO.resolve():
                 if name == "--home":
-                    raise HomeError(f"--home is {home}, but these tools come from {REPO}: run {home / 'tools' / 'drishti.py'} for that "
-                                    "install (one release's tools never drive another release's install)")
+                    raise HomeError(_failure("the install folder", f"--home is {home}, but these tools come from {REPO} (one release's tools never "
+                                             "drive another release's install)", f"run {home / 'tools' / 'drishti.py'} for that install"))
                 if name == "DRISHTI_HOME" and str(home) not in _WARNED:   # the settings file's case is said once by drishti.py itself
                     _WARNED.add(str(home))
                     print(f"WARNING: DRISHTI_HOME={home} names another folder than these tools ({REPO}): ignored, the install is {REPO}; "
@@ -254,7 +260,7 @@ LIB = "lib"
 JAR_GLOB = "drishti-server-*-exec.jar"
 
 
-class JarError(RuntimeError):
+class JarError(ResolveError):
     """No server jar where the install keeps it: said in words, with the command that makes one."""
 
 
@@ -272,22 +278,32 @@ def lib_dir(home=None) -> Path:
     return (Path(home) if home else find_home()[0]) / LIB
 
 
-def server_jar(explicit=None, home=None) -> Path:
+def server_jar(explicit=None, home=None, required: bool = True):
     """The server's exec jar: ``explicit`` (a ``--jar`` for a one-off run), else the newest ``drishti-server-*-exec.jar`` in <home>/lib, the
     one place (``drishti.py build jar`` puts it there). :class:`JarError` in words when there is none, or more than one (a stale older
-    version left by an upgrade: the server never guesses which to run)."""
+    version left by an upgrade: the server never guesses which to run). None instead of the error when ``required`` is false (a tool that
+    has a fallback without the jar)."""
+    try:
+        return _server_jar(explicit, home)
+    except JarError:
+        if required:
+            raise
+        return None
+
+
+def _server_jar(explicit, home) -> Path:
     if explicit:
         p = Path(str(explicit)).expanduser()
         if not p.is_file():
-            raise JarError(f"--jar {explicit}: no such file")
+            raise JarError(_failure("the server jar", f"--jar {explicit} is no such file", f"give the path of a server jar, or leave --jar out ({_cmd('build', 'jar')} builds one)"))
         return p.resolve()
     lib = lib_dir(home)
     jars = sorted(lib.glob(JAR_GLOB))
     if not jars:
         raise JarError(_failure("the server jar", f"no server jar in {lib} (build jar builds it and copies it there)", _cmd("build", "jar")))
     if len(jars) > 1:
-        raise JarError(f"{lib} holds {len(jars)} server jars ({', '.join(j.name for j in jars)}): an upgrade replaces the old one; remove "
-                       "all but the version to run (your own jars belong in lib/ext and are never touched)")
+        raise JarError(_failure("the server jar", f"{lib} holds {len(jars)} server jars ({', '.join(j.name for j in jars)}): an upgrade replaces "
+                                "the old one", "remove all but the version to run (your own jars belong in lib/ext and are never touched)"))
     version = _version_of(home)
     if version and jars[0].name != f"drishti-server-{version}-exec.jar":
         raise JarError(_failure("the server jar", f"lib/ holds {jars[0].name} but this checkout is {version} (build jar replaces the old "

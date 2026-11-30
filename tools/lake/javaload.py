@@ -40,6 +40,7 @@ SECRET_KEYS = {"access-key", "secret-key", "s3.access-key", "s3.secret-key", "se
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in sys.path:
     sys.path.append(str(ROOT / "tools"))
+import javacmd  # noqa: E402
 from javacmd import java_cmd  # noqa: E402
 
 
@@ -61,17 +62,16 @@ def jar_has_loader(jar: str) -> bool:
 def command(jar: str | None, java: str | None) -> tuple[str, list[str]] | None:
     """(java, arguments before the loader's own): LAKE_CLASSPATH (development: ``-cp CP LakeLoad``), else the server's exec jar
     (``-Dloader.main=... -jar J``). The heap is DRISHTI_LAKE_LOADER_HEAP (default 4g); the loader's budget is half of it unless set."""
-    import writers
-    java_bin = writers.find_java(java)
+    java_bin = javacmd.find_java(java, required=False)
     if not java_bin:
         return None
     heap = "-Xmx" + os.environ.get("DRISHTI_LAKE_LOADER_HEAP", "4g")
     cp = os.environ.get("LAKE_CLASSPATH")
     if cp and not jar:
         return java_bin, [heap, "-cp", cp, LOADER_MAIN, "load"]
-    j = writers.find_jar(jar)
-    if j and jar_has_loader(j):
-        return java_bin, [heap, f"-Dloader.main={LOADER_MAIN}", "-jar", j, "load"]
+    j = javacmd.server_jar(jar, required=False)
+    if j and jar_has_loader(str(j)):
+        return java_bin, [heap, f"-Dloader.main={LOADER_MAIN}", "-jar", str(j), "load"]
     return None
 
 
@@ -96,9 +96,8 @@ def looked_for(jar: str | None) -> str:
     import writers
     if jar:
         return f"the jar given with --jar ({jar})" + (" does not carry the parallel loader" if os.path.isfile(jar) else ": no such file")
-    import javacmd
     pattern = str(javacmd.lib_dir() / javacmd.JAR_GLOB)
-    found = writers.find_jar(None)
+    found = javacmd.server_jar(None, required=False)
     if found:
         return f"{found} (found, but it does not carry the parallel loader: drishti-lake-host is missing from it)"
     return f"{pattern} (no jar matches)"

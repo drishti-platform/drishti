@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import html
 import pathlib
+import javacmd  # noqa: E402
 
 
 class CatalogueError(Exception):
@@ -141,7 +142,7 @@ def run(a, cli) -> int:
     shots: dict[str, str] = {}
     if a.shots:
         pv = out / "previews"
-        a.jar, a.java = cli.find_jar(a.jar), cli.find_java(a.java)
+        a.jar, a.java = str(javacmd.server_jar(a.jar)), javacmd.find_java(a.java)
         r = cli.run_java(a, ["preview", str(pack), "--out", str(pv)], capture=True)
         if r.returncode:
             raise CatalogueError("sutra preview failed:\n" + (r.stdout or r.stderr or "")[-800:], 1)

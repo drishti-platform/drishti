@@ -219,7 +219,7 @@ class ChildKinds(unittest.TestCase):
     @unittest.skipUnless(JARS, "needs the server jar (<home>/lib: python tools/drishti.py build jar)")
     def test_the_pack_its_sutras_and_the_bi_files_pass_their_checks(self):
         a = opts([self.src], out=self.dir / "deals", force=True, jar=None, java=None)
-        a.jar, a.java = PFJ.SG.find_jar(None), PFJ.SG.find_java(None)
+        a.jar, a.java = str(javacmd.server_jar(None)), javacmd.find_java(None)
         said = []
         rc = PFJ.run(a, said.append)
         self.assertEqual(0, rc, "\n".join(said[-30:]))                            # sutra lint and sutra test, the parent's and the child's Sutras
@@ -236,8 +236,7 @@ class ChildKinds(unittest.TestCase):
         site = self.dir / "site"
         MJ.write_bi(opts([self.src], version="1.0.0"), PFJ.analyse(opts([self.src], child_min_avg=1.5), quiet), site, quiet)   # two child kinds
         self.assertEqual(4, len(list((site / "tables" / "deals").iterdir())))
-        java = PFJ.SG.find_java(None)
-        import javacmd
+        java = javacmd.find_java(None)
         r = subprocess.run(javacmd.java_cmd(java, ["-jar", JARS[-1], "tables", "check", "--root", str(site / "tables")], tmp=self.dir / "jvm", cwd=ROOT),
                            cwd=ROOT, text=True, capture_output=True)
         self.assertEqual(0, r.returncode, r.stdout[-3000:] + r.stderr[-2000:])

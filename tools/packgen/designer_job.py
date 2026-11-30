@@ -39,6 +39,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "common"))
+import javacmd  # noqa: E402
 
 LINES = 400
 
@@ -130,7 +131,7 @@ def analyse(wd: pathlib.Path, st: Status) -> None:
     an = PFJ.analyse(a, st.say)
     if not an.groups:
         raise RuntimeError("no combination has documents: nothing to design")
-    a.jar, a.java = SG.find_jar(a.jar), SG.find_java(a.java)
+    a.jar, a.java = str(javacmd.server_jar(a.jar)), javacmd.find_java(a.java)
     draft = wd / "draft"
     st.say(f"drafting {len(an.groups)} Sutra(s) ...")
     SG.draft(an.groups, a, draft / "sutras", draft / "tests", st.say)

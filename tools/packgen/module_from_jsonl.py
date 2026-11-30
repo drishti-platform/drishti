@@ -56,6 +56,7 @@ SG = PFJ.SG
 DATE_DIR = re.compile(r"^\d{4}-\d\d-\d\d$")
 FILES_ROOT = "${DRISHTI_FILES_ROOT:${drishti.data.dir}/files}"
 sys.path.insert(0, str(ROOT / "tools"))
+import javacmd  # noqa: E402
 import license_headers as LH  # noqa: E402
 from elements_range import elements_range  # noqa: E402
 
@@ -351,7 +352,7 @@ def run(a, cli, say=print) -> int:
                            "a server without those modules)", 2)
     if not an.groups:
         raise cli.CliError("nothing to generate: no combination has --min-docs documents", 1)
-    a.jar, a.java = cli.find_jar(a.jar), cli.find_java(a.java)
+    a.jar, a.java = str(javacmd.server_jar(a.jar)), javacmd.find_java(a.java)
     if mod.exists():
         shutil.rmtree(mod)
     pack = mod / "packs" / a.name

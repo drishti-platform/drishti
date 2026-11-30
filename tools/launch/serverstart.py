@@ -151,14 +151,6 @@ def iceberg_settings(a, env: dict, roots: dict) -> None:
     say(f"--iceberg: connectors {env['DRISHTI_CONNECTORS_DIR']}, warehouse {env['DRISHTI_ICEBERG_ROOT']} (settings only; nothing written)")
 
 
-def find_jar(given: str | None, home: Path) -> Path:
-    """--jar (a one-off run), else the newest server jar in <home>/lib, the one place (javacmd.server_jar)."""
-    try:
-        return javacmd.server_jar(given, home)
-    except javacmd.JarError as e:
-        raise LaunchError(str(e), 2 if given else 1) from None
-
-
 def check_modules(a, modules: Path, jar: Path) -> str:
     """The modules beside the jar: how many packages the folder holds (a line for the start's output); LaunchError in words when this
     checkout's packages cannot be run: sources and no package, or a package older than its folder or built for another jar (R2).
@@ -260,7 +252,10 @@ def start(a, env: dict | None = None) -> int:
     java = javacmd.find_java(None, a.java_home, env)
     why = javacmd.locate_java(None, a.java_home, env)[1]
     major = javacmd.java_version(java)
-    jar = find_jar(a.jar, home)
+    try:
+        jar = javacmd.server_jar(a.jar, home)
+    except javacmd.ResolveError as e:
+        raise LaunchError(str(e), 2 if a.jar else 1) from None
     modules_line = check_modules(a, roots["modules"][0], jar)
 
     dev, heap = [], a.heap or (keys.get(HEAP_KEY) or "").strip() or "2g"   # --heap, else the profile's drishti.launch.heap

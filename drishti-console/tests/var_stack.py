@@ -120,9 +120,12 @@ def own_folders(tmp_path_factory, shared: bool = False) -> dict[str, str]:
     """The settings that keep a server's writes off its (cached, read-only) lake: its VaR hot folder and the roots it publishes the official
     VaR and exposure results to. ``shared``: inside the server's scratch folder (the same settings for every file that shares it)."""
     if shared:
-        return {"DRISHTI_VAR_HOT_DIR": "data/var/hot", "DRISHTI_VAR_OFFICIAL_ROOT": "data/var/official", "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": "data/ccr/official"}
-    return {"DRISHTI_VAR_HOT_DIR": str(tmp_path_factory.mktemp("var-hot")), "DRISHTI_VAR_OFFICIAL_ROOT": str(tmp_path_factory.mktemp("var-official")),
-            "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": str(tmp_path_factory.mktemp("ccr-official"))}
+        return {"DRISHTI_VAR_HOT_DIR": "data/var/hot", "DRISHTI_VAR_OFFICIAL_ROOT": "data/var/official", "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": "data/ccr/official",
+                "LAKE_VAR_OFFICIAL_ROOT": "data/var/official", "LAKE_CCR_OFFICIAL_ROOT": "data/ccr/official"}
+    var_root, ccr_root = str(tmp_path_factory.mktemp("var-official")), str(tmp_path_factory.mktemp("ccr-official"))
+    # the publisher (DRISHTI_*) and the readers (LAKE_*: var-results, exposure-results, the engine's var-history) are two settings: both set
+    return {"DRISHTI_VAR_HOT_DIR": str(tmp_path_factory.mktemp("var-hot")), "DRISHTI_VAR_OFFICIAL_ROOT": var_root, "LAKE_VAR_OFFICIAL_ROOT": var_root,
+            "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": ccr_root, "LAKE_CCR_OFFICIAL_ROOT": ccr_root}
 
 
 def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = False, heap: str = VAR_HEAP, route: str | None = None, **env: str):

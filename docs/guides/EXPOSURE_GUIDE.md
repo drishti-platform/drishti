@@ -1234,6 +1234,8 @@ The JSON Lines go beside the tables on the same storage; `<n>` is the version of
 names the format and the table in `publishError`. A table keeps the format it was created in (another format needs another root), and
 BI's `exposure-results` connector follows the format by itself (generated as `plugin: iceberg` over the official root; a file never
 edited follows a change, an edited one is kept and listed; `lake demo` leaves the file to the server).
+The root is two settings: `drishti.ccr.exposure.official.root` (the publisher) and `lake.ccr.official.root` (BI's reader); set both to the same value
+(`DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT` and `LAKE_CCR_OFFICIAL_ROOT`), or the publisher and the reader part.
 
 **Exposure from an Iceberg CCR lake.** `simulation-run` and `exposure-path` may live in Iceberg (`lake demo-all --store
 risk=iceberg` switches `exposure-store.yaml` with the market-risk pack's `risk-store.yaml`): the same day on Delta and on Iceberg gives

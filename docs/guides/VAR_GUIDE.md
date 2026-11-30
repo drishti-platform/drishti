@@ -4203,7 +4203,7 @@ who sees every node. The backtest of a record counts exceptions over the officia
 each can be recomputed from its inputs (the same vectors, the same engine version) at any later date.
 
 **Published official results.** Each official capture run is also appended to
-`<root>/risk-results/var-official/` (`drishti.var.official.root`, by default `${DRISHTI_DELTA_ROOT}`) for other systems, by
+`<root>/risk-results/var-official/` (`drishti.var.official.root`, by default `${DRISHTI_DELTA_ROOT}`; the readers, BI's `var-results` and the engine's official history, read `lake.var.official.root`: two settings, set both to the same value (`DRISHTI_VAR_OFFICIAL_ROOT` and `LAKE_VAR_OFFICIAL_ROOT`), or publisher and readers part) for other systems, by
 `VarPublisher` through an `OfficialSink`, one commit per run: one row per node of every hierarchy per business date and result version.
 The format is **Delta by default** (`drishti.var.official.format: delta`, Drishti's own lake writer) or **Iceberg**
 (`drishti.var.official.format: iceberg`, Drishti's Iceberg engine; the table `risk-results.var-official` under the root), and the root

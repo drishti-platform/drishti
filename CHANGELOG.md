@@ -20,6 +20,9 @@
 Drishti Risk 0.2.0: the VaR, VaR-consumer, exposure and SIMM routes are answered by the engines as shipped.
 
 ### Engine routes
+- **Official root precedence (`a8bcd91dcb`):** a publisher root set apart from the lake file's root (`drishti.var.official.root`, `drishti.ccr.exposure.official.root`) is the one the publisher writes under; the readers follow `lake.var.official.root` / `lake.ccr.official.root`, so set both (documented in the VaR and Exposure guides).
+- **Market-risk request seconds:** the market-risk engine's request time limit is 30 s by default.
+- **Heap:** the engine route opens no date before the newest; the ccr viewers are 2; the start preparations run serially.
 - **`var.route`, `var.consumers.route`, `exposure.route` and `simm.route` ship as `engine`.** `DRISHTI_VAR_ROUTE`, `DRISHTI_VAR_CONSUMERS_ROUTE`,
   `DRISHTI_EXPOSURE_ROUTE` and `DRISHTI_SIMM_ROUTE` set to `in-tree` put a family back on the module's code (the rollback); `path=` names one call's path.
   `ShippedRoutesTest` guards the defaults. Every shape of the engine path now answers the keys of the in-tree path: scope parts and `FROM`,

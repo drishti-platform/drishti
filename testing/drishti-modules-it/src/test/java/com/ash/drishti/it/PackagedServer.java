@@ -396,6 +396,7 @@ final class PackagedServer implements AutoCloseable {
         env.put("DRISHTI_VAR_OFFICIAL_ROOT", work.resolve("var-official").toString());
         env.put("LAKE_VAR_OFFICIAL_ROOT", work.resolve("var-official").toString());     // its reader (var-results: BI, the engine's var-history) reads where it publishes
         env.put("DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT", work.resolve("ccr-official").toString());
+        env.put("LAKE_CCR_OFFICIAL_ROOT", work.resolve("ccr-official").toString());     // the exposure-results reader reads where the cpty table is published
         env.put("DRISHTI_MARKET_RISK_REQUEST_SECONDS", "300");           // the engine's deadline (30 s by default) is the load's, not the test's: a caller's override below wins
         if (!System.getProperty("sbs.blas", "").isBlank()) {            // -Dsbs.blas=java|auto: the linear algebra of both paths (one setting)
             env.put("DRISHTI_NATIVE_BLAS_MODE", System.getProperty("sbs.blas"));

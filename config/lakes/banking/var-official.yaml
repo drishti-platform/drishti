@@ -13,8 +13,8 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # config/lakes/banking/var-official.yaml: the official results the server publishes (docs/guides/VAR_GUIDE.md section 19), read only by BI's reader. Its format, root and
-# storage are the publisher's own settings (drishti.var.official.format, .root, .storage), so the reader follows wherever and however they are
-# published (Delta by default; Iceberg: the server makes the reader an Iceberg connector). docs/guides/DATA_LAKE_GUIDE.md.
+# storage are the publisher's own settings (drishti.var.official.format, .root, .storage); this reader has its own, lake.var.official.format, .root and .storage:
+# set both when the root, the format or the storage is not the default, or the publisher and the reader part (Delta by default; Iceberg: the server makes the reader an Iceberg connector). docs/guides/DATA_LAKE_GUIDE.md.
 lake: var-official
 format: ${lake.var.official.format:delta}
 root: ${lake.var.official.root:${DRISHTI_DELTA_ROOT:${lake.data.dir:${drishti.data.dir}}/delta}}

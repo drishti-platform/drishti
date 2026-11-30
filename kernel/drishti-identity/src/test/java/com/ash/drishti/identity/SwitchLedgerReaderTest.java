@@ -25,6 +25,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -69,7 +70,7 @@ class SwitchLedgerReaderTest {
             assertThat(r.origin()).isEqualTo(m.node());
             assertThat(r.actor()).isEqualTo("ann");
             assertThat(r.reason()).isEqualTo("quarter end");
-            assertThat(r.at()).as("the time the change was made").isEqualTo(m.at());
+            assertThat(r.at()).as("the time the change was made, to the millisecond the database keeps").isEqualTo(m.at().truncatedTo(ChronoUnit.MILLIS));
         }
     }
 

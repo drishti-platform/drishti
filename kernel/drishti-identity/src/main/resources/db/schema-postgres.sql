@@ -20,8 +20,8 @@ CREATE TABLE IF NOT EXISTS drishti_user (
     display_name         VARCHAR(200) NOT NULL,
     email                VARCHAR(320) NOT NULL DEFAULT '',
     desk                 VARCHAR(200) NOT NULL DEFAULT '',
-    enabled              BOOLEAN      NOT NULL,
-    must_change_password BOOLEAN      NOT NULL,
+    enabled              INTEGER      NOT NULL,
+    must_change_password INTEGER      NOT NULL,
     password_hash        VARCHAR(512) NOT NULL,
     failed_attempts      INTEGER      NOT NULL DEFAULT 0,
     locked_until         TIMESTAMP WITH TIME ZONE,
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS drishti_user (
     updated_at           TIMESTAMP WITH TIME ZONE NOT NULL,
     last_login_at        TIMESTAMP WITH TIME ZONE,
     password_changed_at  TIMESTAMP WITH TIME ZONE,
-    packs_assigned       BOOLEAN      NOT NULL DEFAULT FALSE
+    packs_assigned       INTEGER      NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS drishti_user_role (
@@ -47,10 +47,10 @@ CREATE TABLE IF NOT EXISTS drishti_user_pack (
 CREATE TABLE IF NOT EXISTS drishti_role (
     name        VARCHAR(64)  PRIMARY KEY,
     description VARCHAR(500) NOT NULL DEFAULT '',
-    raw_json    BOOLEAN      NOT NULL DEFAULT FALSE,
-    author      BOOLEAN      NOT NULL DEFAULT FALSE,
-    approve     BOOLEAN      NOT NULL DEFAULT FALSE,
-    admin       BOOLEAN      NOT NULL DEFAULT FALSE,
+    raw_json    INTEGER      NOT NULL DEFAULT 0,
+    author      INTEGER      NOT NULL DEFAULT 0,
+    approve     INTEGER      NOT NULL DEFAULT 0,
+    admin       INTEGER      NOT NULL DEFAULT 0,
     created_at  TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at  TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_by  VARCHAR(64)  NOT NULL DEFAULT ''
@@ -114,7 +114,7 @@ CREATE TABLE IF NOT EXISTS drishti_switch (
     scope      VARCHAR(16)  NOT NULL,
     name       VARCHAR(64)  NOT NULL,
     grantee    VARCHAR(64)  NOT NULL DEFAULT '*',
-    enabled    BOOLEAN      NOT NULL,
+    enabled    INTEGER      NOT NULL,
     reason     TEXT         NOT NULL DEFAULT '',
     actor      VARCHAR(64)  NOT NULL DEFAULT '',
     stamp      BIGINT       NOT NULL,
@@ -126,7 +126,7 @@ CREATE TABLE IF NOT EXISTS drishti_switch_log (
     scope      VARCHAR(16)  NOT NULL,
     name       VARCHAR(64)  NOT NULL,
     grantee    VARCHAR(64)  NOT NULL DEFAULT '*',
-    enabled    BOOLEAN      NOT NULL,
+    enabled    INTEGER      NOT NULL,
     reason     TEXT         NOT NULL DEFAULT '',
     actor      VARCHAR(64)  NOT NULL DEFAULT '',
     stamp      BIGINT       NOT NULL,
@@ -187,7 +187,7 @@ CREATE TABLE IF NOT EXISTS drishti_share (
     panel_id VARCHAR(100),
     gate_kind VARCHAR(64),
     pin_date DATE,
-    pin_live BOOLEAN NOT NULL,
+    pin_live INTEGER NOT NULL,
     pin_known_at TIMESTAMP WITH TIME ZONE,
     pin_generation BIGINT NOT NULL,
     pin_source VARCHAR(100),
@@ -238,7 +238,7 @@ CREATE TABLE IF NOT EXISTS drishti_comment (
     edited_at TIMESTAMP WITH TIME ZONE,
     revision INTEGER NOT NULL,
     pin_date DATE,
-    pin_live BOOLEAN NOT NULL,
+    pin_live INTEGER NOT NULL,
     pin_known_at TIMESTAMP WITH TIME ZONE,
     pin_generation BIGINT NOT NULL,
     pin_source VARCHAR(100),
@@ -273,7 +273,7 @@ CREATE INDEX IF NOT EXISTS drishti_mention_target ON drishti_mention (target, cr
 CREATE TABLE IF NOT EXISTS drishti_follow (
     thread_id VARCHAR(30) NOT NULL,
     username VARCHAR(64) NOT NULL,
-    muted BOOLEAN NOT NULL,
+    muted INTEGER NOT NULL,
     since TIMESTAMP WITH TIME ZONE NOT NULL,
     PRIMARY KEY (thread_id, username)
 );
@@ -350,7 +350,7 @@ CREATE TABLE IF NOT EXISTS drishti_embed_app (
     token_seconds         INTEGER      NOT NULL,
     calls_per_minute      INTEGER      NOT NULL,
     user_calls_per_minute INTEGER      NOT NULL,
-    enabled               BOOLEAN      NOT NULL,
+    enabled               INTEGER      NOT NULL,
     created_at            TIMESTAMP WITH TIME ZONE NOT NULL,
     created_by            VARCHAR(255) NOT NULL DEFAULT '',
     updated_at            TIMESTAMP WITH TIME ZONE NOT NULL,
@@ -360,8 +360,8 @@ CREATE TABLE IF NOT EXISTS drishti_embed_app (
 
 -- Business intelligence (Rupaka, docs/architecture/BI_DESIGN.md): workspaces, members, items, versions, per-user marks, usage, settings.
 CREATE TABLE IF NOT EXISTS drishti_bi_workspace (
-    id VARCHAR(255) PRIMARY KEY, name VARCHAR(255) NOT NULL, description TEXT NOT NULL DEFAULT '', personal BOOLEAN NOT NULL, owner VARCHAR(255) NOT NULL DEFAULT '',
-    review_required BOOLEAN NOT NULL, created_at TIMESTAMP WITH TIME ZONE NOT NULL, created_by VARCHAR(255) NOT NULL DEFAULT ''
+    id VARCHAR(255) PRIMARY KEY, name VARCHAR(255) NOT NULL, description TEXT NOT NULL DEFAULT '', personal INTEGER NOT NULL, owner VARCHAR(255) NOT NULL DEFAULT '',
+    review_required INTEGER NOT NULL, created_at TIMESTAMP WITH TIME ZONE NOT NULL, created_by VARCHAR(255) NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS drishti_bi_member (
     id VARCHAR(255) PRIMARY KEY, workspace VARCHAR(255) NOT NULL, username VARCHAR(255) NOT NULL, role VARCHAR(255) NOT NULL, added_at TIMESTAMP WITH TIME ZONE NOT NULL, added_by VARCHAR(255) NOT NULL DEFAULT ''
@@ -391,7 +391,7 @@ CREATE TABLE IF NOT EXISTS drishti_bi_event (
 );
 CREATE INDEX IF NOT EXISTS ix_bi_event_item ON drishti_bi_event (item_id);
 CREATE TABLE IF NOT EXISTS drishti_bi_user_item (
-    id VARCHAR(255) PRIMARY KEY, username VARCHAR(255) NOT NULL, item_id VARCHAR(255) NOT NULL, favourite BOOLEAN NOT NULL, last_opened TIMESTAMP WITH TIME ZONE, opens INTEGER NOT NULL DEFAULT 0
+    id VARCHAR(255) PRIMARY KEY, username VARCHAR(255) NOT NULL, item_id VARCHAR(255) NOT NULL, favourite INTEGER NOT NULL, last_opened TIMESTAMP WITH TIME ZONE, opens INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS ix_bi_user_item_user ON drishti_bi_user_item (username);
 CREATE TABLE IF NOT EXISTS drishti_bi_usage (
@@ -467,7 +467,7 @@ CREATE TABLE IF NOT EXISTS drishti_bi_run_schedule (
     source_id VARCHAR(255),
     schedule VARCHAR(255) NOT NULL,
     data VARCHAR(255) NOT NULL DEFAULT 'latest',
-    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    enabled INTEGER NOT NULL DEFAULT 1,
     last_run VARCHAR(255),
     next_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL

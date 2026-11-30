@@ -237,6 +237,19 @@ final class ExposureIntake {
         return m;
     }
 
+    /** The keys of {@link #summary}, in its order: the engine path writes them all as not read (it reads no path rows on the host). */
+    static final List<String> SUMMARY_KEYS = List.of("rows", "trades", "sets", "rejected", "rejections", "otherRuns", "failed", "proxied",
+            "membershipCorrected", "incompleteTrades", "incomplete", "t0Departures", "t0", "setsWithoutPaths", "setsWithoutPathsListed", "batchIds");
+
+    /** The intake on the engine path: every key of {@link #summary}, each null (not read on the host: the engine reads the path rows). */
+    static Map<String, Object> notRead() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (String k : SUMMARY_KEYS) {
+            m.put(k, null);
+        }
+        return m;
+    }
+
     /** A live trade missing a row before its maturity plus 10 business days (14 calendar days, the grid having no calendar). */
     private boolean gap(String trade) {
         java.util.BitSet have = indices.get(trade);

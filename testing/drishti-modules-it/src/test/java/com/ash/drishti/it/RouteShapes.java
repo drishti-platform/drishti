@@ -190,8 +190,19 @@ final class RouteShapes {
         return a.isNumber() && b.isNumber() ? a.decimalValue().compareTo(b.decimalValue()) == 0 : a.equals(b);
     }
 
+    /**
+     * The lists the engine path answers as not read (null), each with its reason; a null is accepted here and nowhere else. The exposure
+     * intake's lists come from the in-tree load of the path rows (rejections, incomplete trades, t0 departures, sets without paths, batch
+     * ids); on the engine path the host reads no path rows, so it says "not read" instead of an empty list that would claim "none".
+     */
+    static final Set<String> NOT_READ_ON_ENGINE = Set.of("provenance.intake.rejections", "provenance.intake.incomplete", "provenance.intake.t0",
+            "provenance.intake.setsWithoutPathsListed", "provenance.intake.batchIds");
+
     private static void walk(String at, JsonNode want, JsonNode got, List<String> d, List<String> added) {
         if (want.isObject()) {
+            if (got.isTextual() && "null".equals(got.asText()) && NOT_READ_ON_ENGINE.contains(at)) {
+                return;                                                 // not read on the engine path (see NOT_READ_ON_ENGINE)
+            }
             if (!got.isObject()) {
                 d.add(at + ": an object expected, " + got);
                 return;

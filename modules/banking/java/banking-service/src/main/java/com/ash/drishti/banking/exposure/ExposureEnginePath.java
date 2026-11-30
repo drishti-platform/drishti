@@ -226,6 +226,11 @@ public class ExposureEnginePath {
      * {@code eadImm}, {@code collateralModel}, {@code flags}, {@code byNettingSet} and the part of {@code provenance} the run states. Keys
      * whose source is not in the answer (the tables are not there) are left out, never invented.
      */
+    /** A text column of one item a line as a list (empty text: none); null when the engine's table has no such column (an older engine). */
+    static List<String> lines(Object text) {
+        return text == null ? null : text.toString().isEmpty() ? List.of() : List.of(text.toString().split("\n", -1));
+    }
+
     private void words(Principal p, String scope, LocalDate date, Measures m, EngineAnswer a, Map<String, Object> out) {
         ExposureService es = service();
         ExposureService.Ask ask = ExposureService.Ask.of(es.props(), m.q(), m.collateral(), null, null);
@@ -244,6 +249,8 @@ public class ExposureEnginePath {
             out.put("label", label(es, ref.date(), kind, r.get("ID") == null ? null : String.valueOf(r.get("ID")), String.valueOf(r.get("CANONICAL")), p));
             prov.put("scope", r.get("CANONICAL"));
             prov.put("trades", ((Number) r.get("TRADES")).longValue());
+            prov.put("resolved", lines(r.get("NOTES")));               // how the scope's groups read (the engine's resolver, as in-tree)
+            prov.put("unknown", lines(r.get("UNKNOWN")));              // the names the date does not hold
         }
         if (run != null && !run.isEmpty()) {
             Map<String, Object> r = run.get(0);

@@ -238,8 +238,12 @@ final class ExposureLoader {
         AsOf asOf = AsOf.of(date);
         DataNode run = run(date, documents(props.kinds().run(), asOf));
         Reference ref = reference(date, asOf, run);
+        Map<String, String> versions = new LinkedHashMap<>();         // every input kind's data version, as the in-tree load records them
+        for (String kind : props.kinds().inputs()) {
+            versions.put(kind, router.dataVersion(kind, asOf).orElse(""));
+        }
         ExposureDate d = new ExposureDate(date, null, ref.known, ref.names, ref.groups, ref.limits, version(date), java.time.Instant.now(), 0, Map.of(),
-                Map.of(), List.of());
+                versions, List.of());
         return new ExposureReference(d, text(run, "RUN_ID"), grid(date, run), Map.copyOf(ref.terms), Map.copyOf(ref.flags), runRecord(run),
                 Map.copyOf(ref.mtm0), Map.copyOf(ref.setLife));
     }

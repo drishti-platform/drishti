@@ -162,8 +162,8 @@ final class ExposureEngineShape {
         ExposureDate d = ref.date();
         Map<String, Object> run = ref.run();
         Map<String, Object> m = new LinkedHashMap<>(engine);
-        m.putIfAbsent("resolved", null);                                // the resolver's notes: not read on the engine path
-        m.putIfAbsent("unknown", null);
+        m.putIfAbsent("resolved", null);                                // the engine's scope-resolution NOTES (null: an engine without them)
+        m.putIfAbsent("unknown", null);                                 // and its UNKNOWN
         int partial = 0;
         if (bySet != null) {
             for (Map<String, Object> r : bySet) {
@@ -181,7 +181,7 @@ final class ExposureEngineShape {
         m.put("valueBasis", run.get("VALUE_BASIS"));
         m.put("precision", run.get("PRECISION"));
         m.put("lookbackDays", run.get("LOOKBACK_DAYS"));
-        Map<String, Object> intake = d.intake() == null ? Map.of() : d.intake();
+        Map<String, Object> intake = d.intake() == null || d.intake().isEmpty() ? ExposureIntake.notRead() : d.intake();   // engine path: not read on the host
         m.put("inputs", d.inputs(run.get("RUN_ID"), run.get("BATCH_ID")));        // the engine's run: no in-tree book on this path
         m.put("intake", intake);
         m.put("failedTrades", intake.get("failed"));

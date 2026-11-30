@@ -47,15 +47,15 @@ class VarHomeMeasuresTest {
         when(loader.holds(NOT_HELD)).thenReturn(false);
         when(engine.consumers()).thenReturn(true);
         when(engine.nodes(any(), any())).thenReturn(List.of(Map.of("id", "BANK", "level", "root", "var", 5.0)));
-        when(engine.headline(any(), any(), any(), any(), any(String.class))).thenReturn(Map.of("var", 5.0));
-        Principal p = mock(Principal.class);
+        when(engine.headline(any(), any(), any(), any(), (String) any())).thenReturn(Map.of("var", 5.0));
+        Principal p = new Principal("rita", List.of("risk"), null);
         VarHomeMeasures home = new VarHomeMeasures(svc, mock(VarViews.class), engine);
 
         assertThat(home.kpi(p, "VAR", Map.of(), NOT_HELD)).isEmpty();
         assertThat(home.values(p, "VAR", "root", NOT_HELD)).isEmpty();
         assertThat(home.limits(p, "VAR", "root", NOT_HELD)).isEmpty();
         verify(engine, never()).nodes(any(), any());
-        verify(engine, never()).headline(any(), any(), any(), any(), any(String.class));
+        verify(engine, never()).headline(any(), any(), any(), any(), (String) any());
 
         assertThat(home.kpi(p, "VAR", Map.of(), HELD)).hasValue(5.0);
         assertThat(home.values(p, "VAR", "root", HELD)).hasSize(1);

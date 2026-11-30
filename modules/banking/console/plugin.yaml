@@ -163,6 +163,11 @@ routes:
   sutra: market-risk/var-official
   function: VOFF
   title: VaR official results (published)
+- id: vofs
+  path: /market-risk/var-official-synthetic/{id}
+  sutra: market-risk/var-official-synthetic
+  function: VOFS
+  title: VaR synthetic history (demo only)
 - id: sspnl
   path: /market-risk/stress-scenario-pnl/{id}
   sutra: market-risk/stress-scenario-pnl

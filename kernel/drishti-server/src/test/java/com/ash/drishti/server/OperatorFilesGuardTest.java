@@ -15,7 +15,6 @@
  */
 package com.ash.drishti.server;
 
-import com.ash.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;

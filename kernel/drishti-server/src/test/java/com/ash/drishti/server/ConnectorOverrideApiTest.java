@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server;
 
+import com.ash.drishti.identity.OverrideStore;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -76,6 +77,9 @@ class ConnectorOverrideApiTest {
     void clean() throws Exception {
         for (String n : new String[] {"ovr-docs", "ovr-site", "ovr-layers"}) {
             Files.deleteIfExists(files.dir().resolve(n + ".yaml"));
+            if (manager.overrides().find(OverrideStore.CONNECTOR, n).filter(d -> !d.removed()).isPresent()) {
+                manager.overrides().set(OverrideStore.CONNECTOR, n, "", true, "test clean-up", "test");   // the shared server's other tests see no leftover edit
+            }
         }
         manager.scan();
     }

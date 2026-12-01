@@ -21,7 +21,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishti.api.Roots;
 import com.ash.drishti.identity.AuditLog;
-import com.ash.drishti.packs.ConnectorFiles;
 import com.ash.drishti.server.settings.SettingProposals;
 import java.nio.file.Files;
 import java.nio.file.Path;

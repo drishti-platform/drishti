@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.placement;
 
+import com.ash.drishti.common.Branding;
 import com.ash.tools.codec.Hashes;
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
@@ -462,7 +463,7 @@ public final class PlacementService {
             fileProblem = null;
             seen = stamp(file) * 31 + stamp(adminFile);
         } catch (IOException e) {
-            throw new DrishtiException(ErrorCode.PLACEMENT_REFUSED, "Drishti's copy of the placement could not be written: " + e.getMessage(), e);
+            throw new DrishtiException(ErrorCode.PLACEMENT_REFUSED, Branding.name("the server") + "'s copy of the placement could not be written: " + e.getMessage(), e);
         }
     }
 

@@ -389,6 +389,8 @@
   IdMapFolder$Drop public static final com.ash.drishti.api.IdMapFolder$Drop com.ash.drishti.api.IdMapFolder$Drop.REPLACED
   IdText public static boolean com.ash.drishti.api.IdText.isIdField(java.lang.String)
   IdText public static java.lang.String com.ash.drishti.api.IdText.of(double)
+  KernelMemory public static long com.ash.drishti.api.KernelMemory.heapBytes()
+  KernelMemory public static long com.ash.drishti.api.KernelMemory.share(java.lang.String,double)
   KeyRange public boolean com.ash.drishti.api.KeyRange.contains(java.util.List<java.lang.String>)
   KeyRange public boolean com.ash.drishti.api.KeyRange.mayHold(java.lang.String,java.lang.String,boolean)
   KeyRange public com.ash.drishti.api.KeyRange(java.util.List<java.lang.String>,java.util.List<java.lang.String>,java.util.List<java.lang.String>)
@@ -661,6 +663,7 @@
   StartPreparations$Ticket public void com.ash.drishti.api.StartPreparations$Ticket.run(java.lang.Runnable)
   Subscription public abstract void com.ash.drishti.api.Subscription.close()
   Subscription public static final com.ash.drishti.api.Subscription com.ash.drishti.api.Subscription.NONE
+  TempEnv public static java.util.Map<java.lang.String, java.lang.String> com.ash.drishti.api.TempEnv.apply(java.util.Map<java.lang.String, java.lang.String>,java.nio.file.Path)
   TextEqualities public static java.util.Map<java.lang.String, java.util.Set<java.lang.String>> com.ash.drishti.api.TextEqualities.of(java.util.List<com.ash.drishti.api.ScanRequest$Filter>,java.util.function.Function<java.lang.String, java.lang.String>)
   UnreadableData public com.ash.drishti.api.UnreadableData(java.lang.String,java.lang.Throwable)
   UnreadableData public static java.util.Optional<com.ash.drishti.api.UnreadableData> com.ash.drishti.api.UnreadableData.in(java.lang.Throwable)
@@ -1555,6 +1558,7 @@
   resolution.SwitchPrecedence$Source public static final com.ash.drishti.api.resolution.SwitchPrecedence$Source com.ash.drishti.api.resolution.SwitchPrecedence$Source.SHIPPED
   resolution.SwitchPrecedence$Source public static final com.ash.drishti.api.resolution.SwitchPrecedence$Source com.ash.drishti.api.resolution.SwitchPrecedence$Source.SITE_FILE
   resolution.SwitchSnapshot public com.ash.drishti.api.resolution.SwitchSnapshot(java.lang.String,java.lang.String,java.util.List<com.ash.drishti.api.resolution.SwitchSnapshot$Entry>)
+  resolution.SwitchSnapshot public com.ash.drishti.api.resolution.SwitchSnapshot(java.lang.String,java.lang.String,java.util.List<com.ash.drishti.api.resolution.SwitchSnapshot$Entry>,java.util.List<com.ash.drishti.api.resolution.SwitchSnapshot$Document>)
   resolution.SwitchSnapshot public final boolean com.ash.drishti.api.resolution.SwitchSnapshot.equals(java.lang.Object)
   resolution.SwitchSnapshot public final int com.ash.drishti.api.resolution.SwitchSnapshot.hashCode()
   resolution.SwitchSnapshot public final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.toString()
@@ -1563,18 +1567,32 @@
   resolution.SwitchSnapshot public java.lang.Boolean com.ash.drishti.api.resolution.SwitchSnapshot.module(java.lang.String)
   resolution.SwitchSnapshot public java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.node()
   resolution.SwitchSnapshot public java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.where()
+  resolution.SwitchSnapshot public java.util.List<com.ash.drishti.api.resolution.SwitchSnapshot$Document> com.ash.drishti.api.resolution.SwitchSnapshot.overrides()
   resolution.SwitchSnapshot public java.util.List<com.ash.drishti.api.resolution.SwitchSnapshot$Entry> com.ash.drishti.api.resolution.SwitchSnapshot.entries()
   resolution.SwitchSnapshot public java.util.Map<java.lang.String, java.lang.Boolean> com.ash.drishti.api.resolution.SwitchSnapshot.modules()
   resolution.SwitchSnapshot public java.util.Map<java.lang.String, java.lang.Object> com.ash.drishti.api.resolution.SwitchSnapshot.engineSettings()
+  resolution.SwitchSnapshot public java.util.Map<java.lang.String, java.lang.String> com.ash.drishti.api.resolution.SwitchSnapshot.overrideTexts(java.lang.String)
   resolution.SwitchSnapshot public java.util.Optional<com.ash.drishti.api.resolution.SwitchSnapshot$Entry> com.ash.drishti.api.resolution.SwitchSnapshot.all(java.lang.String,java.lang.String)
   resolution.SwitchSnapshot public java.util.Optional<com.ash.drishti.api.resolution.SwitchSnapshot$Entry> com.ash.drishti.api.resolution.SwitchSnapshot.mine(java.lang.String,java.lang.String)
+  resolution.SwitchSnapshot public java.util.Set<java.lang.String> com.ash.drishti.api.resolution.SwitchSnapshot.hiddenNames(java.lang.String)
   resolution.SwitchSnapshot public static final com.ash.drishti.api.resolution.SwitchSnapshot com.ash.drishti.api.resolution.SwitchSnapshot.EMPTY
   resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.CONNECTOR
+  resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.CONNECTOR_OVERRIDE
   resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.ENGINE
   resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.EVERYONE
   resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.MODULE
   resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.PROPERTY_SOURCE
   resolution.SwitchSnapshot$Carrier public abstract com.ash.drishti.api.resolution.SwitchSnapshot com.ash.drishti.api.resolution.SwitchSnapshot$Carrier.switchSnapshot()
+  resolution.SwitchSnapshot$Document public boolean com.ash.drishti.api.resolution.SwitchSnapshot$Document.hidden()
+  resolution.SwitchSnapshot$Document public boolean com.ash.drishti.api.resolution.SwitchSnapshot$Document.removed()
+  resolution.SwitchSnapshot$Document public com.ash.drishti.api.resolution.SwitchSnapshot$Document(java.lang.String,java.lang.String,java.lang.String,boolean)
+  resolution.SwitchSnapshot$Document public final boolean com.ash.drishti.api.resolution.SwitchSnapshot$Document.equals(java.lang.Object)
+  resolution.SwitchSnapshot$Document public final int com.ash.drishti.api.resolution.SwitchSnapshot$Document.hashCode()
+  resolution.SwitchSnapshot$Document public final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot$Document.toString()
+  resolution.SwitchSnapshot$Document public java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot$Document.document()
+  resolution.SwitchSnapshot$Document public java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot$Document.name()
+  resolution.SwitchSnapshot$Document public java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot$Document.scope()
+  resolution.SwitchSnapshot$Document public java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot$Document.text()
   resolution.SwitchSnapshot$Entry public boolean com.ash.drishti.api.resolution.SwitchSnapshot$Entry.reset()
   resolution.SwitchSnapshot$Entry public com.ash.drishti.api.resolution.SwitchSnapshot$Entry(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String,long,java.lang.String,java.time.Instant)
   resolution.SwitchSnapshot$Entry public final boolean com.ash.drishti.api.resolution.SwitchSnapshot$Entry.equals(java.lang.Object)
@@ -1678,6 +1696,7 @@ IdMapFolder
 IdMapFolder$Deleter
 IdMapFolder$Drop
 IdText
+KernelMemory
 KeyRange
 KindListeners
 LakeFiles
@@ -1712,6 +1731,7 @@ SqlTarget$Work
 StartPreparations
 StartPreparations$Ticket
 Subscription
+TempEnv
 TextEqualities
 UnreadableData
 VectorReads
@@ -1787,6 +1807,7 @@ resolution.SwitchPrecedence$Levels
 resolution.SwitchPrecedence$Source
 resolution.SwitchSnapshot
 resolution.SwitchSnapshot$Carrier
+resolution.SwitchSnapshot$Document
 resolution.SwitchSnapshot$Entry
 resolution.TableCatalogue
 resolution.TableCatalogue$Resolved

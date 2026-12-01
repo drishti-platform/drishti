@@ -15,10 +15,10 @@
  */
 package com.ash.drishti.server.admin;
 
+import com.ash.drishti.common.Branding;
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.identity.AuditLog;
-import com.ash.drishti.packs.ConnectorFiles;
 import com.ash.drishti.packs.Pack;
 import com.ash.drishti.packs.PackRegistry;
 import com.ash.drishti.server.PackOverlay;
@@ -361,7 +361,7 @@ public final class ArtifactService {
             try {
                 target = paths.resolve(e.area(), e.rel());
             } catch (DrishtiException notOurs) {
-                String msg = "archive " + id + " came from " + e.area() + ", which is the operator's: Drishti never writes there; copy " + archive.dir().resolve(id).resolve(ArtifactArchive.PAYLOAD) + " back yourself";
+                String msg = "archive " + id + " came from " + e.area() + ", which is the operator's: " + Branding.name("the server") + " never writes there; copy " + archive.dir().resolve(id).resolve(ArtifactArchive.PAYLOAD) + " back yourself";
                 audit.record(actor, "artifact-refused", subject(e.kind(), e.name()), "restore of " + id + " refused: " + msg);
                 throw new DrishtiException(ErrorCode.ARTIFACT_INVALID, msg);
             }
@@ -483,7 +483,7 @@ public final class ArtifactService {
             folder.reload();
             audit.record(actor, "artifact-installed", subject("bi", o.name()), o.subtype() + " file uploaded (" + body.length + " bytes); choice: " + (also.isEmpty() ? "new" : "replace")
                     + (o.warnings().isEmpty() ? "" : "; warnings: " + o.warnings()) + (also.isEmpty() ? "" : "; " + also));
-            Map<String, Object> out = result("install", "bi", o.subtype(), o.name(), null, null, also, "kept by Drishti as " + paths.biKey(o.subtype(), o.name()));
+            Map<String, Object> out = result("install", "bi", o.subtype(), o.name(), null, null, also, "kept by " + Branding.name("the server") + " as " + paths.biKey(o.subtype(), o.name()));
             out.put("warnings", o.warnings());
             return out;
         } finally {

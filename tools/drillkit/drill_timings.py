@@ -47,12 +47,28 @@ def _available_gb() -> float:
     return 1e9
 
 
+def _lane_gb() -> float:
+    """The lane's own memory (GB) in the last sample of its monitor (DRILL_LANE_MONITOR: drill_monitor.py's CSV, every 5 s; the *_gb columns
+    but avail_gb summed); 0 without one."""
+    path = os.environ.get("DRILL_LANE_MONITOR")
+    if not path:
+        return 0.0
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+        head, last = lines[0].split(","), lines[-1].split(",")
+        return sum(float(v) for k, v in zip(head, last) if k.endswith("_gb") and k != "avail_gb")
+    except (OSError, ValueError, IndexError):
+        return 0.0
+
+
 def pytest_runtest_setup(item) -> None:
     """The memory floor (DRILL_MIN_FREE_GB): a test does not start while less is free, up to five minutes, so the workers ease off when the
-    Java lane peaks instead of Chromium being killed."""
+    Java lane peaks instead of Chromium being killed. The lane's ceiling (DRILL_LANE_MAX_GB, with DRILL_LANE_MONITOR): a test does not start
+    while the lane's own processes hold more, up to five minutes too (the 50-minute drill: the browser lane at most 20 GB beside the Java lanes)."""
     floor = float(os.environ.get("DRILL_MIN_FREE_GB") or 0)
+    ceiling = float(os.environ.get("DRILL_LANE_MAX_GB") or 0)
     began = time.monotonic()
-    while floor and _available_gb() < floor and time.monotonic() - began < _PAUSE:
+    while time.monotonic() - began < _PAUSE and ((floor and _available_gb() < floor) or (ceiling and _lane_gb() > ceiling)):
         time.sleep(2)
 
 

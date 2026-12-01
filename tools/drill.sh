@@ -501,7 +501,10 @@ console_files() {   # name, workers, failed files re-run at a time, then the fil
   # Lane servers (TEST_HARNESS.md, "Lane servers"): every worker of the lane shares ONE server and console per set-up (tools/lane_servers.py),
   # held by this shell until the lane's end; the tests marked serial (they change server-wide state) run after the parallel run, -n 0, on
   # the same server. -vv: a run killed half way still names every test it started.
+  local LANE_MAX_GB="" LANE_MONITOR=""
   if [[ $name == browser ]]; then
+    # the lane's ceiling: no test starts while the lane's processes (its monitor's last sample) hold more than this (default 20 GB)
+    LANE_MAX_GB=${DRILL_BROWSER_MAX_GB:-20}; LANE_MONITOR="$LOGS/monitor-browser.csv"
     dist=loadgroup; verbose=(-vv); parallel=(-m "not serial and not static"); serial=(-m "serial and not static")
     local -x DRISHTI_LANE_DIR="$DRILL_TMP/lane-$name" DRISHTI_LANE_HOLDER_PID=$BASHPID
   fi
@@ -514,7 +517,7 @@ console_files() {   # name, workers, failed files re-run at a time, then the fil
 }
 console_run() {   # console_files' run, its serial group and its re-runs (name, workers, reruns, dist, verbose, parallel, serial, out: the caller's)
   local rc=0
-  DRISHTI_SNAPSHOT_REPORT="$LOGS/snapshots.jsonl" DRISHTI_SNAPSHOT_DIFFS="$LOGS/snapshot-diffs" DRISHTI_PAGELOAD_LOG="$LOGS/pageloads.jsonl" DRISHTI_SWEEP_OUT="$LOGS/sweep" DRILL_MIN_FREE_GB="${DRILL_MIN_FREE_GB:-6}" DRILL_TIMINGS_OUT="$LOGS/timings-$name.json" PYTHONPATH="$PWD/tools/drillkit${PYTHONPATH:+:$PYTHONPATH}" \
+  DRISHTI_SNAPSHOT_REPORT="$LOGS/snapshots.jsonl" DRISHTI_SNAPSHOT_DIFFS="$LOGS/snapshot-diffs" DRISHTI_PAGELOAD_LOG="$LOGS/pageloads.jsonl" DRISHTI_SWEEP_OUT="$LOGS/sweep" DRILL_MIN_FREE_GB="${DRILL_MIN_FREE_GB:-6}" DRILL_LANE_MAX_GB="$LANE_MAX_GB" DRILL_LANE_MONITOR="$LANE_MONITOR" DRILL_TIMINGS_OUT="$LOGS/timings-$name.json" PYTHONPATH="$PWD/tools/drillkit${PYTHONPATH:+:$PYTHONPATH}" \
     timeout --kill-after=60 "$LANE_LIMIT" "$PY" -m pytest -q "${verbose[@]}" -rfEs -p drill_timings -n "$workers" --dist "$dist" --no-loadscope-reorder "$@" \
       "${parallel[@]}" > "$out" 2>&1 || rc=$?
   if (( ${#serial[@]} )) && (( rc == 0 || rc == 1 )); then   # the serial group: one test at a time, on the lane's server (5: none in these files)

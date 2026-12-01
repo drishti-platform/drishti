@@ -156,8 +156,19 @@ public final class ServerSourceGateway implements SourceGateway {
         return hub != null ? hub.subscribe(ref, listener) : router.subscribe(ref, listener);
     }
 
+    /**
+     * The as-of a read is made at. No date: live, today's business date. A date: exactly that date, never rolled to a business day. The
+     * engine reads a date for a partition it files under that date, and the date is one a source said it holds ({@code heldDates},
+     * {@code latestDate}) or the one a query asked, already checked; data does land on a holiday or a weekend of the server's calendar (a
+     * load on Thanksgiving, another market's business day), and rolling it back here read the day before: 0 rows for a date the source
+     * holds, filed as that date's empty partition. A future date, or one before the history window, is still refused.
+     */
     private AsOf asOf(LocalDate date) {
-        return dates.resolve(date == null ? AsOf.LATEST : AsOf.of(date));
+        if (date == null) {
+            return dates.resolve(AsOf.LATEST);
+        }
+        AsOf checked = dates.resolve(AsOf.of(date));                 // refuses a future date or one before the history window
+        return new AsOf(date, checked.knownAt(), false);
     }
 
     @Override

@@ -61,7 +61,7 @@ SIGN_IN = {"auth", "var-all"}
 LANES = ("browser", "other", "tools-a", "tools-b", "java-it", "java-core")
 #: the shared lake's last business date and build options (as var_stack.SHARED_AS_OF / SHARED_EXTRA)
 AS_OF = "2026-11-06"
-EXTRA = ("--exposure", "demo")
+EXTRA = ("--exposure", "committed")
 #: one token secret for the lane's server and console (the console mints the tokens; the tests mint theirs with it)
 TOKEN_SECRET = "browser-test-token-secret-0123456789abcdef"
 SESSION_SECRET = "s" * 40

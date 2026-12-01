@@ -312,7 +312,7 @@ final class PackagedServer implements AutoCloseable {
      * so the Java and the browser lanes read one lake.
      */
     static final String SHARED_AS_OF = "2026-11-06";
-    static final List<String> SHARED_EXTRA = List.of("--exposure", "demo");
+    static final List<String> SHARED_EXTRA = List.of("--exposure", "committed");
 
     private static final Map<String, Path> LAKES = new java.util.concurrent.ConcurrentHashMap<>();
 

@@ -30,12 +30,12 @@ class SchemaPortableTypesTest {
 
     private static final Pattern BANNED = Pattern.compile("\\b(BOOLEAN|BOOL|BIT)\\b", Pattern.CASE_INSENSITIVE);
 
-    private static Path repoRoot() {
-        Path p = Path.of("").toAbsolutePath();
-        while (p != null && !Files.exists(p.resolve("pom.xml").resolveSibling("kernel"))) {
-            p = p.getParent();
+    private static Path repoRoot() {                                   // anchored on lake.repo.root (TestPathsGuardTest), never the working folder
+        String root = System.getProperty("lake.repo.root");
+        if (root == null || root.isBlank()) {
+            throw new IllegalStateException("lake.repo.root is not set: run the test through Maven (the root pom names it)");
         }
-        return p;
+        return Path.of(root);
     }
 
     @Test

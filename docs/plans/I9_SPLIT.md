@@ -29,6 +29,9 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    its own PackagedServer or builds its own lake fails unless allow-listed with a reason (server-wide state changers only).
    The SAME guard for Python/browser tests (owner 2026-12-01): the i9a drill's browser lane ran 1 shared server + 5 per-file servers
    (pybi, bilive, bimulti, bireports, analyse fixtures, ~7.8 GB); convert them to the lane server or allow-list with the state they change.
+19. Drishti Risk kit compliance: MarketKitIT/CcrKitIT red on the engine kit's scan `closed` check (29 findings market, 164 ccr) and the
+   coverage gate — red since i8/i9a ("known kit findings"), unchanged by the i9b pins. Fix (or a reasoned kit exemption) before Risk's next
+   release; for the Fable review: is the kit's `closed` scan right, or are the engines leaking non-API types?
 18. BEFORE the i9b drill: restore route-shape coverage of provenance.matured (lost in d8b053a49d when 32 recordings moved to the shared
    lake, which holds no matured trades): add a small set of matured trades (e.g. Calypso) to the ONE shared test lake's data so the
    engine route's matured-trades provenance is again compared with in-tree; re-record those shapes; no private lake.

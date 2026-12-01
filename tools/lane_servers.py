@@ -217,9 +217,28 @@ def _live_attached(d: Path) -> list[int]:
     return out
 
 
+EVIDENCE = Path.home() / "drishti-bench-scratch" / "i9b-evidence"   # where a stopped lane server's heap evidence and log are kept
+
+
+def _save_evidence(d: Path, state: dict) -> None:
+    """Copies the stopped server's ``heap-evidence.json`` and ``server.log`` out of its work folder (which the lane's folder removal or a
+    worktree's removal takes) to ``EVIDENCE/<server>/`` (``~/drishti-bench-scratch/i9b-evidence``); never raises."""
+    with contextlib.suppress(Exception):
+        log = state.get("log")
+        if not log:
+            return
+        work = Path(log).parent
+        out = EVIDENCE / d.name
+        out.mkdir(parents=True, exist_ok=True)
+        for f in [Path(log), *work.glob("heap-evidence*.json")]:
+            if f.is_file():
+                shutil.copy2(f, out / f.name)
+
+
 def _stop_locked(d: Path, state: dict | None) -> None:
     if state:
         _kill([p for p in state.get("pids", []) if p])
+        _save_evidence(d, state)
         wd = state.get("watchdog")
         if wd and wd != os.getpid():
             _kill([wd])

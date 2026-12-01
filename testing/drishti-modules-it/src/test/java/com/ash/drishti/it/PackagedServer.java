@@ -312,7 +312,7 @@ final class PackagedServer implements AutoCloseable {
      * so the Java and the browser lanes read one lake.
      */
     static final String SHARED_AS_OF = "2026-11-06";
-    static final List<String> SHARED_EXTRA = List.of("--exposure", "committed");
+    static final List<String> SHARED_EXTRA = List.of("--exposure", "demo");
 
     private static final Map<String, Path> LAKES = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -654,6 +654,7 @@ final class PackagedServer implements AutoCloseable {
         env.put("DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT", "{work}/ccr-official");
         env.put("LAKE_CCR_OFFICIAL_ROOT", "{work}/ccr-official");
         env.put("DRISHTI_MARKET_RISK_REQUEST_SECONDS", "300");
+        env.put("DRISHTI_MARKET_RISK_HOT_DATES", "3");                          // the pair classes walk the golden's three dates from two JVMs: one open date would close and reopen on every ask
         env.put("DRISHTI_SIMM_PARAMETERS", "{work}/simm-parameters");
         // the role Homes the pair classes read (HomesSideBySideTest, ExposureHomesSideBySide): a caller of any role opens them (homes.roles is
         // the site's map of role to Homes, read at the start; it changes which Homes a person is offered, never a figure)

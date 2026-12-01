@@ -67,7 +67,7 @@ class NoSecondBuild(unittest.TestCase):
     def test_the_subset_was_the_shared_lakes_date_and_options(self):
         sys.path.insert(0, str(ROOT / "tools"))
         import lane_profile as lp
-        self.assertEqual((lp.AS_OF, lp.EXTRA), ("2026-11-06", ("--exposure", "committed")))
+        self.assertEqual((lp.AS_OF, lp.EXTRA), ("2026-11-06", ("--exposure", "demo")))
 
 
 class LanesNeverBuild(unittest.TestCase):
@@ -75,20 +75,20 @@ class LanesNeverBuild(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="lake-step-") as d, mock.patch.dict(os.environ, {"DRISHTI_LAKE_CACHE": d, lake_cache.NO_BUILD: "1"}):
             with mock.patch.object(lake_cache, "source_hash", return_value="h"), mock.patch.object(lake_cache.subprocess, "run") as run:
                 with self.assertRaisesRegex(RuntimeError, "not built"):
-                    lake_cache.demo_lake("", "2026-11-06", ("--exposure", "committed"))
+                    lake_cache.demo_lake("", "2026-11-06", ("--exposure", "demo"))
                 run.assert_not_called()
 
     def test_a_built_lake_is_found_under_no_build(self):
         with tempfile.TemporaryDirectory(prefix="lake-step-") as d, mock.patch.dict(os.environ, {"DRISHTI_LAKE_CACHE": d, lake_cache.NO_BUILD: "1"}):
             with mock.patch.object(lake_cache, "source_hash", return_value="h"):
-                name = "|".join(("", "2026-11-06", "--exposure", "committed"))
+                name = "|".join(("", "2026-11-06", "--exposure", "demo"))
                 folder = Path(d) / "h" / lake_cache._safe(name)
                 folder.mkdir(parents=True)
                 (folder / lake_cache.DONE).write_text("x")
-                self.assertEqual(lake_cache.demo_lake("", "2026-11-06", ("--exposure", "committed")), folder)
+                self.assertEqual(lake_cache.demo_lake("", "2026-11-06", ("--exposure", "demo")), folder)
 
     def test_shared_name_is_the_name_var_stack_builds(self):
-        self.assertEqual(lake_cache.shared_name(), "|".join(("", "2026-11-06", "--exposure", "committed")))
+        self.assertEqual(lake_cache.shared_name(), "|".join(("", "2026-11-06", "--exposure", "demo")))
 
 
 class DrillScript(unittest.TestCase):

@@ -130,8 +130,8 @@ class OwnTestServersTest {
         java.util.regex.Matcher p = java.util.regex.Pattern.compile("(?m)^AS_OF = \"([0-9-]+)\"").matcher(profile);
         assertThat(j.find() && p.find()).as("PackagedServer.SHARED_AS_OF and lane_profile.AS_OF").isTrue();
         assertThat(j.group(1)).as("PackagedServer.SHARED_AS_OF = lane_profile.AS_OF").isEqualTo(p.group(1));
-        assertThat(fixture).as("PackagedServer.SHARED_EXTRA = lane_profile.EXTRA").contains("SHARED_EXTRA = List.of(\"--exposure\", \"committed\")");
-        assertThat(profile).contains("EXTRA = (\"--exposure\", \"committed\")");
+        assertThat(fixture).as("PackagedServer.SHARED_EXTRA = lane_profile.EXTRA").contains("SHARED_EXTRA = List.of(\"--exposure\", \"demo\")");
+        assertThat(profile).contains("EXTRA = (\"--exposure\", \"demo\")");
         assertThat(python).as("var_stack takes the lane profile's lake").contains("SHARED_AS_OF = lane_profile.AS_OF").contains("SHARED_EXTRA = lane_profile.EXTRA");
     }
 

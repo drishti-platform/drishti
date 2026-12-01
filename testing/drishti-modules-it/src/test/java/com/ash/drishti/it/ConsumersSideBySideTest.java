@@ -48,8 +48,7 @@ class ConsumersSideBySideTest {
     void theVarConsumersAreTheSameOnBothPaths() throws Exception {
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
-        Path lake = FOLDER.resolve("lake-desk-pnl");
-        PackagedServer.buildLake(lake, PackagedVarGoldenTest.ONLY + ",market-risk/desk-pnl");   // + the desk P&L: the backtest's input
+        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
         Map<String, JsonNode> inTree = read(jars, lake, "in-tree");
         Map<String, JsonNode> engine = read(jars, lake, "engine");
         List<String> differences = new ArrayList<>();

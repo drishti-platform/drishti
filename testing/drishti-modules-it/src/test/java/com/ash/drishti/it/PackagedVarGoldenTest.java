@@ -18,19 +18,16 @@ package com.ash.drishti.it;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.zip.GZIPInputStream;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -53,7 +50,6 @@ class PackagedVarGoldenTest {
     /** The tables the VaR engine reads (the browser files' lake: VaR tables, limits, the desk, book and entity masters, and both trade sets). */
     static final String ONLY = "market-risk/scenario-pv,market-risk/fx-scenario,market-risk/scenario-set,market-risk/var-limit,core/desk,core/book,core/legal-entity,"
             + "trades/murex,trades/endur";
-    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath();
 
     /**
      * The answers re-recorded for the server on packages by the owner's decision of 2026-11-27 (R2_CUT_PLAN 6.6 (2), convert first: a
@@ -81,19 +77,7 @@ class PackagedVarGoldenTest {
         try (InputStream in = new GZIPInputStream(Files.newInputStream(PackagedServer.REPO.resolve(GOLDEN)))) {
             golden = PackagedServer.JSON.readTree(in);
         }
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, ONLY);
-        Path work = FOLDER.resolve("server");
-        deleteTree(work);
-        server = PackagedServer.start(work, lake, "2026-09-30");
-    }
-
-    @AfterAll
-    static void stop() throws IOException {
-        if (server != null) {
-            server.close();
-        }
-        deleteTree(FOLDER.resolve("server"));
+        server = PackagedServer.shared(PackagedServer.Profile.OPEN);      // the lane's server of the release default, on the one shared lake
     }
 
     @Test
@@ -149,16 +133,6 @@ class PackagedVarGoldenTest {
     private static void same(List<String> wrong, String what, Object want, Object got) {
         if (!java.util.Objects.equals(want, got)) {
             wrong.add(what + ": golden " + want + ", server " + got);
-        }
-    }
-
-    private static void deleteTree(Path p) throws IOException {
-        if (Files.isDirectory(p)) {
-            try (var s = Files.walk(p)) {
-                for (Path x : s.sorted(java.util.Comparator.reverseOrder()).toList()) {
-                    Files.delete(x);
-                }
-            }
         }
     }
 

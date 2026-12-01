@@ -203,6 +203,22 @@ production too, so the lane also tests that one person's session never leaks int
   next to fold in: each one that can take the default set-up moves to the lane server.
 - **The read-only guard** (3.23) needs a server no one else writes to: it runs only with `DRISHTI_LANE_SERVERS=0` (every caller its own
   server, as before).
+- **The drill's registry** (TEST_SERVERS_REPLAN revision 3: lanes share servers and lakes, as in production). `DRISHTI_SERVERS_DIR`
+  (exported once by drill.sh, holder its pid) is the one registry of every lane, pytest and Java alike; else `DRISHTI_LANE_DIR`, else the
+  run's own folder. A profile's server is keyed by the profile, the exec jar's digest and the lake's hash (`lane_servers.profile_key`).
+  A server a test must have to itself takes one of two slots first (`lane_servers.slot("own", 2)`; Java: `PackagedServer.ownSlot`),
+  POSIX record locks on `<registry>/slots/own-<i>.lock` that Python's `lockf` and Java's `FileChannel.lock` both honour.
+- **Java test JVMs share them too** (TEST_SERVERS_REPLAN (c)). `PackagedServer.shared(Profile)` in testing/drishti-modules-it asks
+  `lane_servers.py ensure --key <profile> --attach-pid <jvm> --attach-pid <maven> --cmd-file <json>`: under the registry's lock it starts
+  the server from the command file (the exec jar, the whole environment, what its work folder links and copies, its health paths)
+  unless a live, healthy one runs, attaches the fork and the Maven run that forked it, and prints the state. Surefire keeps a JVM per
+  class (`reuseForks=false`); the server outlives a fork, never the run, and the watchdog reaps it after a killed fork. Two Java
+  profiles: `open` (sign-in off, the release default routes) and `in-tree` (all four routes in-tree). Every Java server, the profiles'
+  and the own ones, reads the ONE shared lake (`var_stack.shared_cache_folder()`); official results go to the server's own folder, the
+  lake is never written; only the speed checks copy a lake of the committed dates to load more into it. A handle over the shared lake
+  speaks the committed data's dates (2026-09-28 to 2026-09-30; the lake holds them moved to end on 2026-11-06). A class with its own
+  server is listed with a reason of a fixed vocabulary in `testing/drishti-it/src/test/resources/own-test-servers.txt`
+  (`OwnTestServersTest`, a ceiling that only goes down).
 - `-vv` on the drill's browser lane: a run killed half way still names every test it started.
 - **The timing tests run alone.** A Java test that measures time or counts the JVM's threads is tagged `timing`: the parent pom leaves it
   out of the parallel forks and runs it in `timing-budget-tests` (one JVM, after the module's other tests) in the modules that set

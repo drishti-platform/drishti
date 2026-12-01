@@ -53,8 +53,7 @@ class BrokenPartsStartTest {
 
     @Test
     void aBrokenPackModuleOrEngineNeverStopsTheStart() throws Exception {
-        Path lake = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("risk-off").resolve("lake");   // RiskOffTest's lake, built once
-        PackagedServer.buildLake(lake, PackagedVarGoldenTest.ONLY);
+        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
         Path work = FOLDER.resolve("server");
         RiskSideBySideTest.deleteTree(work);
         // packs: one with a syntax error, one that extends it, and a name no layer has

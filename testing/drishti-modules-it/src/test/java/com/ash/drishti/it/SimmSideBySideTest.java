@@ -19,13 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +36,6 @@ import org.junit.jupiter.api.Test;
  */
 class SimmSideBySideTest {
 
-    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("side-by-side-simm");
     static final String DATE = "2026-09-30";
     static final String ONLY = ExposureSideBySideTest.ONLY + ",market-risk/position-sensitivity,market-risk/risk-factor,counterparty-risk/simm-parameters"
             // the VaR book: the in-tree run takes the person's rows from the VaR scope members (the engine path does too)
@@ -56,29 +50,9 @@ class SimmSideBySideTest {
     static void start() throws Exception {
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, ONLY);
-        Path work = FOLDER.resolve("server");
-        RiskSideBySideTest.deleteTree(work);
-        SideBySide.dropJars(Path.of(jars), work);
-        // the in-tree path's parameter folder: the same TOY file the lake's simm-parameters row holds (data/testdata/counterparty-risk/simm-parameters)
-        Path params = Files.createDirectories(FOLDER.resolve("simm-parameters"));
-        Files.copy(PackagedServer.REPO.resolve("modules/banking/java/banking-compute/src/test/resources/simm/simm-toy.yaml"), params.resolve("simm-toy.yaml"),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        Map<String, String> env = new LinkedHashMap<>();
-        env.put("DRISHTI_SIMM_PARAMETERS", params.toString());
-        String tier = System.getProperty("sbs.tier", "");
-        if (!tier.isBlank()) {
-            env.put("DRISHTI_EXPOSURE_TIER", tier);
-        }
-        server = PackagedServer.start(work, lake, DATE, env);
-    }
-
-    @AfterAll
-    static void stop() {
-        if (server != null) {
-            server.close();
-        }
+        // the lane's server of the release default on the one shared lake: the in-tree path's parameter folder (DRISHTI_SIMM_PARAMETERS)
+        // holds the same TOY file the lake's simm-parameters row holds; -Dsbs.tier: the exposure tier the server keeps (Profile.onTier)
+        server = PackagedServer.shared(PackagedServer.Profile.OPEN.onTier());
     }
 
     @Test

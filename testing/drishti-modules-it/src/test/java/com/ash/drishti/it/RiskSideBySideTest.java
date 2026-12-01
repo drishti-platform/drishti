@@ -29,7 +29,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -77,7 +76,6 @@ class RiskSideBySideTest {
         }
     }
 
-    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("side-by-side");
     static PackagedServer server;
     static JsonNode golden;
 
@@ -88,16 +86,9 @@ class RiskSideBySideTest {
         try (InputStream in = new GZIPInputStream(Files.newInputStream(PackagedServer.REPO.resolve(PackagedVarGoldenTest.GOLDEN)))) {
             golden = PackagedServer.JSON.readTree(in);
         }
-        Path lake = FOLDER.resolve("lake-desk-pnl");                   // with the desk P&L (a lake built without it is kept by its stamp)                            // its own lake: the golden test builds the other one at the same time
-        PackagedServer.buildLake(lake, PackagedVarGoldenTest.ONLY + ",market-risk/desk-pnl");   // + the desk P&L: the backtest's input
-        Path work = FOLDER.resolve("server");
-        deleteTree(work);
-        SideBySide.dropJars(Path.of(jars), work);
-        String tier = System.getProperty("sbs.tier", "");               // -Dsbs.tier=heap: the in-tree rows as float64 (the default mapped tier keeps them float32)
-        server = tier.isBlank() ? PackagedServer.start(work, lake, "2026-09-30") : PackagedServer.start(work, lake, "2026-09-30", java.util.Map.of("DRISHTI_VAR_TIER", tier, "DRISHTI_VAR_MEMORY_MB", "900",
-                // the heap tier's books are float64: with the leaf nodes' positions now compared on both paths (lane G part 6) the
-                // in-tree side keeps their position vectors too, past the automatic net of a 1.5 GB heap (DRS-9502 on the third date)
-                "DRISHTI_VAR_OPEN_HEAP_MB", "700"));
+        // the lane's server of the release default on the one shared lake (the desk P&L, the backtest's input, is in it); -Dsbs.tier=heap: the
+        // in-tree rows as float64 (the default mapped tier keeps them float32), with the heap tier's memory settings (Profile.onTier)
+        server = PackagedServer.shared(PackagedServer.Profile.OPEN.onTier());
         captureThreeDates(server);
         long end = System.currentTimeMillis() + 180_000;               // the engine answers once its day is read: wait for it, once
         while (true) {
@@ -142,13 +133,6 @@ class RiskSideBySideTest {
                 Thread.sleep(250);                                        // a poll interval, not a wait for something to happen
             }
           }
-        }
-    }
-
-    @AfterAll
-    static void stop() {
-        if (server != null) {
-            server.close();
         }
     }
 

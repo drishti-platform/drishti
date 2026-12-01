@@ -32,14 +32,19 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
 /**
  * A real server started the way an install starts it (G14): the exec jar of this reactor, the modules as the {@code .dmod} packages beside it,
  * the site's {@code config/} linked in, a Delta lake of the committed test data, its own data folder. Nothing of the kernel's or of a module's
- * class path is shared with the test: the answers come over HTTP, as a client reads them. The server is the test's own, on a free port; it is
- * stopped by the process this class started, never by a name.
+ * class path is shared with the test: the answers come over HTTP, as a client reads them.
+ *
+ * <p>Two kinds (docs/plans/TEST_SERVERS_REPLAN.md, section (c)): the lane's server of a {@link Profile} ({@link #shared}), one per profile for
+ * every test JVM of the lane, over the ONE shared lake the browser lanes read, started and reaped by {@code tools/lane_servers.py ensure}; and
+ * a class's own ({@link #start}), only for a class listed with its reason in {@code own-test-servers.txt}, stopped by the process this class
+ * started, never by a name.
  */
 final class PackagedServer implements AutoCloseable {
 
@@ -47,22 +52,44 @@ final class PackagedServer implements AutoCloseable {
     static final ObjectMapper JSON = new ObjectMapper();
 
     private final Path work;
+    /** The process this class started (an own server); null for a lane server, which this JVM only attached to. */
     private final Process process;
+    private final ProcessHandle handle;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     final String base;
+    /** The committed test data's dates and the shared lake's (a lane server), or null (an own server over a lake of the committed dates). */
+    private final SharedDates dates;
     /** The {@code Authorization} header of every request (a server with sign-in on: the speed check's tokens); null: none. */
     private volatile String authorization;
     private volatile boolean riskAnswers = true;
 
-    private PackagedServer(Path work, Process process, int port) {
+    /** The own-server slot this server holds ({@link #ownSlot}), let go when it stops; null for a lane server. */
+    private volatile AutoCloseable slot;
+
+    private PackagedServer(Path work, Process process, int port, SharedDates dates) {
         this.work = work;
         this.process = process;
+        this.handle = process.toHandle();
         this.base = "http://127.0.0.1:" + port;
+        this.dates = dates;
+    }
+
+    private PackagedServer(Path work, ProcessHandle handle, String base, SharedDates dates) {
+        this.work = work;
+        this.process = null;
+        this.handle = handle;
+        this.base = base;
+        this.dates = dates;
     }
 
     /** The server's process id (the speed check reads its resident memory). */
     long pid() {
-        return process.pid();
+        return handle.pid();
+    }
+
+    /** True for a lane server ({@link #shared}): other test JVMs ask it too, so a test changes nothing server-wide on it. */
+    boolean isShared() {
+        return process == null;
     }
 
     // ------------------------------------------------------------------------------------------------ heap evidence (i9a heap A0)
@@ -89,7 +116,7 @@ final class PackagedServer implements AutoCloseable {
         Thread.ofVirtual().name("packaged-server-heap-watch").start(() -> {
             long at = 0;
             String carry = "";
-            while (process.isAlive() && pressure == null) {
+            while (handle.isAlive() && pressure == null) {
                 try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(log, java.nio.file.StandardOpenOption.READ)) {
                     long size = ch.size();
                     if (size > at) {
@@ -145,14 +172,14 @@ final class PackagedServer implements AutoCloseable {
      * reason it was not read (i9a: the market-risk engine's two warm dates measured on the heap, never estimated).
      */
     Object heapAfterGcMb() {
-        if (!process.isAlive()) {
+        if (!handle.isAlive()) {
             return "not read: the server ended";
         }
         Path jcmd = Path.of(System.getProperty("java.home"), "bin", "jcmd");
         try {
             String text = "";
             for (String cmd : List.of("GC.run", "GC.heap_info")) {
-                Process p = new ProcessBuilder(jcmd.toString(), Long.toString(process.pid()), cmd).redirectErrorStream(true).start();
+                Process p = new ProcessBuilder(jcmd.toString(), Long.toString(handle.pid()), cmd).redirectErrorStream(true).start();
                 text = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
                 if (!p.waitFor(120, java.util.concurrent.TimeUnit.SECONDS) || p.exitValue() != 0) {
                     p.destroyForcibly();
@@ -171,12 +198,12 @@ final class PackagedServer implements AutoCloseable {
 
     /** The class histogram's largest rows (instances, bytes, class), or the reason it was not taken. */
     private Object histogram() {
-        if (!process.isAlive()) {
+        if (!handle.isAlive()) {
             return "not taken: the server ended";
         }
         Path jcmd = Path.of(System.getProperty("java.home"), "bin", "jcmd");
         try {
-            Process p = new ProcessBuilder(jcmd.toString(), Long.toString(process.pid()), "GC.class_histogram").redirectErrorStream(true).start();
+            Process p = new ProcessBuilder(jcmd.toString(), Long.toString(handle.pid()), "GC.class_histogram").redirectErrorStream(true).start();
             String text = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             if (!p.waitFor(120, java.util.concurrent.TimeUnit.SECONDS) || p.exitValue() != 0) {
                 p.destroyForcibly();
@@ -270,51 +297,141 @@ final class PackagedServer implements AutoCloseable {
         return py;
     }
 
+    // ------------------------------------------------------------------------------------------------ lakes (TEST_SERVERS_REPLAN (a), (c))
+
+    /** The committed test data's last business date: the golden's dates (2026-09-28 to 2026-09-30) end on it. */
+    static final String DATA_AS_OF = "2026-09-30";
     /**
-     * Builds the lake of the committed test data (the dates the golden holds) by the one loader, the server's exec jar, into {@code lake},
-     * with the connector files beside it; a lake already built there is kept (a stamp file says it is whole).
+     * The ONE shared lake's last date and options: every dataset of the test data moved to end on this date, exactly as
+     * {@code drishti-console/tests/var_stack.py} builds it ({@code SHARED_AS_OF}, {@code SHARED_EXTRA}; OwnTestServersTest holds them equal),
+     * so the Java and the browser lanes read one lake.
+     */
+    static final String SHARED_AS_OF = "2026-11-06";
+    static final List<String> SHARED_EXTRA = List.of("--exposure", "committed");
+
+    private static final Map<String, Path> LAKES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The registry of the servers ({@code tools/lane_servers.py}): {@code DRISHTI_SERVERS_DIR} (the drill's, every lane), else
+     * {@code DRISHTI_LANE_DIR} (a lane's), else {@code <g14>/lane} (Maven, the IDE).
+     */
+    static Path laneDir() {
+        for (String v : List.of("DRISHTI_SERVERS_DIR", "DRISHTI_LANE_DIR")) {
+            String given = System.getenv().getOrDefault(v, "").trim();
+            if (!given.isEmpty()) {
+                return Path.of(given).toAbsolutePath().normalize();
+            }
+        }
+        return Path.of(System.getProperty("drishti.g14.dir")).resolve("lane").toAbsolutePath().normalize();
+    }
+
+    /**
+     * The ONE shared lake (its cache folder: {@code delta/}, {@code connectors/}), read only: every server's lake but the speed checks'.
+     * Asked of {@code var_stack.shared_cache_folder()}, the browser lanes' one way to it (built once per hash, at the drill's gate).
+     */
+    static Path sharedLake() throws IOException, InterruptedException {
+        Path lake = cachedLake("", SHARED_AS_OF, SHARED_EXTRA).toAbsolutePath().normalize();
+        SHARED = lake;
+        return lake;
+    }
+
+    /** The shared lake's folder once asked ({@link #sharedLake}): an own server started over it speaks the committed dates too. */
+    private static volatile Path SHARED;
+
+    /** The lake of {@code only} on the committed dates, its cache folder: only the speed checks' own lakes ({@link #buildLake}) start from one. */
+    static Path lake(String only) throws IOException, InterruptedException {
+        return cachedLake(only, "data", List.of());
+    }
+
+    /**
+     * A lake of the lake cache ({@code tools/drillkit/lake_cache.py}: {@code $DRISHTI_LAKE_CACHE}, else {@code <repo>/data/tmp/lake-cache}),
+     * keyed by the hash of the test data, its generators and the loader: built once by the one loader under the cache's lock, kept across
+     * runs and {@code mvn clean}, shared with the browser lanes. The loader is the server jar in {@code <repo>/lib}: when none is there the
+     * reactor's is put there for the build (under a lock: its lake jars are part of the hash) and taken away after.
+     */
+    static Path cachedLake(String only, String asOf, List<String> extra) throws IOException, InterruptedException {
+        String key = only + "|" + asOf + "|" + extra;
+        Path known = LAKES.get(key);
+        if (known != null) {
+            return known;
+        }
+        Path lane = Files.createDirectories(laneDir());
+        Path lib = Files.createDirectories(REPO.resolve("lib"));
+        Path folder;
+        try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(lane.resolve("lake-lib.lock"), java.nio.file.StandardOpenOption.CREATE,
+                java.nio.file.StandardOpenOption.WRITE); java.nio.channels.FileLock lock = ch.lock()) {
+            Path placed = lib.resolve(execJar().getFileName());
+            boolean put = false;
+            try (Stream<Path> jars = Files.list(lib)) {
+                if (jars.noneMatch(j -> j.getFileName().toString().startsWith("drishti-server-") && j.toString().endsWith("-exec.jar"))) {
+                    Files.copy(execJar(), placed);
+                    put = true;
+                }
+            }
+            try {
+                folder = lookUp(lane, only, asOf, extra);
+            } finally {
+                if (put) {
+                    Files.deleteIfExists(placed);
+                }
+            }
+        }
+        LAKES.put(key, folder);
+        return folder;
+    }
+
+    private static Path lookUp(Path lane, String only, String asOf, List<String> extra) throws IOException, InterruptedException {
+        boolean shared = only.isEmpty() && asOf.equals(SHARED_AS_OF) && extra.equals(SHARED_EXTRA);
+        List<String> cmd = new ArrayList<>(shared
+                ? List.of(lakePython(), "-c", "import sys; sys.path[:0] = sys.argv[1:3]; import var_stack; print(var_stack.shared_cache_folder())",
+                        REPO.resolve("drishti-console/tests").toString(), REPO.resolve("tools").toString())
+                : List.of(lakePython(), "-c", "import sys; sys.path.insert(0, sys.argv[1]); import lake_cache; "
+                        + "print(lake_cache.demo_lake(sys.argv[2], sys.argv[3], tuple(sys.argv[4:])))", REPO.resolve("tools/drillkit").toString(), only, asOf));
+        if (!shared) {
+            cmd.addAll(extra);
+        }
+        Path log = lane.resolve("lake-" + Hashes.sha256Hex(only + "|" + asOf + "|" + extra).substring(0, 12) + ".log");
+        ProcessBuilder pb = new ProcessBuilder(cmd).directory(REPO.toFile()).redirectError(log.toFile());
+        // the lake build boots the modules (the resolver): into the lane's own scratch folders, never the checkout's data/ or the home folder
+        isolate(pb.environment(), lane.resolve("lake-home"), Set.of("DRISHTI_PYTHON", "DRISHTI_JAVA_HOME", "DRISHTI_RESOLVED_CACHE", "DRISHTI_LAKE_CACHE"));
+        pb.environment().put("DRISHTI_DATA_DIR", lane.resolve("lake-data").toString());
+        pb.environment().put("DRISHTI_TMP_DIR", lane.resolve("lake-tmp").toString());
+        Process p = pb.start();
+        String out = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).strip();
+        if (!p.waitFor(60, java.util.concurrent.TimeUnit.MINUTES)) {
+            p.destroyForcibly().waitFor();
+            throw new IllegalStateException("the lake of '" + only + "' (" + asOf + ") was not built in 60 minutes: " + log);
+        }
+        String[] lines = out.split("\n");
+        Path folder = p.exitValue() == 0 && lines.length > 0 ? Path.of(lines[lines.length - 1].strip()) : null;
+        if (folder == null || !Files.isDirectory(folder.resolve("delta"))) {
+            throw new IllegalStateException("the lake of '" + only + "' (" + asOf + ") failed (" + p.exitValue() + "): " + out + "\n" + tail(log));
+        }
+        return folder;
+    }
+
+    /**
+     * A class's own writable copy of {@link #lake(String) lake(only)} in {@code folder}, for a class that writes into its lake (the speed
+     * checks load more into theirs); a copy already there is kept (a stamp file says it is whole). Every other class reads the cached lake.
      */
     static void buildLake(Path folder, String only) throws IOException, InterruptedException {
         if (Files.exists(folder.resolve("BUILT"))) {
             return;
         }
-        // the owner's rule (one built lake per lane): the lake of one --only set is built ONCE per run, in the shared cache
-        // (<g14>/lake-cache/<hash of the set>), and every class gets its own copy of it, because a server writes into its lake (the official
-        // exposure results). The copy links the data files (Delta never changes a parquet file in place) and copies every other file.
-        Path master = sharedLake(only);
-        locked(master, () -> buildLockedLake(master, only));
-        if (!folder.toAbsolutePath().normalize().equals(master)) {
-            locked(folder, () -> copyLake(master, folder));
-        }
-    }
-
-    /** The folder of the shared lake of {@code only}: under {@code drishti.g14.dir}, named by the set's hash. */
-    static Path sharedLake(String only) {
-        String key = Hashes.sha256Hex(only).substring(0, 16);
-        return Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().normalize().resolve("lake-cache").resolve(key).resolve("lake");
-    }
-
-    private interface LakeStep {
-        void run() throws IOException, InterruptedException;
-    }
-
-    /** Runs {@code step} under the folder's lock unless the folder is stamped BUILT: test classes run in parallel JVMs; one builds, the others wait. */
-    private static void locked(Path folder, LakeStep step) throws IOException, InterruptedException {
-        if (Files.exists(folder.resolve("BUILT"))) {
-            return;
-        }
+        Path master = lake(only);
         Files.createDirectories(folder.toAbsolutePath().getParent());
         try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(folder.resolveSibling(folder.getFileName() + ".build.lock"),
                 java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE); java.nio.channels.FileLock lock = ch.lock()) {
             if (!Files.exists(folder.resolve("BUILT"))) {
-                step.run();
+                copyLake(master, folder);
             }
         }
     }
 
     /**
-     * A class's own copy of a shared lake: the parquet files hard-linked, every other file copied, the build's scratch ({@code data/tmp},
-     * {@code data/cache}) left out, and the connector files' (and the build record's) absolute lake path turned to the copy's; stamped BUILT last.
+     * A class's own copy of a cached lake: the parquet files hard-linked (Delta never changes a parquet file in place), every other file copied,
+     * the build's scratch ({@code data/tmp}, {@code data/cache}) left out, and the connector files' (and the build record's) absolute lake
+     * path turned to the copy's; stamped BUILT last.
      */
     static void copyLake(Path master, Path folder) throws IOException {
         Path from = master.toAbsolutePath().normalize();
@@ -347,33 +464,6 @@ final class PackagedServer implements AutoCloseable {
         Files.writeString(to.resolve("BUILT"), "copied from " + from + "\n");
     }
 
-    private static void buildLockedLake(Path folder, String only) throws IOException, InterruptedException {
-        Path stamp = folder.resolve("BUILT");
-        Files.createDirectories(folder);
-        List<String> cmd = new ArrayList<>(List.of(lakePython(), REPO.resolve("tools/drishti.py").toString(), "lake", "demo",
-                "--lake", folder.resolve("delta").toString(), "--data-dir", folder.resolve("data").toString(), "--connectors-dir", folder.resolve("connectors").toString(),
-                "--as-of", "data", "--only", only, "--jar", execJar().toString(), "--no-signal", "-q"));
-        Path log = folder.resolve("lake.log");
-        // the tools read where everything is from the server jar in <home>/lib: put the reactor's there when none is (and take it away after)
-        Path lib = Files.createDirectories(REPO.resolve("lib"));
-        Path placed = lib.resolve(execJar().getFileName());
-        boolean put = false;
-        try (Stream<Path> jars = Files.list(lib)) {
-            if (jars.noneMatch(j -> j.getFileName().toString().startsWith("drishti-server-") && j.toString().endsWith("-exec.jar"))) {
-                Files.copy(execJar(), placed);
-                put = true;
-            }
-        }
-        try {
-            runLake(cmd, log);
-        } finally {
-            if (put) {
-                Files.deleteIfExists(placed);
-            }
-        }
-        Files.writeString(stamp, "built\n");
-    }
-
     /**
      * What a process the test starts must not inherit from its caller (the owner's stack and shell): every {@code DRISHTI_*} and {@code LAKE_*}
      * but {@code keep}, and the home folder (so {@code ~/drishti-envs/dev.ini} and {@code ~/.cache} are not read or written). The Python's own
@@ -393,20 +483,207 @@ final class PackagedServer implements AutoCloseable {
         env.put("USERPROFILE", home.toString());
     }
 
-    private static void runLake(List<String> cmd, Path log) throws IOException, InterruptedException {
-        ProcessBuilder pb = new ProcessBuilder(cmd).directory(REPO.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
-        // the lake build boots the modules (the resolver): into the lake folder's own data and temp folders, never the checkout's data/
-        Path data = log.getParent().resolve("data");
-        isolate(pb.environment(), log.getParent().resolve("home"), Set.of("DRISHTI_PYTHON", "DRISHTI_JAVA_HOME", "DRISHTI_RESOLVED_CACHE", "DRISHTI_LAKE_CACHE"));
-        pb.environment().put("DRISHTI_DATA_DIR", data.toString());
-        pb.environment().put("DRISHTI_TMP_DIR", log.getParent().resolve("tmp").toString());
-        Process p = pb.start();
-        if (!p.waitFor(40, java.util.concurrent.TimeUnit.MINUTES)) {
-            p.destroyForcibly().waitFor();
-            throw new IllegalStateException("the lake build did not end in 40 minutes: " + log);
+    // ------------------------------------------------------------------------------------------------ lane servers (TEST_SERVERS_REPLAN (c))
+
+    /**
+     * A lane server's configuration: a name and the settings beside the common ones (the shared lake, demo off, offline, the lake's
+     * business today, system baskets, the whole scenario window, the SIMM parameters of the test data, its official-result roots in its
+     * own folder). The Java profiles of the drill's servers (TEST_SERVERS_REPLAN revision 3): {@link #OPEN} (sign-in off, the release
+     * default routes) and {@link #IN_TREE} (all four routes in-tree); the registry keys a server by the profile, the exec jar's digest and the
+     * lake's hash ({@code lane_servers.profile_key}).
+     */
+    record Profile(String name, Map<String, String> env) {
+
+        static final Profile OPEN = new Profile("open", Map.of());
+        static final Profile IN_TREE = new Profile("in-tree", routes("in-tree", "in-tree", "in-tree", "in-tree"));
+
+        /**
+         * This profile on the tier {@code -Dsbs.tier} names (the side-by-side classes' switch: the VaR and exposure tiers, with the heap tier's
+         * memory settings of RiskSideBySideTest), or this profile itself when none is named.
+         */
+        Profile onTier() {
+            String tier = System.getProperty("sbs.tier", "");
+            if (tier.isBlank()) {
+                return this;
+            }
+            Map<String, String> m = new java.util.TreeMap<>(env);
+            m.put("DRISHTI_VAR_TIER", tier);
+            m.put("DRISHTI_EXPOSURE_TIER", tier);
+            if (tier.equals("heap")) {      // the heap tier's books are float64: the in-tree side keeps the leaf nodes' position vectors too
+                m.put("DRISHTI_VAR_MEMORY_MB", "900");
+                m.put("DRISHTI_VAR_OPEN_HEAP_MB", "700");
+            }
+            return new Profile(name + "-" + tier, m);
         }
-        if (p.exitValue() != 0) {
-            throw new IllegalStateException("the lake build failed (" + p.exitValue() + "): " + tail(log));
+    }
+
+    /** The lane servers this JVM attached to, by key: every class and test of the JVM asks the same one. */
+    private static final Map<String, PackagedServer> LANE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The lane's server of {@code profile} over the ONE shared lake ({@link #sharedLake}): started by the first test JVM of the lane that asks
+     * ({@code tools/lane_servers.py ensure}: under the lane's lock, its health asked until it answers), attached to by every other, and
+     * reaped by the lane's watchdog once no attached process lives (this JVM, the Maven run that forked it, the drill's lane holder): a
+     * killed fork leaves no orphan, and a second Maven run asking while it runs attaches to it. Its official results go to its own folder;
+     * the lake is never written. The handle speaks the committed test data's dates ({@link SharedDates}). {@link #close} lets nothing go: the
+     * server is the lane's.
+     */
+    static PackagedServer shared(Profile profile) throws IOException, InterruptedException {
+        Path lake = sharedLake();
+        Map<String, Object> spec = spec(profile, lake);
+        String json = JSON.writeValueAsString(spec);
+        String key = profile.name() + "-" + Hashes.sha256Hex(json).substring(0, 10);    // this JVM's handle and its command file
+        PackagedServer known = LANE.get(key);
+        if (known != null && known.handle.isAlive()) {
+            return known;
+        }
+        Path lane = Files.createDirectories(laneDir());
+        Path cmdFile = lane.resolve(key + ".cmd.json");
+        Path tmp = Files.createTempFile(lane, key, ".tmp");
+        Files.writeString(tmp, json);
+        Files.move(tmp, cmdFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        List<String> cmd = new ArrayList<>(List.of(lakePython(), REPO.resolve("tools/lane_servers.py").toString(), "ensure", "--dir", lane.toString(),
+                "--key", profile.name(), "--cmd-file", cmdFile.toString()));      // the registry's key: the profile, the jar's digest, the lake's hash
+        for (long pid : attachers()) {
+            cmd.addAll(List.of("--attach-pid", Long.toString(pid)));
+        }
+        Path err = lane.resolve(key + ".ensure-" + ProcessHandle.current().pid() + ".log");
+        Process p = new ProcessBuilder(cmd).directory(REPO.toFile()).redirectError(err.toFile()).start();
+        String out = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).strip();
+        if (!p.waitFor(20, java.util.concurrent.TimeUnit.MINUTES)) {
+            p.destroyForcibly().waitFor();
+            throw new IllegalStateException("the lane server " + key + " was not ready in 20 minutes: " + tail(err));
+        }
+        if (p.exitValue() != 0 || out.isEmpty()) {
+            throw new IllegalStateException("the lane server " + key + " did not start (" + p.exitValue() + "): " + tail(err));
+        }
+        Files.deleteIfExists(err);
+        String[] lines = out.split("\n");
+        JsonNode state = JSON.readTree(lines[lines.length - 1]);
+        long pid = state.path("pids").path(0).asLong();
+        ProcessHandle handle = ProcessHandle.of(pid).orElseThrow(() -> new IllegalStateException("the lane server " + key + " (pid " + pid + ") is gone"));
+        Path work = Path.of(state.path("work").asText());
+        PackagedServer server = new PackagedServer(work, handle, state.path("url").asText(), new SharedDates());
+        com.ash.drishti.testkit.LiveFailures.registerLog(work.resolve("server.log"));   // a failing test's live block carries its tail
+        server.watchHeap();                                             // i9a heap A0: the evidence at the first squeeze line
+        System.out.println("lane server " + state.path("key").asText(key) + ": " + server.base + " (pid " + pid + ", started by " + state.path("started_by").asLong()
+                + (state.path("started_by").asLong() == p.pid() ? ", this JVM's ask" : "") + "), work " + work);
+        LANE.put(key, server);
+        return server;
+    }
+
+    /**
+     * The processes a lane server is attached to for this JVM: the JVM itself and the Maven run that forked it (a surefire fork's parent, or
+     * its parent's: the server outlives one fork, so the next class of the run attaches instead of starting again, never the run). An IDE
+     * run attaches the JVM only.
+     */
+    static List<Long> attachers() {
+        List<Long> out = new ArrayList<>(List.of(ProcessHandle.current().pid()));
+        Optional<ProcessHandle> up = ProcessHandle.current().parent();
+        for (int i = 0; i < 3 && up.isPresent(); i++) {
+            ProcessHandle h = up.get();
+            String line = h.info().commandLine().orElse("") + " " + String.join(" ", h.info().arguments().orElse(new String[0]));
+            if (line.contains("org.codehaus.plexus.classworlds") || line.contains("maven-wrapper") || line.contains("MavenWrapperMain")) {
+                out.add(h.pid());
+                break;
+            }
+            up = h.parent();
+        }
+        return out;
+    }
+
+    /**
+     * The command file of a lane server ({@code tools/lane_servers.py ensure}): the exec jar, the whole environment, what its work folder
+     * holds ({@code {work}} and {@code {port}} filled by the lane), its health. The same for every JVM of a build, so its hash is the key.
+     */
+    static Map<String, Object> spec(Profile profile, Path lake) throws IOException {
+        List<List<String>> links = new ArrayList<>();
+        List<List<String>> copies = new ArrayList<>();
+        try (Stream<Path> s = Files.list(REPO.resolve("config"))) {
+            for (Path c : s.sorted().toList()) {
+                String n = c.getFileName().toString();
+                if (!n.equals("connectors") && !n.equals("net")) {
+                    links.add(List.of("config/" + n, c.toString()));                 // each committed part linked; the site's own parts never
+                }
+            }
+        }
+        try (Stream<Path> s = Files.list(lake.resolve("connectors"))) {
+            for (Path c : s.sorted().toList()) {
+                copies.add(List.of("config/connectors/" + c.getFileName(), c.toString()));
+            }
+        }
+        try (Stream<Path> s = Files.list(packages())) {
+            for (Path p : s.sorted().toList()) {
+                copies.add(List.of("modules/" + p.getFileName(), p.toString()));       // the install's packages, as built
+            }
+        }
+        Path engines = Path.of(SideBySide.riskJars());                            // Drishti Risk's engines, as an install has them in lib/engines
+        if (Files.isDirectory(engines)) {
+            try (Stream<Path> s = Files.list(engines)) {
+                for (Path j : s.filter(x -> x.getFileName().toString().endsWith(".jar")).sorted().toList()) {
+                    links.add(List.of("lib/engines/" + j.getFileName(), j.toAbsolutePath().toString()));
+                }
+            }
+        }
+        // the in-tree SIMM's parameter folder: the same TOY file the lake's simm-parameters row holds (data/testdata/counterparty-risk/simm-parameters)
+        copies.add(List.of("simm-parameters/simm-toy.yaml", REPO.resolve("modules/banking/java/banking-compute/src/test/resources/simm/simm-toy.yaml").toString()));
+        Map<String, String> env = new java.util.TreeMap<>(System.getenv());
+        isolate(env, Path.of("{work}", "home"), Set.of());
+        env.put("HOME", "{work}/home");
+        env.put("USERPROFILE", "{work}/home");
+        env.put("DRISHTI_PORT", "{port}");
+        env.put("DRISHTI_DELTA_ROOT", lake.resolve("delta").toString());
+        env.put("DRISHTI_DEMO_ENABLED", "false");
+        env.put("DRISHTI_OFFLINE", "true");
+        env.put("DRISHTI_VAR_SYSTEM_BASKETS_SEED", "true");
+        env.put("DRISHTI_BUSINESS_TODAY", SHARED_AS_OF);                           // the lake's last date
+        env.put("DRISHTI_VAR_SCENARIO_WINDOW", "all");                             // the whole scenario set (509 in the test data)
+        env.put("DRISHTI_VAR_HOT_DIR", "{work}/var-hot");
+        env.put("DRISHTI_VAR_OFFICIAL_ROOT", "{work}/var-official");               // the official results in the server's own folder: the lake is read only
+        env.put("LAKE_VAR_OFFICIAL_ROOT", "{work}/var-official");
+        env.put("DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT", "{work}/ccr-official");
+        env.put("LAKE_CCR_OFFICIAL_ROOT", "{work}/ccr-official");
+        env.put("DRISHTI_MARKET_RISK_REQUEST_SECONDS", "300");
+        env.put("DRISHTI_SIMM_PARAMETERS", "{work}/simm-parameters");
+        if (!System.getProperty("sbs.blas", "").isBlank()) {
+            env.put("DRISHTI_NATIVE_BLAS_MODE", System.getProperty("sbs.blas"));
+        }
+        env.putAll(profile.env());
+        Map<String, Object> spec = new java.util.LinkedHashMap<>();
+        spec.put("argv", List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx" + System.getProperty("sbs.shared.xmx", "1536m"),
+                "-Djava.io.tmpdir={work}/jvm-tmp", "-Ddrishti.home={work}", "-Ddrishti.data.dir={work}/data", "-Ddrishti.modules.home={work}/modules",
+                "-jar", execJar().toString()));
+        spec.put("env", env);
+        spec.put("dirs", List.of("jvm-tmp", "home", "config/connectors", "modules", "simm-parameters"));
+        spec.put("links", links);
+        spec.put("copies", copies);
+        spec.put("log", "server.log");
+        spec.put("health", List.of("/actuator/health/readiness", "/api/v1/risk/var/status"));
+        spec.put("ready_seconds", 600);
+        return spec;
+    }
+
+    /**
+     * The dates of a lane server's handle: the tests ask for the committed test data's dates (the golden's 2026-09-28 to 2026-09-30); the
+     * shared lake holds the same data moved by whole business days to end on {@link #SHARED_AS_OF}. A request's dates are moved to the lake's,
+     * an answer's back, so the tests and their recorded files stay in the data's dates. Only these three dates are moved.
+     */
+    static final class SharedDates {
+
+        static final Map<String, String> TO_LAKE = Map.of("2026-09-28", "2026-11-04", "2026-09-29", "2026-11-05", DATA_AS_OF, SHARED_AS_OF);
+        static final Map<String, String> TO_DATA = Map.of("2026-11-04", "2026-09-28", "2026-11-05", "2026-09-29", SHARED_AS_OF, DATA_AS_OF);
+        private static final java.util.regex.Pattern DATE = java.util.regex.Pattern.compile("(?<![0-9])2026-(?:09-2[89]|09-30|11-0[456])(?![0-9])");
+
+        String toLake(String s) {
+            return move(s, TO_LAKE);
+        }
+
+        String toData(String s) {
+            return move(s, TO_DATA);
+        }
+
+        private static String move(String s, Map<String, String> m) {
+            return s == null ? null : DATE.matcher(s).replaceAll(r -> m.getOrDefault(r.group(), r.group()));
         }
     }
 
@@ -429,6 +706,7 @@ final class PackagedServer implements AutoCloseable {
     /** As the five-argument start; {@code riskAnswers} false waits for readiness only (a server without the Risk engines: the VaR status route does not answer 200). */
     static PackagedServer start(Path work, Path lake, String today, Map<String, String> overrides, String authorization, boolean riskAnswers)
             throws IOException, InterruptedException {
+        SharedDates dates = lake.toAbsolutePath().normalize().equals(SHARED) ? new SharedDates() : null;   // the shared lake: its dates
         Files.createDirectories(work);
         Path config = Files.createDirectories(work.resolve("config"));
         try (Stream<Path> s = Files.list(REPO.resolve("config"))) {
@@ -479,7 +757,7 @@ final class PackagedServer implements AutoCloseable {
         env.put("DRISHTI_DEMO_ENABLED", "false");
         env.put("DRISHTI_OFFLINE", "true");
         env.put("DRISHTI_VAR_SYSTEM_BASKETS_SEED", "true");
-        env.put("DRISHTI_BUSINESS_TODAY", today);
+        env.put("DRISHTI_BUSINESS_TODAY", dates == null ? today : dates.toLake(today));
         env.put("DRISHTI_VAR_SCENARIO_WINDOW", "all");                                  // the whole scenario set (509 in the test data), not the 250-day default
         env.put("DRISHTI_VAR_HOT_DIR", work.resolve("var-hot").toString());
         env.put("DRISHTI_VAR_OFFICIAL_ROOT", work.resolve("var-official").toString());
@@ -497,7 +775,15 @@ final class PackagedServer implements AutoCloseable {
                 env.put(k, v);
             }
         });
-        PackagedServer server = new PackagedServer(work, pb.start(), port);
+        AutoCloseable slot = ownSlot();                                 // one of the registry's two own-server slots, held until it stops
+        PackagedServer server;
+        try {
+            server = new PackagedServer(work, pb.start(), port, dates);
+        } catch (IOException | RuntimeException e) {
+            closeQuietly(slot);
+            throw e;
+        }
+        server.slot = slot;
         com.ash.drishti.testkit.LiveFailures.registerLog(work.resolve("server.log"));   // a failing test's live block carries its tail
         server.authorization = authorization;
         server.riskAnswers = riskAnswers;
@@ -539,7 +825,7 @@ final class PackagedServer implements AutoCloseable {
     }
 
     private HttpRequest.Builder request(String pathAndQuery, String auth) {
-        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(base + pathAndQuery));
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(base + (dates == null ? pathAndQuery : dates.toLake(pathAndQuery))));
         return auth == null ? b : b.header("Authorization", auth);
     }
 
@@ -558,9 +844,9 @@ final class PackagedServer implements AutoCloseable {
             r = http.send(request(pathAndQuery, auth).timeout(Duration.ofMinutes(5)).build(), HttpResponse.BodyHandlers.ofString());
         }
         if (r.statusCode() != 200) {
-            throw new IllegalStateException(r.statusCode() + " for " + pathAndQuery + ": " + r.body().substring(0, Math.min(300, r.body().length())));
+            throw new IllegalStateException(r.statusCode() + " for " + pathAndQuery + ": " + text(r).substring(0, Math.min(300, text(r).length())));
         }
-        return JSON.readTree(r.body());
+        return JSON.readTree(text(r));
     }
 
     /** One answer as JSON (as the server's own caller); an answer that is not 200 is an error naming the request. */
@@ -571,31 +857,31 @@ final class PackagedServer implements AutoCloseable {
     /** One POST of a JSON body; an answer that is not 200 is an error naming the request. */
     JsonNode post(String pathAndQuery, String json) throws IOException, InterruptedException {
         HttpResponse<String> r = http.send(request(pathAndQuery).timeout(Duration.ofMinutes(5))
-                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body(json))).build(), HttpResponse.BodyHandlers.ofString());
         for (int i = 0; i < 600 && r.statusCode() == 503 && r.body().contains("DRS-1024"); i++) {   // an engine preparing the date: after Retry-After
             Thread.sleep(1_000L * r.headers().firstValue("Retry-After").map(Long::parseLong).orElse(2L));
             r = http.send(request(pathAndQuery).timeout(Duration.ofMinutes(5))
-                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
+                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body(json))).build(), HttpResponse.BodyHandlers.ofString());
         }
         if (r.statusCode() != 200) {
-            throw new IllegalStateException(r.statusCode() + " for POST " + pathAndQuery + ": " + r.body().substring(0, Math.min(300, r.body().length())));
+            throw new IllegalStateException(r.statusCode() + " for POST " + pathAndQuery + ": " + text(r).substring(0, Math.min(300, text(r).length())));
         }
-        return JSON.readTree(r.body());
+        return JSON.readTree(text(r));
     }
 
     /** One POST of a JSON body that creates something; an answer that is not 201 is an error naming the request. */
     JsonNode created(String pathAndQuery, String json) throws IOException, InterruptedException {
         HttpResponse<String> r = http.send(request(pathAndQuery).timeout(Duration.ofMinutes(5))
-                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body(json))).build(), HttpResponse.BodyHandlers.ofString());
         for (int i = 0; i < 600 && r.statusCode() == 503 && r.body().contains("DRS-1024"); i++) {   // an engine preparing the date: after Retry-After
             Thread.sleep(1_000L * r.headers().firstValue("Retry-After").map(Long::parseLong).orElse(2L));
             r = http.send(request(pathAndQuery).timeout(Duration.ofMinutes(5))
-                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
+                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body(json))).build(), HttpResponse.BodyHandlers.ofString());
         }
         if (r.statusCode() != 201) {
-            throw new IllegalStateException(r.statusCode() + " for POST " + pathAndQuery + ": " + r.body().substring(0, Math.min(300, r.body().length())));
+            throw new IllegalStateException(r.statusCode() + " for POST " + pathAndQuery + ": " + text(r).substring(0, Math.min(300, text(r).length())));
         }
-        return JSON.readTree(r.body());
+        return JSON.readTree(text(r));
     }
 
     /** Any request: the status and the body as JSON (an empty object when the body is not JSON). */
@@ -604,11 +890,11 @@ final class PackagedServer implements AutoCloseable {
                 .method(method, HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
         JsonNode body;
         try {
-            body = JSON.readTree(r.body().isBlank() ? "{}" : r.body());
+            body = JSON.readTree(text(r).isBlank() ? "{}" : text(r));
         } catch (IOException e) {
             body = JSON.createObjectNode();
         }
-        return new Answer(r.statusCode(), body, r.body());
+        return new Answer(r.statusCode(), body, text(r));
     }
 
     /**
@@ -634,15 +920,15 @@ final class PackagedServer implements AutoCloseable {
         if (json != null) {
             b.header("Content-Type", "application/json");
         }
-        HttpResponse<String> r = http.send(b.method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json)).build(),
+        HttpResponse<String> r = http.send(b.method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body(json))).build(),
                 HttpResponse.BodyHandlers.ofString());
         JsonNode body;
         try {
-            body = JSON.readTree(r.body().isBlank() ? "{}" : r.body());
+            body = JSON.readTree(text(r).isBlank() ? "{}" : text(r));
         } catch (IOException e) {
             body = JSON.createObjectNode();
         }
-        return new Answer(r.statusCode(), body, r.body());
+        return new Answer(r.statusCode(), body, text(r));
     }
 
     /**
@@ -666,11 +952,24 @@ final class PackagedServer implements AutoCloseable {
         return m;
     }
 
+    /** A request's body in the lake's dates (a lane server), as given otherwise. */
+    private String body(String json) {
+        return dates == null ? json : dates.toLake(json);
+    }
+
+    /** An answer's text in the committed data's dates (a lane server), as given otherwise. */
+    private String text(HttpResponse<String> r) {
+        return dates == null ? r.body() : dates.toData(r.body());
+    }
+
     /** A status, the body as JSON and as text. */
     record Answer(int status, JsonNode json, String text) {}
 
     @Override
     public void close() {
+        if (process == null) {
+            return;                                            // a lane server: the lane's, reaped by its watchdog once no attached process lives
+        }
         process.destroy();                                     // this process only, by its handle
         try {
             if (!process.waitFor(60, java.util.concurrent.TimeUnit.SECONDS)) {
@@ -679,6 +978,53 @@ final class PackagedServer implements AutoCloseable {
         } catch (InterruptedException e) {
             process.destroyForcibly();
             Thread.currentThread().interrupt();
+        } finally {
+            closeQuietly(slot);
+            slot = null;
+        }
+    }
+
+    /** How many own servers the registry runs at once beside the profiles' (TEST_SERVERS_REPLAN revision 3: slot("own", 2)). */
+    static final int OWN_SLOTS = 2;
+
+    /**
+     * One of the registry's {@value #OWN_SLOTS} own-server slots ({@code lane_servers.slot("own", 2)}: a record lock on
+     * {@code <registry>/slots/own-<i>.lock}, the lock Python's {@code lockf} takes, so pytest workers and Java forks count together),
+     * waited for while every one is held; closing it lets it go.
+     */
+    static AutoCloseable ownSlot() throws IOException, InterruptedException {
+        Path slots = Files.createDirectories(laneDir().resolve("slots"));
+        while (true) {
+            for (int i = 0; i < OWN_SLOTS; i++) {
+                java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(slots.resolve("own-" + i + ".lock"),
+                        java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE);
+                java.nio.channels.FileLock lock;
+                try {
+                    lock = ch.tryLock();
+                } catch (java.nio.channels.OverlappingFileLockException held) {   // this JVM holds it already
+                    lock = null;
+                }
+                if (lock == null) {
+                    ch.close();
+                    continue;
+                }
+                java.nio.channels.FileLock l = lock;
+                return () -> {
+                    l.release();
+                    ch.close();
+                };
+            }
+            Thread.sleep(1000);                                    // every slot is held: polling until one is let go
+        }
+    }
+
+    private static void closeQuietly(AutoCloseable c) {
+        if (c != null) {
+            try {
+                c.close();
+            } catch (Exception e) {
+                System.out.println("own-server slot not let go: " + e);
+            }
         }
     }
 

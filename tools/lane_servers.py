@@ -21,11 +21,27 @@ it exits. The processes run in sessions of their own (a worker that crashes neve
 (``python lane_servers.py watch <dir>``, one per server) reaps them: once no attached process is alive and the lane's holder (the drill's
 lane shell, ``DRISHTI_LANE_HOLDER_PID``) is gone, it stops the server and the console and removes the state. No orphan servers.
 
-``DRISHTI_LANE_DIR``: the lane's folder (the drill sets one per lane, so the lane's serial group, a second pytest run, attaches to the very
-server the parallel run used); unset, the caller's default (the test run's shared folder). ``DRISHTI_LANE_SERVERS=0`` turns lane servers
-off (every caller starts its own, as before).
+``DRISHTI_SERVERS_DIR``: the drill's ONE registry of servers (docs/plans/TEST_SERVERS_REPLAN.md, revision 3: lanes share servers and lakes,
+as in production; drill.sh exports ``$DRILL_TMP/servers`` once and sets ``DRISHTI_LANE_HOLDER_PID`` to its own pid), so every lane, pytest and
+Java alike, asks the same server of a profile. Else ``DRISHTI_LANE_DIR``: the lane's folder (the lane's serial group, a second pytest run,
+attaches to the very server the parallel run used); unset, the caller's default (the test run's shared folder). A server of a profile is
+keyed by the profile, the exec jar's digest and the lake's hash (:func:`profile_key`): a rebuilt jar or another lake is another server.
 
-``python tools/lane_servers.py stop <lane dir>``: stops every server of the lane (the drill, at the lane's end)."""
+``slot("own", 2)``: a server a test must have to itself (a start-time setting, or the start is the test) takes one of a few slots of the
+registry first, so the drill never runs more than its profiles' servers plus two own ones. The slots are POSIX record locks (``lockf``) on
+``<registry>/slots/<name>-<i>.lock``, the locks Java's ``FileChannel.lock`` takes on Linux and macOS, so a Java fork and a pytest worker
+count against the same slots. ``DRISHTI_LANE_SERVERS=0`` turns lane servers off (every caller starts its own, as before).
+
+``python tools/lane_servers.py stop <lane dir>``: stops every server of the lane (the drill, at the lane's end).
+
+``python tools/lane_servers.py ensure [--dir <registry>] --key <profile> --attach-pid <pid> [--attach-pid <pid>...] --cmd-file <json>``:
+the same machinery for a process that is not Python (the Java ITs, TEST_SERVERS_REPLAN (c)): under the registry's lock, the server of the
+profile (keyed by :func:`profile_key` when the command file runs a ``-jar`` over ``DRISHTI_DELTA_ROOT``) is started from the command file
+when none runs (or the one there is dead or unhealthy), its health asked until it answers, the given processes attached (a Java test fork
+and the Maven run that forked it: the server outlives the fork, never the run), and the state printed as one JSON line. The
+watchdog reaps it as it reaps every lane server: a killed fork leaves no orphan. The command file (:func:`start_from`): ``argv`` and ``env``
+(the whole environment), ``dirs``, ``links`` and ``copies`` made in the server's own work folder, ``log``, ``health`` (paths that must answer
+200), ``authorization`` (a header, or none) and ``ready_seconds``; ``{work}`` and ``{port}`` in any string are the work folder and a free port."""
 from __future__ import annotations
 
 import atexit
@@ -33,14 +49,18 @@ import contextlib
 import hashlib
 import json
 import os
+import shutil
 import signal
+import socket
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Callable
 
-ENV_DIR, ENV_HOLDER, ENV_ON = "DRISHTI_LANE_DIR", "DRISHTI_LANE_HOLDER_PID", "DRISHTI_LANE_SERVERS"
+ENV_SERVERS, ENV_DIR, ENV_HOLDER, ENV_ON = "DRISHTI_SERVERS_DIR", "DRISHTI_LANE_DIR", "DRISHTI_LANE_HOLDER_PID", "DRISHTI_LANE_SERVERS"
 POLL_SECONDS = 2.0
 _HELD: set[Path] = set()
 
@@ -51,8 +71,67 @@ def enabled() -> bool:
 
 
 def lane_dir(default: Path) -> Path:
-    """The lane's folder: DRISHTI_LANE_DIR, else ``default``."""
-    return Path(os.environ.get(ENV_DIR) or default)
+    """The registry's folder: DRISHTI_SERVERS_DIR (the drill's, every lane), else DRISHTI_LANE_DIR (a lane's), else ``default``."""
+    return Path(os.environ.get(ENV_SERVERS) or os.environ.get(ENV_DIR) or default)
+
+
+_DIGESTS: dict[tuple, str] = {}
+_SLOTS_HELD: set[Path] = set()
+
+
+def jar_digest(jar: Path) -> str:
+    """The SHA-256 of a server jar (once per path, size and time in this process)."""
+    st = jar.stat()
+    k = (str(jar.resolve()), st.st_size, st.st_mtime_ns)
+    if k not in _DIGESTS:
+        h = hashlib.sha256()
+        with open(jar, "rb") as fh:
+            for block in iter(lambda: fh.read(1 << 20), b""):
+                h.update(block)
+        _DIGESTS[k] = h.hexdigest()
+    return _DIGESTS[k]
+
+
+def lake_hash(lake: Path) -> str:
+    """A lake-cache lake's identity: ``<hash>/<name>`` of ``<cache>/<hash>/<name>[/delta]`` (the hash of the data, generators and loader)."""
+    p = Path(lake)
+    if p.name == "delta":
+        p = p.parent
+    return f"{p.parent.name}/{p.name}"
+
+
+def profile_key(profile: str, jar: Path, lake: Path) -> str:
+    """The registry key of a profile's server: the profile, the exec jar's digest and the lake's hash."""
+    return f"{profile}-{key_of(jar_digest(jar), lake_hash(lake))}"
+
+
+@contextlib.contextmanager
+def slot(name: str, n: int, base: Path | None = None, poll: float = 1.0):
+    """One of ``n`` slots ``name`` of the registry (``base``, else :func:`lane_dir` of a temporary default), held until the block ends: a
+    POSIX record lock on ``<base>/slots/<name>-<i>.lock`` (what Java's FileChannel.lock takes), so Python and Java share the count."""
+    d = (base or lane_dir(Path(os.environ.get("TMPDIR", "/tmp")) / "drishti-lane-servers")) / "slots"
+    d.mkdir(parents=True, exist_ok=True)
+    import fcntl
+    while True:
+        for i in range(n):
+            f = d / f"{name}-{i}.lock"
+            if f in _SLOTS_HELD:                             # a record lock is the process's: this process holds it already
+                continue
+            fh = open(f, "a+")
+            try:
+                fcntl.lockf(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                fh.close()
+                continue
+            _SLOTS_HELD.add(f)
+            try:
+                yield i
+            finally:
+                _SLOTS_HELD.discard(f)
+                fcntl.lockf(fh, fcntl.LOCK_UN)
+                fh.close()
+            return
+        time.sleep(poll)   # wait-ok: every slot is held; polling until one is let go
 
 
 def key_of(*parts) -> str:
@@ -143,10 +222,12 @@ def _stop_locked(d: Path, state: dict | None) -> None:
     (d / "state.json").unlink(missing_ok=True)
 
 
-def attach(base: Path, key: str, start: Callable[[Path], dict], healthy: Callable[[dict], bool] | None = None) -> dict:
+def attach(base: Path, key: str, start: Callable[[Path], dict], healthy: Callable[[dict], bool] | None = None,
+           pids: list[int] | None = None) -> dict:
     """The lane's server ``key``: started by ``start(work)`` when none runs (or the one there is dead or unhealthy), else the running one.
     ``start`` starts its processes in sessions of their own and returns the state (``pids``: every process to stop; anything else the
-    caller needs: URLs, ports). This process stays attached until it exits."""
+    caller needs: URLs, ports). This process stays attached until it exits; ``pids``: these processes are attached instead (``ensure``:
+    the asking JVM and its Maven run), each until it exits, and this one is not."""
     d = base / key
     with _locked(d):
         state = _read(d)
@@ -171,8 +252,9 @@ def attach(base: Path, key: str, start: Callable[[Path], dict], healthy: Callabl
             state["watchdog"] = wd.pid
             _write(d, state)
         (d / "attached").mkdir(exist_ok=True)
-        (d / "attached" / str(os.getpid())).touch()
-    if d not in _HELD:
+        for pid in pids or [os.getpid()]:
+            (d / "attached" / str(pid)).touch()
+    if pids is None:
         _HELD.add(d)
     return state
 
@@ -228,7 +310,107 @@ def stop_all(base: Path) -> int:
     return n
 
 
+def _fill(value, work: Path, port: int):
+    """``{work}`` and ``{port}`` in every string of ``value`` (lists and dictionaries walked)."""
+    if isinstance(value, str):
+        return value.replace("{work}", str(work)).replace("{port}", str(port))
+    if isinstance(value, list):
+        return [_fill(v, work, port) for v in value]
+    if isinstance(value, dict):
+        return {k: _fill(v, work, port) for k, v in value.items()}
+    return value
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def answers(url: str, paths: list[str], authorization: str | None = None, timeout: float = 30) -> bool:
+    """True when every path of ``paths`` answers 200 at ``url``."""
+    for path in paths:
+        req = urllib.request.Request(url + path, headers={"Authorization": authorization} if authorization else {})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                if r.status != 200:
+                    return False
+        except (urllib.error.URLError, OSError, ValueError):
+            return False
+    return True
+
+
+def tail(log: Path, n: int = 6000) -> str:
+    with contextlib.suppress(OSError):
+        text = log.read_text(encoding="utf-8", errors="replace")
+        return text if len(text) <= 2 * n else text[:n] + "\n...\n" + text[-n:]
+    return f"(no log {log})"
+
+
+def start_from(spec: dict) -> Callable[[Path], dict]:
+    """The start of a server from a command file (see the module's text): its work folder made, the process started in a session of its
+    own with its output in ``log``, and its health asked every second until every ``health`` path answers 200, or ``ready_seconds`` pass
+    (then it is stopped and RuntimeError names the log's tail)."""
+    def start(work: Path) -> dict:
+        port = free_port()
+        s = _fill(spec, work, port)
+        for rel in s.get("dirs", []):
+            (work / rel).mkdir(parents=True, exist_ok=True)
+        for rel, target in s.get("links", []):
+            (work / rel).parent.mkdir(parents=True, exist_ok=True)
+            (work / rel).symlink_to(target)
+        for rel, source in s.get("copies", []):
+            (work / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, work / rel)
+        log = work / s.get("log", "server.log")
+        with open(log, "ab") as out:
+            p = subprocess.Popen(s["argv"], cwd=work, env=s["env"], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
+                                 start_new_session=True)
+        url = f"http://127.0.0.1:{port}"
+        deadline = time.monotonic() + float(s.get("ready_seconds", 600))
+        while not answers(url, s.get("health", []), s.get("authorization"), timeout=10):
+            if p.poll() is not None or time.monotonic() > deadline:
+                why = f"ended ({p.returncode})" if p.poll() is not None else f"not ready in {s.get('ready_seconds', 600)} s"
+                _kill([p.pid])
+                raise RuntimeError(f"the lane server {why}: {tail(log)}")
+            time.sleep(1)   # wait-ok: polling the server's health while it starts
+        return {"pids": [p.pid], "url": url, "port": port, "log": str(log)}
+    return start
+
+
+def ensure(base: Path, key: str, pids: list[int], spec: dict) -> dict:
+    """The lane's server ``key`` for processes that are not this one (see the module's text): started from ``spec`` unless a live, healthy
+    one runs; ``pids`` attached. Returns the state."""
+    def healthy(state: dict) -> bool:   # a busy server answers slowly: only one that does not answer in two minutes is replaced
+        return answers(state.get("url", ""), spec.get("health", []), spec.get("authorization"), timeout=120)
+    return attach(base, key, start_from(spec), healthy, pids=pids)
+
+
 def main(argv: list[str]) -> int:
+    if argv and argv[0] == "ensure":
+        import argparse
+        ap = argparse.ArgumentParser(prog="lane_servers.py ensure")
+        ap.add_argument("--dir", type=Path, help="the registry (default: DRISHTI_SERVERS_DIR, else DRISHTI_LANE_DIR)")
+        ap.add_argument("--key", required=True, help="the profile: the server's key is it, the exec jar's digest and the lake's hash")
+        ap.add_argument("--attach-pid", type=int, action="append", required=True)
+        ap.add_argument("--cmd-file", required=True, type=Path)
+        a = ap.parse_args(argv[1:])
+        base = a.dir or (lane_dir(Path()) if os.environ.get(ENV_SERVERS) or os.environ.get(ENV_DIR) else None)
+        if base is None:
+            print("lane servers: ensure needs --dir, DRISHTI_SERVERS_DIR or DRISHTI_LANE_DIR", file=sys.stderr)
+            return 2
+        spec = json.loads(a.cmd_file.read_text(encoding="utf-8"))
+        argv_ = spec.get("argv", [])
+        jar = Path(argv_[argv_.index("-jar") + 1]) if "-jar" in argv_ else None
+        lake = spec.get("env", {}).get("DRISHTI_DELTA_ROOT")
+        key = profile_key(a.key, jar, Path(lake)) if jar and lake else a.key
+        try:
+            state = ensure(base, key, a.attach_pid, spec)
+        except RuntimeError as e:
+            print(f"lane servers: {key}: {e}", file=sys.stderr)
+            return 1
+        print(json.dumps(state), flush=True)
+        return 0
     if len(argv) == 2 and argv[0] == "watch":
         watch(Path(argv[1]))
         return 0
@@ -240,7 +422,7 @@ def main(argv: list[str]) -> int:
             s = json.loads(p.read_text(encoding="utf-8"))
             print(p.parent.name, s.get("pids"), s.get("url", ""), "attached:", len(_live_attached(p.parent)))
         return 0
-    print("usage: lane_servers.py watch|stop|list <lane dir>", file=sys.stderr)
+    print("usage: lane_servers.py watch|stop|list <lane dir> | ensure --dir D --key K --attach-pid P --cmd-file F", file=sys.stderr)
     return 2
 
 

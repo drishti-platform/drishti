@@ -29,6 +29,9 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    its own PackagedServer or builds its own lake fails unless allow-listed with a reason (server-wide state changers only).
    The SAME guard for Python/browser tests (owner 2026-12-01): the i9a drill's browser lane ran 1 shared server + 5 per-file servers
    (pybi, bilive, bimulti, bireports, analyse fixtures, ~7.8 GB); convert them to the lane server or allow-list with the state they change.
+18. BEFORE the i9b drill: restore route-shape coverage of provenance.matured (lost in d8b053a49d when 32 recordings moved to the shared
+   lake, which holds no matured trades): add a small set of matured trades (e.g. Calypso) to the ONE shared test lake's data so the
+   engine route's matured-trades provenance is again compared with in-tree; re-record those shapes; no private lake.
 17. Connectors read-only rule (owner 11-14) vs Admin connector editor: Admin save/delete still WRITE connector files and connectors/history
    (found 2026-12-01). For the Fable microkernel review: propose how edits live (ledger/database overrides, template ⊕ override ⊕ secrets in
    memory) so the server never writes connector files; owner decides. Also: BrokenPartsStartTest 'zz-nowhere' missing from packsNotLoaded

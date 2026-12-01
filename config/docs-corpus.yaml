@@ -352,11 +352,11 @@ files:
   - {path: 'drishti-console/web/guides/developer.md', class: merge, lane: A}
   - {path: 'drishti-console/web/guides/sharing-and-discussion.md', class: merge, lane: A}
   - {path: 'drishti-console/web/static/vendor/VENDOR.md', class: record, lane: C}
-  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.2/CHANGELOG.md', class: notdoc, lane: C}
-  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.2/README.md', class: notdoc, lane: C}
-  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.2/vendor/VENDOR.md', class: notdoc, lane: C}
-  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.2/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
-  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.2/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}
+  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.3/CHANGELOG.md', class: notdoc, lane: C}
+  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.3/README.md', class: notdoc, lane: C}
+  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.3/vendor/VENDOR.md', class: notdoc, lane: C}
+  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.3/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
+  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.3/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}
   - {path: 'drishti-sdk/drishti-module-archetype/src/main/resources/archetype-resources/docs/README.md', class: notdoc, lane: C}
   - {path: 'drishti-sdk/drishti-module-archetype/src/main/resources/archetype-resources/docs/guide.md', class: notdoc, lane: C}
   - {path: 'drishti-sdk/drishti-module-archetype/src/main/resources/archetype-resources/docs/tutorial.md', class: notdoc, lane: C}

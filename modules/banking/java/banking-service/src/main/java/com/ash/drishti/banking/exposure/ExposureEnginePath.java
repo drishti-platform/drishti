@@ -73,6 +73,20 @@ public class ExposureEnginePath {
         return s != null ? s : svcProvider.getObject();
     }
 
+    /**
+     * The one date every engine-path entry reads, as the in-tree route reads it ({@code ExposureService.date}): none asked, or one after the
+     * newest the lake holds (business today before the day's load), is the newest; an earlier date is the one asked. No exposure paths at all
+     * is said in the in-tree route's words.
+     */
+    LocalDate dateOf(LocalDate asked) {
+        ExposureService es = service();
+        LocalDate latest = es.loader().latest();
+        if (latest == null) {
+            throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no exposure paths in any connector (kind " + es.props().kinds().paths() + ")");
+        }
+        return asked == null || asked.isAfter(latest) ? latest : asked;
+    }
+
     /** The exposure views (resolved once); none here is the bean factory's own refusal. */
     private ExposureViews views() {
         ExposureViews v = views.get();
@@ -165,6 +179,7 @@ public class ExposureEnginePath {
      * {@code peakEeExact}, {@code peakPfeExact}), {@code path: engine}.
      */
     public Map<String, Object> scope(Principal p, String scope, LocalDate date, Measures m) {
+        date = dateOf(date);
         long t0 = System.nanoTime();
         String set = nettingSet(scope);
         List<String> outs = new ArrayList<>(List.of("exposure-summary", "exposure-profile", "scope-resolution", "exposure-run", "exposure-flags",
@@ -345,9 +360,7 @@ public class ExposureEnginePath {
      * ({@code limitId}, {@code limit} in whole units as the in-tree tree's {@code limit.limit}; null without one).
      */
     public List<Map<String, Object>> counterparties(Principal p, LocalDate date, Measures m) {
-        if (date == null) {
-            throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "the engine path needs the business date: give asOf");
-        }
+        date = dateOf(date);
         EngineAnswer a = call(p, List.of("counterparty-summary"), m.params(), date);   // every counterparty: no scope
         List<Map<String, Object>> rows = rows(a, "counterparty-summary");
         if (rows == null) {
@@ -387,9 +400,7 @@ public class ExposureEnginePath {
      */
     public Map<String, Object> preDeal(Principal p, Map<String, Object> body, LocalDate date, double near) {
         ExposurePreDealCommand cmd = ExposurePreDealCommand.of(body);
-        if (date == null) {
-            throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "the engine path needs the business date: give asOf");
-        }
+        date = dateOf(date);
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("counterparty", cmd.counterparty());
         params.put("template", cmd.like());
@@ -575,6 +586,7 @@ public class ExposureEnginePath {
      */
     public Map<String, Object> contributions(Principal p, String scope, LocalDate date, Measures m, String by, String figure, String at, boolean alone,
             boolean profile) {
+        date = dateOf(date);
         ExposureService es = svc.get();
         Map<String, Integer> setLevels = Map.of();
         if (es != null && p != null && date != null && !es.access().levels(p).isEmpty()) {   // D2: the levels are the viewer's row rules on the paths kind
@@ -737,11 +749,7 @@ public class ExposureEnginePath {
      */
     Map<String, Object> tree(Principal p, LocalDate asked, String q) {
         ExposureService es = service();
-        LocalDate latest = es.loader().latest();
-        LocalDate date = asked == null || latest != null && asked.isAfter(latest) ? latest : asked;   // as the in-tree route reads the date
-        if (date == null) {
-            throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no exposure paths in any connector (kind " + es.props().kinds().paths() + ")");
-        }
+        LocalDate date = dateOf(asked);
         es.access().requireOpen(p);
         ExposureDate accessDate = null;
         if (p != null && !es.access().levels(p).isEmpty()) {            // D2: the levels are the viewer's row rules on the paths kind
@@ -928,11 +936,7 @@ public class ExposureEnginePath {
      */
     Map<String, Object> figures(Principal p, String scope, LocalDate date) {
         ExposureService es = service();
-        LocalDate latest = es.loader().latest();
-        LocalDate d = date == null || latest != null && date.isAfter(latest) ? latest : date;   // as the in-tree route reads the date
-        if (d == null) {
-            throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no exposure paths in any connector (kind " + es.props().kinds().paths() + ")");
-        }
+        LocalDate d = dateOf(date);
         ExposureService.Ask ask = ExposureService.Ask.of(es.props(), null, null, null, null);
         Map<String, Object> prm = new LinkedHashMap<>();
         prm.put("scope", scope);
@@ -1375,9 +1379,7 @@ public class ExposureEnginePath {
      */
     Map<String, Object> distribution(Principal p, String scope, LocalDate date, Measures m, String at, int bins, boolean bands) {
         long t0 = System.nanoTime();
-        if (date == null) {
-            throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "the engine path needs the business date: give asOf");
-        }
+        date = dateOf(date);
         ExposureService es = service();
         int i = -1;
         if (at != null && !at.isBlank()) {
@@ -1515,6 +1517,7 @@ public class ExposureEnginePath {
      * {@code flags}, {@code path: engine}.
      */
     public Map<String, Object> profile(Principal p, String scope, LocalDate date, Measures m) {
+        date = dateOf(date);
         EngineAnswer a = ask(p, scope, date, m, List.of("exposure-profile", "scope-resolution", "exposure-run", "exposure-flags", "exposure-by-netting-set"));
         if (rows(a, "exposure-profile") == null) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " has no exposure profile of " + scope + " on " + date
@@ -1582,6 +1585,7 @@ public class ExposureEnginePath {
 
     /** The profile as CSV ({@code tenor,date,t,ee,ene,eee,pfe,pfe_99,ee_uncoll}) or JSON Lines, from the engine's rows as the in-tree files are written. */
     public String profileFile(Principal p, String scope, LocalDate date, Measures m, boolean csv) {
+        date = dateOf(date);
         EngineAnswer a = ask(p, scope, date, m, List.of("exposure-profile"));
         if (rows(a, "exposure-profile") == null) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " has no exposure profile of " + scope + " on " + date
@@ -1633,9 +1637,7 @@ public class ExposureEnginePath {
     }
 
     private EngineAnswer ask(Principal p, String scope, LocalDate date, Measures m, List<String> outputs) {
-        if (date == null) {
-            throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "the engine path needs the business date: give asOf");
-        }
+        date = dateOf(date);
         String s = scope == null ? "" : scope.trim();
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("scope", s.isEmpty() ? "BANK" : s);
@@ -1679,9 +1681,7 @@ public class ExposureEnginePath {
         if (scope.isEmpty()) {
             throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "a what-if names its scope: {\"scope\": \"CPTY:CP-ALDERSHOT\", ...}");
         }
-        if (date == null) {
-            throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "the engine path needs the business date: give asOf");
-        }
+        date = dateOf(date);
         String method = String.valueOf(body.getOrDefault("method", "addon")).trim().toLowerCase(Locale.ROOT);
         ExposureService es = service();
         Object qq = body.get("q");
@@ -1904,6 +1904,7 @@ public class ExposureEnginePath {
     }
 
     private EngineAnswer call(Principal p, List<String> outputs, Map<String, Object> params, LocalDate date) {
+        date = dateOf(date);
         Engines e = engines.get();
         if (e == null || !e.running(ENGINE)) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " is not running here (drishti-risk-ccr in lib/engines and "

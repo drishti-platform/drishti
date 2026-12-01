@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -60,5 +61,50 @@ class VarHomeMeasuresTest {
         assertThat(home.kpi(p, "VAR", Map.of(), HELD)).hasValue(5.0);
         assertThat(home.values(p, "VAR", "root", HELD)).hasSize(1);
         verify(engine).nodes(p, HELD);
+    }
+
+    /**
+     * i9a /homes/view over 15 s in the drill's sweep: one request asks the engine one headline for VAR, ES and LIM_USE and one node tree for
+     * every followed measure and limit table, never another person's; a refusal is kept for the request too; a new request asks again.
+     */
+    @Test
+    void oneRequestAsksOneHeadlineAndOneTreeOfADayPerPerson() {
+        VarService svc = mock(VarService.class);
+        VarEnginePath engine = mock(VarEnginePath.class);
+        when(engine.consumers()).thenReturn(true);
+        when(engine.headline(any(), any(), any(), any(), (String) any())).thenReturn(Map.of("var", 5.0, "es", 7.0, "limitUse", 0.5));
+        when(engine.nodes(any(), any())).thenReturn(List.of(Map.of("id", "BANK", "level", "root", "var", 5.0, "limitUse", 0.5)));
+        Principal rita = new Principal("rita", List.of("risk"), null);
+        Principal tom = new Principal("tom", List.of("trader"), null);
+        VarHomeMeasures home = new VarHomeMeasures(svc, mock(VarViews.class), engine);
+        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(
+                new org.springframework.web.context.request.ServletRequestAttributes(new org.springframework.mock.web.MockHttpServletRequest()));
+        try {
+            assertThat(home.kpi(rita, "VAR", Map.of(), HELD)).hasValue(5.0);
+            assertThat(home.kpi(rita, "ES", Map.of(), HELD)).hasValue(7.0);
+            assertThat(home.kpi(rita, "LIM_USE", Map.of(), HELD)).hasValue(0.5);
+            verify(engine, times(1)).headline(rita, "BANK", HELD, null, (String) null);
+            assertThat(home.kpi(tom, "VAR", Map.of(), HELD)).hasValue(5.0);
+            verify(engine, times(1)).headline(tom, "BANK", HELD, null, (String) null);      // another person: their own ask
+            assertThat(home.values(rita, "VAR", "root", HELD)).hasSize(1);
+            assertThat(home.values(rita, "LIM_USE", "root", HELD)).hasSize(1);
+            assertThat(home.limits(rita, "VAR", "root", HELD)).hasSize(1);
+            verify(engine, times(1)).nodes(rita, HELD);
+            when(engine.headline(any(), any(), any(), any(), (String) any())).thenThrow(new IllegalStateException("busy"));
+            assertThat(home.kpi(rita, "VAR", Map.of(), NOT_HELD)).isEmpty();
+            assertThat(home.kpi(rita, "ES", Map.of(), NOT_HELD)).isEmpty();
+            verify(engine, times(1)).headline(rita, "BANK", NOT_HELD, null, (String) null);   // the refusal kept for the request
+        } finally {
+            org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        }
+        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(
+                new org.springframework.web.context.request.ServletRequestAttributes(new org.springframework.mock.web.MockHttpServletRequest()));
+        try {
+            org.mockito.Mockito.doReturn(Map.of("var", 6.0)).when(engine).headline(any(), any(), any(), any(), (String) any());
+            assertThat(home.kpi(rita, "VAR", Map.of(), HELD)).as("a new request asks again").hasValue(6.0);
+            verify(engine, times(2)).headline(rita, "BANK", HELD, null, (String) null);
+        } finally {
+            org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        }
     }
 }

@@ -617,6 +617,8 @@ No samples ship: documents are read live from its connector `var-results` (plugi
 
 **VaR synthetic demo history (published; demo servers only)** · mnemonic `VOFS` · read through connector `var-results`.
 
+About: VaR synthetic demo history.
+
 **Id:** set by its connector (no samples ship).
 
 No samples ship: documents are read live from its connector `var-results` (plugin `delta`).

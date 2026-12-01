@@ -388,6 +388,8 @@ Links: `NETTING_SET` → `netting-set`.
 
 **ISDA SIMM parameter files** · mnemonic `SIMMP` · read through connector `collateral-store`.
 
+About: ISDA SIMM parameter file.
+
 **Id:** set by its connector (no samples ship).
 
 No samples ship: documents are read live from its connector `collateral-store` (plugin `delta`).

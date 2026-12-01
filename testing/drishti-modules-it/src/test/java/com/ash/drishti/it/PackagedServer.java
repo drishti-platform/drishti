@@ -277,14 +277,78 @@ final class PackagedServer implements AutoCloseable {
         if (Files.exists(folder.resolve("BUILT"))) {
             return;
         }
-        // test classes run in parallel JVMs on one lake folder: one builds, the others wait for its stamp
+        // the owner's rule (one built lake per lane): the lake of one --only set is built ONCE per run, in the shared cache
+        // (<g14>/lake-cache/<hash of the set>), and every class gets its own copy of it, because a server writes into its lake (the official
+        // exposure results). The copy links the data files (Delta never changes a parquet file in place) and copies every other file.
+        Path master = sharedLake(only);
+        locked(master, () -> buildLockedLake(master, only));
+        if (!folder.toAbsolutePath().normalize().equals(master)) {
+            locked(folder, () -> copyLake(master, folder));
+        }
+    }
+
+    /** The folder of the shared lake of {@code only}: under {@code drishti.g14.dir}, named by the set's hash. */
+    static Path sharedLake(String only) {
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(only.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            String key = java.util.HexFormat.of().formatHex(h, 0, 8);
+            return Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().normalize().resolve("lake-cache").resolve(key).resolve("lake");
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private interface LakeStep {
+        void run() throws IOException, InterruptedException;
+    }
+
+    /** Runs {@code step} under the folder's lock unless the folder is stamped BUILT: test classes run in parallel JVMs; one builds, the others wait. */
+    private static void locked(Path folder, LakeStep step) throws IOException, InterruptedException {
+        if (Files.exists(folder.resolve("BUILT"))) {
+            return;
+        }
         Files.createDirectories(folder.toAbsolutePath().getParent());
         try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(folder.resolveSibling(folder.getFileName() + ".build.lock"),
                 java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE); java.nio.channels.FileLock lock = ch.lock()) {
             if (!Files.exists(folder.resolve("BUILT"))) {
-                buildLockedLake(folder, only);
+                step.run();
             }
         }
+    }
+
+    /**
+     * A class's own copy of a shared lake: the parquet files hard-linked, every other file copied, the build's scratch ({@code data/tmp},
+     * {@code data/cache}) left out, and the connector files' (and the build record's) absolute lake path turned to the copy's; stamped BUILT last.
+     */
+    static void copyLake(Path master, Path folder) throws IOException {
+        Path from = master.toAbsolutePath().normalize();
+        Path to = folder.toAbsolutePath().normalize();
+        if (Files.exists(to)) {
+            try (Stream<Path> old = Files.walk(to)) {          // a copy cut off half way: start again
+                for (Path p : old.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.delete(p);
+                }
+            }
+        }
+        try (Stream<Path> s = Files.walk(from)) {
+            for (Path p : s.toList()) {
+                String rel = from.relativize(p).toString().replace('\\', '/');
+                if (rel.equals("BUILT") || rel.equals("data/tmp") || rel.startsWith("data/tmp/") || rel.equals("data/cache") || rel.startsWith("data/cache/")) {
+                    continue;
+                }
+                Path t = to.resolve(from.relativize(p).toString());
+                if (Files.isDirectory(p)) {
+                    Files.createDirectories(t);
+                } else if (rel.startsWith("connectors/") || rel.startsWith("delta/_drishti-lake/")) {
+                    Files.writeString(t, Files.readString(p).replace(from.toString(), to.toString()));
+                } else if (rel.endsWith(".parquet")) {
+                    Files.createLink(t, p);
+                } else {
+                    Files.copy(p, t, StandardCopyOption.COPY_ATTRIBUTES);
+                }
+            }
+        }
+        Files.writeString(to.resolve("BUILT"), "copied from " + from + "\n");
     }
 
     private static void buildLockedLake(Path folder, String only) throws IOException, InterruptedException {

@@ -356,6 +356,8 @@
                  test never depends on the folder the JVM was started in (guarded by TestPathsGuardTest); the names TestRoots reads
                  (com.ash.lake.tck.TestRoots, Drishti Lake's test kit) -->
             <lake.repo.root>${maven.multiModuleProjectDirectory}</lake.repo.root>
+            <!-- the fork's number: NetNodes moves a fork's cluster ports by it (-Ddrishti.net.it.per-fork=true) -->
+            <drishti.test.fork>${surefire.forkNumber}</drishti.test.fork>
             <lake.module.root>${project.basedir}</lake.module.root>
           </systemPropertyVariables>
         </configuration>
@@ -506,6 +508,22 @@
                 </configuration>
               </execution>
             </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <!-- The drill's java-it lane (tools/drill.sh): -Ddrishti.only-modules-it builds testing/drishti-modules-it and what it runs on
+         (-pl testing/drishti-modules-it -am) with no other module's tests; the java-core lane runs those (-pl '!testing/drishti-modules-it')
+         beside it. testing/drishti-modules-it turns its own tests back on in the profile of the same id. -->
+    <profile>
+      <id>only-modules-it</id>
+      <activation><property><name>drishti.only-modules-it</name></property></activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration><skipTests>true</skipTests></configuration>
           </plugin>
         </plugins>
       </build>

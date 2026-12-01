@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""``drishti.quant``: the pricing and risk maths Calc's snippets share (docs/guides/USER_GUIDE.md › Calc: Python on any view, section 17).
+"""``drishti.quant``: the pricing maths Calc's snippets share (docs/guides/USER_GUIDE.md › Calc: Python on any view, section 17).
 
 Pure Python and numpy, so it loads in a blink (no scipy): ``from drishti import quant as q``. Calc fetches this file
 from the console the first time a cell names ``quant``; outside Calc it is an ordinary module (its tests run in plain
@@ -25,7 +25,8 @@ CPython). Conventions, unless a function says otherwise:
 Contents: tenors and day counts · root finding · the normal distribution · curves (interpolation, forwards, par swap
 rates, annuities, bumps, bootstrap) · bonds (price, yield, duration, convexity, Z-spread) · options (Black-Scholes,
 Black-76, Garman-Kohlhagen, Bachelier, Greeks, implied vol, FX delta strikes and smiles, SVI) · realised volatility ·
-risk (VaR, ES, Kupiec, drawdown, Sharpe, HHI) · credit (hazard rates, survival, CVA) · FRTB-style aggregation.
+VaR / ES / Kupiec (until the market-risk engine serves them) · credit (hazard rates, survival, CVA). Drawdown, Sharpe, HHI and
+FRTB aggregation are computed by the server (``drishti.stats``); a guard test allows no other risk function here.
 """
 from __future__ import annotations
 
@@ -44,9 +45,8 @@ __all__ = [
     "black_scholes", "bs_greeks", "black76", "black76_greeks", "garman_kohlhagen", "gk_greeks", "bachelier",
     "implied_vol", "fx_strike_from_delta", "smile_from_rr_bf", "svi_total_variance",
     "close_to_close_vol", "parkinson_vol", "garman_klass_vol",
-    "historical_var", "expected_shortfall", "parametric_var", "kupiec_pof", "max_drawdown", "sharpe", "hhi",
+    "historical_var", "expected_shortfall", "parametric_var", "kupiec_pof",
     "hazard_from_spread", "forward_hazards", "survival", "cva_from_profile",
-    "frtb_bucket_charge", "frtb_across_buckets",
 ]
 
 # ---- tenors and day counts ----------------------------------------------------------------------------------------------
@@ -683,32 +683,6 @@ def kupiec_pof(exceptions: int, n: int, confidence: float = 0.99) -> dict:
     return {"exceptions": x, "days": n, "expected": p * n, "lr": lr, "pvalue": pvalue, "light": light}
 
 
-def max_drawdown(values) -> dict:
-    """The largest peak-to-trough fall of a cumulative series (a price, or cumulative P&L): ``drawdown`` (a negative
-    amount), ``peak`` and ``trough`` positions, and the drawdown series itself."""
-    v = np.asarray(values, dtype=float)
-    peak = np.maximum.accumulate(v)
-    dd = v - peak
-    trough = int(np.argmin(dd))
-    start = int(np.argmax(v[: trough + 1])) if trough > 0 else 0
-    return {"drawdown": float(dd[trough]), "peak": start, "trough": trough, "series": dd}
-
-
-def sharpe(pnl, periods: int = 252) -> float:
-    """Annualised Sharpe ratio of a P&L or return series (no risk-free deduction): ``mean / std x sqrt(periods)``."""
-    x = np.asarray(pnl, dtype=float)
-    s = x.std(ddof=1)
-    return float(x.mean() / s * math.sqrt(periods)) if s > 0 else float("nan")
-
-
-def hhi(amounts) -> float:
-    """The Herfindahl-Hirschman index of concentration: the sum of squared shares of the absolute amounts (1: all in
-    one name; 1/n: spread evenly)."""
-    a = np.abs(np.asarray(amounts, dtype=float))
-    s = a.sum()
-    return float(np.sum((a / s) ** 2)) if s > 0 else float("nan")
-
-
 # ---- credit ------------------------------------------------------------------------------------------------------------
 
 def hazard_from_spread(spread_bp, recovery: float = 0.4):
@@ -754,29 +728,3 @@ def cva_from_profile(times, ee, hazard_times, hazards, recovery: float = 0.4, di
     df = discount.df(t) if discount is not None else np.exp(-rate * t)
     contrib = (1 - recovery) * e * df * pd_marg
     return {"cva": float(contrib.sum()), "contrib": contrib, "survival": s, "pd": pd_marg, "df": df}
-
-
-# ---- FRTB standardised (simplified) ------------------------------------------------------------------------------------
-
-def frtb_bucket_charge(ws, rho) -> float:
-    """Within one bucket: ``K_b = sqrt(max(0, sum WS_k^2 + sum_{k != l} rho_kl WS_k WS_l))`` for weighted sensitivities
-    ``ws`` and a correlation (a number for every pair, or a matrix). The FRTB sensitivities-based method's formula;
-    risk weights, the three correlation scenarios and curvature are left to the caller."""
-    w = np.asarray(ws, dtype=float)
-    r = np.full((len(w), len(w)), float(rho)) if np.ndim(rho) == 0 else np.asarray(rho, dtype=float)
-    np.fill_diagonal(r, 1.0)
-    return float(math.sqrt(max(0.0, float(w @ r @ w))))
-
-
-def frtb_across_buckets(kb, sb, gamma) -> float:
-    """Across buckets: ``sqrt(sum K_b^2 + sum_{b != c} gamma_bc S_b S_c)``, with ``S_b`` the bucket's net sensitivity
-    (``sum WS_k``), or, when the sum under the root is negative, the alternative ``S_b`` capped at +-K_b."""
-    k = np.asarray(kb, dtype=float)
-    s = np.asarray(sb, dtype=float)
-    g = np.full((len(k), len(k)), float(gamma)) if np.ndim(gamma) == 0 else np.asarray(gamma, dtype=float)
-    np.fill_diagonal(g, 0.0)
-    total = float(np.sum(k ** 2) + s @ g @ s)
-    if total < 0:                                   # the alternative: each S_b capped at +-K_b
-        s = np.clip(s, -k, k)
-        total = float(np.sum(k ** 2) + s @ g @ s)
-    return float(math.sqrt(max(total, 0.0)))

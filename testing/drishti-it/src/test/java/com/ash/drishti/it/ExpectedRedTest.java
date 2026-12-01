@@ -41,7 +41,7 @@ import org.junit.jupiter.api.Test;
 class ExpectedRedTest {
 
     /** The most files expected-red.txt may list: lowered with every file whose blockers are fixed, never raised. */
-    static final int CEILING = 5;
+    static final int CEILING = 1;
 
     private static final Pattern ANNOTATION = Pattern.compile("@ExpectedRed\\(\\s*blocker\\s*=\\s*\"([^\"]*)\"");
     private static final Pattern ID = Pattern.compile("[BM]\\d{1,2}");

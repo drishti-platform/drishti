@@ -17,7 +17,6 @@ package com.ash.drishti.server.net;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishti.testkit.ExpectedRed;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -29,8 +28,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Item 17 across Drishti*net (review section 5: "one text for the cluster", O3): a connector edited in Admin on node a is served by node b
  * after one gossip round, and by a again after a restart, with no connector file written on either node. Two real servers in one JVM, each
- * with its own identity database (the gossip carries the override, as it carries the switches). RED until CONN-OVERRIDE (B5): today the edit
- * is a file of node a's connectors folder, and nothing carries it to b.
+ * with its own identity database (the gossip carries the override, as it carries the switches). Green since CONN-OVERRIDE (B5): the edit is a row
+ * of the override store, and the gossip carries it to b.
  */
 class NetConnectorOverrideTest {
 
@@ -80,7 +79,6 @@ class NetConnectorOverrideTest {
         }
     }
 
-    @ExpectedRed(blocker = "B5", because = "an Admin connector edit is a file on one node: no override row exists to gossip, and a restart reads the file")
     @Test
     void anEditOnOneNodeIsServedByTheOtherAfterAGossipRoundAndSurvivesARestart() throws Exception {
         Path data = Files.createDirectories(root.resolve("data-net-docs").resolve("2026-10-05"));

@@ -92,12 +92,13 @@ class ConnectorApiTest {
 
         // create
         mvc.perform(put("/api/v1/admin/connectors/api-docs").contentType(MediaType.APPLICATION_JSON).content(body(dir.toString(), "")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.origin").value("file")).andExpect(jsonPath("$.state").value("RUNNING"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.origin").value("admin")).andExpect(jsonPath("$.state").value("RUNNING"))
                 .andExpect(jsonPath("$.plugin").value("file")).andExpect(header().exists("ETag"))
                 .andExpect(jsonPath("$.text").value(containsString("plugin: file")));
-        assertThat(files.exists("api-docs")).isTrue();
+        assertThat(files.exists("api-docs")).as("an Admin edit is a row of the override store, never a file").isFalse();
+        assertThat(manager.overrides().find("connector", "api-docs")).isPresent();
         mvc.perform(get("/api/v1/admin/connectors")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.connectors[?(@.name=='api-docs')].origin").value(hasItem("file")))
+                .andExpect(jsonPath("$.connectors[?(@.name=='api-docs')].origin").value(hasItem("admin")))
                 .andExpect(jsonPath("$.directory").value(files.dir().toString()))
                 .andExpect(jsonPath("$.connectors[?(@.name=='api-docs')].state").value(hasItem("RUNNING")));
 
@@ -132,12 +133,12 @@ class ConnectorApiTest {
         String typed = "# kept as typed\nplugin: file\nkinds: [item]\nsettings:\n  root: " + dir + "\n";
         mvc.perform(put("/api/v1/admin/connectors/api-docs").header("If-Match", v2).contentType(MediaType.APPLICATION_JSON)
                 .content(JSON.writeValueAsString(java.util.Map.of("text", typed)))).andExpect(status().isOk());
-        assertThat(files.text("api-docs")).isEqualTo(typed);
+        assertThat(manager.siteText("api-docs")).isEqualTo(typed);
 
-        // history: every earlier text is kept
+        // history: every text is kept, newest first
         JsonNode detail = JSON.readTree(mvc.perform(get("/api/v1/admin/connectors/api-docs")).andReturn().getResponse().getContentAsString());
-        assertThat(detail.path("history")).hasSize(2);
-        String oldest = detail.path("history").get(1).path("id").asText();
+        assertThat(detail.path("history")).hasSize(3);
+        String oldest = detail.path("history").get(2).path("id").asText();
         mvc.perform(get("/api/v1/admin/connectors/api-docs/history/" + oldest)).andExpect(status().isOk()).andExpect(jsonPath("$.text").value(containsString("test docs")));
         mvc.perform(post("/api/v1/admin/connectors/api-docs/restore/" + oldest).header("If-Match", etagOf("api-docs"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.description").value("test docs"));
@@ -227,9 +228,9 @@ class ConnectorApiTest {
     void aShippedConnectorIsResetToItsTemplateOrDisabledNeverDeleted() throws Exception {
         String name = manager.names().stream().filter(n -> manager.template(n).isPresent() && !files.exists(n)
                 && manager.effective(n).map(ConnectorFiles.Definition::isEnabled).orElse(false)).findFirst().orElseThrow();
-        // a template has no file to delete
+        // a delete of a connector packs use asks for confirmation (it would hide it and switch it off; no file or template is removed)
         mvc.perform(delete("/api/v1/admin/connectors/" + name)).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(containsString("disable it")));
+                .andExpect(jsonPath("$.detail").value(containsString("confirm=true")));
         assertThat(files.exists(name)).isFalse();
         // disabling is an entry of the switch ledger (i9b lane C, decision S1): no connector file is written, the template stays as it is
         try {

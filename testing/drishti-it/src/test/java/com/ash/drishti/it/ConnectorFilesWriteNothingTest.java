@@ -17,7 +17,6 @@ package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishti.testkit.ExpectedRed;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -34,7 +33,6 @@ import org.junit.jupiter.api.Test;
  */
 class ConnectorFilesWriteNothingTest {
 
-    @ExpectedRed(blocker = "B5", because = "ConnectorFiles.write/backup/delete/keepBeside write and delete connector files and the history folder")
     @Test
     void theServerWritesNoConnectorFile() {
         var classes = new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)

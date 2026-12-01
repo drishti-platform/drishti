@@ -17,7 +17,6 @@ package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishti.testkit.ExpectedRed;
 import com.ash.lake.tck.TestRoots;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -46,7 +45,6 @@ class OverrideSchemaTest {
         return m.group(1).toLowerCase(Locale.ROOT);
     }
 
-    @ExpectedRed(blocker = "B5", because = "drishti_override and drishti_override_log are not in either schema file")
     @Test
     void bothSchemaFilesHoldTheOverrideStoreAndItsLog() throws IOException {
         for (String file : List.of("schema-sqlite.sql", "schema-postgres.sql")) {

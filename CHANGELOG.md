@@ -36,6 +36,10 @@ Drishti Risk 0.2.0: the VaR, VaR-consumer, exposure and SIMM routes are answered
 - **SIMM:** the netting-set list and a set's run follow one visibility rule (the set's trades, or its sensitivity records by position or trade); the list was empty for every signed-in viewer whose scope holds positions.
 - **VaR:** `var-official-synthetic` (`VOFS`) is a known kind of the console's `var_kinds`; engine contributions of a list whose later term has no trade allocated no longer fail; official records publish USD only (the `CURRENCY` column is gone from the contracts).
 
+- **Exposure on the engine route answers like in-tree for a scope without paths**: a netting set or counterparty the date's run does not cover
+  answers 404 "no exposure paths for …" (one wording for both routes), never 503; a trade's scope carries its `trade` block, so the explorer's
+  "In its netting set" view opens on the engine route too.
+
 ### Linear algebra
 - **OpenBLAS is provided by the host.** `org.bytedeco.*` (JavaCPP, OpenBLAS) is a platform package of the engine API: one copy per JVM, the server's, parent-first; the engine JARs no longer carry it, so `linear-algebra: auto` binds OpenBLAS in the packaged server. `GET /api/v1/engines/platform` states it (`native`). Where it is absent (Windows) the engines compute with Java and the figures are bit-identical.
 
@@ -48,6 +52,9 @@ Drishti Risk 0.2.0: the VaR, VaR-consumer, exposure and SIMM routes are answered
   pack the switch names, also when the pack's lifecycle already follows it.
 - **The kernel names no banking engine file**: `application.yaml` no longer imports `frtb-sa`, `simm` and `mr-cube`; the module host
   reads the module's shipped file and the site's `config/engines/<file>`, as before.
+- **BI reads the date asked**: a BI table built for a dated read (the records path, `each:` tables) reads that calendar date, as the columnar
+  path always did; it no longer rolls back to the previous business day (a source's newest date on a holiday read as empty; a weekend in a range
+  repeated Friday's rows). A future date or one before the history window is still refused.
 - **Help**: a big guide (the Elements API reference) renders once per version of its source, off the event loop, however many ask at once.
 - **README generator**: `tools/packgen/readme.py --all` takes about 15 s again (it re-read the same YAML for every pack); output unchanged.
 

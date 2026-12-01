@@ -31,6 +31,8 @@ Drishti Risk's engines (`market-risk` and `ccr`, version 0.2.0, in `lib/engines`
 - **Exposure access levels are row rules on the engine path:** a role's levels (`drishti.ccr.exposure.access`) are the person's row rules on `exposure-path`
   (the module hands them to the kernel with every engine ask, which ANDs them with the role's own); a viewer sees the figures of the rows they may see, equal to the in-tree
   answers, and a set at `aggregate` shows no netting-set row and no trade. Nothing is written on the role.
+- **BI tables read the date asked:** a BI table built for a weekend or holiday date reads that date itself, no longer the previous business day
+  (data filed on a holiday now shows; a weekend in a range no longer repeats Friday's rows). Live reads are unchanged.
 - **OpenBLAS comes from the host:** one copy per JVM, the server's; the engine JARs no longer carry it. `linear-algebra: auto` binds it in the packaged
   server (`GET /api/v1/engines/platform` says `native`). Where it is absent, which is the usual case on Windows, the engines compute with Java; the figures are bit-identical and no DLL or `.exe` is needed.
 - **SIMM:** the netting-set list was empty for every signed-in viewer whose scope holds positions; it and a set's run now follow one visibility rule (the set's trades, or its sensitivity records by position or trade).

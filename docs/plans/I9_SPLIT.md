@@ -29,6 +29,12 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    its own PackagedServer or builds its own lake fails unless allow-listed with a reason (server-wide state changers only).
    The SAME guard for Python/browser tests (owner 2026-12-01): the i9a drill's browser lane ran 1 shared server + 5 per-file servers
    (pybi, bilive, bimulti, bireports, analyse fixtures, ~7.8 GB); convert them to the lane server or allow-list with the state they change.
+21. Product findings from the shared-server phone tests (2026-12-01): touch targets < 44 px (Build "for you" list, BI grid cells); /asof
+   404 for trade 1000001 ("no source holds"); /help/search timeout under load. Fix (Sonnet, short specs) before the drill.
+22. Snapshot goldens on S1 differ (S1's test connectors/modules/inbox/help count): RECOMMENDED (B) a shipped-config window on S1 for the
+   pristine phase (snapshots show what a customer sees); (A) re-record on S1 after owner review. Owner decides. Also: drill.sh must run
+   `-m pristine` first; 7 browser files still own (editors, api_sweep, command_sweep, var_parts_shown, var_regulatory, pack_designer,
+   alerts); pack_designer 298-361 s at load 50 (re-measure quiet).
 20. Duplicate-code ratchet red: Python copy-paste grew 284 → 589 duplicated lines during i9b lanes (tools/duplicates.py --report names the
    groups). Fold into shared helpers (Sonnet, after the browser/Java sharing lanes finish) BEFORE the Fable microkernel review; ratchet green.
 19. Drishti Risk kit compliance: MarketKitIT/CcrKitIT red on the engine kit's scan `closed` check (29 findings market, 164 ccr) and the

@@ -1,0 +1,31 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
+#
+# Test classes that start their own packaged server (PackagedServer.start), allowed by OwnTestServersTest (the owner's rule: ONE built lake
+# and ONE server per lane, shared by the classes; only a test that changes server-wide state gets its own). Every lake is built once per run
+# by PackagedServer.buildLake (a shared lake-cache, a copy per class); no class builds a lake any other way. One per line, the file, then why.
+# The list only shrinks: a new class shares a server, or is listed here with its reason in review.
+
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RiskOffTest.java  server-wide: no engine JARs at all (risk answers off)
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/BrokenPartsStartTest.java  server-wide: starts on broken parts on purpose
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/OpenBlasBoundTest.java  server-wide: one server per BLAS mode (DRISHTI_NATIVE_BLAS_MODE)
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RiskSideBySideCadTest.java  server-wide: reporting currency CAD
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/SyntheticHistoryOnEngineTest.java  server-wide: synthetic history switched on
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PackagedPackLifecycleTest.java  server-wide: turns packs off and on
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PreparedDateTest.java  server-wide: restarts its server over a reloaded lake (timing, alone)
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RiskSpeedCheckTest.java  timing: measures one server alone, its own speed lake
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/ExposureSpeedCheckTest.java  timing: measures one server alone (tiers, sign-in)
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/HomesSideBySideTest.java  server-wide: homes roles per route (DRISHTI_HOMES_ROLES_*)
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/ExposureHomesSideBySideTest.java  server-wide: homes roles per route
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/SimmRouteShapeTest.java  server-wide: a bare server without engines beside the in-tree one
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RiskMaxPartsSideBySideTest.java  server-wide: maximum parts settings
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/F2ReadersOnEngineTest.java  server-wide: one server per consumers route
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/ConsumersSideBySideTest.java  server-wide: one server per consumers route
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/ExposureSideBySideTest.java  server-wide: exposure tier (DRISHTI_EXPOSURE_TIER)
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/BehaviourDiffTest.java  server-wide: the release default routes over several lakes
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PackagedVarGoldenTest.java  to share: JVM per class (reuseForks=false); cross-JVM server pending
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RiskSideBySideTest.java  to share: JVM per class (reuseForks=false); cross-JVM server pending
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/SimmSideBySideTest.java  to share: JVM per class (reuseForks=false); cross-JVM server pending
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/VarRouteShapeTest.java  to share: all-in-tree routes; JVM per class; cross-JVM server pending
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/ExposureRouteShapeTest.java  to share: all-in-tree routes; JVM per class; cross-JVM server pending
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RefusalsClosedTest.java  to share: all-in-tree routes; JVM per class; cross-JVM server pending

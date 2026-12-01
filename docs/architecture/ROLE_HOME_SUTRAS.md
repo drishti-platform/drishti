@@ -225,7 +225,7 @@ layouts:
 **The panel library** is the `*.panels.yaml` files beside the Homes: the kernel's in `config/homes/core/core.panels.yaml` (status, kpis, exceptions,
 needs, changes, watchlist, health, table-days, load-log, components, activity, launch: they name no domain) and each module's own
 (`config/homes/banking/banking.panels.yaml`: desk-limits, book-limits, exposure, backtest). A panel is a Sutra panel (a `table`, its rows clicking
-through to their command with the host effect `open`), the home tables it reads, an optional mnemonic it `requires`, and how the painter shows it
+through to their command: `place.open`, such as `VAR DESK {DESK}`, filled by the server from the row and set as the row's host effect `open`), the home tables it reads, an optional mnemonic it `requires`, and how the painter shows it
 (`place`: `present: tiles | line | chips`, `draw: {column: spark | bullet | strip | chip | toned}`, `rows`: the most rows before it scrolls). Every
 figure, change, tone, series and share is a column the server computed (`HomeFigures`): `VALUE_TEXT`, `DELTA_TEXT`/`DELTA_TONE`, `HIST`
 ("v1 v2 ...", oldest first), `USE_BAR` ("0.94 bad"), `CHANGE_CELL` ("+5.4m pos"), `SEV_CHIP` ("HIGH bad"), `STRIP` (a backtest's 0 and 1, a kind's

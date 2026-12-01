@@ -20,7 +20,7 @@ panels:
   desk-limits:                             # VaR by desk against its limit, fullest first (home_desk_limits)
     tables: [ home_desk_limits ]
     requires: VAR
-    place: { draw: { Change: toned, 30d: spark, Use: bullet }, rows: 11 }
+    place: { draw: { Change: toned, 30d: spark, Use: bullet }, rows: 11, open: "VAR DESK {DESK}" }
     sutra:
       kind: table
       title: "VaR by desk · ${size($.home_desk_limits[?@.TONE == 'bad'])} at limit · ${size($.home_desk_limits[?@.TONE == 'warn'])} near"
@@ -36,12 +36,11 @@ panels:
         - { label: Limit, bind: "@.LIMIT", fmt: compact }
         - { label: Use, bind: "@.USE_BAR" }
         - { label: ES, bind: "@.ES", fmt: compact }
-      on: { row-click: [ { host: open, with: { command: "'VAR DESK ' + @.DESK" } } ] }
 
   book-limits:                             # VaR by book against its limit, the person's books (home_book_limits)
     tables: [ home_book_limits ]
     requires: VAR
-    place: { draw: { Change: toned, 30d: spark, Use: bullet }, rows: 10 }
+    place: { draw: { Change: toned, 30d: spark, Use: bullet }, rows: 10, open: "VAR BOOK {BOOK}" }
     sutra:
       kind: table
       title: "VaR by book · ${size($.home_book_limits)} books · ${size($.home_book_limits[?@.TONE == 'warn' || @.TONE == 'bad'])} near or at limit"
@@ -57,12 +56,11 @@ panels:
         - { label: Limit, bind: "@.LIMIT", fmt: compact }
         - { label: Use, bind: "@.USE_BAR" }
         - { label: ES, bind: "@.ES", fmt: compact }
-      on: { row-click: [ { host: open, with: { command: "'VAR BOOK ' + @.BOOK" } } ] }
 
   exposure:                                # potential future exposure by counterparty against its limit, fullest first (home_exposure)
     tables: [ home_exposure ]
     requires: EXP
-    place: { draw: { Change: toned, 30d: spark, Use: bullet }, rows: 11 }
+    place: { draw: { Change: toned, 30d: spark, Use: bullet }, rows: 11, open: "EXP CPTY:{CPTY}" }
     sutra:
       kind: table
       title: "Counterparty exposure · PFE · ${size($.home_exposure[?@.TONE == 'warn' || @.TONE == 'bad'])} near or at limit"
@@ -77,12 +75,11 @@ panels:
         - { label: 30d, bind: "@.HIST" }
         - { label: Limit, bind: "@.LIMIT", fmt: compact }
         - { label: Use, bind: "@.USE_BAR" }
-      on: { row-click: [ { host: open, with: { command: "'EXP CPTY:' + @.CPTY" } } ] }
 
   backtest:                                # the firm's backtest: one tick a day, exceptions marked, the light (home_backtest_summary)
     tables: [ home_backtest_summary ]
     requires: VAR
-    place: { draw: { Light: chip, Days: strip } }
+    place: { draw: { Light: chip, Days: strip }, open: "VHIST BANK" }
     sutra:
       kind: table
       title: Backtest
@@ -93,4 +90,3 @@ panels:
         - { label: Light, bind: "upper(@.LIGHT) + ' ' + @.TONE" }
         - { label: Days, bind: "@.STRIP" }
         - { label: Note, bind: "@.NOTE" }
-      on: { row-click: [ { host: open, with: { command: "'VHIST BANK'" } } ] }

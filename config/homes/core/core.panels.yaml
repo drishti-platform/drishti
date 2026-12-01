@@ -15,7 +15,8 @@
 # The panel library of the Home template (docs/architecture/ROLE_HOME_SUTRAS.md 6): the kernel's panels, for every Home of every module.
 # A panel is a Sutra panel (kind table: rows click through to their command), the home tables it reads, an optional mnemonic it needs
 # (requires: the panel is left out while that mnemonic is not active) and how the painter shows it (place: present tiles | line | chips,
-# draw: {column: spark | bullet | strip | chip | toned}, rows: the most rows before the panel scrolls). Every figure, change, tone and
+# draw: {column: spark | bullet | strip | chip | toned}, rows: the most rows before the panel scrolls, open: the command a row opens,
+# its {FIELD}s filled from the row's home-table row by the server). Every figure, change, tone and
 # series is a column the server computed; the panel only says which column goes where. A panel whose table is absent is left out of the
 # Home; a table with no rows draws as one line. The template's own panels: status (the line on top), kpis (the strip), launch (the bar).
 panels:
@@ -34,7 +35,7 @@ panels:
 
   kpis:                                    # the KPI strip: value, change, 30-day line, limit or count, as-of (home_kpis)
     tables: [ home_kpis ]
-    place: { present: tiles, draw: { Change: toned, 30d: spark, Note: toned } }
+    place: { present: tiles, draw: { Change: toned, 30d: spark, Note: toned }, open: "{OPEN}" }
     sutra:
       kind: table
       title: Key figures
@@ -46,11 +47,10 @@ panels:
         - { label: Change, bind: "if(is_blank(@.DELTA_TEXT), '', @.DELTA_TEXT + ' ' + @.DELTA_TONE)" }
         - { label: 30d, bind: "@.HIST" }
         - { label: Note, bind: "concat(@.NOTE, if(is_blank(@.TONE), '', ' ' + @.TONE))" }
-      on: { row-click: [ { host: open, with: { command: "@.OPEN" }, when: "!is_blank(@.OPEN)" } ] }
 
   exceptions:                              # what needs attention, worst first; silence says how much was checked (home_exceptions)
     tables: [ home_exceptions ]
-    place: { draw: { Sev: chip }, rows: 6 }
+    place: { draw: { Sev: chip }, rows: 6, open: "{COMMAND}" }
     sutra:
       kind: table
       title: "Exceptions · ${size($.home_exceptions[?@.SEVERITY == 'high'])} high · ${size($.home_exceptions[?@.SEVERITY == 'medium'])} medium · ${size($.home_exceptions[?@.SEVERITY == 'low'])} low"
@@ -62,11 +62,10 @@ panels:
         - { label: Sev, bind: "@.SEV_CHIP" }
         - { label: What, bind: "@.MESSAGE" }
         - { label: About, bind: "@.SUBJECT" }
-      on: { row-click: [ { host: open, with: { command: "@.COMMAND" }, when: "!is_blank(@.COMMAND)" } ] }
 
   needs:                                   # the person's own alerts and approvals (home_needs)
     tables: [ home_needs ]
-    place: { draw: { Sev: chip }, rows: 6 }
+    place: { draw: { Sev: chip }, rows: 6, open: "{COMMAND}" }
     sutra:
       kind: table
       title: "Needs you · ${size($.home_needs)}"
@@ -76,11 +75,10 @@ panels:
       columns:
         - { label: Sev, bind: "@.SEV_CHIP" }
         - { label: What, bind: "@.MESSAGE" }
-      on: { row-click: [ { host: open, with: { command: "@.COMMAND" }, when: "!is_blank(@.COMMAND)" } ] }
 
   changes:                                 # what moved since the cut-off, the largest relative moves first, with why (home_changes)
     tables: [ home_changes, home_meta ]
-    place: { draw: { Change: toned }, rows: 9 }
+    place: { draw: { Change: toned }, rows: 9, open: "{COMMAND}" }
     sutra:
       kind: table
       title: "Changed since ${first($.home_meta).SINCE}"
@@ -94,11 +92,10 @@ panels:
         - { label: Now, bind: "@.NOW_TEXT" }
         - { label: Change, bind: "@.CHANGE_CELL" }
         - { label: Why, bind: "@.WHY" }
-      on: { row-click: [ { host: open, with: { command: "@.COMMAND" }, when: "!is_blank(@.COMMAND)" } ] }
 
   watchlist:                               # the entities the person pinned (home_pinned)
     tables: [ home_pinned ]
-    place: { rows: 6 }
+    place: { rows: 6, open: "{KIND} {ID}" }
     sutra:
       kind: table
       title: "Pinned · ${size($.home_pinned)}"
@@ -108,11 +105,10 @@ panels:
       columns:
         - { label: Kind, bind: "@.KIND" }
         - { label: Id, bind: "@.ID" }
-      on: { row-click: [ { host: open, with: { command: "upper(@.KIND) + ' ' + @.ID" } } ] }
 
   health:                                  # each connector: its state, kinds and last update, worst first (home_health)
     tables: [ home_health ]
-    place: { draw: { State: chip }, rows: 8 }
+    place: { draw: { State: chip }, rows: 8, open: "{COMMAND}" }
     sutra:
       kind: table
       title: "Data health · ${size($.home_health[?@.TONE != 'ok'])} need a look of ${size($.home_health)}"
@@ -124,11 +120,10 @@ panels:
         - { label: State, bind: "@.STATE + ' ' + @.TONE" }
         - { label: Kinds, bind: "@.KINDS" }
         - { label: Updated, bind: "@.AGE" }
-      on: { row-click: [ { host: open, with: { command: "@.COMMAND" } } ] }
 
   table-days:                              # each kind over its last 14 days: held, a gap, not yet (home_table_days)
     tables: [ home_table_days ]
-    place: { draw: { 14 days: strip, Age: toned }, rows: 21 }
+    place: { draw: { 14 days: strip, Age: toned }, rows: 21, open: "{COMMAND}" }
     sutra:
       kind: table
       title: "Load state by table · 14 days · ${size($.home_table_days[?@.TONE == 'bad'])} with gaps"
@@ -141,11 +136,10 @@ panels:
         - { label: 14 days, bind: "@.DAYS" }
         - { label: Latest, bind: "@.LATEST" }
         - { label: Age, bind: "@.AGE + ' ' + @.TONE" }
-      on: { row-click: [ { host: open, with: { command: "@.COMMAND" } } ] }
 
   load-log:                                # the loads received today, newest first (home_load_log)
     tables: [ home_load_log ]
-    place: { draw: { State: chip }, rows: 12 }
+    place: { draw: { State: chip }, rows: 12, open: "{COMMAND}" }
     sutra:
       kind: table
       title: "Loads today · ${size($.home_load_log)} · ${size($.home_load_log[?@.TONE == 'bad'])} failed"
@@ -158,11 +152,10 @@ panels:
         - { label: State, bind: "@.STATUS + ' ' + @.TONE" }
         - { label: Rows, bind: "@.ROWS", fmt: compact }
         - { label: Took, bind: "@.TOOK" }
-      on: { row-click: [ { host: open, with: { command: "@.COMMAND" } } ] }
 
   components:                              # the engines and modules of the health board (home_components)
     tables: [ home_components ]
-    place: { draw: { State: chip }, rows: 8 }
+    place: { draw: { State: chip }, rows: 8, open: "HEALTH" }
     sutra:
       kind: table
       title: "Engines and modules · ${size($.home_components[?@.TONE == 'ok'])} of ${size($.home_components)} up"
@@ -173,7 +166,6 @@ panels:
         - { label: Name, bind: "@.NAME" }
         - { label: Type, bind: "@.TYPE" }
         - { label: State, bind: "@.STATE + ' ' + @.TONE" }
-      on: { row-click: [ { host: open, with: { command: "'HEALTH'" } } ] }
 
   activity:                                # what the server recorded since the person's last visit (home_digest)
     tables: [ home_digest ]
@@ -190,7 +182,7 @@ panels:
 
   launch:                                  # the launch bar: this Home's mnemonics, one click each (home_mnemonics)
     tables: [ home_mnemonics ]
-    place: { present: chips }
+    place: { present: chips, open: "{MNEMONIC}" }
     sutra:
       kind: table
       title: Launch
@@ -199,4 +191,3 @@ panels:
       columns:
         - { label: Mnemonic, bind: "@.MNEMONIC" }
         - { label: About, bind: "@.ABOUT" }
-      on: { row-click: [ { host: open, with: { command: "@.MNEMONIC" } } ] }

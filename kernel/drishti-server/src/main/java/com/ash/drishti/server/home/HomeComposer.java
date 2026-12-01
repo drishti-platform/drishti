@@ -101,9 +101,60 @@ public final class HomeComposer {
         ObjectNode view = (ObjectNode) json.valueToTree(built);
         if (made != null) {
             hint(view, made.hints(), json);
+            opens(view, made.hints(), doc, json);
         }
         List<Map<String, String>> hidden = applyState(view, state, now, d.arrange(), json);
         return new Composed(view, hidden);
+    }
+
+    private static final java.util.regex.Pattern ROW_PATH = java.util.regex.Pattern.compile("^\\$\\.([a-z0-9_]+)\\[(\\d+)]$");
+    private static final java.util.regex.Pattern FIELD = java.util.regex.Pattern.compile("\\{([A-Z0-9_]+)}");
+
+    /**
+     * The command each row opens (a panel's {@code place.open}, such as {@code VAR DESK {DESK}}): the fields filled from the row's own home-table
+     * row (its {@code path}), set as the row's click effect, the host's {@code open}. The ViewModel's rows carry the effect; the console runs it.
+     * A row whose fields are blank opens nothing. The template is the server's: it is not handed to the painter.
+     */
+    static void opens(ObjectNode view, Map<String, Object> hints, ObjectNode doc, ObjectMapper json) {
+        Map<String, String> open = new java.util.HashMap<>();
+        if (hints.get("place") instanceof Map<?, ?> place) {
+            place.forEach((id, v) -> {
+                if (v instanceof Map<?, ?> m && m.get("open") instanceof String t) {
+                    open.put(String.valueOf(id), t);
+                }
+            });
+        }
+        if (view.path("layout").path("place") instanceof ObjectNode at) {
+            at.fields().forEachRemaining(e -> { if (e.getValue() instanceof ObjectNode o) { o.remove("open"); } });
+        }
+        for (JsonNode p : view.path("panels")) {
+            String t = open.get(p.path("id").asText());
+            if (t == null || !p.path("data").path("rows").isArray()) {
+                continue;
+            }
+            for (JsonNode r : p.path("data").path("rows")) {
+                java.util.regex.Matcher m = ROW_PATH.matcher(r.path("path").asText(""));
+                if (!m.matches() || !(r instanceof ObjectNode row)) {
+                    continue;
+                }
+                JsonNode raw = doc.path(m.group(1)).path(Integer.parseInt(m.group(2)));
+                StringBuilder cmd = new StringBuilder();
+                java.util.regex.Matcher f = FIELD.matcher(t);
+                boolean blank = false;
+                while (f.find()) {
+                    String v = raw.path(f.group(1)).asText("");
+                    blank |= v.isBlank() || raw.path(f.group(1)).isNull();
+                    f.appendReplacement(cmd, java.util.regex.Matcher.quoteReplacement(v));
+                }
+                f.appendTail(cmd);
+                if (blank || cmd.toString().isBlank()) {
+                    continue;
+                }
+                ObjectNode effect = json.createObjectNode().put("do", "host").put("action", "open");
+                effect.putObject("with").put("command", cmd.toString().trim());
+                row.putObject("on").putArray("row-click").add(effect);
+            }
+        }
     }
 
     /** Whether a table is read by any panel a layout of the Home may show (the skeleton's panels always). */

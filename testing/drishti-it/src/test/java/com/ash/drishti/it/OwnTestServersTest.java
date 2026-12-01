@@ -36,6 +36,8 @@ import org.junit.jupiter.api.Test;
 class OwnTestServersTest {
 
     static final String FIXTURE = "testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PackagedServer.java";
+    /** This guard: it names what it looks for, so it is not one of them. */
+    static final String SELF = "testing/drishti-it/src/test/java/com/ash/drishti/it/OwnTestServersTest.java";
 
     /** The test sources of testing/ and kernel/ that start a packaged server, and those that build a lake outside the fixture. */
     static Set<String> found(boolean lakes) throws IOException {
@@ -43,7 +45,7 @@ class OwnTestServersTest {
         Set<String> out = new TreeSet<>();
         for (Path p : RepositoryFiles.withSuffixes(Set.of(".java"))) {
             String rel = root.relativize(p).toString().replace('\\', '/');
-            if (!(rel.startsWith("testing/") || rel.startsWith("kernel/")) || !rel.contains("/src/test/") || rel.equals(FIXTURE)) {
+            if (!(rel.startsWith("testing/") || rel.startsWith("kernel/")) || !rel.contains("/src/test/") || rel.equals(FIXTURE) || rel.equals(SELF)) {
                 continue;
             }
             String code = Files.readString(p, StandardCharsets.UTF_8);

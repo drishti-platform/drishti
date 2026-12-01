@@ -1,0 +1,7 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
+# reason: SwitchLedger.set and merge are called only from Admin controllers (switches live in the ledger, run-time states never)
+# Today's violations of the guard mk-g10 (I9B_MICROKERNEL_REVIEW.md section 3). The list only shrinks: a NEW violation is fixed, never added here.
+com.ash.drishti.identity.PackStateStore -> com.ash.drishti.identity.SwitchLedger.set
+com.ash.drishti.server.edit.ConnectorWrites -> com.ash.drishti.identity.SwitchLedger.set
+com.ash.drishti.server.switches.SwitchSync -> com.ash.drishti.identity.SwitchLedger.merge

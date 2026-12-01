@@ -1,0 +1,14 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
+# reason: an engine is found and loaded only in EngineJar, a module is found only in ModuleDiscovery
+# Today's violations of the guard mk-g12 (I9B_MICROKERNEL_REVIEW.md section 3). The list only shrinks: a NEW violation is fixed, never added here.
+kernel/drishti-api/src/main/java/com/ash/drishti/api/resolution/ModuleHomes.java : module.yaml x1
+kernel/drishti-api/src/main/java/com/ash/drishti/api/resolution/ModuleOverrides.java : module.yaml x1
+kernel/drishti-api/src/main/java/com/ash/drishti/api/resolution/PackResolver.java : module.yaml x2
+kernel/drishti-common/src/main/java/com/ash/drishti/common/SharedLib.java : engine service file x1
+kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/DmodManifest.java : module.yaml x1
+kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/ModulePack.java : module.yaml x1
+kernel/drishti-packs/src/main/java/com/ash/drishti/packs/distribution/ModuleManifests.java : module.yaml x2
+kernel/drishti-packs/src/main/java/com/ash/drishti/packs/module/ModuleSettingsEnvironmentPostProcessor.java : module.yaml x2
+kernel/drishti-registry/src/main/java/com/ash/drishti/registry/YamlAccessStore.java : module.yaml x1
+kernel/drishti-server/src/main/java/com/ash/drishti/server/modules/ModulePublicController.java : module.yaml x1

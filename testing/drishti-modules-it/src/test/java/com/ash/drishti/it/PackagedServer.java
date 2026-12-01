@@ -289,13 +289,8 @@ final class PackagedServer implements AutoCloseable {
 
     /** The folder of the shared lake of {@code only}: under {@code drishti.g14.dir}, named by the set's hash. */
     static Path sharedLake(String only) {
-        try {
-            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(only.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            String key = java.util.HexFormat.of().formatHex(h, 0, 8);
-            return Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().normalize().resolve("lake-cache").resolve(key).resolve("lake");
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        String key = com.ash.tools.codec.Hashes.sha256Hex(only).substring(0, 16);
+        return Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().normalize().resolve("lake-cache").resolve(key).resolve("lake");
     }
 
     private interface LakeStep {

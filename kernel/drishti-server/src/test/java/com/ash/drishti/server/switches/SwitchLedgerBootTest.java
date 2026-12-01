@@ -131,7 +131,7 @@ class SwitchLedgerBootTest {
                 "drishti.identity.database-user", "drishti", "drishti.identity.database-password", "s3cret-pw"));
         assertThatThrownBy(() -> new SwitchLedgerBoot().postProcessEnvironment(env, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageStartingWith("Drishti does not start: the switch ledger in jdbc:postgresql://127.0.0.1:1/drishti cannot be read")
+                .hasMessageContaining(" does not start: the switch ledger in jdbc:postgresql://127.0.0.1:1/drishti cannot be read")
                 .hasMessageNotContaining("s3cret-pw");
     }
 }

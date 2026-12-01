@@ -80,7 +80,7 @@ public final class SwitchLedgerBoot implements EnvironmentPostProcessor, Ordered
         try {
             snapshot = SwitchLedgerReader.read(db, node);
         } catch (SwitchLedgerReader.Unreadable e) {
-            throw new IllegalStateException("Drishti does not start: " + e.getMessage(), e);
+            throw new IllegalStateException(com.ash.drishti.common.Branding.name("the server") + " does not start: " + e.getMessage(), e);
         }
         install(env.getPropertySources(), new LedgerSource(snapshot));
     }

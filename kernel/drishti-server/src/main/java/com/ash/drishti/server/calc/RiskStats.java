@@ -27,7 +27,7 @@ import java.util.Map;
  * The small risk statistics Calc asks the server for (the server computes every risk number; the browser only displays):
  * maximum drawdown, the Sharpe ratio, the Herfindahl-Hirschman index and the two
  * FRTB sensitivities-based aggregation formulas. Pure functions over the request's numbers, refused in words when they are not
- * numbers. Kupiec's test is not here: it moves with the VaR functions to the market-risk engine (one Kupiec, its Backtest).
+ * numbers. Kupiec's test is not here: it moves with the VaR functions to the module's risk engine (one Kupiec, its Backtest).
  */
 public final class RiskStats {
 

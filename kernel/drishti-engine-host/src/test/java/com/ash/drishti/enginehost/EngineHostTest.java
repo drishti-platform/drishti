@@ -587,7 +587,7 @@ class EngineHostTest {
     @Test
     void aJarBuiltForANewerApiIsBlockedWithBothVersionsAndTheOtherEngineIsNot(@TempDir Path root) throws Exception {
         Path next = root.resolve("engine-sample-next.jar");
-        Fixtures.rewrite(Fixtures.sampleJar(), next, "group-totals", "api: \"0.1\"", "api: \"0.9\"");
+        Fixtures.rewrite(Fixtures.sampleJar(), next, "group-totals", "api: \"0.1.1\"", "api: \"0.9\"");
         EngineHostSettings s = Fixtures.home(root.resolve("home"), next, Map.of("group-totals", Fixtures.GROUP_TOTALS), null);
         try (EngineHost host = Fixtures.host(s, Fixtures.items())) {
             host.start();

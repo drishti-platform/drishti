@@ -23,6 +23,9 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 3. One-way audit rows: four switch stores, Jinja entity pages, browser risk maths, facts_expr → Rachana-EL, F7 javacmd error base.
    (Lake 0.9.3 rows moved to i9c, owner 2026-11-29.)
 4. Console lake maintenance API + Delta commits/protocol/properties on the table page.
+8. (owner 2026-11-30) Drill speed: drishti-modules-it's engine classes share ONE built lake and ONE packaged server per lane
+   (today each builds its own lake and starts its own server(s): ~100 min of class time, java21 lane ~2 h); modules-it as its own
+   stage-2 lane; forks by RAM. Target: that lane 20-30 min.
 7. (owner 2026-11-30) Portable column types: no BOOLEAN or BIT in any schema (flags as numbers; BLOB stays allowed).
    Convert both complete schema files together (today ~12 BOOLEAN in schema-postgres.sql), the identity mappings, and a guard
    test that fails on BOOLEAN/BIT; with lane C's switch table (O4: 1 on, 0 off, -1 reset).

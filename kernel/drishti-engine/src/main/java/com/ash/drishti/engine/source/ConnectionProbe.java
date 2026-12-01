@@ -49,6 +49,9 @@ public final class ConnectionProbe {
     /** The outcome: {@code ok} when the plugin started and answered; {@code error} says why not. */
     public record Result(boolean ok, String health, long ms, String error, List<KindRows> kinds) {}
 
+    /** The guard of a probe's health check: a test connection may take longer than a running part's bound. */
+    private static final com.ash.drishti.api.lifecycle.HealthCalls CHECKS = new com.ash.drishti.api.lifecycle.HealthCalls(java.time.Duration.ofSeconds(5));
+
     private static final int SEARCH_CAP = 10_000;
 
     private final List<SourcePlugin> discovered;
@@ -187,8 +190,11 @@ public final class ConnectionProbe {
             for (String kind : kinds) {
                 rows.add(rowsOf(instance, kind, maxDates));
             }
-            String health = String.valueOf(instance.health());
-            boolean up = "UP".equalsIgnoreCase(health) || health.startsWith("UP");
+            String part = "probe:" + System.identityHashCode(instance);
+            com.ash.engine.Health h = CHECKS.bounded(part, instance::health);   // the one guard, with a probe's longer bound
+            CHECKS.forget(part);
+            boolean up = h.state() == com.ash.engine.Health.State.UP;
+            String health = com.ash.drishti.api.lifecycle.HealthView.line(h);
             return new Result(up, health, ms(t0), up ? null : health, rows);
         } finally {
             try {

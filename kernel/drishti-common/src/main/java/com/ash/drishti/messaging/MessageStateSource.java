@@ -89,7 +89,8 @@ public abstract class MessageStateSource implements SourcePlugin {
     private final AtomicLong generation = new AtomicLong();
     private final AtomicLong received = new AtomicLong();
     private final AtomicLong rejected = new AtomicLong();
-    protected final AtomicReference<String> health = new AtomicReference<>("DOWN: not started");
+    /** The connection's own verdict, set by the subclass as it connects, waits for its broker or loses it. */
+    protected final AtomicReference<com.ash.engine.Health> health = new AtomicReference<>(com.ash.engine.Health.down(java.time.Instant.now(), "not started"));
 
     /** The plugin's own name ({@code activemq}, {@code rabbitmq}): the default source name and the state folder. */
     protected abstract String plugin();
@@ -350,18 +351,33 @@ public abstract class MessageStateSource implements SourcePlugin {
     private volatile String storeProblem;
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
+        java.time.Instant now = java.time.Instant.now();
         String problem = storeProblem;
         if (problem != null) {
-            return "DOWN: " + problem + " (messages are not acknowledged and come again)";
+            return com.ash.engine.Health.down(now, "state store: " + problem + " (messages are not acknowledged and come again)");
         }
-        String h = tls == null ? health.get() : tls.annotate(health.get(), java.time.Instant.now());
-        if (store != null && store.overBudget() && h.startsWith("UP")) {
+        com.ash.engine.Health h = health.get();
+        if (h.state() != com.ash.engine.Health.State.UP) {
+            return h;
+        }
+        List<String> notes = new java.util.ArrayList<>(h.reasons());
+        String expiry = tls == null ? "" : tls.expiryNote(now);
+        if (!expiry.isEmpty()) {
+            notes.add("tls: " + expiry);
+        }
+        if (store != null && store.overBudget()) {
             double gib = 1024.0 * 1024 * 1024;                // the unit of state.max-gb
-            return h + " (state store over its budget: " + Math.round(store.sizeOnDisk() / gib * 10) / 10.0 + " of "
-                    + Math.round(store.budget() / gib * 10) / 10.0 + " GB; " + (evictWhenFull ? "the oldest entities are being evicted)" : "nothing is dropped: raise state.max-gb or add disk)");
+            notes.add("state store over its budget: " + Math.round(store.sizeOnDisk() / gib * 10) / 10.0 + " of "
+                    + Math.round(store.budget() / gib * 10) / 10.0 + " GB; " + (evictWhenFull ? "the oldest entities are being evicted" : "nothing is dropped: raise state.max-gb or add disk"));
         }
-        return h;
+        return notes.equals(h.reasons()) ? h : new com.ash.engine.Health(com.ash.engine.Health.State.UP, notes, h.checkedAt());
+    }
+
+    /** Live updates paused while the broker is away (the connection's verdict says so, {@link com.ash.drishti.api.BrokerWaiting}). */
+    @Override
+    public java.util.Optional<String> livePaused() {
+        return com.ash.drishti.api.BrokerWaiting.paused(health.get());
     }
 
     /** Closes the state store; subclasses close their connection first, then call this. */

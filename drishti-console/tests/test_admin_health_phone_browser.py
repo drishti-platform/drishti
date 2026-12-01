@@ -34,6 +34,9 @@ HEALTH = {"status": "OK", "summary": {"sources": 0, "sourcesDown": 0, "failedToS
                      "directWarning": True, "mappedUsedBytes": 812 * 1048576, "mappedBuffers": 96, "openFiles": 41234, "maxFiles": 1048576,
                      "deletedOpenFiles": 117},
           "sources": [], "packs": [], "live": {},
+          "components": [{"type": "engine", "name": "market-risk-with-a-long-name-that-must-wrap", "status": "DEGRADED",
+                          "reasons": ["linear algebra: Java path serves, OpenBLAS not bound at /opt/drishti-installations/production-cluster-node-07/lib"],
+                          "checkedAt": "2026-11-30T09:14:00Z"}],
           "lib": {"folder": LONG, "jars": [{"name": f"vendor-connector-driver-{i}.0.0-shaded-with-all-dependencies.jar"} for i in range(6)]},
           "tmp": {"base": "/var/tmp/drishti-installations/production-cluster-node-07", "path": "/var/tmp/drishti-installations/production-cluster-node-07/drishti-4242",
                   "bytes": 5242880, "files": 7}}
@@ -93,6 +96,7 @@ def test_health_fits_a_phone(url, browser, theme):
         pg.wait_for_selector("[data-external-lib] [data-ext-java]")
         assert LONG in pg.inner_text("[data-ext-java]")
         assert "89%" in pg.inner_text("[data-direct]") and pg.is_visible("[data-direct-warning]")    # the memory row, in amber over 80%
+        assert "OpenBLAS not bound" in pg.inner_text("[data-health-components]")                     # i9b H-T7: the Components table, on a phone too
         wide = pg.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         assert wide <= 1, f"{wide} px of horizontal scroll"
         right = pg.evaluate("Math.max(...[...document.querySelectorAll('.hl-sum > span')].map(e => e.getBoundingClientRect().right))")

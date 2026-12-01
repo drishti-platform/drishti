@@ -614,7 +614,7 @@ button.tbar-link { background: none; border: 0; padding: 0 var(--d-sp-5_6); font
 .hl-sum > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .hl-badge { display: inline-flex; gap: var(--d-sp-4_8); align-items: center; border-radius: var(--d-radius-pill); padding: var(--d-sp-0_8) var(--d-sp-8_8); font-size: var(--d-fs-11_84); font-weight: 700;
   border: 1px solid currentColor; }
-.hl-ok { color: var(--d-ok); } .hl-warn { color: var(--d-warn); } .hl-bad { color: var(--d-bad); }
+.hl-ok { color: var(--d-ok); } .hl-warn { color: var(--d-warn); } .hl-bad { color: var(--d-bad); } .hl-off { color: var(--d-muted); }
 .hl-row-down td { background: color-mix(in srgb, var(--d-bad) 7%, transparent); }
 .hl-err { font-size: var(--d-fs-12_48); color: var(--d-muted); max-width: 26rem; overflow-wrap: anywhere; }
 .hl-tbl td { vertical-align: top; }

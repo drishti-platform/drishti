@@ -38,7 +38,7 @@ class StateStoreBudgetTest {
 
         @Override
         protected void connect() {
-            health.set("UP");
+            health.set(com.ash.engine.Health.up(java.time.Instant.now()));
         }
 
         boolean send(String id, String body) {
@@ -79,7 +79,8 @@ class StateStoreBudgetTest {
         assertThat(f.fetch(EntityRef.of("trade", "MX-999"))).as("the newest stays").isPresent();
         assertThat(f.fetch(EntityRef.of("trade", "MX-0"))).as("the oldest goes").isEmpty();
         assertThat((Double) f.cacheStats().get("stateMb")).isLessThanOrEqualTo(1.0);
-        assertThat(f.health()).isEqualTo("UP");
+        assertThat(f.health().state()).isEqualTo(com.ash.engine.Health.State.UP);
+        assertThat(f.health().reasons()).isEmpty();
         f.close();
     }
 
@@ -92,7 +93,8 @@ class StateStoreBudgetTest {
         }
         f.keepWithinBudget();
         assertThat(f.fetch(EntityRef.of("trade", "MX-0"))).isPresent();
-        assertThat(f.health()).startsWith("UP (state store over its budget").contains("nothing is dropped");
+        assertThat(f.health().state()).isEqualTo(com.ash.engine.Health.State.UP);
+        assertThat(f.health().reasons()).singleElement().asString().startsWith("state store over its budget").contains("nothing is dropped");
         f.close();
     }
 
@@ -103,6 +105,7 @@ class StateStoreBudgetTest {
         assertThat(f.send("MX-2", "not json")).as("unreadable: done with, so it does not come back forever").isTrue();
         f.close();                                                        // the store is closed: nothing can be kept
         assertThat(f.send("MX-3", "{\"tradeId\":\"MX-3\"}")).isFalse();
-        assertThat(f.health()).startsWith("DOWN: the store is closed");
+        assertThat(f.health().state()).isEqualTo(com.ash.engine.Health.State.DOWN);
+        assertThat(f.health().reasons()).singleElement().asString().contains("the store is closed");
     }
 }

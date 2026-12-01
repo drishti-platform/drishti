@@ -647,18 +647,14 @@ public final class ConnectorManager {
         boolean enabled = d != null ? shownEnabled(d) : live.map(SourcesProperties.ConnectorSettings::enabled).orElse(startup.map(SourcesProperties.ConnectorSettings::enabled).orElse(true));
         m.put("enabled", enabled);
         m.put("state", status == null ? (fileProblems.containsKey(name) ? "NOT_LOADED" : enabled ? "NOT_LOADED" : "DISABLED") : status.state());
-        String health = null;
+        com.ash.engine.Health health = null;
         Instant last = null;
         var plugin1 = registry.plugin(name);
         if (plugin1.isPresent()) {
-            try {
-                health = plugin1.get().health();
-            } catch (RuntimeException e) {
-                health = "DOWN: " + e.getMessage();
-            }
+            health = registry.health(name);                    // the board's verdict (bounded): never the plugin's own check on a request
             last = registry.freshness(name).lastUpdate();
         }
-        m.put("health", health);
+        m.put("health", health == null ? null : com.ash.drishti.api.lifecycle.HealthView.line(health));
         // the connector's database pool (open, in use, idle, waiting, longest borrow); null when it has none
         m.put("pool", plugin1.map(com.ash.drishti.server.api.PoolReport::of).orElse(null));
         m.put("lastUpdate", last);
@@ -701,12 +697,12 @@ public final class ConnectorManager {
     /** The badge of an internet connector switched off whose kinds other connectors serve ({@code servedBy}): offline mode in all but name. */
     static final String SERVED_FROM_SNAPSHOT = "off (served from the snapshot)";
 
-    static String[] shown(String state, String health, boolean retrying) {
+    static String[] shown(String state, com.ash.engine.Health health, boolean retrying) {
         return shown(state, health, retrying, List.of());
     }
 
     /** As above; {@code servedBy}: the connectors that serve the kinds of a switched-off internet connector ({@code SourceRegistry.standIns}). */
-    static String[] shown(String state, String health, boolean retrying, List<String> servedBy) {
+    static String[] shown(String state, com.ash.engine.Health health, boolean retrying, List<String> servedBy) {
         if ("DISABLED".equals(state) && servedBy != null && !servedBy.isEmpty()) {
             return new String[] {"off", SERVED_FROM_SNAPSHOT};
         }
@@ -731,17 +727,18 @@ public final class ConnectorManager {
         if (!"RUNNING".equals(state)) {
             return new String[] {"warn", "NOT_LOADED".equals(state) ? "not started" : String.valueOf(state).toLowerCase(java.util.Locale.ROOT)};
         }
-        if (com.ash.drishti.api.BrokerWaiting.is(health)) {
+        if (health != null && health.livePausedOnly()) {
             return new String[] {"ok", "waiting for broker (live updates paused)"};   // calm: the snapshot is served, only the live updates wait
         }
-        if (health != null && health.startsWith("DOWN") || retrying) {
+        if (health != null && health.state() == com.ash.engine.Health.State.DOWN || retrying) {
             return new String[] {"down", retrying ? "down, retrying" : "down"};
         }
-        if (health != null && health.startsWith("DEGRADED")) {
+        if (health != null && health.state() == com.ash.engine.Health.State.DEGRADED) {
             // it serves, but some of its data cannot be read (an Iceberg table moved after it was written): never "running" (QA3B-03)
             return new String[] {"warn", "degraded"};
         }
-        if (health != null && (health.contains("unreadable") || health.contains("0 rows served") || health.contains("duplicate"))) {
+        String notes = health == null ? "" : String.join("; ", health.reasons());
+        if (notes.contains("unreadable") || notes.contains("0 rows served") || notes.contains("duplicate")) {
             return new String[] {"warn", "running, with a warning"};
         }
         return new String[] {"ok", "running"};

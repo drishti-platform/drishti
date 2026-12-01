@@ -215,12 +215,13 @@ class DerivedSourcePluginTest {
         s.put("max-stream", "1");
         DerivedSourcePlugin p = started(s, trades);
         assertThat(p.fetch(EntityRef.of("by-book", "RATES-1")).orElseThrow().data().get("mtm").asDouble()).isEqualTo(100);   // T-1 only
-        assertThat(p.health()).startsWith("DEGRADED: partial:").contains("first 1 of 2 trade documents").contains("max-stream");
+        assertThat(p.health().state()).isEqualTo(com.ash.engine.Health.State.DEGRADED);
+        assertThat(p.health().reasons()).singleElement().asString().startsWith("partial:").contains("first 1 of 2 trade documents").contains("max-stream");
         s.put("max-stream", "10");
         DerivedSourcePlugin whole = started(s, trades);
         assertThat(whole.fetch(EntityRef.of("by-ccy", "USD")).orElseThrow().data().get("mtm").asDouble()).isEqualTo(100);
         assertThat(whole.fetch(EntityRef.of("by-ccy", "EUR")).orElseThrow().data().get("mtm").asDouble()).isEqualTo(-40);
-        assertThat(whole.health()).isEqualTo("UP");
+        assertThat(whole.health().state()).isEqualTo(com.ash.engine.Health.State.UP);
     }
 
     @Test

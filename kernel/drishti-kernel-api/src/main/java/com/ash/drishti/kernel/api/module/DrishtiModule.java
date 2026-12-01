@@ -15,8 +15,6 @@
  */
 package com.ash.drishti.kernel.api.module;
 
-import java.util.Map;
-
 /**
  * A module's entry point (docs/architecture/KERNEL_AND_MODULES.md section 2.3): the kernel calls {@link #start} once the module's data
  * needs are bound, and {@link #stop} when it unloads. Found with the {@link java.util.ServiceLoader} inside the module's class loader.
@@ -33,8 +31,12 @@ public interface DrishtiModule {
     default void stop() {
     }
 
-    /** The module's own figures for Health (state, dates open, problems); empty when it has none. */
-    default Map<String, Object> health() {
-        return Map.of();
+    /**
+     * The module's own health, the family's one shape (docs/architecture/LIFECYCLE.md section 7): UP, or DEGRADED with one reason per
+     * failed check (each starting with the check's name). A field read: never I/O, never blocking; the kernel asks it through its bounded
+     * guard (a throw or a late answer is DEGRADED, never a stopped start). Figures for Health are {@code HealthFigures}, not this.
+     */
+    default com.ash.engine.Health health() {
+        return com.ash.engine.Health.up(java.time.Instant.now());
     }
 }

@@ -22,7 +22,6 @@ import com.ash.drishti.api.EntityRef;
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.engine.ViewPipeline;
-import com.ash.drishti.engine.source.SourceHealth;
 import com.ash.drishti.engine.source.SourceRouter;
 import com.ash.drishti.rachana.LiveCompiler;
 import com.ash.rachana.view.PanelData;
@@ -207,7 +206,9 @@ public final class ExplainService {
     }
 
     private PageContext.Data data(ViewModel.Provenance pv, ViewPipeline.Built built) {
-        String health = router.connectorOf(built.doc().ref().kind(), pv.source()).map(p -> SourceHealth.of(p).word()).orElse(null);
+        // the board's verdict (bounded, never the plugin's own check on a request path), as one lower-case word
+        String health = router.connectorOf(built.doc().ref().kind(), pv.source())
+                .map(p -> router.registry().health(p.manifest().name()).state().name().toLowerCase(java.util.Locale.ROOT)).orElse(null);
         var l = built.linked();
         return new PageContext.Data(pv.source(), pv.generation(), pv.fetchedAt(), pv.businessDate(), built.current(), pv.live(),
                 pv.updatedAt(), pv.staleAfter(), pv.stale(), health, new PageContext.Linked(l.fetched(), l.pending(), l.denied(), l.budgetMs()));

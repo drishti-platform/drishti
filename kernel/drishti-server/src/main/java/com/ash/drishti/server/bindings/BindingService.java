@@ -347,6 +347,11 @@ public final class BindingService {
         return out;
     }
 
+    /** The last resolution, as kept (never a fresh resolve): the packs' health reads its facts from it. */
+    public BindingResolver.Result lastResolution() {
+        return last;
+    }
+
     /** The figures Health shows under {@code bindings}. */
     public Map<String, Object> health() {
         BindingResolver.Result r = last;

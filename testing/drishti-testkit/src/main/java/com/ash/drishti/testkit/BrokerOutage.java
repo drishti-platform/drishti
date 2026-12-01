@@ -55,13 +55,14 @@ public abstract class BrokerOutage {
         try {
             Thread.sleep(1000);
             // up and calm while its broker is absent: WAITING, not a failure (com.ash.drishti.api.BrokerWaiting)
-            assertThat(com.ash.drishti.api.BrokerWaiting.is(p.health())).as(p.health()).isTrue();
+            assertThat(p.health().livePausedOnly()).as(String.valueOf(p.health())).isTrue();
+            assertThat(p.livePaused()).as("the page of its kind says live updates are paused").isPresent();
             try (AutoCloseable b = broker(port)) {
-                MessageSourceContract.eventually(() -> p.health().startsWith("UP"), 90);
+                MessageSourceContract.eventually(() -> p.health().state() == com.ash.engine.Health.State.UP, 90);
                 send(port, MessageSourceContract.TRADES, "{\"tradeId\":\"O-1\",\"mtm\":1}");
                 MessageSourceContract.eventually(() -> has(p, "O-1"), 30);
             }
-            MessageSourceContract.eventually(() -> com.ash.drishti.api.BrokerWaiting.is(p.health()), 60);   // the broker died: waiting again
+            MessageSourceContract.eventually(() -> p.health().livePausedOnly(), 60);   // the broker died: waiting again
             try (AutoCloseable b = broker(port)) {
                 send(port, MessageSourceContract.TRADES, "{\"tradeId\":\"O-2\",\"mtm\":2}");
                 MessageSourceContract.eventually(() -> has(p, "O-2"), 90);            // reconnected by itself

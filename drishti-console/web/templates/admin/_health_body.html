@@ -19,7 +19,8 @@
  · longest borrow {{ ((p.longestBorrowMillis / 1000) | round(1)) ~ ' s' if p.longestBorrowMillis >= 0 else 'n/a' }}{% if p.leaksDetected %} · {{ p.leaksDetected }} leak warning{{ 's' if p.leaksDetected > 1 }}{% endif %}{% if p.timeouts %} · {{ p.timeouts }} timeout{{ 's' if p.timeouts > 1 }}{% endif %}</span>
 {%- endif -%}
 {%- endmacro %}
-{% set tone = {'OK': 'ok', 'UP': 'ok', 'WAITING': 'ok', 'DEGRADED': 'warn', 'DOWN': 'bad'} %}
+{# the overall and pack words are OK / DEGRADED / DOWN; a part's are UP / DEGRADED / SUSPENDED / DOWN (SUSPENDED: an administrator's act, calm) #}
+{% set tone = {'OK': 'ok', 'UP': 'ok', 'DEGRADED': 'warn', 'SUSPENDED': 'off', 'DOWN': 'bad'} %}
 <div class="hl-sum">
   <span class="hl-badge hl-{{ tone[h.status] }}"><i class="bi bi-{{ 'check-circle' if h.status == 'OK' else 'exclamation-triangle' }}" aria-hidden="true"></i> {{ h.status }}</span>
   <span><b>{{ h.summary.sources - h.summary.sourcesDown }}</b> of {{ h.summary.sources }} connectors up</span>
@@ -167,13 +168,27 @@
   {% for d, why in h.varMaturedWarnings.items() %}<p class="t-warn"><b>VaR matured items</b> ({{ d }}): {{ why }}</p>{% endfor %}
 </div></section>
 {% endif %}
+{% if h.components %}
+<h2 class="ws-h">Components</h2>
+<section class="pnl" data-health-components aria-label="Every engine, connector, pack and module, worst first"><div class="pnl-b"><div class="tbl-wrap"><table class="tbl hl-tbl">
+  <thead><tr><th>Type</th><th>Name</th><th>Status</th><th>Reasons</th><th>Checked at</th></tr></thead>
+  <tbody>{% for c in h.components %}
+    <tr class="{{ 'hl-row-down' if c.status == 'DOWN' else '' }}" data-component="{{ c.type }}/{{ c.name }}" data-status="{{ c.status }}">
+      <td class="mono">{{ c.type }}</td>
+      <td class="mono">{{ c.name }}</td>
+      <td><span class="hl-badge hl-{{ tone.get(c.status, 'warn') }}">{{ c.status }}</span></td>
+      <td class="cmp-path">{{ (c.reasons or []) | join('; ') }}</td>
+      <td class="mono cmp-path">{{ (c.checkedAt or '')[:19] | replace('T', ' ') }}</td>
+    </tr>{% endfor %}
+  </tbody></table></div></div></section>
+{% endif %}
 <h2 class="ws-h">Connectors</h2>
 <section class="pnl"><div class="pnl-b"><div class="tbl-wrap"><table class="tbl hl-tbl">
   <thead><tr><th>Connector</th><th>Status</th><th>Last update</th><th>Kinds</th><th class="num">Reads</th><th class="num">Errors</th><th class="num">p50 ms</th><th class="num">p99 ms</th><th>Last error</th><th>Cache</th><th>Connection pool</th></tr></thead>
   <tbody>{% for s in h.sources %}{% set r = s.reads %}
     <tr class="{{ 'hl-row-down' if s.status == 'DOWN' else '' }}">
       <td class="mono">{% if s.name in connectors %}<a href="{{ BASE }}/admin/connectors/{{ s.name | urlencode }}" title="Open connector {{ s.name }}">{{ s.name }}</a>{% else %}{{ s.name }}{% endif %}<div class="cmp-path">{{ [('live' if s.live else ''), ('dated' if s.dated else ''), ('search' if s.search else '')] | select | join(' · ') }}</div></td>
-      <td><span class="hl-badge hl-{{ tone[s.status] }}">{{ s.status }}</span>{% if s.status != 'UP' %}<div class="cmp-path">{{ s.health }}</div>{% endif %}{{ retry_note(s.retry) }}</td>
+      <td><span class="hl-badge hl-{{ tone.get(s.status, 'warn') }}">{{ s.status }}</span>{% if s.status != 'UP' %}<div class="cmp-path">{{ s.health }}</div>{% endif %}{{ retry_note(s.retry) }}</td>
       <td class="mono{% if s.stale %} t-warn{% endif %}" title="{% if s.staleAfter %}stale after {{ s.staleAfter }}{% else %}no stale-after set{% endif %}">{{ (s.lastUpdate or '—')[:19] | replace('T', ' ') }}{% if s.stale %}<div class="cmp-path">behind: no new data within {{ s.staleAfter }}</div>{% endif %}</td>
       <td title="{{ s.kinds | join(', ') }}">{{ s.kinds | length }}</td>
       <td class="num mono">{{ r.reads or 0 }}{% if r.reads %}<div class="cmp-path">{{ r.found }} found · {{ r.notHeld }} not held</div>{% endif %}</td>

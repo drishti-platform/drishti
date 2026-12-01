@@ -15,7 +15,6 @@
  */
 package com.ash.drishti.engine.source;
 
-import com.ash.drishti.api.lifecycle.ComponentHealth;
 import com.ash.drishti.api.lifecycle.ComponentStats;
 import com.ash.drishti.api.lifecycle.Lifecycle;
 import com.ash.drishti.api.lifecycle.LifecycleState;
@@ -75,7 +74,7 @@ final class ConnectorLifecycle implements Lifecycle {
     }
 
     @Override
-    public ComponentHealth health() {
+    public com.ash.engine.Health health() {
         return registry.health(name);
     }
 

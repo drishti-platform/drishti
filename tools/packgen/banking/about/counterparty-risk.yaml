@@ -317,6 +317,16 @@ kinds:
       TOTAL: { term: "Total initial margin", means: "The margin the ISDA SIMM model requires, built from the sensitivities of the trades by risk class and product class.", unit: "USD" }
       VERSION: { term: "SIMM version", means: "The version of the ISDA Standard Initial Margin Model the calculation used; the model is recalibrated each year." }
       RISK_CLASSES.IM: { term: "Margin of the risk class", means: "The initial margin of one SIMM risk class: interest rate, credit qualifying, credit non-qualifying, equity, commodity or FX.", unit: "USD" }
+  simm-parameters:
+    title: ISDA SIMM parameter file
+    about: >-
+      The ISDA SIMM parameter file of version ${$.VERSION}, effective from ${$.EFFECTIVE_FROM}, as the bank's licence delivered it
+      (read only; the calculation reads it from the lake and records its SHA-256 as the provenance of every SIMM figure).
+    guide: docs-guides-exposure-guide
+    glossary:
+      VERSION: { term: "SIMM version", means: "The version of the ISDA Standard Initial Margin Model the file calibrates; the model is recalibrated each year." }
+      EFFECTIVE_FROM: { term: "Effective from", means: "The first date the version applies to, as the file states it." }
+      TEXT: { term: "Parameter file", means: "The file as delivered (YAML): risk weights, correlations and thresholds of the version." }
 intro:
   generator: tools/packgen/banking/make_docs.py
   sources:

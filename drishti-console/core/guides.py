@@ -270,7 +270,8 @@ class Library:
             toc = [{"id": t["id"], "name": t["name"], "children": [{"id": c["id"], "name": c["name"]} for c in t.get("children", [])]}
                    for t in md.toc_tokens]
             text = html.unescape(_TAG.sub(" ", body))
-            out = {"html": body, "toc": toc, "text": re.sub(r"\s+", " ", text)}
+            flat = re.sub(r"\s+", " ", text)
+            out = {"html": body, "toc": toc, "text": flat, "low": flat.lower()}      # "low": the search index's entry, built with the render, once per version
             _RENDERED[key] = (stamp, out)
             return out
 

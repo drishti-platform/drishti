@@ -27,6 +27,7 @@
   {% if knowledge %}<p class="text-muted-d" data-what-search>“{{ q }}” is not a term of the glossary. {{ hits | length }} Knowledge page{{ '' if hits | length == 1 else 's' }} mention{{ 's' if hits | length == 1 else '' }} it; <a href="{{ BASE }}/help/search?q={{ q | urlencode }}">search all of help</a>.</p>
   {% elif section %}<p class="text-muted-d" data-section-search>{{ hits | length }} page{{ '' if hits | length == 1 else 's' }} of {{ section.name }} mention “{{ q }}”; <a href="{{ BASE }}/help/search?q={{ q | urlencode }}">search all of help</a>.</p>
   {% else %}<p class="text-muted-d">{{ hits | length }} guide{{ '' if hits | length == 1 else 's' }} mention “{{ q }}”.</p>{% endif %}
+  {% if request.state.help_partial %}<p class="text-muted-d" role="status" data-help-partial>Help is still being indexed after the start: some pages were not searched yet. Search again in a minute.</p>{% endif %}
   <ol class="help-results">
     {% for h in hits %}<li><a href="{{ BASE }}/help/{{ h.guide.slug }}"><b>{{ h.guide.title }}</b> <span class="badge-kind">{{ h.guide.kind }}</span></a>
       <p>…{{ h.snippet }}…</p></li>{% endfor %}

@@ -19,7 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,8 +36,6 @@ import org.junit.jupiter.api.Test;
  */
 class F2ReadersOnEngineTest {
 
-    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("f2-readers");
-
     /** Keys that name the route, a time or an id of the run, never a figure. */
     static final Set<String> ROUTE_WORDS = Set.of("engine", "stats", "computeMs", "computedAt", "capturedAt", "captureId", "id", "membership",
             "published", "loadedAt", "cached", "ms", "tookMs", "statements", "version", "dataVersion",
@@ -51,11 +48,10 @@ class F2ReadersOnEngineTest {
 
     @Test
     void theReadersAnswerTheSameOnTheEnginePath() throws Exception {
-        String jars = SideBySide.riskJars();
-        SideBySide.requireRiskJars(jars);
-        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
-        Map<String, JsonNode> inTree = read(jars, lake, "in-tree");
-        Map<String, JsonNode> engine = read(jars, lake, "engine");
+        SideBySide.requireRiskJars(SideBySide.riskJars());
+        // the lane's two servers over the one shared lake: in-tree (every route in-tree) and engine (the release default, the MR cube on)
+        Map<String, JsonNode> inTree = read(PackagedServer.shared(PackagedServer.Profile.IN_TREE), "in-tree");
+        Map<String, JsonNode> engine = read(PackagedServer.shared(PackagedServer.Profile.ENGINE), "engine");
         List<String> differences = new ArrayList<>();
         for (var e : inTree.entrySet()) {
             JsonNode b = engine.get(e.getKey());
@@ -79,59 +75,48 @@ class F2ReadersOnEngineTest {
         assertThat(differences).as("F2 reader answers that differ between in-tree and the engine").isEmpty();
     }
 
-    private static Map<String, JsonNode> read(String jars, Path lake, String route) throws Exception {
-        Path work = FOLDER.resolve("server-" + route);
-        RiskSideBySideTest.deleteTree(work);
-        SideBySide.dropJars(Path.of(jars), work);
-        Map<String, String> env = new LinkedHashMap<>();
-        env.put("DRISHTI_VAR_ROUTE", route);
-        env.put("DRISHTI_MR_CUBE_ENABLED", "true");
-        PackagedServer server = PackagedServer.start(work, lake, "2026-09-30", env);
-        try {
-            if (route.equals("engine")) {                              // the engine answers once its day is read: wait for it, once
-                long end = System.currentTimeMillis() + 180_000;
-                while (true) {
-                    try {
-                        server.get("/api/v1/risk/var/scope?scope=NODE:MGMT~BANK&asOf=2026-09-30&path=engine");
-                        break;
-                    } catch (IllegalStateException e) {
-                        assertThat(System.currentTimeMillis()).as("the engine answers within 180 s: " + e.getMessage()).isLessThan(end);
-                        Thread.sleep(3000);                           // a poll interval
-                    }
+    private static Map<String, JsonNode> read(PackagedServer server, String route) throws Exception {
+        if (route.equals("engine")) {                              // the engine answers once its day is read: wait for it, once
+            long end = System.currentTimeMillis() + 180_000;
+            while (true) {
+                try {
+                    server.get("/api/v1/risk/var/scope?scope=NODE:MGMT~BANK&asOf=2026-09-30&path=engine");
+                    break;
+                } catch (IllegalStateException e) {
+                    assertThat(System.currentTimeMillis()).as("the engine answers within 180 s: " + e.getMessage()).isLessThan(end);
+                    Thread.sleep(3000);                           // a poll interval
                 }
             }
-            RiskSideBySideTest.captureThreeDates(server);              // the official captures, on this route
-            Map<String, JsonNode> out = new LinkedHashMap<>();
-            for (String d : List.of("2026-09-28", "2026-09-29", "2026-09-30")) {
-                out.put("official " + d, ask(() -> server.get("/api/v1/risk/var/official?asOf=" + d)));
-            }
-            Map<String, Object> view = new LinkedHashMap<>();
-            view.put("source", "var");
-            view.put("date", "2026-09-30");
-            view.put("rows", List.of("MGMT.DESK"));
-            view.put("columns", List.of("RISK_CLASS"));
-            List<Map<String, String>> values = new ArrayList<>();
-            for (String m : List.of("var()", "es()", "comp_var()", "comp_es()", "incr_var()", "pvar()", "limit()", "limit_use()", "trades()")) {
-                values.add(Map.of("measure", m, "as", m));
-            }
-            view.put("values", values);
-            view.put("options", Map.of("scope", "BANK"));
-            String body = PackagedServer.JSON.writeValueAsString(Map.of("view", view));
-            out.put("pivot desks x risk class", ask(() -> server.post("/api/v1/pivot/query", body)));
-            Map<String, Object> lens10 = new LinkedHashMap<>(view);
-            lens10.put("options", Map.of("scope", "BANK", "horizon", "10d", "method", "sqrt10", "confidence", "0.975"));
-            out.put("pivot 10d sqrt 97.5", ask(() -> server.post("/api/v1/pivot/query", PackagedServer.JSON.writeValueAsString(Map.of("view", lens10)))));
-            out.put("mr headline", ask(() -> server.post("/api/v1/risk/mr/headline", body)));
-            out.put("explain var", ask(() -> server.get("/api/v1/explain?kind=var&scope=NODE:MGMT~BANK&date=2026-09-30")));
-            // i9a mini-drill gap 2: the parametric figures explained on the engine path (the block the VaR routes add, from the same builder)
-            out.put("explain pvar", ask(() -> server.get("/api/v1/explain?kind=var&measure=pvar&scope=NODE:MGMT~BANK&date=2026-09-30")));
-            out.put("explain pgap", ask(() -> server.get("/api/v1/explain?kind=var&measure=pgap&scope=DESK:RATES&date=2026-09-30")));
-            out.put("explain why", ask(() -> server.get("/api/v1/explain?kind=var&part=why&scope=NODE:MGMT~BANK&from=2026-09-29&to=2026-09-30")));
-            out.values().forEach(F2ReadersOnEngineTest::drop);
-            return out;
-        } finally {
-            server.close();
         }
+        RiskSideBySideTest.captureThreeDates(server);              // the official captures, on this route (the start made them: idempotent)
+        Map<String, JsonNode> out = new LinkedHashMap<>();
+        for (String d : List.of("2026-09-28", "2026-09-29", "2026-09-30")) {
+            out.put("official " + d, ask(() -> server.get("/api/v1/risk/var/official?asOf=" + d)));
+        }
+        Map<String, Object> view = new LinkedHashMap<>();
+        view.put("source", "var");
+        view.put("date", "2026-09-30");
+        view.put("rows", List.of("MGMT.DESK"));
+        view.put("columns", List.of("RISK_CLASS"));
+        List<Map<String, String>> values = new ArrayList<>();
+        for (String m : List.of("var()", "es()", "comp_var()", "comp_es()", "incr_var()", "pvar()", "limit()", "limit_use()", "trades()")) {
+            values.add(Map.of("measure", m, "as", m));
+        }
+        view.put("values", values);
+        view.put("options", Map.of("scope", "BANK"));
+        String body = PackagedServer.JSON.writeValueAsString(Map.of("view", view));
+        out.put("pivot desks x risk class", ask(() -> server.post("/api/v1/pivot/query", body)));
+        Map<String, Object> lens10 = new LinkedHashMap<>(view);
+        lens10.put("options", Map.of("scope", "BANK", "horizon", "10d", "method", "sqrt10", "confidence", "0.975"));
+        out.put("pivot 10d sqrt 97.5", ask(() -> server.post("/api/v1/pivot/query", PackagedServer.JSON.writeValueAsString(Map.of("view", lens10)))));
+        out.put("mr headline", ask(() -> server.post("/api/v1/risk/mr/headline", body)));
+        out.put("explain var", ask(() -> server.get("/api/v1/explain?kind=var&scope=NODE:MGMT~BANK&date=2026-09-30")));
+        // i9a mini-drill gap 2: the parametric figures explained on the engine path (the block the VaR routes add, from the same builder)
+        out.put("explain pvar", ask(() -> server.get("/api/v1/explain?kind=var&measure=pvar&scope=NODE:MGMT~BANK&date=2026-09-30")));
+        out.put("explain pgap", ask(() -> server.get("/api/v1/explain?kind=var&measure=pgap&scope=DESK:RATES&date=2026-09-30")));
+        out.put("explain why", ask(() -> server.get("/api/v1/explain?kind=var&part=why&scope=NODE:MGMT~BANK&from=2026-09-29&to=2026-09-30")));
+        out.values().forEach(F2ReadersOnEngineTest::drop);
+        return out;
     }
 
     @FunctionalInterface

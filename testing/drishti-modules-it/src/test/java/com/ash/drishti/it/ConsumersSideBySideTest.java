@@ -30,8 +30,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * R2 consumers other than the role Homes (R2_CUT_PLAN Appendix A): what reads VaR figures inside Drishti, read with
- * {@code var.consumers.route} in-tree and again on the engine (two servers over one lake, the family switch the only difference), each
- * after the official records of the three dates are captured and published. Now: the regulatory VaR report runs (every report of the
+ * {@code var.consumers.route} in-tree and again on the engine (the lane's two servers over the one shared lake: {@code in-tree}, every route
+ * in-tree, and {@code engine}, the release default; {@code var.consumers.route} has no per-request path), each after the official records
+ * of the three dates are captured and published. Now: the regulatory VaR report runs (every report of the
  * reports folder for its current period: the table's period statistics, its facts' backtest, the backtesting chart) and the VaR figures
  * of the desk and legal-entity pages (VarFigures' {@code VAR_ENGINE}: the headline, and each of an entity's books' VaR), the whole page
  * as the view answers it (its figures as the page renders them: the bits are RiskSideBySideTest's, the node headline), and (R2 lane B) the
@@ -46,11 +47,10 @@ class ConsumersSideBySideTest {
 
     @Test
     void theVarConsumersAreTheSameOnBothPaths() throws Exception {
-        String jars = SideBySide.riskJars();
-        SideBySide.requireRiskJars(jars);
-        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
-        Map<String, JsonNode> inTree = read(jars, lake, "in-tree");
-        Map<String, JsonNode> engine = read(jars, lake, "engine");
+        SideBySide.requireRiskJars(SideBySide.riskJars());
+        // the lane's two servers (-Dsbs.tier=heap: float64 rows on both, Profile.onTier)
+        Map<String, JsonNode> inTree = read(PackagedServer.shared(PackagedServer.Profile.IN_TREE.onTier()), "in-tree");
+        Map<String, JsonNode> engine = read(PackagedServer.shared(PackagedServer.Profile.ENGINE.onTier()), "engine");
         List<String> differences = new ArrayList<>();
         int refused = 0;
         for (var e : inTree.entrySet()) {
@@ -99,83 +99,69 @@ class ConsumersSideBySideTest {
         }
     }
 
-    private static Map<String, JsonNode> read(String jars, Path lake, String path) throws Exception {
-        Path work = FOLDER.resolve("server-" + path);
-        RiskSideBySideTest.deleteTree(work);
-        SideBySide.dropJars(Path.of(jars), work);
-        Map<String, String> env = new LinkedHashMap<>();
-        env.put("DRISHTI_VAR_CONSUMERS_ROUTE", path);
-        if (RiskSideBySideTest.HEAP) {                                 // -Dsbs.tier=heap: float64 rows on both paths
-            env.put("DRISHTI_VAR_TIER", "heap");
-            env.put("DRISHTI_VAR_MEMORY_MB", "900");
-            env.put("DRISHTI_VAR_OPEN_HEAP_MB", "700");
+    private static Map<String, JsonNode> read(PackagedServer server, String path) throws Exception {
+        String folder = server.work().toString();                   // the server's own folder, written <server> in the answers
+        RiskSideBySideTest.captureThreeDates(server);              // the start's captures (idempotent): the records' reader serves each
+        if (path.equals("engine")) {                              // the engine answers once its day is read: wait for it, once
+            long end = System.currentTimeMillis() + 180_000;
+            while (true) {
+                try {
+                    server.get("/api/v1/risk/var/scope?scope=NODE:MGMT~BANK&asOf=2026-09-30&path=engine");
+                    break;
+                } catch (IllegalStateException e) {
+                    assertThat(System.currentTimeMillis()).as("the engine answers within 180 s: " + e.getMessage()).isLessThan(end);
+                    Thread.sleep(3000);                           // a poll interval
+                }
+            }
         }
-        PackagedServer server = PackagedServer.start(work, lake, "2026-09-30", env);
-        try {
-            RiskSideBySideTest.captureThreeDates(server);
-            if (path.equals("engine")) {                              // the engine answers once its day is read: wait for it, once
-                long end = System.currentTimeMillis() + 180_000;
-                while (true) {
-                    try {
-                        server.get("/api/v1/risk/var/scope?scope=NODE:MGMT~BANK&asOf=2026-09-30&path=engine");
-                        break;
-                    } catch (IllegalStateException e) {
-                        assertThat(System.currentTimeMillis()).as("the engine answers within 180 s: " + e.getMessage()).isLessThan(end);
-                        Thread.sleep(3000);                           // a poll interval
-                    }
-                }
-            }
-            Map<String, JsonNode> out = new LinkedHashMap<>();
-            for (JsonNode r : server.get("/api/v1/risk/var/reports").path("reports")) {
-                String id = r.path("report").asText();
-                out.put("report " + id, run(server, "/api/v1/risk/var/reports/" + id + "/runs", work.toString()));
-            }
-            // the pages' VaR figures (VarFigures, VAR_ENGINE): every desk and entity, every system basket, and three positions of each
-            for (String kind : List.of("desk", "legal-entity", "system-basket", "position")) {
-                for (String id : kind.startsWith("system") || kind.equals("position") ? seeded(kind) : ids(kind)) {
-                    JsonNode v;
-                    try {
-                        v = settled(server, "/api/v1/views/" + kind + "/" + id + "?asOf=2026-09-30");
-                        strip(v, work.toString());
-                    } catch (IllegalStateException e) {
-                        v = PackagedServer.JSON.readTree("{\"refused\":" + PackagedServer.JSON.writeValueAsString(e.getMessage()) + "}");
-                    }
-                    out.put(kind + " " + id, v);
-                }
-            }
-            // the computed kind var-result (VRES: FORM results, blotters): the bank, every desk and entity, every system basket, the positions
-            List<String> vres = new ArrayList<>(List.of("BANK"));
-            ids("desk").forEach(d -> vres.add("DESK:" + d));
-            ids("legal-entity").forEach(e -> vres.add("LE:" + e));
-            seeded("system-basket").forEach(b -> vres.add("PORT:" + b));
-            seeded("position").forEach(x -> vres.add("POS:" + x));
-            for (String id : vres) {
+        Map<String, JsonNode> out = new LinkedHashMap<>();
+        for (JsonNode r : server.get("/api/v1/risk/var/reports").path("reports")) {
+            String id = r.path("report").asText();
+            out.put("report " + id, run(server, "/api/v1/risk/var/reports/" + id + "/runs", folder));
+        }
+        // the pages' VaR figures (VarFigures, VAR_ENGINE): every desk and entity, every system basket, and three positions of each
+        for (String kind : List.of("desk", "legal-entity", "system-basket", "position")) {
+            for (String id : kind.startsWith("system") || kind.equals("position") ? seeded(kind) : ids(kind)) {
                 JsonNode v;
                 try {
-                    v = server.get("/api/v1/entities/var-result/" + java.net.URLEncoder.encode(id, java.nio.charset.StandardCharsets.UTF_8)
-                            .replace("%3A", ":") + "/raw?asOf=2026-09-30");
-                    strip(v, work.toString());
-                    dropKeys(v, RUN_KEYS);
-                    keepKeysOnly(v, INTAKE_KEYS);
+                    v = settled(server, "/api/v1/views/" + kind + "/" + id + "?asOf=2026-09-30");
+                    strip(v, folder);
                 } catch (IllegalStateException e) {
                     v = PackagedServer.JSON.readTree("{\"refused\":" + PackagedServer.JSON.writeValueAsString(e.getMessage()) + "}");
                 }
-                out.put("var-result " + id, v);
+                out.put(kind + " " + id, v);
             }
-            if (Boolean.getBoolean("sbs.dump")) {                     // -Dsbs.dump=true: every answer of this server, one file each
-                Path d = Files.createDirectories(FOLDER.resolve("dump-" + path));
-                for (var e : out.entrySet()) {
-                    Files.writeString(d.resolve(e.getKey().replaceAll("[^A-Za-z0-9._-]", "_") + ".json"),
-                            PackagedServer.JSON.writerWithDefaultPrettyPrinter().writeValueAsString(e.getValue()));
-                }
-            }
-            if (path.equals("engine")) {                              // the runs were the engine's (the switch reached the reports)
-                assertThat(Files.readString(work.resolve("server.log"))).contains("figures from the market-risk engine");
-            }
-            return out;
-        } finally {
-            server.close();
         }
+        // the computed kind var-result (VRES: FORM results, blotters): the bank, every desk and entity, every system basket, the positions
+        List<String> vres = new ArrayList<>(List.of("BANK"));
+        ids("desk").forEach(d -> vres.add("DESK:" + d));
+        ids("legal-entity").forEach(e -> vres.add("LE:" + e));
+        seeded("system-basket").forEach(b -> vres.add("PORT:" + b));
+        seeded("position").forEach(x -> vres.add("POS:" + x));
+        for (String id : vres) {
+            JsonNode v;
+            try {
+                v = server.get("/api/v1/entities/var-result/" + java.net.URLEncoder.encode(id, java.nio.charset.StandardCharsets.UTF_8)
+                        .replace("%3A", ":") + "/raw?asOf=2026-09-30");
+                strip(v, folder);
+                dropKeys(v, RUN_KEYS);
+                keepKeysOnly(v, INTAKE_KEYS);
+            } catch (IllegalStateException e) {
+                v = PackagedServer.JSON.readTree("{\"refused\":" + PackagedServer.JSON.writeValueAsString(e.getMessage()) + "}");
+            }
+            out.put("var-result " + id, v);
+        }
+        if (Boolean.getBoolean("sbs.dump")) {                     // -Dsbs.dump=true: every answer of this server, one file each
+            Path d = Files.createDirectories(FOLDER.resolve("dump-" + path));
+            for (var e : out.entrySet()) {
+                Files.writeString(d.resolve(e.getKey().replaceAll("[^A-Za-z0-9._-]", "_") + ".json"),
+                        PackagedServer.JSON.writerWithDefaultPrettyPrinter().writeValueAsString(e.getValue()));
+            }
+        }
+        if (path.equals("engine")) {                              // the runs were the engine's (the switch reached the reports)
+            assertThat(Files.readString(server.work().resolve("server.log"))).contains("figures from the market-risk engine");
+        }
+        return out;
     }
 
     /**

@@ -30,14 +30,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
 /**
- * R2 side by side for the exposure family (docs/plans/R2_CUT_PLAN.md, "Switching a route"): one packaged server over the counterparty-risk
- * sample day with Drishti Risk's JARs dropped into {@code lib/engines}; the exposure scope route asked in-tree and through the {@code ccr}
+ * R2 side by side for the exposure family (docs/plans/R2_CUT_PLAN.md, "Switching a route"): the lane's server of the release default
+ * ({@code engine}) over the one shared lake, Drishti Risk's JARs in its {@code lib/engines}; the exposure scope route asked in-tree and through the {@code ccr}
  * engine for the bank, every legal entity, every counterparty and every netting set with paths: the figures, the peak date and the profile
  * must be equal; the engine's exact doubles must equal the recorder's raw bits ({@code drishti-risk tck/recorded/ccr}, the in-tree answers at
  * the freeze commit) for every recorded scope. Run:
@@ -46,7 +45,6 @@ import org.yaml.snakeyaml.Yaml;
  */
 class ExposureSideBySideTest {
 
-    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("side-by-side-ccr");
     static final String DATE = "2026-09-30";
     static final String ONLY = "counterparty-risk/simulation-run,counterparty-risk/exposure-path,counterparty-risk/netting-set,counterparty-risk/csa,"
             + "counterparty-risk/collateral-balance,counterparty-risk/credit-limit,market-risk/trade-valuation,core/counterparty,core/counterparty-group,"
@@ -67,8 +65,7 @@ class ExposureSideBySideTest {
     @BeforeAll
     @SuppressWarnings("unchecked")
     static void start() throws Exception {
-        String jars = SideBySide.riskJars();
-        SideBySide.requireRiskJars(jars);
+        SideBySide.requireRiskJars(SideBySide.riskJars());
         String rec = System.getProperty("drishti.risk.recorded", "");
         if (System.getenv("DRILL_REQUIRE_ENGINES") != null) {          // as requireRiskJars: the drill needs it, a skip would prove nothing
             org.junit.jupiter.api.Assertions.assertTrue(!rec.isBlank() && Files.isRegularFile(Path.of(rec)),
@@ -78,21 +75,10 @@ class ExposureSideBySideTest {
         try (Reader r = Files.newBufferedReader(Path.of(rec))) {
             recorded = (List<Map<String, Object>>) ((Map<String, Object>) new Yaml().load(r)).get("cases");
         }
-        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
-        Path work = FOLDER.resolve("server");
-        deleteTree(work);
-        SideBySide.dropJars(Path.of(jars), work);
-        // both tiers (R2 MC-12): the default mapped tier keeps the netting-set matrices float32 in the hot file and the engine follows it
-        // (config/engines/ccr.yaml vector-tier from drishti.ccr.exposure.tier); -Dsbs.tier=heap: float64 on both paths
-        String tier = System.getProperty("sbs.tier", "");
-        server = tier.isBlank() ? PackagedServer.start(work, lake, DATE) : PackagedServer.start(work, lake, DATE, Map.of("DRISHTI_EXPOSURE_TIER", tier));
-    }
-
-    @AfterAll
-    static void stop() {
-        if (server != null) {
-            server.close();
-        }
+        // the lane's server of the release default over the one shared lake, both paths asked of it (path=). Both tiers (R2 MC-12): the
+        // default mapped tier keeps the netting-set matrices float32 in the hot file and the engine follows it (config/engines/ccr.yaml
+        // vector-tier from drishti.ccr.exposure.tier); -Dsbs.tier=heap: float64 on both paths, the lane's heap-tier server (Profile.onTier)
+        server = PackagedServer.shared(PackagedServer.Profile.ENGINE.onTier());
     }
 
     /**
@@ -726,15 +712,5 @@ class ExposureSideBySideTest {
     @SuppressWarnings("unchecked")
     private static List<String> columns(Map<String, Object> tables, String name) {
         return (List<String>) ((Map<String, Object>) tables.get(name)).get("columns");
-    }
-
-    private static void deleteTree(Path p) throws IOException {
-        if (Files.isDirectory(p)) {
-            try (var s = Files.walk(p)) {
-                for (Path x : s.sorted(java.util.Comparator.reverseOrder()).toList()) {
-                    Files.delete(x);
-                }
-            }
-        }
     }
 }

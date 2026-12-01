@@ -26,7 +26,7 @@ import java.util.List;
  * (250 scenarios, USD), BANK VaR 167,372,692 and ES 210,131,972, DESK:RATES VaR 74,633,680 and ES 79,246,576. Green before the flip; it must
  * stay green after: the day the default is the engine, this is the behaviour diff the drill reads. One class a family
  * ({@link BehaviourDiffVarTest}, {@link BehaviourDiffExposureTest}, {@link BehaviourDiffSimmTest}: each under 300 s, TEST_SERVERS_REPLAN (c)),
- * all three on the lane's server of the release default ({@link PackagedServer.Profile#OPEN}) over the one shared lake; the cases of T1 to
+ * all three on the lane's server of the release default ({@link PackagedServer.Profile#ENGINE}) over the one shared lake; the cases of T1 to
  * T3 (no case names a cause here: none is expected short). The three floors of answers compared (more than 80, 55 and 13) add up to the
  * one class's floor they replace (more than 150).
  */
@@ -41,7 +41,7 @@ final class BehaviourDiff {
     /** The lane's server of the release default (the engine JARs are the precondition, as for every engine test). */
     static PackagedServer server() throws Exception {
         SideBySide.requireRiskJars(SideBySide.riskJars());
-        return PackagedServer.shared(PackagedServer.Profile.OPEN);
+        return PackagedServer.shared(PackagedServer.Profile.ENGINE);
     }
 
     /** One family's cases on the release default against its recorded shapes; the answers that lost a key or changed a figure are kept. */

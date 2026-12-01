@@ -19,7 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -27,22 +26,19 @@ import org.junit.jupiter.api.Test;
 
 /**
  * R2 consumers, the role Homes (VarHomeMeasures, VarHomeBacktest): the Homes' tables read with {@code var.consumers.route} in-tree and
- * again with it on the engine (two servers over one lake, the family switch the only difference); the rows must be equal. Skipped when
- * no folder of Risk JARs is given (-Ddrishti.risk.jars).
+ * again with it on the engine (the lane's {@code in-tree} and {@code engine} servers over the one shared lake, which open these Homes to any
+ * caller: PackagedServer.HOMES); the rows must be equal. Skipped when no folder of Risk JARs is given (-Ddrishti.risk.jars).
  */
 class HomesSideBySideTest {
 
-    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("homes-side-by-side");
     static final List<String> HOMES = List.of("risk-manager", "risk-officer", "quant", "trader");
     static final List<String> TABLES = List.of("home_kpis", "home_desk_limits", "home_backtest");
 
     @Test
     void theHomesVarTablesAreTheSameOnBothPaths() throws Exception {
-        String jars = SideBySide.riskJars();
-        SideBySide.requireRiskJars(jars);
-        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
-        Map<String, JsonNode> inTree = read(jars, lake, "in-tree");
-        Map<String, JsonNode> engine = read(jars, lake, "engine");
+        SideBySide.requireRiskJars(SideBySide.riskJars());
+        Map<String, JsonNode> inTree = read(PackagedServer.shared(PackagedServer.Profile.IN_TREE.onTier()), "in-tree");
+        Map<String, JsonNode> engine = read(PackagedServer.shared(PackagedServer.Profile.ENGINE.onTier()), "engine");
         List<String> differences = new ArrayList<>();
         int rows = 0;
         for (var e : inTree.entrySet()) {
@@ -65,12 +61,8 @@ class HomesSideBySideTest {
         return s.substring(0, Math.min(400, s.length()));
     }
 
-    private static Map<String, JsonNode> read(String jars, Path lake, String path) throws IOException, InterruptedException {
-        Path work = FOLDER.resolve("server-" + path);
-        RiskSideBySideTest.deleteTree(work);
-        SideBySide.dropJars(Path.of(jars), work);
-        PackagedServer server = PackagedServer.start(work, lake, "2026-09-30", Map.of("DRISHTI_VAR_CONSUMERS_ROUTE", path, "DRISHTI_HOMES_ROLES_*", String.join(",", HOMES)));
-        if (path.equals("engine")) {                              // the engine starts with the server but answers when its day is read: wait for it
+    private static Map<String, JsonNode> read(PackagedServer server, String path) throws IOException, InterruptedException {
+        if (path.equals("engine")) {                              // the engine answers when its day is read: wait for it
             long end = System.currentTimeMillis() + 180_000;
             while (true) {
                 try {
@@ -78,27 +70,22 @@ class HomesSideBySideTest {
                     break;
                 } catch (IllegalStateException e) {
                     if (System.currentTimeMillis() > end) {
-                        server.close();
                         throw e;
                     }
                     Thread.sleep(3000);
                 }
             }
         }
-        try {
-            Map<String, JsonNode> out = new java.util.LinkedHashMap<>();
-            for (String h : HOMES) {
-                for (String t : TABLES) {
-                    try {
-                        out.put(h + "/" + t, server.get("/api/v1/homes/" + h + "/tables/" + t));
-                    } catch (IllegalStateException e) {
-                        out.put(h + "/" + t, PackagedServer.JSON.readTree("{\"refused\":\"" + e.getMessage().replace("\"", "'").replace("\\", "/") + "\"}"));
-                    }
+        Map<String, JsonNode> out = new java.util.LinkedHashMap<>();
+        for (String h : HOMES) {
+            for (String t : TABLES) {
+                try {
+                    out.put(h + "/" + t, server.get("/api/v1/homes/" + h + "/tables/" + t));
+                } catch (IllegalStateException e) {
+                    out.put(h + "/" + t, PackagedServer.JSON.readTree("{\"refused\":\"" + e.getMessage().replace("\"", "'").replace("\\", "/") + "\"}"));
                 }
             }
-            return out;
-        } finally {
-            server.close();
         }
+        return out;
     }
 }

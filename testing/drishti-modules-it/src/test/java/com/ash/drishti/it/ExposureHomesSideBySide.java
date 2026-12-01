@@ -17,24 +17,23 @@ package com.ash.drishti.it;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 /**
  * R2 exposure consumers, the netting-set and counterparty pages' exposure figures ({@code ExposureFigures}, {@code EXPOSURE_ENGINE}) and the role Homes ({@code ExposureHomeMeasures}: the PFE KPI and the exposure-by-counterparty table with each
- * counterparty's credit limit): the credit officer's Home tables read with {@code exposure.route} in-tree and again on the engine (two
- * servers over one counterparty-risk lake, the family switch the only difference); every row must be equal (rows of a table compared in
- * counterparty order: the Home sorts by limit use, and counterparties of equal use keep their source's order). The tier is the default
- * (mapped) unless {@code -Dsbs.tier=heap}. Skipped when no folder of Risk JARs is given (-Ddrishti.risk.jars).
+ * counterparty's credit limit): the credit officer's Home tables read with {@code exposure.route} in-tree and again on the engine (the
+ * lane's {@code in-tree} and {@code engine} servers over the one shared lake, which open the Home to any caller: PackagedServer.HOMES); every
+ * row must be equal (rows of a table compared in counterparty order: the Home sorts by limit use, and counterparties of equal use keep their
+ * source's order). The tier is the default (mapped) unless {@code -Dsbs.tier=heap} (Profile.onTier). Skipped when no folder of Risk JARs is
+ * given (-Ddrishti.risk.jars).
  *
  * <p>Two classes (each under 300 s, TEST_SERVERS_REPLAN (c)): {@link ExposureHomesTablesSideBySideTest} (the Home tables and the pages) and
  * {@link ExposureHomesOfficialSideBySideTest} (the official record); this class holds what both do.
  */
 final class ExposureHomesSideBySide {
 
-    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("exposure-homes-side-by-side");
     static final List<String> HOMES = List.of("credit-officer");
     static final List<String> TABLES = List.of("home_kpis", "home_exposure", "home_exceptions");
     static final java.util.Set<String> PANELS = java.util.Set.of("exposure", "exposureEngine");
@@ -46,12 +45,11 @@ final class ExposureHomesSideBySide {
         void read(PackagedServer server, String path, Map<String, List<String>> out) throws IOException, InterruptedException;
     }
 
-    /** {@code part} read on both paths, each on a server of its own ({@code exposure.route} the only difference): {in-tree, engine}. */
+    /** {@code part} read on both paths, each on the lane's server of the route ({@code exposure.route} has no per-request path): {in-tree, engine}. */
     static List<Map<String, List<String>>> bothPaths(String name, Part part) throws IOException, InterruptedException {
-        String jars = SideBySide.riskJars();
-        SideBySide.requireRiskJars(jars);
-        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
-        return List.of(read(jars, lake, name, "in-tree", part), read(jars, lake, name, "engine", part));
+        SideBySide.requireRiskJars(SideBySide.riskJars());
+        return List.of(read(PackagedServer.shared(PackagedServer.Profile.IN_TREE.onTier()), "in-tree", part),
+                read(PackagedServer.shared(PackagedServer.Profile.ENGINE.onTier()), "engine", part));
     }
 
     /** The keys of {@code inTree} whose rows differ on the engine. */
@@ -95,25 +93,12 @@ final class ExposureHomesSideBySide {
         }
     }
 
-    private static Map<String, List<String>> read(String jars, Path lake, String name, String path, Part part) throws IOException, InterruptedException {
-        Path work = FOLDER.resolve(name + "-server-" + path);
-        RiskSideBySideTest.deleteTree(work);
-        SideBySide.dropJars(Path.of(jars), work);
-        Map<String, String> env = new java.util.HashMap<>(Map.of("DRISHTI_EXPOSURE_ROUTE", path, "DRISHTI_HOMES_ROLES_*", String.join(",", HOMES)));
-        String tier = System.getProperty("sbs.tier", "");
-        if (!tier.isBlank()) {
-            env.put("DRISHTI_EXPOSURE_TIER", tier);
-        }
-        PackagedServer server = PackagedServer.start(work, lake, ExposureSideBySideTest.DATE, env);
-        try {
-            // both paths answer the bank's exposure before the Home is read (the engine answers once its day is read)
-            server.get("/api/v1/risk/exposure/scope?scope=BANK&asOf=" + ExposureSideBySideTest.DATE + "&path=" + path);
-            Map<String, List<String>> out = new java.util.LinkedHashMap<>();
-            part.read(server, path, out);
-            return out;
-        } finally {
-            server.close();
-        }
+    private static Map<String, List<String>> read(PackagedServer server, String path, Part part) throws IOException, InterruptedException {
+        // both paths answer the bank's exposure before the Home is read (the engine answers once its day is read)
+        server.get("/api/v1/risk/exposure/scope?scope=BANK&asOf=" + ExposureSideBySideTest.DATE + "&path=" + path);
+        Map<String, List<String>> out = new java.util.LinkedHashMap<>();
+        part.read(server, path, out);
+        return out;
     }
 
     /** The Home tables of every Home and the netting-set and counterparty pages' exposure figures (ExposureFigures, EXPOSURE_ENGINE). */

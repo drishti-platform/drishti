@@ -74,21 +74,39 @@ class PackagedVarGoldenTest {
 
     @BeforeAll
     static void start() throws Exception {
+        if (server != null) {
+            return;
+        }
         try (InputStream in = new GZIPInputStream(Files.newInputStream(PackagedServer.REPO.resolve(GOLDEN)))) {
             golden = PackagedServer.JSON.readTree(in);
         }
-        server = PackagedServer.shared(PackagedServer.Profile.OPEN);      // the lane's server of the release default, on the one shared lake
+        server = PackagedServer.shared(PackagedServer.Profile.ENGINE);      // the lane's server of the release default, on the one shared lake
     }
 
+    /**
+     * The golden's cases of one date (two windows x two currencies), each class a date (each under 300 s, TEST_SERVERS_REPLAN (c)):
+     * this class 2026-09-28, {@link PackagedVarGoldenSept29Test} and {@link PackagedVarGoldenSept30Test} the others. The three dates together
+     * ask more than 1,500 scopes, as the one class did: each date more than a third of them.
+     */
     @Test
     void everyCaseOfTheGoldenMatrixAsTheServerOnPackagesAnswersIt() throws Exception {
+        everyCaseOf("2026-09-28");
+    }
+
+    /** Every case of {@code date} in the golden file, asked of the lane's server and compared; the scopes asked, more than 1,500 / 3. */
+    static void everyCaseOf(String date) throws Exception {
         assertThat(golden.size()).as("three dates x two windows x two currencies").isEqualTo(12);
         List<String> wrong = new ArrayList<>();
         int compared = 0;
+        int ofDate = 0;
         Iterator<String> cases = golden.fieldNames();
         while (cases.hasNext()) {
             String c = cases.next();
             String[] k = c.split("/");
+            if (!k[0].equals(date)) {
+                continue;
+            }
+            ofDate++;
             JsonNode want = golden.get(c);
             for (String section : List.of("nodes", "baskets")) {
                 Iterator<Map.Entry<String, JsonNode>> it = want.get(section).fields();
@@ -99,7 +117,8 @@ class PackagedVarGoldenTest {
                 }
             }
         }
-        assertThat(compared).as("scopes asked").isGreaterThan(1500);
+        assertThat(ofDate).as("the cases of " + date + ": two windows x two currencies").isEqualTo(4);
+        assertThat(compared).as("scopes asked on " + date + " (more than 1,500 over the three dates)").isGreaterThan(1500 / 3);
         assertThat(wrong).as("figures that differ from the golden").isEmpty();
     }
 

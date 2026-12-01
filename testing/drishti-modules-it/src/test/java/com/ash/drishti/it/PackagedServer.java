@@ -87,6 +87,11 @@ final class PackagedServer implements AutoCloseable {
         return handle.pid();
     }
 
+    /** The server's own folder: its log, its official results, the folder its answers name (a pair class writes it {@code <server>}). */
+    Path work() {
+        return work;
+    }
+
     /** True for a lane server ({@link #shared}): other test JVMs ask it too, so a test changes nothing server-wide on it. */
     boolean isShared() {
         return process == null;
@@ -393,7 +398,8 @@ final class PackagedServer implements AutoCloseable {
         Path log = lane.resolve("lake-" + Hashes.sha256Hex(only + "|" + asOf + "|" + extra).substring(0, 12) + ".log");
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(REPO.toFile()).redirectError(log.toFile());
         // the lake build boots the modules (the resolver): into the lane's own scratch folders, never the checkout's data/ or the home folder
-        isolate(pb.environment(), lane.resolve("lake-home"), Set.of("DRISHTI_PYTHON", "DRISHTI_JAVA_HOME", "DRISHTI_RESOLVED_CACHE", "DRISHTI_LAKE_CACHE"));
+        isolate(pb.environment(), lane.resolve("lake-home"), Set.of("DRISHTI_PYTHON", "DRISHTI_JAVA_HOME", "DRISHTI_RESOLVED_CACHE", "DRISHTI_LAKE_CACHE",
+                "DRISHTI_LAKE_BUILD_THREADS"));   // the build's CPU budget (a drill's, a lane's) holds for a build this JVM asks for too
         pb.environment().put("DRISHTI_DATA_DIR", lane.resolve("lake-data").toString());
         pb.environment().put("DRISHTI_TMP_DIR", lane.resolve("lake-tmp").toString());
         Process p = pb.start();
@@ -488,13 +494,14 @@ final class PackagedServer implements AutoCloseable {
     /**
      * A lane server's configuration: a name and the settings beside the common ones (the shared lake, demo off, offline, the lake's
      * business today, system baskets, the whole scenario window, the SIMM parameters of the test data, its official-result roots in its
-     * own folder). The Java profiles of the drill's servers (TEST_SERVERS_REPLAN revision 3): {@link #OPEN} (sign-in off, the release
-     * default routes) and {@link #IN_TREE} (all four routes in-tree); the registry keys a server by the profile, the exec jar's digest and the
-     * lake's hash ({@code lane_servers.profile_key}).
+     * own folder, the role Homes every side by side reads). The Java profiles of the drill's servers (I9B_DRILL_DESIGN, S1 and S2):
+     * {@link #ENGINE} (sign-in off, the release default routes: every risk route and the VaR consumers on the engine) and {@link #IN_TREE}
+     * (all four routes in-tree); a pair class asks both and compares (engine against in-tree), never a server of its own. The registry keys a
+     * server by the profile, the exec jar's digest and the lake's hash ({@code lane_servers.profile_key}).
      */
     record Profile(String name, Map<String, String> env) {
 
-        static final Profile OPEN = new Profile("open", Map.of());
+        static final Profile ENGINE = new Profile("engine", Map.of());
         static final Profile IN_TREE = new Profile("in-tree", routes("in-tree", "in-tree", "in-tree", "in-tree"));
 
         /**
@@ -516,6 +523,9 @@ final class PackagedServer implements AutoCloseable {
             return new Profile(name + "-" + tier, m);
         }
     }
+
+    /** The role Homes every lane server opens to any caller (the VaR Homes of HomesSideBySideTest, the credit officer's of the exposure pair). */
+    static final List<String> HOMES = List.of("risk-manager", "risk-officer", "quant", "trader", "credit-officer");
 
     /** The lane servers this JVM attached to, by key: every class and test of the JVM asks the same one. */
     private static final Map<String, PackagedServer> LANE = new java.util.concurrent.ConcurrentHashMap<>();
@@ -645,6 +655,9 @@ final class PackagedServer implements AutoCloseable {
         env.put("LAKE_CCR_OFFICIAL_ROOT", "{work}/ccr-official");
         env.put("DRISHTI_MARKET_RISK_REQUEST_SECONDS", "300");
         env.put("DRISHTI_SIMM_PARAMETERS", "{work}/simm-parameters");
+        // the role Homes the pair classes read (HomesSideBySideTest, ExposureHomesSideBySide): a caller of any role opens them (homes.roles is
+        // the site's map of role to Homes, read at the start; it changes which Homes a person is offered, never a figure)
+        env.put("DRISHTI_HOMES_ROLES_*", String.join(",", HOMES));
         if (!System.getProperty("sbs.blas", "").isBlank()) {
             env.put("DRISHTI_NATIVE_BLAS_MODE", System.getProperty("sbs.blas"));
         }
@@ -795,7 +808,7 @@ final class PackagedServer implements AutoCloseable {
                 env.put(k, v);
             }
         });
-        AutoCloseable slot = ownSlot();                                 // one of the registry's two own-server slots, held until it stops
+        AutoCloseable slot = ownSlot();                                 // one of the registry's three own-server slots, held until it stops
         PackagedServer server;
         try {
             server = new PackagedServer(work, pb.start(), port, dates);
@@ -1004,11 +1017,11 @@ final class PackagedServer implements AutoCloseable {
         }
     }
 
-    /** How many own servers the registry runs at once beside the profiles' (TEST_SERVERS_REPLAN revision 3: slot("own", 2)). */
-    static final int OWN_SLOTS = 2;
+    /** How many own servers the registry runs at once beside the profiles' (I9B_DRILL_DESIGN: three own slots, slot("own", 3), as Python counts them). */
+    static final int OWN_SLOTS = 3;
 
     /**
-     * One of the registry's {@value #OWN_SLOTS} own-server slots ({@code lane_servers.slot("own", 2)}: a record lock on
+     * One of the registry's {@value #OWN_SLOTS} own-server slots ({@code lane_servers.slot("own", 3)}: a record lock on
      * {@code <registry>/slots/own-<i>.lock}, the lock Python's {@code lockf} takes, so pytest workers and Java forks count together),
      * waited for while every one is held; closing it lets it go.
      */

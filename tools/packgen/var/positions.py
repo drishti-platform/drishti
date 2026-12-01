@@ -168,6 +168,10 @@ LETTERS = 12
 SPLIT_BOOKS = ("BOOK-RATES-1", "BOOK-FX-1")
 #: a P&L vector's id prefix (2.9.5: PNL-<trade or position>-<set>; PV- before)
 PNL_ID = "PNL-"
+#: positions whose source still names a trade that matured before the date (VAR_GUIDE.md, "Matured items": the PVs are sent whole, so the
+#: figures stay; the date's record flags the position, provenance.matured.inside): (date, position) -> the matured trades named after its own,
+#: each a MATURED trade of the position's book and product in the trade feed. Only in TRADE_IDS: never summed into a PV.
+MATURED_NAMED = {("2026-09-30", "POS-BOOK-COMM-1~1000022"): ["1004953"], ("2026-09-30", "POS-BOOK-COMM-2~1000035"): ["1004320"]}
 
 
 def letter_id(n: int) -> str:
@@ -354,7 +358,7 @@ class Batch:
         share a currency (else as a P&L vector, in USD). ``scenario_set``: the normal set's rows, or the stress set's."""
         pv_form = all("SCENARIO_PV" in r for r in rows) and len({r["CURRENCY"] for r in rows}) == 1
         first = rows[0]
-        ids = [r["TRADE_ID"] for r in rows]
+        ids = [r["TRADE_ID"] for r in rows] + MATURED_NAMED.get((self.cob, pid), [])
         qty = sum(float(r["QUANTITY"]) for r in rows)
         cps = sorted({r.get("COUNTERPARTY") or "" for r in rows} - {""})
         place = {k: first.get(k) for k in ("BUSINESS_DATE", "TRADE_STATUS", "LEGAL_ENTITY", "DIVISION", "DESK", "TT_BOOK",

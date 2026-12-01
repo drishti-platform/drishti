@@ -52,7 +52,7 @@ class SimmSideBySideTest {
         SideBySide.requireRiskJars(jars);
         // the lane's server of the release default on the one shared lake: the in-tree path's parameter folder (DRISHTI_SIMM_PARAMETERS)
         // holds the same TOY file the lake's simm-parameters row holds; -Dsbs.tier: the exposure tier the server keeps (Profile.onTier)
-        server = PackagedServer.shared(PackagedServer.Profile.OPEN.onTier());
+        server = PackagedServer.shared(PackagedServer.Profile.ENGINE.onTier());
     }
 
     @Test

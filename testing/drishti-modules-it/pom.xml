@@ -132,7 +132,11 @@
     </plugins>
   </build>
   <profiles>
-    <!-- the drill's java-it lane: the parent's profile of this id skips every other module's tests; this module's run -->
+    <!-- the drill's java-it lane: the parent's profile of this id skips every other module's tests; this module's run. From the gate's build
+         (I9B_DRILL_DESIGN, "Java parts from the gate's build"): after `clean install -DskipTests` in the same tree, run
+         `./mvnw -o verify -pl testing/drishti-modules-it -Ddrishti.only-modules-it` with no -am and no clean: the reactor's jars come from
+         the local repository, the exec jar, the packages and lib/engines from the gate's target/ folders (the paths below), so nothing is
+         compiled or packaged again and the lane servers the gate warmed (keyed by the exec jar's digest) are the ones the tests attach to -->
     <profile>
       <id>only-modules-it</id>
       <activation><property><name>drishti.only-modules-it</name></property></activation>

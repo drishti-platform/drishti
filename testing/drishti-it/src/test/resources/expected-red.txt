@@ -12,4 +12,4 @@ kernel/drishti-server/src/test/java/com/ash/drishti/server/ConnectorOverrideApiT
 kernel/drishti-server/src/test/java/com/ash/drishti/server/net/NetConnectorOverrideTest.java  B5
 testing/drishti-it/src/test/java/com/ash/drishti/it/ConnectorFilesWriteNothingTest.java  B5
 testing/drishti-it/src/test/java/com/ash/drishti/it/OverrideSchemaTest.java  B5
-testing/drishti-modules-it/src/test/java/com/ash/drishti/it/EngineFaultsTest.java  B1,B2
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/EngineFaultsTest.java  B1

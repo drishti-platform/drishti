@@ -40,12 +40,10 @@ import org.junit.jupiter.api.Test;
  * <ul>
  *   <li>F3 / T-D2-2 (B1): an engine whose {@code init} hangs for ever; the server is ready, that engine ends FAILED {@code ENG-1017}
  *       "did not start within", and its neighbour answers.</li>
- *   <li>LEDGER-START (B2): an engine switched off through the ledger stays off after the node restarts: Admin and the host both say off, its
- *       sessions and memory are 0.</li>
  * </ul>
  * F5 (out of memory in a call) is the host-level {@code QuarantineFreesSessionsTest} (drishti-engine-host); F8 (switch-off mid-ask) is
- * {@code PackagedPackLifecycleTest}; F10 (a module provider throws an Error, MODULE-GUARD) and F12 (an i9a data folder under the i9b server)
- * are not here yet. Own servers, because the start itself is what is tested (boot, restart): the fault JAR must never be on a lane server.
+ * {@code PackagedPackLifecycleTest}; LEDGER-START (B2) is {@code LedgerStartTest} (lane B2); F10 (a module provider throws an Error, MODULE-GUARD) and F12 (an i9a data folder under the i9b server)
+ * are not here yet. An own server, because the start itself is what is tested (boot): the fault JAR must never be on a lane server.
  */
 class EngineFaultsTest {
 
@@ -95,15 +93,6 @@ class EngineFaultsTest {
         return JSON.createObjectNode().put("state", "absent");
     }
 
-    static JsonNode adminRow(PackagedServer server, String id) throws Exception {
-        for (JsonNode e : Quick.of(server, "GET", "/api/v1/admin/engines", null).json().path("engines")) {
-            if (e.path("id").asText().equals(id)) {
-                return e;
-            }
-        }
-        return JSON.createObjectNode().put("state", "absent");
-    }
-
     static final String ASK = "/api/v1/engines/" + EngineFaultJar.NEIGHBOUR + "/outputs/result?fault=ok";
 
     @ExpectedRed(blocker = "B1", because = "EngineHost.start runs engine init on the start thread under the host lock: a hanging init holds every engine and the start")
@@ -145,50 +134,6 @@ class EngineFaultsTest {
             } else {
                 System.setProperty("sbs.ready.minutes", before);
             }
-        }
-    }
-
-    @ExpectedRed(blocker = "B2", because = "EngineHost.start reads the engine FILE's enabled flag only: an engine the ledger says off starts at the next server start")
-    @Test
-    void anEngineSwitchedOffInTheLedgerStaysOffAtTheNextStart() throws Exception {
-        Path lake = PackagedServer.sharedLake();
-        Path work = FOLDER.resolve("ledger-start");
-        RiskSideBySideTest.deleteTree(work);
-        home(work, 30);
-        try (PackagedServer server = PackagedServer.start(work, lake, "2026-09-30", Map.of(), null, false)) {
-            assertThat(hostCard(server, EngineFaultJar.NEIGHBOUR).path("state").asText()).isEqualTo("running");
-            assertThat(Quick.of(server, "GET", ASK, null).status()).as("answers while on (a session is open)").isEqualTo(200);
-            Quick off = Quick.of(server, "POST", "/api/v1/admin/engines",
-                    "{\"reason\":\"LEDGER-START: off before a restart\",\"changes\":[{\"engine\":\"" + EngineFaultJar.NEIGHBOUR + "\",\"on\":false}],\"withDependents\":true}");
-            assertThat(off.status()).as(off.text()).isEqualTo(200);
-        }
-        try (Stream<Path> s = Files.list(work.resolve("config"))) {        // the config parts made again, as a restart does (the data folder, the ledger, stays)
-            for (Path c : s.toList()) {
-                if (Files.isSymbolicLink(c)) {
-                    Files.delete(c);
-                } else {
-                    RiskSideBySideTest.deleteTree(c);
-                }
-            }
-        }
-        home(work, 30);
-        try (PackagedServer again = PackagedServer.start(work, lake, "2026-09-30", Map.of(), null, false)) {
-            JsonNode row = adminRow(again, EngineFaultJar.NEIGHBOUR);
-            assertThat(row.path("on").asBoolean(true)).as("Admin says off: " + row).isFalse();
-            assertThat(row.path("state").asText()).as("Admin's state word: " + row).isEqualTo("off");
-            JsonNode card = hostCard(again, EngineFaultJar.NEIGHBOUR);
-            assertThat(card.path("state").asText()).as("the host has not started it: " + card).isEqualTo("off");
-            assertThat(card.path("sessions").asInt()).isZero();
-            assertThat(card.path("memoryBytes").asLong()).isZero();
-            String listed = "";
-            for (JsonNode e : Quick.of(again, "GET", "/api/v1/engines", null).json().path("engines")) {
-                if (e.path("id").asText().equals(EngineFaultJar.NEIGHBOUR)) {
-                    listed = e.path("state").asText();
-                }
-            }
-            assertThat(listed).as("the engines list says off, not running, for a switch the ledger holds").isIn("off", "");
-            assertThat(Quick.of(again, "GET", ASK, null).status()).as("an engine that is off does not answer").isGreaterThanOrEqualTo(400);
-            assertThat(hostCard(again, EngineFaultJar.FAULTY).path("state").asText()).as("the engine the ledger did not switch runs").isEqualTo("running");
         }
     }
 }

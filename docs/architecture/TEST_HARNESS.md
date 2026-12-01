@@ -1210,7 +1210,7 @@ written and committed before the fix, and it is RED. It is never weakened and ne
 The fault engines of the drill (`engine-fault` hangs in `init` or `start` when told and faults an ask as its `fault` parameter says;
 `engine-fault-ok` is the healthy neighbour) are built by the test itself (`EngineFaultJar` in drishti-testkit compiles its sources into
 `engine-fault-1.0.0.jar` in the test's own folder): a host test (`FaultHome`, drishti-engine-host) or an own packaged server
-(`EngineFaultsTest`, drishti-modules-it, listed in `own-test-servers.txt` as boot and restart) drops it into `lib/engines`.
+(`EngineFaultsTest`, drishti-modules-it, listed in `own-test-servers.txt` as boot) drops it into `lib/engines`.
 `NoFaultEngineShippedTest` keeps it out of everything the build ships.
 
 ## 4. Numbers to hold

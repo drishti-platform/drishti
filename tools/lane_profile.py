@@ -70,8 +70,8 @@ PASSWORD = "long-enough-pass-1"
 #: the common server's heap (replan section (a) / revision 5: 8 GB to start, lowered from the measured heap after collection)
 HEAP = os.environ.get("DRILL_TEST_SERVER_HEAP") or os.environ.get("DRISHTI_LANE_HEAP", "8g")
 #: the ceiling of the connectors' search indexes together (Admin -> Caches: each connector's size, ``stats.searchIndexBytes``), in MB, on the
-#: committed-lake lane server: i9b D1 (a kind is indexed only with a type-ahead or ``search: true``; an entry keeps no subtitle or lower-cased text)
-SEARCH_INDEX_CEILING_MB = 60
+#: committed-lake lane server: i9b D1 (the connectors' one search rule; an entry keeps no subtitle or lower-cased text). Measured 18.3 MB (2026-12-01), ceiling = +20%; before about 153 MB
+SEARCH_INDEX_CEILING_MB = 22
 #: how many pytest workers a lane may have: one desk user each
 WORKERS = 12
 

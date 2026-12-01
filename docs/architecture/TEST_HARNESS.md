@@ -199,6 +199,18 @@ production too, so the lane also tests that one person's session never leaks int
   next to fold in: each one that can take the default set-up moves to the lane server.
 - **The read-only guard** (3.23) needs a server no one else writes to: it runs only with `DRISHTI_LANE_SERVERS=0` (every caller its own
   server, as before).
+- **Java test JVMs share them too** (TEST_SERVERS_REPLAN (c)). `PackagedServer.shared(Profile)` in testing/drishti-modules-it asks
+  `lane_servers.py ensure --dir <lane> --key <profile-hash> --attach-pid <jvm> --attach-pid <maven> --cmd-file <json>`: under the
+  lane's lock it starts the server from the command file (the exec jar, the whole environment, what its work folder links and copies,
+  its health paths) unless a live, healthy one runs, attaches the fork and the Maven run that forked it, and prints the state. Surefire
+  keeps a JVM per class (`reuseForks=false`); the server outlives a fork, never the run, and the watchdog reaps it after a killed fork.
+  Two profiles over the ONE shared lake (`var_stack.SHARED_AS_OF`, the same lake-cache folder the browser lanes read): `engine` (the
+  release default routes) and `in-tree` (all four routes in-tree); official results go to the server's own folder, the lake is never
+  written. The handle speaks the committed data's dates (2026-09-28 to 2026-09-30; the shared lake holds them moved to end on
+  2026-11-06). The lane folder: `DRISHTI_LANE_DIR`, else `target/g14/lane`. A class with its own server is listed with a reason of a
+  fixed vocabulary in `testing/drishti-it/src/test/resources/own-test-servers.txt` (`OwnTestServersTest`, a ceiling that only goes
+  down); its lake is `PackagedServer.lake(only)`, a lake-cache folder keyed by the hash of the test data, its generators and the loader
+  (kept across `mvn clean`), read in place.
 - `-vv` on the drill's browser lane: a run killed half way still names every test it started.
 - **The timing tests run alone.** A Java test that measures time or counts the JVM's threads is tagged `timing`: the parent pom leaves it
   out of the parallel forks and runs it in `timing-budget-tests` (one JVM, after the module's other tests) in the modules that set

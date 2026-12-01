@@ -40,8 +40,7 @@ class HomesSideBySideTest {
     void theHomesVarTablesAreTheSameOnBothPaths() throws Exception {
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, PackagedVarGoldenTest.ONLY);
+        Path lake = PackagedServer.lake(PackagedVarGoldenTest.ONLY);   // the lake cache's, read only
         Map<String, JsonNode> inTree = read(jars, lake, "in-tree");
         Map<String, JsonNode> engine = read(jars, lake, "engine");
         List<String> differences = new ArrayList<>();

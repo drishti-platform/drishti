@@ -51,8 +51,7 @@ class RiskSideBySideCadTest {
         try (InputStream in = new GZIPInputStream(Files.newInputStream(PackagedServer.REPO.resolve(PackagedVarGoldenTest.GOLDEN)))) {
             golden = PackagedServer.JSON.readTree(in);
         }
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, PackagedVarGoldenTest.ONLY);
+        Path lake = PackagedServer.lake(PackagedVarGoldenTest.ONLY);   // the lake cache's, read only
         Path work = FOLDER.resolve("server");
         RiskSideBySideTest.deleteTree(work);
         SideBySide.dropJars(Path.of(jars), work);

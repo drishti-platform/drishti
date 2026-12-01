@@ -1832,7 +1832,7 @@ engine JARs: the ones the Drishti build placed in `<repo>/lib/engines` (linked i
 |---|---|
 | `RiskSideBySideTest`, `RiskSideBySideCadTest`, `RiskMaxPartsSideBySideTest` | one packaged server asked each VaR route twice, `path=in-tree` and `path=engine` (tree, contributions, scope kinds, lenses, what-ifs, history, statistics, backtesting, captures, another reporting currency, the largest-parts cut): the named fields are equal, VaR and ES to the last bit. Any difference is listed with its words and fails the test |
 | `ConsumersSideBySideTest`, `HomesSideBySideTest` | the same for what reads VaR inside Drishti: the role Homes' tables and the reports' records |
-| `ExposureSideBySideTest`, `ExposureHomesSideBySideTest`, `SimmSideBySideTest` | the same for exposure and SIMM (the engine is their default; these keep it equal to the in-tree path) |
+| `ExposureSideBySideTest`, `ExposureHomesTablesSideBySideTest`, `ExposureHomesOfficialSideBySideTest`, `SimmSideBySideTest` | the same for exposure and SIMM (the engine is their default; these keep it equal to the in-tree path) |
 | `PackagedVarGoldenTest` | the headline figures of the committed sample lake, asserted by name |
 | `RiskSpeedCheckTest` (`-Dspeed.gate=true -Dspeed.pages=true`) | a lake of 100,000 positions: the engine's figures equal in-tree's, the page families' timings (bank, desk, book, tree, positions, role Homes) against the page bar, two viewers of one date in turn, a warm repeat with no cache miss. Figures and method: [BENCHMARK.md](../admin/BENCHMARK.md) |
 | `PreparedDateTest` | an ask at start is told "preparing", the date is ready shortly after, a load committed while people ask never produces an error or a stale figure, and the first ask after it is answered from the cache |

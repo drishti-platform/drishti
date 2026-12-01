@@ -18,13 +18,10 @@ package com.ash.drishti.it;
 import static com.ash.drishti.it.RouteShapes.enc;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
@@ -38,7 +35,6 @@ import org.junit.jupiter.api.TestFactory;
  */
 class RefusalsClosedTest {
 
-    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("refusals-closed");
     static final String DATE = "2026-09-30";
     static final String V = "/api/v1/risk/var";
     static final String X = "/api/v1/risk/exposure";
@@ -92,23 +88,12 @@ class RefusalsClosedTest {
     static void start() throws Exception {
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, ExposureSideBySideTest.ONLY + "," + PackagedVarGoldenTest.ONLY);
-        Path work = FOLDER.resolve("server");
-        RiskSideBySideTest.deleteTree(work);
-        SideBySide.dropJars(Path.of(jars), work);
-        server = PackagedServer.start(work, lake, DATE, PackagedServer.routes("in-tree", "in-tree", "in-tree", "in-tree"));
+        server = PackagedServer.shared(PackagedServer.Profile.IN_TREE);    // the lane's all-in-tree server on the one shared lake
         for (String d : List.of("2026-09-29", DATE)) {
             server.post(V + "/official?asOf=" + d, "{}");
         }
     }
 
-    @AfterAll
-    static void stop() throws IOException {
-        if (server != null) {
-            server.close();
-        }
-    }
 
     @TestFactory
     List<DynamicTest> everySiteAnswersOnTheEnginePath() {

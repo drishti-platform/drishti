@@ -19,11 +19,8 @@ import static com.ash.drishti.it.RouteShapes.enc;
 
 import com.ash.drishti.it.RouteShapes.Case;
 import com.fasterxml.jackson.databind.JsonNode;
-import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
@@ -37,7 +34,6 @@ import org.junit.jupiter.api.TestFactory;
  */
 class ExposureRouteShapeTest {
 
-    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("route-shapes-ccr");
     static final String DATE = "2026-09-30";
     static final String BASE = "/api/v1/risk/exposure";
     static PackagedServer server;
@@ -46,19 +42,7 @@ class ExposureRouteShapeTest {
     static void start() throws Exception {
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, ExposureSideBySideTest.ONLY);
-        Path work = FOLDER.resolve("server");
-        RiskSideBySideTest.deleteTree(work);
-        SideBySide.dropJars(Path.of(jars), work);
-        server = PackagedServer.start(work, lake, DATE, PackagedServer.routes("in-tree", "in-tree", "in-tree", "in-tree"));
-    }
-
-    @AfterAll
-    static void stop() throws IOException {
-        if (server != null) {
-            server.close();
-        }
+        server = PackagedServer.shared(PackagedServer.Profile.IN_TREE);    // the lane's all-in-tree server on the one shared lake
     }
 
     @TestFactory

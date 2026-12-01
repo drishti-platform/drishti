@@ -35,15 +35,14 @@ import org.junit.jupiter.api.Test;
  */
 class PackagedPackLifecycleTest {
 
-    static final Path FOLDER = PackagedVarGoldenTest.FOLDER;
+    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath();
     static final String VAR = "/api/v1/entities/var-result/BANK/raw";
 
     static PackagedServer server;
 
     @BeforeAll
     static void start() throws Exception {
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, PackagedVarGoldenTest.ONLY);
+        Path lake = PackagedServer.lake(PackagedVarGoldenTest.ONLY);   // the lake cache's, read only
         Path work = FOLDER.resolve("server-lifecycle");
         deleteTree(work);
         // the 250-day window of the headline (the golden test asks for the whole set): the default window, so the variable is removed

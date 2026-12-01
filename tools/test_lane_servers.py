@@ -13,10 +13,12 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Lane servers (tools/lane_servers.py; TEST_HARNESS.md, "Lane servers"): one server per lane for every process that asks, stopped by
-the last one out, and by the watchdog when the processes attached to it were killed outright (no orphan servers). A ``sleep`` stands in
+the last one out, and by the watchdog when the processes attached to it were killed outright (no orphan servers); ``ensure`` does the same for
+the Java test JVMs (TEST_SERVERS_REPLAN (c)). A ``sleep`` (or Python's http.server) stands in
 for the server."""
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -105,3 +107,63 @@ def test_a_dead_server_is_replaced(tmp_path, monkeypatch):
     assert second != first and lane_servers.alive(second)
     lane_servers.stop_all(tmp_path)
     assert _gone(second)
+
+
+def _ensure(tmp_path, attach: list[int], spec: dict, key: str = "java") -> subprocess.CompletedProcess:
+    f = tmp_path / f"{key}.cmd.json"
+    f.write_text(json.dumps(spec))
+    cmd = [sys.executable, str(HERE / "lane_servers.py"), "ensure", "--dir", str(tmp_path / "lane"), "--key", key, "--cmd-file", str(f)]
+    for p in attach:
+        cmd += ["--attach-pid", str(p)]
+    env = {k: v for k, v in os.environ.items() if k != lane_servers.ENV_HOLDER}
+    return subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=120)
+
+
+def _http_spec(tmp_path) -> dict:
+    """A stand-in server: Python's http.server on the lane's port, healthy when its folder listing answers 200."""
+    (tmp_path / "source.txt").write_text("copied")
+    return {"argv": [sys.executable, "-m", "http.server", "{port}", "--bind", "127.0.0.1"], "env": dict(os.environ, MARK="{work}"),
+            "dirs": ["jvm-tmp"], "links": [["config/linked", str(tmp_path)]], "copies": [["modules/source.txt", str(tmp_path / "source.txt")]],
+            "log": "server.log", "health": ["/"], "ready_seconds": 60}
+
+
+def test_ensure_starts_once_for_every_jvm_and_the_watchdog_reaps_it_when_they_are_gone(tmp_path):
+    """TEST_SERVERS_REPLAN (c), proof P6 in small: two test JVMs (stand-ins) ask; one start, both attached; both killed: no orphan."""
+    jvms = [subprocess.Popen(["sleep", "300"], start_new_session=True) for _ in range(2)]
+    spec = _http_spec(tmp_path)
+    first = _ensure(tmp_path, [jvms[0].pid], spec)
+    assert first.returncode == 0, first.stderr
+    second = _ensure(tmp_path, [jvms[1].pid], spec)                  # another JVM: attaches, no second start
+    assert second.returncode == 0, second.stderr
+    a, b = (json.loads(r.stdout.strip().splitlines()[-1]) for r in (first, second))
+    assert a["pids"] == b["pids"] and a["url"] == b["url"] and len(list((tmp_path / "lane" / "java").glob("work-*"))) == 1
+    work = Path(a["work"])
+    assert (work / "config" / "linked").is_symlink() and (work / "modules" / "source.txt").read_text() == "copied" and (work / "jvm-tmp").is_dir()
+    assert sorted(int(p.name) for p in (tmp_path / "lane" / "java" / "attached").iterdir()) == sorted(j.pid for j in jvms)
+    pid = a["pids"][0]
+    jvms[0].kill()
+    jvms[0].wait()
+    time.sleep(3 * lane_servers.POLL_SECONDS)   # wait-ok: the reaper's polls pass with one JVM still attached
+    assert lane_servers.alive(pid), "the server went while a JVM was still attached"
+    jvms[1].kill()                                                    # the last JVM killed outright: no clean-up of its own
+    jvms[1].wait()
+    assert _gone(pid), "the watchdog left the server running"
+
+
+def test_ensure_replaces_a_dead_server_and_says_why_a_start_failed(tmp_path):
+    jvm = subprocess.Popen(["sleep", "300"], start_new_session=True)
+    try:
+        spec = _http_spec(tmp_path)
+        first = json.loads(_ensure(tmp_path, [jvm.pid], spec).stdout.strip().splitlines()[-1])
+        os.killpg(first["pids"][0], 9)
+        assert _gone(first["pids"][0])
+        again = _ensure(tmp_path, [jvm.pid], spec)                    # dead: started again
+        assert again.returncode == 0, again.stderr
+        second = json.loads(again.stdout.strip().splitlines()[-1])
+        assert second["pids"] != first["pids"] and lane_servers.alive(second["pids"][0])
+        bad = _ensure(tmp_path, [jvm.pid], dict(spec, argv=[sys.executable, "-c", "print('no such server'); raise SystemExit(3)"]), key="broken")
+        assert bad.returncode == 1 and "ended (3)" in bad.stderr and "no such server" in bad.stderr
+        assert lane_servers.stop_all(tmp_path / "lane") == 1 and _gone(second["pids"][0])
+    finally:
+        jvm.kill()
+        jvm.wait()

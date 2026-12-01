@@ -78,8 +78,7 @@ class ExposureSideBySideTest {
         try (Reader r = Files.newBufferedReader(Path.of(rec))) {
             recorded = (List<Map<String, Object>>) ((Map<String, Object>) new Yaml().load(r)).get("cases");
         }
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, ONLY);
+        Path lake = PackagedServer.lake(ONLY);   // the lake cache's, read only
         Path work = FOLDER.resolve("server");
         deleteTree(work);
         SideBySide.dropJars(Path.of(jars), work);

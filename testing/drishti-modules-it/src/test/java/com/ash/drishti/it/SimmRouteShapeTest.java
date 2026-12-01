@@ -49,8 +49,7 @@ class SimmRouteShapeTest {
     static void start() throws Exception {
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, SimmSideBySideTest.ONLY);
+        Path lake = PackagedServer.lake(SimmSideBySideTest.ONLY);   // the lake cache's, read only
         Path work = FOLDER.resolve("server");
         RiskSideBySideTest.deleteTree(work);
         SideBySide.dropJars(Path.of(jars), work);

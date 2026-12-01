@@ -25,7 +25,15 @@ lane shell, ``DRISHTI_LANE_HOLDER_PID``) is gone, it stops the server and the co
 server the parallel run used); unset, the caller's default (the test run's shared folder). ``DRISHTI_LANE_SERVERS=0`` turns lane servers
 off (every caller starts its own, as before).
 
-``python tools/lane_servers.py stop <lane dir>``: stops every server of the lane (the drill, at the lane's end)."""
+``python tools/lane_servers.py stop <lane dir>``: stops every server of the lane (the drill, at the lane's end).
+
+``python tools/lane_servers.py ensure --dir <lane> --key <key> --attach-pid <pid> [--attach-pid <pid>...] --cmd-file <json>``: the same
+machinery for a process that is not Python (the Java ITs, TEST_SERVERS_REPLAN (c)): under the lane's lock, the server ``key`` is started from
+the command file when none runs (or the one there is dead or unhealthy), its health asked until it answers, the given processes attached (a
+Java test fork and the Maven run that forked it: the server outlives the fork, never the run), and the state printed as one JSON line. The
+watchdog reaps it as it reaps every lane server: a killed fork leaves no orphan. The command file (:func:`start_from`): ``argv`` and ``env``
+(the whole environment), ``dirs``, ``links`` and ``copies`` made in the server's own work folder, ``log``, ``health`` (paths that must answer
+200), ``authorization`` (a header, or none) and ``ready_seconds``; ``{work}`` and ``{port}`` in any string are the work folder and a free port."""
 from __future__ import annotations
 
 import atexit
@@ -33,10 +41,14 @@ import contextlib
 import hashlib
 import json
 import os
+import shutil
 import signal
+import socket
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Callable
 
@@ -143,10 +155,12 @@ def _stop_locked(d: Path, state: dict | None) -> None:
     (d / "state.json").unlink(missing_ok=True)
 
 
-def attach(base: Path, key: str, start: Callable[[Path], dict], healthy: Callable[[dict], bool] | None = None) -> dict:
+def attach(base: Path, key: str, start: Callable[[Path], dict], healthy: Callable[[dict], bool] | None = None,
+           pids: list[int] | None = None) -> dict:
     """The lane's server ``key``: started by ``start(work)`` when none runs (or the one there is dead or unhealthy), else the running one.
     ``start`` starts its processes in sessions of their own and returns the state (``pids``: every process to stop; anything else the
-    caller needs: URLs, ports). This process stays attached until it exits."""
+    caller needs: URLs, ports). This process stays attached until it exits; ``pids``: these processes are attached instead (``ensure``:
+    the asking JVM and its Maven run), each until it exits, and this one is not."""
     d = base / key
     with _locked(d):
         state = _read(d)
@@ -165,8 +179,9 @@ def attach(base: Path, key: str, start: Callable[[Path], dict], healthy: Callabl
             state["watchdog"] = wd.pid
             _write(d, state)
         (d / "attached").mkdir(exist_ok=True)
-        (d / "attached" / str(os.getpid())).touch()
-    if d not in _HELD:
+        for pid in pids or [os.getpid()]:
+            (d / "attached" / str(pid)).touch()
+    if pids is None:
         _HELD.add(d)
     return state
 
@@ -222,7 +237,98 @@ def stop_all(base: Path) -> int:
     return n
 
 
+def _fill(value, work: Path, port: int):
+    """``{work}`` and ``{port}`` in every string of ``value`` (lists and dictionaries walked)."""
+    if isinstance(value, str):
+        return value.replace("{work}", str(work)).replace("{port}", str(port))
+    if isinstance(value, list):
+        return [_fill(v, work, port) for v in value]
+    if isinstance(value, dict):
+        return {k: _fill(v, work, port) for k, v in value.items()}
+    return value
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def answers(url: str, paths: list[str], authorization: str | None = None, timeout: float = 30) -> bool:
+    """True when every path of ``paths`` answers 200 at ``url``."""
+    for path in paths:
+        req = urllib.request.Request(url + path, headers={"Authorization": authorization} if authorization else {})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                if r.status != 200:
+                    return False
+        except (urllib.error.URLError, OSError, ValueError):
+            return False
+    return True
+
+
+def tail(log: Path, n: int = 6000) -> str:
+    with contextlib.suppress(OSError):
+        text = log.read_text(encoding="utf-8", errors="replace")
+        return text if len(text) <= 2 * n else text[:n] + "\n...\n" + text[-n:]
+    return f"(no log {log})"
+
+
+def start_from(spec: dict) -> Callable[[Path], dict]:
+    """The start of a server from a command file (see the module's text): its work folder made, the process started in a session of its
+    own with its output in ``log``, and its health asked every second until every ``health`` path answers 200, or ``ready_seconds`` pass
+    (then it is stopped and RuntimeError names the log's tail)."""
+    def start(work: Path) -> dict:
+        port = free_port()
+        s = _fill(spec, work, port)
+        for rel in s.get("dirs", []):
+            (work / rel).mkdir(parents=True, exist_ok=True)
+        for rel, target in s.get("links", []):
+            (work / rel).parent.mkdir(parents=True, exist_ok=True)
+            (work / rel).symlink_to(target)
+        for rel, source in s.get("copies", []):
+            (work / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, work / rel)
+        log = work / s.get("log", "server.log")
+        with open(log, "ab") as out:
+            p = subprocess.Popen(s["argv"], cwd=work, env=s["env"], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
+                                 start_new_session=True)
+        url = f"http://127.0.0.1:{port}"
+        deadline = time.monotonic() + float(s.get("ready_seconds", 600))
+        while not answers(url, s.get("health", []), s.get("authorization"), timeout=10):
+            if p.poll() is not None or time.monotonic() > deadline:
+                why = f"ended ({p.returncode})" if p.poll() is not None else f"not ready in {s.get('ready_seconds', 600)} s"
+                _kill([p.pid])
+                raise RuntimeError(f"the lane server {why}: {tail(log)}")
+            time.sleep(1)   # wait-ok: polling the server's health while it starts
+        return {"pids": [p.pid], "url": url, "port": port, "log": str(log)}
+    return start
+
+
+def ensure(base: Path, key: str, pids: list[int], spec: dict) -> dict:
+    """The lane's server ``key`` for processes that are not this one (see the module's text): started from ``spec`` unless a live, healthy
+    one runs; ``pids`` attached. Returns the state."""
+    def healthy(state: dict) -> bool:   # a busy server answers slowly: only one that does not answer in two minutes is replaced
+        return answers(state.get("url", ""), spec.get("health", []), spec.get("authorization"), timeout=120)
+    return attach(base, key, start_from(spec), healthy, pids=pids)
+
+
 def main(argv: list[str]) -> int:
+    if argv and argv[0] == "ensure":
+        import argparse
+        ap = argparse.ArgumentParser(prog="lane_servers.py ensure")
+        ap.add_argument("--dir", required=True, type=Path)
+        ap.add_argument("--key", required=True)
+        ap.add_argument("--attach-pid", type=int, action="append", required=True)
+        ap.add_argument("--cmd-file", required=True, type=Path)
+        a = ap.parse_args(argv[1:])
+        try:
+            state = ensure(a.dir, a.key, a.attach_pid, json.loads(a.cmd_file.read_text(encoding="utf-8")))
+        except RuntimeError as e:
+            print(f"lane servers: {a.key}: {e}", file=sys.stderr)
+            return 1
+        print(json.dumps(state), flush=True)
+        return 0
     if len(argv) == 2 and argv[0] == "watch":
         watch(Path(argv[1]))
         return 0
@@ -234,7 +340,7 @@ def main(argv: list[str]) -> int:
             s = json.loads(p.read_text(encoding="utf-8"))
             print(p.parent.name, s.get("pids"), s.get("url", ""), "attached:", len(_live_attached(p.parent)))
         return 0
-    print("usage: lane_servers.py watch|stop|list <lane dir>", file=sys.stderr)
+    print("usage: lane_servers.py watch|stop|list <lane dir> | ensure --dir D --key K --attach-pid P --cmd-file F", file=sys.stderr)
     return 2
 
 

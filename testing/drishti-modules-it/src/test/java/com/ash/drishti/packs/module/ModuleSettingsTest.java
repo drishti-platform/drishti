@@ -43,7 +43,14 @@ class ModuleSettingsTest {
         assertThat(s.items()).extracting(ModuleSettingsSchema.Item::key).contains("var.window", "var.confidence", "var.hierarchy.empty-label",
                 "var.system-baskets.seed", "exposure.limit-confidence", "frtb.parameters-dir", "simm.default-version", "sensitivities.cache-minutes",
                 "mr-cube.sbm-max-cells");
-        assertThat(s.items()).allSatisfy(i -> assertThat(i.retired()).startsWith("drishti."));
+        java.util.Set<String> born = java.util.Set.of("var.reporting-currency", "simm.route");   // new since the rename: no old name
+        assertThat(s.items()).allSatisfy(i -> {
+            if (!born.contains(i.key())) {
+                assertThat(i.retired()).as(i.key()).startsWith("drishti.");
+            }
+        });
+        assertThat(s.items()).filteredOn(i -> i.retired().isEmpty()).extracting(ModuleSettingsSchema.Item::key)
+                .as("the settings with no old name are exactly the ones born after the rename").containsExactlyInAnyOrderElementsOf(born);
     }
 
     @Test
@@ -90,7 +97,8 @@ class ModuleSettingsTest {
         org.springframework.boot.SpringApplication app = new org.springframework.boot.SpringApplication(Nothing.class);
         app.setWebApplicationType(org.springframework.boot.WebApplicationType.NONE);
         return app.run("--drishti.home=" + work, "--drishti.modules.home=" + modules, "--drishti.data.dir=" + work.resolve("data"),
-                "--drishti.config.dir=" + work.resolve("config"));
+                "--drishti.config.dir=" + work.resolve("config"),
+                "--drishti.site.dir=" + work.resolve("config"));   // the command line outranks a site folder an earlier test in this JVM published
     }
 
     @Test

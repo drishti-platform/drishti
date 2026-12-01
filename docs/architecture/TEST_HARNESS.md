@@ -1196,6 +1196,23 @@ sources) and `test_java_launch_guard.py` hold it. A Python test session's temp f
 no code names `/tmp` (`test_tmpguard.py`, with its reasoned exceptions). The hand-run benchmarks (`VarScaleBenchmark`, `VarTierBenchmark`,
 `ExposureTierBenchmark`) now need `-Ddrishti.test.heap=<their heap>` on the Maven line.
 
+### 3.38 Tests written first, red on purpose (i9b tests-first lane)
+
+The Fable review of the i9b microkernel (blockers B1 to B5) is worked tests first: a test that defines what a blocker's lane must make green is
+written and committed before the fix, and it is RED. It is never weakened and never skipped silently:
+
+- `@ExpectedRed(blocker = "B1", because = "...")` (drishti-testkit) names the review's id and what is missing. It carries the JUnit tag `i9b-red`.
+- The parent pom's surefire leaves the tag out (`drishti.surefire.excluded` = `timing,i9b-red`), so the build stays green;
+  `-Ddrishti.i9b.red=true` runs ONLY the red tests (profile `i9b-red-tests`): `./mvnw -pl <module> -Ddrishti.i9b.red=true test`.
+- `ExpectedRedTest` (drishti-it) holds `testing/drishti-it/src/test/resources/expected-red.txt`: every annotated file with its blockers, a ceiling that
+  only goes down. The lane that fixes a blocker removes the annotation and the line, lowers the ceiling, and runs the red test green.
+
+The fault engines of the drill (`engine-fault` hangs in `init` or `start` when told and faults an ask as its `fault` parameter says;
+`engine-fault-ok` is the healthy neighbour) are built by the test itself (`EngineFaultJar` in drishti-testkit compiles its sources into
+`engine-fault-1.0.0.jar` in the test's own folder): a host test (`FaultHome`, drishti-engine-host) or an own packaged server
+(`EngineFaultsTest`, drishti-modules-it, listed in `own-test-servers.txt` as boot and restart) drops it into `lib/engines`.
+`NoFaultEngineShippedTest` keeps it out of everything the build ships.
+
 ## 4. Numbers to hold
 
 | What | Number |

@@ -1,0 +1,15 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
+#
+# The tests written FIRST and RED on purpose (i9b tests-first lane; the Fable review /home/ashutosh/drishti-bench-scratch/plans/i9b-microkernel-review.md):
+# each is annotated @ExpectedRed(blocker = ..., because = ...) (drishti-testkit), which tags it i9b-red, so the build leaves it out; run
+# only these with -Ddrishti.i9b.red=true. They define what the blocker lanes must make green and are never weakened. A lane that fixes a
+# blocker removes the annotation from the test and its line from this file and lowers ExpectedRedTest.CEILING.
+# One per line: the file, then its blockers of the review, comma separated.
+kernel/drishti-engine-host/src/test/java/com/ash/drishti/enginehost/HostStartBoundTest.java  B1
+kernel/drishti-engine-host/src/test/java/com/ash/drishti/enginehost/QuarantineFreesSessionsTest.java  B4
+kernel/drishti-server/src/test/java/com/ash/drishti/server/ConnectorOverrideApiTest.java  B5
+kernel/drishti-server/src/test/java/com/ash/drishti/server/net/NetConnectorOverrideTest.java  B5
+testing/drishti-it/src/test/java/com/ash/drishti/it/ConnectorFilesWriteNothingTest.java  B5
+testing/drishti-it/src/test/java/com/ash/drishti/it/OverrideSchemaTest.java  B5
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/EngineFaultsTest.java  B1,B2

@@ -45,6 +45,8 @@
     <dependency><groupId>com.ash.tools</groupId><artifactId>tools-codec</artifactId></dependency>
         <!-- the sample engine's workbook writer is a platform library the host provides (com.ash.tools.xlsx) -->
     <dependency><groupId>com.ash.tools</groupId><artifactId>tools-xlsx</artifactId><scope>test</scope></dependency>
+    <!-- the fault engines' JAR (EngineFaultJar) and @ExpectedRed -->
+    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
   </dependencies>
   <build>
     <resources>

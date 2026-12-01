@@ -31,3 +31,4 @@ testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PackagedPackLifecycl
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PreparedDateTest.java  restart: restarts its server over a reloaded lake (timing, alone)
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RiskSpeedCheckTest.java  timing: measures one server alone, its own speed lake
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/ExposureSpeedCheckTest.java  timing: measures one server alone (tiers, sign-in)
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/EngineFaultsTest.java  restart: restarts its server over the ledger's engine switch (LEDGER-START) and boots on an engine whose init hangs (F3, T-D2-2); the fault JAR must never reach a lane server

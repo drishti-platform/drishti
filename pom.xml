@@ -169,6 +169,10 @@
          module's other tests. Skipped unless the module has such tests (it sets false). The drill passes true to its Java lanes and runs
          them once the other lanes have finished (tools/drill.sh, java_timing): on a loaded machine a budget measures the load -->
     <drishti.timing.skip>true</drishti.timing.skip>
+    <!-- the tests written first and RED on purpose until their blocker is fixed (tag i9b-red, @ExpectedRed in drishti-testkit) stay out of the build;
+         -Ddrishti.i9b.red=true runs ONLY them (the profile i9b-red-tests below) -->
+    <drishti.surefire.excluded>timing,i9b-red</drishti.surefire.excluded>
+    <drishti.surefire.groups></drishti.surefire.groups>
     <!-- extra JVM options for the test forks; surefire's argLine adds -Xmx${drishti.test.heap} and -Djava.io.tmpdir= after them -->
     <argLine></argLine>
     <!-- each test fork's heap (owner 2026-12-01, "heap should never go to 18 GB"): explicit and small, never the JVM's default of a quarter
@@ -337,7 +341,8 @@
         <configuration>
           <forkCount>${drishti.test.forks}</forkCount>
           <reuseForks>true</reuseForks>
-          <excludedGroups>timing</excludedGroups>
+          <excludedGroups>${drishti.surefire.excluded}</excludedGroups>
+          <groups>${drishti.surefire.groups}</groups>
           <!-- the test JVMs' temp folder is the module's target/tmp, never the system /tmp: DuckDB (60 MB), RocksDB and CatBoost unpack
                their native code through Files.createTempFile, which reads java.io.tmpdir once, at JVM start, so only the command line moves
                it; a fork killed at a timeout leaves its copy behind, and mvn clean removes it. Surefire's own working files (tempDir)
@@ -531,6 +536,15 @@
           </plugin>
         </plugins>
       </build>
+    </profile>
+    <!-- -Ddrishti.i9b.red=true: run ONLY the tests written first and red on purpose (tag i9b-red, @ExpectedRed): what the blocker lanes must make green -->
+    <profile>
+      <id>i9b-red-tests</id>
+      <activation><property><name>drishti.i9b.red</name></property></activation>
+      <properties>
+        <drishti.surefire.excluded>timing</drishti.surefire.excluded>
+        <drishti.surefire.groups>i9b-red</drishti.surefire.groups>
+      </properties>
     </profile>
   </profiles>
 </project>

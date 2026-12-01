@@ -732,7 +732,7 @@ final class PackagedServer implements AutoCloseable {
         try (Stream<Path> s = Files.list(REPO.resolve("config"))) {
             for (Path c : s.toList()) {
                 String n = c.getFileName().toString();
-                if (!n.equals("connectors") && !n.equals("net")) {
+                if (!n.equals("connectors") && !n.equals("net") && !Files.exists(config.resolve(n), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {   // a part the test made itself stays
                     Files.createSymbolicLink(config.resolve(n), c);                // each committed part linked; the site's own parts never
                 }
             }
@@ -809,7 +809,7 @@ final class PackagedServer implements AutoCloseable {
         server.riskAnswers = riskAnswers;
         server.watchHeap();                                             // i9a heap A0: the evidence at the first squeeze line
         try {
-            server.awaitReady(Duration.ofMinutes(10));
+            server.awaitReady(Duration.ofMinutes(Long.getLong("sbs.ready.minutes", 10L)));   // a test of a start that may hang says a shorter bound
         } catch (RuntimeException | InterruptedException e) {
             server.writeEvidence(server.evidence("the server did not become ready: " + e.getMessage()));
             server.close();

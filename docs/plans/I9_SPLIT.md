@@ -29,6 +29,10 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    its own PackagedServer or builds its own lake fails unless allow-listed with a reason (server-wide state changers only).
    The SAME guard for Python/browser tests (owner 2026-12-01): the i9a drill's browser lane ran 1 shared server + 5 per-file servers
    (pybi, bilive, bimulti, bireports, analyse fixtures, ~7.8 GB); convert them to the lane server or allow-list with the state they change.
+17. Connectors read-only rule (owner 11-14) vs Admin connector editor: Admin save/delete still WRITE connector files and connectors/history
+   (found 2026-12-01). For the Fable microkernel review: propose how edits live (ledger/database overrides, template ⊕ override ⊕ secrets in
+   memory) so the server never writes connector files; owner decides. Also: BrokenPartsStartTest 'zz-nowhere' missing from packsNotLoaded
+   (item 12).
 16. Heap review (minimal-heap rule): tools/test_sample_docs.py peaks at 18.4 GB and tools-b at ~25 GB; the lake builder ~20 GB at 8 threads;
    find the holders (Fable review), never raise heap; demo.py's staging pool still sized by cpu_count.
 15. For the Fable microkernel review (from the docs audit 2026-12-01): guards G4/G11 name classes that do not exist (supervisor, module

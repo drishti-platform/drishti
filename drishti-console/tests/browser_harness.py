@@ -171,12 +171,14 @@ async def _worker_session(ctx) -> None:
 
 
 def unique(request, name: str) -> str:
-    """A name no other test of the lane uses: ``t<worker>-<8 hex of the test's id>-<name>`` (TEST_SERVERS_REPLAN.md (a), isolation of
+    """A name no other test of the drill uses: ``t<lane><worker>-<8 hex of the test's id>-<name>`` (TEST_SERVERS_REPLAN.md (a) and revision 3, isolation of
     saves). Every design, report, dataset, basket, upload, workspace and pack a test makes on the common server is named with it, and the
     test asserts on its own items, never on totals."""
     import hashlib
-    worker = (os.environ.get("PYTEST_XDIST_WORKER") or "gw0").removeprefix("gw")
-    return f"t{worker}-{hashlib.sha1(request.node.nodeid.encode()).hexdigest()[:8]}-{name}"
+    worker = (os.environ.get("DRILL_LANE") or "browser") + (os.environ.get("PYTEST_XDIST_WORKER") or "gw0").removeprefix("gw")
+    # request None: the running test (a helper without the request at hand; pytest names it in PYTEST_CURRENT_TEST, "<id> (<phase>)")
+    nodeid = request.node.nodeid if request is not None else os.environ.get("PYTEST_CURRENT_TEST", "").rsplit(" (", 1)[0]
+    return f"t{worker}-{hashlib.sha1(nodeid.encode()).hexdigest()[:8]}-{name}"
 
 
 async def settled(page, quiet: int = 50, timeout: int = BROWSER_WAIT_MS, animations: bool = True) -> dict:

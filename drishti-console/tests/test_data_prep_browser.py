@@ -31,8 +31,6 @@ from pathlib import Path
 
 import pytest
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18961")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17961")
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 pytest.importorskip("pandas")
 pytest.importorskip("pyarrow")
@@ -40,7 +38,7 @@ from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import clean, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL, ROOT  # noqa: E402
+from bi_report_stack import ROOT  # noqa: E402
 from select_helpers import has_option
 
 DAY = "2026-10-08"
@@ -90,16 +88,12 @@ class PrepStack(bi_report_stack.ReportStack):
 
     def prepare(self, work):
         import json
-        lake = self.tmp / "prep-lake"
+        # prep-store, read only, beside the lane's own connectors (never a route of kind trade: the lake's trades stay the kind's)
+        lake = work / "prep-lake"
         for day in ("2026-10-07", DAY):
             (lake / day).mkdir(parents=True, exist_ok=True)
             (lake / day / "trade.jsonl").write_text("".join(json.dumps(prep_trade(day, i)) + "\n" for i in range(60)))
-        (work / "config" / "connectors").mkdir(parents=True, exist_ok=True)
         (work / "config" / "connectors" / "prep-store.yaml").write_text(PREP_STORE.format(root=lake))
-        # the kind's route serves the same trades, so the editor offers their UPPER_SNAKE fields (the pack dataset of kind trade is read through trade-endur)
-        (work / "config" / "connectors" / "trade-endur.yaml").write_text(PREP_STORE.format(root=lake))
-        # which connector serves a kind is the site's bindings file (a connector file's kinds: is no longer read): trade from trade-endur
-        (work / "config" / "bindings.yaml").write_text("format: 1\nbindings:\n  trade: { read: [trade-endur] }\n")
         # a model and its table in the tables layer (config/tables/<domain>/, as the shipped samples: bi_samples.copy_samples)
         (work / "config" / "tables" / "banking").mkdir(parents=True, exist_ok=True)
         (work / "config" / "tables" / "banking" / "prep_trades.table.yaml").write_text(PREP_TABLE)
@@ -117,13 +111,7 @@ def shot(page, name, locator=None):
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    try:
-        s = PrepStack(tmp_path_factory.mktemp("prep"), delta_root="").start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = PrepStack(tmp_path_factory).start()
     yield s
     s.close()
 

@@ -1509,8 +1509,9 @@ def _sign_in_form_signs_out_the_worker():
     def wrapped_goto(self, url, *a, **k):
         if "/login" in str(url).split("?")[0]:
             lane = sys.modules.get("wb_live")
-            if lane is not None and lane.worker_cookies():
-                self.context.clear_cookies(name="drishti_session")
+            mine = {c["value"] for c in lane.worker_cookies()} if lane is not None else set()
+            if mine and any(c["name"] == "drishti_session" and c["value"] in mine for c in self.context.cookies()):
+                self.context.clear_cookies(name="drishti_session")      # the worker's own session only: a test's own sign-in stays
         return goto(self, url, *a, **k)
 
     Page.goto = wrapped_goto

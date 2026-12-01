@@ -1091,7 +1091,7 @@ four people (the models' row rules name these roles: `desk-head` sees `DESK in u
    each with a password of at least ten characters with letters and digits, *Must change at first sign-in* unticked.
 
 So **wes** writes, **rita** sees everything, **hana** is a desk head without raw, **ann** an analyst without raw
-(`drishti-console/tests/bi_data_stack.py` does the same by API). Use a second browser or a private window to be two people at once.
+(the browser tests seed the same people by API: `seed_cast` in `drishti-console/tests/wb_live.py`, the cast in `tools/lane_profile.py`). Use a second browser or a private window to be two people at once.
 
 ###### The Models page and `trades-basic`
 

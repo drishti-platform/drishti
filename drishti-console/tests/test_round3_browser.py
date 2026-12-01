@@ -23,9 +23,10 @@ from playwright.sync_api import expect
 
 from test_bi_notebook_browser import browser, open_extract, stack  # noqa: F401  (the module's stack and browser fixtures)
 from bi_report_helpers import code_text, sign_in, type_code
-from bi_report_stack import CONSOLE_URL, PASSWORD, admin
+import bi_report_stack  # noqa: E402
+from bi_report_stack import PASSWORD, admin
 
-REPORT = 'rachana: 1\nreport: pr\ntitle: "Private report"\nmodel: trades-basic@1\npages:\n  - id: page1\n    title: Page 1\n    visuals: []\n'
+REPORT = 'rachana: 1\nreport: pr\ntitle: "Private report"\nmodel: test-trades-basic@1\npages:\n  - id: page1\n    title: Page 1\n    visuals: []\n'
 BOARD = 'rachana: 1\nboard: pb\ntitle: "Private board"\npages:\n  - id: page1\n    title: Page 1\n    tiles: []\n'
 MAKE = "([k, t, b]) => window.drishtiBi.api('POST', '/workspaces/me/items', {kind: k, title: t, description: '', body: b}).then(i => i.id)"
 
@@ -35,12 +36,12 @@ def test_publish_in_a_private_workspace_explains_and_ctrl_s_saves_the_yaml(stack
     rid = page.evaluate(MAKE, ["report", "Private report", REPORT])
     bid = page.evaluate(MAKE, ["board", "Private board", BOARD])
     for iid in (rid, bid):
-        page.goto(f"{CONSOLE_URL}/bi/i/{iid}")
+        page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/i/{iid}")
         publish = page.locator("[data-publish-private]")
         expect(publish).to_be_disabled()
         expect(page.locator("[data-private-hint]")).to_have_text("Move it to a shared workspace to publish.")
         expect(page.get_by_role("button", name="Move…")).to_be_visible()
-    page.goto(f"{CONSOLE_URL}/bi/design/{rid}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/design/{rid}")
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
     page.click("[data-publish]")
     expect(page.locator("[data-publish] + .bi-near")).to_contain_text("private workspace")
@@ -48,7 +49,7 @@ def test_publish_in_a_private_workspace_explains_and_ctrl_s_saves_the_yaml(stack
     page.click(".CodeMirror")
     page.keyboard.press("Control+s")                                               # the page's own save, never the browser's dialog
     expect(page.locator("[data-save] + .bi-near")).to_contain_text("Saved", timeout=15000)
-    page.goto(f"{CONSOLE_URL}/bi/design/board/{bid}")                             # a 2.3 board address: the report designer, a report with board pages (R7)
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/design/board/{bid}")                             # a 2.3 board address: the report designer, a report with board pages (R7)
     page.wait_for_url(f"**/bi/design/{bid}")
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
     page.click("[data-publish]")
@@ -58,7 +59,7 @@ def test_publish_in_a_private_workspace_explains_and_ctrl_s_saves_the_yaml(stack
     page.keyboard.press("Control+s")
     expect(page.locator("[data-save] + .bi-near")).to_contain_text("Saved", timeout=15000)
     assert page.inner_text("[data-msg]").strip() == ""                              # one message, beside the button
-    page.goto(f"{CONSOLE_URL}/bi/i/bi-nothing-here")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/i/bi-nothing-here")
     page.wait_for_function("() => /may not see it/.test(document.getElementById('biCanvas').innerText)", timeout=15000)
     assert page.inner_text("#biCanvas").split() == "Not found This item does not exist, or you may not see it.".split()      # only what is visible: nothing of the item
 
@@ -80,7 +81,7 @@ def test_a_notebook_has_one_title_and_promotes_once_and_fits_a_phone(stack, brow
     page.click("[data-save-go]")
     page.wait_for_selector("[data-saved]:not([hidden])")
     item = page.get_attribute("[data-saved]", "href")
-    page.goto(CONSOLE_URL + item)
+    page.goto(bi_report_stack.CONSOLE_URL + item)
     page.click("[data-actions] >> text=Edit")
     page.fill("[data-edit] input[name=title]", "Renamed on the item")
     page.click("[data-edit] [type=submit]")
@@ -91,9 +92,9 @@ def test_a_notebook_has_one_title_and_promotes_once_and_fits_a_phone(stack, brow
     page.click("[data-edit] [type=submit]")
     expect(page.locator("[data-title]")).to_have_text("Changed in the YAML", timeout=15000)                  # and the YAML's is the item's
     page.set_viewport_size({"width": 390, "height": 800})
-    page.goto(f"{CONSOLE_URL}/bi/notebook?item={item.split('/bi/i/')[1]}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/notebook?item={item.split('/bi/i/')[1]}")
     page.wait_for_function("() => /rows,/.test(document.querySelector('[data-info]').textContent)", timeout=60000)
-    assert page.evaluate("() => [document.querySelector('[data-dataset]').value, document.querySelector('input[name=title]').value]") == ["mq:trades-basic@1", "Changed in the YAML"]
+    assert page.evaluate("() => [document.querySelector('[data-dataset]').value, document.querySelector('input[name=title]').value]") == ["mq:test-trades-basic@1", "Changed in the YAML"]
     assert page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
     assert page.evaluate("() => window.drishtiBi.fmt(-0.001, 'signed2')") == "0.00"                         # never "-0.00"
 

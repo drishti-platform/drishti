@@ -30,22 +30,16 @@ from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import card_value, chart, clean, click_mark, open_report, settled, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL, trade  # noqa: E402
+from bi_report_stack import trade  # noqa: E402
 from select_helpers import has_option
 
-REPORT = "file:report:trades-overview"
+REPORT = bi_report_stack.REPORT
 DAY = "2026-10-08"
 
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    try:
-        s = bi_report_stack.ReportStack(tmp_path_factory.mktemp("bireports"), delta_root="").start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = bi_report_stack.ReportStack(tmp_path_factory).start()
     yield s
     s.close()
 
@@ -270,16 +264,16 @@ def test_a_missing_report_says_so_with_its_code(stack, browser):
     page = sign_in(browser, "ann")
     open_report(page, REPORT)
     settled(page)
-    page.goto(CONSOLE_URL + "/bi/r/file:report:no-such-report")
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/r/file:report:no-such-report")
     expect(page.locator("[data-msg]")).to_contain_text("DRS-9001")
 
 
 # ---- the designer -----------------------------------------------------------------------------------------------------------
 
 def new_draft(page):
-    page.goto(CONSOLE_URL + "/bi/designer")
-    page.wait_for_function(has_option("[data-new-dataset]", "mq:trades-basic@1"))
-    page.select_option("[data-new-dataset]", "mq:trades-basic@1")
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/designer")
+    page.wait_for_function(has_option("[data-new-dataset]", "mq:test-trades-basic@1"))
+    page.select_option("[data-new-dataset]", "mq:test-trades-basic@1")
     page.fill("[data-new-title]", "Designer test")
     page.click("[data-new] button[type=submit]")
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
@@ -349,13 +343,13 @@ def test_designer_change_a_well_set_a_filter_check_save_and_reload(stack, browse
     page.press("[data-format-title]", "Enter")
     page.click("[data-save]")
     expect(page.locator("[data-status]")).to_have_text("Saved")
-    page.goto(CONSOLE_URL + "/bi/design/" + draft)
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/design/" + draft)
     page.wait_for_selector("[data-design-root][data-ready=yes]")
     saved = model(page)["pages"][0]
     model_id = saved["visuals"][0]["id"]
     assert model_id == "bar-1"                                                                            # changing the type renamed the visual too
     assert saved["filters"][0]["values"] == ["USD"] and saved["visuals"][0]["title"] == "Notional by desk, USD"
-    page.goto(f"{CONSOLE_URL}/bi/r/{draft}")                                                              # and the viewer draws the saved draft
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/r/{draft}")                                                              # and the viewer draws the saved draft
     page.wait_for_selector("[data-ready=yes]")
     settled(page)
     drawn = chart(page, model_id)
@@ -471,7 +465,7 @@ def test_designer_pages_the_report_settings_and_a_drillthrough_target(stack, bro
 
 def test_a_shipped_report_opens_read_only_and_can_be_saved_as_a_copy(stack, browser):
     page = sign_in(browser, "wes")
-    page.goto(f"{CONSOLE_URL}/bi/design/{REPORT}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/design/{REPORT}")
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
     expect(page.locator("[data-readonly]")).to_be_visible()
     expect(page.locator("[data-save]")).to_be_disabled()
@@ -488,7 +482,7 @@ def test_a_shipped_report_opens_read_only_and_can_be_saved_as_a_copy(stack, brow
 
 EVERY_TYPE = """rachana: 1
 report: every-type
-model: trades-basic@1
+model: test-trades-basic@1
 theme: colour-blind
 pages:
   - id: all
@@ -522,7 +516,7 @@ pages:
 
 def test_every_visual_type_draws_with_data(stack, browser):
     page = sign_in(browser, "wes")
-    page.goto(CONSOLE_URL + "/bi/designer")
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/designer")
     made = page.evaluate("""async (body) => { const r = await fetch('/bi/api/workspaces/me/items', {method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({kind: 'report', title: 'Every visual', description: '', body})}); return await r.json(); }""", EVERY_TYPE)
     open_report(page, made["id"])
@@ -620,7 +614,7 @@ def test_designer_filters_advanced_and_top_n_the_suggestions_and_conditional_col
 def test_the_viewer_and_the_designer_do_not_scroll_sideways_on_a_phone_or_a_wide_screen(stack, browser, width, height):
     page = sign_in(browser, "wes", viewport={"width": width, "height": height})
     for path in (f"/bi/r/{REPORT}", f"/bi/design/{REPORT}", "/bi/designer"):
-        page.goto(CONSOLE_URL + path)
+        page.goto(bi_report_stack.CONSOLE_URL + path)
         page.wait_for_selector("[data-ready=yes], [data-design-start]", timeout=30000)
         page.wait_for_timeout(1200)
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), (f"{path} scrolls sideways at {width}", page.evaluate(WIDE))

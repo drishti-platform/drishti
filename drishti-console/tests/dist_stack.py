@@ -28,7 +28,7 @@ rules:
 """
 
 
-class DistStack(bi_report_stack.ReportStack):
+class DistStack(bi_report_stack.OwnReportStack):
     """rita sees every desk and MTM, hana only DESK-FX, ann every desk but MTM is masked, wes writes (and may subscribe other people)."""
 
     def __init__(self, tmp, smtp_port: int):

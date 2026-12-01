@@ -80,7 +80,7 @@ def realistic_lake(root, rows=ROWS, day="2026-10-08"):
     (root / "trade" / day / "trade.jsonl").write_text("")
 
 
-class BenchStack(bi_report_stack.ReportStack):
+class BenchStack(bi_report_stack.OwnReportStack):
     def prepare(self, work):
         for n in SIZES:
             (work / "config" / "bi" / "reports" / f"arrow-bench-{n}.report.yaml").write_text(GRID.format(n=n, limit=n + 1))

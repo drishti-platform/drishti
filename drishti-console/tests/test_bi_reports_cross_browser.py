@@ -40,17 +40,7 @@ LADDER = "file:report:cashflow-ladder"
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    tmp = tmp_path_factory.mktemp("bicross")
-    lake = bi_report_stack.make_lake(tmp / "lake")
-    if not lake:
-        testenv.missing("needs a Delta lake: DRISHTI_BI_DELTA_ROOT, or uv with deltalake, pyarrow and pyyaml (tools/packgen/banking/make_data.py --lake)")
-    try:
-        s = bi_report_stack.ReportStack(tmp, delta_root=lake).start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = bi_report_stack.ReportStack(tmp_path_factory).start()
     yield s
     s.close()
 

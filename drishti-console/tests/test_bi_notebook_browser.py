@@ -25,8 +25,6 @@ import sys
 
 import pytest
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18956")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17956")
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 pytest.importorskip("pandas")
 pytest.importorskip("pyarrow")
@@ -34,23 +32,12 @@ from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import clean, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL  # noqa: E402
 from select_helpers import has_option
 
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    try:
-        s = bi_report_stack.ReportStack(tmp_path_factory.mktemp("analyse"), delta_root="")
-        # Python cells run on the server's compute pool python, in the interpreter that runs this test (it carries the pinned libraries)
-        s.server_args += ["--DRISHTI_COMPUTE_ENABLED=true", f"--DRISHTI_PYTHON={os.environ.get('DRISHTI_PYTHON') or sys.executable}",
-                          f"--drishti.compute.file={bi_report_stack.ROOT}/config/compute/compute.yaml"]
-        s = s.start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = bi_report_stack.ReportStack(tmp_path_factory).start()      # Python cells run on the lane server's compute pool
     yield s
     s.close()
 
@@ -72,9 +59,9 @@ def grid(page, selector):
 
 
 def open_extract(page):
-    page.goto(CONSOLE_URL + "/bi/notebook")
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/notebook")
     page.wait_for_function(has_option("[data-dataset]", ">1"), timeout=30000)
-    page.select_option("[data-dataset]", "mq:trades-basic@1")                     # the shipped sample model (2.2)
+    page.select_option("[data-dataset]", "mq:test-trades-basic@1")                     # the shipped sample model (2.2)
     page.wait_for_selector("[data-fields] input[name=f]", timeout=30000)
     page.click("[data-open-go]")
     page.wait_for_function("() => /rows,/.test((document.querySelector('[data-info]') || {}).textContent || '')", timeout=60000)            # the line is drawn once the extract is in
@@ -146,7 +133,7 @@ def test_sql_and_python_run_on_the_server_and_the_notebook_saves(stack, browser)
 def test_the_old_addresses_land_on_the_notebook(stack, browser):
     page = sign_in(browser, "wes", "/bi/catalogue")
     for old in ("/bi/explore", "/pyconsole"):
-        page.goto(CONSOLE_URL + old)
+        page.goto(bi_report_stack.CONSOLE_URL + old)
         page.wait_for_url("**/bi/notebook**")
         assert page.inner_text("h1") == "Notebook"
     page.click(".bi-rail-link[href='/pivot']")                                                         # the rail's Pivot: the one grid

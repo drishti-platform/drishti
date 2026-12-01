@@ -36,6 +36,7 @@ import urllib.request
 import pytest
 
 from conftest import CONSOLE
+import lane_profile  # noqa: E402 - tools/ (conftest puts it on the path): the lane's one configuration
 from java_launch import java_cmd, server_jars
 
 ROOT = CONSOLE.parent
@@ -72,7 +73,7 @@ def launch() -> list[str]:
 # How long a browser test waits for the workbench to draw (milliseconds). Generous on purpose: the drill and the builders run
 # the browser suite beside Maven builds, and a loaded machine once took over 20 s to draw a preview that takes 1 s alone.
 BROWSER_WAIT_MS = int(os.environ.get("DRISHTI_BROWSER_WAIT_MS", "45000"))
-TOKEN_SECRET = "browser-test-token-secret-0123456789abcdef"
+TOKEN_SECRET = lane_profile.TOKEN_SECRET
 
 
 class Stack(str):
@@ -110,23 +111,22 @@ def jar() -> Path | None:
     return Path(found[0]) if found else None
 
 
-@pytest.fixture(scope="session")          # one server and console for every browser file that needs no special set-up
+@pytest.fixture(scope="session")          # the lane's common server for every browser file that needs no set-up of its own
 def live_console(tmp_path_factory):
-    """The console's URL, with a real server behind it."""
-    yield from _stack(tmp_path_factory, {})
+    """The console's URL, with the lane's common server behind it (this worker signed in as its desk user)."""
+    yield lane_stack(tmp_path_factory)
 
 
 @pytest.fixture(scope="module")
 def live_ship_console(tmp_path_factory):
-    """As :func:`live_console`, with Studio saving and development file binding on, Sutras written under the scratch directory (step 8)."""
-    work = tmp_path_factory.mktemp("wb-ship-server")
-    yield from _stack(tmp_path_factory, {"DRISHTI_STUDIO_SAVE": "true", "DRISHTI_BUILDER_FILE_BINDING": "true", "DRISHTI_SUTRAS": str(work / "sutras"), "DRISHTI_BUILDER_DEV_DIR": str(work / "dev-sutras")}, work)
+    """As :func:`live_console`: the profile has Studio saving and development file binding on, Sutras written under the server's folder (step 8)."""
+    yield lane_stack(tmp_path_factory)
 
 
 @pytest.fixture(scope="module")
 def live_auth_console(tmp_path_factory):
-    """As :func:`live_console` with sign-in on at the server and the console (the development administrator: drishti-dev-admin / drishti-dev-admin123)."""
-    yield from _stack(tmp_path_factory, {"DRISHTI_SECURITY_ENABLED": "true", "DRISHTI_TOKEN_SECRET": TOKEN_SECRET}, auth=True)
+    """As :func:`live_console` (sign-in is on for the lane; the development administrator: drishti-dev-admin / drishti-dev-admin123)."""
+    yield lane_stack(tmp_path_factory)
 
 
 #: what a server writes while it only serves reads (its log, its temp and cache folders, the VaR engine's hot files and the official
@@ -220,12 +220,17 @@ def _stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", shar
         from pack_views import with_source_packs
         extra_env = {**extra_env, "DRISHTI_PACKS": with_source_packs(extra_env["DRISHTI_PACKS"])}
     if lane_servers.enabled() and work is None and (shared or lane or (not extra_env and not auth)):
-        # one server per lane (TEST_HARNESS.md, "Lane servers"): the default set-up and every read-only shared one; the file keeps its own
-        # names on it. own_console: the file's console reads settings from this process's environment (a console of its own, in front of
-        # the lane's server).
-        st = lane_stack(tmp_path_factory, extra_env, auth, None if heap == "768m" else heap, ready)
-        if own_console:
-            for url in _console_in_process(st.server, auth):
+        # the lane's common server (TEST_SERVERS_REPLAN.md): the default set-up, and a shared one whose settings are the profile's own
+        # (var_stack.var_server's); the file keeps its own names on it. Any other setting is refused: the file starts its own server.
+        profile = lane_profile.profile_of(extra_env)
+        if profile is None:
+            pytest.fail("a shared server with settings the lane profile does not hold (tools/lane_profile.py): "
+                        + ", ".join(sorted(k for k in extra_env if k not in lane_profile.SAME_AS_PROFILE)), pytrace=False)
+        st = lane_stack(tmp_path_factory, profile)
+        if ready:
+            ready(st)
+        if own_console:      # the file's console reads settings from this process's environment: a console of its own in front of the lane's server
+            for url in _console_in_process(st.server, True):
                 yield Stack(url, st.work, st.server)
         else:
             yield st
@@ -283,7 +288,7 @@ def _prepare_work(work: Path) -> None:
             (work / name).symlink_to(ROOT / name, target_is_directory=True)
 
 
-def _launch_server(work: Path, port: int, extra_env: dict, heap: str, own_session: bool = False) -> subprocess.Popen:
+def _launch_server(work: Path, port: int, extra_env: dict, heap: str, own_session: bool = False, args=()) -> subprocess.Popen:
     env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work), "DRISHTI_PORT": str(port), "DRISHTI_PYTHON": sys.executable,
            "DRISHTI_MARKET_RISK_REQUEST_SECONDS": "300",   # the engine's deadline (30 s by default) is the load's, not the test's; extra_env below wins
            **{k: os.environ[k] for k in ("DRISHTI_DISK_MINFREEGB", "DRISHTI_DISK_MINFREEPERCENT") if k in os.environ}, **extra_env}  # conftest's guard
@@ -295,7 +300,7 @@ def _launch_server(work: Path, port: int, extra_env: dict, heap: str, own_sessio
     # the server's heap: 768 MB for a page's worth of data; a file whose server holds a year of VaR history says so (heap="1536m")
     import live_traces
     live_traces.register_server_log(work / "server.log")   # the failure hook saves its tail (live_traces.py)
-    return subprocess.Popen(java_cmd(str(JAVA), [f"-Xmx{heap}", *launch()], tmp=work / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,
+    return subprocess.Popen(java_cmd(str(JAVA), [f"-Xmx{heap}", *launch(), *args], tmp=work / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,
                             stdout=(work / "server.log").open("w"), stderr=subprocess.STDOUT, start_new_session=own_session)
 
 
@@ -371,19 +376,26 @@ def _start_stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m"
             proc.wait(10)
 
 
-# ---- lane servers (TEST_HARNESS.md, "Lane servers"): one server and one console per lane for every worker ----------------------------
+# ---- the lane's common server (docs/plans/TEST_SERVERS_REPLAN.md, its revision of 2026-12-01 00:40) --------------------------------------
+# ONE server and one console per lane for every worker, started from the lane profile (tools/lane_profile.py), sign-in on. A test never
+# adds settings: lane_stack takes a profile name and nothing else. Each worker signs in once as its own desk user (desk-gw<N>, an
+# administrator): its browser contexts carry that session (worker_cookies, added by conftest and browser_harness to every context), and
+# its urllib calls to the lane's console and server carry the session and a token (the opener installed by _sign_in_worker).
 
-#: the set-ups every file of the lane shares: the default server (no settings), and any server a file asks for with shared=True
-#: the lane server's heap: one server serves every worker, so it gets room (DRILL_TEST_SERVER_HEAP, default 12g; 16g allowed)
-LANE_HEAP = os.environ.get("DRILL_TEST_SERVER_HEAP") or os.environ.get("DRISHTI_LANE_HEAP", "12g")
 #: the environment as the test run set it, before any file changed it for a console of its own: the lane console's
 _BASE_ENV = clean_env()
-#: the lane server's room for Designs: with sign-in off every worker's test is the one desk user, so the whole lane's designs count against
-#: ONE person's limits (drishti.builder.designs: 50 named, 10 scratch with the oldest evicted, 250 MB). The lane gives that user the room of
-#: every test of the lane, as its heap is the room of every worker (drill of 2026-11-22: the 51st named design of the lane was refused,
-#: DRS-5005, and a scratch design could be evicted by another worker's). A file that tests the limits themselves keeps a server of its own.
-LANE_DESIGNS = {"DRISHTI_BUILDER_DESIGNS_MAXPERUSER": "100000", "DRISHTI_BUILDER_DESIGNS_MAXSCRATCH": "10000",
-                "DRISHTI_BUILDER_DESIGNS_MAXUSERMB": "100000"}
+#: this worker's signed-in session on the lane's console, once signed in: the cookies every browser context starts with
+_WORKER = {"cookies": [], "console": None, "server": None}
+
+
+def worker_cookies() -> list[dict]:
+    """The cookies of this worker's desk user on the lane's console (none before the lane's server is asked for)."""
+    return list(_WORKER["cookies"])
+
+
+def worker_user() -> str:
+    """This worker's desk user on the lane's server."""
+    return lane_profile.desk_user()
 
 
 def _lane_base(tmp_path_factory) -> Path:
@@ -392,17 +404,60 @@ def _lane_base(tmp_path_factory) -> Path:
     return lane_servers.lane_dir(run_dir(tmp_path_factory) / "lane")
 
 
-def _lane_start(extra_env: dict, auth: bool, heap: str, ready):
+def _api(server: str, method: str, path: str, body=None, user: str = "drishti-dev-admin", roles=("admin",)):
+    """The lane server's API as ``user`` (a token signed with the profile's secret). Returns (status, json)."""
+    from core.auth import mint_token
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(server + "/api/v1" + path, data, {"Authorization": "Bearer " + mint_token(user, list(roles), lane_profile.TOKEN_SECRET, 300),
+                                                                    "Content-Type": "application/json"}, method=method)
+    try:
+        with urllib.request.build_opener().open(req, timeout=60) as r:
+            raw = r.read()
+            return r.status, (json.loads(raw) if raw else {})
+    except urllib.error.HTTPError as e:
+        raw = e.read()
+        return e.code, (json.loads(raw) if raw else {})
+
+
+def seed_cast(server: str) -> None:
+    """The profile's roles and users (the BI people, one desk user per worker), once, when the server starts."""
+    for role, body in lane_profile.ROLES.items():
+        s, r = _api(server, "PUT", f"/admin/role-definitions/{role}", body)
+        assert s == 200, (role, r)
+    for user, (roles, desk) in lane_profile.users().items():
+        s, r = _api(server, "POST", "/admin/users", lane_profile.user_body(user, roles, desk))
+        assert s in (200, 201, 409), (user, r)
+
+
+def _profile_ready(backend: str, console: str) -> None:
+    """What a server of the profile does by itself at start is done before any file gets it: the VaR engine answers the bank's VaR (the
+    Delta connector comes up a moment after the server), and the official exposure capture of the newest date is written."""
+    deadline = time.monotonic() + 180
+    while time.monotonic() < deadline:
+        s, _ = _api(backend, "GET", "/risk/var/scope?scope=BANK")
+        if s in (200, 404, 400):
+            break
+        time.sleep(1)   # wait-ok: polling the VaR engine's first answer, a deadline not a pause
+    while time.monotonic() < deadline:
+        s, body = _api(backend, "GET", "/risk/exposure/official")
+        if s != 404 or "no official exposure record" not in json.dumps(body):
+            return
+        time.sleep(1)   # wait-ok: polling the server's background capture at start
+
+
+def _lane_start(profile: str, lake: Path):
     def start(work: Path) -> dict:
         _prepare_work(work)
+        lane_profile.prepare(work)
         port = free_port()
-        proc = _launch_server(work, port, {**LANE_DESIGNS, **extra_env}, heap, own_session=True)
+        proc = _launch_server(work, port, lane_profile.env(profile, work, lake), lane_profile.HEAP, own_session=True, args=lane_profile.args(work))
         try:
             _wait_server(proc, port, work)
+            backend = f"http://127.0.0.1:{port}"
+            seed_cast(backend)
         except BaseException:
             proc.kill()
             raise
-        backend = f"http://127.0.0.1:{port}"
         cport = free_port()
         cdir = work / "console"
         env = {**_BASE_ENV, "DRISHTI_CONSOLE_DATA_DIR": str(cdir / "data"), "DRISHTI_CONSOLE_TMP_DIR": str(cdir / "tmp"),
@@ -411,7 +466,7 @@ def _lane_start(extra_env: dict, auth: bool, heap: str, ready):
         env.pop("DRISHTI_TEST_DATA_DIR_PID", None)
         for k in ("data", "tmp", "java-data"):
             (cdir / k).mkdir(parents=True, exist_ok=True)
-        con = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "lane_console.py"), backend, str(cport), "1" if auth else "0", TOKEN_SECRET],
+        con = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "lane_console.py"), backend, str(cport), "1", lane_profile.TOKEN_SECRET],
                                cwd=str(CONSOLE), env=env, stdin=subprocess.DEVNULL, stdout=(work / "console.log").open("w"),
                                stderr=subprocess.STDOUT, start_new_session=True)
         url = f"http://127.0.0.1:{cport}"
@@ -422,22 +477,20 @@ def _lane_start(extra_env: dict, auth: bool, heap: str, ready):
                 con.kill()
                 pytest.fail("the lane console did not start: " + (work / "console.log").read_text()[-600:])
             try:
-                urllib.request.urlopen(url + "/healthz", timeout=2).read(10)
+                urllib.request.build_opener().open(url + "/healthz", timeout=2).read(10)
                 break
             except urllib.error.HTTPError:
                 break                                    # answering
             except OSError:
                 time.sleep(0.2)   # wait-ok: polling a console that is still starting
-        st = {"pids": [proc.pid, con.pid], "url": url, "server": backend}
-        if ready:
-            ready(Stack(url, work, backend))
-        return st
+        _profile_ready(backend, url)
+        return {"pids": [proc.pid, con.pid], "url": url, "server": backend, "profile": profile}
     return start
 
 
 def _healthy(state: dict) -> bool:
     try:
-        urllib.request.urlopen(state["server"] + "/actuator/health/readiness", timeout=5).read(10)
+        urllib.request.build_opener().open(state["server"] + "/actuator/health/readiness", timeout=5).read(10)
         return True
     except urllib.error.HTTPError as e:
         return e.code == 401
@@ -445,16 +498,72 @@ def _healthy(state: dict) -> bool:
         return False
 
 
-def lane_stack(tmp_path_factory, extra_env=None, auth=False, heap=None, ready=None) -> "Stack":
-    """The lane's server (and console) of this set-up, started by the first worker that asks, attached to by every other."""
+class _LaneAuth(urllib.request.BaseHandler):
+    """This worker's identity on the lane: its session cookie on a request to the lane's console, a token of its desk user on one to the
+    lane's server (unless the request carries its own)."""
+    handler_order = 100
+
+    def http_request(self, req):
+        url = req.full_url
+        if _WORKER["console"] and url.startswith(_WORKER["console"] + "/") and not req.has_header("Cookie"):
+            req.add_unredirected_header("Cookie", "; ".join(f"{c['name']}={c['value']}" for c in _WORKER["cookies"]))
+        elif _WORKER["server"] and url.startswith(_WORKER["server"] + "/") and not req.has_header("Authorization"):
+            from core.auth import mint_token
+            req.add_unredirected_header("Authorization", "Bearer " + mint_token(worker_user(), ["admin"], lane_profile.TOKEN_SECRET, 300))
+        return req
+
+    https_request = http_request
+
+
+def _sign_in_worker(st: "Stack") -> None:
+    """Signs this worker's desk user in to the lane's console once (the console's own sign-in form): its cookie goes on every browser
+    context (worker_cookies) and, with a token for the server, on this process's urllib calls to the lane (_LaneAuth)."""
+    if _WORKER["console"] == str(st):
+        return
+    import http.cookiejar
+    import urllib.parse
+    jar = http.cookiejar.CookieJar()
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    form = urllib.parse.urlencode({"user": worker_user(), "password": lane_profile.PASSWORD, "next": "/t"}).encode()
+    req = urllib.request.Request(str(st) + "/login", data=form, headers={"Origin": str(st), "Content-Type": "application/x-www-form-urlencoded"})
+    deadline = time.monotonic() + 120
+    while True:
+        try:
+            op.open(req, timeout=60).read()
+        except urllib.error.HTTPError:
+            pass
+        except OSError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(1)   # wait-ok: the server behind the console is still coming up
+            continue
+        got = [c for c in jar if c.name == "drishti_session"]
+        if got or time.monotonic() > deadline:
+            break
+        time.sleep(1)       # wait-ok: sign-in refused while the server is still starting
+    assert got, f"the desk user {worker_user()} could not sign in to the lane console {st}"
+    _WORKER.update(console=str(st), server=st.server, cookies=[{"name": c.name, "value": c.value, "url": str(st)} for c in got])
+    urllib.request.install_opener(urllib.request.build_opener(_LaneAuth()))
+
+
+def lane_stack(tmp_path_factory, profile: str = "common", **refused) -> "Stack":
+    """The lane's server (and console) of ``profile`` (tools/lane_profile.py), started by the first worker that asks, attached to by every
+    other; this worker signed in as its desk user. Settings, a heap or a folder of a file's own are refused: a file that needs them keeps a
+    server of its own and is listed in own-browser-servers.txt."""
     import lane_servers
+    if refused:
+        raise TypeError(f"lane_stack takes a profile, never settings of a file's own: {sorted(refused)} (TEST_SERVERS_REPLAN.md)")
+    if profile not in lane_profile.PROFILES:
+        raise ValueError(f"no lane profile {profile!r}: one of {lane_profile.PROFILES}")
     if jar() is None or not JAVA.exists():
         testenv.missing("needs the server jar (python tools/drishti.py build jar) and JDK 25")
-    extra_env = dict(extra_env or {})
-    heap = heap or LANE_HEAP
-    key = lane_servers.key_of("wb", sorted(extra_env.items()), auth, heap)
-    st = lane_servers.attach(_lane_base(tmp_path_factory), key, _lane_start(extra_env, auth, heap, ready), _healthy)
-    return Stack(st["url"], Path(st["work"]), st["server"])
+    from var_stack import shared_lake
+    lake = shared_lake(tmp_path_factory)
+    key = lane_servers.key_of("wb", profile, lane_profile.HEAP, str(lake))
+    st = lane_servers.attach(_lane_base(tmp_path_factory), key, _lane_start(profile, lake), _healthy)
+    stack = Stack(st["url"], Path(st["work"]), st["server"])
+    _sign_in_worker(stack)
+    return stack
 
 
 def post(page, url: str, body: dict) -> dict:

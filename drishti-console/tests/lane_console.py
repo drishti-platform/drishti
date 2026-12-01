@@ -32,7 +32,8 @@ def console_settings(backend: str, auth: bool, token_secret: str):
     data = load_settings(HERE.parent / "config").as_dict()
     data.setdefault("backend", {})["url"] = backend
     if auth:
-        data["auth"] = {**data.get("auth", {}), "enabled": True, "session_secret": "s" * 40, "token_secret": token_secret, "secure_cookie": False}
+        data["auth"] = {**data.get("auth", {}), "enabled": True, "session_secret": "s" * 40, "token_secret": token_secret, "secure_cookie": False,
+                        "recheck_seconds": 1}   # a role an administrator changes counts within a second (as the BI stacks did)
     return Settings(data)
 
 

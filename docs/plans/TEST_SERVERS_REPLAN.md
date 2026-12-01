@@ -123,3 +123,32 @@ Risks: the common server is one point of failure (attach replaces a dead server;
 visible (intended: session isolation is a release blocker; expect a first wave); about 75 files change: group by group in the order of
 (b), each proven by its own targeted run, never by a drill. Order: profile + lane_stack(profile) -> group 1 -> group 2 with the walk split
 -> groups 3, 4 -> Java ensure with the six classes -> the schedule; a guard lands with each step.
+
+## Revision 2026-12-01 00:40 (after the audit)
+
+Fable, with the audit (TEST_HARNESS.md 3.34). Replaces the decisions above where they differ.
+
+1. **One common server per browser lane, sign-in on** (registered-users-only off, one token secret). No `open` instance: the console cannot
+   front a secured server signed out (core/auth.py mints tokens only at sign-in). Each worker's browser contexts sign in as its own user
+   `desk-gw<N>`, seeded with the cast: wes, rita, hana, ann, nobi, bob, cat, sue, rex, stew, ada, root, desk-gw0..11. This retires the
+   one-desk-user workarounds (LANE_DESIGNS, per-page customisations as server-wide state).
+2. **LANE_ENV adds**: the shipped VaR window 250, every risk route on the engine (shipped default), compute-demo and the genomics fixture
+   pack, edit on, Studio save and file binding on, Flight on (port 0), `bi.refresh.tick=2s`, all folders inside the server's own folder;
+   read-only test connectors `test-trades` (60 BBG trades x 2 days), `test-gov-trades` (120), `prep-store`, and one writable table
+   `test-edit` (write-back only).
+3. **Phases**: PRISTINE first (the page walk in 4 shards + the 4 snapshots files, shipped content only), then parallel, then SERIAL (-n 0).
+4. **Decide-files**: VaR window `all` files -> common at 250 with recomputed expected figures; only files whose subject is the 509-scenario
+   window keep one named shared second profile `var-all` (allow-listed). The w1 files and reactive_panels drop `LAKE_ENABLED=false` and
+   read the lake or a connector of their own name. data_prep -> prep-store only. write_back -> test-edit. ship -> Sutra folders in the
+   server folder, unique names, after pristine. maps -> the lake's world data. var_currency / var_explorer second stack: reading on common;
+   the trade-grain lake copy = one own server shared by both. simm_engine common if the shipped parameters file, else own. public_sector,
+   embed_frameworks own (the three embed files share one own server). The LiveStack files (bi_live, wave_b) share one own server (the
+   200 ms ticker).
+5. **Heap**: the common server -Xmx8g to start, lowered from the measured heap after GC.
+6. **Drill plan for the browser lane before conversion**: 8 workers, DRILL_BROWSER_MAX_GB=32 (16 throttled), other 3 / tools 2+2 niced
+   beside, Java after; about 63 min in all. Target after steps 1-3: about 50 min.
+
+**Step order**: (1) profile + lane_stack(profile) + per-worker sign-in (the 24 default and 5 VaR-key files collapse at once), (2) the BI
+stacks, about 22 files, (3) the pristine phase: the walk in 4 shards + snapshots, (4) private `_stack` / `var_server` readers, about 20,
+(5) the decide groups, about 18, (6) the exposure_explorer split.
+

@@ -1,0 +1,84 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The application shell and the command line (drishti-core drishti_app-shell.js, drishti_command-line.js). Tokens only; the bar wraps on a
+   narrow screen and every target is 44 px high on a phone. */
+.drishti-shell { display: flex; flex-direction: column; min-height: 100%; background: var(--d-bg); color: var(--d-ink); }
+.drishti-shell-skip { position: absolute; left: var(--d-sp-8); top: calc(-1 * var(--d-sp-32)); z-index: var(--d-z-float); padding: var(--d-sp-6) var(--d-sp-10); background: var(--d-surface); color: var(--d-ink);
+  border: 2px solid var(--d-accent); border-radius: var(--d-radius); }
+.drishti-shell-skip:focus { top: var(--d-sp-8); }
+.drishti-shell-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-10); padding: var(--d-sp-6) var(--d-sp-12); background: var(--d-nav); color: var(--d-ink);
+  border-bottom: 1px solid var(--d-border); }
+.drishti-shell-brand { font-weight: 600; font-size: var(--d-fs-16); color: inherit; text-decoration: none; }
+.drishti-shell-brand:focus-visible, .drishti-shell-item:focus-visible, .drishti-shell-tab:focus-visible, .drishti-shell-action:focus-visible, .drishti-shell-foot-item:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
+.drishti-shell-cmd { flex: 1 1 280px; min-width: 0; }
+.drishti-shell-icons { display: flex; gap: var(--d-sp-4); list-style: none; margin: 0; padding: 0; }
+.drishti-shell-item { position: relative; display: inline-flex; align-items: center; gap: var(--d-sp-4); min-height: 32px; padding: var(--d-sp-3) var(--d-sp-6); border: 1px solid transparent;
+  border-radius: var(--d-radius); background: transparent; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+.drishti-shell-item:hover { background: var(--d-accent-tint); border-color: var(--d-border); }
+.drishti-shell-count { min-width: 1.4em; padding: 0 var(--d-sp-4); border-radius: var(--d-radius-pill); background: var(--d-accent); color: var(--d-on-accent); font-size: var(--d-fs-11); text-align: center; line-height: 1.5; }
+.drishti-shell-count-good { background: var(--d-ok); color: var(--d-on-color); }
+.drishti-shell-count-warn { background: var(--d-warn); color: var(--d-on-color); }
+.drishti-shell-count-bad { background: var(--d-bad); color: var(--d-on-color); }
+.drishti-shell-sub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-12); padding: var(--d-sp-6) var(--d-sp-12); background: var(--d-bg-2); border-bottom: 1px solid var(--d-border); }
+.drishti-shell-sub[hidden], .drishti-shell-tabs[hidden], .drishti-shell-foot[hidden] { display: none; }
+.drishti-shell-title { margin: 0; font-size: var(--d-fs-16); font-weight: 600; }
+.drishti-shell-facts { display: flex; flex-wrap: wrap; gap: var(--d-sp-12); margin: 0; flex: 1 1 auto; }
+.drishti-shell-fact { display: flex; gap: var(--d-sp-4); align-items: baseline; }
+.drishti-shell-fact dt { color: var(--d-muted); font-size: var(--d-fs-12); }
+.drishti-shell-fact dd { margin: 0; font-size: var(--d-fs-13); }
+.drishti-shell-fact-bad dd { color: var(--d-bad); }
+.drishti-shell-fact-warn dd { color: var(--d-warn); }
+.drishti-shell-fact-good dd { color: var(--d-ok); }
+.drishti-shell-actions { display: flex; flex-wrap: wrap; gap: var(--d-sp-6); margin-left: auto; }
+.drishti-shell-action { min-height: 28px; padding: var(--d-sp-3) var(--d-sp-8); border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-surface); color: var(--d-ink);
+  font: inherit; font-size: var(--d-fs-13); text-decoration: none; cursor: pointer; }
+.drishti-shell-action:hover:not(:disabled) { border-color: var(--d-accent); }
+.drishti-shell-action:disabled, .drishti-shell-action[aria-disabled="true"] { color: var(--d-faint); cursor: not-allowed; }
+.drishti-shell-tabs { display: flex; gap: var(--d-sp-2); padding: 0 var(--d-sp-12); border-bottom: 1px solid var(--d-border); background: var(--d-surface); overflow-x: auto; }
+.drishti-shell-tab { display: inline-flex; gap: var(--d-sp-4); align-items: center; padding: var(--d-sp-8) var(--d-sp-10); color: var(--d-muted); text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; }
+.drishti-shell-tab:hover { color: var(--d-ink); }
+.drishti-shell-tab[aria-current="page"] { color: var(--d-ink); border-bottom-color: var(--d-accent); font-weight: 600; }
+.drishti-shell-main { flex: 1 1 auto; min-height: 0; padding: var(--d-sp-12); outline: none; }
+.drishti-shell-foot { display: flex; flex-wrap: wrap; gap: var(--d-sp-12); padding: var(--d-sp-6) var(--d-sp-12); border-top: 1px solid var(--d-border); background: var(--d-surface); color: var(--d-muted); font-size: var(--d-fs-12); }
+.drishti-shell-foot-text { margin-right: auto; }
+.drishti-shell-foot-item { color: var(--d-link); }
+.drishti-shell-toasts { position: fixed; right: var(--d-sp-12); bottom: var(--d-sp-12); z-index: var(--d-z-toast); display: flex; flex-direction: column; gap: var(--d-sp-6); max-width: min(420px, calc(100vw - var(--d-sp-24))); }
+.drishti-shell-toast { display: flex; align-items: center; gap: var(--d-sp-8); padding: var(--d-sp-8) var(--d-sp-12); background: var(--d-surface); color: var(--d-ink); border: 1px solid var(--d-border);
+  border-left-width: 4px; border-radius: var(--d-radius); box-shadow: var(--d-elev-toast); }
+.drishti-shell-toast-good { border-left-color: var(--d-ok); }
+.drishti-shell-toast-warn { border-left-color: var(--d-warn); }
+.drishti-shell-toast-bad { border-left-color: var(--d-bad); }
+.drishti-shell-toast-action { margin-left: auto; min-height: 28px; border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-bg-2); color: var(--d-ink); font: inherit; cursor: pointer; }
+/* the command line */
+.drishti-cmdline { position: relative; display: flex; align-items: center; gap: var(--d-sp-4); }
+.drishti-cmdline-input { flex: 1 1 auto; min-width: 0; min-height: 32px; padding: var(--d-sp-3) var(--d-sp-8); border: 1px solid var(--d-border); border-radius: var(--d-radius);
+  background: var(--d-surface); color: var(--d-ink); font: inherit; font-family: var(--d-font-mono); letter-spacing: .02em; }
+.drishti-cmdline-input:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.drishti-cmdline-input[aria-invalid="true"] { border-color: var(--d-bad); }
+.drishti-cmdline-go { min-height: 32px; padding: 0 var(--d-sp-10); border: 1px solid var(--d-accent); border-radius: var(--d-radius); background: var(--d-accent); color: var(--d-on-accent); font: inherit; font-weight: 600; cursor: pointer; }
+.drishti-cmdline-go:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
+.drishti-cmdline-list { position: absolute; top: 100%; left: 0; right: 0; z-index: var(--d-z-dropdown); margin: var(--d-sp-2) 0 0; padding: var(--d-sp-3) 0; list-style: none; max-height: 50vh; overflow-y: auto;
+  background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius); box-shadow: var(--d-elev-list); }
+.drishti-cmdline-list[hidden] { display: none; }
+.drishti-cmdline-item { display: flex; gap: var(--d-sp-8); align-items: baseline; padding: var(--d-sp-5) var(--d-sp-10); cursor: pointer; }
+.drishti-cmdline-item[aria-selected="true"] { background: var(--d-accent-tint); box-shadow: inset 3px 0 0 var(--d-accent); }
+.drishti-cmdline-title { font-family: var(--d-font-mono); }
+.drishti-cmdline-detail { color: var(--d-muted); font-size: var(--d-fs-12); }
+.drishti-cmdline-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.drishti-cmdline-input[aria-invalid="true"] ~ .drishti-cmdline-status { position: static; width: auto; height: auto; clip: auto; color: var(--d-bad); font-size: var(--d-fs-12); white-space: normal; }
+@media (max-width: 640px) { .drishti-shell-item, .drishti-shell-action, .drishti-cmdline-go, .drishti-cmdline-input { min-height: 44px; } .drishti-shell-tab { min-height: 44px; } }
+@media (forced-colors: active) { .drishti-shell-tab[aria-current="page"] { border-bottom-color: Highlight; } .drishti-cmdline-item[aria-selected="true"] { outline: 2px solid Highlight; } .drishti-shell-count { border: 1px solid CanvasText; } }
+@media print { .drishti-shell-bar, .drishti-shell-tabs, .drishti-shell-toasts, .drishti-shell-skip { display: none; } }

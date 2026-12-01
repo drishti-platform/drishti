@@ -115,7 +115,7 @@ class HomeTemplateTest {
         assertTrue(b.sutraText().contains("desks desks side"), "the counterparties area went to the desks: " + b.sutraText());
         @SuppressWarnings("unchecked")
         Map<String, Object> large = (Map<String, Object>) b.hints().get("large");
-        assertTrue(String.valueOf(large.get("areas")).contains("desks desks side visit"), String.valueOf(large));
+        assertTrue(String.valueOf(large.get("areas")).contains("desks desks side days"), String.valueOf(large));
         assertEquals("compact", b.hints().get("density"));
         @SuppressWarnings("unchecked")
         Map<String, Map<String, Object>> place = (Map<String, Map<String, Object>>) b.hints().get("place");

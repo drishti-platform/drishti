@@ -32,7 +32,7 @@
 - **The Risk and Trading landings are retired** (their templates, scripts, styles and the trading landing's console routes): signed in, `/`
   opens `/home`; the product's page with the hero is for a visitor who is signed out (or `/?home=none`). The Risk lens opens the risk manager's
   Home, the Trading lens the trader's. Market and World follow in phase 2.
-- **Drishti Elements 3.3.3** (untagged, branch ux/homes): the dense preset, the large picture, tiles, line and chips presentations, drawn cells
+- **Drishti Elements 3.5.0** (untagged: branch ux/homes-3.5 on i9/elements-3.4-fix, so the 3.4 line comes with it; module ranges >=3.5 <4): the dense preset, the large picture, tiles, line and chips presentations, drawn cells
   (spark, bullet, strip, chip, toned).
 
 

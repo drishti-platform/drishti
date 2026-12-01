@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## 2.9.11.i9a (unreleased)
+## 2.9.11.i9a (2026-12-01)
 
 Drishti Risk 0.2.0: the VaR, VaR-consumer, exposure and SIMM routes are answered by the engines as shipped.
 

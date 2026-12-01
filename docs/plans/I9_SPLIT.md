@@ -29,6 +29,8 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    its own PackagedServer or builds its own lake fails unless allow-listed with a reason (server-wide state changers only).
    The SAME guard for Python/browser tests (owner 2026-12-01): the i9a drill's browser lane ran 1 shared server + 5 per-file servers
    (pybi, bilive, bimulti, bireports, analyse fixtures, ~7.8 GB); convert them to the lane server or allow-list with the state they change.
+20. Duplicate-code ratchet red: Python copy-paste grew 284 → 589 duplicated lines during i9b lanes (tools/duplicates.py --report names the
+   groups). Fold into shared helpers (Sonnet, after the browser/Java sharing lanes finish) BEFORE the Fable microkernel review; ratchet green.
 19. Drishti Risk kit compliance: MarketKitIT/CcrKitIT red on the engine kit's scan `closed` check (29 findings market, 164 ccr) and the
    coverage gate — red since i8/i9a ("known kit findings"), unchanged by the i9b pins. Fix (or a reasoned kit exemption) before Risk's next
    release; for the Fable review: is the kit's `closed` scan right, or are the engines leaking non-API types?

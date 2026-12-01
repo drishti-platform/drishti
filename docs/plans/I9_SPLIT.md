@@ -29,6 +29,8 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    its own PackagedServer or builds its own lake fails unless allow-listed with a reason (server-wide state changers only).
    The SAME guard for Python/browser tests (owner 2026-12-01): the i9a drill's browser lane ran 1 shared server + 5 per-file servers
    (pybi, bilive, bimulti, bireports, analyse fixtures, ~7.8 GB); convert them to the lane server or allow-list with the state they change.
+23. Host-side JavaCPP: the Drishti server (engine host) sets org.bytedeco.javacpp.cachedir = <DRISHTI_TMP_DIR or data/tmp>/javacpp and
+   maxPhysicalBytes=0 ONCE at start (engines read no system properties; Risk NativeBlas no longer sets them, item 19 step 4).
 21. Product findings from the shared-server phone tests (2026-12-01): touch targets < 44 px (Build "for you" list, BI grid cells); /asof
    404 for trade 1000001 ("no source holds"); /help/search timeout under load. Fix (Sonnet, short specs) before the drill.
 22. Snapshot goldens on S1 differ (S1's test connectors/modules/inbox/help count): RECOMMENDED (B) a shipped-config window on S1 for the

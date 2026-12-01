@@ -925,10 +925,6 @@
           },
           "title" : "Drishti Trading",
           "trading" : {
-            "landing-by-role" : {
-              "desk-head" : "desk",
-              "trader" : "trader"
-            },
             "limit-days" : 5,
             "live-statuses" : [ "NEW", "VALIDATED", "AMENDED" ],
             "match-records" : true,

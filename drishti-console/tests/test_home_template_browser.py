@@ -127,3 +127,40 @@ def test_signed_in_the_root_opens_the_home_and_a_layout_can_be_picked(browser, l
     pg.evaluate("""() => fetch('/api/home/state', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json',
         'X-CSRF-Token': (document.querySelector('meta[name=csrf-token]') || {}).content || ''}, body: JSON.stringify({action: 'reset'})})""")
     pg.close()
+
+
+#: what a restricted value is on the page: the one chip of drishti-core, and the dots only inside it (Elements 3.5, contract 1.3)
+RESTRICTED = """() => {
+  const root = document.querySelector('[data-role-home] .dv-view') || document;
+  const chips = [...root.querySelectorAll('.drishti-mask[data-masked="true"]')];
+  const bare = [...root.querySelectorAll('td, .dv-cell, .dv-tile-v, .dv-chip, .dv-line-item')]
+    .filter(c => !c.closest('.drishti-mask') && c.textContent.trim() === '\\u2022\\u2022\\u2022' && !c.querySelector('.drishti-mask'))
+    .map(c => (c.closest('.dv-panel') || {}).id || c.className);
+  const labels = chips.map(c => c.getAttribute('aria-label'));
+  return { chips: chips.length, bare, labels, panels: [...new Set(chips.map(c => (c.closest('.dv-panel') || {}).id))] };
+}"""
+
+
+def test_a_restricted_person_sees_every_masked_cell_of_a_home_as_the_one_restricted_chip(browser, live_console):  # noqa: F811
+    """The risk manager role with no raw access (``rik``): the masked columns of the Home's tables reach the page as drishti-core's mask chip
+    (Restricted for the eye, an accessible label), never as bare dots, in every panel that has one."""
+    base = str(live_console)
+    context = browser.new_context(viewport=SIZES[1])
+    pg = context.new_page()
+    pg.goto(base + "/login?next=/home")
+    pg.fill("#lu", "rik")
+    pg.fill("#lp", "long-enough-pass-1")
+    pg.click("button[type=submit]")
+    pg.wait_for_url(lambda u: u.split("?")[0].rstrip("/").endswith("/home"), timeout=30000)
+    wait(pg, "document.querySelectorAll('[data-role-home] .dv-panel').length > 3")
+    pg.wait_for_timeout(1500)   # wait-ok: the painter's lazy libraries settle before the cells are read
+    view = json.loads(pg.evaluate("() => fetch('/api/home/view', {credentials: 'same-origin'}).then(r => r.text())"))
+    wire = json.dumps(view)
+    got = pg.evaluate(RESTRICTED)
+    assert not got["bare"], f"a restricted value drawn as bare dots, not the chip, in {got['bare']}"
+    if '"$masked"' in wire or '"masked":' in wire:
+        assert got["chips"] >= 1, f"the server sent restricted values, none is a chip: {got}"
+    assert all(label and label.startswith("Restricted") for label in got["labels"]), got
+    (shots() / "restricted-home.json").write_text(json.dumps(got, indent=1))
+    pg.close()
+    context.close()

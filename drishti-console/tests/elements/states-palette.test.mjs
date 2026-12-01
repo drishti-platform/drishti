@@ -19,8 +19,8 @@ import assert from 'node:assert/strict';
 import * as C from '../../web/static/vendor/drishti-elements/3.5.0/elements/drishti-core/src/drishti_index.js';
 import * as K from '../../web/static/vendor/drishti-elements/3.5.0/elements/drishti-chart/src/drishti_index.js';
 
-test('the four states are named, and an unknown one is refused', () => {
-  assert.deepEqual(Array.from(C.STATES), ['empty', 'loading', 'error', 'stale']);
+test('the five states are named, and an unknown one is refused', () => {
+  assert.deepEqual(Array.from(C.STATES), ['empty', 'loading', 'error', 'stale', 'restricted']);
   assert.throws(() => C.showState({ ownerDocument: {} }, 'broken'), /no state broken/);
 });
 

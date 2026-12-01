@@ -102,8 +102,40 @@ class MemoryBudgetTest {
         assertThat(cols.policy().eviction().orElseThrow().getMaximum()).isEqualTo(columns / 2);
         assertThat(big.policy().eviction().orElseThrow().getMaximum()).as("the answers are kept longest").isEqualTo(answers - (8L << 20));
         assertThat((Integer) b.describe().get("squeezes")).isEqualTo(1);
-        assertThat(new MemoryProperties(null, null, null).cacheShare()).isEqualTo(0.5);
-        assertThat(new MemoryProperties(null, null, null).squeezeAt()).isEqualTo(0.85);
+        assertThat(new MemoryProperties(null, null, null, null).cacheShare()).isEqualTo(0.35);
+        assertThat(new MemoryProperties(null, null, null, null).inFlightShare()).isEqualTo(0.25);
+        assertThat(new MemoryProperties(null, null, null, null).squeezeAt()).isEqualTo(0.85);
+    }
+
+    /** Heap review H8: one collection over the line is not a squeeze (G1's figure holds garbage); two in a row are. */
+    @Test
+    void oneCollectionOverTheLineIsNotASqueezeTwoInARowAre() {
+        MemoryBudget b = new MemoryBudget(0.35, Map.of(), 0.85, HEAP);
+        assertThat(b.overLine(10)).as("the first over the line").isFalse();
+        assertThat(b.overLine(11)).as("the next collection over it too").isTrue();
+        assertThat(b.overLine(20)).as("over again after nine collections under it").isFalse();
+        assertThat(b.overLine(22)).as("a concurrent cycle counted between two collections").isTrue();
+    }
+
+    /** Design S2: the engines pool is heap x (squeeze-at - cache share - in-flight share); a squeeze asks the engines first. */
+    @Test
+    void theEnginesPoolIsWhatTheCachesAndTheCallsInFlightLeaveAndASqueezeAsksTheEnginesFirst() {
+        MemoryBudget b = new MemoryBudget(0.35, Map.of(), 0.85, 1000L << 20, 0.25);
+        assertThat(b.enginesPoolBytes()).isEqualTo((long) ((1000L << 20) * 0.25));
+        java.util.concurrent.atomic.AtomicLong asked = new java.util.concurrent.atomic.AtomicLong();
+        b.engines(new MemoryBudget.Engines() {
+            @Override public long usedBytes() { return 7; }
+            @Override public java.util.List<Map<String, Object>> slices() { return java.util.List.of(Map.of("id", "market-risk")); }
+            @Override public long yieldWarm(long bytes) { asked.set(bytes); return 0; }
+        });
+        b.squeeze();
+        assertThat(asked.get()).as("every byte borrowed over a floor").isEqualTo(Long.MAX_VALUE);
+        @SuppressWarnings("unchecked")
+        java.util.List<Map<String, Object>> pools = (java.util.List<Map<String, Object>>) b.describe().get("pools");
+        assertThat(pools).anySatisfy(p -> {
+            assertThat(p.get("pool")).isEqualTo("engines");
+            assertThat(p.get("usedBytes")).isEqualTo(7L);
+        });
     }
 
     /** A8: a full heap passes the line every few hundred milliseconds; the warning is written once a minute with the count, not each time. */

@@ -57,7 +57,7 @@ class PreviousDateTest {
                   asks:
                     prepare-newest: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ mean-by-group ] }
                     prepare-previous: { prepare: true, as: system, snapshot: { date: previous }, outputs: [ mean-by-group ] }
-                  snapshot: { hot: 2 }
+                  snapshot: { hot: 2, grace-seconds: 0 }   # the hot bound alone (a grace keeps a date just used past it)
                   access:
                     visibility: row-rules
             """;

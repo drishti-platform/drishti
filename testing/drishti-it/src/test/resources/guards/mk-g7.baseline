@@ -4,4 +4,3 @@
 # Today's violations of the guard mk-g7 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
 compute/drishti-compute/src/main/java/com/ash/drishti/compute/vector/RowSpill.java : ByteBuffer.allocateDirect x1
 kernel/drishti-api/src/main/java/com/ash/drishti/api/ChannelIo.java : ByteBuffer.allocateDirect x1
-kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/HostedEngine.java : Runtime.maxMemory x1

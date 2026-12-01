@@ -285,6 +285,7 @@ public class EngineHostController {
         r.put("sessionStates", states);
         r.put("preparing", h.preparingNow());                                 // a prepare ask running: the date, since when, the stage
         r.put("memoryBytes", h.memoryBytes());
+        r.put("budget", h.budgetView());                                      // its slice of the engines pool: floor, ceiling, borrowed, yields (S2)
         r.put("pinnedBytes", h.pinnedBytes());                                // switched off mid-call: mapped until the call ends (review D1, owner Q1)
         r.put("pinnedCalls", h.pinnedCalls());
         r.put("stuckStarts", h.stuckStarts());                                // lifecycle calls past their bound whose threads still run (review D2)

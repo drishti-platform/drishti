@@ -116,9 +116,7 @@ class RiskSpeedCheckTest {
         if (!tier.isBlank()) {
             env.put("DRISHTI_VAR_TIER", tier);
         }
-        env.put("DRISHTI_VAR_MEMORY_MB", System.getProperty("speed.var-memory-mb", "3000"));   // the in-tree date's room (heap tier: float64 rows)
-        env.put("DRISHTI_VAR_OPEN_HEAP_MB", System.getProperty("speed.open-heap-mb", "2500"));
-        env.put("DRISHTI_MARKET_RISK_MEMORY_MB", System.getProperty("speed.engine-memory-mb", "3000"));   // the engine's books of the date
+        // no memory setting over the heap (design S2): each path takes the room its shipped settings give it on this -Xmx
         // the cold open of both paths (R2_ENGINE_SPEED_DESIGN step 0): in-tree's start-up capture and its preload of the date before off
         env.put("DRISHTI_VAR_PRELOAD_PREVIOUS_DATE", "false");
         if (PAGES) {                                                    // the pages that read VaR figures inside Drishti ask the engine

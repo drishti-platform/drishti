@@ -147,6 +147,18 @@ public final class HostedEngine implements AutoCloseable {
     private final Set<Object> firing = ConcurrentHashMap.newKeySet();
     private volatile HostContext context;
     private volatile Sessions sessions;
+    /**
+     * The engine's slice of the host's engines pool (design S2, section 4): its floor (its own, always given), its ceiling (with the loan
+     * from the pool) and the pool; set by the host at its start, before any generation is made ({@link #slice}).
+     */
+    private volatile Slice slice;
+    /** The live generation's budget: a slice of the engines pool, wired to its sessions' yields; null before the first start. */
+    private volatile Budget budget;
+    /** The snapshots pinned now (newest first), and the newest date they were derived from (a look re-pins only when it moves). */
+    private volatile String pinnedFor = "";
+
+    /** An engine's slice: its floor and ceiling in bytes, the pool it borrows from, and how they were resolved, in words. */
+    public record Slice(long floor, long ceiling, com.ash.engine.host.BudgetPool pool, String words) {}
     /** The engine's kept images (ENGINE_SPEC 18 rule 8): {@code <data>/engines/<id>/kept}, mapped through the kernel's FileMaps. */
     private volatile KeptImages kept;
     /** The calls of the live generation (review D1): each ask that leases a session is counted; a switch-off drains them, then pins. */
@@ -444,6 +456,87 @@ public final class HostedEngine implements AutoCloseable {
         return s == null ? 0 : s.memoryBytes();
     }
 
+    /** Sets this engine's slice of the engines pool (the host, at its start, before any generation is made). */
+    void slice(Slice s) {
+        slice = s;
+    }
+
+    /** The host found no room in the engines pool for this engine's explicit {@code memory-mb} ({@code ENG-1016}): off in words. */
+    void noRoom(String words) {
+        problems.add(new Problem("ENG-1016", words));
+    }
+
+    /** This engine's slice of the engines pool, or null before the host's start. */
+    public Slice slice() {
+        return slice;
+    }
+
+    /**
+     * The engine's memory as Admin shows it (design S2): its floor and ceiling, what it holds now, what of that it borrowed from the pool
+     * over its floor, its peak, how many reservations fitted only after something was given back and the last one's words, its refusals,
+     * the snapshots pinned; empty before the host gave it a slice.
+     */
+    public Map<String, Object> budgetView() {
+        Slice sl = slice;
+        if (sl == null) {
+            return Map.of();
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("floorBytes", sl.floor());
+        m.put("ceilingBytes", sl.ceiling() == Long.MAX_VALUE ? null : sl.ceiling());
+        m.put("how", sl.words());
+        Budget b = budget;
+        boolean live = b != null && current() != null && current().state() != LifecycleState.SHUTDOWN;
+        m.put("usedBytes", live ? b.used() : 0L);
+        m.put("borrowedBytes", live ? b.borrowed() : 0L);
+        m.put("peakBytes", b == null ? 0L : b.peak());
+        m.put("yields", b == null ? 0L : b.yields());
+        m.put("lastYield", b == null ? "" : b.lastYield());
+        m.put("refusals", b == null ? 0L : b.refusals());
+        Sessions s = sessions;
+        m.put("pinned", s == null || !live ? List.of() : s.pinned().stream().map(Snapshot::text).toList());
+        return m;
+    }
+
+    /**
+     * Pins the shared sessions of the newest dates the engine file names ({@code snapshot.pinned: { date: [latest, previous] }}, design S2):
+     * they stay while any warm session exists and yield last. Set at the start and again whenever the newest date moves; a date that
+     * leaves the list is warm from then on. No {@code pinned} key: nothing is pinned.
+     */
+    private void pinNewest() {
+        Sessions s = sessions;
+        Descriptor d = descriptor();
+        if (s == null || d == null || file == null) {
+            return;
+        }
+        Descriptor.Dimension dim = d.snapshot().stream().filter(x -> "date".equals(x.type())).findFirst().orElse(null);
+        List<String> words = dim == null ? List.of() : file.snapshot().pinnedOf(dim.name());
+        if (words.isEmpty()) {
+            return;
+        }
+        Optional<LocalDate> newest = latestDate();
+        String key = newest.map(LocalDate::toString).orElse("");
+        if (key.equals(pinnedFor)) {
+            return;
+        }
+        List<Snapshot> pins = new ArrayList<>();
+        for (String w : words) {
+            Optional<LocalDate> date = "latest".equals(w) ? newest : previousDate();
+            if (date.isPresent()) {
+                try {
+                    Snapshot snap = snapshot(d, Map.of(dim.name(), date.get().toString()));
+                    if (!pins.contains(snap)) {
+                        pins.add(snap);
+                    }
+                } catch (EngineException e) {
+                    LOG.info("engine {}: {} not pinned: {}", id, date.get(), e.getMessage());   // another snapshot dimension has no value
+                }
+            }
+        }
+        s.pin(pins);
+        pinnedFor = key;
+    }
+
     /** Bytes kept mapped for calls that were running when the engine was switched off (owner Q1: pinned until they end or the node restarts). */
     public long pinnedBytes() {
         return pinned.stream().mapToLong(CallsInFlight::pinnedBytes).sum();
@@ -618,6 +711,7 @@ public final class HostedEngine implements AutoCloseable {
             late(e, gate);
             throw e;
         }
+        pinNewest();                                                    // the newest dates' shared sessions yield last (design S2)
         prepareOn("start", null);                                       // 9.3: after RUNNING, the newest snapshot prepared before any user asks
     }
 
@@ -658,13 +752,21 @@ public final class HostedEngine implements AutoCloseable {
         }
         int threads = file.limits().threads() > 0 ? file.limits().threads() : Math.max(1, Runtime.getRuntime().availableProcessors() / 2);
         ExecutorService ex = Executors.newFixedThreadPool(threads, Thread.ofPlatform().daemon(true).name("drishti-engine-" + id + "-", 0).factory());
-        long budget = file.limits().memoryMb() > 0 ? file.limits().memoryMb() << 20 : Runtime.getRuntime().maxMemory() / 4;
-        HostContext ctx = new HostContext(d, options, work, Clock.systemUTC(), ex, new Budget(budget), Map.of(), null, this::inputStamps);
+        Slice sl = slice;
+        if (sl == null) {                                               // a host always sets it; never a share of the heap read here (G7)
+            life.close();
+            ex.shutdownNow();
+            discard(engine);
+            throw new EngineException("ENG-1016", Kind.FAILED, id + " has no memory slice: the host sets one at its start");
+        }
+        Budget b = sl.pool() == null ? new Budget(sl.floor()) : new Budget(sl.floor(), sl.ceiling(), sl.pool());
+        HostContext ctx = new HostContext(d, options, work, Clock.systemUTC(), ex, b, Map.of(), null, this::inputStamps);
         EngineInstance inst = new EngineInstance(id, engine, jar.loader(), life, bound);
         inst.onQuarantine(() -> quarantined(inst));
         lock.lock();
         try {
             if (generation.get() != gen) {                              // switched off while it was made: never used
+                b.leave();
                 ex.shutdownNow();
                 life.close();
                 discard(engine);
@@ -679,6 +781,10 @@ public final class HostedEngine implements AutoCloseable {
             switchedOff = null;
             sessions = new Sessions(inst, file.snapshot().hot(), file.snapshot().viewers(), this::inputsFor, this::sessionClosed);
             Sessions pool = sessions;
+            pool.grace(Duration.ofSeconds(file.snapshot().graceSeconds()));   // a date used within the grace outlives hot (memory still evicts)
+            b.yielding(pool.asYield());                                 // a reservation that does not fit asks these sessions for room first
+            budget = b;
+            pinnedFor = "";
             kept = new KeptImages(settings.workRoot().getParent().resolve(id).resolve("kept"), d.id(), d.version(), ctx.descriptorHash(),
                     com.ash.engine.host.Stamping.options(options), session -> keyed(pool, session), HostedEngine::map,
                     (long) file.limits().diskGb() << 30);
@@ -762,6 +868,7 @@ public final class HostedEngine implements AutoCloseable {
         KeptImages k;
         ExecutorService ex;
         Lifecycles life;
+        Budget bg;
         LifecycleState from;
         lock.lock();
         try {
@@ -778,6 +885,7 @@ public final class HostedEngine implements AutoCloseable {
             k = kept;
             ex = executor;
             life = gate;
+            bg = budget;
         } finally {
             lock.unlock();
         }
@@ -796,7 +904,7 @@ public final class HostedEngine implements AutoCloseable {
             LOG.warn("engine {}: switched off with {} call(s) still running after twice its cancel latency; their sessions and kept images "
                     + "stay mapped (pinned) and its shutdown waits until they end", id, held.held());
         }
-        held.releaseWhenIdle(release(i, s, k, ex, life, held, true), () -> k == null ? 0 : k.bytes(), opening);
+        held.releaseWhenIdle(release(i, s, k, ex, life, held, true, bg), () -> k == null ? 0 : k.bytes(), opening);
         outputs.forget(id);
     }
 
@@ -814,6 +922,7 @@ public final class HostedEngine implements AutoCloseable {
         Sessions s = sessions;
         KeptImages k = kept;
         ExecutorService ex = executor;
+        Budget bg = budget;
         java.util.function.BooleanSupplier opening = () -> s != null && s.states().stream().anyMatch(x -> "opening".equals(x.state()));
         boolean idle = held.stop(Duration.ZERO, opening);              // no new ask, no wait: the calls running are cancelled
         if (s != null) {
@@ -824,16 +933,19 @@ public final class HostedEngine implements AutoCloseable {
         if (!idle && !pinned.contains(held)) {
             pinned.add(held);
         }
-        held.releaseWhenIdle(release(inst, s, k, ex, null, held, false), () -> k == null ? 0 : k.bytes(), opening);
+        held.releaseWhenIdle(release(inst, s, k, ex, null, held, false, bg), () -> k == null ? 0 : k.bytes(), opening);
         LOG.warn("engine {}: quarantined ({}); its sessions abandoned, its memory released when its last call ends", id, inst.failure());
     }
 
     /**
      * The one release of a generation (a switch-off, a quarantine): its sessions closed (none is held any more), then the engine's own
      * shutdown when {@code shut} (after its sessions, as the engine API says; bounded on its gate), then its kept images unmapped, its
-     * threads ended and its gate closed. Each step is harmless twice (a quarantined generation is released again when it is shut down).
+     * threads ended and its gate closed, and its budget leaves the engines pool (its sessions' bytes came back as they closed; what the
+     * engine itself still reserved stays counted until it releases it). Each step is harmless twice (a quarantined generation is released
+     * again when it is shut down).
      */
-    private Runnable release(EngineInstance i, Sessions s, KeptImages k, ExecutorService ex, Lifecycles life, CallsInFlight held, boolean shut) {
+    private Runnable release(EngineInstance i, Sessions s, KeptImages k, ExecutorService ex, Lifecycles life, CallsInFlight held, boolean shut,
+            Budget bg) {
         return () -> {
             try {
                 if (s != null) {
@@ -851,6 +963,9 @@ public final class HostedEngine implements AutoCloseable {
                 }
                 if (life != null) {
                     life.close();
+                }
+                if (bg != null) {
+                    bg.leave();                                         // no longer lends nor borrows: the pool's other slices see its room
                 }
             } finally {
                 pinned.remove(held);
@@ -1956,6 +2071,7 @@ public final class HostedEngine implements AutoCloseable {
         if (s == null || i == null || i.state() != LifecycleState.RUNNING) {
             return List.of();                                           // every running engine's sessions are watched; a trigger only adds its asks
         }
+        pinNewest();                                                    // the pin follows a new newest date
         List<Snapshot> stale = new ArrayList<>();
         java.util.Set<String> movedWatched = new java.util.HashSet<>();
         boolean prepareNow = false;

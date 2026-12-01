@@ -65,7 +65,18 @@
     if (!h) { return ''; }
     var inputs = (h.inputs || []).map(function (i) { return i.input + ' <- ' + ((i.tables || []).join(' + ') || 'absent') + ' (rule ' + i.rule + ': ' + i.how + ')'; });
     return ' <span class="eng-muted" title="' + esc(inputs.join('\n')) + '">' + esc(h.jar) + ' · ' + esc((h.health || {}).state || '')
-      + ' · ' + esc(h.isolation) + (h.sessions ? ' · ' + h.sessions + ' session(s)' : '') + '</span>' + pinned(h) + sessionStates(h);
+      + ' · ' + esc(h.isolation) + (h.sessions ? ' · ' + h.sessions + ' session(s)' : '') + '</span>' + budget(h) + pinned(h) + sessionStates(h);
+  }
+  /** Its slice of the engines pool (design S2): the floor it always gets, what it holds and borrowed beyond it, and the yields that made room. */
+  function budget(h) {
+    var b = h.budget;
+    if (!b || b.floorBytes === undefined) { return ''; }
+    var words = 'floor ' + mb(b.floorBytes) + (b.ceilingBytes ? ', ceiling ' + mb(b.ceilingBytes) : '') + ' (' + b.how + '); holds ' + mb(b.usedBytes)
+      + (Number(b.borrowedBytes) > 0 ? ', ' + mb(b.borrowedBytes) + ' borrowed from the engines pool' : '')
+      + '; ' + (b.yields || 0) + ' yield(s)' + (b.lastYield ? ' (last: ' + b.lastYield + ')' : '') + '; ' + (b.refusals || 0) + ' refusal(s)'
+      + ((b.pinned || []).length ? '; pinned: ' + b.pinned.join(', ') : '');
+    return ' <span class="eng-pill ' + (Number(b.borrowedBytes) > 0 ? 'a' : 'n') + '" data-eng-budget title="' + esc(words) + '">'
+      + esc(mb(b.usedBytes) + ' of ' + mb(b.floorBytes) + ' floor' + (Number(b.borrowedBytes) > 0 ? ' +' + mb(b.borrowedBytes) + ' borrowed' : '')) + '</span>';
   }
   /** Memory kept mapped for calls still running when the engine was switched off (review D1): released when they end or the node restarts. */
   function pinned(h) {

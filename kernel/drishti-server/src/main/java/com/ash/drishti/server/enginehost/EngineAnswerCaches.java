@@ -45,8 +45,7 @@ public class EngineAnswerCaches implements CacheReport.Owner, com.ash.drishti.se
     @Override
     public void join(com.ash.drishti.server.caches.MemoryBudget budget) {
         EngineHost h = host.getIfAvailable();
-        com.ash.engine.host.AnswerCache c = h == null ? null : h.answers();
-        if (c == null) {
+        if (h == null || h.answerCaches().isEmpty()) {
             return;
         }
         long own = h.settings().answersBytes();
@@ -58,7 +57,7 @@ public class EngineAnswerCaches implements CacheReport.Owner, com.ash.drishti.se
 
             @Override
             public long weightedSize() {
-                return c.bytes();
+                return h.answersBytes();
             }
 
             @Override
@@ -68,7 +67,7 @@ public class EngineAnswerCaches implements CacheReport.Owner, com.ash.drishti.se
 
             @Override
             public void maximum(long bytes) {
-                c.maximum(bytes);
+                h.answersMaximum(bytes);                                // split among the engines by their floors (heap review item 8)
             }
         });
     }
@@ -79,7 +78,7 @@ public class EngineAnswerCaches implements CacheReport.Owner, com.ash.drishti.se
         if (h == null) {
             return List.of();
         }
-        com.ash.engine.host.AnswerCache c = h.answers();
+        Map<String, com.ash.engine.host.AnswerCache> caches = h.answerCaches();
         long hits = 0;
         long misses = 0;
         Map<String, Object> each = new LinkedHashMap<>();
@@ -87,14 +86,17 @@ public class EngineAnswerCaches implements CacheReport.Owner, com.ash.drishti.se
             long[] a = e.answerCache();
             hits += a[2];
             misses += a[3];
-            each.put(e.id(), Map.of("entries", a[0], "bytes", a[1], "hits", a[2], "misses", a[3]));
+            com.ash.engine.host.AnswerCache c = caches.get(e.id());
+            each.put(e.id(), c == null ? Map.of("entries", a[0], "bytes", a[1], "hits", a[2], "misses", a[3])
+                    : Map.of("entries", a[0], "bytes", a[1], "hits", a[2], "misses", a[3], "maximum", c.maximum(), "evictions", c.evictions(),
+                            "oversized", c.oversized()));       // oversized: answers larger than its share
         }
-        if (c != null) {
-            each.put("evictions", c.evictions());
-            each.put("oversized", c.oversized());                       // answers larger than the maximum: the cache too small for them
-        }
-        return List.of(new CacheReport(NAME, "engine", "Engines' answers by stamp and what modules shaped from them (specification 13 rule 6)",
-                "heap", null, c == null ? 0L : c.bytes(), c == null ? 0L : c.maximum(), c == null ? 0L : (long) c.size(), null, null, null,
+        long evictions = caches.values().stream().mapToLong(com.ash.engine.host.AnswerCache::evictions).sum();
+        each.put("evictions", evictions);
+        each.put("oversized", caches.values().stream().mapToLong(com.ash.engine.host.AnswerCache::oversized).sum());
+        long size = caches.values().stream().mapToLong(com.ash.engine.host.AnswerCache::size).sum();
+        return List.of(new CacheReport(NAME, "engine", "Engines' answers by stamp and what modules shaped from them, a share an engine (specification 13 rule 6)",
+                "heap", null, h.answersBytes(), caches.isEmpty() ? 0L : h.answersMaximum(), size, null, null, null,
                 hits, misses, "data-version", true, each));
     }
 

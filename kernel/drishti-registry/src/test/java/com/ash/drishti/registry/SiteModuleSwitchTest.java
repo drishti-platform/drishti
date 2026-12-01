@@ -16,7 +16,6 @@
 package com.ash.drishti.registry;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,7 +36,7 @@ class SiteModuleSwitchTest {
     }
 
     @Test
-    void theSwitchIsWrittenToTheSiteAndWinsOverTheReleasesFile() throws Exception {
+    void theSitesFileWinsOverTheReleasesFileAndTheStoreWritesNeither() throws Exception {
         Path release = Files.createDirectories(dir.resolve("release/config/modules"));
         Path site = Files.createDirectories(dir.resolve("etc-drishti/modules"));
         System.setProperty("drishti.home", dir.resolve("release").toString());
@@ -47,12 +46,11 @@ class SiteModuleSwitchTest {
         assertThat(store.read().modules()).anyMatch(m -> m.id().equals("extra"));          // declared by the release's file
         assertThat(store.read().switches().get("extra")).isTrue();
         long before = store.stamp();
-        store.setEnabled("extra", false);
-        assertThat(Files.readString(site.resolve("extra.yaml"))).contains("enabled: false");
-        assertThat(Files.readString(release.resolve("extra.yaml"))).contains("enabled: true");   // the release's file is untouched
-        assertThat(store.read().switches().get("extra")).isFalse();                                // the site wins
+        Files.writeString(site.resolve("extra.yaml"), "enabled: false\n");                // the site's own file, by hand
+        assertThat(store.read().switches().get("extra")).isFalse();                         // the site wins
         assertThat(store.stamp()).isNotEqualTo(before);
-        YamlAccessStore inRelease = new YamlAccessStore(release, release, dir.resolve("etc-drishti/access"), null, () -> null);
-        assertThatThrownBy(() -> inRelease.setEnabled("extra", false)).hasMessageContaining("release folder");
+        assertThat(Files.readString(release.resolve("extra.yaml"))).contains("enabled: true");   // the release's file is untouched
+        // an administrator's switch is a switch-ledger entry (decision S1): the store has no way to write a module's file
+        assertThat(java.util.Arrays.stream(AccessStore.class.getMethods()).map(java.lang.reflect.Method::getName)).doesNotContain("setEnabled");
     }
 }

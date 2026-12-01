@@ -71,6 +71,14 @@ public class ModuleConfiguration {
         return r;
     }
 
+    /** The module switches from the server's switch ledger, live (decision S1); none on a server with no ledger (a test that makes its own). */
+    @Bean(destroyMethod = "close")
+    public ModuleSwitchLedger moduleSwitchLedger(Environment env, ObjectProvider<com.ash.drishti.identity.SwitchLedger> ledger,
+            ObjectProvider<com.ash.drishti.identity.AuditLog> audit) {
+        com.ash.drishti.identity.SwitchLedger l = ledger.getIfAvailable();
+        return l == null ? null : new ModuleSwitchLedger(Modules.of(env), l, audit.getIfAvailable());
+    }
+
     @Bean
     public Started modulesStarted(AccessRegistry registry, ObjectProvider<com.ash.drishti.server.modules.ModuleNode> node) {
         Map<String, Boolean> m = new LinkedHashMap<>();

@@ -88,7 +88,7 @@ class BrokenPartsStartTest {
             for (String key : KEYS) {
                 assertThat(health.has(key)).as("the i9a answer's key " + key + " is still there").isTrue();
             }
-            assertThat(health.path("status").asText()).isIn("OK", "DEGRADED", "DOWN");
+            assertThat(health.path("status").asText()).isIn("UP", "DEGRADED", "DOWN");
             JsonNode components = health.path("components");
             java.util.Set<String> types = new java.util.TreeSet<>();
             List<Integer> severities = new ArrayList<>();

@@ -908,7 +908,8 @@ and secrets and embedded applications declared in configuration; Python and Java
   official results and the trading, market-data, market-risk and counterparty-risk packs), **capitalmarkets** (the us-equities and funds packs)
   and **economy** (world-economy, news-and-markets and the public-sector packs: [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)). A module is
   on when its jar is in the server, it is licensed (`config/access/licence.yaml`; none: the development licence, every module) and enabled
-  (`config/modules/<module>.yaml`, written by `POST /api/v1/admin/modules`; `drishti.modules.<module>.enabled` or `DRISHTI_MODULES_<MODULE>_ENABLED`
+  (Admin → Modules or `POST /api/v1/admin/modules` record it in the switch ledger for the whole cluster, above the default in
+  `config/modules/<module>.yaml`, which the server never writes; `drishti.modules.<module>.enabled` or `DRISHTI_MODULES_<MODULE>_ENABLED` given at launch
   wins), and every module it needs is on. **A change takes effect at the next start** (`GET /api/v1/admin/modules` says `restartNeeded: true` until then). A module that is
   off is gone on the server and in the console: its API answers `404 DRS-1025`, its engines show *not installed*, its packs, connectors, BI
   folders (`config/bi/reports/banking/`, `config/tables/banking/`), lenses, help, pages, menus, words and static files are not offered. A single
@@ -1997,7 +1998,7 @@ curl -s localhost:18480/api/v1/admin/health | python3 -m json.tool | head -40
 
 ```json
 {
-    "status": "OK",
+    "status": "UP",
     "summary": { "packsWithProblems": 0, "failedToStart": 0, "sourcesDown": 0, "sourcesDegraded": 0, "sources": 18, "packs": 12 },
     "server": { "version": "…", "uptimeSeconds": 6916, "java": "21.0.12.1", "heapUsedMb": 121, "heapMaxMb": 15640, "threads": 75, "cpus": 24,
                 "directUsedBytes": 9437184, "directMaxBytes": 268435456, "directPercent": 3, "directWarning": false, "ioPoolBytes": 8388608,
@@ -2009,13 +2010,13 @@ curl -s localhost:18480/api/v1/admin/health | python3 -m json.tool | head -40
         …
     ],
     "packs": [ { "name": "market-data", "kinds": 20, "sutras": 20, "sutraProblems": [], "connectorsDown": [],
-                 "connectorsOff": ["ecb-estr-feed", "fred-feed"], "status": "OK", … }, … ],
+                 "connectorsOff": ["ecb-estr-feed", "fred-feed"], "status": "UP", … }, … ],
     "sutras": { "hotReload": "WATCHING", "problemFiles": 0 },
     "live": { "frames": 11660, "p50Ms": 0.809, "streams": 0, "p99Ms": 1.198, "topics": 0, "droppedFrames": 0 }
 }
 ```
 
-- **`status`**: `OK`; `DEGRADED` when a source is down, degraded or stale, a connector failed to start (`failedToStart`), a connector file is bad,
+- **`status`**: `UP`; `DEGRADED` when a source is down, degraded or stale, a connector failed to start (`failedToStart`), a connector file is bad,
   a pack has a problem or the Sutra watcher stopped; `DOWN` when no source is up.
 - **`connectors`**: `count`, `failed`, `badFiles` (with the message; the last good configuration keeps running), `watch` (`WATCHING`, `POLLING`,
   `OFF` or `STOPPED: <reason>`: then edits are not picked up until a restart) and `deprecated` (connectors still in `application.yaml`).
@@ -2038,7 +2039,7 @@ A stream connector (the `kafka`, `activemq` and `rabbitmq` plugins, the source-s
 
 | State on Admin → Connectors / Health | Meaning | Counts as |
 |---|---|---|
-| **waiting for broker (live updates paused)**, health `WAITING: broker not reachable at host:port - live updates paused; retrying` | enabled, settings present, the broker's port does not answer (or answered and was lost) | OK: the connector is up, overall health stays `OK`, readiness `UP`, the module and server start; blotters and record pages serve the snapshot and show the banner *live updates paused* |
+| **degraded (live updates paused)**, health `DEGRADED: live updates paused: broker not reachable at host:port; retrying` (the same state on Admin → Connectors and Admin → Health) | enabled, settings present, the broker's port does not answer (or answered and was lost) | calm: the connector is up, overall health stays `UP` (no roll-up counts it), readiness `UP`, the module and server start; blotters and record pages serve the snapshot and show the banner *live updates paused* |
 | **not configured** | enabled but the setting it cannot run without is missing (`topics`, `destinations`, `queues`) | OK: idle, never an error |
 | **down** | the broker answers but the connector fails for another reason (a refused log-in, a TLS fault) | a fault, listed and retried |
 
@@ -2074,7 +2075,7 @@ into Grafana (view p99, views a second, live p99, streams and topics, frames a s
 | Views slow | `drishti_view_seconds{quantile="0.99"} > 0.15` for 5 min | [20.1](#201-source-down-or-slow) |
 | Live late | `drishti_live_latency_p99_milliseconds > 40` for 5 min | [20.3](#203-live-latency-high-or-live-views-stop-ticking) |
 | Server down | `up{job="drishti"} == 0`, or readiness not `UP` | `journalctl -u drishti-server` |
-| A source down | Admin → Health `status` not `OK`, or a source not `UP` in `/api/v1/sources` | [20.1](#201-source-down-or-slow) |
+| A source down | Admin → Health `status` not `UP`, or a source not `UP` in `/api/v1/sources` | [20.1](#201-source-down-or-slow) |
 | Broken Sutra | `/api/v1/sutras/problems` not `{}` | [20.2](#202-a-sutra-is-broken-or-an-edit-does-not-show) |
 | Heap high | `sum(jvm_memory_used_bytes{area="heap"}) / sum(jvm_memory_max_bytes{area="heap"}) > 0.9` for 10 min | [section 14](#14-memory-caches-and-capacity) |
 | Lake maintenance failed | the job exits 1, or an `"event": "failed"` line | the `error` in that line |
@@ -2920,7 +2921,7 @@ Run it from cron as the `drishti` user (`30 1 * * * /opt/drishti/backup.sh`) and
    list and the commands are in [DEPLOYMENT_AND_QA_GUIDE.md › Upgrading an older install](../DEPLOYMENT_AND_QA_GUIDE.md#41-upgrading-an-older-install-start-from-clean-state).
 6. **Start** the server, then the console: servers before consoles, always (a console newer than its server cannot sign anyone in).
 7. **Verify**: `curl -s localhost:18480/actuator/info` shows the new `version`, `curl -s localhost:18480/actuator/health/readiness` shows
-   `{"status":"UP"}`, Admin → Health shows `OK`, and a view opens.
+   `{"status":"UP"}`, Admin → Health shows `UP`, and a view opens.
 
 **On a production Linux machine** keep the releases side by side and switch one link, so that a rollback is the same switch back with the previous Python
 untouched: [the production deployment guide, section 11](#11-upgrade-and-rollback) (backups before the switch, the check, the acceptance, the rollback, tried once).
@@ -2988,7 +2989,7 @@ On a healthy server you should see `status: OK {…}`, `failed to start: {}` and
 | `connectorsOff` of a pack | connectors not running: switched off (`trading-stream` until `DRISHTI_STREAM_TRADING=true`), idle, or failed to start | Step 2 if you expected it on |
 
 **Idle is not failed.** A plugin enabled without its settings (a Kafka connector without `topics`) stays **idle**: not in `failedToStart`, the status
-stays `OK`, and the log says at INFO `source plugin kafka is installed but not configured (kafka needs settings.topics); it stays idle`. Without admin
+stays `UP`, and the log says at INFO `source plugin kafka is installed but not configured (kafka needs settings.topics); it stays idle`. Without admin
 rights, `GET /api/v1/sources` lists every running source with its `health`, and `failures`.
 
 **Step 2. Why did it fail to start?** `journalctl -u drishti-server --since "1 hour ago" | grep -E "failed to start|failed reading"`: a line such as
@@ -3233,7 +3234,7 @@ curl -s http://localhost:18480/actuator/health                 # {"status":"UP",
 curl -s http://localhost:17480/healthz                         # {"status":"UP"}: the console process answers
 curl -s -w ' %{http_code}\n' http://localhost:17480/readyz     # {"status":"UP","server":"reachable"} 200: the console reaches the server
 curl -s http://localhost:18480/api/v1/about | python3 -m json.tool | head -20        # version, java, securityEnabled, Sutras, sources, packs
-curl -s http://localhost:18480/api/v1/admin/health | python3 -m json.tool | head -12 # "status": "OK" and a summary of problems (an admin)
+curl -s http://localhost:18480/api/v1/admin/health | python3 -m json.tool | head -12 # "status": "UP" and a summary of problems (an admin)
 ```
 
 Both programs log to standard output (`docker compose -f deploy/docker/compose.yaml logs -f server` under Compose).
@@ -4242,7 +4243,7 @@ curl -sI https://drishti.example.internal/healthz | head -1               # HTTP
 ```
 
 Then in the browser: a private window goes to the sign-in page; sign in as the first administrator ([4.4](#44-the-first-administrator));
-**Admin → Health** is OK, shows no default-password warning (`GET /api/v1/admin/status` reports `"defaultAdminPasswordInUse": false`) and
+**Admin → Health** is `UP`, shows no default-password warning (`GET /api/v1/admin/status` reports `"defaultAdminPasswordInUse": false`) and
 lists the folders under `/srv/drishti/data`; **Admin → Configuration → Resolved paths** shows each root and the file it came from;
 **Admin → Modules** lists the modules you expect; **Admin → Cluster** shows every member alive.
 
@@ -4250,7 +4251,7 @@ From a terminal, as the same Python (`--token-file` names a file holding an admi
 
 ```bash
 PY=/opt/drishti/current/python/bin/python3.13; D=/opt/drishti/current/drishti/tools/drishti.py
-sudo $PY $D server health --server http://127.0.0.1:18480 --token-file /root/drishti.token     # exit 0 only when the status is OK
+sudo $PY $D server health --server http://127.0.0.1:18480 --token-file /root/drishti.token     # exit 0 only when the status is UP
 sudo $PY $D doctor --server http://127.0.0.1:18480 --token-file /root/drishti.token           # green/yellow/red lines, each with a fix; exit 1 on any red
 ```
 
@@ -4432,7 +4433,7 @@ curl -s http://127.0.0.1:18480/actuator/info | grep -o '"version":"[^"]*"'
 curl -s http://127.0.0.1:18480/actuator/health/readiness
 ```
 
-Accepted: the version is the new one, readiness is `UP`, Admin → Health shows `OK` and a view opens ([section 9](#9-check-it-works)). Remove nothing yet: keep the previous release, its Python
+Accepted: the version is the new one, readiness is `UP`, Admin → Health shows `UP` and a view opens ([section 9](#9-check-it-works)). Remove nothing yet: keep the previous release, its Python
 and the backup until the new release has run a business day. The database schema is applied again at the start (idempotent; **there are no
 migrations**), which is why the backup of step 2 is the way back if the new release changed stored data.
 
@@ -4563,7 +4564,7 @@ systemd ([section 6](#6-run-as-services-systemd)); `start`, `stop` and `status` 
 | `$PY $D --settings <settings> start server` / `start console` / `start all` | starts the server or the console from a terminal, with the same settings file as the units (add `--background` to keep your shell) | the log says started; `status` lists it |
 | `$PY $D --settings <settings> status` | the servers and consoles of this install and their ports | one line each; nothing running prints so |
 | `$PY $D --settings <settings> stop server` / `stop console` / `stop all` | stops them (the server drains first) | `status` no longer lists them |
-| `$PY $D server health --server http://127.0.0.1:18480 --token-file <file>` | the administrator's health report | status `OK`, exit 0 |
+| `$PY $D server health --server http://127.0.0.1:18480 --token-file <file>` | the administrator's health report | status `UP`, exit 0 |
 | `$PY $D doctor --server http://127.0.0.1:18480 --token-file <file>` | is this machine ready: Java, jar, Python, folders, ports, the token; changes nothing | green, yellow and red lines each with a fix; exit 1 on any red |
 | `$PY $D doctor --acceptance` | **demo stack only**: signs in as the development administrator and compares VaR BANK with the release's figures | exit 0 only when they agree; in production it fails by design |
 | `$PY $D lake demo --engine java` | builds the demo lakes from `data/testdata`; **a demo or QA machine only** | the lakes are listed, with the command to start next |

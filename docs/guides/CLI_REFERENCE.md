@@ -2520,7 +2520,7 @@ packs 8  sources 17 (degraded 0, down 2)  packs with problems 1  failed to start
 
 The other 14 sources are the seven packs' own, all `UP`.
 
-The exit code is 1 unless the status is `OK` (here two sources are down, so `DEGRADED`). `--json` prints the server's own
+The exit code is 1 unless the status is `UP` (here two sources are down, so `DEGRADED`). `--json` prints the server's own
 `GET /api/v1/admin/health` document.
 
 ### `server caches`
@@ -4438,8 +4438,8 @@ On a generated pack (the `curves-demo` of section 5) `about-check --json` has `"
 
 | Code | Meaning | Examples |
 |---|---|---|
-| **0** | ok | a clean lint; a design that checks; a server whose health is `OK`; a `connector apply` that was saved |
-| **1** | problems found | a failing lint or test; `--strict` warnings; an unexplained field (`about-check`); a design with a failing sample; the server refused (401, 403, 404, 400...); the server cannot be reached; `server health` not `OK`; `server smoke` with a failing view or pack; `doctor` with a red line; `connector test` that cannot reach the source; `server packs datasource get` while a connector is not configured; a `connector` change refused (`DRS-5031`, `5032`, `5033`); `data ingest --watch --once` with a failed file |
+| **0** | ok | a clean lint; a design that checks; a server whose health is `UP`; a `connector apply` that was saved |
+| **1** | problems found | a failing lint or test; `--strict` warnings; an unexplained field (`about-check`); a design with a failing sample; the server refused (401, 403, 404, 400...); the server cannot be reached; `server health` not `UP`; `server smoke` with a failing view or pack; `doctor` with a red line; `connector test` that cannot reach the source; `server packs datasource get` while a connector is not configured; a `connector` change refused (`DRS-5031`, `5032`, `5033`); `data ingest --watch --once` with a failed file |
 | **2** | usage | a missing or unknown option or file (a `view` reference that is not KIND/ID); the exec jar not found; PyYAML or `deltalake` not installed; `--load` without `--server`; a pack folder without `pack.yaml` |
 
 The Java `sutra` commands keep their own 0/1/2 and pass them through.

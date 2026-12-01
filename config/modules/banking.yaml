@@ -13,9 +13,9 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # config/modules/banking.yaml: the banking module at this site (docs/architecture/KERNEL_AND_MODULES.md, docs/guides/OPERATIONS_GUIDE.md › Modules).
-# The module's manifest ships in its jar (drishti-banking: META-INF/drishti/module.yaml); this file holds the administrator's switch and
-# the module's name.
-# POST /api/v1/admin/modules writes it; the setting drishti.modules.banking.enabled (DRISHTI_MODULES_BANKING_ENABLED) wins over it. A change takes
+# The module's manifest ships in its jar (drishti-banking: META-INF/drishti/module.yaml); this file holds the site's default switch and
+# the module's name. Admin -> Modules records a switch in the switch ledger, which wins over this file (the server never writes it); the
+# setting drishti.modules.banking.enabled (DRISHTI_MODULES_BANKING_ENABLED) given at launch wins over both. A change takes
 # effect at the next start: off, no bean, engine, job or API of the module loads, its packs and connectors do not load, its functions
 # (VAR, EXP, TRD ...) are gone, and its API answers 404 DRS-1025.
 enabled: true

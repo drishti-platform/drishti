@@ -739,8 +739,8 @@ public final class ConnectorManager {
     /**
      * What the badge says, so no screen shows "running" for a connector that is down or serving nothing: {level, label} where the level is
      * ok, warn, down or off. A connector that runs but reports DOWN (or is being retried) is "down, retrying"; one that reports DEGRADED
-     * (some of its tables cannot be read) is "degraded"; one whose health carries a warning (unreadable lines, nothing served for the day)
-     * is "running, with a warning".
+     * (some of its tables cannot be read) is "degraded"; one only waiting for its broker is "degraded (live updates paused)", the state
+     * Health's row shows; one whose health carries a warning (unreadable lines, nothing served for the day) is "running, with a warning".
      */
     /** The badge of an internet connector switched off whose kinds other connectors serve ({@code servedBy}): offline mode in all but name. */
     static final String SERVED_FROM_SNAPSHOT = "off (served from the snapshot)";
@@ -776,7 +776,8 @@ public final class ConnectorManager {
             return new String[] {"warn", "NOT_LOADED".equals(state) ? "not started" : String.valueOf(state).toLowerCase(java.util.Locale.ROOT)};
         }
         if (health != null && health.livePausedOnly()) {
-            return new String[] {"ok", "waiting for broker (live updates paused)"};   // calm: the snapshot is served, only the live updates wait
+            // the same state as Health's row (DEGRADED: live updates paused); the snapshot is served, and no roll-up counts it
+            return new String[] {"warn", "degraded (live updates paused)"};
         }
         if (health != null && health.state() == com.ash.engine.Health.State.DOWN || retrying) {
             return new String[] {"down", retrying ? "down, retrying" : "down"};

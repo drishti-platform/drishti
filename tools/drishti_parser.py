@@ -284,7 +284,7 @@ def build_parser(h) -> argparse.ArgumentParser:
 
     # server -----------------------------------------------------------------------------------------------
     sv = group("server", "A running server over REST: health and pack management (administrator)")
-    add(sv, "health", h.cmd_server_health, "server health: GET /api/v1/admin/health (exit 1 unless the status is OK)", [srv])
+    add(sv, "health", h.cmd_server_health, "server health: GET /api/v1/admin/health (exit 1 unless the status is UP)", [srv])
     sc = add(sv, "caches", h.cmd_server_caches, "server caches [purge NAME|all [--date D] [--cluster]] [--dates NAME]: list every cache, its dates, or purge", [srv])
     sc.add_argument("action", nargs="?", choices=["list", "purge"], default="list")
     sc.add_argument("name", nargs="?", help="the cache to purge: var.hot-files, a connector's name, engine, ... or all")

@@ -203,7 +203,7 @@ public class NativeLibraries {
         return reason;
     }
 
-    /** {@code status} ({@code OK}, {@code DEGRADED}), this node's binding, the settings read, and each other member's binding. */
+    /** {@code status} ({@code UP}, {@code DEGRADED}), this node's binding, the settings read, and each other member's binding. */
     public Map<String, Object> describe() {
         Blas.Status s = Blas.status();
         Map<String, Object> m = new LinkedHashMap<>(s.toMap());

@@ -15,6 +15,8 @@
  */
 package com.ash.drishti.registry;
 
+import com.ash.drishti.api.resolution.SwitchPrecedence;
+import com.ash.drishti.api.resolution.SwitchSnapshot;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -27,12 +29,20 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * The registry in process (KERNEL_AND_MODULES.md section 19.5): decides over an {@link AccessStore} and keeps the decisions as one immutable
  * snapshot, recomputed when the store's model changes ({@link #refresh()}, or the store's watch). Thread-safe: readers see one snapshot.
  * Per-person questions keep nothing per person (session isolation).
+ *
+ * <p>A module's switch is decided by the one rule ({@link SwitchPrecedence}, i9b lane C, decision S1), highest first: a launch setting
+ * {@code drishti.modules.<id>.enabled}; the switch ledger's entry for the whole cluster (the start's snapshot, {@link #startLedger}, then the
+ * server's ledger live, {@link #liveLedger}); the same setting in a configuration file; the module's file in {@code config/modules} (the
+ * site's over the release's); the shipped default. Nothing here writes a switch: Admin records it in the ledger. A hand edit of a module's
+ * file under a ledger entry that says otherwise is not applied ({@link #onFileEditNotApplied}).
  */
 public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseable {
 
@@ -46,6 +56,19 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
     private volatile AutoCloseable watch;
     private volatile FunctionSwitches functionSwitches = FunctionSwitches.NONE;
     private volatile Function<String, Optional<String>> dataGate = w -> Optional.empty();
+    private volatile Predicate<String> launched = id -> true;
+    private volatile Function<String, SwitchSnapshot.Entry> ledger = id -> null;
+    private volatile boolean ledgerJoined;
+    private final List<Consumer<FileEdit>> fileEdits = new CopyOnWriteArrayList<>();
+
+    /**
+     * A module's file edited by hand while the switch ledger's entry says otherwise: not applied, the entry stays in force.
+     *
+     * @param module the module
+     * @param fileOn what the file says now
+     * @param entry  the ledger's entry in force
+     */
+    public record FileEdit(String module, boolean fileOn, SwitchSnapshot.Entry entry) {}
 
     /**
      * @param store     where the model is kept
@@ -66,11 +89,48 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         return this;
     }
 
+    /**
+     * The switch ledger as the start read it, joined once (later calls change nothing): {@code launched} says whether a module's setting is
+     * a launch setting (above the ledger) or one in a configuration file (below it); {@code entries} gives a module's entry for the whole
+     * cluster, null when it has none.
+     */
+    public synchronized void startLedger(Predicate<String> launched, Function<String, SwitchSnapshot.Entry> entries) {
+        if (ledgerJoined) {
+            return;
+        }
+        ledgerJoined = true;
+        this.launched = launched == null ? id -> true : launched;
+        this.ledger = entries == null ? id -> null : entries;
+        refresh();
+    }
+
+    /** The server's switch ledger, live: its entries replace the start's; a change told by the ledger is a {@link #refresh()}. */
+    public synchronized void liveLedger(Function<String, SwitchSnapshot.Entry> entries) {
+        ledgerJoined = true;
+        this.ledger = entries == null ? id -> null : entries;
+        refresh();
+    }
+
+    /** The switch ledger's entry of a module (for the whole cluster), when it has one that says on or off. */
+    public Optional<SwitchSnapshot.Entry> ledgerEntry(String id) {
+        SwitchSnapshot.Entry e = ledger.apply(ModuleManifest.norm(id));
+        return e == null || e.reset() ? Optional.empty() : Optional.of(e);
+    }
+
+    /** Calls {@code listener} for each hand edit of a module's file that is not applied (a ledger entry says otherwise). */
+    public AutoCloseable onFileEditNotApplied(Consumer<FileEdit> listener) {
+        fileEdits.add(listener);
+        return () -> fileEdits.remove(listener);
+    }
+
     /** Reads the model again and recomputes the decisions; listeners are told when anything changed. */
     public void refresh() {
         Snapshot next = decide();
         Snapshot before = snapshot;
         snapshot = next;
+        if (before != null) {
+            notApplied(before.model.switches(), next.model.switches());
+        }
         if (!next.sameAs(before)) {
             for (Runnable l : listeners) {
                 try {
@@ -286,11 +346,27 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         return snapshot.warnings;
     }
 
-    @Override
-    public void setEnabled(String module, boolean on, String by) {
-        store.setEnabled(module, on);
-        LOG.log(System.Logger.Level.INFO, "the module ''{0}'' switched {1} by {2} (takes effect at the next start)", module, on ? "on" : "off", by);
-        refresh();
+    /** The modules whose file changed to a value the ledger's entry in force contradicts: logged and told, never applied. */
+    private void notApplied(Map<String, Boolean> before, Map<String, Boolean> after) {
+        for (Map.Entry<String, Boolean> f : after.entrySet()) {
+            if (f.getValue() == null || f.getValue().equals(before.get(f.getKey()))) {
+                continue;
+            }
+            Optional<SwitchSnapshot.Entry> e = ledgerEntry(f.getKey());
+            if (e.isEmpty() || e.get().on().equals(f.getValue())) {
+                continue;
+            }
+            FileEdit edit = new FileEdit(f.getKey(), f.getValue(), e.get());
+            LOG.log(System.Logger.Level.WARNING, "the module ''{0}'': its file was edited ({1}), not applied: the switch ledger''s entry ({2}) stays in force",
+                    f.getKey(), f.getValue() ? "on" : "off", e.get().on() ? "on" : "off");
+            for (Consumer<FileEdit> l : fileEdits) {
+                try {
+                    l.accept(edit);
+                } catch (RuntimeException ex) {
+                    LOG.log(System.Logger.Level.WARNING, "a module file-edit listener failed: " + ex);
+                }
+            }
+        }
     }
 
     @Override
@@ -387,10 +463,19 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         if (done != null) {
             return done;
         }
-        Boolean override = overrides.apply(m.id());
-        Boolean site = model.switches().get(m.id());
-        boolean enabled = override != null ? override : site != null ? site : m.shipped();
-        String source = override != null ? "setting drishti.modules." + m.id() + ".enabled" : site != null ? "config/modules/" + m.id() + ".yaml" : "shipped";
+        Boolean set = overrides.apply(m.id());
+        boolean launch = set != null && launched.test(m.id());
+        Boolean file = launch || set == null ? model.switches().get(m.id()) : set;    // a setting in a configuration file sits below the ledger
+        SwitchPrecedence.Effective eff = SwitchPrecedence.decide(new SwitchPrecedence.Levels(launch ? set : null, null, null,
+                ledger.apply(m.id()), file, null, m.shipped()));
+        boolean enabled = eff.on();
+        String setting = "setting drishti.modules." + m.id() + ".enabled";
+        String source = switch (eff.source()) {
+            case SETTING -> setting;
+            case LEDGER_NODE, LEDGER_ALL -> "switch ledger";
+            case SITE_FILE, RELEASE_FILE -> set != null ? setting : "config/modules/" + m.id() + ".yaml";
+            case SHIPPED -> "shipped";
+        };
         String refusal = model.licence().refusal(m.feature(), today);
         String reason = "";
         if (!m.installed()) {

@@ -169,7 +169,7 @@ def server_check(api) -> list[dict]:
     try:
         h = api.json("GET", "/api/v1/admin/health")
         v = h.get("server", {})
-        out.append(item("ok" if h.get("status") == "OK" else "warn", "server", f"{api.base}: version {v.get('version')}, java {v.get('java')}, status {h.get('status')}"))
+        out.append(item("ok" if h.get("status") == "UP" else "warn", "server", f"{api.base}: version {v.get('version')}, java {v.get('java')}, status {h.get('status')}"))
     except Exception as e:                       # noqa: BLE001
         status = getattr(e, "status", None)
         if status in (401, 403):

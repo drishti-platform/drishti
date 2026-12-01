@@ -40,8 +40,7 @@ class SiteFolderGuardTest {
             "kernel/drishti-packs/src/main/java/com/ash/drishti/packs/bindings/BindingsFile.java",
             "kernel/drishti-server/src/main/java/com/ash/drishti/server/settings/SettingProposals.java",
             "kernel/drishti-server/src/main/java/com/ash/drishti/server/placement/PlacementService.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/admin/ArtifactService.java",
-            "kernel/drishti-registry/src/main/java/com/ash/drishti/registry/YamlAccessStore.java");
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/admin/ArtifactService.java");
 
     /** Classes that write files and name the release's configuration folder, and why that is right. */
     static final List<String> RELEASE_CONFIG_WRITERS_ALLOWED = List.of(

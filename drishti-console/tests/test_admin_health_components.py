@@ -16,7 +16,7 @@
 """H-T7 (i9b): Admin -> Health shows one Components table from the server's ``components`` (every engine, connector, pack and module on the
 one health board, worst first): type, name, a status pill, the reasons, when it was checked. A DEGRADED engine shows its reason; a
 SUSPENDED part has a calm tone of its own (an administrator's act, not a failure); a stream connector waiting for its broker is DEGRADED on
-its row with "live updates paused", while the overall word stays OK (owner ruling 2026-11-30). The connector table stays."""
+its row with "live updates paused", while the overall word stays UP (owner ruling 2026-11-30). The connector table stays."""
 import re
 
 
@@ -35,7 +35,7 @@ COMPONENTS = [
 
 
 def _health(client, backend, monkeypatch, components):
-    data = {"status": "OK", "summary": {"sources": 1, "sourcesDown": 0, "sourcesDegraded": 0, "failedToStart": 0, "packs": 1, "packsWithProblems": 0},
+    data = {"status": "UP", "summary": {"sources": 1, "sourcesDown": 0, "sourcesDegraded": 0, "failedToStart": 0, "packs": 1, "packsWithProblems": 0},
             "server": {"version": "dev", "uptimeSeconds": 60, "java": "21", "heapUsedMb": 300, "heapMaxMb": 4000, "threads": 60, "cpus": 8},
             "sources": [{"name": "trades-live", "status": "DEGRADED", "health": "live updates paused: broker not reachable at h:9092; retrying",
                          "kinds": ["trade"], "reads": {}, "live": True}],
@@ -66,7 +66,7 @@ def test_the_components_table_lists_the_four_types_worst_first_with_their_reason
 def test_a_connector_only_paused_for_live_updates_is_degraded_on_its_row_and_the_server_stays_ok(client, backend, monkeypatch):
     page = _health(client, backend, monkeypatch, COMPONENTS)
     flat = _flat(page)
-    assert re.search(r'class="hl-badge hl-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> OK', page)   # the overall word stays OK
+    assert re.search(r'class="hl-badge hl-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> UP', page)   # the overall word stays UP
     assert "live updates paused: broker not reachable at h:9092" in flat           # the connector table's row says why
     assert "WAITING" not in page                                                   # no fourth word any more
 

@@ -23,6 +23,18 @@
   writes `config/engines/<id>.yaml` or a connector file (`EngineFiles.write`, `ConnectorManager.switchOverride` deleted, guarded by
   `NoSwitchFileWriteGuardTest`). `SwitchLedgerBoot` reads the ledger once at start, below the launch settings and above every file; a hand
   edit of an engine file under a ledger entry is listed as "not applied". `DRS-1023` and the engine files' `changed:` key are retired.
+- **Module switches are switch-ledger entries too.** Admin → Modules (`POST /api/v1/admin/modules`) records a module's switch for the
+  whole cluster in `drishti_switch`; the server never writes `config/modules/<id>.yaml` (`YamlAccessStore.setEnabled` and the registry's
+  `setEnabled` deleted, the store writes no file: `NoSwitchFileWriteGuardTest`). The access registry takes the ledger as the start read it,
+  then the server's ledger live (a peer's change recomputes it); one rule (`SwitchPrecedence`): a launch setting, the ledger, the setting in
+  a configuration file, the module's file, the shipped default. A hand edit of a module's file under a ledger entry is not applied
+  (audited `module-file-edited`).
+
+### Health
+- **One set of health words.** `/api/v1/admin/health` answers the one shape's words (`com.ash.engine.Health`): the overall status and a
+  pack's row are `UP` or `DEGRADED` (or `DOWN`), never `OK`; the BLAS status is `UP` or `DEGRADED`. `drishti.py server health` and
+  `doctor` read `UP`. A stream connector waiting for its broker shows the same state on Admin → Connectors as on Health: degraded (live
+  updates paused), no longer "ok".
 
 ## 2.9.11.i9a (2026-12-01)
 

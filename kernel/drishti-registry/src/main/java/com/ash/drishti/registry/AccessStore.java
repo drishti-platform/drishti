@@ -22,20 +22,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Where the access model is kept (KERNEL_AND_MODULES.md section 19.4): read, change, watch. YAML files now ({@link YamlAccessStore}); the same model
+ * Where the access model is kept (KERNEL_AND_MODULES.md section 19.4): read and watch (a module's switch is an entry of the switch ledger, never kept here). YAML files now ({@link YamlAccessStore}); the same model
  * in the one database later (a {@code DatabaseAccessStore}, 2.9.11.i) behind this interface, answering the same.
  */
 public interface AccessStore {
 
     /** The model as stored now. */
     AccessModel read();
-
-    /**
-     * Sets the administrator's switch of a module, where the store keeps it.
-     *
-     * @throws IllegalArgumentException for the core or a module not known here
-     */
-    void setEnabled(String module, boolean on);
 
     /** A value that changes whenever the stored model changes (cheap to ask: file times, a version row). */
     long stamp();

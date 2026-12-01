@@ -39,6 +39,13 @@ public record SwitchSnapshot(String node, String where, List<Entry> entries) {
     public static final String ENGINE = "engine";
     public static final String CONNECTOR = "connector";
     public static final String EVERYONE = "*";
+    /** The name of the property source the server's start publishes the snapshot as (below the launch settings, above every file). */
+    public static final String PROPERTY_SOURCE = "switch ledger";
+
+    /** What carries the snapshot read at start (the {@value #PROPERTY_SOURCE} property source): the one way a reader gets it. */
+    public interface Carrier {
+        SwitchSnapshot switchSnapshot();
+    }
 
     /** No ledger: a fresh site, a missing database file or table. */
     public static final SwitchSnapshot EMPTY = new SwitchSnapshot("", "", List.of());

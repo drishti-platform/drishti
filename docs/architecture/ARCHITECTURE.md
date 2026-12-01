@@ -1271,7 +1271,7 @@ one panel, updates strip cells in place, and hands chart panels new data — so 
 ## 19. Observability
 
 - **Health.** `GET /api/v1/admin/health` (Admin → Health) reports each connector's state, traffic, latency and last
-  error, each pack's connectors and Sutras, live streaming and the server, with an overall `OK`, `DEGRADED` or
+  error, each pack's connectors and Sutras, live streaming and the server, with an overall `UP`, `DEGRADED` or
   `DOWN`. Spring actuator serves `/actuator/health` (with liveness/readiness probes), `/actuator/info`,
   `/actuator/metrics` and `/actuator/prometheus`.
 - **Metrics** (Micrometer → Prometheus): `drishti_view_seconds` (time to build a view, p50/p99),

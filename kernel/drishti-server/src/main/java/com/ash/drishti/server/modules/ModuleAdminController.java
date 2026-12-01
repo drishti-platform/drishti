@@ -45,7 +45,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * The module switch over REST (docs/architecture/KERNEL_AND_MODULES.md, docs/guides/OPERATIONS_GUIDE.md › Modules): every module with its state (installed,
  * licensed, enabled, on, why not), what it brings, whether it was loaded at this start; the licence; the lenses offered; and the
- * administrator's switch (written to {@code config/modules/<id>.yaml}, audited with a reason, taken at the next start). For administrators
+ * administrator's switch (an entry of the switch ledger for the whole cluster, never a file: i9b lane C, decision S1; audited with a
+ * reason, taken at the next start). For administrators
  * only, never a token (the security settings' token-never list). {@code GET /api/v1/modules}, for anyone signed in, is what the console asks
  * for every door it draws (menus, the sitemap, the Build home, search, the command line and type-ahead, keys, Help, assets): the modules
  * loaded, those that are not (with why), the lenses open to the caller (with the modules each needs) and the functions the caller may not
@@ -156,20 +157,26 @@ public class ModuleAdminController {
         if (reason.isEmpty() || reason.length() > MAX_REASON) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "a module switch needs a reason (at most " + MAX_REASON + " characters)");
         }
-        if (registry.module(c.module()).isEmpty()) {
+        String id = ModuleManifest.norm(c.module());
+        if (ModuleManifest.CORE.equals(id)) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "the core is always on");
+        }
+        if (registry.module(id).isEmpty()) {
             throw new DrishtiException(ErrorCode.MODULE_OFF, "no module '" + c.module() + "' here");
         }
-        try {
-            registry.setEnabled(c.module(), c.enabled(), p.user());
-        } catch (IllegalArgumentException e) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, e.getMessage());
+        SwitchLedger l = ledger.getIfAvailable();
+        if (l == null) {
+            throw new IllegalStateException("the switch ledger is not available on this server: modules cannot be switched here");
         }
-        audit.record(p.user(), "module-switch", "module/" + c.module(), (c.enabled() ? "on" : "off") + " | " + reason);
+        // the switch is an entry of the ledger for the whole cluster, never a file (decision S1); the ledger tells the registry
+        // (ModuleSwitchLedger), and gossip takes it to every node
+        l.set(List.of(new SwitchLedger.Change(SwitchLedger.MODULE, id, c.enabled())), reason, p.user());
+        audit.record(p.user(), "module-switch", "module/" + id, (c.enabled() ? "on" : "off") + " | " + reason + " | switch ledger, all nodes");
         com.ash.drishti.server.sources.SourceSystemsWiring w = sources;
         if (w != null) {
             w.refresh();                                       // a source module: its systems switched at once
         }
-        ModuleState s = registry.module(c.module()).orElseThrow();
+        ModuleState s = registry.module(id).orElseThrow();
         return state(s);
     }
 

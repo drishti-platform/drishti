@@ -186,7 +186,8 @@ public record ModuleManifest(String id, String domain, String title, String abou
         return List.copyOf(out);
     }
 
-    static String norm(String s) {
+    /** A module id as every switch and registry compares it: stripped, lower case. */
+    public static String norm(String s) {
         return s == null ? "" : s.strip().toLowerCase(Locale.ROOT);
     }
 

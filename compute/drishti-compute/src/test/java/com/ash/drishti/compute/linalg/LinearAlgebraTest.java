@@ -157,7 +157,7 @@ class LinearAlgebraTest {
         Blas.Status j = Blas.select(new Blas.Settings(Blas.Mode.JAVA, null, 0, 0)).status();       // chosen: no warning
         assertThat(j.degraded()).isFalse();
         assertThat(j.banner()).isEmpty();
-        assertThat(j.health()).isEqualTo("OK");
+        assertThat(j.health()).isEqualTo("UP");
         assertThat(j.line()).isEqualTo("BLAS: mode java, java (drishti.native.blas.mode is java)");
     }
 

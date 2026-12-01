@@ -45,13 +45,17 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * The health of everything Drishti depends on, in one answer (admins): each connector's state, traffic, latency and
  * last error; each pack's connectors and Sutras (loaded and failing); live streaming; the server itself; and {@code components}, every
- * engine, connector, pack and module on the one board (status, reasons, checked at), worst first. An overall status says OK,
- * DEGRADED (something is down or broken) or DOWN (nothing can serve); a part whose only reason is "live updates paused" (a stream
+ * engine, connector, pack and module on the one board (status, reasons, checked at), worst first. Every status is a word of the one
+ * shape ({@link com.ash.engine.Health.State}): the overall status is UP, DEGRADED (something is down, suspended or broken) or DOWN
+ * (nothing can serve), a pack's row UP or DEGRADED, a part's row UP, DEGRADED, SUSPENDED or DOWN; a part whose only reason is "live updates paused" (a stream
  * connector with no broker) shows DEGRADED on its row and never counts against it (owner ruling 2026-11-30). Cheap to call every few
  * seconds: every verdict is the board's (each part's own check is bounded where it is asked).
  */
 @RestController
 public class HealthController {
+
+    /** The one shape's word for well (com.ash.engine.Health): the overall status and a pack's row say it, never a word of their own. */
+    private static final String UP = com.ash.engine.Health.State.UP.name();
 
     private final SourceRegistry registry;
     private final SourceRouter router;
@@ -238,7 +242,7 @@ public class HealthController {
         Map<String, String> failures = registry.failures();
         Map<String, Object> out = new LinkedHashMap<>();
         List<Map<String, Object>> packRows = packs(sources, livePausedOnly);
-        long packProblems = packRows.stream().filter(r -> !"OK".equals(r.get("status"))).count();
+        long packProblems = packRows.stream().filter(r -> !UP.equals(r.get("status"))).count();
         String hotReload = sutras.hotReload();          // STOPPED: the Sutra watcher ended, edits are not picked up until a restart
         List<com.ash.drishti.server.loads.ExpectationService.State> dataLate = expectations.attention(java.time.Instant.now());
         List<com.ash.drishti.server.lifecycle.LifecycleService.Component> components = board == null ? List.of() : board.components();
@@ -248,7 +252,7 @@ public class HealthController {
                 || c.type() == com.ash.drishti.api.lifecycle.Lifecycle.Type.MODULE).filter(com.ash.drishti.server.lifecycle.LifecycleService.Component::counts).count();
         String overall = sources.isEmpty() || down == sources.size() ? "DOWN"
                 : down > 0 || degraded > 0 || stale > 0 || !failures.isEmpty() || packProblems > 0 || !packs.problems().isEmpty() || !dataLate.isEmpty() || hotReload.startsWith("STOPPED") || !connectors.fileProblems().isEmpty() || partsNotWell > 0 ? "DEGRADED"
-                : "OK";   // stale: behind its stale-after; degraded: a connector that cannot read some of its data; the words stay OK, not UP
+                : UP;     // stale: behind its stale-after; degraded: a connector that cannot read some of its data
         out.put("status", overall);
         out.put("components", components.stream().map(com.ash.drishti.server.lifecycle.LifecycleService.Component::toMap).toList());
         out.put("summary", Map.of("sources", sources.size(), "sourcesDown", down, "sourcesDegraded", degraded, "failedToStart", failures.size(),
@@ -260,14 +264,14 @@ public class HealthController {
         if (disk != null) {
             Map<String, Object> d = disk.describe();                    // O7: every folder against its cap, free space against the guard
             out.put("disk", d);
-            if ("red".equals(d.get("state")) && "OK".equals(out.get("status"))) {
+            if ("red".equals(d.get("state")) && UP.equals(out.get("status"))) {
                 out.put("status", "DEGRADED");
             }
         }
         if (memoryLake != null && memoryLake.configured()) {
             Map<String, Object> m = memoryLake.health();                // amber: a store over 85% or a refused write; red: a pinned table empty,
             out.put("memoryLake", m);                                   // the direct-memory limit below the stores' caps
-            if ("red".equals(m.get("state")) && "OK".equals(out.get("status"))) {
+            if ("red".equals(m.get("state")) && UP.equals(out.get("status"))) {
                 out.put("status", "DEGRADED");
             }
         }
@@ -277,7 +281,7 @@ public class HealthController {
         if (nativeLibraries != null) {
             Map<String, Object> blas = nativeLibraries.describe();       // auto fell back to Java: DEGRADED (same results, slower), never down
             out.put("native", Map.of("blas", blas));
-            if ("DEGRADED".equals(blas.get("status")) && "OK".equals(out.get("status"))) {
+            if ("DEGRADED".equals(blas.get("status")) && UP.equals(out.get("status"))) {
                 out.put("status", "DEGRADED");
             }
         }
@@ -291,7 +295,7 @@ public class HealthController {
             Object v = f.value();
             out.put(f.key(), v);
             // a configuration problem a figure reports (a lens named that is not offered): DEGRADED, as other configuration problems
-            if (v instanceof Map<?, ?> fm && fm.get("lensProblems") instanceof java.util.Collection<?> lp && !lp.isEmpty() && "OK".equals(out.get("status"))) {
+            if (v instanceof Map<?, ?> fm && fm.get("lensProblems") instanceof java.util.Collection<?> lp && !lp.isEmpty() && UP.equals(out.get("status"))) {
                 out.put("status", "DEGRADED");
             }
         }
@@ -384,7 +388,7 @@ public class HealthController {
             row.put("lakes", lakes);
             row.put("lakeWarning", lakeWarning);
             row.put("status", !broken.isEmpty() || !connectorsDown.isEmpty() || !notConfigured.isEmpty() || problem != null || lakeWarning != null
-                    ? "DEGRADED" : "OK");
+                    ? "DEGRADED" : UP);
             out.add(row);
         }
         return out;

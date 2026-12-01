@@ -297,7 +297,7 @@ With it, `doctor` checks the token too, and the server answers:
 ```text
 $ python3 tools/drishti.py doctor --server http://localhost:18480
 ...
-GREEN  server                  http://localhost:18480: version <version>, java 21, status OK
+GREEN  server                  http://localhost:18480: version <version>, java 21, status UP
 GREEN  token                   accepted; this token acts as drishti-dev-admin: scopes design:write, loads:write, packs:admin, bi:write
 doctor: all clear
 ```

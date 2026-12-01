@@ -47,7 +47,8 @@ class ConnectorBadgeTest {
         assertThat(ConnectorManager.shown("FAILED", null, false)).containsExactly("down", "failed");
         assertThat(ConnectorManager.shown("NOT_LOADED", null, false)).containsExactly("warn", "not started");
         assertThat(ConnectorManager.shown("IDLE", null, false)).containsExactly("ok", "not configured");
-        assertThat(ConnectorManager.shown("RUNNING", com.ash.drishti.api.BrokerWaiting.waiting(NOW, "h:9092"), false)).containsExactly("ok", "waiting for broker (live updates paused)");
+        // a stream connector waiting for its broker: the state Health's row shows (DEGRADED, live updates paused), never "ok"
+        assertThat(ConnectorManager.shown("RUNNING", com.ash.drishti.api.BrokerWaiting.waiting(NOW, "h:9092"), false)).containsExactly("warn", "degraded (live updates paused)");
     }
 
     @Test

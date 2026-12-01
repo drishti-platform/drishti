@@ -15,9 +15,9 @@
  */
 package com.ash.drishti.registry;
 
+import com.ash.drishti.api.resolution.SwitchSnapshot;
 import com.ash.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.net.URL;
@@ -223,20 +223,70 @@ class AccessRegistryTest {
         assertThat(r.allowed(anyone, "nope", "view")).isFalse();
     }
 
+    static SwitchSnapshot.Entry entry(String id, Boolean on) {
+        return new SwitchSnapshot.Entry(SwitchSnapshot.MODULE, id, SwitchSnapshot.EVERYONE, on, "why", "admin", 1L, "n-0000000001",
+                Instant.parse("2026-11-07T11:00:00Z"));
+    }
+
     @Test
-    void theAdministratorsSwitchIsWrittenAndHeard() throws IOException {
+    void theSwitchLedgerDecidesBelowTheLaunchSettingAndAboveTheFilesAndNothingIsWritten() throws IOException {
+        write(modules.resolve("banking.yaml"), "enabled: true\n");
+        Map<String, SwitchSnapshot.Entry> ledger = new HashMap<>();
         EmbeddedAccessRegistry r = registry();
+        r.liveLedger(ledger::get);
         AtomicInteger heard = new AtomicInteger();
         r.onChange(heard::incrementAndGet);
-        r.setEnabled("banking", false, "admin");
-        assertThat(Files.readString(modules.resolve("banking.yaml"))).contains("enabled: false");
-        assertThat(r.moduleOn("banking")).isFalse();
-        assertThat(heard.get()).isEqualTo(1);
-        r.setEnabled("banking", true, "admin");
-        assertThat(Files.readString(modules.resolve("banking.yaml"))).contains("enabled: true").doesNotContain("enabled: false");
         assertThat(r.moduleOn("banking")).isTrue();
-        assertThatThrownBy(() -> r.setEnabled("core", false, "admin")).hasMessageContaining("always on");
-        assertThatThrownBy(() -> r.setEnabled("nope", false, "admin")).hasMessageContaining("no module 'nope'");
+        assertThat(r.ledgerEntry("banking")).isEmpty();
+
+        ledger.put("banking", entry("banking", false));                       // Admin recorded it off for the cluster
+        r.refresh();
+        assertThat(r.moduleOn("banking")).isFalse();
+        assertThat(r.module("banking").orElseThrow().switchSource()).isEqualTo("switch ledger");
+        assertThat(r.module("banking").orElseThrow().reason()).isEqualTo("switched off (switch ledger)");
+        assertThat(r.ledgerEntry("banking")).hasValueSatisfying(e -> assertThat(e.on()).isFalse());
+        assertThat(heard.get()).isEqualTo(1);
+        assertThat(Files.readString(modules.resolve("banking.yaml"))).isEqualTo("enabled: true\n");   // the file is never written
+
+        ledger.put("banking", entry("banking", null));                        // a reset has no opinion: the file decides again
+        r.refresh();
+        assertThat(r.moduleOn("banking")).isTrue();
+        assertThat(r.module("banking").orElseThrow().switchSource()).isEqualTo("config/modules/banking.yaml");
+
+        ledger.put("banking", entry("banking", false));
+        overrides.put("banking", true);                                       // a launch setting wins over the ledger (decision O2)
+        r.refresh();
+        assertThat(r.moduleOn("banking")).isTrue();
+        assertThat(r.module("banking").orElseThrow().switchSource()).isEqualTo("setting drishti.modules.banking.enabled");
+
+        EmbeddedAccessRegistry fromFile = registry();                         // the same setting in a configuration file: below the ledger
+        fromFile.startLedger(id -> false, ledger::get);
+        assertThat(fromFile.moduleOn("banking")).isFalse();
+        assertThat(fromFile.module("banking").orElseThrow().switchSource()).isEqualTo("switch ledger");
+        fromFile.startLedger(id -> true, id -> null);                         // joined once: a second start's ledger changes nothing
+        assertThat(fromFile.moduleOn("banking")).isFalse();
+    }
+
+    @Test
+    void aHandEditOfAModulesFileUnderALedgerEntryIsNotApplied() throws IOException {
+        write(modules.resolve("banking.yaml"), "enabled: true\n");
+        EmbeddedAccessRegistry r = registry();
+        r.liveLedger(id -> "banking".equals(id) ? entry("banking", true) : null);
+        java.util.List<EmbeddedAccessRegistry.FileEdit> told = new java.util.ArrayList<>();
+        r.onFileEditNotApplied(told::add);
+
+        write(modules.resolve("banking.yaml"), "enabled: false\n");
+        r.refresh();
+        assertThat(r.moduleOn("banking")).isTrue();                           // the ledger's entry stays in force
+        assertThat(told).singleElement().satisfies(e -> {
+            assertThat(e.module()).isEqualTo("banking");
+            assertThat(e.fileOn()).isFalse();
+            assertThat(e.entry().on()).isTrue();
+        });
+
+        write(modules.resolve("banking.yaml"), "enabled: true\n");          // an edit that agrees with the entry: nothing to tell
+        r.refresh();
+        assertThat(told).hasSize(1);
     }
 
     @Test

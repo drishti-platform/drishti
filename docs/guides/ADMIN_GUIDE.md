@@ -794,7 +794,7 @@ Each switch has one job and one home:
 | Layer | Its one job | Where | Who changes it |
 |---|---|---|---|
 | **Distribution** | what exists: the modules (their packs, commands, menus, Help, engines), the brand, the feature presets | `config/distributions/drishti.<name>.yaml` (`features:` presets through `kernel.yaml`), chosen at start ([section 24](#24-white-label-distributions)) | the product owner or licensee; a restart |
-| **Module switch** | whether a module the distribution has is on at this site | `config/modules/<module>.yaml`, `DRISHTI_MODULES_<MODULE>_ENABLED`, Admin → Modules ([section 22](#22-modules-on-or-off)) | an administrator |
+| **Module switch** | whether a module the distribution has is on at this site | Admin → Modules (the switch ledger, for the whole cluster), `DRISHTI_MODULES_<MODULE>_ENABLED`, the default in `config/modules/<module>.yaml` ([section 22](#22-modules-on-or-off)) | an administrator |
 | **Engine switch** | whether a compute engine (VaR, exposure, FRTB-SA, SIMM ...) runs on this server | `config/engines/<id>.yaml`, Admin → Engines ([section 21](#21-compute-engines-on-or-off)) | an administrator, per server |
 
 An engine whose module the distribution leaves out does not exist there: it shows *not installed* (Admin → Engines, Health), never
@@ -1430,8 +1430,10 @@ A switch file or a setting that names a retired module id (`economy`, `capitalma
 line naming the file or key and the modules that replace it (`external-data`, `news-and-events`); rename it and the start succeeds. Nothing is translated for you. A
 module is **on** when it is installed, licensed and enabled, and every module it needs is on; the core is always on. A module that is off
 offers none of its lenses, functions, packs or engines (its engines show *not installed* on Admin → Engines), and its API answers
-`404 DRS-1025`; a function that is off answers `404 DRS-1026`. The switch is `config/modules/<module>.yaml` (`POST /api/v1/admin/modules` writes it, with a reason, audited) or
-`DRISHTI_MODULES_<MODULE>_ENABLED`, and a change takes effect at the next start. The how-to, the licence file and what each module brings
+`404 DRS-1025`; a function that is off answers `404 DRS-1026`. The switch is an entry of the switch ledger for the whole cluster (Admin → Modules, `POST /api/v1/admin/modules`, with a reason,
+audited; the server never writes a module's file), above the default in `config/modules/<module>.yaml`; `DRISHTI_MODULES_<MODULE>_ENABLED`
+given at launch wins over both. A hand edit of the file under a ledger entry that says otherwise is not applied (audited as
+`module-file-edited`). A change takes effect at the next start. The how-to, the licence file and what each module brings
 to the console are in [OPERATIONS_GUIDE.md, Modules on or off](OPERATIONS_GUIDE.md#65-engines-modules-and-editions).
 
 ### 22.1 Module packages and the shared lib folder

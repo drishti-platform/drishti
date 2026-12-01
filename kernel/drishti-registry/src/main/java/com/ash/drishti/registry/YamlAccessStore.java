@@ -21,7 +21,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -60,7 +59,7 @@ public final class YamlAccessStore implements AccessStore {
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
 
     private final Path modulesDir;
-    /** The release's shipped module files (read first, never written; null or the same folder as modulesDir: none). */
+    /** The release's shipped module files (read first; null or the same folder as modulesDir: none). */
     private final Path defaultsModulesDir;
     private final Path accessDir;
     private final ClassLoader loader;
@@ -86,8 +85,8 @@ public final class YamlAccessStore implements AccessStore {
 
     /**
      * As above, with the release's shipped module files ({@code <release>/config/modules}: the declarations of the content modules and their
-     * default switches) read first and never written; the site's files ({@code modulesDir}) are read after them and win, and are the only ones
-     * the switch writes. A null or equal folder is none.
+     * default switches) read first; the site's files ({@code modulesDir}) are read after them and win. Neither is ever written: an
+     * administrator's switch is an entry of the switch ledger, above both (i9b lane C, decision S1). A null or equal folder is none.
      */
     public YamlAccessStore(Path defaultsModulesDir, Path modulesDir, Path accessDir, ClassLoader loader,
             java.util.function.Supplier<com.ash.drishti.api.resolution.ModuleHomes> homes) {
@@ -183,39 +182,6 @@ public final class YamlAccessStore implements AccessStore {
         }
         return new AccessModel(List.copyOf(modules.values()), switches, licence, List.copyOf(lenses.values()), roles(warnings), assignments(warnings),
                 warnings);
-    }
-
-    @Override
-    public void setEnabled(String module, boolean on) {
-        String id = ModuleManifest.norm(module);
-        if (ModuleManifest.CORE.equals(id)) {
-            throw new IllegalArgumentException("the core is always on");
-        }
-        if (read().modules().stream().noneMatch(m -> m.id().equals(id))) {
-            throw new IllegalArgumentException("no module '" + id + "' here");
-        }
-        Path f = modulesDir.resolve(id + ".yaml");
-        try {
-            Files.createDirectories(modulesDir);
-            List<String> lines = Files.isRegularFile(f) ? new ArrayList<>(Files.readAllLines(f, StandardCharsets.UTF_8)) : new ArrayList<>(List.of(
-                    "# The module '" + id + "' at this site (docs/architecture/KERNEL_AND_MODULES.md): the administrator's switch. POST /api/v1/admin/modules",
-                    "# writes it; a change takes effect when the server restarts (a module's beans, engines, jobs and API are loaded at start)."));
-            boolean replaced = false;
-            for (int i = 0; i < lines.size(); i++) {
-                if (lines.get(i).matches("^enabled\\s*:.*")) {
-                    lines.set(i, "enabled: " + on);
-                    replaced = true;
-                }
-            }
-            if (!replaced) {
-                lines.add("enabled: " + on);
-            }
-            Path next = f.resolveSibling(f.getFileName() + ".next");
-            Files.write(next, lines, StandardCharsets.UTF_8);
-            com.ash.drishti.api.FileReplace.atomically(next, f);
-        } catch (IOException e) {
-            throw new UncheckedIOException("could not write " + f, e);
-        }
     }
 
     @Override

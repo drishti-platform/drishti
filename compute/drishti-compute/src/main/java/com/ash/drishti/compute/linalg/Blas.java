@@ -87,9 +87,9 @@ public final class Blas {
             return mode == Mode.AUTO && !isNative();
         }
 
-        /** {@code OK} or {@code DEGRADED} (never down: the Java path gives the same results, slower). */
+        /** {@code UP} or {@code DEGRADED}, the one health shape's words (never down: the Java path gives the same results, slower). */
         public String health() {
-            return degraded() ? "DEGRADED" : "OK";
+            return degraded() ? "DEGRADED" : "UP";
         }
 
         /** {@code native (bundled OpenBLAS 0.3.26)} or {@code java (reason)}: the status line, the log and the health row. */

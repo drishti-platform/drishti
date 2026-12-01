@@ -59,7 +59,7 @@ class BusyBackend(FakeBackend):
         if path == "/connectors":
             return {"connectors": []}
         if path == "/health":
-            return {"status": "OK", "summary": {"sources": 0, "sourcesDown": 0, "failedToStart": 0, "packs": 0, "packsWithProblems": 0},
+            return {"status": "UP", "summary": {"sources": 0, "sourcesDown": 0, "failedToStart": 0, "packs": 0, "packsWithProblems": 0},
                     "server": {"version": "dev", "uptimeSeconds": 60, "java": "21", "heapUsedMb": 300, "heapMaxMb": 4000, "threads": 60, "cpus": 8},
                     "sources": [], "packs": [], "live": {}, "tmp": {}, "busy": HEALTH_BUSY}
         raise BackendError(404, "DRS-1001", path)

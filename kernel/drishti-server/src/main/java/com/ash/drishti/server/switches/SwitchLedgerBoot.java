@@ -47,7 +47,8 @@ import org.springframework.core.env.StandardEnvironment;
  * file or pack defines (its {@code plugin} is set below), so an entry of a connector since removed defines nothing;</li>
  * <li>it sits below the command line, the system properties and the environment variables (a launch setting overrides the ledger,
  * decision O2) and above the configuration files and the engine files;</li>
- * <li>it carries the whole {@link SwitchSnapshot}, which the module registry takes as an explicit input ({@link #snapshot}).</li>
+ * <li>it carries the whole {@link SwitchSnapshot} ({@link SwitchSnapshot.Carrier}): the module registry reads its module entries
+ * ({@code com.ash.drishti.packs.Modules#switchSnapshot}) until the server's switch ledger takes over, live.</li>
  * </ul>
  * A node never asks its peers at start (decision O1): a node that was down during a change starts on its own ledger and reports
  * "pending restart" once gossip brings the change. A database that cannot be read stops the start, in words (decision O3); it never
@@ -57,10 +58,10 @@ public final class SwitchLedgerBoot implements EnvironmentPostProcessor, Ordered
 
     /** After the launch roots (+11), the edition (+12) and the module settings (+13); before every processor of the lowest order. */
     public static final int ORDER = Ordered.HIGHEST_PRECEDENCE + 14;
-    public static final String SOURCE = "switch ledger";
+    public static final String SOURCE = SwitchSnapshot.PROPERTY_SOURCE;
 
     /** The property source that carries the snapshot it was made from. */
-    static final class LedgerSource extends MapPropertySource {
+    static final class LedgerSource extends MapPropertySource implements SwitchSnapshot.Carrier {
         private static final String CONNECTORS = "drishti.sources.connectors.";
         private static final String ENABLED = ".enabled";
         private final SwitchSnapshot snapshot;
@@ -81,7 +82,8 @@ public final class SwitchLedgerBoot implements EnvironmentPostProcessor, Ordered
             this.connectors = Map.copyOf(c);
         }
 
-        SwitchSnapshot snapshot() {
+        @Override
+        public SwitchSnapshot switchSnapshot() {
             return snapshot;
         }
 
@@ -161,9 +163,6 @@ public final class SwitchLedgerBoot implements EnvironmentPostProcessor, Ordered
 
     /** The snapshot read at start, or {@link SwitchSnapshot#EMPTY} when the ledger was not read (a tool, a test with no server). */
     public static SwitchSnapshot snapshot(Environment env) {
-        if (env instanceof ConfigurableEnvironment c && c.getPropertySources().get(SOURCE) instanceof LedgerSource s) {
-            return s.snapshot();
-        }
-        return SwitchSnapshot.EMPTY;
+        return com.ash.drishti.packs.Modules.switchSnapshot(env);
     }
 }

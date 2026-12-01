@@ -19,10 +19,10 @@
  · longest borrow {{ ((p.longestBorrowMillis / 1000) | round(1)) ~ ' s' if p.longestBorrowMillis >= 0 else 'n/a' }}{% if p.leaksDetected %} · {{ p.leaksDetected }} leak warning{{ 's' if p.leaksDetected > 1 }}{% endif %}{% if p.timeouts %} · {{ p.timeouts }} timeout{{ 's' if p.timeouts > 1 }}{% endif %}</span>
 {%- endif -%}
 {%- endmacro %}
-{# the overall and pack words are OK / DEGRADED / DOWN; a part's are UP / DEGRADED / SUSPENDED / DOWN (SUSPENDED: an administrator's act, calm) #}
-{% set tone = {'OK': 'ok', 'UP': 'ok', 'DEGRADED': 'warn', 'SUSPENDED': 'off', 'DOWN': 'bad'} %}
+{# every word is the one health shape's: UP / DEGRADED / SUSPENDED / DOWN (SUSPENDED: an administrator's act, calm) #}
+{% set tone = {'UP': 'ok', 'DEGRADED': 'warn', 'SUSPENDED': 'off', 'DOWN': 'bad'} %}
 <div class="hl-sum">
-  <span class="hl-badge hl-{{ tone[h.status] }}"><i class="bi bi-{{ 'check-circle' if h.status == 'OK' else 'exclamation-triangle' }}" aria-hidden="true"></i> {{ h.status }}</span>
+  <span class="hl-badge hl-{{ tone[h.status] }}"><i class="bi bi-{{ 'check-circle' if h.status == 'UP' else 'exclamation-triangle' }}" aria-hidden="true"></i> {{ h.status }}</span>
   <span><b>{{ h.summary.sources - h.summary.sourcesDown }}</b> of {{ h.summary.sources }} connectors up</span>
   {% if h.summary.sourcesDegraded %}<span class="t-warn"><b>{{ h.summary.sourcesDegraded }}</b> degraded (some data unreadable)</span>{% endif %}
   {% if h.summary.failedToStart %}<span class="t-neg"><b>{{ h.summary.failedToStart }}</b> failed to start</span>{% endif %}
@@ -212,7 +212,7 @@
 <section class="pnl"><div class="pnl-b"><div class="tbl-wrap"><table class="tbl hl-tbl">
   <thead><tr><th>Pack</th><th>Status</th><th>Extends</th><th class="num">Kinds</th><th class="num">Sutras</th><th>Connectors</th><th>Problems</th></tr></thead>
   <tbody>{% for p in h.packs %}
-    <tr class="{{ 'hl-row-down' if p.status != 'OK' else '' }}">
+    <tr class="{{ 'hl-row-down' if p.status != 'UP' else '' }}">
       <td><a href="{{ BASE }}/admin/packs/{{ p.name | urlencode }}" title="Open pack {{ p.name }}">{{ p.title }}</a><div class="cmp-path mono">{{ p.name }} {{ p.version }}</div></td>
       <td><span class="hl-badge hl-{{ tone[p.status] }}">{{ p.status }}</span></td>
       <td class="mono cmp-path">{{ (p.extends or p.requires or []) | join(', ') }}{% if p.overrides %}<div title="{{ p.overrides | join('\n') }}">{{ p.overrides | length }} override{{ 's' if p.overrides | length > 1 }}</div>{% endif %}</td>

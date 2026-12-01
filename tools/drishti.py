@@ -829,7 +829,7 @@ def cmd_server_health(a, extra) -> int:
         print(f"packs {s.get('packs')}  sources {s.get('sources')} (degraded {s.get('sourcesDegraded')}, down {s.get('sourcesDown')})  "
               f"packs with problems {s.get('packsWithProblems')}  failed to start {s.get('failedToStart')}")
         sys.stdout.write("".join(x + "\n" for x in load_module("enginescli", "enginescli.py").health_lines(h)))   # linear algebra (engine openblas), then each source
-    return 0 if h.get("status") == "OK" else 1
+    return 0 if h.get("status") == "UP" else 1
 
 
 def _mb(b) -> str:

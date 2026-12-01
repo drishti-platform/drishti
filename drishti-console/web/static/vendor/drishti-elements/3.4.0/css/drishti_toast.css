@@ -1,0 +1,25 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* Toasts (drishti-core drishti_overlay.js, ToastTray and toast()): the default tray and the default toast. A host that passes its own
+   className styles its own. Tokens only. */
+.drishti-toasts { position: fixed; right: var(--d-sp-12); bottom: var(--d-sp-12); z-index: var(--d-z-toast); display: flex; flex-direction: column; gap: var(--d-sp-6); max-width: min(420px, calc(100vw - var(--d-sp-24))); }
+.drishti-toast { display: flex; align-items: center; gap: var(--d-sp-8); padding: var(--d-sp-8) var(--d-sp-12); background: var(--d-surface); color: var(--d-ink); border: 1px solid var(--d-border);
+  border-radius: var(--d-radius); box-shadow: var(--d-elev-toast); text-decoration: none; }
+a.drishti-toast:hover { border-color: var(--d-accent); }
+a.drishti-toast:focus-visible, .drishti-toast button:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
+.drishti-toast button { margin-left: auto; min-height: 28px; border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-bg-2); color: var(--d-ink); font: inherit; cursor: pointer; }
+@media (forced-colors: active) { .drishti-toast { border-color: CanvasText; } }
+@media print { .drishti-toasts { display: none; } }

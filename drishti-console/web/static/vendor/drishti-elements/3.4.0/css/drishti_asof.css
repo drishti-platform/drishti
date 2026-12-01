@@ -1,0 +1,30 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The as-of control (drishti-core drishti_asof.js): Live toggle, step buttons, a field, a slider, Play, and the value in words. Tokens only. */
+.drishti-asof { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-6); padding: var(--d-sp-3) var(--d-sp-6); border: 1px solid var(--d-border); border-radius: var(--d-radius);
+  background: var(--d-surface); color: var(--d-ink); }
+.drishti-asof[data-live="false"] { border-color: var(--d-warn); box-shadow: inset 3px 0 0 var(--d-warn); }
+.drishti-asof-live, .drishti-asof-btn { min-height: 28px; padding: 0 var(--d-sp-8); border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-bg-2); color: var(--d-ink); font: inherit; cursor: pointer; }
+.drishti-asof-live[aria-pressed="true"] { background: var(--d-ok); border-color: var(--d-ok); color: var(--d-on-color); font-weight: 600; }
+.drishti-asof-btn[aria-pressed="true"] { border-color: var(--d-accent); background: var(--d-accent-tint); }
+.drishti-asof-live:focus-visible, .drishti-asof-btn:focus-visible, .drishti-asof-field:focus-visible, .drishti-asof-slider:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
+.drishti-asof-field { min-height: 28px; padding: 0 var(--d-sp-6); border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-surface); color: inherit; font: inherit; }
+.drishti-asof-slider { flex: 1 1 140px; min-width: 100px; accent-color: var(--d-accent); }
+.drishti-asof-words { color: var(--d-muted); font-size: var(--d-fs-12); white-space: nowrap; }
+.drishti-asof[data-live="false"] .drishti-asof-words { color: var(--d-ink); font-weight: 600; }
+.drishti-asof button:disabled, .drishti-asof input:disabled { color: var(--d-faint); cursor: not-allowed; }
+@media (max-width: 640px) { .drishti-asof-live, .drishti-asof-btn, .drishti-asof-field { min-height: 44px; } }
+@media (forced-colors: active) { .drishti-asof[data-live="false"] { border-color: Mark; } .drishti-asof-live[aria-pressed="true"] { border: 2px solid Highlight; } }

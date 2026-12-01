@@ -311,18 +311,18 @@ files:
   - {path: 'docs/plans/contracts/TRADING_GROUPINGS.md', class: keep, lane: C}
   - {path: 'docs/plans/contracts/TVAL.md', class: keep, lane: C}
   - {path: 'docs/plans/contracts/WWR.md', class: keep, lane: C}
-  - {path: 'docs/products/elements/v3.3.2-ide3/docs/API.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.3.2-ide3/docs/CONTRACTS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.3.2-ide3/docs/DESIGN.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.3.2-ide3/docs/EVENTS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.3.2-ide3/docs/USING.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v3.3.2-ide3/docs/VIEWS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/rachana/v1.1.2/docs/IN_YOUR_APP.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/rachana/v1.1.2/docs/PANEL_KINDS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/rachana/v1.1.2/docs/ROADMAP.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/rachana/v1.1.2/docs/TUTORIAL.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/rachana/v1.1.2/docs/WRITING_SUTRAS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/rachana/v1.1.2/spec/1/SPEC.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.4.0/docs/API.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.4.0/docs/CONTRACTS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.4.0/docs/DESIGN.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.4.0/docs/EVENTS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.4.0/docs/USING.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v3.4.0/docs/VIEWS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.2.0/docs/IN_YOUR_APP.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.2.0/docs/PANEL_KINDS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.2.0/docs/ROADMAP.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.2.0/docs/TUTORIAL.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.2.0/docs/WRITING_SUTRAS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.2.0/spec/1/SPEC.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/strategy/BI_AND_POWER_BI.md', class: merge, lane: A}
   - {path: 'docs/strategy/COMPETITIVE_ANALYSIS.md', class: keep, lane: A}
   - {path: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', class: merge, lane: A}
@@ -352,11 +352,11 @@ files:
   - {path: 'drishti-console/web/guides/developer.md', class: merge, lane: A}
   - {path: 'drishti-console/web/guides/sharing-and-discussion.md', class: merge, lane: A}
   - {path: 'drishti-console/web/static/vendor/VENDOR.md', class: record, lane: C}
-  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.2/CHANGELOG.md', class: notdoc, lane: C}
-  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.2/README.md', class: notdoc, lane: C}
-  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.2/vendor/VENDOR.md', class: notdoc, lane: C}
-  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.2/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
-  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.3.2/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}
+  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.4.0/CHANGELOG.md', class: notdoc, lane: C}
+  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.4.0/README.md', class: notdoc, lane: C}
+  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.4.0/vendor/VENDOR.md', class: notdoc, lane: C}
+  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.4.0/vendor/echarts-gl/PATCHED.md', class: notdoc, lane: C}
+  - {path: 'drishti-console/web/static/vendor/drishti-elements/3.4.0/vendor/echarts/maps/regions/README.md', class: notdoc, lane: C}
   - {path: 'drishti-sdk/drishti-module-archetype/src/main/resources/archetype-resources/docs/README.md', class: notdoc, lane: C}
   - {path: 'drishti-sdk/drishti-module-archetype/src/main/resources/archetype-resources/docs/guide.md', class: notdoc, lane: C}
   - {path: 'drishti-sdk/drishti-module-archetype/src/main/resources/archetype-resources/docs/tutorial.md', class: notdoc, lane: C}

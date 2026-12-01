@@ -290,7 +290,7 @@ class Rest(unittest.TestCase):
         return run(*argv, env=env or self.env)
 
     def test_health_reads_the_token_from_the_environment_and_never_prints_it(self):
-        FakeServer.routes[("GET", "/api/v1/admin/health")] = (200, {"status": "OK", "summary": {"packs": 1}, "server": {"version": "9"}, "sources": []})
+        FakeServer.routes[("GET", "/api/v1/admin/health")] = (200, {"status": "UP", "summary": {"packs": 1}, "server": {"version": "9"}, "sources": []})
         code, out, err = self.go("server", "health")
         self.assertEqual(0, code)
         self.assertEqual("Bearer s3cret-token", FakeServer.requests[0][2])

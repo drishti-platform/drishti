@@ -25,6 +25,7 @@ LINK = "/v/trade/1000001?asOf=2026-09-29&knownAt=2026-09-29T14:30:00Z&gen=1742"
 
 def test_a_pinned_link_survives_sign_in_and_leaves_the_readers_date_alone(live_auth_console, page):
     base = str(live_auth_console)
+    page.context.clear_cookies(name="drishti_session")         # a reader who is signed out (the lane's worker is signed in as its desk user)
     page.goto(base + LINK)
     page.locator("input[name=user]").wait_for()
     assert page.url.startswith(base + "/login?next=") and "asOf%3D2026-09-29" in page.url          # the whole link rides along

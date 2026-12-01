@@ -65,7 +65,7 @@ def main(out: Path, captures: Path) -> None:
         tmp = Path(tmp)
         lake = bi_report_stack.make_lake(tmp / "lake")
         assert lake, "needs a Delta lake: DRISHTI_BI_DELTA_ROOT, or uv with deltalake"
-        stack = bi_report_stack.ReportStack(tmp, delta_root=lake).start()
+        stack = bi_report_stack.OwnReportStack(tmp, delta_root=lake).start()
         try:
             with sync_playwright() as p:
                 browser = p.chromium.launch()

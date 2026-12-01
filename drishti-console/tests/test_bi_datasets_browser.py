@@ -24,22 +24,16 @@ import pytest
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
-import bi_data_stack  # noqa: E402
-from bi_data_stack import CONSOLE_URL, PASSWORD, trade  # noqa: E402
+import bi_report_stack  # noqa: E402
+from bi_report_stack import PASSWORD, trade  # noqa: E402
 
-DATASET = "file:table:banking.trades_basic_trade"     # the table the sample model trades-basic reads (the table layer's, shipped in config/tables)
-MODEL = "trades-basic@1"
+DATASET = "file:table:" + bi_report_stack.TABLE      # the lane's fixture table: the shipped trades-basic table over the fixture's 60 trades a day
+MODEL = bi_report_stack.MODEL + "@1"
 
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_data_stack.SERVER_PORT, bi_data_stack.CONSOLE_PORT):
-        if bi_data_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    try:
-        s = bi_data_stack.DataStack(tmp_path_factory.mktemp("bidata"), delta_root="").start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = bi_report_stack.ReportStack(tmp_path_factory).start()
     yield s
     s.close()
 
@@ -64,7 +58,7 @@ def sign_in(browser, user, **ctx):
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(CONSOLE_URL + "/login?next=/bi/datasets")
+    page.goto(bi_report_stack.CONSOLE_URL + "/login?next=/bi/datasets")
     page.fill("#lu", user)
     page.fill("#lp", PASSWORD)
     page.click("button[type=submit]")
@@ -133,7 +127,7 @@ def test_a_filter_and_a_refusal_are_answered_with_their_code(stack, browser):
 
 def test_a_phone_has_no_sideways_scroll_and_finger_sized_targets(stack, browser):
     page = sign_in(browser, "rita", viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    page.goto(CONSOLE_URL + "/bi/d/" + DATASET)
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/d/" + DATASET)
     page.wait_for_url("**/bi/ds/**")
     expect(page.locator("main table").first).to_contain_text("TRADE_ID")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "the page scrolls sideways"
@@ -146,11 +140,11 @@ def test_a_phone_has_no_sideways_scroll_and_finger_sized_targets(stack, browser)
 def test_a_reader_without_the_bi_power_is_refused(stack, browser):
     context = browser.new_context()
     page = context.new_page()
-    page.goto(CONSOLE_URL + "/login?next=/t")
+    page.goto(bi_report_stack.CONSOLE_URL + "/login?next=/t")
     page.fill("#lu", "nobi")
     page.fill("#lp", PASSWORD)
     page.click("button[type=submit]")
     page.wait_for_url(lambda u: "/login" not in u)                 # sign-in lands on /home now
-    assert page.goto(CONSOLE_URL + "/bi/datasets").status == 403
-    assert page.goto(CONSOLE_URL + "/bi/d/" + DATASET).status == 403
+    assert page.goto(bi_report_stack.CONSOLE_URL + "/bi/datasets").status == 403
+    assert page.goto(bi_report_stack.CONSOLE_URL + "/bi/d/" + DATASET).status == 403
     assert "BI is not available to you" in page.content()

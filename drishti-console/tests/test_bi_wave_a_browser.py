@@ -25,14 +25,11 @@ import os
 
 import pytest
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18954")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17954")
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import card_value, clean, open_report, settled, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL  # noqa: E402
 from select_helpers import has_option
 
 DATASET = "wa-demo"
@@ -45,7 +42,7 @@ table: bi.wa_demo_trade
 version: 1.0.0
 title: Wave A demo, trade
 sample: true
-from: { kind: trade, connector: trading-store }
+from: { kind: trade, connector: test-trades }
 keys: [tradeId]
 columns:
   tradeId:   { path: "$.tradeId", type: string, role: key, key: true }
@@ -111,13 +108,7 @@ class Stack(bi_report_stack.ReportStack):
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    try:
-        s = Stack(tmp_path_factory.mktemp("wavea"), delta_root="").start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = Stack(tmp_path_factory).start()
     yield s
     s.close()
 
@@ -142,7 +133,7 @@ def opened(browser, user="rita", **ctx):
 
 def test_refresh_now_runs_in_the_background_and_its_history_survives_a_reload(stack, browser):
     page = sign_in(browser, "wes")
-    page.goto(CONSOLE_URL + "/bi/ds/" + TABLE)
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/ds/" + TABLE)
     page.wait_for_selector("[data-refresh] tbody tr", timeout=30000)
     button = page.locator("[data-refresh-now]")
     expect(button).to_be_visible()
@@ -161,7 +152,7 @@ def test_refresh_now_runs_in_the_background_and_its_history_survives_a_reload(st
 
 def test_a_reader_without_the_author_power_has_no_refresh_button_or_tests_section(stack, browser):
     page = sign_in(browser, "rita")
-    page.goto(CONSOLE_URL + "/bi/ds/" + TABLE)
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/ds/" + TABLE)
     page.wait_for_selector("[data-refresh] tbody tr", timeout=30000)
     page.wait_for_timeout(800)
     expect(page.locator("[data-refresh-now]")).to_be_hidden()
@@ -171,7 +162,7 @@ def test_a_reader_without_the_author_power_has_no_refresh_button_or_tests_sectio
 
 def test_the_dataset_page_runs_its_expected_values_and_says_which_fail(stack, browser):
     page = sign_in(browser, "wes")
-    page.goto(CONSOLE_URL + "/bi/ds/" + TABLE)
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/ds/" + TABLE)
     expect(page.locator("[data-tests-sec]")).to_be_visible(timeout=30000)
     page.click("[data-tests-run]")
     page.wait_for_selector("[data-tests-table] tbody tr", timeout=60000)
@@ -223,7 +214,7 @@ def test_a_tablet_gets_two_columns_with_the_wide_visuals_across_and_a_desktop_th
 
 def test_the_designer_has_a_tablet_tab_that_writes_layouts_tablet(stack, browser):
     page = sign_in(browser, "wes")
-    page.goto(CONSOLE_URL + "/bi/designer")
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/designer")
     page.wait_for_function(has_option("[data-new-dataset]", "mq:" + DATASET + "@1"))
     page.select_option("[data-new-dataset]", "mq:" + DATASET + "@1")
     page.fill("[data-new-title]", "Tablet draft")

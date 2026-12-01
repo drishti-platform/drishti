@@ -176,16 +176,20 @@ A lane's workers share ONE real server and ONE console per set-up (`tools/lane_s
 a console and a data folder per worker (4-6 GB each, which ran a 61 GB machine out of memory at 10 workers). Users share a server in
 production too, so the lane also tests that one person's session never leaks into another's.
 
-- **Who shares.** `wb_live._stack` with no `work` folder and the default set-up (`live_console`, every `_stack(tmp, {})`), and every
-  `shared=True` stack (the read-only VaR and pivot files: one per lake and settings). Each test keeps its own names on it (its designs,
-  drafts, rows, temp files). A file whose console reads this process's environment (the designer's switch) asks `own_console=True`: a
-  console of its own in front of the lane's server.
+- **Who shares.** One common server per lane, started from the lane profile (`tools/lane_profile.py`, docs/plans/TEST_SERVERS_REPLAN.md):
+  `wb_live.lane_stack(tmp, profile="auth")` (the browser lane's; `open`, `in-tree`, `var-all` beside it) takes a profile name and nothing else (settings, a heap or a folder of a file's own are
+  refused). `live_console`, every `_stack(tmp, {})`, every `shared=True` stack whose settings are the profile's own (the VaR readers) and
+  `bi_report_stack.ReportStack` (the BI report files, their own content added under their own names) land on it. A file whose console reads
+  this process's environment (the designer's switch) asks `own_console=True`: a console of its own in front of the lane's server. A file
+  that starts a server of its own is listed with its reason in `own-browser-servers.txt` (guard: `test_own_servers.py`, a ceiling that only
+  goes down).
 - **How.** The first process that asks starts the server and the console (a process of its own, `lane_console.py`), each in a session of
-  its own, under a file lock in the lane's folder, and writes `state.json` (pids, URLs, folder); every other worker attaches (a file named
-  after its pid under `attached/`). Heap: `DRILL_TEST_SERVER_HEAP` (default 12g; 16g allowed).
-- **One desk user's room.** With sign-in off every worker's test is the same desk user, so the lane's designs all count against one
-  person's limits (`drishti.builder.designs`: 50 named, 10 scratch with the oldest evicted). The lane server gives that user the room of the
-  whole lane (`wb_live.LANE_DESIGNS`), as its heap is the room of every worker; a file that tests the limits keeps a server of its own.
+  its own, under a file lock in the lane's folder, seeds the cast (the BI people and one desk user a worker) and writes `state.json` (pids,
+  URLs, folder); every other worker attaches (a file named after its pid under `attached/`). Heap: `DRILL_TEST_SERVER_HEAP` (default 8g).
+- **Sign-in on, one desk user a worker.** The server runs with sign-in on; each worker signs in once as its own user `t-<lane>-<n>` (an administrator):
+  every browser context starts with that session (`wb_live.worker_cookies`, added by conftest and `browser_harness`), and its urllib calls
+  to the lane's console and server carry the session and a token. A page that opens the sign-in form drops the worker's session first.
+  Each worker's designs count against its own user's limits; every item a test makes is named with `browser_harness.unique(request, name)`.
 - **No orphans.** A watchdog per server (`lane_servers.py watch`) stops the server and the console once no attached process is alive and
   the lane's holder (`DRISHTI_LANE_HOLDER_PID`, the drill's lane shell) is gone; a worker killed outright is pruned by its pid. The last
   worker out stops them at once; the drill stops every lane server at the lane's end (`lane_servers.py stop <dir>`).
@@ -748,6 +752,266 @@ The routes the lane calls are one table, `api` in `tools/drillkit/dropin.json`; 
 ```bash
 tools/drill.sh --lanes dropin --no-push    # the lane alone, through the drill
 ```
+
+### 3.34 Server audit of the browser tests (2026-12-01, for the replan)
+
+The owner's rule: every query and view-only browser test runs on **one common server per lane**; a file keeps a server of its own only when it
+changes server-wide state (module, engine or pack switches, admin settings, the sign-in mode, restarts, data the other files read). This is the
+audit of all 187 `drishti-console/tests/*browser*.py` files as they stand on `i9a/fast-drill` (85beb9f731); nothing has been converted yet.
+
+**How a file gets a server today.** `wb_live._stack` sends a file to the lane server (`lane_stack`, `tools/lane_servers.py`) only when its
+settings are empty or it asks `shared=True`; then there is one lane server **per settings key** (`key_of(extra_env, auth, heap)`). Any other
+`_stack` call (settings that differ, `auth=True` without `shared`, `work=`) starts a private server from the worker's pool. Eleven helper
+modules start private stacks of their own with `subprocess.Popen` on fixed scratch ports (`bi_report_stack`, `bi_live_stack`, `bi_stack`,
+`bi_data_stack`, `bi_gov_stack`, `dist_stack`, `alerts_stack`, `news_stack`, `embed_stack`, `artifact_stack`, `net_stack`), plus seven files
+that launch a server inline. Result in one lane run: the default lane server (24 files), one lane server per VaR settings key (5 files), and
+private servers for about 80 files.
+
+**Verdicts.** *common*: reads, or saves only per-user / per-test items (with unique names per test it shares safely). *common (decide)*:
+convertible, but a setting it needs conflicts with another group's (VaR scenario window 250 vs `all`; `LAKE_ENABLED=false`; a connector
+override such as `trade-endur`; pixel snapshots that must show only shipped content; write-back changing lake rows): the replan picks one
+value or rewrites the assertion. *own*: changes server-wide state as above. *none*: a stand-in backend in the test process or a static page.
+
+| verdict | files |
+|---|---|
+| none (no Drishti server) | 76 |
+| common | 62 (24 already on the default lane key) |
+| common (decide) | 25 |
+| own | 24 |
+
+**The settings the private BI stacks need** (the union the common server must hold for them):
+
+- **Base `bi_report_stack.ReportStack`** (15 files direct or by subclass, plus the 3 of `dist_stack`): server `DRISHTI_SECURITY_ENABLED=true`, `DRISHTI_TOKEN_SECRET`,
+  `--drishti.security.registered-users-only=false`, `DRISHTI_COMPUTE_ENABLED=true` + `DRISHTI_PYTHON` + `DRISHTI_COMPUTE_FILE=config/compute/compute.yaml`
+  (already in the base env: the `--DRISHTI_COMPUTE_ENABLED` arguments of `test_bi_notebook/python/multi_dataset_browser` repeat it),
+  `DRISHTI_BI_DIR` = a scratch `config/bi` with the samples `trades-basic` (+ `trading-risk`, `trading-cashflows` with a Delta lake), the reports
+  `trades-overview` (+ `counterparty-risk`, `cashflow-ladder`) and the shipped themes, `DRISHTI_DATA_DIR` scratch, `--drishti.bi.query.store-dir`
+  scratch, `-Xmx768m`. Data: without a Delta lake `DRISHTI_PACKS=trading,market-risk` (+ source packs) and three file connectors `risk-store`,
+  `trading-store`, `trade-endur` over a JSONL lake of 60 trades x 2 days; with one (`make_lake`, `test_bi_reports_cross`, `test_bi_multi_dataset`)
+  `DRISHTI_PACKS=trading,counterparty-risk,market-risk` + `DRISHTI_DELTA_ROOT`. Seeded: roles `risk`, `bi-writer`, `analyst`, `desk-head`,
+  `bi-none`; users wes, rita, hana (DESK-FX), ann, nobi (password `long-enough-pass-1`). Console: sign-in on, `DRISHTI_SESSION_SECRET`,
+  `DRISHTI_SESSION_RECHECK_SECONDS=1`, `DRISHTI_SECURE_COOKIE=false`.
+- **Per file on top of the base** (all config content, so it can live in the common server's `config/bi` / `config/tables/bi` under the file's
+  own names): `test_bi_multi_dataset` samples `trading-risk`, `counterparty-exposure`, `desk-pnl-vs-exposure-py`, report + notebook
+  `pnl-vs-exposure`, user rex · `test_bi_python` python items `config/bi/python/*/*.python.yaml`, reports `python-desk-risk`, `py-server`,
+  `py-browser` · `test_bi_wave_c` python items, reports `python-desk-risk`, `python-wall` · `test_bi_wave_a` table `wa_demo_trade`, its model,
+  report `wa-demo` · `test_bi_new_visuals` table `nv_demo_trade`, model, report `nv-demo`, **`--drishti.bi.refresh.tick=2s`** (server-wide;
+  harmless as the common value) · `test_bi_wave_d` model `fp-desk` · `test_round3` role `bi-stew`, user stew · `test_data_prep` connector
+  `prep-store` **and an override of `trade-endur`** (decide: a connector the others read) · `test_bi_reports`, `test_bi_studio`,
+  `test_bi_wizard_and_controls`, `test_designer_multi_and_delete`, `test_bi_notebook`, `test_bi_reports_cross`: the base only (they create
+  workspaces with fixed names: "Desk themes", "Wizard Lab", "Wizard Desk", "People Desk": to be suffixed with the test id).
+- **`bi_live_stack.LiveStack`** (`test_bi_live`, `test_wave_b`, `test_embed_frameworks`): `DRISHTI_PACKS=trading,counterparty-risk,market-risk`,
+  security on, `--drishti.sources.plugins.demo.settings.tick-ms=200` (the demo ticker: the common server would tick for every file), models
+  `live-trading`, `live-exposure`, reports `live-trading-desk`, `live-exposure`, board `desk-wall` (this stack's copy warns on a positive MTM);
+  users rita, ann, wes, nobi. `test_wave_b` also imports a bundle with `overwrite: true` (unique names needed) and adds admin ada;
+  `test_embed_frameworks` adds `DRISHTI_EMBED_ENABLED`, `DRISHTI_PUBLIC_URL`, `DRISHTI_CONSOLE_URL`, an embed app and a host process.
+- **`bi_stack.Stack`** (`test_bi_browser`): `DRISHTI_PACKS=trading`, security on, sample `trades-basic`; seeds roles with BI powers, users ann,
+  bob, cat, sue, nobi and a shared workspace with published items. **`bi_data_stack.DataStack`** (`test_bi_datasets`): security on,
+  `trading,market-risk`, the file lake behind `trading-store`, the same five users as ReportStack. **`bi_gov_stack.Stack`** (`test_bi_gov`):
+  `trading,market-risk`, security on, a file lake (120 trades x 2 days) behind `trading-store`, workspace *Rates Desk* with a certified
+  dataset and report, users ann, bob, cat, sue, nobi, root.
+- **The w1 stack** (`test_w1_model_designer` and the four files that reuse it): `trading,core,market-risk`, **`DRISHTI_LAKE_ENABLED=false`** with
+  file-connector overrides of the packs' Delta connectors: conflicts with a common server over the shared lake (decide).
+- **`dist_stack` / `alerts_stack`** (`test_dist`, `test_wave_d`, `test_alerts`): row rules and a masked MTM written into the sample table,
+  `spring.mail.host` to a fake SMTP, `drishti.collab.console-url`, alert ticks of 1 s, connector rescan of 1 s, trades appended to the lake:
+  own (they change data and table security the others read).
+
+**Console tests that start servers without a browser**: `test_every_mnemonic_opens_live` (`_stack(work=)`, heap 1.5 GB: the default
+distribution's every mnemonic: common), `test_role_home_engine` (`engine_stack` + `DRISHTI_SYNTHETIC_HISTORY=true`: own, synthetic history
+changes the VaR numbers), `test_upgrade_counts` (two starts, fresh and upgraded site: own), `test_expression_recipes` and
+`test_python_runtime_answers` (ReportStack over a Delta lake: common), `test_client_examples` (runs a Java client, no server).
+
+**The table** (file, how it gets a server today, why or what settings, verdict):
+
+| file | server today | why / settings | verdict |
+|---|---|---|---|
+| `test_about_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_about_hints_browser.py` | private: _stack | PACKS=market-risk,genomics-fixture + PACKS_EXTRA_DIRS=examples/packs, MODULES_GENOMICS_ENABLED=false | **common** |
+| `test_admin_artifacts_browser.py` | private: artifact_stack | disables/uninstalls packs, connectors, BI files | **own** |
+| `test_admin_connectors_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_connectors_proxy_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_detail_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_embedding_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_feeds_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_forms_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_health_phone_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_index_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_lake_maintain_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_loads_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_modules_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_net_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_net_stack_browser.py` | private: NetStack (3 servers) | a Drishti*net cluster; drain/undrain | **own** |
+| `test_admin_packs_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_ready_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_admin_samples_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_alerts_browser.py` | private: AlertsStack (DistStack) | as dist + alert tick 1s, connector rescan 1s, appends trades to the lake | **own** |
+| `test_api_sweep_browser.py` | private: var_server (auth) | calls every API incl. admin writes | **own** |
+| `test_approvals_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_arrow_bench_bi_browser.py` | private: ReportStack | opt-in 50k-row benchmark, json-max-rows=100000 | **own** |
+| `test_arrow_bench_var_browser.py` | private: var_server (via test_var_explorer_browser) | benchmark, opt-in | **own** |
+| `test_arrow_browser.py` | private: var_server | COMPUTE off; reads Arrow | **common** |
+| `test_bi_browser.py` | private: bi_stack | trading pack, security; roles + 5 users + shared workspace with published items | **common** |
+| `test_bi_catalogue_tabs_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_bi_datasets_browser.py` | private: bi_data_stack | security; file lake behind trading-store | **common** |
+| `test_bi_gov_browser.py` | private: bi_gov_stack | security; workspace Rates Desk, certified dataset/report; publish/propose | **common** |
+| `test_bi_languages_browser.py` | private: w1 Stack | as w1 + compute on | **common (decide)** |
+| `test_bi_live_browser.py` | private: LiveStack | packs trading,counterparty-risk,market-risk; demo ticker tick-ms=200; live models/reports/board | **common** |
+| `test_bi_multi_dataset_browser.py` | private: ReportStack (Delta lake) | + samples trading-risk, counterparty-exposure, desk-pnl-vs-exposure-py; report+notebook pnl-vs-exposure; user rex | **common** |
+| `test_bi_new_visuals_browser.py` | private: ReportStack | + table nv_demo_trade, model, report nv-demo; bi.refresh.tick=2s | **common** |
+| `test_bi_no_browser_compute.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_bi_notebook_browser.py` | private: ReportStack | + compute args (already in the base env) | **common** |
+| `test_bi_python_browser.py` | private: ReportStack | + python items, reports python-desk-risk, py-server, py-browser; compute | **common** |
+| `test_bi_reports_browser.py` | private: ReportStack | base ReportStack only; saves report items | **common** |
+| `test_bi_reports_cross_browser.py` | private: ReportStack (Delta lake) | make_lake Delta: packs trading,counterparty-risk,market-risk; samples trading-risk, trading-cashflows | **common** |
+| `test_bi_runs_again_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_bi_runs_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_bi_studio_browser.py` | private: ReportStack | base ReportStack; makes workspace 'Desk themes' | **common** |
+| `test_bi_wave_a_browser.py` | private: ReportStack | + table wa_demo_trade, its model, report wa-demo | **common** |
+| `test_bi_wave_b_browser.py` | private: w1 Stack | as w1; announces a trading load (POST /packs/trading/loads) | **common (decide)** |
+| `test_bi_wave_c_browser.py` | private: ReportStack | + python items, reports python-desk-risk, python-wall | **common** |
+| `test_bi_wave_d_browser.py` | private: ReportStack | + model fp-desk | **common** |
+| `test_bi_wizard_and_controls_browser.py` | private: ReportStack | base ReportStack; workspaces 'Wizard Lab/Desk', 'People Desk' | **common** |
+| `test_blas_switch_browser.py` | private: _stack | ENGINES_DIR own: switches OpenBLAS off/on live | **own** |
+| `test_block_sutras_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_boot_demo_off_browser.py` | private: var_server (3 GB, 6 systems) | proves a cold boot with demo off and its log | **own** |
+| `test_browser_rules.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_build_designs_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_build_home_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_busy_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_calc_browsers.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_capacity_browser.py` | private: _stack | OFFLINE=true; Admin -> Capacity: plan edited in the planner (staged, per test) | **common** |
+| `test_colfilter_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_collab_polish_browser.py` | private: _stack (auth) | SECURITY on; comments/shares per user | **common** |
+| `test_command_sweep_browser.py` | private: var_server (auth) | runs every command incl. admin ones | **own** |
+| `test_compare_deep_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_connector_designer_browser.py` | private: _stack (work=, auth) | deploys connector files into the server's config | **own** |
+| `test_controls_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_data_out_browser.py` | private: _stack | FLIGHT_ENABLED with a throw-away TLS PKI, FLIGHT_PORT=0; reads the Data out page | **common** |
+| `test_data_prep_browser.py` | private: ReportStack | + connector prep-store AND overrides trade-endur with its own lake (a connector others read) | **common (decide)** |
+| `test_data_view_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_dataload_inbox_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_datamap_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_deep_trade_browser.py` | private: _stack | PACKS=core,market-data,trading; reads | **common** |
+| `test_designer_browser.py` | lane: default key + own console | console setting from its own env; Customize saves per page | **common** |
+| `test_designer_grid_browser.py` | lane: default key + own console (via test_designer_browser) | designer grid; Customize saves per page | **common** |
+| `test_designer_multi_and_delete_browser.py` | private: ReportStack | base ReportStack; items in a workspace | **common** |
+| `test_detached_console_browser.py` | private: _stack | a console process detached from the server folder (process-level test) | **own** |
+| `test_discussion_browser.py` | private: _stack (auth) | SECURITY on; discussion threads | **common** |
+| `test_dist_browser.py` | private: DistStack (ReportStack) | row rules + masked MTM on the shared table; fake SMTP mail host | **own** |
+| `test_edition_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_edition_market_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_edition_trading_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_edition_world_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_editors_browser.py` | private: _stack (auth) | SECURITY on, TABLES_ROOT=own scratch, OFFLINE, COMPUTE on; edits table YAML under its root (unique names) | **common** |
+| `test_embed_controls_browser.py` | private: embed_stack + host | EMBED_ENABLED, embed app registration, a host process | **own** |
+| `test_embed_elements2_browser.py` | private: embed_stack + host | as above | **own** |
+| `test_embed_frameworks_browser.py` | private: LiveStack + host | EMBED_ENABLED, PUBLIC_URL, CONSOLE_URL; registers an embed app; a host process | **common (decide)** |
+| `test_engine_pages_browser.py` | private: var_server | reads engine pages | **common** |
+| `test_engines_browser.py` | private: _stack | ENGINES_DIR own: switches engines on/off (Apply) | **own** |
+| `test_explain_browser.py` | lane: own key (VaR, shared lake) | reads VaR explain | **common** |
+| `test_exposure_explorer_browser.py` | lane: own key (VaR, shared lake) | reads exposure | **common** |
+| `test_exposure_explorer_engine_browser.py` | private: engine_stack | all risk routes=engine (the shipped default), VAR_SCENARIO_WINDOW=all | **common (decide)** |
+| `test_form_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_frtb_simm_select_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_functions_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_funds_browser.py` | private: own Popen | PACKS=us-equities,funds over the shared lake, OFFLINE; reads | **common** |
+| `test_genomics_walk_browser.py` | private: _stack (work=) | another distribution (DRISHTI_DISTRIBUTION=genomics, own modules home) | **own** |
+| `test_help_configuration_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_help_hub_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_history_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_home_house_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_keymap_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_lens_menus_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_live_grid_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_live_tabs_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_live_toggle_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_maps_browser.py` | private: own Popen (wb_live._launch_server) | world-economy pack over its own file connectors + bindings.yaml | **common (decide)** |
+| `test_module_parts_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_modules_beside_jar_browser.py` | private: own install | a server started from an installed folder, modules beside the jar | **own** |
+| `test_mr_cube_browser.py` | private: var_server | MR_CUBE_ENABLED=true, COMPUTE off; reads | **common** |
+| `test_news_browser.py` | private: news_stack x4 | internet connectors on/off/offline: server start settings per case | **own** |
+| `test_pack_designer_browser.py` | private: _stack (work=, auth) | deploys packs into the server | **own** |
+| `test_pack_designer_source_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_page_walk_browser.py` | private: var_server | DATALOAD on, WALK_PACKS, LENSES; walks every page (reads) | **common (decide)** |
+| `test_page_widths_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_panel_polish_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_phone_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_phone_pages_browser.py` | private: _stack | PACKS=one pack (sample trade); reads | **common** |
+| `test_pivot_expand_browser.py` | lane: default key (shared=True) | pivot reads | **common** |
+| `test_pivot_functions_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_pivot_screen_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_pivot_switches_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_play_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_predeal_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_provenance_links_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_public_sector_browser.py` | private: own Popen | recorded feeds loaded into its own data folder, LENSES=world,publicsector, BUSINESS_TODAY=feed day | **common (decide)** |
+| `test_pvar_browser.py` | private: var_server (via test_var_lens_browser) | VAR_SCENARIO_WINDOW=all; reads | **common (decide)** |
+| `test_raw_viewer_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_reactive_panels_browser.py` | private: _stack | PACKS=core,compute-demo, COMPUTE on, LAKE_ENABLED=false (lakes off conflicts with the common lake) | **common (decide)** |
+| `test_record_forms_browser.py` | lane: default key | record forms; drafts per person | **common** |
+| `test_records_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_refresh_browser.py` | lane: default key + own console | console views.refresh_min_seconds=2 (console-side only) | **common** |
+| `test_render_behaviours_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_render_library_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_render_parity_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_render_sign_in_browser.py` | private: own Popen + fake IdP | OIDC sign-in mode | **own** |
+| `test_resize_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_role_home_browser.py` | lane: default key (via test_designer_browser) | role homes, reads | **common** |
+| `test_round3_browser.py` | private: ReportStack (via test_bi_notebook_browser) | + role bi-stew, user stew | **common** |
+| `test_scope_delete_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_screen_grid_browser.py` | lane: default key + own console (via test_designer_browser) | screen grid; Customize saves per page | **common** |
+| `test_server_watch_browser.py` | private: own Popen | stops/restarts the server to see the console notice | **own** |
+| `test_share_browser.py` | private: _stack (auth) | SECURITY on; shares | **common** |
+| `test_share_link_browser.py` | private: live_auth_console | SECURITY on; share links | **common** |
+| `test_share_picture_browser.py` | private: _stack (auth) | SECURITY on + COLLAB_SNAPSHOTS_ENABLED=true | **common** |
+| `test_share_view_state_browser.py` | private: _stack (auth) | SECURITY on; shared view state | **common** |
+| `test_ship_browser.py` | private: live_ship_console (work=) | STUDIO_SAVE, BUILDER_FILE_BINDING, SUTRAS dir, BUILDER_DEV_DIR: writes Sutra files the server serves | **common (decide)** |
+| `test_showcase_clean_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_sign_links_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_simm_engine_browser.py` | private: engine_stack | as above + SIMM_PARAMETERS=own file | **common (decide)** |
+| `test_slider_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_smat_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_snapshots_admin_browser.py` | private: via test_page_walk_browser | pixel snapshots: lists must hold only shipped content | **common (decide)** |
+| `test_snapshots_home_browser.py` | private: via test_page_walk_browser | as above | **common (decide)** |
+| `test_snapshots_pages_browser.py` | private: via test_page_walk_browser | as above | **common (decide)** |
+| `test_snapshots_var_browser.py` | private: via test_page_walk_browser | as above | **common (decide)** |
+| `test_stress_window_browser.py` | private: var_server | reads stress window (needs risk/pnl-history) | **common** |
+| `test_studio_folded_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_sutra_wire_browser.py` | lane: default key | trade page wiring, reads | **common** |
+| `test_table_chart_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_token_scopes_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_topbar_menus_phone_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_topbar_widths_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_type_ahead_days_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_var_basket_sheet_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_var_currency_browser.py` | lane: own key + private: var_server (trade_stack) | reads; the second stack is a trade-grain copy of the lake | **common (decide)** |
+| `test_var_explorer_browser.py` | private: var_server x2 | COMPUTE off, VAR_SCENARIO_WINDOW=all; trade-grain lake copy for the second | **common (decide)** |
+| `test_var_explorer_engine_browser.py` | private: engine_stack | as above | **common (decide)** |
+| `test_var_family_figures_browser.py` | lane: own key (VaR, shared lake) | reads VaR figures (default window) | **common** |
+| `test_var_lens_browser.py` | private: var_server | VAR_SCENARIO_WINDOW=all; reads | **common (decide)** |
+| `test_var_page_scope_browser.py` | lane: own key (VaR, VAR_SCENARIO_WINDOW=all) | figures written for the 509-scenario window | **common (decide)** |
+| `test_var_parts_shown_browser.py` | private: var_server | VAR_MAXPARTS=3: a server-wide limit every VaR page would see | **own** |
+| `test_var_regulatory_browser.py` | private: _stack (auth) | REGULATORY_SYNTHETICHISTORY=true seeds history: changes the VaR numbers others read | **own** |
+| `test_w1_model_designer_browser.py` | private: own Stack (w1) | LAKE_ENABLED=false + pack connector overrides (conflicts with the common lake) | **common (decide)** |
+| `test_w1_qa_console_browser.py` | private: w1 Stack (via test_w1_model_designer_browser) | as w1 | **common (decide)** |
+| `test_wave_a_qa_console_browser.py` | private: w1 Stack (via test_w1_model_designer_browser) | as w1 | **common (decide)** |
+| `test_wave_b_browser.py` | private: LiveStack (via test_bi_live_browser) | + bundle import overwrite=true, admin user ada | **common** |
+| `test_wave_d_browser.py` | private: DistStack | as dist + webhook/SMS gateway fakes | **own** |
+| `test_workbench_about_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_workbench_add_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_workbench_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_workbench_controls_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_workbench_form_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_workbench_forms_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_workbench_metric_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_workbench_options_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_workbench_remove_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_workbench_ux2_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_workbench_ux2b_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_workbench_ux2c_browser.py` | lane: default key | workbench Designs, per-test design names | **common** |
+| `test_workspace_keys_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+| `test_write_back_browser.py` | private: _stack | EDIT_ENABLED=true; submits+approves a change (per trade/book); the changed value is lake data others read | **common (decide)** |
+| `test_zoom_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
 
 ## 4. Numbers to hold
 

@@ -1469,6 +1469,10 @@ def _show_everything_in_browsers():
     def cookies(ctx):
         if _SHOW_EVERYTHING["on"]:
             ctx.add_cookies([{"name": "drishti-phone-all", "value": "1", "domain": d, "path": "/"} for d in ("127.0.0.1", "localhost")])
+        lane = sys.modules.get("wb_live")              # this worker's desk user on the lane's common server, once the lane was asked for
+        if lane is not None and lane.worker_cookies() and not getattr(ctx, "_drishti_worker", False):
+            ctx.add_cookies(lane.worker_cookies())
+            ctx._drishti_worker = True
 
     new_context, new_page = Browser.new_context, Browser.new_page
 
@@ -1490,8 +1494,27 @@ def _show_everything_in_browsers():
 
     Browser.new_context, Browser.new_page = wrapped_context, wrapped_page
     Browser._drishti_show_everything = True
+    _sign_in_form_signs_out_the_worker()
     live_traces.install_sync_close()
     _sign_in_waits_like_a_navigation()
+
+
+def _sign_in_form_signs_out_the_worker():
+    """A page that opens the sign-in form is about to sign in as someone (the lane's common server, sign-in on): the worker's own desk
+    session (wb_live.worker_cookies, on every context) is dropped first, or the form would send the signed-in desk user straight on."""
+    from playwright.sync_api import Page
+
+    goto = Page.goto
+
+    def wrapped_goto(self, url, *a, **k):
+        if "/login" in str(url).split("?")[0]:
+            lane = sys.modules.get("wb_live")
+            mine = {c["value"] for c in lane.worker_cookies()} if lane is not None else set()
+            if mine and any(c["name"] == "drishti_session" and c["value"] in mine for c in self.context.cookies()):
+                self.context.clear_cookies(name="drishti_session")      # the worker's own session only: a test's own sign-in stays
+        return goto(self, url, *a, **k)
+
+    Page.goto = wrapped_goto
 
 
 def _sign_in_waits_like_a_navigation():

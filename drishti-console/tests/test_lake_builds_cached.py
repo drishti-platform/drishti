@@ -82,7 +82,8 @@ def test_a_shared_lake_server_asks_for_no_less_than_the_var_heap():
     bad = []
     for p in _files():
         text = p.read_text(encoding="utf-8")
-        if p.name == "var_stack.py" or not re.search(r"shared_(lake|folder)\(", text):
+        # wb_live: its 768m is a private server's default; the lane's common server on the shared lake takes lane_profile.HEAP (8g)
+        if p.name in ("var_stack.py", "wb_live.py") or not re.search(r"shared_(lake|folder)\(", text):
             continue
         for n, line in enumerate(text.splitlines(), 1):
             for h in re.findall(r"""\bheap\s*=\s*["'](\d+[mMgG])["']""", line):

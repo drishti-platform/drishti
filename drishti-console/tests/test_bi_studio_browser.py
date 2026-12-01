@@ -30,15 +30,14 @@ import os
 
 import pytest
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18958")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17958")
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import CHART, card_value, clean, settled, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL, trade  # noqa: E402
+from bi_report_stack import trade  # noqa: E402
 import select_helpers  # noqa: E402
+from browser_harness import unique  # noqa: E402
 from select_helpers import has_option
 
 DAY = "2026-10-08"
@@ -63,13 +62,7 @@ MARK = """([vis, category]) => {
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    try:
-        s = bi_report_stack.ReportStack(tmp_path_factory.mktemp("bistudio"), delta_root="").start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = bi_report_stack.ReportStack(tmp_path_factory).start()
     yield s
     s.close()
 
@@ -123,9 +116,9 @@ def fill(page, sel, value):
 
 def test_a_power_bi_author_builds_the_desk_pack_without_yaml(stack, browser):
     page = sign_in(browser, "wes")
-    page.goto(CONSOLE_URL + "/bi/designer")
-    page.wait_for_function(has_option("[data-new-dataset]", "mq:trades-basic@1"))
-    page.select_option("[data-new-dataset]", "mq:trades-basic@1")
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/designer")
+    page.wait_for_function(has_option("[data-new-dataset]", "mq:test-trades-basic@1"))
+    page.select_option("[data-new-dataset]", "mq:test-trades-basic@1")
     page.fill("[data-new-title]", "Desk pack")
     page.click("[data-new] button[type=submit]")
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=60000)
@@ -216,7 +209,7 @@ def test_a_power_bi_author_builds_the_desk_pack_without_yaml(stack, browser):
 
 def test_the_viewer_draws_the_desk_pack(stack, browser):
     page = sign_in(browser, "wes")
-    page.goto(f"{CONSOLE_URL}/bi/r/{STATE['report']}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/r/{STATE['report']}")
     page.wait_for_selector("[data-ready=yes]", timeout=60000)
     settled(page)
     rows = day_trades()
@@ -265,12 +258,12 @@ def test_the_viewer_draws_the_desk_pack(stack, browser):
 
 def test_a_theme_is_made_published_and_offered_to_reports(stack, browser):
     # the desk's shared workspace (the setting up, not the authoring): a theme made in the Studio goes there, so it can be published for others
-    s, ws = bi_report_stack.api("POST", "/bi/workspaces", "wes", ["bi-writer"], {"name": "Desk themes", "description": "the desk's look"})
+    s, ws = bi_report_stack.api("POST", "/bi/workspaces", "wes", ["bi-writer"], {"name": unique(None, "Desk themes"), "description": "the desk's look"})
     assert s in (200, 201), ws
     s, _ = bi_report_stack.api("PUT", "/bi/workspaces/" + ws["id"], "wes", ["bi-writer"], {"reviewRequired": False})
     assert s == 200
     page = sign_in(browser, "wes")
-    page.goto(CONSOLE_URL + "/bi/design/theme/new")
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/design/theme/new")
     page.wait_for_selector("[data-theme-root][data-ready=yes]", timeout=60000)
     fill(page, "[data-theme-key]", "desk-blue")
     fill(page, "[data-theme-title]", "Desk blue")
@@ -297,7 +290,7 @@ def test_a_theme_is_made_published_and_offered_to_reports(stack, browser):
     page.click("[data-publish]")
     expect(page.locator(".bi-studio .bi-near").filter(has_text="Published: reports that name desk-blue")).to_have_count(1, timeout=60000)
     # the report designer's theme picker offers it
-    page.goto(f"{CONSOLE_URL}/bi/design/{STATE['report']}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/design/{STATE['report']}")
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=60000)
     deselect(page)
     page.click("[data-ptab='format']")

@@ -58,8 +58,9 @@ def last_weekday() -> str:
 
 
 #: the shared lake's last business date (fixed, so the visual snapshots and the walk's pages are the same every day) and its options
-SHARED_AS_OF = "2026-11-06"
-SHARED_EXTRA = ("--exposure", "committed")
+import lane_profile  # noqa: E402 - tools/: the lane profile holds the one definition
+SHARED_AS_OF = lane_profile.AS_OF
+SHARED_EXTRA = lane_profile.EXTRA
 
 #: what every server over the shared lake is started with: its "today" is the lake's last date (drishti.business-date.today), so a live
 #: read is for a date the lake holds on every day the tests run. With the clock's today, a snapshot read looks back at most its

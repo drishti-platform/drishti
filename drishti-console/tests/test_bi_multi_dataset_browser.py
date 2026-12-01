@@ -28,8 +28,6 @@ import sys
 import pytest
 
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18944")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17944")
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 pytest.importorskip("pandas")
 pytest.importorskip("pyarrow")
@@ -37,7 +35,7 @@ from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import card_value, chart, clean, click_mark, grid_rows, open_report, pick_in_dropdown_slicer, settled, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL, ROOT, api  # noqa: E402
+from bi_report_stack import ROOT, api  # noqa: E402
 
 REPORT = "file:report:pnl-vs-exposure"
 MODEL = "trading-risk@1"
@@ -45,34 +43,10 @@ PY_MODEL = "desk-pnl-vs-exposure-py@1"
 PY_DATASET = "file:table:banking.desk_pnl_vs_exposure_py_result"   # the table the Python Transform makes (the table layer's, shipped in config/tables)
 
 
-class Stack(bi_report_stack.ReportStack):
-    def prepare(self, work):
-        from bi_samples import copy_samples, shipped
-        copy_samples(work / "config/bi", ["trading-risk", "counterparty-exposure", "desk-pnl-vs-exposure-py"])   # the models, their datasets, the Transform
-        for folder, suffix, name in (("reports", "report", "pnl-vs-exposure"), ("notebooks", "notebook", "pnl-vs-exposure-pandas")):
-            target = work / "config/bi" / folder
-            target.mkdir(parents=True, exist_ok=True)
-            (target / f"{name}.{suffix}.yaml").write_text(shipped(folder, f"{name}.{suffix}.yaml").read_text(encoding="utf-8"), encoding="utf-8")
-        # the server runs Python on its compute pool python, in the interpreter that runs this test (it carries the pinned libraries)
-        self.server_args += ["--DRISHTI_COMPUTE_ENABLED=true", f"--DRISHTI_PYTHON={sys.executable}", f"--drishti.compute.file={ROOT}/config/compute/compute.yaml"]
-
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    tmp = tmp_path_factory.mktemp("bimulti")
-    lake = bi_report_stack.make_lake(tmp / "lake")
-    if not lake:
-        testenv.missing("needs a Delta lake: DRISHTI_BI_DELTA_ROOT, or uv with deltalake, pyarrow and pyyaml (tools/packgen/banking/make_data.py --lake)")
-    try:
-        s = Stack(tmp, delta_root=lake).start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
-    st, r = bi_report_stack.admin("POST", "/admin/users", {"username": "rex", "displayName": "Rex", "email": "rex@desk.test", "desk": "", "roles": ["risk", "bi-writer"],
-                                                           "packs": ["trading", "counterparty-risk", "market-risk"], "password": bi_report_stack.PASSWORD, "mustChangePassword": False})
-    assert st in (200, 201), r      # rex reads every row (risk; the valuations are market-risk's kind since 2.3.0) and may run Python cells (bi-author)
+    s = bi_report_stack.ReportStack(tmp_path_factory).start()      # the shipped samples, Python on the compute pool and rex (risk, bi-writer) are the lane's
     yield s
     s.close()
 
@@ -97,7 +71,7 @@ def ask(user, roles, model, select, **more):
 
 RISK = ("rita", ["risk"])
 HEAD = ("hana", ["desk-head"])
-ANALYST = ("ann", ["analyst"])
+ANALYST = ("ann", ["bi-analyst"])
 
 
 def hand_join(who):
@@ -192,7 +166,7 @@ def test_a_click_on_the_donut_cross_filters_the_other_fact(stack, browser):
 
 def test_the_python_datasets_page_names_its_transform_and_its_inputs(stack, browser):
     page = sign_in(browser, "wes")
-    page.goto(f"{CONSOLE_URL}/bi/d/{PY_DATASET}")                                                         # the old link opens the dataset's own page (2.2)
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/d/{PY_DATASET}")                                                         # the old link opens the dataset's own page (2.2)
     page.wait_for_url("**/bi/ds/**")
     page.wait_for_selector("[data-layer-dataset][data-ready=yes]", timeout=30000)
     expect(page.locator('[data-fact="source"]')).to_contain_text("the Python Transform pnl-vs-exposure")
@@ -206,7 +180,7 @@ def test_the_python_datasets_page_names_its_transform_and_its_inputs(stack, brow
 
 def test_the_notebook_opens_two_extracts_and_its_join_cell_runs_on_the_compute_pool(stack, browser):
     page = sign_in(browser, "rex", "/bi/notebook")                                                         # rex reads every row and holds bi-author
-    page.goto(f"{CONSOLE_URL}/bi/notebook?item=file:notebook:pnl-vs-exposure-pandas")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/notebook?item=file:notebook:pnl-vs-exposure-pandas")
     page.wait_for_selector("[data-extra='exposure']", timeout=60000)
     page.wait_for_function("() => /rows/.test(document.querySelector('[data-info]').textContent)", timeout=60000)        # the first extract is open
     page.click('[data-tab="python"]')

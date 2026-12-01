@@ -28,8 +28,6 @@ import os
 import re
 import pytest
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18948")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17948")
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 pytest.importorskip("pandas")
 pytest.importorskip("pyarrow")
@@ -37,14 +35,14 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import clean, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL, ROOT  # noqa: E402
+from bi_report_stack import ROOT  # noqa: E402
 from select_helpers import has_option
 
 CHART_REPORT = """rachana: 1
 report: {name}
 version: 1
 title: Chart {name}
-model: trades-basic@1
+model: test-trades-basic@1
 pages:
   - id: chart
     title: Chart
@@ -59,29 +57,10 @@ pages:
 """
 
 
-class Stack(bi_report_stack.ReportStack):
-    def prepare(self, work):
-        python = work / "config/bi/python"
-        python.mkdir(parents=True, exist_ok=True)
-        for f in (ROOT / "config/bi/python").glob("*/*.python.yaml"):
-            (python / f.name).write_text(f.read_text(encoding="utf-8"))
-        reports = work / "config/bi/reports"
-        reports.joinpath("python-desk-risk.report.yaml").write_text((ROOT / "config/bi/reports/banking/python-desk-risk.report.yaml").read_text(encoding="utf-8"))
-        reports.joinpath("python-wall.report.yaml").write_text((ROOT / "config/bi/reports/banking/python-wall.report.yaml").read_text(encoding="utf-8"))     # a board: a report with board pages (2.4.0)
-
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    if os.environ.get("DRISHTI_WAVEC_REUSE") and bi_report_stack.listening(bi_report_stack.CONSOLE_PORT):          # a development aid: a stack that is already up (made by the same Stack class)
-        yield None
-        return
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    try:
-        s = Stack(tmp_path_factory.mktemp("wavec"), delta_root="").start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = bi_report_stack.ReportStack(tmp_path_factory).start()      # the shipped Python items and reports are the lane's
     yield s
     s.close()
 
@@ -98,7 +77,7 @@ def browser(stack):
 
 
 def api(page, method, path, body=None):
-    r = page.request.fetch(CONSOLE_URL + "/bi/api" + path, method=method, data=json.dumps(body) if body is not None else None, headers={"Content-Type": "application/json"})
+    r = page.request.fetch(bi_report_stack.CONSOLE_URL + "/bi/api" + path, method=method, data=json.dumps(body) if body is not None else None, headers={"Content-Type": "application/json"})
     return r.status, (r.json() if r.body() else {})
 
 
@@ -114,7 +93,7 @@ INK = """(sel) => { const c = document.querySelector(sel); if (!c) return -1; co
 
 def test_vega_lite_is_translated_and_drawn_by_drishti_chart_under_the_strict_policy(stack, browser):
     page = sign_in(browser, "wes", "/bi/catalogue")
-    resp = page.goto(CONSOLE_URL + "/bi/r/file:report:python-desk-risk/vega")
+    resp = page.goto(bi_report_stack.CONSOLE_URL + "/bi/r/file:report:python-desk-risk/vega")
     csp = resp.headers["content-security-policy"]
     assert "unsafe-eval" not in csp and "wasm-unsafe-eval" not in csp and "unsafe-inline" not in csp
     page.wait_for_selector('[data-visual="mtm-by-desk"] [data-chart-from="vega-lite"][data-ready="1"] drishti-chart canvas', timeout=60000)
@@ -127,7 +106,7 @@ def test_vega_lite_is_translated_and_drawn_by_drishti_chart_under_the_strict_pol
     quiet(page)
     assert page.errors == []
     # the same report, a Python visual that returns a specification
-    page.goto(CONSOLE_URL + "/bi/r/file:report:python-desk-risk/risk")
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/r/file:report:python-desk-risk/risk")
     page.wait_for_selector('[data-visual="strip"] [data-chart-from="vega-lite"][data-ready="1"] drishti-chart canvas', timeout=90000)
     assert page.evaluate(INK, '[data-visual="strip"] drishti-chart canvas') > 1000
     assert "Python" in page.locator('[data-visual="strip"] .bi-py-foot').inner_text() and "pnl-vega" in page.locator('[data-visual="strip"] .bi-py-foot').inner_text()
@@ -151,7 +130,7 @@ def test_a_specification_that_loads_a_url_is_not_drawn(stack, browser):
 # ---- boards ----------------------------------------------------------------------------------------------------------------------------
 def test_a_board_of_python_tiles_runs_them_for_the_person_looking(stack, browser):
     page = sign_in(browser, "wes", "/bi/catalogue")
-    page.goto(CONSOLE_URL + "/bi/r/file:report:python-wall")
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/r/file:report:python-wall")
     page.wait_for_function("() => document.querySelectorAll('[data-tile] .bi-py-foot').length === 3", timeout=120000)
     assert page.locator('[data-tile="vol"] .bi-py-chart').count() == 1 and page.locator('[data-tile="hist"] .bi-py-chart').count() == 1
     page.wait_for_selector('[data-tile="strip"] [data-chart-from="vega-lite"][data-ready="1"] canvas', timeout=30000)   # drawn after the footer shows: wait for its ready mark
@@ -175,9 +154,9 @@ STYLES = """async () => {
 
 # ---- the Notebook ---------------------------------------------------------------------------------------------------------------------------
 def open_extract(page):
-    page.goto(CONSOLE_URL + "/bi/notebook")
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/notebook")
     page.wait_for_function(has_option("[data-dataset]", ">1"), timeout=30000)
-    page.select_option("[data-dataset]", "mq:trades-basic@1")
+    page.select_option("[data-dataset]", "mq:test-trades-basic@1")
     page.wait_for_selector("[data-fields] input[name=f]", timeout=30000)
     page.click("[data-open-go]")
     page.wait_for_function("() => /rows,/.test((document.querySelector('[data-info]') || {}).textContent || '')", timeout=60000)
@@ -192,7 +171,7 @@ def test_a_sql_cell_runs_on_the_server_and_nothing_loads_webassembly(stack, brow
     page = sign_in(browser, "wes", "/bi/catalogue")
     wasm = []
     page.on("request", lambda r: wasm.append(r.url) if r.url.endswith(".wasm") or "pyodide" in r.url or "duckdb" in r.url else None)
-    resp = page.goto(CONSOLE_URL + "/bi/notebook")
+    resp = page.goto(bi_report_stack.CONSOLE_URL + "/bi/notebook")
     csp = resp.headers["content-security-policy"]
     assert "unsafe-eval" not in csp and "unsafe-inline" not in csp and "wasm" not in csp
     open_extract(page)
@@ -225,7 +204,7 @@ def test_a_sql_cell_becomes_a_visual_in_a_new_and_an_existing_report(stack, brow
     page.wait_for_function("() => /Report draft saved/.test(document.querySelector('[data-promote-report] + .bi-near').textContent)")
     href = page.get_attribute("[data-promoted-link]", "href")
     s, made = api(page, "GET", "/items/" + href.split("/bi/i/")[1].replace("%3A", ":"))
-    assert "rachana: 2" in made["body"] and "model: trades-basic@1" in made["body"], made["body"]
+    assert "rachana: 2" in made["body"] and "model: test-trades-basic@1" in made["body"], made["body"]
     # an existing one
     page.reload()
     open_extract(page)

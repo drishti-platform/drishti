@@ -31,11 +31,8 @@ import pytest
 
 import yaml
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18912")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17912")
 
 import bi_report_stack as rs  # noqa: E402
-from bi_stack import listening  # noqa: E402
 
 RECIPES = Path(__file__).resolve().parent / "resources" / "expression_recipes.yaml"
 MODEL = "trading-risk"
@@ -61,17 +58,7 @@ def test_there_are_forty_and_more_recipes_each_with_its_expression_in_rachana():
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (rs.SERVER_PORT, rs.CONSOLE_PORT):
-        if listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    tmp = tmp_path_factory.mktemp("recipes")
-    lake = rs.make_lake(tmp / "lake", days=3)
-    if not lake:
-        pytest.skip("needs the demo lake: deltalake and pyarrow, or DRISHTI_BI_DELTA_ROOT")
-    try:
-        s = rs.ReportStack(tmp, delta_root=lake).start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = rs.ReportStack(tmp_path_factory).start()
     yield s
     s.close()
 

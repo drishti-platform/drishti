@@ -92,10 +92,11 @@ class LanesNeverBuild(unittest.TestCase):
 
 
 class DrillScript(unittest.TestCase):
-    def test_gate_lake_step_precedes_the_lanes_and_sets_the_budget(self):
+    def test_gate_lake_step_precedes_the_parts_and_sets_the_budget(self):
         s = (ROOT / "tools" / "drill.sh").read_text(encoding="utf-8")
         step = s.index("lake_cache.py shared")
-        self.assertLess(step, s.index("python3 \"$PLAN\" lanes --durations"))
+        self.assertLess(step, s.index("admit_parts \"$PARTS_DIR\""))
+        self.assertIn("REFUSED at the gate: the shared lake", s)     # verified, never built in a drill unless DRILL_BUILD_LAKE=1
         self.assertIn("DRISHTI_LAKE_BUILD_THREADS=", s)
         self.assertIn("DRISHTI_LAKE_NO_BUILD=1", s)
         self.assertIn("lake_cache.py check", s)

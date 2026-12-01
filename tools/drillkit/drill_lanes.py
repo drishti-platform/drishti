@@ -24,8 +24,12 @@
       is left out only when it passed at an ancestor of HEAD and nothing changed since that commit can reach it. ``files`` is "all", or
       for a console lane that ran whole at an ancestor and failed only in some files: those files plus every console test file the
       changes since can reach (tools/drillkit/affected.py, which selects everything for a path it cannot place).
-  drill_lanes.py stages [--staged] LANE...
-      The groups the drill starts in turn, one comma list per line: one group, or with --staged "browser" and then the others.
+  drill_lanes.py parts [NAME...]
+      The parts (tools/drillkit/drill_parts.py) a drill admits, one a line: every one, or those named, a part by its name or every part
+      of a lane by the lane's name (the part's from-lane). The state, the fix and the journal are keyed by part; a part's from-lane is
+      how LANE_RULES reach it.
+  drill_lanes.py fix --parts ...
+      The same choice as fix, by part: every part not passed at an ancestor of HEAD, or reached through its from-lane by a change since.
   drill_lanes.py touched --base REF [--head REF]
       The lanes the changes base..head can reach, with the first path that reaches each.
 
@@ -41,6 +45,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = Path(__file__).resolve().parents[2]
 
 #: every lane of the full drill's second stage (tools/drill.sh), in its order
@@ -72,20 +77,32 @@ LANE_RULES: tuple[tuple[str, frozenset[str]], ...] = (
 )
 
 
-STAGES = (("browser",), ("other", "tools-a", "tools-b", "anywhere", "dropin", "containers"), ("java21", *JAVA21_SPLIT, "java25"))
+def admitted_parts() -> list:
+    """The parts the drill admits (drill_parts.PARTS less the gate), in their order."""
+    import drill_parts
+    return [p for p in drill_parts.parts() if p.admitted]
 
 
-def stage_groups(selected: list[str], staged: bool) -> list[list[str]]:
-    """The groups of lanes the drill starts one after the other: all at once, or with --staged three: the browser lane alone (what load breaks),
-    then the console and tool lanes with the anywhere, drop-in and container lanes, then the Java lanes (each class a server)."""
-    lanes = [l for l in LANES if l in set(selected)]
-    if not staged:
-        return [lanes] if lanes else []
-    groups = [[l for l in lanes if l in stage] for stage in STAGES]
-    rest = [l for l in lanes if not any(l in stage for stage in STAGES)]   # a lane none of the three names runs with the last group
-    if rest:
-        groups[-1] += rest
-    return [g for g in groups if g]
+def select_parts(names: list[str]) -> list[str]:
+    """The admitted parts ``names`` selects: all for none; a part by its name, a lane by every part whose from-lane it is (java21: both
+    Java lanes). An unknown name raises ValueError."""
+    ps = admitted_parts()
+    if not names:
+        return [p.name for p in ps]
+    want: set[str] = set()
+    for n in names:
+        lanes = {"java21": {"java-core", "java-it"}}.get(n, {n})
+        hit = {p.name for p in ps if p.name == n or p.lane in lanes}
+        if not hit:
+            raise ValueError(f"no part or lane {n} (parts: {', '.join(p.name for p in ps)}; lanes: {', '.join(LANES)})")
+        want |= hit
+    return [p.name for p in ps if p.name in want]
+
+
+def part_lane(name: str) -> str:
+    """A part's from-lane (a lane name is its own)."""
+    import drill_parts
+    return drill_parts.BY_NAME[name].lane if name in drill_parts.BY_NAME else name
 
 
 def lanes_for(path: str) -> frozenset[str]:
@@ -145,13 +162,14 @@ def console_reach(base: str, head: str = "HEAD") -> list[str] | None:
 
 
 def fix_lanes(state: dict, head: str = "HEAD", diff=changed, ancestor=is_ancestor,
-              reach=console_reach) -> dict[str, tuple[str, list[str] | None]]:
-    """{lane: (why, files)} for every lane a fix drill must run (see the module's docstring); files None: the whole lane."""
+              reach=console_reach, units: tuple[str, ...] = LANES, lane_of=lambda u: u) -> dict[str, tuple[str, list[str] | None]]:
+    """{lane: (why, files)} for every lane a fix drill must run (see the module's docstring); files None: the whole lane. ``units``: the
+    parts instead of the lanes (``lane_of``: a part's from-lane, through which LANE_RULES reach it)."""
     out: dict[str, tuple[str, list[str] | None]] = {}
-    for lane in LANES:
+    for lane in units:
         st = state.get(lane) or {}
         at, ran = st.get("passed_at"), st.get("ran_at")
-        if not at and ran and st.get("failed_files") and lane in ("browser", "other") and ancestor(ran, head):
+        if not at and ran and st.get("failed_files") and lane_of(lane) in ("browser", "other") and ancestor(ran, head):
             more = reach(ran, head)
             if more is None:
                 out[lane] = (f"failed at {ran[:9]}, and the changes since reach every console test", None)
@@ -170,8 +188,8 @@ def fix_lanes(state: dict, head: str = "HEAD", diff=changed, ancestor=is_ancesto
             out[lane] = (f"cannot diff from its last pass ({at[:9]})", None)
             continue
         hit = touched(paths)
-        if lane in hit:
-            out[lane] = (f"{hit[lane]} changed since its last pass ({at[:9]})", None)
+        if lane_of(lane) in hit:
+            out[lane] = (f"{hit[lane_of(lane)]} changed since its last pass ({at[:9]})", None)
     return out
 
 
@@ -179,8 +197,8 @@ def cmd_passed(a) -> int:
     path = Path(a.state)
     state = load_state(path)
     for lane in a.lanes:
-        if lane not in ALL:
-            print(f"drill_lanes: no lane {lane} (lanes: {', '.join(LANES)})", file=sys.stderr)
+        if lane not in ALL and lane not in {p.name for p in admitted_parts()}:
+            print(f"drill_lanes: no lane or part {lane} (lanes: {', '.join(LANES)})", file=sys.stderr)
             return 2
         state[lane] = {"passed_at": a.commit}
     _save(path, state)
@@ -201,7 +219,8 @@ def cmd_failed(a) -> int:
 
 
 def cmd_fix(a) -> int:
-    for lane, (why, files) in fix_lanes(load_state(Path(a.state)), a.head).items():
+    kw = {"units": tuple(p.name for p in admitted_parts()), "lane_of": part_lane} if a.parts else {}
+    for lane, (why, files) in fix_lanes(load_state(Path(a.state)), a.head, **kw).items():
         print(f"{lane}\t{why}\t{'all' if files is None else ','.join(files)}")
     return 0
 
@@ -213,6 +232,15 @@ def cmd_touched(a) -> int:
         return 2
     for lane, p in sorted(touched(paths).items(), key=lambda kv: LANES.index(kv[0])):
         print(f"{lane}\t{p}")
+    return 0
+
+
+def cmd_parts(a) -> int:
+    try:
+        print("\n".join(select_parts([n for x in a.names for n in x.split(",") if n])))
+    except ValueError as e:
+        print(f"drill_lanes: {e}", file=sys.stderr)
+        return 2
     return 0
 
 
@@ -233,11 +261,11 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("fix")
     s.add_argument("--state", required=True)
     s.add_argument("--head", default="HEAD")
+    s.add_argument("--parts", action="store_true", help="by part (tools/drillkit/drill_parts.py), the state keyed by part")
     s.set_defaults(run=cmd_fix)
-    s = sub.add_parser("stages")
-    s.add_argument("--staged", action="store_true")
-    s.add_argument("lanes", nargs="*")
-    s.set_defaults(run=lambda a: ([print(",".join(g)) for g in stage_groups(a.lanes, a.staged)], 0)[1])
+    s = sub.add_parser("parts")
+    s.add_argument("names", nargs="*")
+    s.set_defaults(run=cmd_parts)
     s = sub.add_parser("touched")
     s.add_argument("--base", required=True)
     s.add_argument("--head", default="HEAD")

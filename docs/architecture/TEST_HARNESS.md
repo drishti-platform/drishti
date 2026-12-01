@@ -233,6 +233,11 @@ production too, so the lane also tests that one person's session never leaks int
 which allows 12 workers (`scratch_ports.MAX_WORKERS`). `tests/test_scratch_ports.py` checks every base is in the window, used by one
 file, and written with the offset.
 
+**A port block per part.** The drill runs several pytest sessions at once (its parts: the drill design of 2026-12-01 08:46), each with its own
+`gw0`, `gw1`, ...: `DRILL_PORT_BLOCK` (set by the drill per part) is the session's first block, so a part of 4 workers from block 0 and one
+of 3 from block 4 never meet. The parts running at once share the 12 blocks; a worker past the last is refused, never given a port in the
+ephemeral range (`test_two_parts_at_once_take_disjoint_blocks`).
+
 ### 3.9 Worker sizing
 
 `tools/drillkit/drill_plan.py workers`: the memory available (`MemAvailable`) less what runs beside the lane (in the drill: the Java
@@ -241,19 +246,18 @@ the memory floor `DRILL_MIN_FREE_GB` holds a test back while memory is short), d
 its stand-in console, its session server's JVM and the JVM of the file it runs; section 3.18), at most the CPU threads less two and at most 12 (the
 ports), at least 1. `DRILL_BROWSER_WORKERS` overrides it.
 
-### 3.10 The drill's lane
+### 3.10 The drill's browser parts
 
-`tools/drill.sh` runs the browser lane with `--dist loadgroup --no-loadscope-reorder` on the workers above; samples the lane's
-processes and memory every 5 s into `<data>/drill/monitor-browser.csv` and prints the peaks (`tools/drillkit/drill_monitor.py`); and
-after the lane flags every file over the per-file budget (section 4) in `<data>/drill/budget-browser.txt` and in the drill's
-summary (`drill_plan.py budget`). A file listed in `tools/drill-budgets.txt` is reported with its reason; a spread file has no file
-budget. Failed tests run once more, file by file, two files at a time (`DRILL_BROWSER_RERUNS`). The monitor watches the lane's shell
-and everything under it (`--under`, read before the monitor is started: inside it `$BASHPID` was the monitor itself, which then
-recorded only its own process).
+`tools/drill.sh` runs each browser part (E-pristine, E, P, V, O, X: section 3.36) with `--dist loadgroup --no-loadscope-reorder` on the
+part's workers; one monitor samples the whole drill every 5 s into `<data>/drill/monitor-drill.csv` (memory, load1 and CPU per kind of
+process; `tools/drillkit/drill_monitor.py guard`) and the drill prints its peaks; after each part every file over the per-file budget
+(section 4) is flagged in `<data>/drill/budget-<part>.txt` and in the drill's summary (`drill_plan.py budget`). A file listed in
+`tools/drill-budgets.txt` is reported with its reason; a spread file has no file budget. Failed tests run once more, file by file, two files at
+a time (`DRILL_BROWSER_RERUNS`).
 
 ### 3.10a The drill's journal and `--resume`
 
-Every test of the drill's stage-two lanes leaves a trace as it finishes: one line of `<data>/drill/journal.jsonl`
+Every test of the drill's parts leaves a trace as it finishes (its `lane` field is the part: section 3.36): one line of `<data>/drill/journal.jsonl`
 `{lane, id, outcome, seconds, commit, key, module}` (`tools/drillkit/drill_journal.py`). Pytest tests (browser, other, tools-a, tools-b,
 anywhere) are written by the `drill_timings` plugin at each test's teardown, by the one controller process, with one O_APPEND write per line;
 a test killed half way leaves nothing. Java classes are written from Surefire's `TEST-*.xml` as each class finishes (a watcher in the lane's
@@ -528,20 +532,21 @@ python3 tools/drillkit/container_smoke.py full-needed --base origin/main        
 
 ### 3.22 Fix drills
 
-`tools/drill.sh --fix` is the drill after a failed one. Every lane that passes records the commit it passed at in
-`<data>/drill/lanes-state.json`; a console lane that fails records the files that failed (a lane stopped by another's failure records
-nothing). A fix drill runs the gate, then (`tools/drillkit/drill_lanes.py fix`):
+`tools/drill.sh --fix` is the drill after a failed one. Every part (section 3.36) that passes records the commit it passed at in
+`<data>/drill/lanes-state.json`, keyed by part; a console part that fails records the files that failed (a part stopped by another's failure,
+or refused at its start, records nothing). A part is reached through its from-lane (`drill_parts.py`: E-console's is `browser`, N-java's
+`java-core`), so the lane rules below hold for parts unchanged. A fix drill runs the gate, then (`tools/drillkit/drill_lanes.py fix --parts`):
 
-- every lane that has not passed at an ancestor of HEAD (a pass on another branch does not count);
-- every lane that a path changed since its last pass can reach (`LANE_RULES`): the drill itself, `config/`, the test data, the shared
+- every part that has not passed at an ancestor of HEAD (a pass on another branch does not count);
+- every part whose from-lane a path changed since its last pass can reach (`LANE_RULES`): the drill itself, `config/`, the test data, the shared
   libraries and the console's own code reach every lane (Java and tools tests read the console's files); Java, poms and resources reach
   every lane that starts the jar; documents reach the lanes whose tests read them; the console's tests reach the console lanes;
   `deploy/docker/` reaches the containers; **a path no rule names reaches every lane**;
-- for a console lane that failed in some files: those files, plus every console test file the changes since can reach
+- for a console part that failed in some files: those files, plus every console test file the changes since can reach
   (`affected.py`, which selects the whole lane for any path it cannot place).
 
 It never skips a lane the commits touch; it pushes like a full drill when everything it ran passed. The release drill is the full one.
-`--lanes browser,java21` runs the gate and chosen lanes to verify (no push). `tools/drillkit/test_drill_lanes.py` holds the rules to
+`--lanes browser,java21` (or `--parts E-console,N-java`) runs the gate and the parts of those lanes, or those parts, to verify (no push). `tools/drillkit/test_drill_lanes.py` holds the rules to
 this: an unknown path reaches every lane, a pass on another branch does not count, an unknown diff reruns the lane, every lane name is
 the drill's.
 
@@ -551,28 +556,22 @@ the drill's.
 - **Reused gate.** When the gate passes it writes `<data>/drill/gate-passed.json` (the commit). `tools/drill.sh --lanes a,b` skips the gate, with
   one line saying so, when the marker names HEAD, no tracked file is changed, and the server jar (`lib/`) and the modules the gate built are
   still there (`tools/drillkit/gate_marker.py`); `--regate` runs it anyway. A full, fix or docs drill always runs the gate.
-- **`--staged`.** The browser lane runs alone, then the other lanes at once (`drill_lanes.py stages`); a loaded machine breaks browser tests, so the
-  two never overlap. Tracked files a stage changed are reset (and listed) before the next; a stage is refused while a tracked file stays
-  changed. A failed stage stops the later ones unless `--keep-going`. No push.
-- **One stage, by priority (the default).** Every lane starts at once after the gate; the browser lane at normal priority, the other console lane,
-  the tools' lanes, the containers, anywhere and drop-in lanes at nice 5, the Java lanes at nice 10 (their test forks inherit it). `--staged`
-  stays for a machine that cannot carry them together.
-- **Worker sizing.** Defaults by the machine: browser `max(2, CPUs/3)` at most 12, other `max(2, CPUs/4)`, each tools lane `max(2, CPUs/6)`
-  (24 CPUs: 8, 6 and 4); the browser workers share the lane servers (3.32). `DRILL_BROWSER_WORKERS`, `DRILL_OTHER_WORKERS` and
-  `DRILL_TOOLS_WORKERS` override, and the drill prints which it used.
-- **The tools' lanes.** Each is one pytest session under pytest-xdist (`--dist loadfile`, the files longest first by the recorded durations,
+- **Parts, not lanes.** After the gate the drill runs its parts through one admission loop (section 3.36): the old "every lane at once,
+  niced" and `--staged` are gone. A part's priority on the machine follows its kind: the Java parts at nice 10 (their forks inherit it), the
+  fillers at 5, the rest at 0.
+- **Worker sizing.** Each part carries its workers (pytest workers or Java forks) and with them its threads and GB (`drill_parts.py`;
+  `DRILL_PART_<NAME>_WORKERS` scales a part, `_THREADS` and `_GB` set one). The light drill keeps `DRILL_OTHER_WORKERS` and
+  `DRILL_TOOLS_WORKERS` (by the machine: other `max(2, CPUs/4)`, tools `max(2, CPUs/6)`).
+- **The tools' parts.** Each is one pytest session under pytest-xdist (`--dist loadfile`, the files longest first by the recorded durations,
   `drill_plan.py order`); every test writes to its own `tmp_path`, so a test that is not parallel-safe is fixed, never serialised.
-- **Budgets.** `drill_plan.py budgets` holds each lane's wall budget (the 50-minute drill: gate 420 s, browser 2100 s, other, tools-a and tools-b
-  600 s each, Java 2400 s, total 3000 s; `DRILL_BUDGET_<LANE>` overrides). The drill prints the plan when the lanes start and names every lane
-  over its budget at the end (a report, not a failure); `tools/drill.sh --plan` prints the plan and runs nothing.
-- **One memory budget.** The lanes that start at once share one budget (`DRILL_MEMORY_GB`, default 48 GB of the 61 GB machine): each lane's
-  share is in `drill_plan.py LANE_GB` (`DRILL_GB_<LANE>` overrides) and the plan prints the sum; the browser lane's share is a ceiling
-  (`DRILL_BROWSER_MAX_GB`, default 16): no browser test starts while the lane's processes hold more. java25 starts after the browser lane, as
-  the Testcontainers tests do.
-- **The Java 21 split.** `DRILL_JAVA_CORE_ARGS` and `DRILL_JAVA_IT_ARGS` (Maven arguments; `DRILL_JAVA_<X>_GOALS`, default `clean verify`) run
-  the Java 21 verify as two concurrent lanes, `java-core` and `java-it`, each in a copy of its own, in place of `java21`.
-- **No tracked file written.** At its end the drill lists every tracked file it changed (or reset between stages) and fails.
-  `tools/drillkit/test_drill_staging.py` holds the rules for the first three.
+- **Budgets.** Each part has a wall budget (`drill_parts.py`; the drill names every part over it at the end, a report, not a failure; the
+  drill's total stays `drill_plan.py budgets`, 3000 s). The threads and GB are budgeted by window (`drill_plan.py windows`, section 3.36):
+  over 22 threads or 40 GB the drill refuses to start, and `tools/drill.sh --plan` prints the parts and the windows and runs nothing.
+- **The Java parts.** N-java, E-java, P-java, O-java and T-java each run their classes (`drill_parts.py java-runs`) in a copy of the committed
+  tree made from the gate's build: the reactor's `target/` folders are copied (not the run folders), and Maven runs only
+  `test-compile surefire:test` with `-Dmaven.compiler.useIncrementalCompilation=false`, so nothing is compiled again.
+- **No tracked file written.** At its end the drill lists every tracked file it changed and fails.
+  `tools/drillkit/test_drill_staging.py` holds the reused gate's rules, `tools/drillkit/test_drill_parts.py` the parts' and the admission's.
 
 ### 3.23 Shared read-only servers
 
@@ -1089,6 +1088,60 @@ builders at one CPU (`lake/test_demo.py`: 84 s -> 240 s, 27 datasets one loader 
 data a file at a time; one `sutra lint` of many packs per test; the generators' checks reading the data once a session; and in
 `tools/lake/demo.py` the staging pool of a dated dataset, still sized from `os.cpu_count()` (`cpu_count // 2` processes), not from the
 build's CPU budget.
+
+### 3.36 Parts and admission (the i9b drill, Fable's design of 2026-12-01 08:46)
+
+**Parts.** A part is the tests of one kind that need the same servers (`tools/drillkit/drill_parts.py`, data, not lists):
+
+| Part | Servers | What is in it (derived) | Window |
+|---|---|---|---|
+| G (the gate) | - | tests marked `static`; the docs and help console files; `testing/drishti-it` and the rule classes the gate's build runs | G |
+| E-pristine | S1 | marked `pristine`, or importing `snapshot_pages` / `snapshots` or the walk (`page_walk.sitemap_addresses`): shipped content only | W1 |
+| P-console, P-java | S1 + S2 | `lane_stack(profile="in-tree")`; modules-it classes on `PackagedServer.shared(Profile.IN_TREE)` (through their helpers) | W1-W2 |
+| O-console, O-java, O-tools, O-anywhere, O-dropin | own slots | `own-browser-servers.txt`; `own-test-servers.txt` (every reason but timing); `test_own_tool_servers.py` OWN; the release from another folder; the drop-in test | W1-W3 |
+| N-java | - | every other Java class (the gate's, the timing tag and Testcontainers left out); modules-it classes with no server | W1 |
+| E-console, E-java | S1 | every other browser file (`drill_plan.classify`); modules-it classes on `Profile.OPEN` only | W2 |
+| N-console, N-tools, L-tools | - | every other console file; every other tools test (with the compute SDK and `deploy/aws`); `tools/drillkit/lake-writers.txt` | fillers |
+| J25, C-containers | - | the Java 25 re-run (`tools/drill-java25.txt`); the images' smoke test and the Testcontainers classes | fillers |
+| X-console | S1 | tests marked `serial` in the S1 parts' files: one at a time, after every S1 client | W3 |
+| V-console | S2 (var-all) | `lane_stack(profile="var-all")`: S2 restarted as var-all after every in-tree pair | W3 |
+| T-java | - (servers stopped) | the Java tag `timing` (class or method): alone, last | W4 |
+
+A file whose tests split by mark counts once per segment (`static` to G, `serial` to X, `timing` to T, the rest to its part). **The guard**
+(`tools/drillkit/test_drill_parts.py`, a quick file check): every tracked test source (`test_*.py`, `*Test.java` / `*Tests.java`) is in
+exactly one unit and every unit's segments in a part; none or two fails, as does a stale `lake-writers.txt` entry. `drill_parts.py table`
+prints the parts with their members' counts; `members`, `marks`, `java-runs` give what a part runs.
+
+**Budget by window.** `drill_plan.py windows`: per window the threads and GB of its committed parts (fillers only fill room), plus the servers
+held (S1 3 threads / 9 GB, S2 1.5 / 5, the three own slots 3 / 6: assumed until a W2-shaped run measures them) and the owner's stack, found by
+its listening ports (18480, 18791, 18792, 17480), measured and budgeted at least 8 GB / 2 threads. Over 22 threads or 40 GB in any window the
+drill refuses to start (`DRILL_MAX_THREADS`, `DRILL_MAX_GB`). A part with no members holds no room.
+
+**The gate's refusals.** The shared lake is verified, never built (`lake_cache.py check`; `DRILL_BUILD_LAKE=1` builds it); HEAD, the server
+jar's digest and the lake's hash are pinned (`drill_parts.py pins write`) and re-checked at every part's start (a change refuses that part);
+S1 (`auth`) and, for a console in-tree part, S2 (`in-tree`) are warmed through `wb_live.lane_stack` (`tools/drillkit/drill_warm.py`), in the
+drill's one registry (`DRISHTI_SERVERS_DIR`), held by the drill's pid; one that does not answer in 180 s refuses the drill; every console and
+tools part is collected at its marks, and one that errors or collects nothing refuses the drill.
+
+**Admission** (`tools/drillkit/admission.sh`, `drill_admit.py`). Every 5 s: ended parts are reaped (`<data>/drill/parts/<part>.rc`), a part
+that wrote `<part>.abort` is stopped by its process group, and the next parts start: a part starts once the parts of its `after` have ended
+and its threads and GB fit (22, 40) beside the servers still needed and the owner's stack, by priority; a lower part never takes room a
+higher ready one waits for, and a filler never takes room any E/P/O/X/V part still to start needs; T starts alone. Each part runs in a process
+group of its own (`set -m`), with its own log `<data>/drill/part-<part>.log`. Before V: S2 in-tree stopped (`lane_servers.py stop-one`) and
+S2 var-all warmed; before T: every server stopped. `tools/drill.sh --dry-run` (or `bash tools/drillkit/admission.sh --dry`) runs the loop
+with each part sleeping its budget / 60 s, the monitor for real.
+
+**Stop rules** (`drill_monitor.py guard`, `<data>/drill/parts/monitor.json`). Load1 over 26 for 3 minutes or under 12 GB available: no part is
+admitted (and no part starts that would leave under 12 GB). Over 32 for 5 minutes or under 8 GB: the lowest running part (never the only
+one) is stopped by its process group and queued again; it resumes from the journal; stopped twice, it fails. **The JVM count**: more than
+2 + 3 server JVMs of the drill (its working folder or command line under the repository, the copies or the drill's temporary folder; the
+owner's stack never counts) fails the part that started the extra one (`DRILL_JVM_LIMIT`). **Set-up errors**: 3 in a row
+(`DRILL_SETUP_ERRORS_MAX`) abort the part (the `drill_timings` plugin writes `<part>.abort`).
+
+**Still assumed, to measure** (the design's proofs): the threads and GB of each part and server (one W2-shaped run with the monitor's load and
+CPU columns); the Java parts on the gate's build (`surefire:test` after the copy); S1/S2 warm-up. Until the conversions land (browser groups
+onto S1, the Java profiles onto the Python servers' keys), the O-console part still starts servers outside the slots and the Java
+`shared(Profile)` servers are keyed apart from the Python ones, so the JVM rule needs `DRILL_JVM_LIMIT` raised for such a drill.
 
 ## 4. Numbers to hold
 

@@ -32,7 +32,8 @@ registry first, so the drill never runs more than its profiles' servers plus two
 ``<registry>/slots/<name>-<i>.lock``, the locks Java's ``FileChannel.lock`` takes on Linux and macOS, so a Java fork and a pytest worker
 count against the same slots. ``DRISHTI_LANE_SERVERS=0`` turns lane servers off (every caller starts its own, as before).
 
-``python tools/lane_servers.py stop <lane dir>``: stops every server of the lane (the drill, at the lane's end).
+``python tools/lane_servers.py stop <lane dir>``: stops every server of the lane (the drill, at the lane's end); ``stop-one <key dir>``: the
+server of one key (the drill's S2 in-tree, before S2 starts as var-all).
 
 ``python tools/lane_servers.py ensure [--dir <registry>] --key <profile> --attach-pid <pid> [--attach-pid <pid>...] --cmd-file <json>``:
 the same machinery for a process that is not Python (the Java ITs, TEST_SERVERS_REPLAN (c)): under the registry's lock, the server of the
@@ -313,6 +314,18 @@ def stop_all(base: Path) -> int:
     return n
 
 
+def stop_one(d: Path) -> bool:
+    """Stops the server of one key's folder ``d`` (the drill, between its windows: S2 in-tree before S2 var-all). True when one ran."""
+    if not (d / "state.json").exists():
+        return False
+    with _locked(d):
+        state = _read(d)
+        if state:
+            _stop_locked(d, state)
+            return True
+    return False
+
+
 def _fill(value, work: Path, port: int):
     """``{work}`` and ``{port}`` in every string of ``value`` (lists and dictionaries walked)."""
     if isinstance(value, str):
@@ -445,12 +458,15 @@ def main(argv: list[str]) -> int:
     if len(argv) == 2 and argv[0] == "stop":
         print(f"lane servers: {stop_all(Path(argv[1]))} stopped under {argv[1]}")
         return 0
+    if len(argv) == 2 and argv[0] == "stop-one":
+        print(f"lane servers: {'stopped' if stop_one(Path(argv[1])) else 'none running in'} {argv[1]}")
+        return 0
     if len(argv) == 2 and argv[0] == "list":
         for p in sorted(Path(argv[1]).glob("*/state.json")):
             s = json.loads(p.read_text(encoding="utf-8"))
             print(p.parent.name, s.get("pids"), s.get("url", ""), "attached:", len(_live_attached(p.parent)))
         return 0
-    print("usage: lane_servers.py watch|stop|list <lane dir> | ensure --dir D --key K --attach-pid P --cmd-file F", file=sys.stderr)
+    print("usage: lane_servers.py watch|stop|list <lane dir> | stop-one <key dir> | ensure --dir D --key K --attach-pid P --cmd-file F", file=sys.stderr)
     return 2
 
 

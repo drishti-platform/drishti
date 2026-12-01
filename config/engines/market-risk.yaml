@@ -79,7 +79,7 @@ drishti:
         prepare-pnodes: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ node-pvar ],
                           params: { window: "${drishti.module.banking.var.window:250}", currency: "${drishti.module.banking.var.reporting-currency:USD}" } }
       snapshot:
-        hot: ${DRISHTI_MARKET_RISK_HOT_DATES:1}   # business dates kept open (the lane servers set 3: two JVMs walk three dates; one open date closes and reopens on every ask of another)
+        hot: ${DRISHTI_MARKET_RISK_HOT_DATES:1}   # business dates kept open (one open date closes at the first ask of another; more dates hold more books against limits.memory-mb)
         viewers: 8   # every viewer's session of a kept date, at most 8, the least recently used leaving first; another date's answers stay in the host's cache
       limits:
         memory-mb: ${DRISHTI_MARKET_RISK_MEMORY_MB:768}   # the books of one date: every window and currency asked of it (the speed check sets more)

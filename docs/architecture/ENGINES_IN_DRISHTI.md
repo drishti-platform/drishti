@@ -135,7 +135,7 @@ someone asks:
   then. A session whose inputs' versions moved since it opened is stale. An input's stamp is fixed when the session opens and every
   read is of the version it names: a read that finds a newer version (a commit the look has not seen yet) marks the session stale and
   is answered "preparing", never with the new rows under the old stamp.
-- Sessions kept open (`snapshot.hot`, set by `DRISHTI_MARKET_RISK_HOT_DATES` for the market-risk engine, default 1; a lane that walks several dates from two JVMs sets 3) count business dates, not viewers: every viewer's session of a hot date stays open, at most
+- Sessions kept open (`snapshot.hot`, set by `DRISHTI_MARKET_RISK_HOT_DATES` for the market-risk engine, default 1; each further date holds its books against `limits.memory-mb`) count business dates, not viewers: every viewer's session of a hot date stays open, at most
   `snapshot.viewers` (8) per date, the least recently used viewer's leaving first. A preparation (start, data version) prepares the
   date as its `as` identity and then as each viewer with a session open, so a viewer reading before a load finds the new version ready;
   a viewer's very first ask of a date opens its own book (per-viewer isolation; a shared book is i9).

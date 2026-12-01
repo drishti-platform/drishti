@@ -88,6 +88,8 @@ themselves when an id needs it.
 is asked) for the date the request names with `X-Drishti-As-Of` or `?asOf=`, and `X-Drishti-Known-At` or `?knownAt=`; a weekend or
 holiday rolls back to the previous business day, and a future date or one before the history window is `400 DRS-4003`. Every read
 below follows it; the rules are in [Which day: the business date](INTEGRATION_GUIDE.md#35-which-day-the-business-date).
+BI's tables and layers read the calendar date asked, with no roll-back (each date is its own partition: a holiday or a weekend is read as
+itself); a future date or one before the history window is still refused.
 
 **The API's version.** The routes under `/api/v1` carry one version, `major.minor`, reported by `GET /api/v1/version` (open, so it can be asked before
 any sign-in) and as `api` in `GET /public/about`. A **minor** step only adds (a route, a field, a code); a client written for an earlier minor of the same

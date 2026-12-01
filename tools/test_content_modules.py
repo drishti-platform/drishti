@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "launch"))
 import drishti  # noqa: E402
+import javacmd  # noqa: E402
 import modulesbuild  # noqa: E402
 from procs import LaunchError  # noqa: E402
 
@@ -59,8 +60,8 @@ def required(mid: str) -> list[str]:
 
 def verifier_built() -> bool:
     try:
-        drishti.find_jar(None)
-        drishti.find_java(None)
+        javacmd.server_jar(None)
+        javacmd.find_java(None)
         return True
     except Exception:  # CliError: no jar or no java in this checkout
         return False

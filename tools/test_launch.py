@@ -149,7 +149,7 @@ def test_the_home_is_the_tools_own_folder_another_explicit_is_refused_and_an_old
 def test_a_relative_home_is_refused_as_relative_before_any_comparison():
     """Explicit paths: a relative home is refused for being relative (never resolved under the working folder first)."""
     for named in ({"DRISHTI_HOME": "drishti"}, {}):
-        with pytest.raises(javacmd.HomeError, match="a relative path: name the install folder as an absolute path"):
+        with pytest.raises(javacmd.HomeError, match="a relative path.*Fix: name the install folder as an absolute path"):
             javacmd.find_home(None if named else "drishti", env_of(**named), {})
     with pytest.raises(javacmd.HomeError, match="relative path"):
         javacmd.find_home(None, env_of(), {"drishti.home": "drishti"})
@@ -178,7 +178,7 @@ def test_the_server_jar_is_found_in_home_lib_only(tmp_path):
     (home / "lib" / "ext" / "drishti-server-0-exec.jar").write_bytes(b"x")       # lib/ext is the site's: never looked at for the server
     assert javacmd.server_jar(None, home) == home / "lib" / "drishti-server-2-exec.jar"
     (home / "lib" / "drishti-server-1-exec.jar").write_bytes(b"x")             # an upgrade's stale old jar: refused, never guessed
-    with pytest.raises(javacmd.JarError, match="holds 2 server jars.*remove all but the version to run"):
+    with pytest.raises(javacmd.JarError, match="holds 2 server jars.*Fix: remove all but the version to run"):
         javacmd.server_jar(None, home)
     with pytest.raises(javacmd.JarError, match="no such file"):
         javacmd.server_jar(tmp_path / "missing.jar")

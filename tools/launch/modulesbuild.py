@@ -76,7 +76,7 @@ def module_cli(args: list, jar: Path | None = None, env: dict | None = None) -> 
     try:
         java = javacmd.find_java(None, None, env)
         jar = Path(jar) if jar else javacmd.server_jar()
-    except (javacmd.JavaError, javacmd.JarError, javacmd.HomeError) as e:
+    except javacmd.ResolveError as e:
         raise LaunchError(str(e)) from None
     with javacmd.cli_tmp(env) as tmp:
         cmd = javacmd.java_cmd(java, ["-jar", str(jar), "module", *[str(x) for x in args]], tmp=tmp)

@@ -42,10 +42,10 @@ import module_from_jsonl as MJ  # noqa: E402
 
 def verifier_built() -> bool:
     """The server jar (ModuleCli, the one verifier) is in <home>/lib and a JDK is there."""
-    import drishti as cli
+    import javacmd
     try:
-        cli.find_jar(None)
-        cli.find_java(None)
+        javacmd.server_jar(None)
+        javacmd.find_java(None)
         return True
     except Exception:  # CliError: no jar or no java in this checkout
         return False

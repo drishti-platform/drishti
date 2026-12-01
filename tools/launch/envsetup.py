@@ -403,7 +403,7 @@ def _setup(a, env: dict, argv: list | None, run, pack: "pylibs.Pack | None", rea
         try:                                         # the modules' checks run the jar: with no usable Java they are the Java line's to fix
             steps += [procs.command("build", "modules") + f"   ({w})" for w in modulesbuild.missing_report(modules)[:1]]
             steps += [f"{w}" for w in modulesbuild.fresh_report(modules, jar)[:3]]
-        except (javacmd.JavaError, javacmd.JarError, LaunchError) as e:
+        except (javacmd.ResolveError, LaunchError) as e:
             if not problems:
                 problems.append(str(e))
             steps = [*problems, *todo]

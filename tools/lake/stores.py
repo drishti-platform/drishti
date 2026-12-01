@@ -174,9 +174,9 @@ def loader_command(data: pathlib.Path, jar: str | None = None, java: str | None 
     for p in (str(HERE), str(ROOT / "tools")):
         if p not in sys.path:
             sys.path.insert(0, p)
-    import writers
+    import javacmd
     from javacmd import java_cmd
-    java = writers.find_java(java)
+    java = javacmd.find_java(java, required=False)
     if not java:
         raise SystemExit("stores: no java (Java 21 or newer: drishti.java.home, DRISHTI_JAVA_HOME, JAVA_HOME or java on the PATH)")
     heap = "-Xmx" + os.environ.get("DRISHTI_LOADER_HEAP", "2g")
@@ -184,11 +184,11 @@ def loader_command(data: pathlib.Path, jar: str | None = None, java: str | None 
     if cp:
         args = [heap, "-cp", cp, main]
     else:
-        jar = writers.find_jar(jar)
+        jar = javacmd.server_jar(jar, required=False)
         if not jar:
             raise SystemExit("stores: the lake tools run in the server's exec jar: none in <home>/lib: run "
                              "python tools/drishti.py build jar (or pass --jar)")
-        args = [heap, f"-Dloader.main={main}", "-jar", jar]
+        args = [heap, f"-Dloader.main={main}", "-jar", str(jar)]
     return java_cmd(java, args, tmp=data / "tmp" / "server")
 
 

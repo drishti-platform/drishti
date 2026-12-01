@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "launch"))
 import drishti  # noqa: E402
+import javacmd  # noqa: E402
 import envsetup  # noqa: E402
 import sdkbuild  # noqa: E402
 
@@ -39,8 +40,8 @@ GENOMICS = ROOT / "modules" / "genomics"
 
 def _verifier_built() -> bool:
     try:
-        drishti.find_jar(None)
-        drishti.find_java(None)
+        javacmd.server_jar(None)
+        javacmd.find_java(None)
         return True
     except Exception:
         return False

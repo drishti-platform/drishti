@@ -117,7 +117,7 @@ def run(tests: list[str], server: bool = False, java: str | None = None, m2: Pat
         javac = str(Path(java).with_name("javac.exe" if os.name == "nt" else "javac"))
         if not Path(javac).is_file():
             raise UnitError(f"no javac beside {java}: point drishti.java.home (or DRISHTI_JAVA_HOME, JAVA_HOME) at a JDK, not a JRE")
-    except (UnitError, javacmd.JavaError) as e:
+    except (UnitError, javacmd.ResolveError) as e:
         say(f"bicompute-unit: {e}", file=sys.stderr)
         return 1
     compile_ = [javac] + [f"-J{HEAP}", "-nowarn", "-encoding", "UTF-8", "--release", "21"]   # javac compiles; it unpacks no native library

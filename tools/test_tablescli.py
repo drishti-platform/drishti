@@ -44,10 +44,10 @@ class TablesCli(unittest.TestCase):
             return mock.Mock(returncode=0)
 
         parser = argparse.ArgumentParser()
-        tablescli.register(parser.add_subparsers(dest="group"), {"find_java": lambda j=None: "java",
-                                                                 "find_jar": lambda j=None: "/x/drishti-server-exec.jar", "CliError": RuntimeError})
+        tablescli.register(parser.add_subparsers(dest="group"), {"CliError": RuntimeError})
         a = parser.parse_args(["tables", *argv])
-        with mock.patch.object(tablescli.subprocess, "run", fake_run):
+        with mock.patch.object(tablescli.subprocess, "run", fake_run), mock.patch.object(tablescli, "find_java", lambda j=None: "java"), \
+                mock.patch.object(tablescli, "server_jar", lambda j=None: "/x/drishti-server-exec.jar"):
             self.assertEqual(a.func(a), 0)
         cmd = seen["cmd"]
         self.assertIn("/x/drishti-server-exec.jar", cmd)

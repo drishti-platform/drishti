@@ -56,7 +56,7 @@ ROOT = TOOLS.parent
 LOADERS = ("delta", "files", "postgres", "duckdb", "iceberg", "mongodb", "redis", "aerospike", "cassandra")
 # the reusable parts, documented in the Python API reference (Help -> Developer; tools/api_docs.py checks each has a docstring and type
 # hints); the cmd_* functions are the command line's own handlers
-__all__ = ["CliError", "ApiError", "Api", "find_jar", "find_java", "run_java", "build_parser", "main"]
+__all__ = ["CliError", "ApiError", "Api", "run_java", "build_parser", "main"]
 
 
 class CliError(Exception):
@@ -104,26 +104,9 @@ def say_json(obj) -> None:
     print(json.dumps(obj, indent=2, ensure_ascii=False))
 
 
-def find_jar(explicit: str | None = None) -> str:
-    """The server's exec jar: ``explicit`` (--jar, a one-off run), else the newest in <home>/lib (``javacmd.server_jar``, the one place)."""
-    try:
-        return str(javacmd.server_jar(explicit))
-    except (javacmd.JarError, javacmd.HomeError) as e:
-        raise CliError(str(e)) from None
-
-
-def find_java(explicit: str | None = None) -> str:
-    """The ``java`` to run, in the one order of every Drishti tool (``javacmd.find_java``): ``explicit`` (--java), ``drishti.java.home`` of the settings file, ``DRISHTI_JAVA_HOME``,
-    ``JAVA_HOME``, then ``java`` on the PATH; Java 21 or newer, else a CliError in words."""
-    try:
-        return javacmd.find_java(explicit)
-    except javacmd.JavaError as e:
-        raise CliError(str(e)) from None
-
-
 def run_java(a: argparse.Namespace, args: list[str], capture: bool = False) -> subprocess.CompletedProcess:
-    """`java -jar <exec jar> sutra <args>` from the repository root (paths in `args` must already be absolute)."""
-    java, jar = find_java(getattr(a, "java", None)), find_jar(getattr(a, "jar", None))
+    """`java -jar <exec jar> sutra <args>` from the repository root (paths in `args` must already be absolute). Raises ``javacmd.ResolveError`` when there is no usable Java or server jar."""
+    java, jar = javacmd.find_java(getattr(a, "java", None)), str(javacmd.server_jar(getattr(a, "jar", None)))
     with cli_tmp() as tmp:   # a temp folder outside the data folder: the command writes nothing to the site
         cmd = java_cmd(java, ["-jar", jar, "sutra", *args], tmp=tmp)
         try:
@@ -133,8 +116,8 @@ def run_java(a: argparse.Namespace, args: list[str], capture: bool = False) -> s
 
 
 def run_module_cli(a: argparse.Namespace, args: list[str], capture: bool = False) -> subprocess.CompletedProcess:
-    """`java -jar <exec jar> module <args>`: the one Java verifier (ModuleCli, inside the server jar in <home>/lib); paths in ``args`` absolute."""
-    java, jar = find_java(getattr(a, "java", None)), find_jar(getattr(a, "jar", None))
+    """`java -jar <exec jar> module <args>`: the one Java verifier (ModuleCli, inside the server jar in <home>/lib); paths in ``args`` absolute. Raises ``javacmd.ResolveError`` when there is no usable Java or server jar."""
+    java, jar = javacmd.find_java(getattr(a, "java", None)), str(javacmd.server_jar(getattr(a, "jar", None)))
     sys.stdout.flush()
     with cli_tmp() as tmp:
         cmd = java_cmd(java, ["-jar", jar, "module", *args], tmp=tmp)
@@ -350,7 +333,7 @@ def cmd_sutra(a, extra: list[str]) -> int:
 
 def cmd_sutra_gen(a, extra) -> int:
     SG = sutragen()
-    a.jar, a.java = find_jar(a.jar), find_java(a.java)
+    a.jar, a.java = str(javacmd.server_jar(a.jar)), javacmd.find_java(a.java)
     kinds = SG.load_folder(a.inputs, a.recursive, a.kind)
     groups = SG.generate(kinds, a, a.out, a.tests_dir)
     SG.summary(groups)
@@ -1122,7 +1105,7 @@ def cmd_doctor(a, extra) -> int:
     own = ROOT / "data"                          # a data folder named elsewhere (settings file or DRISHTI_DATA_DIR) is a scratch run
     named = (os.environ.get("DRISHTI_DATA_DIR") or javacmd.settings()[1].get("drishti.data.dir") or "").strip()
     scratch = bool(named) and pathlib.Path(named).expanduser().resolve() != own.resolve() and api is None
-    results = doctor.run(os.environ, ROOT, find_jar, find_java, api, a.java, scratch)
+    results = doctor.run(os.environ, ROOT, javacmd.server_jar, javacmd.find_java, api, a.java, scratch)
     say_json({"ok": doctor.exit_code(results) == 0, "checks": results}) if a.json else doctor.render(results)
     return doctor.exit_code(results)
 
@@ -1296,7 +1279,7 @@ def main(argv: list[str] | None = None) -> int:
     except settingsfile.SettingsError as e:          # the one shape (E1): [FAIL] <what>: <why>. Fix: <command>
         print(_fail_line(e, "the settings file", "setup"), file=sys.stderr)
         return 2
-    except (javacmd.JavaError, javacmd.HomeError) as e:
+    except javacmd.ResolveError as e:
         print(_fail_line(e), file=sys.stderr)
         return 2
     except CliError as e:

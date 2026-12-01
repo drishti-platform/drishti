@@ -218,7 +218,7 @@ def run(store: str, given: list[str], trades: int | None, days: int | None, extr
         try:
             java = javacmd.find_java(java, required=not dry_run) or "java"
             jar = str(javacmd.server_jar(jar))
-        except (javacmd.JavaError, javacmd.JarError, javacmd.HomeError) as e:
+        except javacmd.ResolveError as e:
             if not dry_run:
                 say(f"data load {store}: {e}", file=sys.stderr)
                 return 1

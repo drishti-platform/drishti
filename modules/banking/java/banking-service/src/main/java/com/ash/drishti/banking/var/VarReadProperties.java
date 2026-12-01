@@ -45,7 +45,7 @@ public record VarReadProperties(Integer threads, Integer bufferMb) {
 
     /** The read's options: the buffer held to a thirty-second of the heap, so the decoded rows never crowd the dates out of it. */
     VectorReads.Options options() {
-        long bytes = Math.min((long) bufferMb << 20, Runtime.getRuntime().maxMemory() / 32);
+        long bytes = Math.min((long) bufferMb << 20, com.ash.drishti.api.KernelMemory.heapBytes() / 32);
         return new VectorReads.Options(threads, bytes);
     }
 }

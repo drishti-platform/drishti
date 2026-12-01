@@ -333,7 +333,7 @@ def machine_files(home: Path, envs_dir: Path, dev_ini: Path | None, keys: dict |
         else:
             got = {**keys, **settingsfile.read_all(settingsfile.with_profiles(None, home, [profile]))}
         data = javacmd.launch_roots(home, None, clean, got)["data"][0]
-        heap = (got.get(serverstart.HEAP_KEY) or "").strip() or "2g"
+        heap = (got.get(serverstart.HEAP_KEY) or "").strip() or serverstart.DEFAULT_HEAP
         flags = serverstart.jvm_flags(data, heap, "server", "server", home)
         out[envs_dir / f"jvm-{profile}.args"] = (serverstart.argfile_text(flags, f"The JVM options of the IDE's server launchers on the {profile} "
                                                                            f"profile, on this machine (data folder {data.as_posix()})."), data)

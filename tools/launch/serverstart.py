@@ -39,6 +39,7 @@ import settingsfile  # noqa: E402 - tools/ is on the path through procs
 #: the development secrets (D6: kept as they are, here once): drishti.py start --demo and the generated launchers take them from here
 DEV = devsecrets.DEV                     # the development secrets: tools/launch/devsecrets.py, the one place they are spelled
 #: the profile key of the server's heap (a JVM option the launchers and start server read from the settings files; the server ignores it)
+DEFAULT_HEAP = "2g"                       # the one default heap of a started server (docs: Operations guide, memory)
 HEAP_KEY = "drishti.launch.heap"
 HEADER = "".join(line + "\n" for line in Path(__file__).read_text(encoding="utf-8").splitlines()[:13])
 
@@ -258,7 +259,7 @@ def start(a, env: dict | None = None) -> int:
         raise LaunchError(str(e), 2 if a.jar else 1) from None
     modules_line = check_modules(a, roots["modules"][0], jar)
 
-    dev, heap = [], a.heap or (keys.get(HEAP_KEY) or "").strip() or "2g"   # --heap, else the profile's drishti.launch.heap
+    dev, heap = [], a.heap or (keys.get(HEAP_KEY) or "").strip() or DEFAULT_HEAP   # --heap, else the profile's drishti.launch.heap
     if a.demo:   # everything else of the demo is config/profiles/demo.ini (profiled); only the development secrets come from here
         dev = dev_secrets(env, ["DRISHTI_TOKEN_SECRET", "DRISHTI_SESSION_SECRET"] + (["DRISHTI_NET_SECRET"] if a.node else []))
     if a.lake_root:

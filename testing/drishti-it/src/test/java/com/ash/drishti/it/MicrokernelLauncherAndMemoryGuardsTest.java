@@ -56,7 +56,7 @@ class MicrokernelLauncherAndMemoryGuardsTest {
         GuardBaseline.check("mk-g4", "a process is started only through com.ash.engine.host.process.Supervisor (drishti-engine); no ProcessBuilder or Runtime.exec in Drishti; the Python and Java settings are read only in PythonSetting; find_java/find_jar/find_python only in tools/javacmd.py", found);
     }
 
-    /** MK-G7: files are mapped only by FileMaps; the heap is read only by MemoryBudget. */
+    /** MK-G7: files are mapped only by FileMaps; the heap is read only by KernelMemory (kernel sites ask MemoryBudget.heapBytes). */
     @Test
     void g7OneMapperOneBudget() {
         Map<String, Pattern> mapping = Map.of(
@@ -67,8 +67,8 @@ class MicrokernelLauncherAndMemoryGuardsTest {
         Set<String> found = new TreeSet<>(GuardSources.hits(GuardSources.main(r -> true), mapping,
                 r -> GuardSources.name(r).equals("FileMaps.java")));
         Map<String, Pattern> budget = Map.of("Runtime.maxMemory", Pattern.compile("\\.\\s*maxMemory\\s*\\(\\s*\\)"));
-        found.addAll(GuardSources.hits(GuardSources.main(r -> true), budget, r -> GuardSources.name(r).equals("MemoryBudget.java")));
-        GuardBaseline.check("mk-g7", "a file is mapped and native memory is allocated (MapMode, Arena, invokeCleaner, allocateDirect) only in FileMaps (the image file class lives in drishti-engine); the heap size is read only in MemoryBudget", found);
+        found.addAll(GuardSources.hits(GuardSources.main(r -> true), budget, r -> GuardSources.name(r).equals("KernelMemory.java")));
+        GuardBaseline.check("mk-g7", "a file is mapped and native memory is allocated (MapMode, Arena, invokeCleaner, allocateDirect) only in FileMaps (the image file class lives in drishti-engine); the heap size is read only in KernelMemory (MemoryBudget.heapBytes asks it)", found);
     }
 
     /** MK-G12: one discovery: an engine's registration and class loading only in EngineJar, the literal module.yaml only in DmodManifest. */

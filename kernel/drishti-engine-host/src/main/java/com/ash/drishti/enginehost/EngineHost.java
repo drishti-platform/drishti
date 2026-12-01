@@ -71,7 +71,15 @@ public final class EngineHost implements AutoCloseable {
 
     /** The ports a host is built with. */
     public record Ports(KindData data, KindContracts contracts, PackUses uses, WhereCompiler wheres, Outputs outputs, HostedEngine.Auditor audit,
-            Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, CronNext cron) {}
+            Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, CronNext cron,
+            java.util.function.BiPredicate<String, Boolean> switchedOn) {
+
+        /** Without a ledger: the engine file's switch decides. */
+        public Ports(KindData data, KindContracts contracts, PackUses uses, WhereCompiler wheres, Outputs outputs, HostedEngine.Auditor audit,
+                Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, CronNext cron) {
+            this(data, contracts, uses, wheres, outputs, audit, visibilityRules, placeholders, inTreeEngine, cron, (id, file) -> file);
+        }
+    }
 
     private final EngineHostSettings settings;
     private final ClassLoader platform;
@@ -125,7 +133,7 @@ public final class EngineHost implements AutoCloseable {
                         try {
                             EngineFile ef = EngineFile.read(id, ports.placeholders().apply(Files.readString(f, StandardCharsets.UTF_8)));
                             files.put(id, ef);
-                            switches.put(id, ef.enabled());
+                            switches.put(id, ports.switchedOn().test(id, ef.enabled()));   // the effective switch: the ledger above the file
                         } catch (EngineException e) {
                             fileProblems.put(id, e.getMessage());
                             switches.put(id, false);
@@ -142,7 +150,7 @@ public final class EngineHost implements AutoCloseable {
             checkPackUses();
             pruneWork();
             for (HostedEngine h : engines.values()) {
-                if (h.startable() && h.enabled()) {
+                if (h.startable() && switches.getOrDefault(h.id(), false)) {
                     try {
                         h.start("");
                         board.register(h.id(), h.instance());

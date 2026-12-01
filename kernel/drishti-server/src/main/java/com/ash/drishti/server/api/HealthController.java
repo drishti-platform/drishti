@@ -441,7 +441,7 @@ public class HealthController {
         m.put("uptimeSeconds", ManagementFactory.getRuntimeMXBean().getUptime() / 1000);
         m.put("java", System.getProperty("java.version"));
         m.put("heapUsedMb", (rt.totalMemory() - rt.freeMemory()) / 1_048_576);
-        m.put("heapMaxMb", rt.maxMemory() / 1_048_576);
+        m.put("heapMaxMb", com.ash.drishti.server.caches.MemoryBudget.heapBytes() / 1_048_576);
         m.put("threads", ManagementFactory.getThreadMXBean().getThreadCount());
         m.put("cpus", rt.availableProcessors());
         m.put("rssMb", ProcessResources.rssMb(Path.of("/proc/self/status")));   // resident memory (Linux VmRSS), null elsewhere

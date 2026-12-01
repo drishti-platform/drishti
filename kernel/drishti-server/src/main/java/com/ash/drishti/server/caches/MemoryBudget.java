@@ -33,6 +33,11 @@ import org.slf4j.LoggerFactory;
  */
 public final class MemoryBudget {
 
+    /** The heap in bytes: the one read of the server (kernel sites call this; modules and plugins call {@code KernelMemory}). */
+    public static long heapBytes() {
+        return com.ash.drishti.api.KernelMemory.heapBytes();
+    }
+
     private static final Logger LOG = LoggerFactory.getLogger(MemoryBudget.class);
 
     /** A pool: its weight, the order it shrinks in under pressure (higher first) and its members. */

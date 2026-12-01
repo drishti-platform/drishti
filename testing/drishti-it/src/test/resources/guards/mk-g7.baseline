@@ -1,21 +1,7 @@
 # Project Drishti · Any data. Any domain. One grammar.
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
-# reason: a file is mapped and native memory is allocated (MapMode, Arena, invokeCleaner, allocateDirect) only in FileMaps (the image file class lives in drishti-engine); the heap size is read only in MemoryBudget
+# reason: a file is mapped and native memory is allocated (MapMode, Arena, invokeCleaner, allocateDirect) only in FileMaps (the image file class lives in drishti-engine); the heap size is read only in KernelMemory (MemoryBudget.heapBytes asks it)
 # Today's violations of the guard mk-g7 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
 compute/drishti-compute/src/main/java/com/ash/drishti/compute/vector/RowSpill.java : ByteBuffer.allocateDirect x1
 kernel/drishti-api/src/main/java/com/ash/drishti/api/ChannelIo.java : ByteBuffer.allocateDirect x1
 kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/HostedEngine.java : Runtime.maxMemory x1
-kernel/drishti-server/src/main/java/com/ash/drishti/server/admission/Signals.java : Runtime.maxMemory x1
-kernel/drishti-server/src/main/java/com/ash/drishti/server/api/HealthController.java : Runtime.maxMemory x1
-kernel/drishti-server/src/main/java/com/ash/drishti/server/api/ProcessResources.java : Runtime.maxMemory x2
-kernel/drishti-server/src/main/java/com/ash/drishti/server/caches/CachesConfiguration.java : Runtime.maxMemory x2
-kernel/drishti-server/src/main/java/com/ash/drishti/server/capacity/CapacityLive.java : Runtime.maxMemory x1
-kernel/drishti-server/src/main/java/com/ash/drishti/server/engines/EngineAdminController.java : Runtime.maxMemory x1
-kernel/drishti-server/src/main/java/com/ash/drishti/server/metrics/PlatformMetrics.java : Runtime.maxMemory x2
-modules/banking/java/banking-compute/src/main/java/com/ash/drishti/banking/compute/var/VarBook.java : Runtime.maxMemory x1
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/ExposureProperties.java : Runtime.maxMemory x2
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/ExposureService.java : Runtime.maxMemory x1
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarProperties.java : Runtime.maxMemory x2
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarReadProperties.java : Runtime.maxMemory x1
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarService.java : Runtime.maxMemory x2
-plugins/drishti-plugin-delta/src/main/java/com/ash/drishti/plugin/delta/DeltaSourcePlugin.java : Runtime.maxMemory x1

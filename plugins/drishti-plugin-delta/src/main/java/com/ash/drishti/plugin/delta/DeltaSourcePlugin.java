@@ -132,7 +132,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
      * doc-cache-mb keeps a cache of its own of that size.
      */
     private static final class Shared {
-        static final long HEAP = Runtime.getRuntime().maxMemory();
+        static final long HEAP = com.ash.drishti.api.KernelMemory.heapBytes();
         static final java.util.concurrent.ExecutorService LOADERS = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
         static final AsyncCache<PartKey, Part> PARTS = Caffeine.newBuilder().executor(LOADERS).maximumWeight(HEAP / 20)
                 .weigher((PartKey k, Part v) -> partWeight(v)).buildAsync();

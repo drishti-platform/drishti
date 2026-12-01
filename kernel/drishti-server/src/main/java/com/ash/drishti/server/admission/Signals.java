@@ -75,7 +75,7 @@ public interface Signals {
     static Signals live(AtomicInteger inFlight, Path dataDir) {
         HeapAfterGc heap = new HeapAfterGc();
         heap.listen();
-        long max = Runtime.getRuntime().maxMemory();
+        long max = com.ash.drishti.server.caches.MemoryBudget.heapBytes();
         LongSupplier disk = () -> com.ash.drishti.server.disk.DiskBudget.usable(dataDir);
         return new Signals() {
             public long heapAfterGcBytes() {

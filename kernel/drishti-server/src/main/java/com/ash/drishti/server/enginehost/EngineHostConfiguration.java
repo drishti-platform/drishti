@@ -92,7 +92,8 @@ public class EngineHostConfiguration {
         EngineHost.Ports ports = new EngineHost.Ports(new RouterKindData(router, Duration.ofSeconds(env.getProperty("drishti.engine-lib.read-seconds",
                 Long.class, 60L))), KindContracts.of(manifests), PackUses.of(manifests), new ElWhere(), outputs, auditor, VISIBILITY_RULES,
                 env::resolvePlaceholders, id -> catalogue.get(id).isPresent() || registry.getIfAvailable() != null && registry.getIfAvailable().known(id),
-                EngineHostConfiguration::nextCron);
+                EngineHostConfiguration::nextCron,
+                (id, file) -> env.getProperty("drishti.engines." + id + ".enabled", Boolean.class, file));   // the ledger above the file: the one precedence
         EngineHost host = new EngineHost(settings, EngineHost.class.getClassLoader(), ports);
         host.hostNotes(EngineHostConfiguration::linearAlgebraNotes);
         return host;

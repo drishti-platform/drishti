@@ -291,6 +291,7 @@ public final class DataFeeds {
                 "--config", config.toAbsolutePath().normalize().toString())     // the feed files the server reads, not the command line's default
                 .directory(root.toFile()).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
         pb.environment().put("DRISHTI_DATA_DIR", data.toAbsolutePath().normalize().toString());
+        com.ash.drishti.api.TempEnv.apply(pb.environment(), com.ash.drishti.common.TempFiles.root());
         Files.writeString(log, "---- " + Instant.now() + " Run now by " + user + "\n", StandardCharsets.UTF_8,
                 java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
         Process p = pb.start();

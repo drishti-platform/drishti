@@ -49,14 +49,14 @@ public final class TempFiles {
 
     /**
      * The base when {@link #start} did not run (unit tests, a library used outside the server): the configured base when one
-     * is set, else the JVM's temp folder, so nothing is made under a working directory that is not the server's.
+     * is set, else {@code <data dir>/tmp/library}: never the system temp folder, never a working directory that is not the server's.
      */
     static String libraryBase() {
         String p = System.getProperty("drishti.tmp-dir");
         if (p == null || p.isBlank()) {
             p = System.getenv("DRISHTI_TMP_DIR");
         }
-        return p == null || p.isBlank() ? System.getProperty("java.io.tmpdir", "/tmp") : com.ash.drishti.api.Roots.anchored(p.strip()).toString();
+        return p == null || p.isBlank() ? com.ash.drishti.api.DataDir.under("tmp/library") : com.ash.drishti.api.Roots.anchored(p.strip()).toString();
     }
 
     /**

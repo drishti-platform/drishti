@@ -2187,6 +2187,16 @@ Nothing grows with the day's data without bound: every cache has a limit you can
 VaR dates, the planner's formulas, tuning) is in [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md); this section is what an operator watches and changes on one
 server.
 
+**The heap defaults** (one table; the server reads its heap in one place and every cache, budget and share is a fraction of it):
+
+| Started by | Default `-Xmx` | Change it with |
+|---|---|---|
+| `tools/drishti.py start` (and the IDE launchers) | `2g` | `--heap`, or `drishti.launch.heap` in the profile |
+| A command of the tools (sutra, module, tables, resolve, lakes) | `1536m` | `DRISHTI_JVM_DEFAULT_HEAP`, or `-Xmx` in the arguments |
+| The service unit (`deploy/jvm/server-service.args`) | `4g` | the args file |
+| The container (`deploy/docker/ecs/server-entrypoint.sh`) | `8g` | `DRISHTI_HEAP` |
+| The stack file (`deploy/stack/stack.yaml`) | per node, `heap:` | the file |
+
 ### 14.1 The caches, and Admin → Caches
 
 | Where | Holds | Limit (setting) |

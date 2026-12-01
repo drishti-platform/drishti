@@ -256,7 +256,7 @@ class PackagedPackLifecycleTest {
         assertThat(server.send("GET", "/api/v1/admin/engines/" + ENGINE + "/lifecycle").json().path("lifecycle").asText()).isEqualTo("RUNNING");
     }
 
-    private static void deleteTree(Path p) throws IOException {
+    static void deleteTree(Path p) throws IOException {
         if (Files.isDirectory(p)) {
             try (var s = Files.walk(p)) {
                 for (Path x : s.sorted(java.util.Comparator.reverseOrder()).toList()) {

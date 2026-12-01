@@ -154,7 +154,8 @@ public final class ProcessPythonClient implements PythonFunctionClient, AutoClos
 
     private Worker start() {
         ProcessBuilder pb = new ProcessBuilder(command);
-        pb.environment().clear();                                      // an empty environment, as compute's workers
+        pb.environment().clear();                                      // an empty environment, as compute's workers, but for the temp folder
+        com.ash.drishti.api.TempEnv.apply(pb.environment(), com.ash.drishti.common.TempFiles.root());
         pb.directory(sdk.toFile());
         pb.redirectError(ProcessBuilder.Redirect.PIPE);
         try {

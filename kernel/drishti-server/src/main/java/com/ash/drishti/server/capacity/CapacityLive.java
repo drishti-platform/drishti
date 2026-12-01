@@ -73,7 +73,7 @@ public final class CapacityLive {
         server.put("java", System.getProperty("java.version"));
         server.put("javaVersion", Runtime.version().feature());
         server.put("heapUsedMb", (rt.totalMemory() - rt.freeMemory()) / MB);
-        server.put("heapMaxMb", rt.maxMemory() / MB);
+        server.put("heapMaxMb", com.ash.drishti.server.caches.MemoryBudget.heapBytes() / MB);
         Long afterGc = heapAfterGcBytes();
         server.put("heapAfterGcMb", afterGc == null ? null : afterGc / MB);
         server.put("rssMb", ProcessResources.rssMb(Path.of("/proc/self/status")));

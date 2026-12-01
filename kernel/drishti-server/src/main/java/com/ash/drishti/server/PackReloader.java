@@ -369,6 +369,8 @@ public final class PackReloader implements AutoCloseable {
                 .map(String::trim).filter(s -> !s.isEmpty()).toList());
         names.addAll(overlay.added());
         names.addAll(candidates);
+        dirs.packs().packs().values().stream().filter(l -> l.layer() == com.ash.drishti.api.resolution.PackResolver.Layer.MODULE)
+                .forEach(l -> names.add(l.name()));                   // the packs of the modules the ledger says on: back when a module is switched on
         names.removeAll(stopped);                                    // shut down through the lifecycle: not loaded until started again
         com.ash.drishti.packs.edition.Edition edition = com.ash.drishti.packs.edition.Editions.of(env);
         names.removeIf(n -> !edition.packAllowed(n));              // an allow-only edition: a new folder of another pack is not loaded

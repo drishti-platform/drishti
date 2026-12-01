@@ -155,7 +155,8 @@ drishti:
     max-total-mb: 1024               # every rolled file together; the oldest go beyond
     max-files: 30                    # rolled days kept at most
   memory:                            # CLUSTER_GUIDE.md 5.2, D3, PO-2: one cache budget for the heap
-    cache-share: 0.5                 # the share of -Xmx every cache in the budget may take together, in weighted pools
+    cache-share: 0.35                # the share of -Xmx every cache in the budget may take together, in weighted pools
+    in-flight-share: 0.25            # the share of -Xmx left to requests in flight; the engines pool is squeeze-at - cache-share - this (0.25)
     # weights: {connector.idmaps: 20, connector.columns: 20, connector.documents: 6, connector.parts: 4, engine.answers: 20, engine.layouts: 10, small: 20}
     squeeze-at: 0.85                 # the heap after a collection past this share of -Xmx halves the connectors' and small pools for a minute
   admission:                         # busy protection (docs/guides/OPERATIONS_GUIDE.md "Busy protection"): new heavy work waits politely instead of an out-of-memory

@@ -543,8 +543,9 @@ end it there): the folders are listed. The server's leftovers are still only lis
 | `drishti.logging.max-file-mb` | `100` | One log file's size before it rolls (also daily); rolled files are compressed (`.gz`). |
 | `drishti.logging.max-total-mb` | `1024` | Every rolled file together; the oldest go beyond. |
 | `drishti.logging.max-files` | `30` | Rolled days kept at most. |
-| `drishti.memory.cache-share` | `0.5` | The share of `-Xmx` every cache in the one cache budget may take together, divided into weighted pools: the Delta connectors' shared caches (`connector.parts`, `.idmaps`, `.columns`, `.documents`), the engines' answers (`engine.answers`: VaR and exposure answers, exposure trade paths, BI results) and `small` (the viewers' views). A member's own limit (a connector's `cache-mb`, `drishti.var.view-cache-mb`) holds when smaller than its share. Admin → Caches shows the budget and each pool. |
+| `drishti.memory.cache-share` | `0.35` | The share of `-Xmx` every cache in the one cache budget may take together, divided into weighted pools: the Delta connectors' shared caches (`connector.parts`, `.idmaps`, `.columns`, `.documents`), the engines' answers (`engine.answers`: VaR and exposure answers, exposure trade paths, BI results) and `small` (the viewers' views). A member's own limit (a connector's `cache-mb`, `drishti.var.view-cache-mb`) holds when smaller than its share. Admin → Caches shows the budget and each pool. |
 | `drishti.memory.weights.<pool>` | `connector.idmaps` 20, `connector.columns` 20, `connector.documents` 6, `connector.parts` 4, `engine.answers` 20, `engine.layouts` 10, `small` 20 | Each pool's weight: its share is the budget × weight ÷ the weights' sum. |
+| `drishti.memory.in-flight-share` | `0.25` | The share of `-Xmx` left to requests in flight, given to no pool. The hosted engines' pool is `squeeze-at` - `cache-share` - this (0.25 of the heap): each engine's `limits.memory-share` is a floor in it, and an engine borrows the pool's room beyond its floor until another needs it or the heap is squeezed. Admin → Caches shows the pool (`engines`) and each engine's slice. |
 | `drishti.memory.squeeze-at` | `0.85` | When the heap after a collection (the old generation's collection-usage threshold) passes this share of `-Xmx`, the connectors' and small pools are halved for a minute; the answers keep theirs. |
 | `drishti.disk.min-free-percent` | `10` | The free-space guard: a hot file, shard book or currency's book that would leave less than this share of its disk free is not built (`503 DRS-5218`) after every folder has freed down to 90% of its cap; a date already open keeps answering. |
 | `drishti.disk.min-free-gb` | `20` | The guard in GB; both must hold. |
@@ -3105,7 +3106,8 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `drishti.memory.cache-share` | number | `0.5` |  | server | the share of -Xmx every cache in the budget may take together, in weighted pools | restart |  | expert |
+| `drishti.memory.cache-share` | number | `0.35` |  | server | the share of -Xmx every cache in the budget may take together, in weighted pools | restart |  | expert |
+| `drishti.memory.in-flight-share` | number | `0.25` |  | server | the share of -Xmx left to requests in flight; the engines pool is squeeze-at - cache-share - this (0.25) | restart |  | expert |
 | `drishti.memory.squeeze-at` | number | `0.85` |  | server | the heap after a collection past this share of -Xmx halves the connectors' and small pools for a minute | restart |  | expert |
 
 #### `drishti.admission`

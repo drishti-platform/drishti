@@ -34,7 +34,8 @@ public class CachesConfiguration {
     /** The one cache budget (D3): a share of the heap in weighted pools; the connectors' and engines' byte-weighed caches join it. */
     @Bean
     public MemoryBudget memoryBudget(MemoryProperties props) {
-        MemoryBudget b = new MemoryBudget(props.cacheShare(), props.weights(), props.squeezeAt(), com.ash.drishti.server.caches.MemoryBudget.heapBytes());
+        MemoryBudget b = new MemoryBudget(props.cacheShare(), props.weights(), props.squeezeAt(), com.ash.drishti.server.caches.MemoryBudget.heapBytes(),
+                props.inFlightShare());
         // the Delta connectors' shared caches: each pool's share is their maximum (a connector with a size of its own keeps it)
         com.ash.drishti.plugin.delta.DeltaSourcePlugin.sharedCaches().forEach((pool, c) -> b.join(pool, MemoryBudget.of("delta." + pool, c, 0)));
         b.watchHeap();

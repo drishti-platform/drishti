@@ -97,8 +97,26 @@ public final class EngineHost implements AutoCloseable {
     private volatile FileLicence licence;
     private ScheduledExecutorService scheduler;
 
-    /** The host's one answer cache (specification 13 rule 6): every engine's answers by stamp, bounded by bytes; null: off. */
-    private final AnswerCache answers;
+    /**
+     * The engines' answer caches (specification 13 rule 6; heap review item 8): one an engine, so one engine's many answers never evict
+     * another's; together at most {@link #answersMaximum}, split by the engines' floors (an engine switched off keeps a share of zero).
+     */
+    private final Map<String, AnswerCache> answerCaches = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The answers' bytes together ({@code drishti.engine-lib.answers-mb}, then the memory budget's {@code engine.answers} share); 0: off. */
+    private volatile long answersMaximum;
+
+    /**
+     * The engines pool (design S2, section 4): one a host, heap x (squeeze-at - cache share - in-flight share), resolved by the server
+     * ({@link #memory}); each engine's budget is a slice of it: a floor of its own and a loan from the pool's room up to its ceiling.
+     */
+    private final com.ash.engine.host.BudgetPool pool;
+    /** The heap the slices' shares are fractions of (the server's one read, {@code KernelMemory}). */
+    private volatile long heapBytes;
+
+    /** The share of the heap an engine whose file names neither {@code limits.memory-share} nor {@code limits.memory-mb} takes as its floor. */
+    public static final double DEFAULT_SHARE = 0.02;
+    /** The engines pool before the server resolves it: a quarter of the heap (a host built without a server: tests, the command line). */
+    static final double DEFAULT_POOL_SHARE = 0.25;
 
     /**
      * @param platform the loader of the platform classes the engines share (engine-api, tools, Lake, Rachana): the server's own
@@ -115,10 +133,108 @@ public final class EngineHost implements AutoCloseable {
     private volatile java.util.function.Supplier<List<String>> hostNotes;
 
     public EngineHost(EngineHostSettings settings, ClassLoader platform, Ports ports) {
-        this.answers = settings.answersBytes() > 0 ? new AnswerCache(settings.answersBytes()) : null;
+        this.answersMaximum = settings.answersBytes();
+        this.heapBytes = com.ash.drishti.api.KernelMemory.heapBytes();
+        this.pool = new com.ash.engine.host.BudgetPool((long) (heapBytes * DEFAULT_POOL_SHARE));
         this.settings = settings;
         this.platform = platform;
         this.ports = ports;
+    }
+
+    /**
+     * The heap and the engines pool in bytes, from the server's memory budget (before {@link #start}): the slices' shares are fractions of
+     * {@code heap}; together they may hold at most {@code poolBytes} beyond their floors.
+     */
+    public void memory(long heap, long poolBytes) {
+        heapBytes = heap;
+        pool.total(poolBytes);
+    }
+
+    /** The engines pool: its total, what the slices hold, each engine's slice (Admin, Caches; the memory budget's ledger). */
+    public com.ash.engine.host.BudgetPool pool() {
+        return pool;
+    }
+
+    /**
+     * Heap pressure (the memory budget's squeeze, design S2): every engine gives back up to {@code bytes} of what it borrowed over its floor,
+     * the most borrowed first: its warm sessions no call holds, then its sessions' warm state. A floor, a pinned session and a session a
+     * call holds are never taken. Outside every lock; answers the bytes given back.
+     */
+    public long yieldWarm(long bytes) {
+        long gave = pool.reclaim(null, bytes);
+        if (gave > 0) {
+            LOG.info("engines: heap pressure: {} MB borrowed over their floors given back", gave >> 20);
+        }
+        return gave;
+    }
+
+    /**
+     * Each engine's slice (design S2): {@code limits.memory-share} x heap is its floor ({@code limits.memory-mb} beside it is the ceiling);
+     * {@code limits.memory-mb} alone is floor and ceiling; neither: {@link #DEFAULT_SHARE}. Shares always fit: when the floors of the
+     * engines switched on sum over the pool, each share's floor is scaled down in proportion and the log says the figures. Explicit
+     * {@code memory-mb} floors that sum over the pool: the engines that do not fit (in id order) are off in words ({@code ENG-1016}).
+     */
+    private void slices(Map<String, HostedEngine> all, Map<String, Boolean> switches) {
+        long total = pool.total();
+        long heap = heapBytes;
+        Map<String, Long> shares = new TreeMap<>();
+        Map<String, Long> explicit = new TreeMap<>();
+        Map<String, Long> ceilings = new TreeMap<>();
+        for (HostedEngine h : all.values()) {
+            EngineFile f = h.file();
+            double share = f == null ? 0 : f.limits().memoryShare();
+            long mb = f == null ? 0 : f.limits().memoryMb() << 20;
+            if (share > 0 || mb == 0) {
+                shares.put(h.id(), (long) (heap * (share > 0 ? share : DEFAULT_SHARE)));
+                ceilings.put(h.id(), mb > 0 ? mb : Long.MAX_VALUE);
+            } else {
+                explicit.put(h.id(), mb);
+                ceilings.put(h.id(), mb);
+            }
+        }
+        java.util.function.Predicate<String> on = id -> switches.getOrDefault(id, false) && all.get(id).startable();
+        long fixed = 0;
+        for (Map.Entry<String, Long> e : explicit.entrySet()) {
+            if (!on.test(e.getKey())) {
+                continue;
+            }
+            if (fixed + e.getValue() > total) {
+                all.get(e.getKey()).noRoom(e.getKey() + ": its limits.memory-mb of " + (e.getValue() >> 20) + " MB does not fit the engines pool of "
+                        + (total >> 20) + " MB beside the " + (fixed >> 20) + " MB the engines before it take (memory-mb sum "
+                        + (explicit.entrySet().stream().filter(x -> on.test(x.getKey())).mapToLong(Map.Entry::getValue).sum() >> 20)
+                        + " MB); lower it, or name limits.memory-share instead");
+                continue;
+            }
+            fixed += e.getValue();
+        }
+        long wanted = shares.entrySet().stream().filter(e -> on.test(e.getKey())).mapToLong(Map.Entry::getValue).sum();
+        long room = Math.max(0, total - fixed);
+        double scale = wanted > room && wanted > 0 ? (double) room / wanted : 1.0;
+        if (scale < 1.0) {
+            LOG.warn("engines: the memory shares of the engines switched on ask {} MB, the engines pool has {} MB beside {} MB of explicit "
+                    + "memory-mb: each share's floor is scaled to {}% ({})", wanted >> 20, room >> 20, fixed >> 20, Math.round(scale * 100),
+                    shares.entrySet().stream().filter(e -> on.test(e.getKey())).map(e -> e.getKey() + " " + ((long) (e.getValue() * scale) >> 20) + " MB").toList());
+        }
+        for (HostedEngine h : all.values()) {
+            String id = h.id();
+            Long sh = shares.get(id);
+            long ceiling = ceilings.get(id);
+            String words;
+            long floor;
+            if (sh != null) {
+                floor = Math.min((long) (sh * scale), ceiling);
+                double named = h.file() == null ? 0 : h.file().limits().memoryShare();
+                words = (named > 0 ? "limits.memory-share " + named : "the default share " + DEFAULT_SHARE) + " of the heap"
+                        + (scale < 1.0 ? ", scaled to " + Math.round(scale * 100) + "% to fit the engines pool" : "")
+                        + (ceiling == Long.MAX_VALUE ? "" : "; limits.memory-mb " + (ceiling >> 20) + " its ceiling");
+            } else {
+                floor = explicit.get(id);
+                words = "limits.memory-mb " + (floor >> 20) + " (floor and ceiling)";
+            }
+            h.slice(new HostedEngine.Slice(floor, ceiling, pool, words));
+        }
+        LOG.info("engines: the engines pool {} MB; floors {}", total >> 20, all.values().stream().filter(h -> on.test(h.id()))
+                .map(h -> h.id() + " " + (h.slice().floor() >> 20) + " MB").toList());
     }
 
     /**
@@ -159,6 +275,10 @@ public final class EngineHost implements AutoCloseable {
             lib = EngineLib.scan(settings.libPath(), platform, settings.provided(), switches, licence);
             Map<String, HostedEngine> all = new LinkedHashMap<>();
             for (EngineLib.Entry e : lib.entries()) {
+                AnswerCache answers = answersMaximum > 0 ? new AnswerCache(answersMaximum) : null;
+                if (answers != null) {
+                    answerCaches.put(e.id(), answers);
+                }
                 HostedEngine h = new HostedEngine(e.id(), e, files.get(e.id()), fileProblems.get(e.id()), settings, ports.data(), ports.contracts(),
                         ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers);
                 h.onInstance(i -> board.register(h.id(), i));
@@ -166,6 +286,8 @@ public final class EngineHost implements AutoCloseable {
                 all.put(e.id(), h);
             }
             engines = java.util.Collections.unmodifiableMap(all);
+            slices(all, switches);
+            answersMaximum(answersMaximum);
             checkPackUses();
             pruneWork();
             for (HostedEngine h : all.values()) {
@@ -368,9 +490,42 @@ public final class EngineHost implements AutoCloseable {
         return settings.provided().line();
     }
 
-    /** The host's one answer cache, every engine's (null: off, {@code drishti.engine-lib.answers-mb} 0). */
-    public AnswerCache answers() {
-        return answers;
+    /** Each engine's answer cache by id (empty: off, {@code drishti.engine-lib.answers-mb} 0). */
+    public Map<String, AnswerCache> answerCaches() {
+        return Map.copyOf(answerCaches);
+    }
+
+    /** The answers' bytes together now. */
+    public long answersBytes() {
+        return answerCaches.values().stream().mapToLong(AnswerCache::bytes).sum();
+    }
+
+    /** The most the answers may hold together. */
+    public long answersMaximum() {
+        return answersMaximum;
+    }
+
+    /**
+     * Sets the most the answers may hold together and gives each engine its share: in proportion to its memory floor among the engines
+     * running or switched on (an engine off: the smallest share, one byte, until it starts and the shares are set again).
+     */
+    public void answersMaximum(long bytes) {
+        answersMaximum = Math.max(0, bytes);
+        Map<String, HostedEngine> all = engines;
+        long sum = 0;
+        Map<String, Long> weight = new TreeMap<>();
+        for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
+            HostedEngine h = all.get(c.getKey());
+            long w = h == null || h.slice() == null || !h.startable() || !(h.enabled() || h.lifecycle() == com.ash.engine.LifecycleState.RUNNING)
+                    ? 0 : Math.max(1, h.slice().floor());
+            weight.put(c.getKey(), w);
+            sum += w;
+        }
+        for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
+            long w = weight.getOrDefault(c.getKey(), 0L);
+            c.getValue().maximum(sum == 0 ? Math.max(1, answersMaximum / Math.max(1, answerCaches.size()))
+                    : Math.max(1, (long) ((double) answersMaximum * w / sum)));
+        }
     }
 
     public EngineHostSettings settings() {
@@ -420,7 +575,10 @@ public final class EngineHost implements AutoCloseable {
         HostedEngine h = require(id);
         switch (action) {
             case "init" -> h.init(actor);
-            case "start" -> h.start(actor);
+            case "start" -> {
+                h.start(actor);
+                answersMaximum(answersMaximum);                         // a started engine's answers get their share
+            }
             case "suspend" -> {
                 h.suspend(actor, why);
                 board.pollAll();

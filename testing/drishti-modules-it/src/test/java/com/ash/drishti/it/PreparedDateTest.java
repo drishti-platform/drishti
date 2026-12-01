@@ -60,7 +60,6 @@ class PreparedDateTest {
         if (!tier.equals("mapped")) {
             env.put("DRISHTI_VAR_TIER", tier);
         }
-        env.put("DRISHTI_MARKET_RISK_MEMORY_MB", System.getProperty("speed.engine-memory-mb", "3000"));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("positions", positions);
         out.put("tier", tier);

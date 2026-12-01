@@ -78,11 +78,15 @@ drishti:
         # prepare-pnodes: every node's parametric VaR of the latest date
         prepare-pnodes: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ node-pvar ],
                           params: { window: "${drishti.module.banking.var.window:250}", currency: "${drishti.module.banking.var.reporting-currency:USD}" } }
+      # newest and previous dates pinned (their shared sessions yield last); below the hot and viewers bounds the bytes decide: a date beyond
+      # the engine's floor is a loan from the engines pool, given back first when room is needed (design S2, owner O5)
       snapshot:
-        hot: ${DRISHTI_MARKET_RISK_HOT_DATES:1}   # business dates kept open (one open date closes at the first ask of another; more dates hold more books against limits.memory-mb)
+        hot: ${DRISHTI_MARKET_RISK_HOT_DATES:10}   # business dates kept open at most; the memory budget closes the least recently used first
         viewers: 8   # every viewer's session of a kept date, at most 8, the least recently used leaving first; another date's answers stay in the host's cache
+        pinned: { date: [ latest, previous ] }
       limits:
-        memory-mb: ${DRISHTI_MARKET_RISK_MEMORY_MB:768}   # the books of one date: every window and currency asked of it (the speed check sets more)
+        memory-share: 0.10   # its floor: a tenth of the heap, always its own; beyond it, a loan from the engines pool while it has room
+        memory-mb: ${DRISHTI_MARKET_RISK_MEMORY_MB:768}   # the ceiling: the most its books may hold with the loan
         request-seconds: ${DRISHTI_MARKET_RISK_REQUEST_SECONDS:30}   # the longest one request may take (the engine library's default; ccr allows 300)
         open-wait-seconds: 2               # an interactive ask waits at most this for an opening date, then "preparing" (ENG-5025)
         disk-gb: ${DRISHTI_MARKET_RISK_KEPT_GB:20}   # the kept images of its books (<data>/engines/market-risk/kept), least recently used beyond leave; 0 keeps no limit

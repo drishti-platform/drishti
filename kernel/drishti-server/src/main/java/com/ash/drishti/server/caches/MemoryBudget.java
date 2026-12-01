@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * One cache budget for the heap (CLUSTER_GUIDE.md section 5.2, D3, 2.9.7; decision PO-2): a share of {@code -Xmx}
- * ({@code drishti.memory.cache-share}, 0.5) divided into weighted pools. Every Caffeine cache weighed in bytes that joins a pool gets its
+ * ({@code drishti.memory.cache-share}, 0.35) divided into weighted pools. Every Caffeine cache weighed in bytes that joins a pool gets its
  * pool's share as its maximum (split evenly between the pool's members, each held to its own limit when that is smaller, and
  * what a held member leaves shared among the others), set at start and
  * again on a change; when the heap after a collection passes {@code squeeze-at} (0.85 of {@code -Xmx}) the pools with the highest
@@ -71,13 +71,36 @@ public final class MemoryBudget {
 
     private final double share;
     private final double squeezeAt;
+    private final double inFlight;
+    /**
+     * The engines pool's hooks (design S2): what the hosted engines hold in their slices (a ledger row beside the cache pools) and how
+     * they give back what they borrowed over their floors when the heap is squeezed; none until the engine host joins.
+     */
+    public interface Engines {
+        /** Bytes the engines' slices hold now, floors and loans together. */
+        long usedBytes();
+
+        /** Each engine's slice: id, floor, ceiling, used, borrowed (Admin, Caches). */
+        List<Map<String, Object>> slices();
+
+        /** Gives back up to {@code bytes} borrowed over the floors (warm sessions, then warm state); answers what was given. */
+        long yieldWarm(long bytes);
+    }
+
+    private volatile Engines engines;
     private final long heapMax;
     private final Map<String, Pool> pools = new LinkedHashMap<>();
     private volatile long squeezedUntil;
     private final java.util.concurrent.atomic.AtomicInteger squeezes = new java.util.concurrent.atomic.AtomicInteger();
 
     public MemoryBudget(double share, Map<String, Integer> weights, double squeezeAt, long heapMax) {
-        this.share = share <= 0 || share > 0.9 ? 0.5 : share;
+        this(share, weights, squeezeAt, heapMax, 0.25);
+    }
+
+    /** @param inFlight the share of the heap left to requests in flight ({@code drishti.memory.in-flight-share}): not given to any pool */
+    public MemoryBudget(double share, Map<String, Integer> weights, double squeezeAt, long heapMax, double inFlight) {
+        this.inFlight = inFlight < 0 || inFlight > 0.9 ? 0.25 : inFlight;
+        this.share = share <= 0 || share > 0.9 ? 0.35 : share;
         this.squeezeAt = squeezeAt <= 0 || squeezeAt >= 1 ? 0.85 : squeezeAt;
         this.heapMax = heapMax;
         DEFAULT_WEIGHTS.forEach((n, w) -> {
@@ -89,6 +112,24 @@ public final class MemoryBudget {
     /** The whole budget in bytes. */
     public long budgetBytes() {
         return (long) (heapMax * share);
+    }
+
+    /**
+     * The engines pool in bytes (design S2, section 4): heap x (squeeze-at - cache share - in-flight share), never below 0. The hosted
+     * engines' slices are floors in it, and what they borrow beyond their floors comes from its room.
+     */
+    public long enginesPoolBytes() {
+        return Math.max(0, (long) (heapMax * (squeezeAt - share - inFlight)));
+    }
+
+    /** The heap the budget is a share of. */
+    public long heapMaxBytes() {
+        return heapMax;
+    }
+
+    /** The engine host joins: its slices show in the ledger, and a squeeze asks it for what the engines borrowed. */
+    public void engines(Engines e) {
+        engines = e;
     }
 
     /** A pool's share of the budget, halved while squeezed when it is among the first to shrink. */
@@ -170,6 +211,21 @@ public final class MemoryBudget {
      */
     public boolean squeeze() {
         long now = System.currentTimeMillis();
+        Engines e = engines;
+        if (e != null) {                                                // first the engines' loans (design S2): warm by definition
+            Thread t = Thread.ofVirtual().name("drishti-memory-squeeze-engines").start(() -> {
+                try {
+                    e.yieldWarm(Long.MAX_VALUE);                        // every byte borrowed over a floor; never a floor, a pin or a call's
+                } catch (RuntimeException x) {
+                    LOG.warn("memory: the engines could not give back what they borrowed: {}", x.toString());
+                }
+            });
+            try {
+                t.join(ENGINES_YIELD_WAIT_MS);                          // bounded: the caches are halved after it either way
+            } catch (InterruptedException x) {
+                Thread.currentThread().interrupt();
+            }
+        }
         squeezedUntil = now + 60_000;
         int total = squeezes.incrementAndGet();
         pools.values().forEach(this::apply);
@@ -187,8 +243,37 @@ public final class MemoryBudget {
         return true;
     }
 
+    /** How long a squeeze waits for the engines' yield before it halves the caches. */
+    static final long ENGINES_YIELD_WAIT_MS = 2_000;
+
+    /** The collection count of the last collection found over the line (-1: none yet). */
+    private long lastOver = -1;
+
+    /**
+     * The detector (heap review H8): a collection over the line is a squeeze only when the collection before it was over the line too.
+     * Under G1 one collection's old-generation figure still holds garbage not yet reclaimed (half the heap live fired 17 squeezes in
+     * 4 minutes); two in a row is a heap that stays full. {@code collections}: the count of the collections of the pool's collectors, now
+     * (G1 counts its concurrent cycle as a collector of the old pool too: one such count between two collections is still "in a row").
+     */
+    synchronized boolean overLine(long collections) {
+        boolean twice = lastOver >= 0 && collections > lastOver && collections - lastOver <= 2;
+        lastOver = collections;
+        return twice;
+    }
+
     private final java.util.concurrent.atomic.AtomicInteger squeezesUnlogged = new java.util.concurrent.atomic.AtomicInteger();
     private long lastSqueezeLine;
+
+    /** The collections so far of the collectors that manage {@code pool}. */
+    private static long collections(String pool) {
+        long n = 0;
+        for (java.lang.management.GarbageCollectorMXBean g : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) {
+            if (java.util.Arrays.asList(g.getMemoryPoolNames()).contains(pool)) {
+                n += Math.max(0, g.getCollectionCount());
+            }
+        }
+        return n;
+    }
 
     /** Back to the full shares (the minute passed). */
     public void restore() {
@@ -211,13 +296,15 @@ public final class MemoryBudget {
             if (p.getType() == java.lang.management.MemoryType.HEAP && p.isCollectionUsageThresholdSupported()
                     && (p.getName().contains("Old") || p.getName().contains("Tenured") || p.getName().equals("ZGC Old Generation")
                             || p.getName().equals("ZHeap"))) {
+                String pool = p.getName();
                 long max = p.getUsage().getMax() > 0 ? p.getUsage().getMax() : heapMax;
                 p.setCollectionUsageThreshold((long) (max * squeezeAt));
                 javax.management.NotificationEmitter em = (javax.management.NotificationEmitter) java.lang.management.ManagementFactory.getMemoryMXBean();
                 java.lang.ref.WeakReference<MemoryBudget> me = new java.lang.ref.WeakReference<>(this);
                 em.addNotificationListener((n, h) -> {
                     MemoryBudget x = me.get();
-                    if (x != null && java.lang.management.MemoryNotificationInfo.MEMORY_COLLECTION_THRESHOLD_EXCEEDED.equals(n.getType())) {
+                    if (x != null && java.lang.management.MemoryNotificationInfo.MEMORY_COLLECTION_THRESHOLD_EXCEEDED.equals(n.getType())
+                            && x.overLine(collections(pool))) {
                         x.squeeze();
                         Thread.ofVirtual().start(() -> {
                             try {
@@ -287,7 +374,20 @@ public final class MemoryBudget {
             x.put("members", p.members().stream().map(Member::name).toList());
             ps.add(x);
         }
+        Engines e = engines;
+        if (e != null) {                                                // the engines pool beside the caches' (design S2): floors and loans
+            Map<String, Object> x = new LinkedHashMap<>();
+            x.put("pool", "engines");
+            x.put("weight", 0);
+            x.put("limitBytes", enginesPoolBytes());
+            x.put("usedBytes", e.usedBytes());
+            x.put("members", e.slices().stream().map(sl -> String.valueOf(sl.get("id"))).toList());
+            x.put("slices", e.slices());
+            ps.add(x);
+        }
         m.put("pools", ps);
+        m.put("inFlightShare", inFlight);
+        m.put("enginesPoolBytes", enginesPoolBytes());
         List<Map<String, Object>> off = new java.util.ArrayList<>();
         for (OffHeap p : offHeap) {
             Map<String, Object> x = new LinkedHashMap<>();

@@ -1036,6 +1036,58 @@ changes the VaR numbers), `test_upgrade_counts` (two starts, fresh and upgraded 
 | `test_write_back_browser.py` | private: _stack | EDIT_ENABLED=true; submits+approves a change (per trade/book); the changed value is lake data others read | **common (decide)** |
 | `test_zoom_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
 
+### 3.35 Server audit of the tools tests (2026-12-01, TEST_SERVERS_REPLAN B4)
+
+The tools lanes (tools-a, tools-b) are clients of the drill's shared servers and the ONE shared lake (revision 3): a tools test reads the lake
+of `lake_cache` (built at the gate; `DRISHTI_LAKE_NO_BUILD`) and attaches to the profile `open` (`tools/lane_servers.py ensure --key open`,
+or `lane_servers.attach` from Python); it keeps a start of its own only when the start, or what it writes, is the test. The audit was made by
+running both lanes at `-n 3` with every JVM sampled once a second and charged to the test that started it (`PYTEST_CURRENT_TEST` of its
+environment), not only by reading the code: of the 185 tools test files (181 before this step's split and guard), 50 start a JVM, **one** starts a Drishti server, **none** starts a
+cluster or the shared lake, and no tools test reads a server it could share. The worker bursts were short loader and command-line JVMs.
+
+| What a file starts | Files | Verdict |
+|---|---|---|
+| a Drishti server: `test_lake_tools_e2e_server.py` (the data inbox; split from `test_lake_tools_e2e.py`) | 1 | **own**: its data folder and lake are the subject (the inbox loads into them, `lake delete` removes from them and signals); a shared server reads the ONE lake read only. Runs in `lane_servers.slot("own", 2)` |
+| the launcher's start as the subject, refused before any JVM: `test_launch.py` (wrong options, exit 2), `test_matrix_start.py` (the preflight on an unprepared machine) | 2 | **own (no JVM)**: the start is the test; measured: no server JVM |
+| the first-run end to end (`lake demo`, `start all --demo`): `test_doctor_acceptance.py` | 1 | **own, opt-in**: only with `DRISHTI_FIRSTRUN_E2E=1`, never in a lane |
+| a lake builder on a tiny lake of its own under `tmp_path` (the build, append, delete, maintain, Iceberg or the loader IS the test): `test_lake_tools_e2e.py`, `_load`, `_demo` (`lake demo --only core`), `test_child_parity.py`, `test_build_demo_lakes.py`, `bench/test_bench_trades.py`, `lake/test_demo.py`, `test_names.py`, `test_maintain.py`, `test_maintain_admin.py`, `test_maintain_iceberg.py`, `test_delta_interop.py`, `test_data_dir.py`, `test_external_lake.py`, `test_lakeconfig.py`, `test_delete.py`, `test_build.py`, `test_stores.py`, `test_uri_parity.py`, `test_vectors.py`, `loaders/common/tests/test_feed_loads.py`, `samplegen/test_layout.py`, `test_generators_write_jsonl.py` | 23 | **own, tiny**: one CPU a build (`DRISHTI_LAKE_BUILD_THREADS=1`, set by `tools/conftest.py`: one loader JVM, one writer) |
+| one-shot command JVMs (`sutra lint`, `module`, `resolve`, `tables check`, `java -version`): `test_pack_authoring`, `test_packmake`, `test_no_hidden_names`, `test_pack_new_children`, `test_pack_new_source`, `test_sutragen_quality`, `test_drishti_cli`, `test_schemapack`, `test_setup_collisions`, `test_setup_split`, `test_matrix_setup`, `test_content_modules`, `test_build_modules`, `test_contracts`, `test_first_run`, `test_ingest_jsonl`, `test_system_python_untouched`, `test_docs_generated`, `test_launcher_memory`, `lake/test_feedroute`, `test_kind_connector`, `loaders/mrloader/test_mr_day`, `test_sample_docs`, `testdata/test_capture_market` | 24 | **none**: a command, no server |
+| everything else | 134 | **none** |
+
+**Shared**: 0 files; nothing to convert. A new tools test that needs a running server attaches to `open`; anything else fails the guard.
+
+**The guard.** `tools/test_own_tool_servers.py` (a quick file check, the console's `test_own_servers.py` for tools/): an AST scan finds a
+`Popen` of a `-jar` command (a server JVM), the literal words `start server|all|node|cluster` in one call and `lake demo`; each such file is
+in its `OWN` table with the reason (5 today, a ceiling that only goes down), and a file with a server JVM takes an own slot. The scan's
+words, not a run, so a mocked start (the launcher's parser, `procs.command`) is not one.
+
+**The registry reaches every test.** `DRISHTI_SERVERS_DIR` (the drill's ONE registry) and `DRISHTI_LAKE_NO_BUILD` are harness variables
+(`tools/testenv.py` HARNESS_KEEP): before, the conftests' scrub of the caller's `DRISHTI_*` removed them from every console and tools test
+process, so a lane fell back to a registry of its own and could build a lake.
+
+**Measured** (the lane's files as `tools/drill.sh` runs them, `-n 3`, `DRISHTI_LAKE_NO_BUILD=1`, beside the other lanes of the machine:
+mean load 15 for tools-a, 32 for tools-b on 24 CPUs, so the seconds are a loaded machine's):
+
+| | tools-a before | tools-a after | tools-b before | tools-b after |
+|---|---|---|---|---|
+| wall | 870 s | 847 s | 938 s | 1,081 s |
+| work (sum of the files) | 2,304 s | 2,288 s | 2,636 s | 3,014 s |
+| longest file | 760 s (`test_lake_tools_e2e.py`) | 288 s (`test_pack_authoring.py`) | 335 s (`test_schemapack.py`) | 510 s (`packgen/var/test_var_data.py`) |
+| JVMs at once, peak | 7 | 4 | 7 | 4 |
+| server JVMs, peak | 1 | 1 (own slot) | 0 | 0 |
+| RSS of the lane, peak | 5.6 GB | 3.7 GB | 22.8 GB | 24.9 GB |
+
+Server JVMs: at most 1 (tools-a's own slot), 0 shared needed: inside the 2 + 2 of the drill. JVMs at once: 7 -> 4. Both lanes are now
+bound by their work, not a long file (tools-a's 760 s file is four files of at most 288 s), and the work is no server: at 3 workers on this
+loaded machine tools-a needs about 760 s and tools-b about 1,000 s, above the 600 s budget. What is left: tools-a, the Sutra and module
+commands (one JVM each: `test_pack_authoring`, `test_packmake`, `test_no_hidden_names`); tools-b, the generators' checks over the
+committed test data in Python (`packgen/var/test_var_data.py`, `test_stress_data.py`, `pvgen`, `test_sample_docs.py`), and the lake
+builders at one CPU (`lake/test_demo.py`: 84 s -> 240 s, 27 datasets one loader JVM after another). The lane's memory is one file:
+`test_sample_docs.py` holds 18.4 GB (it reads the whole test data at once), the next largest 5.4 GB. The next levers: that file reading the
+data a file at a time; one `sutra lint` of many packs per test; the generators' checks reading the data once a session; and in
+`tools/lake/demo.py` the staging pool of a dated dataset, still sized from `os.cpu_count()` (`cpu_count // 2` processes), not from the
+build's CPU budget.
+
 ## 4. Numbers to hold
 
 | What | Number |

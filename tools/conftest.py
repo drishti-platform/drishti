@@ -31,6 +31,11 @@ import liveports  # noqa: E402
 testenv.scrub()         # E6: the caller's DRISHTI_* (the owner's stack) never reach a test or a tool it starts (tools/testenv.py)
 liveports.install()      # a test never connects to the owner's live ports, also by the LAN address (tools/liveports.py)
 
+# B4 (docs/architecture/TEST_HARNESS.md 3.35): a lake a tools test builds is tiny (a builder test's own, under its tmp_path), so its build
+# takes one CPU: lake demo runs one loader JVM with one writer (tools/lake/demo.py cpu_budget). The ONE shared lake is the gate's, never a
+# lane's; a test that checks the budget itself patches the variable.
+os.environ["DRISHTI_LAKE_BUILD_THREADS"] = "1"
+
 if not os.environ.get("DRISHTI_RESOLVED_CACHE"):
     _RESOLVED = tempfile.mkdtemp(prefix="drishti-resolved-")
     os.environ["DRISHTI_RESOLVED_CACHE"] = _RESOLVED

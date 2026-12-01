@@ -15,7 +15,9 @@
 the test reads them back, a command removes them, the test reads back again.
 
 The Java tools (Iceberg, delete, undo, maintain, the parallel loader) run from the server's exec jar: build it first (`./mvnw package`).
-Keep this module small: a few rows a table."""
+Keep this module small: a few rows a table. The slow parts are files of their own so the drill's workers (--dist loadfile) run them side
+by side: test_lake_tools_e2e_load.py (data load into every store), test_lake_tools_e2e_demo.py (lake demo, mr_run) and
+test_lake_tools_e2e_server.py (a running server's inbox). Their helpers and fixtures are this module's."""
 from __future__ import annotations
 
 import glob
@@ -34,7 +36,6 @@ HOME = TOOLS.parent
 sys.path.insert(0, str(TOOLS / "lake"))
 sys.path.insert(0, str(TOOLS))
 import laketables  # noqa: E402
-from javacmd import java_cmd  # noqa: E402
 
 D1, D2, D3 = "2026-10-05", "2026-10-06", "2026-10-07"
 
@@ -289,168 +290,3 @@ def test_publish_adds_the_dates_to_a_target_and_delete_removes_them(work, jar):
         "--no-signal", "--jar", jar)
     assert count("delta", work.dir / "published")[0] == 0
     assert count("delta", root) == (9, 2), "the source lake is untouched by the published copy's delete"
-
-
-# ---- data load: the demo data into every store ---------------------------------------------------------------------------------------
-
-@pytest.mark.parametrize("store", ["delta", "iceberg", "files", "duckdb"])
-def test_data_load_puts_the_demo_data_into_the_store(store, work, jar):
-    target = work.dir / f"store-{store}"
-    a = ["data", "load", "--store", store, "--jar", jar]
-    a += [str(target / "demo.duckdb")] if store == "duckdb" else [str(target)]
-    cli(work, *a, timeout=1200)
-    if store == "duckdb":
-        duckdb = pytest.importorskip("duckdb")
-        con = duckdb.connect(str(target / "demo.duckdb"), read_only=True)
-        tables = [f"{r[0]}.{r[1]}" for r in con.execute("select table_schema, table_name from information_schema.tables").fetchall()]
-        assert tables and sum(con.execute(f"select count(*) from {t}").fetchone()[0] for t in tables) > 0
-        con.close()
-        return
-    found = [p for p in (target.glob("*/*") if store != "files" else target.glob("*/*/*.jsonl"))]
-    assert found, f"nothing under {target}"
-    if store == "files":
-        before = len(found)
-        for f in found[:3]:
-            f.unlink()
-        assert len(list(target.glob("*/*/*.jsonl"))) == before - 3
-        return
-    tables = [t for t in target.glob("*/*") if t.is_dir() and not t.parent.name.startswith("_") and not t.name.startswith("_")]
-    assert tables
-    t = tables[0]
-    s = laketables.summary(t)
-    assert (s.get("rows") or 0) > 0, s
-    dom = t.parent.name
-    cli(work, "lake", "delete", "--lake", target, "--table", f"{dom}/{t.name}", "--format", store, "--from", "1990-01-01", "--to", "2999-12-31", "--yes",
-        "--no-signal", "--jar", jar)
-    assert (laketables.summary(t).get("rows") or 0) == 0
-
-
-# ---- lake demo (the parallel loader) -------------------------------------------------------------------------------------------------
-
-def test_lake_demo_builds_the_demo_lake_and_its_dates_delete(work, jar):
-    lake = work.dir / "demo-lake"
-    cli(work, "lake", "demo", "--lake", lake, "--data-dir", work.dir / "data", "--connectors-dir", work.dir / "connectors", "--engine", "java", "--jar", jar, "--only", "core", "--no-signal",
-        "--as-of", "data", "-q", timeout=1800)
-    tables = [t for t in lake.glob("*/*") if t.is_dir() and not t.parent.name.startswith("_") and not t.name.startswith("_")]
-    assert tables, f"no tables under {lake}"
-    t = next(x for x in tables if (laketables.summary(x).get("rows") or 0) > 0)
-    dom = t.parent.name
-    assert (laketables.summary(t).get("rows") or 0) > 0
-    cli(work, "lake", "delete", "--lake", lake, "--table", f"{dom}/{t.name}", "--from", "1990-01-01", "--to", "2999-12-31", "--yes", "--no-signal", "--jar", jar)
-    assert (laketables.summary(t).get("rows") or 0) == 0
-
-
-# ---- mr_run: the sample day, loaded, and its delete plan run -------------------------------------------------------------------------
-
-def test_mr_run_sample_day_loads_and_its_delete_plan_removes_it(work, jar):
-    from loaders.mrloader import mr_gen
-    day = "2026-11-18"
-    src = work.dir / "src"
-    mr_gen.generate(src, day)
-    mr_gen.generate_pvf(src, day)
-    lake = work.dir / "e2elake"                                   # a name that is no lake file is a folder under the working folder
-    dayfile = TOOLS / "loaders" / "mrloader" / "days" / "sample.yaml"
-    base = [sys.executable, str(TOOLS / "loaders" / "mrloader" / "mr_run.py"), "--date", day, "--from", str(src), "--day", str(dayfile), "--lake", "e2elake"]
-    env = {**work.env, "DRISHTI_JAR": jar}
-    r = subprocess.run(base + ["--out", str(work.dir / "out"), "--load"], env=env, cwd=str(work.dir), capture_output=True, text=True, timeout=1800)
-    assert r.returncode == 0, r.stdout[-2500:] + r.stderr[-2500:]
-    tables = [t for t in lake.glob("*/*") if t.is_dir() and not t.parent.name.startswith("_") and not t.name.startswith("_")]
-    loaded = {t: (laketables.summary(t).get("rows") or 0) for t in tables}
-    assert loaded and all(n > 0 for n in loaded.values()), loaded
-    plan = subprocess.run(base + ["--delete-plan"], env=env, cwd=str(work.dir), capture_output=True, text=True, timeout=300)
-    assert plan.returncode == 0, plan.stderr
-    lines = [x.strip() for x in plan.stdout.splitlines() if "lake delete" in x]
-    assert lines
-    for line in lines:
-        words = line.split()
-        i = words.index("delete")
-        cmd = [x for x in words[i + 1:] if x != "--dry-run"] + ["--yes", "--no-signal", "--jar", jar]
-        if "--lake" in cmd:
-            cmd[cmd.index("--lake") + 1] = str(lake)
-        else:
-            cmd += ["--lake", str(lake)]
-        cli(work, "lake", "delete", *cmd, ok=True)
-    left = {t: (laketables.summary(t).get("rows") or 0) for t in tables}
-    assert all(n == 0 for n in left.values()), left
-
-
-# ---- a running server: the data inbox (dataload ready/run/status), data landed, data get, lake delete with its signal -----------------------
-
-def _free_port() -> int:
-    import socket
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
-@pytest.fixture
-def server(work, jar):
-    import time
-    import urllib.request
-    port = _free_port()
-    data = work.dir / "srv"
-    (data / "tmp").mkdir(parents=True)
-    env = {**work.env, "DRISHTI_HOME": str(HOME), "DRISHTI_PORT": str(port), "DRISHTI_DATA_DIR": str(data), "DRISHTI_CONNECTORS_DIR": str(data / "connectors"),
-           "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true", "DRISHTI_PACKS": "core,trading", "DRISHTI_DATALOAD_ENABLED": "true",
-           "DRISHTI_DATALOAD_STABLE_SECONDS": "1", "DRISHTI_SERVER": f"http://127.0.0.1:{port}", "DRISHTI_USER": "admin"}
-    log = open(data / "server.log", "w")
-    proc = subprocess.Popen(java_cmd("java", ["-Xmx1g", f"-Ddrishti.data.dir={data}", "-jar", jar], tmp=data / "tmp", cwd=str(work.dir), env=env), env=env, cwd=str(work.dir), stdout=log,
-                            stderr=subprocess.STDOUT)
-    try:
-        for _ in range(120):
-            assert proc.poll() is None, f"the server stopped: see {data / 'server.log'}"
-            try:
-                urllib.request.urlopen(f"http://127.0.0.1:{port}/actuator/health", timeout=2).close()
-                break
-            except OSError:
-                time.sleep(1)
-        else:
-            raise AssertionError("the server did not start")
-        work.env = env
-        work.ini.write_text(f"drishti.data.dir={data}\n", encoding="utf-8")        # the CLI talks to this server and its data folder
-        yield work
-    finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=60)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-        log.close()
-
-
-def _rows_of(w, kind: str, day: str) -> int:
-    out = cli(w, "data", "get", kind, "--date", day, "--count").stdout
-    return int(out.split("rows ")[1].split(" of")[0])
-
-
-def test_the_inbox_loads_a_file_the_server_reads_it_and_delete_removes_it(server, jar):
-    import time
-    w = server
-    day = "2026-07-08"
-    src = HOME / "data" / "testdata" / "core" / "desk" / f"desk.{day}.jsonl.gz"
-    assert src.is_file(), src
-    f = w.dir / src.name
-    f.write_bytes(src.read_bytes())
-    cli(w, "dataload", "ready", "--file", f, "--table", "desk", "--check", "--push")
-    cli(w, "dataload", "run")
-    for _ in range(90):
-        status = json.loads(cli(w, "dataload", "status", "--json").stdout)
-        if status["failed"] or any(x for c in status.get("cycles", []) for x in c.get("files", [])):
-            break
-        time.sleep(2)
-        cli(w, "dataload", "run")                 # a cycle that ran before the file was stable took nothing: Load now again
-    assert not status["failed"], status["failed"]
-    files = [x for c in status["cycles"] for x in c.get("files", [])]
-    assert files and files[0]["outcome"] == "loaded" and files[0]["rows"] == 10
-    assert _rows_of(w, "desk", day) == 10
-    assert cli(w, "data", "landed", "--pack", "core", "--kind", "desk", "--date", day, "--rows", "10", "--batch", "e2e").returncode == 0
-    assert "desk" in cli(w, "data", "loads", "--pack", "core").stdout
-    cli(w, "lake", "delete", "--lake", w.dir / "srv" / "delta" / "demo", "--table", "reference/desk", "--date", day, "--yes", "--pack", "core", "--jar", jar)       # tells the server (the lake by its folder: DRISHTI_DATA_DIR, a folder outside the checkout, is ignored)
-    for _ in range(60):                       # the server has heard of the delete when it no longer finds the date: 0 rows, or no such folder
-        p = cli(w, "data", "get", "desk", "--date", day, "--count", ok=False)
-        if p.returncode != 0 or int(p.stdout.split("rows ")[1].split(" of")[0]) == 0:
-            break
-        time.sleep(0.5)
-    else:
-        raise AssertionError("the server still reads the deleted date: " + p.stdout[-300:])
-    assert p.returncode != 0 or _rows_of(w, "desk", day) == 0

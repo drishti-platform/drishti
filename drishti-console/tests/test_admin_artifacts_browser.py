@@ -14,7 +14,7 @@
 
 """Admin → Artifacts in Chromium, over the real server and console (tests/artifact_stack.py: ports 18936 and 17936): the list shows packs, connector files
 and BI files with state and origin; uninstalling a pack other things depend on is refused with the list of what depends on it, and the administrator disables
-it instead; an unused connector is uninstalled (moved to the archive), shown on the Uninstalled tab, and restored; a name that was typed wrongly does nothing;
+it instead; an unused connector file is uninstalled (switched off and hidden, the file left where it is and named); a name that was typed wrongly does nothing;
 a phone gets finger-sized controls; and no page breaks the content policy.
 
 The tests run in order and share one stack. Skipped when Playwright, Chromium or the built server jar is missing, or a scratch port is in use. Never run with
@@ -139,44 +139,32 @@ def test_a_pack_named_in_the_site_configuration_is_not_uninstalled(stack, browse
     dlg.locator("[data-art-keep]").click()
 
 
-def test_an_unused_connector_is_archived_and_restored(stack, browser):
+def test_an_unused_connector_file_is_switched_off_and_hidden_and_never_moved(stack, browser):
     page = open_page(browser)
     row(page, "scratch-conn").get_by_role("button", name="Uninstall scratch-conn").click()
     dlg = page.locator("[data-uninstall-dialog]")
     expect(dlg.locator("[data-art-text]")).to_contain_text("Nothing depends on scratch-conn")
-    expect(dlg.locator("[data-art-text]")).to_contain_text("restored")
+    expect(dlg.locator("[data-art-text]")).to_contain_text("never moved or deleted")
     dlg.locator("[data-art-go]").click()
     page.wait_for_selector("[data-msg]:has-text('Uninstalled connector scratch-conn')")
+    page.wait_for_selector("[data-msg]:has-text('remove that file')")                          # the words that tell the operator what is left to do
     expect(row(page, "scratch-conn")).to_have_count(0)
-    assert not (stack.work / "connectors" / "scratch-conn.yaml").exists()                    # moved out of the folder the server watches
-    assert list((stack.work / "data" / "uninstalled").glob("*-connector-scratch-conn/payload/scratch-conn.yaml"))
-    page.click("#artTabUninstalled")
-    expect(page.locator("tr[data-archive]")).to_have_count(1)
-    expect(page.locator("tr[data-archive]")).to_contain_text("scratch-conn")
-    page.get_by_role("button", name="Restore scratch-conn").click()
-    page.wait_for_selector("[data-msg]:has-text('Restored scratch-conn')")
-    expect(row(page, "scratch-conn")).to_have_count(1)
-    assert (stack.work / "connectors" / "scratch-conn.yaml").exists()
+    assert (stack.work / "connectors" / "scratch-conn.yaml").exists()                          # the operator's file is untouched
+    assert not list((stack.work / "data" / "uninstalled").glob("*-connector-scratch-conn"))    # nothing archived
     page.click("#artTabUninstalled")
     expect(page.locator("tr[data-archive]")).to_have_count(0)
 
 
-def test_a_wrongly_typed_name_deletes_nothing_and_the_right_one_does(stack, browser):
+def test_a_bi_file_of_the_site_is_hidden_by_its_uninstall_and_its_file_stays(stack, browser):
     page = open_page(browser)
     row(page, "lab-spare").get_by_role("button", name="Uninstall lab-spare").click()
     page.locator("[data-uninstall-dialog] [data-art-go]").click()
     page.wait_for_selector("[data-msg]:has-text('Uninstalled python lab-spare')")
-    page.click("#artTabUninstalled")
-    page.get_by_role("button", name="Delete lab-spare permanently").click()
-    typed = page.locator("[data-typed-dialog]")
-    expect(typed).to_be_visible()
-    typed.locator("[data-typed-input]").fill("lab-spar")
-    expect(typed.locator("[data-typed-yes]")).to_be_disabled()                               # until the exact name is typed
-    assert list((stack.work / "data" / "uninstalled").glob("*-bi-lab-spare"))                # still there
-    typed.locator("[data-typed-input]").fill("lab-spare")
-    typed.locator("[data-typed-yes]").click()
-    page.wait_for_selector("[data-msg]:has-text('Deleted the archive of lab-spare permanently')")
+    page.wait_for_selector("[data-msg]:has-text('remove that file')")
+    assert list(stack.work.rglob("lab-spare.python.yaml"))                                     # still where the operator put it
     assert not list((stack.work / "data" / "uninstalled").glob("*-bi-lab-spare"))
+    page.click("#artTabUninstalled")
+    expect(page.locator("tr[data-archive]")).to_have_count(0)
 
 
 def test_a_bi_file_is_checked_before_it_is_placed(stack, browser, tmp_path):
@@ -186,11 +174,13 @@ def test_a_bi_file_is_checked_before_it_is_placed(stack, browser, tmp_path):
                     'columns:\n  itemId: { path: "$.itemId", type: string, key: true }\n', encoding="utf-8")
     page.set_input_files("[data-bi-file]", str(good))
     expect(page.locator("[data-bi-result]")).to_contain_text("Valid table lab.more")
-    target = stack.work / "config" / "tables" / "lab" / "more.table.yaml"
+    target = stack.work / "data" / "admin" / "bi-uploads" / "tables" / "lab" / "more.table.yaml"      # Drishti's own folder, never the site's
+    site_copy = stack.work / "config" / "tables" / "lab" / "more.table.yaml"
     assert not target.exists()                                                                 # a check writes nothing
     page.click("[data-bi-place]")
     page.wait_for_selector("[data-msg]:has-text('Placed more.table.yaml')")
     assert target.exists()
+    assert not site_copy.exists()                                                              # the operator's folder is never written
     expect(row(page, "lab.more")).to_have_count(1)
     other = tmp_path / "more2.table.yaml"
     other.write_text(good.read_text(encoding="utf-8").replace("lab.more", "lab.other"), encoding="utf-8")

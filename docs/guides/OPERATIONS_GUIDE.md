@@ -1526,8 +1526,8 @@ user the admin role) ([CLI_REFERENCE.md](CLI_REFERENCE.md#server-packs-deploy-hi
 Everything an administrator installs is a file or folder the server watches: **domain packs** (`config/packs`, `data/packs/installed`),
 **connector files** (`config/connectors`) and the **shipped BI files** (tables and models in `config/tables/<domain>`; reports, boards, notebooks
 and Python items in `config/bi`). **Admin → Artifacts** (`/admin/artifacts`, administrators only) lists them all, says what depends on each before
-you touch it, and offers a way out that cannot lose anything: **disable** (keep it, switch it off) or **uninstall** (move it to an archive you can
-restore from). The same dialog opens from **Admin → Packs** (*Uninstall…* on each pack), **Admin → Connectors** and **Admin → BI** (*Shipped
+you touch it, and offers a way out that cannot lose anything: **disable** (keep it, switch it off) or **uninstall** (switch it off and hide it; the file stays
+for you to remove, and only what Drishti keeps itself goes to an archive you can restore from). The same dialog opens from **Admin → Packs** (*Uninstall…* on each pack), **Admin → Connectors** and **Admin → BI** (*Shipped
 files*). Files you add, edit or delete by hand are still picked up; this page is the careful way.
 
 ### 10.1 The list and the impact
@@ -1567,9 +1567,14 @@ server can see.
 
 ![The list after disabling lab-base and lab-child: both packs show status disabled and an Enable button](img/artifacts/03b-disabled-list.jpg)
 
-**Uninstall…** first asks for the impact. With nothing depending on it, it offers **Uninstall**, which **moves** the file or folder to
+**Uninstall…** first asks for the impact. With nothing depending on it, it offers **Uninstall**. **Drishti never moves, rewrites or deletes your files**
+(a connector file, a pack folder of the site's folders, a BI or table file of the site): Uninstall **switches the artifact off and hides it**
+(a pack is switched off, a connector is hidden by an override and switched off in the switch ledger, a BI file joins the hidden list) and the answer names
+the file or folder that still defines it: *`<name>` is switched off and hidden; `<path>` still defines it: remove that file to remove it for good*.
+Remove it yourself when you want it gone; **Enable** brings back one you have not removed. What Drishti keeps itself is moved to
 `data/uninstalled/<timestamp>-<kind>-<name>/` (`payload/` exactly as it was, and `uninstalled.json`: who, when, what depended on it, where it came
-from; setting `drishti.admin.uninstalled-dir`); the watchers then unload, stop or drop it as if deleted. With dependants, **Uninstall is not
+from; setting `drishti.admin.uninstalled-dir`): a pack deployed from an archive (`data/packs/installed`) and a BI file uploaded here
+(`data/admin/bi-uploads`, setting `drishti.admin.bi-uploads-dir`). With dependants, **Uninstall is not
 offered**: the dialog lists them and offers **Disable instead**, and the server refuses the call too (`409 DRS-5041`). To **take the dependants
 along**, tick *Also disable or uninstall what depends on it* and **type the artifact's name** (else `422 DRS-5043`): packs that extend it are
 uninstalled (deepest first), connectors only it uses disabled, dependent BI files hidden; people's own saved items stay and say so when opened.
@@ -1578,11 +1583,12 @@ the setting and restart, or disable it): both `DRS-5044`. A connector defined on
 
 ![Uninstall with nothing depending on it: the dialog says so and that the artifact goes to the archive and can be restored](img/artifacts/04-uninstall-unused.jpg)
 
-**The Uninstalled tab**: **Restore** moves an archive back where it came from and the watchers pick it up; if the name exists again it is refused
+**The Uninstalled tab**: **Restore** moves an archive back where it came from (always a folder Drishti keeps; an archive an earlier release made of one of your own
+files is refused with the path to copy it back from yourself) and the watchers pick it up; if the name exists again it is refused
 (`409 DRS-5042`) unless you choose **replace** and type the name (the one in the way is archived first). What was switched off with it stays off
 until you **Enable** it. **Delete permanently** removes an archive for good (type its name). **Retention**: archives older than
 `drishti.admin.uninstalled-keep` (30 days; `0` keeps them) are removed once a day, each audited; back up `data/uninstalled` with `data/` to keep
-them longer. Keep `data/` on the same disk as `config/` so an uninstall is one atomic move.
+them longer. Keep `data/uninstalled` and `data/packs/installed` on the same disk so an uninstall is one atomic move.
 
 ![The Uninstalled tab: the archive of scratch-conn with who uninstalled it, when and what depended on it, and Restore and Delete permanently](img/artifacts/05-uninstalled.jpg)
 
@@ -1611,7 +1617,7 @@ Every action and every refusal is an audit event (subject `<kind>:<name>`): `art
 
 ```text
 artifact-disabled     pack:lab-base  impact: Packs that extend it (1), Connectors only it uses (1), BI tables (1), BI reports (1); choice: with dependants; result: off, kept on disk; also off: [lab-child]
-artifact-uninstalled  connector:scratch-conn  impact: nothing depends on it; choice: alone; result: archived as 20261012T142658-connector-scratch-conn
+artifact-uninstalled  connector:scratch-conn  impact: nothing depends on it; choice: alone; result: switched off and hidden; the operator's file is untouched
 ```
 
 The endpoints are under `/api/v1/admin/artifacts` ([API_REFERENCE.md](API_REFERENCE.md#223-administration-artifacts-apiv1adminartifacts)): the list, `impact`,

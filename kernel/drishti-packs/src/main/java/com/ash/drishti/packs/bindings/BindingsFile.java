@@ -32,8 +32,9 @@ import java.util.Map;
 
 /**
  * {@code config/bindings.yaml}, the one home of the site's data bindings (docs/architecture/KERNEL_AND_MODULES.md section 5.4, decision Q2).
- * Read whole, written whole and atomically (the previous file kept as {@code bindings.yaml.bak}). Where it lives: {@code drishti.bindings.file},
- * else {@code bindings.yaml} beside the connectors' folder.
+ * The operator's file is read, never written. An edit in Admin is Drishti's own copy under the data folder ({@code <data>/admin/bindings.yaml}),
+ * written whole and atomically (the previous copy kept as {@code bindings.yaml.bak}); while that copy exists it is the one read, whole, over the
+ * operator's file. Where the operator's file lives: {@code drishti.bindings.file}, else {@code bindings.yaml} beside the connectors' folder.
  */
 public final class BindingsFile {
 
@@ -51,28 +52,36 @@ public final class BindingsFile {
             """;
 
     private final Path file;
+    /** Drishti's own copy of the bindings, written by Admin (under the data folder); read over {@link #file} when it exists. */
+    private final Path adminCopy;
     private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();   // file I/O under a lock that never pins a virtual thread
 
-    public BindingsFile(Path file) {
+    public BindingsFile(Path file, Path adminCopy) {
         this.file = file;
+        this.adminCopy = adminCopy;
     }
 
     /**
      * The file beside a connectors' folder: {@code config/connectors} → {@code config/bindings.yaml}; a folder named otherwise ({@code site-a})
      * → {@code site-a-bindings.yaml} beside it, so two sites' folders in one parent never share a file.
      */
-    public static BindingsFile besideConnectors(Path connectorsDir) {
+    public static BindingsFile besideConnectors(Path connectorsDir, Path adminCopy) {
         Path dir = connectorsDir.toAbsolutePath().normalize();
         String name = dir.getFileName() == null ? "connectors" : dir.getFileName().toString();
-        return new BindingsFile(dir.resolveSibling("connectors".equals(name) ? "bindings.yaml" : name + "-bindings.yaml"));
+        return new BindingsFile(dir.resolveSibling("connectors".equals(name) ? "bindings.yaml" : name + "-bindings.yaml"), adminCopy);
+    }
+
+    /** The file read now: Drishti's copy of an Admin edit when there is one, else the operator's file. */
+    private Path effective() {
+        return adminCopy != null && Files.isRegularFile(adminCopy) ? adminCopy : file;
     }
 
     public Path path() {
-        return file;
+        return effective();
     }
 
     public boolean exists() {
-        return Files.isRegularFile(file);
+        return Files.isRegularFile(effective());
     }
 
     /** The file's bindings; {@link Bindings#NONE} when there is no file. */
@@ -92,7 +101,8 @@ public final class BindingsFile {
     /** The file's text, or null when there is none. */
     public String text() {
         try {
-            return Files.isRegularFile(file) ? Files.readString(file, StandardCharsets.UTF_8) : null;
+            Path f = effective();
+            return Files.isRegularFile(f) ? Files.readString(f, StandardCharsets.UTF_8) : null;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -113,21 +123,24 @@ public final class BindingsFile {
         }
     }
 
-    /** Writes {@code b}, keeping the previous file as {@code bindings.yaml.bak}. */
+    /** Writes {@code b} to Drishti's own copy (never the operator's file), keeping the previous copy as {@code bindings.yaml.bak}. */
     public void write(Bindings b) {
-        com.ash.drishti.api.Roots.guardWrite(file);      // never into the release folder
+        if (adminCopy == null) {
+            throw new IllegalStateException("no folder is named for Admin's copy of the bindings");
+        }
+        Path out = adminCopy;
         lock.lock();
         try {
-            Files.createDirectories(file.toAbsolutePath().getParent());
-            if (Files.isRegularFile(file)) {
-                Files.copy(file, file.resolveSibling(file.getFileName() + ".bak"), StandardCopyOption.REPLACE_EXISTING);
+            Files.createDirectories(out.toAbsolutePath().getParent());
+            if (Files.isRegularFile(out)) {
+                Files.copy(out, out.resolveSibling(out.getFileName() + ".bak"), StandardCopyOption.REPLACE_EXISTING);
             }
-            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+            Path tmp = out.resolveSibling(out.getFileName() + ".tmp");
             Files.writeString(tmp, render(b), StandardCharsets.UTF_8);
             try {
-                com.ash.drishti.api.FileReplace.atomically(tmp, file);
+                com.ash.drishti.api.FileReplace.atomically(tmp, out);
             } catch (AtomicMoveNotSupportedException e) {
-                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(tmp, out, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);

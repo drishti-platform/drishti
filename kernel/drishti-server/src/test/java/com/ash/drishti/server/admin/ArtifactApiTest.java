@@ -84,6 +84,7 @@ class ArtifactApiTest {
         r.add("drishti.tables.site", () -> root.resolve("tables").toString());          // the site layer, the only one Admin writes: under the test's folder, never the source tree
         r.add("drishti.sources.connectors-dir", () -> root.resolve("connectors").toString());
         r.add("drishti.admin.uninstalled-dir", () -> root.resolve("uninstalled").toString());
+        r.add("drishti.admin.bi-uploads-dir", () -> root.resolve("uploads").toString());     // Drishti's own folder: an upload never lands in the site's
         r.add("drishti.admin.hidden-bi-file", () -> root.resolve("hidden.txt").toString());
         r.add("drishti.identity.database-url", () -> "jdbc:sqlite:" + root.resolve("identity/identity.db"));
         r.add("drishti.bi.query.store-dir", () -> root.resolve("bi-store").toString());
@@ -109,6 +110,7 @@ class ArtifactApiTest {
     @Autowired BiFolder folder;
     @Autowired EmbedAppStore embeds;
     @Autowired com.ash.drishti.server.connectors.ConnectorManager connectors;
+    @Autowired ArtifactService artifacts;
 
     private static boolean ready;
 
@@ -317,46 +319,36 @@ class ArtifactApiTest {
 
     @Test
     @Order(8)
-    void anUnusedConnectorIsArchivedAndRestoredAndAClashNeedsReplace() throws Exception {
+    void anUnusedConnectorOfAnAdminOverrideIsDeletedAndAnArchiveOfTheOperatorsIsNeverRestoredInto() throws Exception {
         String body = "{\"plugin\":\"file\",\"kinds\":[\"artfree\"],\"settings\":{\"root\":" + json(root.resolve("data2")) + "}}";
         mvc.perform(put("/api/v1/admin/connectors/art-free").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
         assertThat(json("/api/v1/admin/artifacts/impact?kind=connector&name=art-free").path("blocked").asBoolean()).isFalse();
         JsonNode done = JSON.readTree(act("/uninstall", "{\"kind\":\"connector\",\"name\":\"art-free\"}"));
-        String id = done.path("archive").asText();
+        assertThat(done.path("ok").asBoolean()).isTrue();
+        assertThat(done.has("archive")).isFalse();                                  // an override is a database row: nothing to archive, no file was made or moved
         assertThat(root.resolve("connectors/art-free.yaml")).doesNotExist();
-        assertThat(root.resolve("uninstalled").resolve(id).resolve("payload/art-free.yaml")).exists();
         mvc.perform(get("/api/v1/admin/connectors/art-free")).andExpect(status().isNotFound());
-        // someone makes the name again: a restore is refused
-        mvc.perform(put("/api/v1/admin/connectors/art-free").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/admin/artifacts/uninstalled/" + id + "/restore").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("DRS-5042"));
-        mvc.perform(post("/api/v1/admin/artifacts/uninstalled/" + id + "/restore").contentType(MediaType.APPLICATION_JSON).content("{\"replace\":true,\"confirm\":\"x\"}"))
-                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("DRS-5043"));
-        JsonNode back = JSON.readTree(mvc.perform(post("/api/v1/admin/artifacts/uninstalled/" + id + "/restore").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"replace\":true,\"confirm\":\"art-free\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        assertThat(back.path("replaced").asBoolean()).isTrue();
-        assertThat(root.resolve("connectors/art-free.yaml")).exists();
-        mvc.perform(get("/api/v1/admin/connectors/art-free")).andExpect(status().isOk());
-        // the replaced one is itself in the archive: nothing is lost
-        JsonNode archives = json("/api/v1/admin/artifacts/uninstalled").path("archives");
-        assertThat(archives).hasSize(1);
-        String kept = archives.get(0).path("id").asText();
-        mvc.perform(delete("/api/v1/admin/artifacts/uninstalled/" + kept + "?confirm=nope")).andExpect(status().isUnprocessableEntity());
-        mvc.perform(delete("/api/v1/admin/artifacts/uninstalled/" + kept + "?confirm=art-free")).andExpect(status().isOk());
-        assertThat(root.resolve("uninstalled").resolve(kept)).doesNotExist();
+        // an archive an earlier release made of the operator's file is never put back by the server
+        Path src = Files.writeString(root.resolve("old-art-old.yaml"), "plugin: file\n");
+        ArtifactArchive.Entry old = artifacts.archive().archive("connector", "", "art-old", "connectors", "art-old.yaml", src, "tester", "an earlier release");
+        mvc.perform(post("/api/v1/admin/artifacts/uninstalled/" + old.id() + "/restore").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.detail").value(containsString("copy ")));
+        assertThat(root.resolve("connectors/art-old.yaml")).doesNotExist();
+        mvc.perform(delete("/api/v1/admin/artifacts/uninstalled/" + old.id() + "?confirm=art-old")).andExpect(status().isOk());
+        assertThat(root.resolve("uninstalled").resolve(old.id())).doesNotExist();
     }
 
     @Test
     @Order(85)
-    void aConnectorThatWasThereAtStartIsGoneAfterItsUninstallNotListedAsApplicationDefined() throws Exception {
+    void aConnectorFileIsSwitchedOffAndHiddenByItsUninstallAndTheFileStaysForTheOperatorToRemove() throws Exception {
         assertThat(find(json("/api/v1/admin/artifacts").path("artifacts"), "connector", "art-boot").path("origin").asText()).isEqualTo("file");
         JsonNode done = JSON.readTree(act("/uninstall", "{\"kind\":\"connector\",\"name\":\"art-boot\"}"));
         assertThat(done.path("ok").asBoolean()).isTrue();
+        assertThat(done.has("archive")).isFalse();
+        assertThat(done.path("note").asText()).contains("switched off and hidden", "art-boot.yaml", "remove that file");
+        assertThat(root.resolve("connectors/art-boot.yaml")).exists();                       // the operator's file is untouched
         assertThat(json("/api/v1/admin/artifacts").path("artifacts").findValuesAsText("name")).doesNotContain("art-boot");
         mvc.perform(get("/api/v1/admin/connectors/art-boot")).andExpect(status().isNotFound());
-        mvc.perform(post("/api/v1/admin/artifacts/uninstalled/" + done.path("archive").asText() + "/restore").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isOk());
-        assertThat(find(json("/api/v1/admin/artifacts").path("artifacts"), "connector", "art-boot").path("origin").asText()).isEqualTo("file");
     }
 
     @Test
@@ -373,7 +365,7 @@ class ArtifactApiTest {
 
     @Test
     @Order(10)
-    void biFilesAreHiddenNotDeletedAndAnUnusedOneIsArchived() throws Exception {
+    void biFilesAreHiddenNotDeletedAndAnUnusedOneOfTheSitesIsHiddenToo() throws Exception {
         act("/disable", "{\"kind\":\"bi\",\"subtype\":\"report\",\"name\":\"art-overview\"}");
         assertThat(folder.item("file:report:art-overview")).isEmpty();                            // hidden from the catalogue
         assertThat(root.resolve("bi/reports/art-overview.report.yaml")).exists();                 // and kept
@@ -384,17 +376,17 @@ class ArtifactApiTest {
         mvc.perform(post("/api/v1/admin/artifacts/uninstall").contentType(MediaType.APPLICATION_JSON).content("{\"kind\":\"bi\",\"subtype\":\"report\",\"name\":\"art-overview\"}"))
                 .andExpect(status().isConflict());
         JsonNode done = JSON.readTree(act("/uninstall", "{\"kind\":\"bi\",\"subtype\":\"python\",\"name\":\"art-free\"}"));
-        assertThat(root.resolve("bi/python/art-free.python.yaml")).doesNotExist();
+        assertThat(done.has("archive")).isFalse();
+        assertThat(done.path("note").asText()).contains("switched off and hidden", "art-free.python.yaml", "remove that file");
+        assertThat(root.resolve("bi/python/art-free.python.yaml")).exists();                       // the site's file is never moved
         assertThat(folder.item("file:python:art-free")).isEmpty();
-        mvc.perform(post("/api/v1/admin/artifacts/uninstalled/" + done.path("archive").asText() + "/restore").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isOk());
-        assertThat(root.resolve("bi/python/art-free.python.yaml")).exists();
+        act("/enable", "{\"kind\":\"bi\",\"subtype\":\"python\",\"name\":\"art-free\"}");
         assertThat(folder.item("file:python:art-free")).isPresent();
     }
 
     @Test
     @Order(11)
-    void uploadingABiFileIsCheckedFirstThenPlacedAndAClashNeedsReplace() throws Exception {
+    void uploadingABiFileIsCheckedFirstThenKeptByDrishtiAndAClashNeedsReplace() throws Exception {
         String good = "rachana: 3\ntable: art.new_widgets\nversion: 1.0.0\ntitle: Art new\nfrom: { connector: art-used, kind: artwidget }\n"
                 + "keys: [WID]\ncolumns:\n  WID: { path: \"$.WID\", type: string, key: true }\n";
         mvc.perform(post("/api/v1/admin/artifacts/bi/check?file=bad name.txt").contentType(MediaType.APPLICATION_OCTET_STREAM).content(good))
@@ -413,7 +405,8 @@ class ArtifactApiTest {
         mvc.perform(post("/api/v1/admin/artifacts/bi?file=art-new.dataset.yaml").contentType(MediaType.APPLICATION_OCTET_STREAM).content("dataset: art-new\n"))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("DRS-5044"));
         mvc.perform(post("/api/v1/admin/artifacts/bi?file=new_widgets.table.yaml").contentType(MediaType.APPLICATION_OCTET_STREAM).content(good)).andExpect(status().isOk());
-        assertThat(root.resolve("tables/art/new_widgets.table.yaml")).exists();
+        assertThat(root.resolve("uploads/tables/art/new_widgets.table.yaml")).exists();             // Drishti's own folder
+        assertThat(root.resolve("tables/art/new_widgets.table.yaml")).doesNotExist();               // the site's is never written
         assertThat(folder.item("file:table:art.new_widgets")).isPresent();
         mvc.perform(post("/api/v1/admin/artifacts/bi/check?file=new_widgets.table.yaml").contentType(MediaType.APPLICATION_OCTET_STREAM).content(good))
                 .andExpect(jsonPath("$.exists").value(true)).andExpect(jsonPath("$.replacesImpact").value(containsString("Embed hosts (1)")));
@@ -421,14 +414,15 @@ class ArtifactApiTest {
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DRS-5042"));
         mvc.perform(post("/api/v1/admin/artifacts/bi?file=new_widgets.table.yaml&replace=true&confirm=art.new_widgets").contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .content(good + "# v2\n")).andExpect(status().isOk());
-        assertThat(Files.readString(root.resolve("tables/art/new_widgets.table.yaml"))).endsWith("# v2\n");
+        assertThat(Files.readString(root.resolve("uploads/tables/art/new_widgets.table.yaml"))).endsWith("# v2\n");
         assertThat(json("/api/v1/admin/artifacts/uninstalled").path("archives").findValuesAsText("name")).contains("art.new_widgets");
         // a model of the table layer is checked by the layer's reader and placed in its domain's folder
         String model = "rachana: 3\nmodel: widgets\nversion: 1.0.0\ntables:\n  w: { table: art.new_widgets, role: fact }\nmeasures:\n  N: { expr: count(w) }\n";
         mvc.perform(post("/api/v1/admin/artifacts/bi/check?file=widgets.model.yaml").contentType(MediaType.APPLICATION_OCTET_STREAM).content(model.replace("tables:", "datasets:")))
                 .andExpect(jsonPath("$.valid").value(false));
         mvc.perform(post("/api/v1/admin/artifacts/bi?file=widgets.model.yaml").contentType(MediaType.APPLICATION_OCTET_STREAM).content(model)).andExpect(status().isOk());
-        assertThat(root.resolve("tables/bi/widgets.model.yaml")).exists();
+        assertThat(root.resolve("uploads/tables/bi/widgets.model.yaml")).exists();
+        assertThat(root.resolve("tables/bi/widgets.model.yaml")).doesNotExist();
         assertThat(folder.item("file:model:widgets")).isPresent();
     }
 

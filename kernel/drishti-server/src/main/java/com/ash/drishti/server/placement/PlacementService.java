@@ -85,7 +85,10 @@ public final class PlacementService {
     public record Route(boolean here, String node, String reason) {
     }
 
+    /** The operator's {@code placement.yaml}: read, never written. */
     private final Path file;
+    /** Drishti's own copy of the placement an Admin apply or a member's adoption made (under the data folder, beside the plans); the higher version of the two counts. */
+    private final Path adminFile;
     private final Path plansFile;
     private final Supplier<List<NodeView>> nodes;
     private final Supplier<String> self;
@@ -150,6 +153,7 @@ public final class PlacementService {
             Supplier<Collection<ModuleParts>> inProcess, AuditLog audit, Clock clock) {
         this.file = file;
         this.plansFile = plansFile;
+        this.adminFile = plansFile.resolveSibling("placement.yaml");
         this.nodes = nodes;
         this.self = self;
         this.inProcess = inProcess;
@@ -173,12 +177,16 @@ public final class PlacementService {
     /** Reads the file again when it changed (a hand edit, an apply) and adopts it; a file that does not read keeps the last good one. */
     public void refresh() {
         try {
-            long stamp = Files.isRegularFile(file) ? Files.getLastModifiedTime(file).toMillis() ^ Files.size(file) : 0;
+            long stamp = stamp(file) * 31 + stamp(adminFile);
             if (stamp == seen) {
                 return;
             }
-            String text = stamp == 0 ? "" : Files.readString(file);
-            Placement p = Placement.read(text);
+            Placement mine = Files.isRegularFile(file) ? Placement.read(Files.readString(file)) : Placement.read("");
+            Placement p = mine;
+            if (Files.isRegularFile(adminFile)) {
+                Placement admin = Placement.read(Files.readString(adminFile));
+                p = admin.version() >= mine.version() ? admin : mine;           // the higher version counts; Drishti's copy wins a tie
+            }
             current = p;
             fileProblem = null;
             seen = stamp;
@@ -186,6 +194,10 @@ public final class PlacementService {
             fileProblem = file.getFileName() + " is not applied (the last good placement stays): " + e.getMessage();
             LOG.warn("placement: {}", fileProblem);
         }
+    }
+
+    private static long stamp(Path f) throws IOException {
+        return Files.isRegularFile(f) ? Files.getLastModifiedTime(f).toMillis() ^ Files.size(f) : 0;
     }
 
     public Placement current() {
@@ -438,20 +450,19 @@ public final class PlacementService {
     }
 
     private void write(Placement p) {
-        com.ash.drishti.api.Roots.guardWrite(file);      // never into the release folder
         try {
-            Files.createDirectories(file.toAbsolutePath().getParent());
-            if (Files.isRegularFile(file)) {
-                Files.copy(file, file.resolveSibling(file.getFileName() + ".bak"), StandardCopyOption.REPLACE_EXISTING);
+            Files.createDirectories(adminFile.toAbsolutePath().getParent());
+            if (Files.isRegularFile(adminFile)) {
+                Files.copy(adminFile, adminFile.resolveSibling(adminFile.getFileName() + ".bak"), StandardCopyOption.REPLACE_EXISTING);
             }
-            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+            Path tmp = adminFile.resolveSibling(adminFile.getFileName() + ".tmp");
             Files.writeString(tmp, p.toYaml());
-            com.ash.drishti.api.FileReplace.atomically(tmp, file);
+            com.ash.drishti.api.FileReplace.atomically(tmp, adminFile);
             current = p;
             fileProblem = null;
-            seen = Files.getLastModifiedTime(file).toMillis() ^ Files.size(file);
+            seen = stamp(file) * 31 + stamp(adminFile);
         } catch (IOException e) {
-            throw new DrishtiException(ErrorCode.PLACEMENT_REFUSED, "placement.yaml could not be written: " + e.getMessage(), e);
+            throw new DrishtiException(ErrorCode.PLACEMENT_REFUSED, "Drishti's copy of the placement could not be written: " + e.getMessage(), e);
         }
     }
 

@@ -129,7 +129,7 @@ class BindingServiceTest {
                 return List.of();
             }
         };
-        BindingService s = new BindingService(BindingsFile.besideConnectors(dir.resolve("connectors")), manager, router, packs,
+        BindingService s = new BindingService(BindingsFile.besideConnectors(dir.resolve("connectors"), dir.resolve("data/admin/bindings.yaml")), manager, router, packs,
                 new DataNeeds(needs, computed, List.of()), m -> true, () -> false, audit, dir.resolve("data/bindings/proposals.json"), Clock.systemUTC());
         s.refresh();
         return s;
@@ -152,7 +152,8 @@ class BindingServiceTest {
         assertThat(router[0].serving("scenario-set")).extracting(SourceRouter.Serving::name).containsExactly("risk-two");
         assertThat(s.resolve(false).kinds().get("scenario-set").state()).isEqualTo(BindingState.BOUND);
         assertThat(s.offReason("VRES")).as("its function is back on").isEmpty();
-        assertThat(Files.readString(dir.resolve("bindings.yaml"))).contains("scenario-set").contains("risk-two");
+        assertThat(Files.readString(dir.resolve("data/admin/bindings.yaml"))).contains("scenario-set").contains("risk-two");
+        assertThat(dir.resolve("bindings.yaml")).as("the operator's file is never written").doesNotExist();
         assertThat(audited).containsExactly("alice binding-proposed binding/scenario-set", "bob binding-approved binding/scenario-set");
         assertThat(s.status()).containsKeys("kinds", "counts", "off", "proposals");
     }

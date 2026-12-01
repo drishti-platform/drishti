@@ -884,11 +884,12 @@ drishti:
       cache-ttl: 10m  # how long snapshot views and pictures are kept, by view, generation and rights profile
       recipients: count                         # the watermark names: count | names
   admin:                             # Admin, Artifacts: uninstalling packs, connector files and shipped BI files safely (docs/guides/OPERATIONS_GUIDE.md)
-    uninstalled-dir: ${DRISHTI_UNINSTALLED_DIR:${drishti.data.dir}/uninstalled}   # an uninstall MOVES the artifact here; nothing is deleted
+    uninstalled-dir: ${DRISHTI_UNINSTALLED_DIR:${drishti.data.dir}/uninstalled}   # what Drishti keeps itself (a deployed pack, an uploaded BI file) is MOVED here on uninstall; your own files are never touched
     uninstalled-keep: ${DRISHTI_UNINSTALLED_KEEP:30d}      # archives older than this are removed, once a day; 0 keeps them for ever
     uninstalled-prune-interval: 1d                        # how often the archive is pruned
     hidden-bi-file: ${drishti.data.dir}/admin/bi-hidden.txt   # the shipped BI files an administrator disabled (hidden from the catalogue)
     bi-upload-max-bytes: 1048576                          # the largest BI file Admin, Artifacts accepts
+    bi-uploads-dir: ${drishti.data.dir}/admin/bi-uploads    # where a BI file uploaded in Admin is kept (Drishti's own folder: bi/ and tables/; the site's BI folders are never written)
   reports:                           # scheduled reports: a search delivered as CSV on a schedule
     enabled: ${DRISHTI_REPORTS_ENABLED:true}   # the scheduler; run it on one server of a group (reports still run by hand)
     folder: ${DRISHTI_REPORTS_DIR:${drishti.data.dir}/reports}  # where report files are written

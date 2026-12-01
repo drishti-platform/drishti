@@ -17,6 +17,18 @@
 
 ## i9b (unreleased)
 
+### Operator files
+- **Admin → Artifacts never moves, writes or deletes an operator's file (owner rule of 2026-11-14, A-Z audit).** Uninstall of a connector file,
+  a pack of the site's folders or a BI or table file of the site switches it off and hides it (connector: the switch ledger and an override row;
+  pack: the pack switch; BI file: the hidden list) and the answer says which file or folder still defines it and that you remove it yourself (one
+  wording, `ConnectorManager.removeYourself`, shared with Admin → Connectors' delete). Only what Drishti keeps itself is archived: a pack
+  deployed from an archive and a BI file uploaded in Admin. An upload is kept under `drishti.admin.bi-uploads-dir` (`<data>/admin/bi-uploads`),
+  read by the BI folder after the site's own files; Restore refuses an archive of an operator's file with the path to copy back. Admin's
+  data bindings and module placement are kept in Drishti's own copy (`<data>/admin/bindings.yaml`, `<data>/placement/placement.yaml`) read over
+  `config/bindings.yaml` and `config/placement.yaml`, which are never written. `OperatorFilesGuardTest` (Java) and
+  `tests/test_no_operator_writes.py` (console) refuse a server class or console module that writes under an operator root; their baselines only
+  shrink (left: the approved Admin → Configuration keys, written to `application.local.yaml`).
+
 ### Connectors
 - **The server never writes a connector file (item 17, owner rule of 2026-11-14).** An Admin edit of a connector is a row of the new
   `drishti_override` table (scope `connector`; every earlier text in `drishti_override_log`, the newest 50 a connector, `drishti.overrides.keep`)

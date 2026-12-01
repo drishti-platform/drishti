@@ -55,7 +55,13 @@ public class ArtifactConfiguration {
     @Bean
     public ArtifactPaths artifactPaths(ConfigurableEnvironment env, ConnectorManager connectors, BiProperties bi) {
         return new ArtifactPaths(Path.of(PackPaths.packsDir(env)), Path.of(PackPaths.installedDir(env)), connectors.files().dir(), Path.of(bi.dir()),
-                Path.of(env.getProperty("drishti.tables.site", com.ash.drishti.api.Roots.site("tables"))), () -> PackPaths.resolution(env));
+                Path.of(env.getProperty("drishti.tables.site", com.ash.drishti.api.Roots.site("tables"))), () -> PackPaths.resolution(env))
+                .withUploads(Path.of(uploadsDir(env), "bi"), Path.of(uploadsDir(env), "tables"));
+    }
+
+    /** Drishti's own folder of BI files uploaded in Admin ({@code drishti.admin.bi-uploads-dir}, default {@code <data>/admin/bi-uploads}); never the operator's folder. */
+    public static String uploadsDir(org.springframework.core.env.Environment env) {
+        return env.getProperty("drishti.admin.bi-uploads-dir", PackPaths.dataDir(env) + "/admin/bi-uploads");
     }
 
     @Bean

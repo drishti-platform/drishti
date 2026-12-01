@@ -1960,7 +1960,7 @@ On the demo lakes it lists the seven packs' connectors: the three trade connecto
 **Uninstalling safely.** The page has one way out for a connector that has a file, **Uninstall…** (there is no separate Delete button;
 `DELETE /{name}` remains for scripts: it switches the connector off and hides it, and never removes your file). It asks what depends on the connector
 (the packs and kinds that read through it, BI datasets that scan it, whether a pack's template would write it back), refuses while
-anything does, and otherwise **moves the file** to `<data dir>/uninstalled/` where **Admin → Artifacts → Uninstalled** restores it as a file. A
+anything does, and otherwise **switches the connector off and hides it**: your file is never moved or deleted, and the answer names it (*remove that file to remove the connector for good*). A
 connector a pack's template names is only disabled or reset. See [OPERATIONS_GUIDE.md section 18](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely).
 
 The list shows each connector's **origin** (`file`, `pack` for a template with no file yet), plugin, kinds, **status** with the plugin's own health beside it, which packs use it (and for which kinds), and when it
@@ -2028,8 +2028,7 @@ connector on every node and says what state it reached. **Two editors cannot ove
 ETag) and the server refuses a stale one with *changed since you read it*, offering **Load the current version**.
 
 Row actions: **Disable / Enable** (keeps the rest of the file), **Reset to pack default** (for a connector a pack suggests: the file is
-replaced by the suggestion and your text is kept in the history), and **Uninstall…** (a file no pack suggests; it moves to the archive
-and **Admin → Artifacts → Uninstalled** restores it). A connector a pack suggests is never uninstalled: reset it or disable it. Before
+replaced by the suggestion and your text is kept in the history), and **Uninstall…** (a file no pack suggests; it is switched off and hidden, and the page names the file for you to remove). A connector a pack suggests is never uninstalled: reset it or disable it. Before
 you disable or uninstall a connector that packs use, the page lists them and asks:
 
 ![Disabling a connector a pack uses asks first](img/connector_files/09-disable-asks.jpg)

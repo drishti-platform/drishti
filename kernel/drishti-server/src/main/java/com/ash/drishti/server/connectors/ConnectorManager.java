@@ -1471,9 +1471,9 @@ public final class ConnectorManager {
             if (lower) {
                 write(name, "hidden: true\n", true, reason, actor);
                 recorder.record(name, false, "deleted in Admin" + (reason == null || reason.isBlank() ? "" : ": " + reason), actor);
-                out.put("message", name + " is switched off and hidden; " + (file ? files.file(name) + " still defines it: remove that file to remove the connector for good"
-                        : t.isPresent() ? t.get().owner() + "'s template still defines it: remove that " + (t.get().owner().startsWith("module") ? "module" : "pack")
-                                + " to remove the connector for good" : "the server's configuration still defines it: remove it there"));
+                out.put("message", file ? removeYourself(name, files.file(name).toString(), "file", "connector")
+                        : t.isPresent() ? removeYourself(name, t.get().owner() + "'s template", t.get().owner().startsWith("module") ? "module" : "pack", "connector")
+                        : name + " is switched off and hidden; the server's configuration still defines it: remove it there");
             } else {
                 withdraw(name, "deleted in Admin", actor);
                 out.put("message", name + " is deleted");
@@ -1487,6 +1487,14 @@ public final class ConnectorManager {
         } finally {
             scanLock.unlock();
         }
+    }
+
+    /**
+     * The one wording of an Admin delete or uninstall of something the operator's (or the release's) files define: the server never removes
+     * those, so it is switched off and hidden and the operator is told what to remove ({@code of}: connector, pack, file).
+     */
+    public static String removeYourself(String name, String where, String what, String of) {
+        return name + " is switched off and hidden; " + where + " still defines it: remove that " + what + " to remove the " + of + " for good";
     }
 
     /** Admin, Health's comparison of this node's connector files with the other nodes'. */

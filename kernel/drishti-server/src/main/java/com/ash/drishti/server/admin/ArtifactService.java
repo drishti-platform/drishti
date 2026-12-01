@@ -46,8 +46,10 @@ import org.slf4j.LoggerFactory;
  * Admin, Artifacts: the actions on installed packs, connector files and shipped BI files, and the safe way out of them.
  * <b>Disable</b> keeps the artifact and switches it off (a pack off for everyone, a connector {@code enabled: false}, a BI file hidden
  * from the catalogue). <b>Uninstall</b> is refused with the impact while anything depends on the artifact, unless the administrator
- * chooses to take the dependants along (and types the name), and it <em>moves</em> the folder or file into the archive
- * ({@link ArtifactArchive}); the watchers then see it gone and unload or stop it as they always do. <b>Restore</b> moves it back.
+ * chooses to take the dependants along (and types the name). The server never writes, moves or deletes an operator's file or folder: an
+ * artifact the operator's (or the release's) files define is switched off and hidden, and the answer says which file or folder to remove
+ * ({@link #removeYourself}); only what Drishti keeps itself (a pack deployed from an archive, a BI file uploaded in Admin) is moved into
+ * the archive ({@link ArtifactArchive}). <b>Restore</b> moves such an archive back; a switched-off artifact is switched back on by Enable.
  * Every action is audited with what depended on it, what was chosen and what happened, and every refusal is audited too.
  * One action at a time, so two administrators cannot take the same pack out from under each other.
  */
@@ -226,11 +228,14 @@ public final class ArtifactService {
             if (cascade && im.blocked()) {
                 cascade(kind, name, im, actor, also, switches);
             }
-            ArtifactArchive.Entry e = move(kind, subtype, name, actor, im.summary());
+            Moved mv = move(kind, subtype, name, actor, im.summary(), switches, also);
+            ArtifactArchive.Entry e = mv.entry();
             settle(kind);
+            String how = e == null ? "switched off and hidden; the operator's file is untouched" : "archived as " + e.id();
             audit.record(actor, "artifact-uninstalled", subject(kind, name), "impact: " + im.summary() + "; choice: " + (cascade && im.blocked() ? "with dependants" : "alone")
-                    + "; result: archived as " + e.id() + (also.isEmpty() ? "" : "; also: " + also));
-            return result("uninstall", kind, subtype, name, im, e.id(), also, "moved to the archive " + e.id() + "; restore it from the Uninstalled tab");
+                    + "; result: " + how + (also.isEmpty() ? "" : "; also: " + also));
+            String note = e != null ? "moved to the archive " + e.id() + "; restore it from the Uninstalled tab" : mv.note();
+            return result("uninstall", kind, subtype, name, im, e == null ? null : e.id(), also, note);
         } finally {
             lock.unlock();
         }
@@ -244,7 +249,7 @@ public final class ArtifactService {
                     if ("pack".equals(kind)) {
                         extenders(name).forEach(p -> {
                             if (paths.packFolder(p).isPresent()) {
-                                move("pack", "", p, actor, "with " + name);
+                                move("pack", "", p, actor, "with " + name, switches, also);
                                 also.add("uninstalled pack " + p);
                             }
                         });
@@ -299,24 +304,41 @@ public final class ArtifactService {
         return order;
     }
 
-    private ArtifactArchive.Entry move(String kind, String subtype, String name, String actor, String summary) {
-        return switch (kind) {
+    /** What taking an artifact out did: the archive entry (null when nothing of the operator's was touched) and the words for the administrator. */
+    private record Moved(ArtifactArchive.Entry entry, String note) {}
+
+    /**
+     * Takes an artifact out. What Drishti keeps itself (a pack deployed from an archive, a BI file uploaded in Admin) is moved into the
+     * archive and its entry returned. Anything the operator's or the release's files define is never touched: it is switched off and
+     * hidden and the result is null (the caller tells the operator what to remove).
+     */
+    private Moved move(String kind, String subtype, String name, String actor, String summary, ConnectorManager.Recorder switches, List<String> also) {
+        switch (kind) {
             case "pack" -> {
                 ArtifactPaths.PackFolder f = paths.packFolder(name).orElseThrow(() -> notFound(kind, name));
-                yield archive.archive("pack", "", name, f.area(), f.dir().getFileName().toString(), f.dir(), actor, summary);
+                if ("installed".equals(f.area())) {
+                    return new Moved(archive.archive("pack", "", name, f.area(), f.dir().getFileName().toString(), f.dir(), actor, summary), null);
+                }
+                if (packs.packs().stream().anyMatch(p -> p.name().equals(name))) {
+                    access.setEnabled(name, false, "artifacts");
+                }
+                return new Moved(null, ConnectorManager.removeYourself(name, f.dir().toString(), "folder", "pack"));
             }
             case "connector" -> {
-                ConnectorFiles files = connectors.files();
-                Path file = files.file(name);
-                yield archive.archive("connector", "", name, "connectors", file.getFileName().toString(), file, actor, summary);
+                ConnectorManager.Change c = connectors.delete(name, null, true, actor, "uninstalled in Admin -> Artifacts", switches);
+                return new Moved(null, String.valueOf(c.detail().get("message")));
             }
             default -> {
                 Path file = paths.biFile(subtype, name);
-                ArtifactArchive.Entry e = archive.archive("bi", subtype, name, ArtifactPaths.biArea(subtype), paths.biRel(subtype, name), file, actor, summary);
-                hide(subtype, name, false);
-                yield e;
+                if (paths.isUpload(file)) {
+                    ArtifactArchive.Entry e = archive.archive("bi", subtype, name, ArtifactPaths.biArea(subtype), paths.biRel(subtype, name), file, actor, summary);
+                    hide(subtype, name, false);
+                    return new Moved(e, null);
+                }
+                hide(subtype, name, true);
+                return new Moved(null, ConnectorManager.removeYourself(name, file.toString(), "file", subtype));
             }
-        };
+        }
     }
 
     /** Tells the running server to look: the watchers would, but the answer should not wait for them. */
@@ -335,7 +357,14 @@ public final class ArtifactService {
         lock.lock();
         try {
             ArtifactArchive.Entry e = archive.find(id).orElseThrow(() -> new DrishtiException(ErrorCode.ARTIFACT_NOT_FOUND, "no archive '" + id + "'"));
-            Path target = paths.resolve(e.area(), e.rel());
+            Path target;
+            try {
+                target = paths.resolve(e.area(), e.rel());
+            } catch (DrishtiException notOurs) {
+                String msg = "archive " + id + " came from " + e.area() + ", which is the operator's: Drishti never writes there; copy " + archive.dir().resolve(id).resolve(ArtifactArchive.PAYLOAD) + " back yourself";
+                audit.record(actor, "artifact-refused", subject(e.kind(), e.name()), "restore of " + id + " refused: " + msg);
+                throw new DrishtiException(ErrorCode.ARTIFACT_INVALID, msg);
+            }
             boolean clash = Files.exists(target) || exists(e.kind(), e.subtype(), e.name());
             List<String> also = new ArrayList<>();
             if (clash) {
@@ -346,8 +375,10 @@ public final class ArtifactService {
                 if (!e.name().equals(confirm)) {
                     throw new DrishtiException(ErrorCode.ARTIFACT_CONFIRM, "type the name '" + e.name() + "' to replace the " + e.kind() + " that is there now");
                 }
-                ArtifactArchive.Entry old = move(e.kind(), e.subtype(), e.name(), actor, "replaced by restoring " + id);
-                also.add("the current one is archived as " + old.id());
+                ArtifactArchive.Entry old = move(e.kind(), e.subtype(), e.name(), actor, "replaced by restoring " + id, null, also).entry();
+                if (old != null) {
+                    also.add("the current one is archived as " + old.id());
+                }
             }
             archive.restoreTo(e, target);
             settle(e.kind());
@@ -422,20 +453,24 @@ public final class ArtifactService {
                 audit.record(actor, "artifact-refused", subject("bi", o.name().isEmpty() ? String.valueOf(filename) : o.name()), "install refused: " + o.problems());
                 throw new DrishtiException(ErrorCode.ARTIFACT_INVALID, "the file is not valid: " + String.join("; ", o.problems()));
             }
-            Path target = paths.biFile(o.subtype(), o.name());
+            Path target = paths.uploadFile(o.subtype(), o.name());       // Drishti's own folder, never the operator's
             List<String> also = new ArrayList<>();
-            if (Files.isRegularFile(target)) {
+            Path current = paths.biFile(o.subtype(), o.name());
+            if (Files.isRegularFile(current)) {
                 if (!replace) {
                     audit.record(actor, "artifact-refused", subject("bi", o.name()), "install refused: " + o.subtype() + " '" + o.name() + "' exists");
-                    throw new DrishtiException(ErrorCode.ARTIFACT_CONFLICT, o.subtype() + " '" + o.name() + "' exists; upload with replace to archive it and put this one in its place");
+                    throw new DrishtiException(ErrorCode.ARTIFACT_CONFLICT, o.subtype() + " '" + o.name() + "' exists; upload with replace to put this one in its place");
                 }
                 if (!o.name().equals(confirm)) {
                     throw new DrishtiException(ErrorCode.ARTIFACT_CONFIRM, "type the name '" + o.name() + "' to replace the " + o.subtype() + " that is there now");
                 }
-                ArtifactArchive.Entry old = move("bi", o.subtype(), o.name(), actor, "replaced by an upload");
-                also.add("the previous file is archived as " + old.id());
+                if (paths.isUpload(current)) {
+                    ArtifactArchive.Entry old = move("bi", o.subtype(), o.name(), actor, "replaced by an upload", null, also).entry();
+                    also.add("the previous upload is archived as " + old.id());
+                } else {
+                    also.add("the file of the site stays where it is; this upload is read in its place");
+                }
             }
-            com.ash.drishti.api.Roots.guardWrite(target);      // never into the release folder
             try {
                 Files.createDirectories(target.getParent());
                 Path tmp = com.ash.drishti.common.TempFiles.createFile(target.getParent(), o.name() + "-", ".part");
@@ -444,10 +479,11 @@ public final class ArtifactService {
             } catch (IOException e) {
                 throw new UncheckedIOException("cannot place " + target.getFileName() + ": " + e.getMessage(), e);
             }
+            hide(o.subtype(), o.name(), false);
             folder.reload();
             audit.record(actor, "artifact-installed", subject("bi", o.name()), o.subtype() + " file uploaded (" + body.length + " bytes); choice: " + (also.isEmpty() ? "new" : "replace")
                     + (o.warnings().isEmpty() ? "" : "; warnings: " + o.warnings()) + (also.isEmpty() ? "" : "; " + also));
-            Map<String, Object> out = result("install", "bi", o.subtype(), o.name(), null, null, also, "placed in " + paths.biKey(o.subtype(), o.name()));
+            Map<String, Object> out = result("install", "bi", o.subtype(), o.name(), null, null, also, "kept by Drishti as " + paths.biKey(o.subtype(), o.name()));
             out.put("warnings", o.warnings());
             return out;
         } finally {

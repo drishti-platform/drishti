@@ -378,7 +378,7 @@ PostgreSQL or S3 need none. A member that finds another recorded with a differen
 ### 1.9 Module placement
 
 A module's **parts** (its API, compute, pages, feeds) run on the nodes the site places them on, in **`config/placement.yaml`** (beside the
-connectors' folder; `drishti.placement.file` moves it). The design is
+connectors' folder; `drishti.placement.file` moves it; you edit it, Drishti only reads it: an apply in Admin is kept in `<data>/placement/placement.yaml`, and the higher version of the two counts). The design is
 [KERNEL_AND_MODULES.md section 4.11](../architecture/KERNEL_AND_MODULES.md#411-modules-in-a-cluster).
 
 ```yaml

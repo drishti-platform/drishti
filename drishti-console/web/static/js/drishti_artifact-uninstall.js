@@ -16,7 +16,7 @@
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* The safe uninstall, shared by Admin → Artifacts, Packs, Connectors and BI settings. A button with data-uninstall (data-kind,
    data-subtype, data-name) opens the dialog from _uninstall_dialog.html. The dialog asks the server what depends on the artifact before
-   offering anything: with nothing depending on it, Uninstall moves it to the archive; with dependants, Uninstall is refused and the
+   offering anything: with nothing depending on it, Uninstall switches it off and hides it (what Drishti keeps itself goes to the archive); with dependants, Uninstall is refused and the
    default is Disable (kept on disk, switched off); taking the dependants along needs the name typed. Every call is same-origin JSON to
    /admin/artifacts/api/...; the page is reloaded after a change and shows what was done (sessionStorage carries the sentence). */
 (function () {
@@ -188,7 +188,7 @@
       impact = res.body;
       drawImpact(host, impact);
       (impact.notes || []).forEach(function (n) { notes.appendChild(el('li', '', n)); });
-      var archiveNote = 'It is moved to the archive, not deleted, and can be restored from Uninstalled.';
+      var archiveNote = 'Your own files are never moved or deleted: it is switched off and hidden, and you are told which file to remove. What Drishti keeps itself (a pack deployed from an archive, a file uploaded here) is moved to the archive and can be restored from Uninstalled.';
       if (mode === 'disable') {
         text.textContent = impact.blocked
           ? 'Disabling keeps ' + name + ' on disk and switches it off. These depend on it and stop working while it is off.'

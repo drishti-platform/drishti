@@ -187,8 +187,9 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
     /** The site's {@code bindings.yaml}: {@code drishti.bindings.file}, else beside the connectors' folder. */
     public static com.ash.drishti.packs.bindings.BindingsFile bindingsFile(org.springframework.core.env.Environment env, String connectorsDir) {
         String f = env.getProperty(com.ash.drishti.packs.bindings.BindingsFile.PROPERTY, "");
-        return f.isBlank() ? com.ash.drishti.packs.bindings.BindingsFile.besideConnectors(java.nio.file.Path.of(connectorsDir))
-                : new com.ash.drishti.packs.bindings.BindingsFile(java.nio.file.Path.of(f));
+        java.nio.file.Path admin = java.nio.file.Path.of(PackPaths.dataDir(env), "admin", "bindings.yaml");     // Drishti's own copy of an Admin edit: the operator's file is never written
+        return f.isBlank() ? com.ash.drishti.packs.bindings.BindingsFile.besideConnectors(java.nio.file.Path.of(connectorsDir), admin)
+                : new com.ash.drishti.packs.bindings.BindingsFile(java.nio.file.Path.of(f), admin);
     }
 
     /** A pack's template as the server reads it: the readers of official results follow their publishing format (OfficialReaders). */

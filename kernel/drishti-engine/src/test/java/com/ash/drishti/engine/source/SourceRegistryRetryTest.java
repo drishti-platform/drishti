@@ -267,4 +267,47 @@ class SourceRegistryRetryTest {
             assertThat(r.retryStatus("beta")).isEmpty();
         }
     }
+
+    /** A lake-like connector that lists its kind's folder once, at start (as the Delta plugin opens its tables): a folder made later stays unseen. */
+    public static final class OpensAtStart implements SourcePlugin {
+        private volatile boolean held;
+
+        public PluginManifest manifest() {
+            return new PluginManifest("opens-at-start", "t", Set.of("var-official"), SourceCapabilities.FETCH_ONLY);
+        }
+
+        public void start(SourceContext c) {
+            held = java.nio.file.Files.isDirectory(java.nio.file.Path.of(c.setting("dir", "")));
+        }
+
+        public Optional<EntityDocument> fetch(EntityRef ref) {
+            return Optional.empty();
+        }
+
+        @Override
+        public boolean holdsNone(String kind) {
+            return !held;
+        }
+    }
+
+    @Test
+    void aConnectorOpenedBeforeItsFolderExistedIsStartedAgainWhenTheKindIsWritten(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp)
+            throws Exception {
+        java.nio.file.Path dir = tmp.resolve("risk-results").resolve("var-official");
+        var props = new SourcesProperties(Map.of(), null, Map.of("opens-at-start", new SourcesProperties.PluginSettings(false, Map.of())),
+                Duration.ofSeconds(1), null, Map.of("var-results", new SourcesProperties.ConnectorSettings("opens-at-start", true,
+                        List.of("var-official"), Map.of("dir", dir.toString()))), null, "off", null, Duration.ZERO);
+        RetryPolicy slow = new RetryPolicy(true, Duration.ofMinutes(5), 2.0, Duration.ofMinutes(5), 0, 3);
+        try (SourceRegistry r = new SourceRegistry(List.of(new OpensAtStart()), props, new JsonCodec(), slow)) {
+            assertThat(r.connectorStatuses().get("var-results").state()).isEqualTo("RUNNING");
+            assertThat(r.plugin("var-results").orElseThrow().holdsNone("var-official")).isTrue();     // started before the folder existed
+            java.nio.file.Files.createDirectories(dir);
+            java.nio.file.Files.writeString(dir.resolve("part-0.jsonl"), "{}\n");                     // the capture's publish
+            assertThat(r.written("var-official")).isEqualTo(1);
+            assertThat(r.plugin("var-results").orElseThrow().holdsNone("var-official")).isFalse();    // started again: it sees the table
+            assertThat(r.connectorStatuses().get("var-results").state()).isEqualTo("RUNNING");
+            assertThat(r.retryStatus("var-results")).isEmpty();
+            assertThat(r.written("var-official")).isEqualTo(1);                                       // holding it now: only refreshed
+        }
+    }
 }

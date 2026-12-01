@@ -76,9 +76,11 @@ public class ExposureEnginePath {
     /**
      * The one date every engine-path entry reads, as the in-tree route reads it ({@code ExposureService.date}): none asked, or one after the
      * newest the lake holds (business today before the day's load), is the newest; an earlier date is the one asked. No exposure paths at all
-     * is said in the in-tree route's words.
+     * is said in the in-tree route's words. The engine's absence is named first, before anything of the date (the refusal order of every
+     * engine route: the missing engine, then the data).
      */
     LocalDate dateOf(LocalDate asked) {
+        requireEngine();
         ExposureService es = service();
         LocalDate latest = es.loader().latest();
         if (latest == null) {
@@ -1903,13 +1905,19 @@ public class ExposureEnginePath {
         }
     }
 
-    private EngineAnswer call(Principal p, List<String> outputs, Map<String, Object> params, LocalDate date) {
-        date = dateOf(date);
+    /** The engine {@code ccr}, refused in one sentence when it does not run here. */
+    private Engines requireEngine() {
         Engines e = engines.get();
         if (e == null || !e.running(ENGINE)) {
             throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "the engine " + ENGINE + " is not running here (drishti-risk-ccr in lib/engines and "
                     + "config/engines/ccr.yaml); the exposure routes answer nothing on the engine path without it");
         }
+        return e;
+    }
+
+    private EngineAnswer call(Principal p, List<String> outputs, Map<String, Object> params, LocalDate date) {
+        date = dateOf(date);
+        Engines e = requireEngine();
         Map<String, Object> asked = params;
         if (params.containsKey("dates") && !outputs.contains("exposure-profile")) {        // dates all belongs to the profile only (the engine refuses it elsewhere)
             asked = new LinkedHashMap<>(params);

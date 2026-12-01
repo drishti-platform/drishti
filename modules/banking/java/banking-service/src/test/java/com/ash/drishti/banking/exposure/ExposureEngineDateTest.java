@@ -80,8 +80,30 @@ class ExposureEngineDateTest {
         ExposureLoader loader = mock(ExposureLoader.class);
         when(es.loader()).thenReturn(loader);
         when(es.props()).thenReturn(mock(ExposureProperties.class, org.mockito.Mockito.RETURNS_DEEP_STUBS));
-        ExposureEnginePath path = new ExposureEnginePath(provider(mock(Engines.class)), new org.springframework.mock.env.MockEnvironment(),
+        Engines engines = mock(Engines.class);
+        when(engines.running("ccr")).thenReturn(true);
+        ExposureEnginePath path = new ExposureEnginePath(provider(engines), new org.springframework.mock.env.MockEnvironment(),
                 provider(es), provider(mock(ExposureViews.class)));
         assertThatThrownBy(() -> path.dateOf(LocalDate.of(2026, 11, 30))).hasMessageContaining("no exposure paths in any connector");
+    }
+
+    /** RiskOffTest (the SimmRouteShapeTest rule): without the engine its absence is named first, before the lake's dates are looked at. */
+    @Test
+    void theEnginesAbsenceIsNamedBeforeTheDate() {
+        ExposureService es = mock(ExposureService.class);
+        ExposureLoader loader = mock(ExposureLoader.class);
+        when(es.loader()).thenReturn(loader);                          // no exposure paths either: the engine is still named first
+        when(es.props()).thenReturn(mock(ExposureProperties.class, org.mockito.Mockito.RETURNS_DEEP_STUBS));
+        for (Engines engines : new Engines[] {mock(Engines.class), null}) {
+            ExposureEnginePath path = new ExposureEnginePath(provider(engines), new org.springframework.mock.env.MockEnvironment(),
+                    provider(es), provider(mock(ExposureViews.class)));
+            assertThatThrownBy(() -> path.scope(null, "CPTY:C1", null, new ExposureEnginePath.Measures(null, null)))
+                    .isInstanceOfSatisfying(com.ash.drishti.api.error.DrishtiException.class,
+                            x -> assertThat(x.errorCode()).isEqualTo(com.ash.drishti.api.error.ErrorCode.ENGINE_BLOCKED))
+                    .hasMessageContaining("the engine ccr is not running here");
+            assertThatThrownBy(() -> path.counterparties(null, null, new ExposureEnginePath.Measures(null, null)))
+                    .hasMessageContaining("the engine ccr is not running here");
+        }
+        org.mockito.Mockito.verifyNoInteractions(loader);
     }
 }

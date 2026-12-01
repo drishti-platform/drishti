@@ -19,7 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishti.testkit.EngineFaultJar;
-import com.ash.drishti.testkit.ExpectedRed;
 import com.ash.engine.Answer;
 import com.ash.engine.EngineException;
 import java.nio.file.Path;
@@ -32,12 +31,10 @@ import org.junit.jupiter.api.io.TempDir;
  * neighbour is NOT quarantined and answers. The fault engine throws the error itself (an {@code OutOfMemoryError} met at the engine's
  * boundary is handled identically wherever it comes from, and no test needs to drive a heap to its end).
  *
- * <p>RED until lane B2/QUAR: the library quarantines the instance, but Drishti's {@code HostedEngine} never wires {@code onQuarantine}, so the
- * engine's sessions and bytes stay held.
+ * <p>Written first; green since lane QUAR wired {@code EngineInstance.onQuarantine} in Drishti's {@code HostedEngine}.
  */
 class QuarantineFreesSessionsTest {
 
-    @ExpectedRed(blocker = "B4", because = "HostedEngine never wires EngineInstance.onQuarantine: the quarantined engine keeps its sessions and its budget")
     @Test
     void anOutOfMemoryInACallQuarantinesThatEngineAndFreesWhatItHeld(@TempDir Path root) throws Exception {
         EngineHost host = FaultHome.host(FaultHome.home(root, 30));

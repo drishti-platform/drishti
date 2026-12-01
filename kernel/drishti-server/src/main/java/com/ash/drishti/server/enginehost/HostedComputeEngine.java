@@ -49,8 +49,8 @@ final class HostedComputeEngine implements ComputeEngine {
         if (!engine.startable()) {
             throw new IllegalStateException(engine.words() + (engine.code() == null ? "" : " (" + engine.code() + ")"));
         }
-        if ("running".equals(engine.state()) || "suspended".equals(engine.state())) {
-            return;
+        if ("running".equals(engine.state()) || "suspended".equals(engine.state()) || "starting".equals(engine.state())) {
+            return;                                                     // starting: the host's own start of it runs (bounded) on its thread
         }
         try {
             host.transition(engine.id(), "start", actor, null);

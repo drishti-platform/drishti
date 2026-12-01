@@ -18,7 +18,6 @@ package com.ash.drishti.enginehost;
 import com.ash.engine.Descriptor;
 import com.ash.engine.EngineException;
 import com.ash.engine.EngineException.Kind;
-import com.ash.engine.RequestClass;
 import com.ash.engine.host.AnswerCache;
 import com.ash.engine.host.EngineFile;
 import com.ash.engine.host.EngineLib;
@@ -58,7 +57,11 @@ import org.slf4j.LoggerFactory;
  */
 public final class EngineHost implements AutoCloseable {
 
-    /** Guards the blocking work below (a ReentrantLock: synchronized would pin a virtual thread). */
+    /**
+     * Guards the host's own maps while they are built at the start and torn down at the end, never an engine's code (review D2): the
+     * engines start on threads of their own after it is released, and a transition finds its engine without it (a ReentrantLock:
+     * synchronized would pin a virtual thread).
+     */
     private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
 
     private static final Logger LOG = LoggerFactory.getLogger(EngineHost.class);
@@ -85,7 +88,8 @@ public final class EngineHost implements AutoCloseable {
     private final ClassLoader platform;
     private final Ports ports;
     private final HealthBoard board = new HealthBoard();
-    private final Map<String, HostedEngine> engines = new LinkedHashMap<>();
+    /** Every engine of this node, by id in name order: built once at the start, read without a lock (never changed after). */
+    private volatile Map<String, HostedEngine> engines = Map.of();
     private final Map<String, String> fileProblems = new TreeMap<>();
     private final List<String> packNotes = new ArrayList<>();
     private final List<ScheduledFuture<?>> timers = new ArrayList<>();
@@ -101,10 +105,14 @@ public final class EngineHost implements AutoCloseable {
      */
     /** Reason lines every hosted engine's health carries besides its own (the linear-algebra binding when it fell back to Java). */
     public void hostNotes(java.util.function.Supplier<List<String>> notes) {
+        hostNotes = notes;
         for (HostedEngine h : engines.values()) {
             h.hostNotes(notes);
         }
     }
+
+    /** The host's reason lines, given to each engine as it is made at the start (the server sets them before it). */
+    private volatile java.util.function.Supplier<List<String>> hostNotes;
 
     public EngineHost(EngineHostSettings settings, ClassLoader platform, Ports ports) {
         this.answers = settings.answersBytes() > 0 ? new AnswerCache(settings.answersBytes()) : null;
@@ -113,8 +121,15 @@ public final class EngineHost implements AutoCloseable {
         this.ports = ports;
     }
 
-    /** Reads the folder and the files, puts every engine in its state, starts those switched on, and begins polling. Called once. */
+    /**
+     * Reads the folder and the files, puts every engine in its state, and begins polling; then, the host lock released, starts those
+     * switched on beside each other, each on its own lifecycle thread (review D2: no engine code on the server's start thread or under a
+     * lock of the host). It returns with every engine's first verdict, after at most the longest bound ({@code limits.start-timeout} for
+     * each of create, init and start): a late one is FAILED in words ({@code ENG-1017}), its thread left, so a hanging engine never holds
+     * the server's start nor any other engine. Called once.
+     */
     public void start() throws IOException {
+        List<HostedEngine> boot = new ArrayList<>();
         lock.lock();
         try {
             licence = FileLicence.read(settings.licenceFile());
@@ -142,35 +157,74 @@ public final class EngineHost implements AutoCloseable {
                 }
             }
             lib = EngineLib.scan(settings.libPath(), platform, settings.provided(), switches, licence);
+            Map<String, HostedEngine> all = new LinkedHashMap<>();
             for (EngineLib.Entry e : lib.entries()) {
                 HostedEngine h = new HostedEngine(e.id(), e, files.get(e.id()), fileProblems.get(e.id()), settings, ports.data(), ports.contracts(),
                         ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers);
-                engines.put(e.id(), h);
+                h.onInstance(i -> board.register(h.id(), i));
+                h.hostNotes(hostNotes);            // every new instance on the board from its creation ("starting")
+                all.put(e.id(), h);
             }
+            engines = java.util.Collections.unmodifiableMap(all);
             checkPackUses();
             pruneWork();
-            for (HostedEngine h : engines.values()) {
+            for (HostedEngine h : all.values()) {
                 if (h.startable() && switches.getOrDefault(h.id(), false)) {
-                    try {
-                        h.start("");
-                        board.register(h.id(), h.instance());
-                    } catch (EngineException ex) {
-                        LOG.warn("engines: {} did not start: {} {}", h.id(), ex.code(), ex.getMessage());
-                    }
+                    boot.add(h);
                 }
             }
             ports.uses().byPack().forEach(board::pack);
-            LOG.info("engines: {}; {} in {}: {}", settings.provided().line(), lib.jars().size() == 1 ? "1 JAR" : lib.jars().size() + " JARs", settings.libPath(),
-                    engines.values().stream().map(h -> h.id() + " " + h.state()).toList());
-            scheduler = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon(true).name("drishti-engine-host").factory());
+            LOG.info("engines: {}; {} in {}: {}; starting {}", settings.provided().line(), lib.jars().size() == 1 ? "1 JAR" : lib.jars().size() + " JARs",
+                    settings.libPath(), all.values().stream().filter(h -> !boot.contains(h)).map(h -> h.id() + " " + h.state()).toList(),
+                    boot.stream().map(HostedEngine::id).toList());
+            // review D3: the host's one watch thread runs the health board's rounds (each call bounded, on the board's own poll threads)
+            // and only dispatches the data-version looks and the schedule triggers to each engine's own threads: a slow ask of one
+            // engine never stalls another's poll or look
+            scheduler = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon(true).name("drishti-engine-watch").factory());
             long poll = Math.max(1, settings.poll().toSeconds());
             timers.add(board.every(scheduler, poll, TimeUnit.SECONDS));
             timers.add(scheduler.scheduleWithFixedDelay(this::lookAtDataVersions, poll, poll, TimeUnit.SECONDS));
-            engines.values().forEach(this::schedule);
+            all.values().forEach(this::schedule);
 
         } finally {
             lock.unlock();
         }
+        boot.forEach(HostedEngine::boot);                               // outside the lock, beside each other, each on its own thread
+        // the start's verdict of each engine within its own bound (create, init and start each at most limits.start-timeout): a late one
+        // is FAILED in words (ENG-1017) and its thread left; the starts run beside each other, so this waits the longest bound, not the sum
+        Duration longest = boot.stream().map(h -> h.file().limits().startTimeout()).max(Duration::compareTo).orElse(Duration.ZERO);
+        if (!boot.isEmpty() && !awaitStarts(longest.multipliedBy(3).plusSeconds(5))) {
+            LOG.warn("engines: {} still starting past their bounds", starting());
+        }
+    }
+
+    /** Waits at most {@code bound} until no engine of this node is starting: true when none is. */
+    private boolean awaitStarts(Duration bound) {
+        long end = System.nanoTime() + bound.toNanos();
+        while (engines.values().stream().anyMatch(h -> "starting".equals(h.state()))) {
+            if (System.nanoTime() >= end) {
+                return false;
+            }
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The engines whose start still runs within its bound, in words (empty: none). */
+    private List<String> starting() {
+        List<String> out = new ArrayList<>();
+        for (HostedEngine h : engines.values()) {
+            if ("starting".equals(h.state())) {
+                String w = h.words();
+                out.add(w == null || w.isBlank() ? h.id() + " is starting" : w);
+            }
+        }
+        return out;
     }
 
     /**
@@ -233,7 +287,7 @@ public final class EngineHost implements AutoCloseable {
             }
             if (t.every() != null) {
                 long ms = duration(t.every()).toMillis();
-                timers.add(scheduler.scheduleWithFixedDelay(() -> fire(h, t.asks()), ms, ms, TimeUnit.MILLISECONDS));
+                timers.add(scheduler.scheduleWithFixedDelay(() -> h.fireSoon(t, t.asks()), ms, ms, TimeUnit.MILLISECONDS));
             } else if (t.cron() != null && ports.cron() != null) {
                 cron(h, t);
             }
@@ -247,20 +301,9 @@ public final class EngineHost implements AutoCloseable {
         }
         long delay = Math.max(0, Duration.between(Instant.now(), next).toMillis());
         timers.add(scheduler.schedule(() -> {
-            fire(h, t.asks());
+            h.fireSoon(t, t.asks());
             cron(h, t);
         }, delay, TimeUnit.MILLISECONDS));
-    }
-
-    private void fire(HostedEngine h, List<String> asks) {
-        if (!"running".equals(h.state())) {
-            return;
-        }
-        try {
-            h.runAsks(asks, RequestClass.BATCH);
-        } catch (EngineException | RuntimeException e) {
-            LOG.warn("engines: {}'s scheduled asks {} did not answer: {}", h.id(), asks, e.getMessage());
-        }
     }
 
     /** Data of {@code kind} was written by this server: the engines that read it open fresh sessions (HostedEngine#inputsChanged). */
@@ -272,14 +315,9 @@ public final class EngineHost implements AutoCloseable {
         return n;
     }
 
+    /** The watch thread's data-version round: each engine's look dispatched to its own thread (review D3), never run here. */
     private void lookAtDataVersions() {
-        for (HostedEngine h : engines.values()) {
-            try {
-                h.lookAtDataVersions();
-            } catch (RuntimeException e) {
-                LOG.warn("engines: looking at {}'s data versions failed: {}", h.id(), e.toString());
-            }
-        }
+        engines.values().forEach(HostedEngine::lookSoon);
     }
 
     /** {@code 30s}, {@code 5m}, {@code 1h}, {@code 2d} or an ISO-8601 duration. */
@@ -374,35 +412,28 @@ public final class EngineHost implements AutoCloseable {
 
     /**
      * One lifecycle transition asked by a person or the switch: {@code init}, {@code start}, {@code suspend}, {@code resume},
-     * {@code shutdown}. The health board follows the instance.
+     * {@code shutdown}. The health board follows the instance. No lock of the host is held (review D2): the engine is found in the map
+     * built at the start, and the transition waits on that engine's own gate, bounded; one engine's slow start never holds another's
+     * transition. A second transition of an engine while one runs is {@code ENG-5020} at once; a shutdown is never refused.
      */
     public void transition(String id, String action, String actor, String why) throws EngineException {
-        lock.lock();
-        try {
-            HostedEngine h = require(id);
-            switch (action) {
-                case "init" -> h.init(actor);
-                case "start" -> {
-                    h.start(actor);
-                    board.register(id, h.instance());
-                }
-                case "suspend" -> {
-                    h.suspend(actor, why);
-                    board.pollAll();
-                }
-                case "resume" -> {
-                    h.resume(actor);
-                    board.pollAll();
-                }
-                case "shutdown" -> {
-                    h.shutdown(actor);
-                    board.unregister(id);
-                }
-                default -> throw new EngineException("ENG-5020", Kind.REFUSED, action + " is not a transition; they are init, start, suspend, resume, shutdown");
+        HostedEngine h = require(id);
+        switch (action) {
+            case "init" -> h.init(actor);
+            case "start" -> h.start(actor);
+            case "suspend" -> {
+                h.suspend(actor, why);
+                board.pollAll();
             }
-
-        } finally {
-            lock.unlock();
+            case "resume" -> {
+                h.resume(actor);
+                board.pollAll();
+            }
+            case "shutdown" -> {
+                h.shutdown(actor);
+                board.unregister(id);
+            }
+            default -> throw new EngineException("ENG-5020", Kind.REFUSED, action + " is not a transition; they are init, start, suspend, resume, shutdown");
         }
     }
 

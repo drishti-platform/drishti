@@ -18,7 +18,6 @@ package com.ash.drishti.enginehost;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishti.testkit.EngineFaultJar;
-import com.ash.drishti.testkit.ExpectedRed;
 import com.ash.engine.Answer;
 import java.nio.file.Path;
 import java.util.concurrent.ExecutorService;
@@ -28,8 +27,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Review B1 (docs: the i9b Fable review, section 1; design D2): engine code never runs on the start thread under the host lock. The
- * test-only fault engine {@code engine-fault} hangs in {@code init} for ever; {@code engine-fault-ok} is its healthy neighbour. Written first:
- * both are RED until lane B1 (L2) gives each engine a lifecycle gate, so the host's start returns, the hanging engine ends FAILED
+ * test-only fault engine {@code engine-fault} hangs in {@code init} for ever; {@code engine-fault-ok} is its healthy neighbour. Written first (red
+ * until lane L2 gave each engine a lifecycle gate): the host's start returns, the hanging engine ends FAILED
  * ({@code ENG-1017}, "did not start within the bound") and every other engine's transition answers at once.
  *
  * <p>Each test bounds every wait itself: a red run fails in words, it never hangs. The start bound of both engine files is 4 s.
@@ -45,7 +44,6 @@ class HostStartBoundTest {
         System.clearProperty("engine.fault.init");
     }
 
-    @ExpectedRed(blocker = "B1", because = "EngineHost.start runs each engine's init on the start thread under the host lock: a hanging init holds the start for ever")
     @Test
     void aHangingInitNeverHoldsTheStartAndTheEngineEndsFailedEng1017(@TempDir Path root) throws Exception {
         System.setProperty("engine.fault.init", "hang");
@@ -70,7 +68,6 @@ class HostStartBoundTest {
         }
     }
 
-    @ExpectedRed(blocker = "B1", because = "transition() holds the one host lock through every engine's init and start: a neighbour's suspend waits behind a starting engine")
     @Test
     void aTransitionOfOneEngineAnswersAtOnceWhileAnotherStarts(@TempDir Path root) throws Exception {
         System.setProperty("engine.fault.init", "hang");

@@ -6,7 +6,7 @@ kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/CallsInFligh
 kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/EngineHost.java : Executors.* x1
 kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/EngineHost.java : Thread.of* x1
 kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/HostedEngine.java : Executors.* x1
-kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/HostedEngine.java : Thread.of* x4
+kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/HostedEngine.java : Thread.of* x2
 modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/ExposureOfficial.java : Executors.* x1
 modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/ExposureOfficial.java : new Thread x1
 modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/ExposureService.java : Thread.of* x1

@@ -64,7 +64,7 @@ def _lane_gb() -> float:
 def pytest_runtest_setup(item) -> None:
     """The memory floor (DRILL_MIN_FREE_GB): a test does not start while less is free, up to five minutes, so the workers ease off when the
     Java lane peaks instead of Chromium being killed. The lane's ceiling (DRILL_LANE_MAX_GB, with DRILL_LANE_MONITOR): a test does not start
-    while the lane's own processes hold more, up to five minutes too (the 50-minute drill: the browser lane at most 20 GB beside the Java lanes)."""
+    while the lane's own processes hold more, up to five minutes too (the 50-minute drill: the browser lane at most 16 GB beside the Java lanes)."""
     floor = float(os.environ.get("DRILL_MIN_FREE_GB") or 0)
     ceiling = float(os.environ.get("DRILL_LANE_MAX_GB") or 0)
     began = time.monotonic()

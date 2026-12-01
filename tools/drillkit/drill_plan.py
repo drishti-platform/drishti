@@ -29,7 +29,7 @@
       The files given, longest first by the recorded seconds (a file never measured counts --default): the tools' lanes hand them to
       pytest-xdist in this order (--dist loadfile), so the long files start first.
   drill_plan.py budgets [--lanes a,b,...]
-      Each lane's wall budget in seconds ("lane seconds" per line; DRILL_BUDGET_<LANE> overrides, e.g. DRILL_BUDGET_TOOLS_A=900): the drill
+      Each lane's wall budget in seconds and memory share in GB ("lane seconds gb when" per line, then "memory <at once> <budget>"; DRILL_BUDGET_<LANE> overrides, e.g. DRILL_BUDGET_TOOLS_A=900): the drill
       prints them at the start of its lanes and names every lane over its budget at the end.
   drill_plan.py wait-memory [--gb GB] [--limit SECONDS]
       Blocks until that much memory is free (the memory budget of the drill's heavy Java jobs).
@@ -277,7 +277,20 @@ def cmd_sized(a) -> int:
 #: each lane's wall budget in seconds (the 50-minute drill: the gate in 7 minutes, every lane at once in the 43 after it); the drill prints
 #: them at the start and names a lane over its budget at the end. java-core and java-it: the Java 21 verify split in two concurrent lanes.
 LANE_BUDGETS = {"gate": 420, "browser": 2100, "other": 600, "tools-a": 600, "tools-b": 600, "java21": 2400, "java-core": 2400,
-                "java-it": 2400, "java25": 1500, "containers": 2400, "anywhere": 1200, "dropin": 900, "total": 3000}
+                "java-it": 2400, "java25": 2700, "containers": 2700, "anywhere": 1200, "dropin": 900, "total": 3000}
+
+
+#: each lane's memory share in GB: ONE budget for the drill (DRILL_MEMORY_GB, default 48 of the 61 GB machine): the lanes that start at once must
+#: fit it; java25 and the Testcontainers run start after the browser lane (they are not counted against it). browser: its ceiling (DRILL_BROWSER_MAX_GB).
+LANE_GB = {"browser": 16, "other": 3, "tools-a": 3, "tools-b": 3, "java21": 14, "java-core": 8, "java-it": 10, "java25": 5, "containers": 2,
+           "anywhere": 2, "dropin": 1}
+AFTER_BROWSER = ("java25",)   # started once the browser lane has finished (memory), when it runs
+
+
+def lane_gb(lane: str) -> int:
+    """The lane's memory share: DRILL_GB_<LANE> or the default (the browser lane: DRILL_BROWSER_MAX_GB)."""
+    env = os.environ.get("DRILL_GB_" + lane.upper().replace("-", "_"), "") or (os.environ.get("DRILL_BROWSER_MAX_GB", "") if lane == "browser" else "")
+    return int(env) if env.isdigit() else LANE_GB.get(lane, 2)
 
 
 def lane_budget(lane: str) -> int:
@@ -287,8 +300,16 @@ def lane_budget(lane: str) -> int:
 
 
 def cmd_budgets(a) -> int:
-    for lane in [l for l in (a.lanes or ",".join(LANE_BUDGETS)).split(",") if l]:
-        print(f"{lane} {lane_budget(lane)}")
+    """"lane seconds gb when" per lane (when: "start" or "after-browser"); the last line "memory <at once> <budget>" for the lanes given."""
+    lanes = [l for l in (a.lanes or ",".join(LANE_BUDGETS)).split(",") if l]
+    at_once = 0
+    for lane in lanes:
+        when = "after-browser" if lane in AFTER_BROWSER and "browser" in lanes else "start"
+        gb = lane_gb(lane) if lane in LANE_GB else 0
+        at_once += gb if when == "start" else 0
+        print(f"{lane} {lane_budget(lane)} {gb} {when}")
+    if a.lanes:
+        print(f"memory {at_once} {int(os.environ.get('DRILL_MEMORY_GB') or 48)}")
     return 0
 
 

@@ -150,11 +150,16 @@ lane_workers() {   # the pytest workers of a lane (empty for a lane without them
 }
 print_plan() {   # the lanes about to run (or those of --plan): priority, workers, wall budget; the gate's and the drill's total budget
   local l b w
-  echo "drill: plan: gate (gate-java, gate-static, gate-docs, gate-checks at once) budget $(python3 tools/drillkit/drill_plan.py budgets --lanes gate | cut -d' ' -f2)s;" \
-       "then $( (( STAGED )) && echo 'the browser lane alone, then the rest' || echo 'every lane at once'); total budget $(python3 tools/drillkit/drill_plan.py budgets --lanes total | cut -d' ' -f2)s"
-  while read -r l b; do
+  echo "drill: plan: gate (gate-java, gate-static, gate-docs, gate-checks at once) budget $(python3 tools/drillkit/drill_plan.py budgets --lanes gate | head -1 | cut -d" " -f2)s;" \
+       "then $( (( STAGED )) && echo 'the browser lane alone, then the rest' || echo 'every lane at once'); total budget $(python3 tools/drillkit/drill_plan.py budgets --lanes total | head -1 | cut -d" " -f2)s"
+  local gb when
+  while read -r l b gb when; do
+    if [[ $l == memory ]]; then
+      echo "drill: plan: memory: ${b} GB for the lanes that start at once, of one budget of ${gb} GB (DRILL_MEMORY_GB)$( (( b > gb )) && echo ' -- OVER: lower DRILL_BROWSER_WORKERS or DRILL_GB_<LANE>' )"
+      continue
+    fi
     w=$(lane_workers "$l")
-    printf 'drill: plan:   %-11s nice %-2s %-11s budget %5ss\n' "$l" "${LANE_NICE[$l]:-5}" "${w:+$w workers}" "$b"
+    printf 'drill: plan:   %-11s nice %-2s %-11s %3s GB  budget %5ss  %s\n' "$l" "${LANE_NICE[$l]:-5}" "${w:+$w workers}" "$gb" "$b" "$when"
   done < <(python3 tools/drillkit/drill_plan.py budgets --lanes "$(IFS=,; echo "$*")")
   case $JAVA_SPLIT in
     1) echo "drill: plan:   java-core: ${DRILL_JAVA_CORE_GOALS:-clean verify} ${DRILL_JAVA_CORE_ARGS:-}"; echo "drill: plan:   java-it: ${DRILL_JAVA_IT_GOALS:-clean verify} ${DRILL_JAVA_IT_ARGS:-}" ;;
@@ -341,10 +346,10 @@ resume_java() {   # lane, then the Maven arguments the lane uses: the -Dtest lis
 over_budget() {   # every lane of stage two (and the drill so far) over its wall budget, named; a report, never a failure
   local n lane secs b
   for n in "${stage2[@]}"; do
-    lane=${n#console-}; secs=$(cat "$LOGS/$n.secs" 2>/dev/null || echo 0); b=$(python3 "$PLAN" budgets --lanes "$lane" | cut -d' ' -f2)
+    lane=${n#console-}; secs=$(cat "$LOGS/$n.secs" 2>/dev/null || echo 0); b=$(python3 "$PLAN" budgets --lanes "$lane" | head -1 | cut -d" " -f2)
     (( secs > b )) && echo "drill: lane $lane over budget: ${secs}s > ${b}s" >&2
   done
-  b=$(python3 "$PLAN" budgets --lanes total | cut -d' ' -f2)
+  b=$(python3 "$PLAN" budgets --lanes total | head -1 | cut -d" " -f2)
   (( SECONDS - T0 > b )) && echo "drill: the drill over budget: $(( SECONDS - T0 ))s > ${b}s" >&2
   return 0
 }
@@ -503,8 +508,8 @@ console_files() {   # name, workers, failed files re-run at a time, then the fil
   # the same server. -vv: a run killed half way still names every test it started.
   local LANE_MAX_GB="" LANE_MONITOR=""
   if [[ $name == browser ]]; then
-    # the lane's ceiling: no test starts while the lane's processes (its monitor's last sample) hold more than this (default 20 GB)
-    LANE_MAX_GB=${DRILL_BROWSER_MAX_GB:-20}; LANE_MONITOR="$LOGS/monitor-browser.csv"
+    # the lane's ceiling: no test starts while the lane's processes (its monitor's last sample) hold more than this (default 16 GB: drill_plan.py LANE_GB)
+    LANE_MAX_GB=${DRILL_BROWSER_MAX_GB:-16}; LANE_MONITOR="$LOGS/monitor-browser.csv"
     dist=loadgroup; verbose=(-vv); parallel=(-m "not serial and not static"); serial=(-m "serial and not static")
     local -x DRISHTI_LANE_DIR="$DRILL_TMP/lane-$name" DRISHTI_LANE_HOLDER_PID=$BASHPID
   fi
@@ -773,7 +778,7 @@ java_split_verify() {   # lane (java-core or java-it)
   local lane=$1 args goals ports
   case $lane in
     java-core) args=${DRILL_JAVA_CORE_ARGS:-}; goals=${DRILL_JAVA_CORE_GOALS:-clean verify}; ports=20783,20784,20785 ;;
-    java-it)   args=${DRILL_JAVA_IT_ARGS:-};   goals=${DRILL_JAVA_IT_GOALS:-clean verify};   ports=22783,22784,22785 ;;
+    java-it)   args=${DRILL_JAVA_IT_ARGS:-};   goals=${DRILL_JAVA_IT_GOALS:-clean verify};   ports=20883,20884,20885 ;;
   esac
   [[ -n $args ]] || { echo "drill: $lane: DRILL_${lane^^} arguments are not set (DRILL_JAVA_CORE_ARGS / DRILL_JAVA_IT_ARGS)" | tr - _ >&2; return 1; }
   resume_java "$lane"
@@ -854,7 +859,8 @@ java25_tests() {   # Maven's -Dtest list
   local IFS=,; echo "${out[*]}"
 }
 java25_verify() {
-  # at most 10 minutes (was 90): beside eight browser workers 20 GB may stay taken, and the 50-minute drill cannot wait for them; nice 10 holds it back
+  # after the browser lane (the memory budget: drill_plan.py budgets), then at most 10 minutes for 20 GB free
+  if [[ -n ${RUN_LANE[browser]:-} ]]; then after 5400 "$LOGS/console-browser.secs"; echo "drill: java25: the browser lane has finished"; fi
   python3 "$PLAN" wait-memory --gb 20 --limit "${DRILL_JAVA25_WAIT:-600}"
   echo "drill: java25 starts at $(date +%T)"
   local tests; tests=$(java25_tests)
@@ -991,7 +997,7 @@ else
   fi
   [[ "$MODE" == docs ]] || python3 "$GATE_PY" write --file "$GATE_MARKER" --commit "$DRILL_COMMIT"
   stage_done "gate ($(IFS=,; echo "${gate_jobs[*]}"))" $t
-  gb=$(python3 "$PLAN" budgets --lanes gate | cut -d' ' -f2)
+  gb=$(python3 "$PLAN" budgets --lanes gate | head -1 | cut -d" " -f2)
   (( SECONDS - t > gb )) && echo "drill: lane gate over budget: $(( SECONDS - t ))s > ${gb}s (the parts: $(for j in "${gate_jobs[@]}"; do printf '%s %ss ' "$j" "$(cat "$LOGS/$j.secs" 2>/dev/null)"; done))" >&2 || true
 fi
 if [[ "$MODE" != docs ]]; then   # the gate's build placed Drishti Risk's engine JARs: two, and which ones answered is in this log

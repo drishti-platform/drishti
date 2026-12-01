@@ -538,6 +538,10 @@ the drill's.
 - **Budgets.** `drill_plan.py budgets` holds each lane's wall budget (the 50-minute drill: gate 420 s, browser 2100 s, other, tools-a and tools-b
   600 s each, Java 2400 s, total 3000 s; `DRILL_BUDGET_<LANE>` overrides). The drill prints the plan when the lanes start and names every lane
   over its budget at the end (a report, not a failure); `tools/drill.sh --plan` prints the plan and runs nothing.
+- **One memory budget.** The lanes that start at once share one budget (`DRILL_MEMORY_GB`, default 48 GB of the 61 GB machine): each lane's
+  share is in `drill_plan.py LANE_GB` (`DRILL_GB_<LANE>` overrides) and the plan prints the sum; the browser lane's share is a ceiling
+  (`DRILL_BROWSER_MAX_GB`, default 16): no browser test starts while the lane's processes hold more. java25 starts after the browser lane, as
+  the Testcontainers tests do.
 - **The Java 21 split.** `DRILL_JAVA_CORE_ARGS` and `DRILL_JAVA_IT_ARGS` (Maven arguments; `DRILL_JAVA_<X>_GOALS`, default `clean verify`) run
   the Java 21 verify as two concurrent lanes, `java-core` and `java-it`, each in a copy of its own, in place of `java21`.
 - **No tracked file written.** At its end the drill lists every tracked file it changed (or reset between stages) and fails.

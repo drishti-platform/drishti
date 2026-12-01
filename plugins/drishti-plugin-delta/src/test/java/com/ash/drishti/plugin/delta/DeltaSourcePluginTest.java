@@ -161,7 +161,7 @@ class DeltaSourcePluginTest extends DatedSourceContract {
     }
 
     @Test
-    void aKindIsIndexedForSearchOnlyWithATypeAheadOrSearchTrue() throws Exception {
+    void aLayoutDecidesWhichKindsAreIndexedAndNoLayoutIndexesAllButBulkKinds() throws Exception {
         Path root = Files.createTempDirectory("drishti-lake-search");
         Path src = Path.of(TestRoots.module(), "src", "test", "resources", "lake", "desk");
         copy(src.resolve("trade"), root.resolve("desk").resolve("trade"));
@@ -172,9 +172,8 @@ class DeltaSourcePluginTest extends DatedSourceContract {
         opted.start(context(Map.of("root", root.toString(), "domain", "desk", "source-name", "searchable", "layout.trade.search", "true",
                 "engine", engine())));
         try {
-            assertThat(plain.search("trade", "", 10)).isEmpty();
-            assertThat(plain.search("counterparty", "", 10)).isEmpty();
-            assertThat(plain.cacheStats().get("searchIndexEntries")).isEqualTo(0);
+            assertThat(plain.search("trade", "", 10)).isNotEmpty();             // no layout: every kind but the bulk ones
+            assertThat(plain.search("counterparty", "", 10)).isNotEmpty();
             List<com.ash.drishti.api.EntityHit> hits = opted.search("trade", "", 10);
             assertThat(hits).isNotEmpty();
             assertThat(hits.get(0).subtitle()).isEqualTo("trade \u00b7 searchable");

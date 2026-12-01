@@ -1561,6 +1561,14 @@ settings:
 documents), so searches, type-ahead and BI read them without opening documents. `drishti.py lake demo` writes these three tables;
 `drishti.py lake build` writes one from your own export ([CLI_REFERENCE.md](CLI_REFERENCE.md)).
 
+**Which kinds are searched.** The delta, iceberg and file connectors hold the newest day's ids of a kind in a search index on the
+heap, one rule for all three. `layout.<kind>.search: true|false` decides a kind; a non-empty `layout.<kind>.type-ahead` (promoted
+columns whose values the search also matches) indexes it. When a connector names any such key, its layout decides and a kind it does
+not name is not held (a pack lists what a person searches by id or name). A connector with no such key, such as a site connector
+written before this rule, holds every kind except the bulk kinds by name: `pnl-vector`, `scenario-pv`, `exposure-path`,
+`trade-valuation`, `frtb-sensitivity` and `position-sensitivity`, which are read by their keys, not searched. Admin, Caches shows each
+connector's index entries and bytes.
+
 **A derived connector** (the trading pack's `trade-pages` template): no store behind it; it computes the
 counterparty, portfolio, legal-entity and index pages from the `trade` kind (whichever connectors serve it). The first of its four
 kinds (the file has the same block for `portfolio-trades`, `legal-entity-trades` and `index-trades`):

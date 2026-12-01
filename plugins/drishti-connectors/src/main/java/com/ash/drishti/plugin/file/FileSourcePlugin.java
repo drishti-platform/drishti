@@ -65,6 +65,8 @@ public final class FileSourcePlugin implements SourcePlugin {
     private static final java.util.regex.Pattern DATE = java.util.regex.Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
 
     private final HitIndex index = new HitIndex();
+    /** Which kinds are held in the search index: the rule every lake connector shares ({@link com.ash.drishti.api.SearchScope}). */
+    private volatile com.ash.drishti.api.SearchScope scope = new com.ash.drishti.api.SearchScope(java.util.Map.of());
     private volatile FileDatedIndex datedIdx;                // past days (index.days > 1), set at start
     private volatile List<LocalDate> dates = List.of();   // dated folders, newest first
     private SourceContext context;
@@ -105,6 +107,13 @@ public final class FileSourcePlugin implements SourcePlugin {
         this.businessZone = ctx.setting("business-zone", "America/New_York");
         this.maxLoadRows = Integer.parseInt(ctx.setting("max-load-rows", "200000"));
         this.format = JsonlFormat.of(ctx.settings());
+        java.util.Map<String, String> scoped = new java.util.HashMap<>(ctx.settings());
+        ctx.settings().forEach((k, v) -> {
+            if (k.startsWith("layout.") && k.endsWith(".title")) {      // a title's columns are this store's type-ahead columns
+                scoped.putIfAbsent(k.substring(0, k.length() - 6) + ".type-ahead", v);
+            }
+        });
+        this.scope = new com.ash.drishti.api.SearchScope(scoped);
         ctx.settings().forEach((k, v) -> {
             if (k.startsWith("mode.")) {
                 modes.put(k.substring(5), v);
@@ -543,6 +552,8 @@ public final class FileSourcePlugin implements SourcePlugin {
         m.put("jsonlDays", jsonl.values().stream().mapToInt(Set::size).sum());
         m.put("indexedDays", days == null ? 0 : days.estimatedSize());
         m.put("ids", index.size());
+        m.put("searchIndexEntries", index.size());
+        m.put("searchIndexBytes", index.heapBytes());
         if (datedIdx.enabled()) {
             m.putAll(datedIdx.index().health());
         }
@@ -687,6 +698,9 @@ public final class FileSourcePlugin implements SourcePlugin {
         }
         // each JSON-lines kind's newest file (or its undated one): its ids, from the day's index (built here, in the background)
         lines.forEach((kind, ds) -> {
+            if (!scope.indexed(kind)) {
+                return;
+            }
             LocalDate newest = effective(kind) ? null : snapshotDay(kind, null).orElse(null);
             for (LocalDate d : newest == null ? ds : Set.of(newest)) {
                 try {
@@ -715,6 +729,7 @@ public final class FileSourcePlugin implements SourcePlugin {
                 }
             }
         });
+        unique.keySet().removeIf(r -> !scope.indexed(r.kind()));
         index.replaceAll(new ArrayList<>(unique.values()));
         datedIdx.refresh(found, lines, modes.entrySet().stream().filter(e -> "effective".equals(e.getValue())).map(java.util.Map.Entry::getKey)
                 .collect(java.util.stream.Collectors.toSet()));

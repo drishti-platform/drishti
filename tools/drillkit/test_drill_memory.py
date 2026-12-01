@@ -64,3 +64,20 @@ def test_an_audit_run_records_without_failing(tmp_path):
     code = f"import drill_memory as d; d.DEFAULT_GB = 0.25; import pytest, sys; sys.exit(pytest.main(['-q', '-p', 'no:cacheprovider', '-p', 'drill_memory', '{tmp_path}']))"
     r = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout
+
+
+def _gb(v: str) -> float:
+    v = v.strip().lower()
+    return float(v[:-1]) / (1024 if v.endswith("m") else 1) if v[-1] in "gm" else float(v) / 1024 ** 3
+
+
+def test_every_jvm_a_python_test_starts_has_a_modest_heap():
+    """java_cmd's default heap (a JVM whose arguments name none) is at most 4 GB; the one test-started JVM above it is the drill's common
+    server (tools/lane_profile.py HEAP, 8g: the whole browser lane's users on one server, TEST_SERVERS_REPLAN revision 5, to be lowered
+    from its measured heap after collection). Neither may grow."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import javacmd
+    import lane_profile
+    assert _gb(javacmd.DEFAULT_HEAP) <= CAP_GB
+    default = lane_profile.HEAP if not (os.environ.get("DRILL_TEST_SERVER_HEAP") or os.environ.get("DRISHTI_LANE_HEAP")) else "8g"
+    assert _gb(default) <= 8, "the common server's heap only shrinks"

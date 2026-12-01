@@ -179,14 +179,16 @@ def _verdict(f: str, peak: float, start: float, holder: str) -> str | None:
         except OSError:
             pass
     ceiling, reason = ceilings().get(f, (DEFAULT_GB, ""))
-    if peak <= ceiling or os.environ.get("DRILL_MEMORY_ENFORCE", "1") == "0":
+    if peak <= ceiling or os.environ.get("DRILL_MEMORY_ENFORCE", "1") == "0" or f in _failed:
         return None
+    _failed.add(f)                  # once per file (under xdist a file's tests can reach a worker in more than one batch)
     return (f"{f}: peak resident memory {peak:.2f} GB (process + children; {start:.2f} GB when the file started) is above its ceiling "
             f"{ceiling:g} GB{' (' + reason + ')' if reason else ''}; the largest holder: {holder}. Find the holder and stream/map instead "
             f"of raising the ceiling (tools/drillkit/drill_memory.py)")
 
 
 _last_of_file = False
+_failed: set[str] = set()
 
 
 def pytest_runtest_teardown(item, nextitem) -> None:

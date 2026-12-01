@@ -34,6 +34,7 @@ import org.springframework.stereotype.Component;
  * <caption>Measure codes</caption>
  * <tr><td>VAR, ES</td><td>the headline's figures ({@code var}, {@code es}) of a scope; by subject: the hierarchy's nodes of that level</td></tr>
  * <tr><td>LIM_USE</td><td>the headline's {@code limitUse}; by subject: the nodes' {@code limitUse}</td></tr>
+ * <tr><td>LIMIT</td><td>the headline's {@code limit} (a KPI's {@code limit:}: the tile says it and the share used)</td></tr>
  * <tr><td>PNL_DAY</td><td>the newest day of the scope's history ({@code rows[].pnl})</td></tr>
  * <tr><td>BREACHES</td><td>the days flagged {@code exception} in the scope's history</td></tr>
  * </table>
@@ -61,7 +62,8 @@ final class VarHomeMeasures implements MeasureSource {
 
     @Override
     public List<LimitTable> limitTables() {
-        return List.of(new LimitTable("home_desk_limits", "VAR", "desk", "DESK"));
+        return List.of(new LimitTable("home_desk_limits", "VAR", "desk", "DESK", List.of("ES")),
+                new LimitTable("home_book_limits", "VAR", "book", "BOOK", List.of("ES")));
     }
 
     @Override
@@ -86,6 +88,7 @@ final class VarHomeMeasures implements MeasureSource {
                 case "VAR" -> number(views.headline(p, scope, date).get("var"));
                 case "ES" -> number(views.headline(p, scope, date).get("es"));
                 case "LIM_USE" -> number(views.headline(p, scope, date).get("limitUse"));
+                case "LIMIT" -> number(views.headline(p, scope, date).get("limit"));
                 case "PNL_DAY" -> lastPnl(views.history(p, scope, date));
                 case "BREACHES" -> breaches(views.history(p, scope, date));
                 default -> OptionalDouble.empty();                  // TODO(R2): PNL_MTD, DV01
@@ -107,6 +110,7 @@ final class VarHomeMeasures implements MeasureSource {
             case "VAR" -> number(engineHeadline(p, scope, date).get("var"));
             case "ES" -> number(engineHeadline(p, scope, date).get("es"));
             case "LIM_USE" -> number(engineHeadline(p, scope, date).get("limitUse"));
+            case "LIMIT" -> number(engineHeadline(p, scope, date).get("limit"));
             case "PNL_DAY" -> lastPnl(once("history", p, scope, date, () -> engineHistory(p, scope, date)));
             case "BREACHES" -> breaches(once("history", p, scope, date, () -> engineHistory(p, scope, date)));
             default -> OptionalDouble.empty();
@@ -176,6 +180,36 @@ final class VarHomeMeasures implements MeasureSource {
         for (Map<String, Object> n : nodes(p, date)) {
             if (subjectKind.equalsIgnoreCase(String.valueOf(n.get("level"))) && n.get(key) instanceof Number v) {
                 out.add(new HomeData.MeasureValue(subjectKind, String.valueOf(n.get("id")), measure, v.doubleValue()));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A node's children in the hierarchy (a desk's books), each with its own figure as the person sees it: what "Changed since" names as the
+     * largest moves beneath a subject. The children are the nodes whose {@code parent} is the subject's node.
+     */
+    @Override
+    public List<HomeData.MeasureValue> beneath(Principal p, String measure, String subjectKind, String subject, LocalDate date) {
+        String key = switch (measure) {
+            case "VAR" -> "var";
+            case "ES" -> "es";
+            default -> null;
+        };
+        List<HomeData.MeasureValue> out = new ArrayList<>();
+        if (key == null) {
+            return out;
+        }
+        List<Map<String, Object>> all = nodes(p, date);
+        String parentId = null;
+        for (Map<String, Object> n : all) {
+            if (subjectKind.equalsIgnoreCase(String.valueOf(n.get("level"))) && subject.equals(String.valueOf(n.get("id")))) {
+                parentId = String.valueOf(n.get("id"));
+            }
+        }
+        for (Map<String, Object> n : all) {
+            if (parentId != null && parentId.equals(String.valueOf(n.get("parent"))) && n.get(key) instanceof Number v) {
+                out.add(new HomeData.MeasureValue(String.valueOf(n.get("level")), String.valueOf(n.get("id")), measure, v.doubleValue()));
             }
         }
         return out;

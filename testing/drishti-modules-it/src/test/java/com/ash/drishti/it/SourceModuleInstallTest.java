@@ -114,7 +114,7 @@ class SourceModuleInstallTest {
         Files.writeString(folder.resolve("module.yaml"), String.join("\n", "format: 1", "id: source-swapone", "version: 1.0.0", "title: Source SwapOne",
                 "about: 'SwapOne OTC swaps (a site module made of the swapone pack files)'", "domain: trading", "origin: first-party",
                 "publisher:", "  id: drishti", "  name: Ashutosh Sinha", "licence:", "  feature: trading", "kernel: '>=0.2 <1.0'", "rachana: '>=1.0'",
-                "contracts: '>=1.0'", "plugin-api: '>=2.0'", "elements: '>=3.4 <4'", "requires:", "  trading-systems: '>=1.0 <2'", "data:",
+                "contracts: '>=1.0'", "plugin-api: '>=2.0'", "elements: '>=3.5 <4'", "requires:", "  trading-systems: '>=1.0 <2'", "data:",
                 "  needs: data/needs.yaml", "dataload: dataload.yaml", "connectors:", "  folder: connectors", "mappings:",
                 "  trade: mappings/swapone-trade.yaml", "docs:", "  readme: docs/README.md", "resources:", "  memory-mb: 16", ""));
         Path out = tmp.resolve("dmod");

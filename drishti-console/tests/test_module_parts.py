@@ -68,7 +68,7 @@ def test_install_remove_and_reinstall_take_every_surface_with_them(client, backe
     assert page.status_code == 200, page.text[:400]
     assert "Hello, asha" in page.text and 'name="drishti-module-page" content="greeter"' in page.text
     assert "/m/greeter/hello/world" in _menu_links(c.get("/t").text)                   # its menu entry
-    assert 'data-home-card="GREETER world"' in c.get("/").text                         # its Home card
+    assert 'data-home-card="GREETER world"' in c.get("/?home=none").text                # its Home card (the product's Home)
     assert "/help/section/module-greeter" in c.get("/help").text                       # its Help: a section
     assert "greeter: the guide" in c.get("/help/section/module-greeter").text
     go = c.get("/go?q=GREETER%20asha%20%3CGO%3E", follow_redirects=False)
@@ -82,7 +82,7 @@ def test_install_remove_and_reinstall_take_every_surface_with_them(client, backe
     assert gone.status_code == 404 and "switched off" in gone.text
     assert c.get("/m/greeter/static/1.0.0/drishti_module.css").status_code == 404
     assert "/m/greeter/hello/world" not in c.get("/t").text
-    assert 'data-home-card="GREETER world"' not in c.get("/").text
+    assert 'data-home-card="GREETER world"' not in c.get("/?home=none").text
     assert "/help/section/module-greeter" not in c.get("/help").text
     said = c.get("/go?q=GREETER%20asha%20%3CGO%3E", follow_redirects=False).headers["location"]
     assert "needs%20module%20greeter" in said or "needs+module+greeter" in said

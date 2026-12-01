@@ -69,17 +69,123 @@ public final class HomeComposer {
     public Composed compose(Principal p, HomeDefinition d, HomeState state, Instant now, java.util.function.Predicate<String> mnemonicActive) {
         ObjectNode doc = json.createObjectNode();
         Instant window = state.digestSince(now);
-        for (Map.Entry<String, String> e : aliases(d.sutraText()).entrySet()) {
-            List<Map<String, Object>> rows = tables.rows(e.getValue(), p, d, "home_digest".equals(e.getValue()) ? window : null).orElse(List.of());
-            doc.set(e.getKey(), json.valueToTree(rows));
+        String text;
+        HomeTemplate.Built made = null;
+        if (d.templated()) {                                     // the generic template: every table its panels may read, then the Sutra of what is there
+            java.util.Set<String> wanted = new java.util.LinkedHashSet<>();
+            catalogue.panels().values().forEach(x -> wanted.addAll(x.tables()));
+            java.util.Set<String> present = new java.util.HashSet<>();
+            for (String t : wanted) {
+                if (!inLayouts(d, t)) {
+                    continue;
+                }
+                Optional<List<Map<String, Object>>> rows = tables.rows(t, p, d, "home_digest".equals(t) ? window : null);
+                if (rows.isPresent()) {
+                    present.add(t);
+                    doc.set(t, json.valueToTree(rows.get()));
+                }
+            }
+            made = HomeTemplate.build(d, state.layoutOf(d.name()), catalogue.panels(), present::contains, mnemonicActive);
+            text = stripData(made.sutraText());
+        } else {
+            for (Map.Entry<String, String> e : aliases(d.sutraText()).entrySet()) {
+                List<Map<String, Object>> rows = tables.rows(e.getValue(), p, d, "home_digest".equals(e.getValue()) ? window : null).orElse(List.of());
+                doc.set(e.getKey(), json.valueToTree(rows));
+            }
+            text = compilable(catalogue.sutraFor(d), mnemonicActive);
         }
-        var sutra = sutras.check(compilable(catalogue.sutraFor(d), mnemonicActive));
+        var sutra = sutras.check(text);
         var entity = new com.ash.drishti.api.EntityDocument(EntityRef.of("home", d.name()), codec.read(doc.toString()),
                 new com.ash.drishti.api.Provenance("home tables of " + d.name(), 0, now, false));
         var built = entitlements.restrict(p, pipeline.preview(Optional.of(sutra), entity, entitlements.viewer(p)));
         ObjectNode view = (ObjectNode) json.valueToTree(built);
+        if (made != null) {
+            hint(view, made.hints(), json);
+            opens(view, made.hints(), doc, json);
+        }
         List<Map<String, String>> hidden = applyState(view, state, now, d.arrange(), json);
         return new Composed(view, hidden);
+    }
+
+    private static final java.util.regex.Pattern ROW_PATH = java.util.regex.Pattern.compile("^\\$\\.([a-z0-9_]+)\\[(\\d+)]$");
+    private static final java.util.regex.Pattern FIELD = java.util.regex.Pattern.compile("\\{([A-Z0-9_]+)}");
+
+    /**
+     * The command each row opens (a panel's {@code place.open}, such as {@code VAR DESK {DESK}}): the fields filled from the row's own home-table
+     * row (its {@code path}), set as the row's click effect, the host's {@code open}. The ViewModel's rows carry the effect; the console runs it.
+     * A row whose fields are blank opens nothing. The template is the server's: it is not handed to the painter.
+     */
+    static void opens(ObjectNode view, Map<String, Object> hints, ObjectNode doc, ObjectMapper json) {
+        Map<String, String> open = new java.util.HashMap<>();
+        if (hints.get("place") instanceof Map<?, ?> place) {
+            place.forEach((id, v) -> {
+                if (v instanceof Map<?, ?> m && m.get("open") instanceof String t) {
+                    open.put(String.valueOf(id), t);
+                }
+            });
+        }
+        if (view.path("layout").path("place") instanceof ObjectNode at) {
+            at.fields().forEachRemaining(e -> { if (e.getValue() instanceof ObjectNode o) { o.remove("open"); } });
+        }
+        for (JsonNode p : view.path("panels")) {
+            String t = open.get(p.path("id").asText());
+            if (t == null || !p.path("data").path("rows").isArray()) {
+                continue;
+            }
+            for (JsonNode r : p.path("data").path("rows")) {
+                java.util.regex.Matcher m = ROW_PATH.matcher(r.path("path").asText(""));
+                if (!m.matches() || !(r instanceof ObjectNode row)) {
+                    continue;
+                }
+                JsonNode raw = doc.path(m.group(1)).path(Integer.parseInt(m.group(2)));
+                StringBuilder cmd = new StringBuilder();
+                java.util.regex.Matcher f = FIELD.matcher(t);
+                boolean blank = false;
+                while (f.find()) {
+                    String v = raw.path(f.group(1)).asText("");
+                    blank |= v.isBlank() || raw.path(f.group(1)).isNull();
+                    f.appendReplacement(cmd, java.util.regex.Matcher.quoteReplacement(v));
+                }
+                f.appendTail(cmd);
+                if (blank || cmd.toString().isBlank()) {
+                    continue;
+                }
+                ObjectNode effect = json.createObjectNode().put("do", "host").put("action", "open");
+                effect.putObject("with").put("command", cmd.toString().trim());
+                row.putObject("on").putArray("row-click").add(effect);
+            }
+        }
+    }
+
+    /** Whether a table is read by any panel a layout of the Home may show (the skeleton's panels always). */
+    private boolean inLayouts(HomeDefinition d, String table) {
+        java.util.Set<String> names = new java.util.HashSet<>(List.of(HomeTemplate.STATUS, HomeTemplate.KPIS, HomeTemplate.LAUNCH));
+        for (Map<String, Object> l : d.layouts().values()) {
+            if (l.get("panels") instanceof Map<?, ?> byArea) {
+                byArea.values().forEach(ns -> (ns instanceof List<?> x ? x : List.of(ns)).forEach(n -> names.add(String.valueOf(n))));
+            }
+        }
+        return names.stream().map(n -> catalogue.panels().get(n)).anyMatch(x -> x != null && x.tables().contains(table));
+    }
+
+    /**
+     * The template's painter hints laid over the compiled layout (the ViewModel's layout is an open object): {@code density}, {@code large}, the
+     * variants, and each panel's {@code place} keys (present, draw, rows) beside the place the compiler wrote.
+     */
+    static void hint(ObjectNode view, Map<String, Object> hints, ObjectMapper json) {
+        ObjectNode lay = view.path("layout") instanceof ObjectNode l ? l : view.putObject("layout");
+        hints.forEach((k, v) -> {
+            if (!"place".equals(k)) {
+                lay.set(k, json.valueToTree(v));
+            }
+        });
+        if (hints.get("place") instanceof Map<?, ?> place && !place.isEmpty()) {
+            ObjectNode at = lay.path("place") instanceof ObjectNode o ? o : lay.putObject("place");
+            place.forEach((id, v) -> {
+                ObjectNode one = at.path(String.valueOf(id)) instanceof ObjectNode o ? o : at.putObject(String.valueOf(id));
+                ((Map<?, ?>) v).forEach((k, x) -> one.set(String.valueOf(k), json.valueToTree(x)));
+            });
+        }
     }
 
     /** The ViewModel and the panels the person has hidden (so the page can bring them back). */
@@ -243,20 +349,27 @@ public final class HomeComposer {
             if (lay.path("place") instanceof ObjectNode place) {
                 dropped.forEach(place::remove);
             }
+            List<String> alive = new ArrayList<>();
+            kept.forEach(p -> alive.add(p.path("area").asText(p.path("id").asText())));
             if (lay.path("areas").isArray()) {
-                List<String> alive = new ArrayList<>();
-                kept.forEach(p -> alive.add(p.path("area").asText(p.path("id").asText())));
-                ArrayNode areas = json.createArrayNode();
-                for (JsonNode row : lay.path("areas")) {
-                    String fixed = fixRow(row.asText(), droppedAreas, alive);
-                    if (!fixed.isEmpty()) {
-                        areas.add(fixed);
-                    }
-                }
-                lay.set("areas", areas);
+                lay.set("areas", fixRows(lay.path("areas"), droppedAreas, alive, json));
+            }
+            if (lay.path("large") instanceof ObjectNode large && large.path("areas").isArray()) {     // the wide picture of a templated Home
+                large.set("areas", fixRows(large.path("areas"), droppedAreas, alive, json));
             }
         }
         return hidden;
+    }
+
+    private static ArrayNode fixRows(JsonNode rows, List<String> droppedAreas, List<String> alive, ObjectMapper json) {
+        ArrayNode areas = json.createArrayNode();
+        for (JsonNode row : rows) {
+            String fixed = fixRow(row.asText(), droppedAreas, alive);
+            if (!fixed.isEmpty()) {
+                areas.add(fixed);
+            }
+        }
+        return areas;
     }
 
     private static int rank(List<String> want, String id) {

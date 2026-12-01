@@ -41,6 +41,25 @@
   new edit. `GET /admin/connectors/{name}` carries `layers.site` and `layers.override`. `drishti.py connector export NAME [--effective] [--out F]`
   prints or writes the override or the merged connector.
 
+### Homes (UX lane, phase 1)
+- **One Home machinery: the generic Home template (`template: home@1`).** A Home names its layouts (cockpit, wall, ...: areas of panels, a
+  16-column picture from 1600 px) instead of a Sutra file; the server makes the Sutra per person: status line, KPI strip (value, change, 30-day
+  line, limit or count, toned), the layout's panels, launch bar. Panels come from the panel library (`config/homes/core/core.panels.yaml`, the
+  modules' `*.panels.yaml`); a panel whose table is absent is left out and its area re-flowed, an empty one is one line. The risk manager
+  (cockpit, wall), the trader (cockpit, books) and operations (wall, cockpit) are rebuilt on it; a person picks a layout (`action: layout`).
+  docs/architecture/ROLE_HOME_SUTRAS.md section 7.
+- **The server computes every figure a Home draws** (`HomeFigures`): KPI value and change texts, tones, sparkline series, use bullets, severity
+  chips; per-row 30-day history and extra measures on the use tables (the desk's ES; VaR by book `home_book_limits`); "Changed since" with WHY
+  (the largest moves beneath, until the `changes` engine is hosted); the backtest summary and tick strip (`home_backtest_summary`); the platform's
+  own tables and KPIs (`PlatformHome`: `home_status`, `home_health`, `home_table_days`, `home_load_log`, `home_components`; engine `platform`) and
+  exception rules (`source-down`, `source-stale`, `kind-gap`, `kind-behind`). Tables nobody serves yet are absent, not empty.
+- **The Risk and Trading landings are retired** (their templates, scripts, styles and the trading landing's console routes): signed in, `/`
+  opens `/home`; the product's page with the hero is for a visitor who is signed out (or `/?home=none`). The Risk lens opens the risk manager's
+  Home, the Trading lens the trader's. Market and World follow in phase 2.
+- **Drishti Elements 3.5.0** (tag v3.5.0; module ranges >=3.5 <4): the dense preset, the large picture, tiles, line and chips presentations, drawn cells
+  (spark, bullet, strip, chip, toned).
+
+
 ### Switches
 - **Engine and connector switches are switch-ledger entries (lane C, decision S1).** Admin → Engines records an engine's switch for its
   node, Admin → Connectors a connector's for the whole cluster, in `drishti_switch` (`enabled` an INTEGER, 1 on 0 off); the server never

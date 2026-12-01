@@ -55,12 +55,13 @@ async def home(request: Request):
         got = await _send(request, "GET", "/homes/view", **_lens_home(request))
     except BackendError as e:
         if e.status in (403, 404):
-            return RedirectResponse("/?home=none" if _lens_home(request) else "/", status_code=303)   # the public landing ("?home=none": "/" does not send a lens back here)
+            return RedirectResponse("/?home=none", status_code=303)   # the product's Home ("?home=none": "/" sends a signed-in person to /home)
         # the server refused the Home (a Sutra that does not compile, a table that failed): the page says why, never a blank 500
         return render(request, "role_home.html", home={"title": "Home"}, layout="calm", failure={"code": e.code, "detail": e.detail},
                       status_code=e.status if 400 <= (e.status or 0) < 600 else 502)
-    cols = ((got.get("view") or {}).get("layout") or {}).get("columns") or []
-    layout = "cockpit" if len(cols) >= 12 else "calm"
+    lay = (got.get("view") or {}).get("layout") or {}
+    cols = lay.get("columns") or []
+    layout = "dense" if lay.get("density") == "compact" else "cockpit" if len(cols) >= 12 else "calm"   # dense: a templated Home, the whole width
     return render(request, "role_home.html", home=got, layout=layout, data_json=json.dumps(got))
 
 

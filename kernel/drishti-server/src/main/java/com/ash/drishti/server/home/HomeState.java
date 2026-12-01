@@ -47,7 +47,7 @@ public final class HomeState {
     public static final int SNOOZE_HOURS = 4;
     public static final int VISIT_MINUTES = 30;
     /** The actions {@link #apply} takes. */
-    public static final List<String> ACTIONS = List.of("pin", "unpin", "hide", "show", "up", "down", "snooze", "reset", "visited", "viewas");
+    public static final List<String> ACTIONS = List.of("pin", "unpin", "hide", "show", "up", "down", "snooze", "reset", "visited", "viewas", "layout");
     private static final Pattern PANEL = Pattern.compile("^[A-Za-z0-9][\\w-]{0,63}$");
     private static final Pattern HOME = Pattern.compile("^[a-z][a-z0-9-]{1,63}$");
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -59,8 +59,16 @@ public final class HomeState {
     private final Instant lastVisit;
     private final Instant prevVisit;
     private final String viewAs;
+    /** The layout variant the person picked, by Home (a templated Home's cockpit, wall, ...). */
+    private final Map<String, String> layouts;
 
     private HomeState(List<String> pins, List<String> hidden, List<String> order, Map<String, Instant> snooze, Instant lastVisit, Instant prevVisit, String viewAs) {
+        this(pins, hidden, order, snooze, lastVisit, prevVisit, viewAs, Map.of());
+    }
+
+    private HomeState(List<String> pins, List<String> hidden, List<String> order, Map<String, Instant> snooze, Instant lastVisit, Instant prevVisit, String viewAs,
+            Map<String, String> layouts) {
+        this.layouts = Map.copyOf(layouts);
         this.pins = List.copyOf(pins);
         this.hidden = List.copyOf(hidden);
         this.order = List.copyOf(order);
@@ -87,8 +95,15 @@ public final class HomeState {
             }
         });
         String view = stored.path("viewAs").asText("");
+        Map<String, String> layouts = new LinkedHashMap<>();
+        stored.path("layouts").fields().forEachRemaining(e -> {
+            String v = e.getValue().asText("");
+            if (HOME.matcher(e.getKey()).matches() && PANEL.matcher(v).matches() && layouts.size() < MAX_NAMES) {
+                layouts.put(e.getKey(), v);
+            }
+        });
         return new HomeState(names(stored.path("pins"), MAX_PINS), names(stored.path("hidden"), MAX_NAMES), names(stored.path("order"), MAX_NAMES), snooze,
-                instant(stored.path("lastVisit").asText("")), instant(stored.path("prevVisit").asText("")), HOME.matcher(view).matches() ? view : "");
+                instant(stored.path("lastVisit").asText("")), instant(stored.path("prevVisit").asText("")), HOME.matcher(view).matches() ? view : "", layouts);
     }
 
     private static List<String> names(JsonNode n, int max) {
@@ -129,6 +144,11 @@ public final class HomeState {
 
     public String viewAs() {
         return viewAs;
+    }
+
+    /** The layout variant the person picked for a templated Home, or null (the Home's own first). */
+    public String layoutOf(String home) {
+        return layouts.get(home);
     }
 
     /** The Home to show: the one viewed as (an administrator's, and a Home that is offered) or the person's start Home. */
@@ -174,12 +194,21 @@ public final class HomeState {
         Instant last = lastVisit;
         Instant prev = prevVisit;
         String as = viewAs;
+        Map<String, String> lay = new LinkedHashMap<>(layouts);
         switch (action) {
+            case "layout" -> {                         // panel: the variant; keys: [the Home]; the Home checks the variant is one of its own when drawn
+                String home = keys == null || keys.isEmpty() ? "" : keys.get(0);
+                if (!HOME.matcher(home).matches() || !offered.contains(home) || !PANEL.matcher(p).matches()) {
+                    throw bad("the action layout names a layout of a Home you are offered");
+                }
+                lay.put(home, p);
+            }
             case "reset" -> {
                 pin.clear();
                 hid.clear();
                 ord.clear();
                 sleep.clear();
+                lay.clear();
             }
             case "snooze" -> {
                 for (String k : keys == null ? List.<String>of() : keys) {
@@ -238,7 +267,7 @@ public final class HomeState {
                 }
             }
         }
-        return new HomeState(pin, hid, ord, sleep, last, prev, as);
+        return new HomeState(pin, hid, ord, sleep, last, prev, as, lay);
     }
 
     /** What is stored. */
@@ -258,6 +287,10 @@ public final class HomeState {
         }
         if (!viewAs.isEmpty()) {
             out.put("viewAs", viewAs);
+        }
+        if (!layouts.isEmpty()) {
+            ObjectNode l = out.putObject("layouts");
+            layouts.forEach(l::put);
         }
         return out;
     }

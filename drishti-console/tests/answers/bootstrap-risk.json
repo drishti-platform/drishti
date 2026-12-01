@@ -961,22 +961,13 @@
           "description" : "VaR and counterparty exposure, from your own pricing data, in one place",
           "edition" : "risk",
           "home" : {
-            "hierarchies" : [ "MGMT" ],
-            "landing" : "desk",
-            "landing-by-role" : { },
-            "landings" : [ "desk", "command", "map" ],
+            "home" : "risk-manager",
             "sections" : {
               "capabilities" : false,
               "grammar" : false,
               "pipeline" : false,
               "stats" : false,
               "views" : false
-            },
-            "template" : "home/risk_landing.html",
-            "titles" : {
-              "command" : "Command first",
-              "desk" : "Risk desk",
-              "map" : "Risk map"
             }
           },
           "menus" : {
@@ -1001,21 +992,13 @@
           "description" : "Your books, P&L, VaR and limits, today's trades and your counterparties, for traders and desk heads",
           "edition" : "trading",
           "home" : {
-            "landing" : "trader",
-            "landing-by-role" : { },
-            "landings" : [ "trader", "desk", "explorer" ],
+            "home" : "trader",
             "sections" : {
               "capabilities" : false,
               "grammar" : false,
               "pipeline" : false,
               "stats" : false,
               "views" : false
-            },
-            "template" : "home/trading_landing.html",
-            "titles" : {
-              "desk" : "Desk head",
-              "explorer" : "Explorer",
-              "trader" : "Trader desk"
             }
           },
           "menus" : {

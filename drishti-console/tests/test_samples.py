@@ -42,7 +42,7 @@ def test_studio_keeps_an_entity_asked_for(client, with_packs):
 
 def test_landing_commands_come_from_the_installed_packs(client, with_packs):
     with_packs("trading")
-    page = client.get("/").text
+    page = client.get("/?home=none").text
     assert "IRS-48213" not in page and "FXS-20931" not in page and "CFT-77120" not in page
     assert "TRD MX-20000001 &lt;GO&gt;" in page and "data-commands=" in page
     assert "IRS-48213" not in client.get("/static/js/drishti_landing.js").text
@@ -50,5 +50,5 @@ def test_landing_commands_come_from_the_installed_packs(client, with_packs):
 
 def test_landing_without_packs_names_no_entity(client, with_packs):
     with_packs("no-such-pack")
-    page = client.get("/").text
+    page = client.get("/?home=none").text
     assert "IRS-48213" not in page and 'data-commands="' in page      # the top bar's placeholder is a syntax example, not a stored entity

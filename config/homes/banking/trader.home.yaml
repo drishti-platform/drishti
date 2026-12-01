@@ -12,12 +12,43 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# A Home (docs/architecture/ROLE_HOME_SUTRAS.md, 1): a name that roles point to. The screen is the Sutra named below; the rest is the Home's
-# own facts (the modules it needs, the menus it puts first, who may arrange it). Never hides anything the distribution has.
+# The trader's Home, made from the generic Home template (docs/architecture/ROLE_HOME_SUTRAS.md). P&L and the like are the figures the
+# person's sources supply: Drishti never prices; a figure without its inputs is absent, never estimated.
 home: trader
 title: Trader
-description: "Positions and P&L, pre-deal check, market tiles, with exceptions and changes first"
-modules: [ banking ]                       # offered only while these modules are on
-sutra: trader.sutra.yaml                      # the Home screen, built only from library fragments
-arrange: allow                             # allow | locked: whether a person may arrange their own Home (user-can-arrange); an administrator may lock it
-measures: trader.measures.yaml                # what this Home follows: the KPIs and the measures the change detection compares
+description: "My books against their limits, exceptions, what changed overnight and why, the backtest, data health"
+modules: [ banking ]
+template: home@1
+arrange: allow
+measures: trader.measures.yaml
+layout: cockpit
+layouts:
+  cockpit:                                 # A: the working table left, attention right (the owner's pick, 2026-12-01)
+    columns: [7, 5]
+    areas:
+      - "work attention"
+      - "work side"
+      - "visit visit"
+    large:
+      columns: [6, 5, 5]
+      areas:
+        - "work attention side"
+        - "work attention visit"
+    panels:
+      work: [ book-limits ]                # TODO(phase 2): the trading module's positions and blotter tables (home_positions, home_blotter)
+      attention: [ exceptions, needs, changes ]
+      side: [ backtest, health ]
+      visit: [ watchlist, activity ]
+  books:                                   # C: the books first, full width
+    columns: [7, 5]
+    areas:
+      - "work work"
+      - "attention side"
+    large:
+      columns: [7, 5, 4]
+      areas:
+        - "work attention side"
+    panels:
+      work: [ book-limits ]
+      attention: [ exceptions, changes ]
+      side: [ needs, backtest, health, activity ]

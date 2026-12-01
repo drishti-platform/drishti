@@ -104,8 +104,9 @@ class RoleHomesTest {
         assertEquals(1, c.offered(new Principal("e", List.of("economist")), false, m -> m.equals("external-data"), m -> true).size());
     }
 
+    /** The hand-written Homes (the templated ones, risk-manager, trader and operations, are HomeTemplateTest's). */
     @ParameterizedTest
-    @CsvSource({"risk-manager", "trader", "risk-officer", "credit-officer", "operations", "quant", "economist", "genomicist", "market-data"})
+    @CsvSource({"risk-officer", "credit-officer", "quant", "economist", "genomicist", "market-data"})
     void theSutraIsFragmentsOnlyAndReadsServedTables(String home) {
         HomeDefinition d = catalogue().find(home).orElseThrow();
         String text = d.sutraText();
@@ -135,7 +136,7 @@ class RoleHomesTest {
      * every mnemonic on and with every mnemonic off: a Home that does not compile fails here, not as a refused page in a browser lane.
      */
     @ParameterizedTest
-    @CsvSource({"risk-manager", "trader", "risk-officer", "credit-officer", "operations", "quant", "economist", "genomicist", "market-data"})
+    @CsvSource({"risk-officer", "credit-officer", "quant", "economist", "genomicist", "market-data"})
     void theSutraCompiles(String home) throws IOException {
         HomeCatalogue c = catalogue();
         HomeDefinition d = c.find(home).orElseThrow();
@@ -235,16 +236,22 @@ class RoleHomesTest {
         List<Map<String, Object>> exc = t.rows("home_exceptions", p, d).orElseThrow();
         assertEquals(2, exc.size(), "95% is high, 80% medium, 20% nothing; one row a subject");
         assertEquals("high", exc.get(0).get("SEVERITY"));
-        assertEquals("VAR DESK-A", exc.get(0).get("COMMAND"));
+        assertEquals("VAR DESK DESK-A", exc.get(0).get("COMMAND"));
+        assertEquals("HIGH bad", exc.get(0).get("SEV_CHIP"), "the severity as the chip the console draws, toned by the server");
         assertTrue(String.valueOf(exc.get(0).get("MESSAGE")).contains("97%"));
 
         List<Map<String, Object>> kpis = t.rows("home_kpis", p, d).orElseThrow();
         assertEquals(1, kpis.size(), "only the figures the engine answers");
-        assertEquals("Firm VaR", kpis.get(0).get("LABEL"));
+        assertEquals("VaR 99% 1d", kpis.get(0).get("LABEL"));
+        assertEquals("5.0m", kpis.get(0).get("VALUE_TEXT"), "the server writes the figure in its format");
         assertEquals("no earlier figure", kpis.get(0).get("CAPTION"));
 
         var.yesterday = 4_000_000.0;
-        assertEquals(1_000_000.0, (Double) t.rows("home_kpis", p, d).orElseThrow().get(0).get("DELTA"));
+        Map<String, Object> k = t.rows("home_kpis", p, d).orElseThrow().get(0);
+        assertEquals(1_000_000.0, (Double) k.get("DELTA"));
+        assertEquals("+1.0m", k.get("DELTA_TEXT"));
+        assertEquals("pos", k.get("DELTA_TONE"));
+        assertTrue(String.valueOf(k.get("HIST")).split(" ").length >= 2, "the figure over its held days, as a sparkline's text");
 
         List<Map<String, Object>> limits = t.rows("home_desk_limits", p, d).orElseThrow();
         assertEquals("DESK-A", limits.get(0).get("DESK"), "the nearest to its limit first");
@@ -252,14 +259,16 @@ class RoleHomesTest {
         assertEquals("bad", limits.get(0).get("TONE"));
         assertEquals(null, limits.get(1).get("USE"), "no limit: no use, no tone");
         assertEquals(null, limits.get(1).get("TONE"));
-        assertTrue(t.rows("home_changes", p, d).orElseThrow().isEmpty(), "no changes engine is hosted yet: no rows, said by /status");
+        assertEquals("0.970 bad", limits.get(0).get("USE_BAR"), "the use as the bullet the console draws");
+        assertTrue(t.rows("home_changes", p, d).orElseThrow().isEmpty(), "no changes engine is hosted yet: the moves past the thresholds, here none");
         assertEquals("yesterday 17:00", t.rows("home_meta", p, d).orElseThrow().get(0).get("SINCE"));
         assertTrue(t.rows("home_nonsense", p, d).isEmpty());
 
         var.on = false;
         assertTrue(t.rows("home_kpis", p, d).orElseThrow().isEmpty());
         assertTrue(t.rows("home_exceptions", p, d).orElseThrow().isEmpty());
-        assertTrue(t.rows("home_desk_limits", p, d).orElseThrow().isEmpty());
+        assertTrue(t.rows("home_desk_limits", p, d).isEmpty(), "an engine that is off: the table is absent and its panel left out");
+        assertTrue(t.rows("home_stress", p, d).isEmpty(), "a table nobody serves yet is absent");
     }
 
     /** A loaded module's MeasureSource and HomeTable reach the Homes through the bridge's live collection (a product bug before: the panels were empty). */
@@ -547,7 +556,7 @@ class RoleHomesTest {
 
     /** One way: every Home shows "Since you were here" and its data loads as panels of its own Sutra, and no Home is drawn any other way. */
     @ParameterizedTest
-    @CsvSource({"risk-manager", "trader", "risk-officer", "credit-officer", "operations", "quant", "economist", "genomicist", "market-data"})
+    @CsvSource({"risk-officer", "credit-officer", "quant", "economist", "genomicist", "market-data"})       // the templated ones: HomeTemplateTest
     void everyHomeCarriesTheVisitAndLoadsPanels(String home) {
         String text = catalogue().find(home).orElseThrow().sutraText();
         assertTrue(text.contains("table: home_digest") && text.contains("as: visit"), home + " has no \"Since you were here\" panel");
@@ -611,7 +620,7 @@ class RoleHomesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"risk-manager", "risk-officer", "trader", "operations", "quant", "credit-officer", "economist", "market-data", "genomicist"})
+    @CsvSource({"risk-officer", "quant", "credit-officer", "economist", "market-data", "genomicist"})       // the templated ones: HomeTemplateTest
     void everyHomeBindsPinnedAndTheNonModuleOnesBindNeedsYou(String home) {
         String text = catalogue().find(home).orElseThrow().sutraText();
         Map<String, String> aliases = HomeComposer.aliases(text);

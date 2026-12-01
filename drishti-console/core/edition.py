@@ -58,7 +58,7 @@ FEATURE_PATHS = {"bi": ("/bi", "/admin/bi"), "forms": ("/forms", "/form/"), "dat
 # The landings' page (LENSES.md › The design): each edition names its own (home.template, home.titles); a file that names none keeps
 # Drishti Risk's, as before 2.9.7. Only templates under home/ named *_landing.html are taken.
 _LANDING_TEMPLATE = re.compile(r"(?:home/|[a-z0-9-]+:)[a-z0-9_]+_landing\.html")
-DEFAULT_LANDING_TEMPLATE = "home/risk_landing.html"
+DEFAULT_LANDING_TEMPLATE = "landing.html"       # the product's Home: the Risk and Trading landings are retired (role Homes, 2026-12-01)
 DEFAULT_LANDING_TITLES = {"desk": "Risk desk", "command": "Command first", "map": "Risk map"}
 
 

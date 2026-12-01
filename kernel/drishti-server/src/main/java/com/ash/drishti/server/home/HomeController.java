@@ -83,12 +83,28 @@ public class HomeController {
         this.composer = composer;
     }
 
+    /** The mnemonic switches (Admin, Functions): a panel's {@code requires} is answered here; absent in a test that makes the controller itself. */
+    private com.ash.drishti.server.security.CommandSwitches switches;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void switches(com.ash.drishti.server.security.CommandSwitches s) {
+        this.switches = s;
+    }
+
+    /**
+     * Whether a mnemonic is active for the site: the function switch (an engine's function such as VAR is not a pack command, so asking only the
+     * pack commands left every VaR panel out), else, without the switches, a pack command that exists.
+     */
+    private boolean active(String code) {
+        return switches != null ? switches.commandOn(code) : commands.command(code).isPresent();
+    }
+
     private List<HomeDefinition> offered(Principal p) {
         if (!props.enabled()) {
             return List.of();
         }
         return catalogue.offered(p, entitlements.isAdmin(p), m -> modules.entry(m).map(e -> e.state() == ModuleNode.State.ACTIVE).orElse(false),
-                code -> commands.command(code).isPresent());
+                this::active);
     }
 
     private HomeDefinition mine(String name, Principal p) {
@@ -114,7 +130,7 @@ public class HomeController {
         }
         String start = catalogue.start(o, chosen).map(HomeDefinition::name).orElseThrow(() -> new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no Home is offered to you"));
         HomeDefinition d = mine(state.homeToShow(start, admin, names), p);
-        HomeComposer.Composed c = composer.compose(p, d, state, now, code -> commands.command(code).isPresent());
+        HomeComposer.Composed c = composer.compose(p, d, state, now, this::active);
         List<Map<String, Object>> homes = new ArrayList<>();
         for (HomeDefinition h : o) {
             homes.add(Map.of("home", h.name(), "title", h.title()));
@@ -127,6 +143,9 @@ public class HomeController {
         out.put("picker", o.size() > 1);
         out.put("viewAs", Map.of("allowed", admin, "value", admin && names.contains(state.viewAs()) ? state.viewAs() : ""));
         out.put("arrange", d.arrange());
+        out.put("layouts", new ArrayList<>(d.layouts().keySet()));      // a templated Home's variants (cockpit, wall, ...): the person may pick one
+        String variant = state.layoutOf(d.name());
+        out.put("layout", variant != null && d.layouts().containsKey(variant) ? variant : d.layout() == null ? "" : d.layout());
         out.put("sutraName", d.sutraName());
         out.put("hidden", c.hidden());
         out.put("panels", c.panelIds());
@@ -194,6 +213,9 @@ public class HomeController {
         out.put("sutra", catalogue.sutraFor(d));
         out.put("sutraName", d.sutraName());
         out.put("arrange", d.arrange());
+        out.put("layouts", new ArrayList<>(d.layouts().keySet()));      // a templated Home's variants; the template it is made from
+        out.put("layout", d.layout() == null ? "" : d.layout());
+        out.put("template", d.template() == null ? "" : d.template());
         out.put("tables", tables.names());
         out.put("mnemonics", catalogue.mnemonicsOf(d));
         return out;

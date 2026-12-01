@@ -106,18 +106,18 @@ public final class HomeTables {
             case "home_kpi_history" -> Optional.of(history(c));
             case "home_exceptions" -> Optional.of(exceptions(c));
             case "home_changes" -> Optional.of(changes(c));
-            case "home_stress" -> Optional.of(List.of());      // TODO(R2): computed stress results (computed-risk-measures rule), no engine view yet
+            case "home_stress" -> Optional.empty();            // TODO(R2): computed stress results (computed-risk-measures rule), no engine view yet: absent
             case "home_mnemonics" -> Optional.of(mnemonics(c));
             case "home_loads" -> Optional.of(loads(p));
             case "home_needs" -> Optional.of(needs(p));
             case "home_pinned" -> Optional.of(pinned(p));
-            case "home_calendar", "home_news" -> Optional.of(List.of());   // TODO(R2): the economy module's calendar and headline feeds
+            case "home_calendar", "home_news" -> Optional.empty();   // TODO(R2): the economy module's calendar and headline feeds: absent until served
             // TODO(R2): each is served by the module that owns the data (a HomeTable bean): the edit module's held changes, the model-run ledger,
             // the risk module's margin calls (the collateral engine) and backtest (the VaR history: its VarHomeBacktest, done), the economy
-            // module's indicators; until then the panel shows its own empty words
+            // module's indicators; until then the table is absent and a templated Home leaves its panel out (a hand-written one shows its empty words)
             case "home_held_changes", "home_model_runs", "home_margin_calls", "home_backtest", "home_indicators", "home_indicator_history", "home_positions",
                 "home_pnl_days", "home_market_tiles" ->
-                Optional.of(List.of());
+                Optional.empty();
             default -> limitTable(c, table);
         };
     }
@@ -151,6 +151,7 @@ public final class HomeTables {
         }
         List<String> order = List.of("high", "medium", "low");
         out.sort(Comparator.comparingInt(m -> order.indexOf(m.get("SEVERITY"))));       // stable: alerts before approvals within a severity
+        out.forEach(HomeTables::chip);
         return out.size() > NEEDS_MAX ? new ArrayList<>(out.subList(0, NEEDS_MAX)) : out;
     }
 
@@ -180,6 +181,15 @@ public final class HomeTables {
     }
 
     private LocalTime cutoff(HomeDefinition h) {
+        return cutoff(props, h);
+    }
+
+    private String cutoffWords(HomeDefinition h) {
+        return clock.words(cutoff(h));
+    }
+
+    /** The Home's reference cut-off: its measures file's, else the site's. */
+    static LocalTime cutoff(HomeProperties props, HomeDefinition h) {
         return h.measures().cutoff() == null ? props.cutoffTime() : LocalTime.parse(h.measures().cutoff());
     }
 
@@ -195,6 +205,12 @@ public final class HomeTables {
         return List.of(row("BUSINESS_DATE", c.today().toString(), "SINCE", clock.words(cutoff(c.home()))));
     }
 
+    /**
+     * The KPI strip: each figure as the person sees it now and on the previous business day, written by the server so the console only draws
+     * it (ROLE_HOME_SUTRAS.md 6): VALUE and DELTA (numbers), FMT, VALUE_TEXT, DELTA_TEXT and DELTA_TONE, HIST (the figure over its {@code history}
+     * days, as a sparkline's text), NOTE (its limit and the share used, the count it is part of, or what the change is against), USE and TONE
+     * (the share's tone, or {@code warn} when a count is short of its whole), CAPTION and OPEN as before.
+     */
     private List<Map<String, Object>> kpis(HomeTable.Context c) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (HomeDefinition.Kpi k : c.home().measures().kpis()) {
@@ -205,11 +221,36 @@ public final class HomeTables {
             s.kpi(c.person(), k.measure(), k.args(), c.today()).ifPresent(v -> {
                 OptionalDouble earlier = s.kpi(c.person(), k.measure(), k.args(), c.previous());     // as the person too: never a firm figure
                 Double w = earlier.isPresent() ? earlier.getAsDouble() : null;
-                out.add(row("LABEL", k.label(), "VALUE", v, "DELTA", w == null ? null : v - w, "CAPTION", w == null ? "no earlier figure" : "since " + c.previous(),
-                        "OPEN", k.open()));
+                Double d = w == null ? null : v - w;
+                Double limit = k.limit() == null ? null : boxed(s.kpi(c.person(), k.limit(), k.args(), c.today()));
+                Double whole = k.of() == null ? null : boxed(s.kpi(c.person(), k.of(), k.args(), c.today()));
+                if (k.of() != null && (whole == null || whole == 0)) {
+                    return;                                    // a count of nothing (no module reports, no source): the tile says nothing, so it is left out
+                }
+                Double use = limit == null || limit == 0 ? null : Math.abs(v) / limit;
+                String note = limit != null ? "limit " + HomeFigures.text(limit, k.fmt()) + " · " + HomeFigures.text(use, "pct0")
+                        : whole != null ? "of " + HomeFigures.text(whole, k.fmt())
+                        : w != null ? "vs " + HomeClock.day(c.previous()).substring(0, HomeClock.day(c.previous()).length() - 5)
+                        : "as of " + HomeClock.day(c.today()).substring(0, HomeClock.day(c.today()).length() - 5);
+                String tone = use != null ? HomeFigures.tone(use) : whole != null ? (v >= whole ? "ok" : "warn") : "";
+                List<Double> series = new ArrayList<>();
+                for (int i = k.history(); i >= 1; i--) {
+                    s.kpi(c.person(), k.measure(), k.args(), c.today().minusDays(i)).ifPresent(series::add);
+                }
+                if (!series.isEmpty()) {
+                    series.add(v);
+                }
+                out.add(row("LABEL", k.label(), "VALUE", v, "DELTA", d, "CAPTION", w == null ? "no earlier figure" : "since " + c.previous(),
+                        "OPEN", k.open(), "FMT", k.fmt(), "VALUE_TEXT", whole != null ? HomeFigures.text(v, k.fmt()) + "/" + HomeFigures.text(whole, k.fmt())
+                        : HomeFigures.text(v, k.fmt()), "DELTA_TEXT", HomeFigures.delta(d, k.fmt()), "DELTA_TONE", HomeFigures.signTone(d),
+                        "HIST", HomeFigures.spark(series), "NOTE", note, "USE", use, "TONE", tone));
             });
         }
         return out;
+    }
+
+    private static Double boxed(OptionalDouble o) {
+        return o.isPresent() ? o.getAsDouble() : null;
     }
 
     /**
@@ -237,36 +278,62 @@ public final class HomeTables {
         for (MeasureSource s : HomeSources.all(sources)) {
             for (MeasureSource.LimitTable t : s.limitTables()) {
                 if (t.table().equals(table)) {
-                    return Optional.of(limits(c, s, t.measure(), t.subjectKind(), t.nameColumn(), t.measure()));
+                    return s.on() ? Optional.of(limits(c, s, t)) : Optional.empty();   // an engine that is off: the table is absent, its panel left out
                 }
             }
         }
-        return BUILT_IN.contains(table) ? Optional.of(List.of()) : Optional.empty();
+        return Optional.empty();                                // no engine on this server declares it: absent, its panel left out
     }
 
-    private List<Map<String, Object>> limits(HomeTable.Context c, MeasureSource s, String measure, String kind, String nameCol, String valueCol) {
-        if (s == null || !s.on()) {
-            return List.of();
-        }
+    /** Most earlier days a use table's sparkline asks (calendar days; only the days the engine holds are asked). */
+    static final int ROW_HISTORY_DAYS = 30;
+
+    /**
+     * A use table: name, the measure (its own name), LIMIT, CHANGE, USE and TONE as before, and for the console to draw: HIST (the subject's measure
+     * over the held days of the last {@link #ROW_HISTORY_DAYS}, as a sparkline's text), CHANGE_PCT, USE_BAR ({@code "0.94 bad"}), CHANGE_CELL
+     * ({@code "+5.4m pos"}) and the table's {@code extras} as columns of their own name. The command a row opens is the panel's (its domain's words).
+     */
+    private List<Map<String, Object>> limits(HomeTable.Context c, MeasureSource s, MeasureSource.LimitTable t) {
+        String measure = t.measure(), kind = t.subjectKind(), nameCol = t.nameColumn();
         Map<String, Double> was = new LinkedHashMap<>();                 // the earlier day as the person sees it, never the firm's figure
         s.values(c.person(), measure, kind, c.previous()).forEach(v -> was.put(v.subject(), v.value()));
+        Map<String, List<Double>> hist = new LinkedHashMap<>();
+        for (int i = ROW_HISTORY_DAYS; i >= 1; i--) {
+            LocalDate d = c.today().minusDays(i);
+            if (d.equals(c.previous())) {
+                was.forEach((k, v) -> hist.computeIfAbsent(k, x -> new ArrayList<>()).add(v));
+                continue;
+            }
+            for (HomeData.MeasureValue v : s.values(c.person(), measure, kind, d)) {
+                hist.computeIfAbsent(v.subject(), x -> new ArrayList<>()).add(v.value());
+            }
+        }
+        Map<String, Map<String, Double>> extras = new LinkedHashMap<>();
+        for (String x : t.extras()) {
+            Map<String, Double> m = new LinkedHashMap<>();
+            s.values(c.person(), x, kind, c.today()).forEach(v -> m.put(v.subject(), v.value()));
+            extras.put(x, m);
+        }
         List<Map<String, Object>> out = new ArrayList<>();
         for (HomeData.LimitRow r : s.limits(c.person(), measure, kind, c.today())) {
             Double w = was.get(r.name());
             Double use = r.limit() == null || r.limit() == 0 ? null : r.value() / r.limit();
-            out.add(row(nameCol, r.name(), valueCol, r.value(), "LIMIT", r.limit(), "CHANGE", w == null ? null : r.value() - w, "USE", use, "TONE", tone(use)));
+            Double change = w == null ? null : r.value() - w;
+            List<Double> series = new ArrayList<>(hist.getOrDefault(r.name(), List.of()));
+            series.add(r.value());
+            Map<String, Object> m = row(nameCol, r.name(), measure, r.value(), "LIMIT", r.limit(), "CHANGE", change, "USE", use, "TONE", HomeFigures.tone(use),
+                    "HIST", HomeFigures.spark(series), "CHANGE_PCT", w == null || w == 0 ? null : change / Math.abs(w), "USE_BAR", HomeFigures.bullet(use),
+                    "CHANGE_CELL", HomeFigures.toned(change, "compact"));
+            extras.forEach((x, vals) -> m.put(x, vals.get(r.name())));
+            out.add(m);
         }
         out.sort(Comparator.comparingDouble((Map<String, Object> m) -> m.get("USE") instanceof Double u ? u : 0).reversed());
         return out;
     }
 
-    /** Use of a limit at or above this is {@code bad}, at or above {@link #USE_WARN} {@code warn}, below it {@code ok}. */
-    static final double USE_BAD = 0.95;
-    static final double USE_WARN = 0.8;
-
-    /** A use-bar's tone, decided here so the console only draws it (the server computes risk): none when there is no limit. */
+    /** A use-bar's tone, decided here so the console only draws it (the server computes risk): none when there is no limit (HomeFigures). */
     static String tone(Double use) {
-        return use == null ? null : use >= USE_BAD ? "bad" : use >= USE_WARN ? "warn" : "ok";
+        return HomeFigures.tone(use);
     }
 
     // ----------------------------------------------------------------------------------------------------------- exceptions
@@ -279,11 +346,25 @@ public final class HomeTables {
                 measureRule(c, r, cmp[0], Double.parseDouble(cmp[2]), out);
             } else if (r.when().equals("load-failed") || r.when().equals("feed-late")) {
                 stateRule(c, r, out);
+            } else if (sources.get(PlatformHome.ENGINE) instanceof PlatformHome ph) {
+                platformRule(c, ph, r, out);
             }                                                   // TODO(R2): order-rejected and other trading states, from the trading module
         }
         List<String> order = List.of("high", "medium", "low");
         out.sort(Comparator.comparingInt(m -> order.indexOf(m.get("SEVERITY"))));
+        out.forEach(HomeTables::chip);
         return out;
+    }
+
+    /** The severity as a chip cell's text ({@code "HIGH bad"}): the console draws it, the server says the tone. */
+    static void chip(Map<String, Object> m) {
+        String sev = String.valueOf(m.get("SEVERITY"));
+        m.put("SEV_CHIP", switch (sev) {
+            case "high" -> "HIGH bad";
+            case "medium" -> "MED warn";
+            case "low" -> "LOW accent";
+            default -> sev.toUpperCase(java.util.Locale.ROOT) + " muted";
+        });
     }
 
     private void measureRule(HomeTable.Context c, HomeDefinition.Rule r, String measure, double threshold, List<Map<String, Object>> out) {
@@ -316,6 +397,24 @@ public final class HomeTables {
             String subject = s.pack() + "/" + s.kind();
             long minutes = s.deadline() == null ? 0 : Math.max(0, Duration.between(s.deadline(), clock.now()).toMinutes());
             out.add(row("SEVERITY", r.severity(), "MESSAGE", text(r.text(), subject, "", "", String.valueOf(minutes)), "SUBJECT", subject, "COMMAND", r.open()));
+        }
+    }
+
+    /**
+     * The platform's rules: {@code source-down}, {@code source-stale} (a connector behind its stale-after), {@code kind-gap} (a business day missing
+     * between a kind's held dates) and {@code kind-behind} (a kind whose newest date is before the previous business day).
+     */
+    private void platformRule(HomeTable.Context c, PlatformHome ph, HomeDefinition.Rule r, List<Map<String, Object>> out) {
+        switch (r.when()) {
+            case "source-down", "source-stale" -> ph.sources(c.person()).stream()
+                    .filter(s -> r.when().equals("source-down") ? "DOWN".equals(s.state()) : s.stale())
+                    .forEach(s -> out.add(row("SEVERITY", r.severity(), "MESSAGE", text(r.text(), s.name(), "", "", ""), "SUBJECT", s.name(),
+                            "COMMAND", r.open().replace("{subject}", s.name()))));
+            case "kind-gap", "kind-behind" -> ph.kinds(c.person()).stream()
+                    .filter(k -> r.when().equals("kind-gap") ? k.gaps() > 0 : k.behind() > 1)
+                    .forEach(k -> out.add(row("SEVERITY", r.severity(), "MESSAGE", text(r.text(), k.kind(), "", r.when().equals("kind-gap") ? String.valueOf(k.gaps())
+                            : String.valueOf(k.behind()), ""), "SUBJECT", k.kind(), "COMMAND", r.open().replace("{subject}", k.kind()))));
+            default -> { }
         }
     }
 
@@ -353,7 +452,7 @@ public final class HomeTables {
 
     private List<Map<String, Object>> changes(HomeTable.Context c) {
         if (!changes.available()) {
-            return List.of();                                   // the panel says why: GET /api/v1/homes/{home}/status
+            return HomeChanges.moves(c, sources, cutoffWords(c.home()));   // until the changes engine is hosted (R2): the moves, with the largest beneath
         }
         Set<String> visible = new HashSet<>();
         List<HomeData.MeasureValue> now = new ArrayList<>();
@@ -381,8 +480,10 @@ public final class HomeTables {
         List<HomeData.Driver> drivers = store.drivers(c.today()).stream().filter(d -> visible.contains(d.subjectKind() + "|" + d.subject())).toList();
         List<Map<String, Object>> out = new ArrayList<>();
         for (HomeData.Change ch : changes.changes(c.person(), then, now, c.home().measures().follow(), events, drivers, 200)) {
-            out.add(row("SUBJECT", ch.subject(), "MEASURE", ch.measure(), "KIND", ch.kind(), "THEN", ch.then(), "NOW", ch.now(), "CHANGE", ch.change(), "WHY",
-                    ch.why(), "COMMAND", ch.command()));
+            out.add(row("SUBJECT", ch.subject(), "SUBJECT_KIND", ch.subjectKind(), "MEASURE", ch.measure(), "KIND", ch.kind(), "THEN", ch.then(), "NOW", ch.now(),
+                    "CHANGE", ch.change(), "CHANGE_PCT", ch.then() == null || ch.then() == 0 ? null : ch.change() / Math.abs(ch.then()),
+                    "THEN_TEXT", HomeFigures.text(ch.then(), "compact"), "NOW_TEXT", HomeFigures.text(ch.now(), "compact"),
+                    "CHANGE_CELL", HomeFigures.toned(ch.change(), "compact"), "WHY", ch.why(), "SINCE", cutoffWords(c.home()), "COMMAND", ch.command()));
         }
         return out;
     }
@@ -428,10 +529,19 @@ public final class HomeTables {
             double diff = v.value() - was;
             if (Math.abs(diff) > 0 && Math.abs(diff) >= f.minAbs() && (was == 0 || Math.abs(diff / was) >= f.minRel())) {
                 out.add(row("AT", clock.now().toString(), "KIND", "move", "SUBJECT", v.subject(), "TEXT",
-                        v.subject() + " " + v.measure() + " " + compact(was) + " to " + compact(v.value()) + " (" + (diff > 0 ? "+" : "") + compact(diff) + ")"));
+                        v.subject() + " " + v.measure() + " " + HomeFigures.text(was, f.fmt()) + " to " + HomeFigures.text(v.value(), f.fmt()) + " ("
+                        + HomeFigures.delta(diff, f.fmt()) + ")"));
             }
         }
         out.sort(Comparator.comparing((Map<String, Object> m) -> String.valueOf(m.get("AT"))).reversed());
+        java.time.format.DateTimeFormatter when = java.time.format.DateTimeFormatter.ofPattern("dd MMM HH:mm", java.util.Locale.ENGLISH);
+        for (Map<String, Object> m : out) {                    // the time in the site's zone, as the panel shows it
+            try {
+                m.put("WHEN", Instant.parse(String.valueOf(m.get("AT"))).atZone(clock.zone()).format(when));
+            } catch (java.time.DateTimeException e) {
+                m.put("WHEN", "");
+            }
+        }
         return out.size() > 50 ? new ArrayList<>(out.subList(0, 50)) : out;
     }
 

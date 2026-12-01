@@ -38,6 +38,9 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    heap tier sums on each ask — S2r must reserve the cache from the engine's budget (MarketBookReservationTest broke when the
    follow-ups lane tried; do it with the budget wiring) and measure VaR answer time before/after; the host passes the engine
    kit's snapshot grace (item 26); run the new kit rules on the five platform engines (only a source grep so far).
+28. Docs rewrite carry-ins (2026-12-01): test_docs_gates `holds_only_what_is_built` fails on TEST_SERVERS_REPLAN.md on
+   i9b/develop (pre-existing; a plan note in shipped docs) — fix before the drill; 14 help pages are over the new 350 KB page
+   budget (changelog 1.8 MB, configuration 1.3 MB, VaR guide 0.9 MB, ...) on a no-growth list — split them in the docs rewrite.
 25. Kit absence law vs optional inputs (Risk step 6, 2026-12-01): a TCK case cannot carry an optional input that changes the answer
    (binding CSA, DRC/RRAO rows, FX conversion, limit rows) because the absence law fails when an undeclared optional input moves
    the answer; those inputs are therefore only covered where they have no effect. Fable to decide in the kit spec (declare optional

@@ -34,6 +34,10 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    (DONE in engine 535f37f; the Drishti host must call sessions.grace(Duration.ofSeconds(policy.graceSeconds())) — in the B3 lane,
    which owns HostedEngine after B1); P2 Risk MarketExtras read per need and counted honestly (after the follow-ups lane leaves drishti-risk); P3 kernel
    holder hunt: ~1.2 GB live at start outside the budget (JFR old-object run when load allows) -> Fable review of the fix.
+27. B3/S2r carry-ins (2026-12-01): Risk VarBook's position cache now defaults to 0 (no maxMemory read; risk 236e9a3), so the
+   heap tier sums on each ask — S2r must reserve the cache from the engine's budget (MarketBookReservationTest broke when the
+   follow-ups lane tried; do it with the budget wiring) and measure VaR answer time before/after; the host passes the engine
+   kit's snapshot grace (item 26); run the new kit rules on the five platform engines (only a source grep so far).
 25. Kit absence law vs optional inputs (Risk step 6, 2026-12-01): a TCK case cannot carry an optional input that changes the answer
    (binding CSA, DRC/RRAO rows, FX conversion, limit rows) because the absence law fails when an undeclared optional input moves
    the answer; those inputs are therefore only covered where they have no effect. Fable to decide in the kit spec (declare optional

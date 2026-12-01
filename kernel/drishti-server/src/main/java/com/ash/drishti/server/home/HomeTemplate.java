@@ -227,7 +227,9 @@ public final class HomeTemplate {
         o.setIndicatorIndent(2);
         o.setIndentWithIndicator(true);
         o.setWidth(4000);
-        return new Built(new Yaml(o).dump(sutra), hints, ids);
+        // the dumper quotes the key on ('on':, YAML 1.1 would read a plain on as true); Rachana's reader takes a Sutra's on: plain, as authors write it
+        String text = new Yaml(o).dump(sutra).replaceAll("(?m)^(\\s*)'on':", "$1on:");
+        return new Built(text, hints, ids);
     }
 
     /** The picture without its emptied areas, with the skeleton's rows above and below, each as wide as the picture. */

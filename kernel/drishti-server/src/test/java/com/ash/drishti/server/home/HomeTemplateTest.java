@@ -58,6 +58,8 @@ class HomeTemplateTest {
             for (String layout : d.layouts().keySet()) {
                 HomeTemplate.Built all = HomeTemplate.build(d, layout, c.panels(), t -> true, m -> true);
                 assertEquals("home-" + home, r.check(HomeComposer.stripData(all.sutraText())).name(), home + " " + layout);
+                assertFalse(all.sutraText().contains("'on':"), "a panel's effects are written on:, as Rachana reads them (a quoted key lost every row command)");
+                assertTrue(all.sutraText().contains("\n    on:\n      row-click:"), "rows open their command");
                 assertTrue(all.panels().size() >= 6, home + " " + layout + " shows at least six panels with its data: " + all.panels());
                 assertEquals(HomeTemplate.STATUS, all.panels().get(0));
                 assertEquals(HomeTemplate.LAUNCH, all.panels().get(all.panels().size() - 1));

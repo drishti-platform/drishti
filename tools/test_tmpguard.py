@@ -74,6 +74,7 @@ def test_no_code_names_the_machines_temp_folder():
     for top in ("tools", "drishti-console", "compute", "deploy"):
         for p in (root / top).rglob("*.py"):
             rel = p.relative_to(root).as_posix()
+            # .venv: an IGNORE pattern only (a user's own environment in the tree is never scanned)
             if any(part in (".venv", "node_modules", "__pycache__", "cache") for part in p.parts) or rel in TMP_NAMED_OK:
                 continue
             try:

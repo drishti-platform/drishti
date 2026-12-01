@@ -1171,6 +1171,31 @@ CPU columns); the Java parts on the gate's build (`surefire:test` after the copy
 onto S1, the Java profiles onto the Python servers' keys), the O-console part still starts servers outside the slots and the Java
 `shared(Profile)` servers are keyed apart from the Python ones, so the JVM rule needs `DRILL_JVM_LIMIT` raised for such a drill.
 
+### 3.37 Memory per test file (owner 2026-12-01: "heap should never go to 18 GB")
+
+Every file of the tools lanes and the other console lane runs under a memory ceiling: `tools/drillkit/drill_memory.py` (`-p drill_memory`)
+samples, every 0.2 s, the resident memory of the pytest process and of every process it started, and charges the peak to the file it runs
+(less what earlier files left in that worker). A file above **2 GB** fails at its last teardown; `tools/drillkit/memory-ceilings.txt` lists
+the few files allowed more, each with its measured peak and its holder, a list that may only shrink (cap 4 GB, `test_drill_memory.py`). The
+drill writes each lane's peaks to `memory-<lane>.jsonl`; the browser lane records only (its Chromium per worker not yet measured against 2 GB).
+
+What held the memory, and what changed (measured on this machine, three workers a lane):
+
+| Holder | Before | After | Change |
+|---|---|---|---|
+| `test_sample_docs.py`: four scan workers **forked** from a pytest worker already holding 2 to 4 GB, each counted with the parent's pages | 18.4 GB | 0.50 GB | the workers start fresh (`spawn`); each streams its files line by line (`tools/testdata/sample_docs.py`) |
+| a tar member read whole into memory (`feedfiles.Part.open`) | the member's size, twice | 1 MB buffer | streamed through `tarfile` + `gzip` |
+| `packgen/var/test_var_data.py`: the VaR generator's three date `Demo`s held at once (800 MB each) | 3.54 GB | 2.23 GB | `make_var_data.LazyDemos`: one earlier date at a time, rows kept as their JSON lines (also `make_testdata --check`, byte-identical) |
+| the shared lake's loader JVMs at `-Xmx4g` each, staging pool from `os.cpu_count()` | 8.42 GB at 8 threads | 2.87 GB (6.31 GB at 24) | loader heap 1 GB (its writers stream within half of it), pool from the build's CPU budget (`tools/lake/demo.py`) |
+| the tools-b lane (three workers) | 24.9 GB | 10.75 GB | the above |
+
+Every JVM a test or a tool starts has an explicit heap and temp folder: the Maven test forks `-Xmx${drishti.test.heap}` (2g; before, a
+quarter of the machine each, about 15 GB, four forks a module) with `-Djava.io.tmpdir=target/tmp`; `ChildJvm` adds `-Xmx256m` and the fork's
+temp folder; `java_cmd` adds `-Xmx1536m` unless the caller names one (`DRISHTI_JVM_DEFAULT_HEAP`). `JvmStartsBoundedTest` (poms and test
+sources) and `test_java_launch_guard.py` hold it. A Python test session's temp folder is never the machine's `/tmp` (`tools/tmpguard.py`), and
+no code names `/tmp` (`test_tmpguard.py`, with its reasoned exceptions). The hand-run benchmarks (`VarScaleBenchmark`, `VarTierBenchmark`,
+`ExposureTierBenchmark`) now need `-Ddrishti.test.heap=<their heap>` on the Maven line.
+
 ## 4. Numbers to hold
 
 | What | Number |

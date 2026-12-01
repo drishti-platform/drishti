@@ -29,6 +29,11 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    its own PackagedServer or builds its own lake fails unless allow-listed with a reason (server-wide state changers only).
    The SAME guard for Python/browser tests (owner 2026-12-01): the i9a drill's browser lane ran 1 shared server + 5 per-file servers
    (pybi, bilive, bimulti, bireports, analyse fixtures, ~7.8 GB); convert them to the lane server or allow-list with the state they change.
+11. i9a carry-ins from the Fable gate re-read (2026-12-01 06:50): (a) SourceRegistry.written may restart connectors that legitimately hold
+   nothing of the kind (switched-off systems) on every write — verify, bound it; (b) a wholly unknown scope name on the exposure engine path
+   may still answer 503 if the engine refuses the resolution ask — test it; (c) the fix14 lane's bi_reports_cross red (no lake ccr-official)
+   was a lane-build artefact (8/8 on the RC after clean install) — confirm and document; (d) test_phone_pages_browser over its 300 s budget;
+   (e) the webkit, embed and Flight skips; (f) Layers.range files an empty dated partition as valid (Fable review of fix14).
 10. i9a carry-in (owner 2026-12-01): relook at the SIMM page snapshots (4.1-6.5% pixel difference at 1366/1920, light+dark); i9a accepted
    and re-recorded them on the owner's OK; the owner reviews the pages again in i9b.
 9. i9a carry-in: a module switched back ON at runtime reloads its source-system packs (PackReloader.desired() + ModuleWiring); un-@Disable ModuleSwitchFollowsTest.

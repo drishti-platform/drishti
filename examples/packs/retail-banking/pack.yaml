@@ -108,6 +108,23 @@ connectors:
     settings:
       lake: demo
       lake-tables: retail.customer,retail.deposit-account,retail.mortgage,retail.card-account,retail.personal-loan,retail.branch,retail.collections-case,retail.retail-portfolio
+      layout:
+        customer:
+          search: true
+        deposit-account:
+          search: true
+        mortgage:
+          search: true
+        card-account:
+          search: true
+        personal-loan:
+          search: true
+        branch:
+          search: true
+        collections-case:
+          search: true
+        retail-portfolio:
+          search: true
 routes:
   customer: retail-store
   deposit-account: retail-store

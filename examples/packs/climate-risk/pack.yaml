@@ -83,6 +83,19 @@ connectors:
     settings:
       lake: demo
       lake-tables: climate.climate-profile,climate.financed-emissions,climate.climate-scenario,climate.climate-stress,climate.physical-asset,climate.taxonomy-alignment
+      layout:
+        climate-profile:
+          search: true
+        financed-emissions:
+          search: true
+        climate-scenario:
+          search: true
+        climate-stress:
+          search: true
+        physical-asset:
+          search: true
+        taxonomy-alignment:
+          search: true
 routes:
   climate-profile: climate-store
   financed-emissions: climate-store

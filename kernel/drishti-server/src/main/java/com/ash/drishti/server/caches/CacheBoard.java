@@ -74,7 +74,10 @@ public final class CacheBoard {
         for (SourcePlugin s : sources.plugins()) {
             Map<String, Object> stats = s.cacheStats();
             if (!stats.isEmpty()) {
-                out.add(new CacheReport(s.manifest().name(), "connector", "Connector", "heap", null, null, null, null, null, null, null, null,
+                // the search index's bytes are the connector's own heap: shown as its size (a ceiling is held in the lane profile)
+                Long indexBytes = stats.get("searchIndexBytes") instanceof Long b ? b : null;
+                Long indexEntries = stats.get("searchIndexEntries") instanceof Integer n ? Long.valueOf(n) : null;
+                out.add(new CacheReport(s.manifest().name(), "connector", "Connector", "heap", null, indexBytes, null, indexEntries, null, null, null, null,
                         null, "data-version, ttl", s.manifest().capabilities().dated(), stats));
             }
         }

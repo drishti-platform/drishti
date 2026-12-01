@@ -662,7 +662,7 @@ published public data such as the us-equities and gleif packs):
    Delta connector and key (`tools/testdata/make_testdata.py` and `tools/testdata/publicsnap.py` write it; never by hand);
 2. `python3 tools/drishti.py lake demo` (or `drishti.py lake demo-all`) builds them into the demo lake;
 3. a Delta connector in the pack's `pack.yaml` serves them (`plugin: delta`, its `domain`, the kinds, `layout.<kind>.columns` for the fields
-   searches and the search form filter on, `layout.<kind>.type-ahead` for the columns a name is found by).
+   searches and the search form filter on, `layout.<kind>.type-ahead` for the columns a name is found by; a kind is searchable only with a type-ahead or `layout.<kind>.search: true`, which keeps its ids in the search index).
 
 **Data a feed fills daily** (the economy module's public-sector packs: [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md#205-the-feeds)) is never
 committed: the pack's Delta connector reads the lake its feed loads (`settings.lake: worldlake`, the feed file's `lake: worldlake` and a

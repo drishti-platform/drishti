@@ -28,6 +28,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -78,7 +79,7 @@ class DeltaSourcePluginTest extends DatedSourceContract {
             }
         }
         DeltaSourcePlugin p = new DeltaSourcePlugin();
-        p.start(context(Map.of("root", root.toString(), "domain", "desk", "mode.counterparty", "effective", "source-name", "lake",
+        p.start(context(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", root.toString(), "domain", "desk", "mode.counterparty", "effective", "source-name", "lake",
                 "engine", engine())));
         PLUGINS.put(engine(), p);
         return p;
@@ -146,7 +147,8 @@ class DeltaSourcePluginTest extends DatedSourceContract {
         Path src = Path.of(TestRoots.module(), "src", "test", "resources", "lake", "desk");
         copy(src.resolve("trade"), root.resolve("desk").resolve("trade"));
         DeltaSourcePlugin p = new DeltaSourcePlugin();
-        p.start(context(Map.of("root", root.toString(), "domain", "desk", "source-name", "growing", "engine", engine())));
+        p.start(context(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", root.toString(), "domain", "desk", "source-name", "growing",
+                "engine", engine())));
         try {
             assertThat(p.manifest().kinds()).containsExactly("trade");
             copy(src.resolve("counterparty"), root.resolve("desk").resolve("counterparty"));     // loaded while running
@@ -159,6 +161,32 @@ class DeltaSourcePluginTest extends DatedSourceContract {
     }
 
     @Test
+    void aKindIsIndexedForSearchOnlyWithATypeAheadOrSearchTrue() throws Exception {
+        Path root = Files.createTempDirectory("drishti-lake-search");
+        Path src = Path.of(TestRoots.module(), "src", "test", "resources", "lake", "desk");
+        copy(src.resolve("trade"), root.resolve("desk").resolve("trade"));
+        copy(src.resolve("counterparty"), root.resolve("desk").resolve("counterparty"));
+        DeltaSourcePlugin plain = new DeltaSourcePlugin();
+        plain.start(context(Map.of("root", root.toString(), "domain", "desk", "source-name", "no-search", "engine", engine())));
+        DeltaSourcePlugin opted = new DeltaSourcePlugin();
+        opted.start(context(Map.of("root", root.toString(), "domain", "desk", "source-name", "searchable", "layout.trade.search", "true",
+                "engine", engine())));
+        try {
+            assertThat(plain.search("trade", "", 10)).isEmpty();
+            assertThat(plain.search("counterparty", "", 10)).isEmpty();
+            assertThat(plain.cacheStats().get("searchIndexEntries")).isEqualTo(0);
+            List<com.ash.drishti.api.EntityHit> hits = opted.search("trade", "", 10);
+            assertThat(hits).isNotEmpty();
+            assertThat(hits.get(0).subtitle()).isEqualTo("trade \u00b7 searchable");
+            assertThat(opted.search("counterparty", "", 10)).isEmpty();
+            assertThat((Long) opted.cacheStats().get("searchIndexBytes")).isPositive().isLessThan(64L * 1024);
+        } finally {
+            plain.close();
+            opted.close();
+        }
+    }
+
+    @Test
     void aDatesDataVersionMovesOnlyWhenACommitChangesThatDatesFiles() throws Exception {
         Path root = Files.createTempDirectory("drishti-lake-version");
         Path table = root.resolve("desk").resolve("trade");
@@ -167,7 +195,7 @@ class DeltaSourcePluginTest extends DatedSourceContract {
         byte[] restate = Files.readAllBytes(correction);
         Files.delete(correction);                                                  // the table before the correction of 2026-09-30
         DeltaSourcePlugin p = new DeltaSourcePlugin();
-        p.start(context(Map.of("root", root.toString(), "domain", "desk", "source-name", "versioned", "refresh-seconds", "1", "warm-dates", "0",
+        p.start(context(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", root.toString(), "domain", "desk", "source-name", "versioned", "refresh-seconds", "1", "warm-dates", "0",
                 "engine", engine())));
         try {
             LocalDate d28 = LocalDate.of(2026, 9, 28);
@@ -201,7 +229,7 @@ class DeltaSourcePluginTest extends DatedSourceContract {
         byte[] restate = Files.readAllBytes(correction);
         Files.delete(correction);
         DeltaSourcePlugin p = new DeltaSourcePlugin();
-        p.start(context(Map.of("root", root.toString(), "domain", "desk", "source-name", "written", "refresh-seconds", "3600", "warm-dates", "0",
+        p.start(context(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", root.toString(), "domain", "desk", "source-name", "written", "refresh-seconds", "3600", "warm-dates", "0",
                 "engine", engine())));
         try {
             LocalDate d30 = LocalDate.of(2026, 9, 30);
@@ -227,7 +255,7 @@ class DeltaSourcePluginTest extends DatedSourceContract {
         Path root = Files.createTempDirectory("drishti-lake-closed");
         copy(Path.of(TestRoots.module(), "src", "test", "resources", "lake", "desk", "trade"), root.resolve("desk").resolve("trade"));
         DeltaSourcePlugin p = new DeltaSourcePlugin();
-        p.start(context(Map.of("root", root.toString(), "domain", "desk", "source-name", "stopped", "warm-dates", "0", "engine", engine())));
+        p.start(context(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", root.toString(), "domain", "desk", "source-name", "stopped", "warm-dates", "0", "engine", engine())));
         assertThat(p.reindexScheduled()).isTrue();
         p.close();
         assertThat(p.reindexScheduled()).isFalse();

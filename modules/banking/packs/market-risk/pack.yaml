@@ -198,6 +198,25 @@ connectors:
     settings:
       lake: demo
       lake-tables: risk.stress-scenario,risk.stress-result,risk.frtb-sensitivity,risk.pnl-explain,risk.trade-valuation,risk.pnl-vector,risk.scenario-pv,risk.fx-scenario,risk.scenario-set,risk.var-limit,risk.desk-pnl,risk.pnl-history,risk.position-sensitivity,risk.risk-factor
+      layout:
+        stress-scenario:
+          search: true
+        stress-result:
+          search: true
+        pnl-explain:
+          search: true
+        fx-scenario:
+          search: true
+        scenario-set:
+          search: true
+        var-limit:
+          search: true
+        desk-pnl:
+          search: true
+        pnl-history:
+          search: true
+        risk-factor:
+          search: true
   mr-derived:
     plugin: derived
     enabled: ${DRISHTI_MR_DERIVED_ENABLED:true}
@@ -245,6 +264,11 @@ connectors:
     settings:
       lake: var-official
       lake-tables: risk-results.var-official,risk-results.var-official-synthetic
+      layout:
+        var-official:
+          search: true
+        var-official-synthetic:
+          search: true
   var-positions:
     plugin: var-positions
     enabled: ${DRISHTI_VAR_ENABLED:true}

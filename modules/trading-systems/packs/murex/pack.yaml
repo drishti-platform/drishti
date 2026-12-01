@@ -41,6 +41,8 @@ connectors:
     - trade
     description: Murex trades read from its own table trading.trade_murex in the Delta lake
     settings:
+      layout:
+        trade: { search: true }
       lake: demo
       lake-tables: trading.trade_murex
       union: true

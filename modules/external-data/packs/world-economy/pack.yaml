@@ -186,6 +186,19 @@ connectors:
       mode.labour-market: effective
       mode.fiscal-position: effective
       mode.region-economy: effective
+      layout:
+        economy:
+          search: true
+        macro-indicator:
+          search: true
+        economic-forecast:
+          search: true
+        labour-market:
+          search: true
+        fiscal-position:
+          search: true
+        region-economy:
+          search: true
   civic-store:
     plugin: delta
     enabled: ${DRISHTI_LAKE_ENABLED:true}
@@ -205,6 +218,19 @@ connectors:
       mode.election: effective
       mode.region: effective
       mode.social-indicator: effective
+      layout:
+        jurisdiction:
+          search: true
+        party:
+          search: true
+        office-holder:
+          search: true
+        election:
+          search: true
+        region:
+          search: true
+        social-indicator:
+          search: true
   macro-groupings:
     plugin: derived
     enabled: ${DRISHTI_LAKE_ENABLED:true}

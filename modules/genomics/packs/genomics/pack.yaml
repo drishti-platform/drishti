@@ -31,6 +31,11 @@ connectors:
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [variant, sample, gene, cohort]
     settings:
+      layout:
+        variant: { search: true }
+        sample: { search: true }
+        gene: { search: true }
+        cohort: { search: true }
       lake: genomicslake
       lake-tables: genomics.variant,genomics.sample,genomics.gene,genomics.cohort
   genomics-feeds:          # the feeds' own tables (kinds variant and gene in the lake file, read here by their table names so they never stand in for the tables above)
@@ -38,6 +43,9 @@ connectors:
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [clinvar-variant, ensembl-gene]
     settings:
+      layout:
+        clinvar-variant: { search: true }
+        ensembl-gene: { search: true }
       lake: genomicslake
       lake-tables: genomics.clinvar-variant,genomics.ensembl-gene
 lake:                  # the recommended entries of its lake tables (the shipped lake file holds the same)

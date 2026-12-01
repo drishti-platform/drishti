@@ -39,6 +39,8 @@ connectors:
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [statistics-series]
     settings:
+      layout:
+        statistics-series: { search: true }
       lake: worldlake
       lake-tables: statistics.statistics-series
       mode.statistics-series: effective

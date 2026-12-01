@@ -40,6 +40,8 @@ connectors:
     - trade
     description: WSS trades read from its own table trading.trade_wss in the Delta lake
     settings:
+      layout:
+        trade: { search: true }
       lake: demo
       lake-tables: trading.trade_wss
       union: true

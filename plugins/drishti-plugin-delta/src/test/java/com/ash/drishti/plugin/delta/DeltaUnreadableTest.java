@@ -128,7 +128,7 @@ class DeltaUnreadableTest {
 
     private static DeltaSourcePlugin plugin(Path root) throws Exception {
         DeltaSourcePlugin p = new DeltaSourcePlugin();
-        p.start(DatedSourceContract.context(Map.of("root", root.toString(), "domain", "desk", "source-name", "lake", "engine", "native",
+        p.start(DatedSourceContract.context(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", root.toString(), "domain", "desk", "source-name", "lake", "engine", "native",
                 "layout.trade.columns", "mtm,book,nettingSet,counterparty.id")));
         return p;
     }

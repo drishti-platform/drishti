@@ -101,6 +101,23 @@ connectors:
     settings:
       lake: demo
       lake-tables: oprisk.loss-event,oprisk.risk-control,oprisk.key-risk-indicator,oprisk.issue,oprisk.oprisk-scenario,oprisk.third-party,oprisk.cyber-incident,oprisk.oprisk-capital
+      layout:
+        loss-event:
+          search: true
+        risk-control:
+          search: true
+        key-risk-indicator:
+          search: true
+        issue:
+          search: true
+        oprisk-scenario:
+          search: true
+        third-party:
+          search: true
+        cyber-incident:
+          search: true
+        oprisk-capital:
+          search: true
 routes:
   loss-event: oprisk-store
   risk-control: oprisk-store

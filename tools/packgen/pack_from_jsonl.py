@@ -411,7 +411,7 @@ def run(opts, say=print, an: Analysis | None = None) -> int:
         else:
             conn = {"plugin": "delta", "enabled": "${DRISHTI_LAKE_ENABLED:true}", "kinds": stored,
                     "settings": {"root": _lakeconfig().DEMO_ROOT_REF, "domain": opts.name,
-                                 "layout": {k: {"columns": lake_cols[k], "sort-by": "id", "file-rows": 250000, "row-group-rows": 1000}
+                                 "layout": {k: {"columns": lake_cols[k], "sort-by": "id", "file-rows": 250000, "row-group-rows": 1000, "search": True}
                                             for k in stored}}}
         manifest["connectors"] = {f"{opts.name}-store": conn}
         manifest["routes"] = {k: f"{opts.name}-store" for k in stored}

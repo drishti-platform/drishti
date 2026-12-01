@@ -228,6 +228,11 @@ connectors:
     - design-mutation
     - design-round
     settings:
+      layout:
+        protein: { search: true }
+        residue: { search: true }
+        design: { search: true }
+        design-round: { search: true }
       lake: demo
       lake-tables: protein-engineering.protein,protein-engineering.residue,protein-engineering.residue-contact,protein-engineering.dms-score,protein-engineering.design,protein-engineering.design-mutation,protein-engineering.design-round
 routes:

@@ -200,6 +200,17 @@ public final class DeltaSourcePlugin implements SourcePlugin {
      * hit's subtitle, so a name finds its id ({@code Ford} finds {@code F}), not only an id prefix.
      */
     private final Map<String, List<String>> typeAhead = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The kinds whose pack says {@code layout.<kind>.search: true}: indexed for search besides the kinds with a type-ahead. */
+    private final java.util.Set<String> searchable = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * True when the kind's ids are held in the search index: its pack gives it a type-ahead ({@code layout.<kind>.type-ahead}) or
+     * {@code layout.<kind>.search: true}. A bulk kind (a P&L vector, a scenario P&L, an exposure path, a valuation, a sensitivity) is
+     * read by its keys and never searched by name, so its ids are not held on the heap.
+     */
+    private boolean indexed(String kind) {
+        return searchable.contains(kind) || !typeAhead.getOrDefault(kind, List.of()).isEmpty();
+    }
     /**
      * Kind to its vector columns ({@code layout.<kind>.vectors: PNL}): {@code list<double>} columns kept out of the document (which holds
      * a marker {@code {"$vector": "PNL"}} instead), read in bulk by {@link #vectors} and put back into a document {@link #fetch} returns.
@@ -363,6 +374,10 @@ public final class DeltaSourcePlugin implements SourcePlugin {
                 promoted.put(k.substring(7, k.length() - 8), java.util.Arrays.stream(v.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList());
             } else if (k.startsWith("layout.") && k.endsWith(".type-ahead")) {
                 typeAhead.put(k.substring(7, k.length() - 11), java.util.Arrays.stream(v.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList());
+            } else if (k.startsWith("layout.") && k.endsWith(".search")) {
+                if (Boolean.parseBoolean(v.trim())) {
+                    searchable.add(k.substring(7, k.length() - 7));
+                }
             } else if (k.startsWith("layout.") && k.endsWith(".vectors")) {
                 vectorCols.put(k.substring(7, k.length() - 8), java.util.Arrays.stream(v.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList());
             }
@@ -1002,7 +1017,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
     private List<EntityHit> dayHits(String kind, LocalDate day) {
         Optional<TableSnapshot> l = layout(kind, null);
         List<EntityHit> out = new ArrayList<>();
-        if (l.isPresent() && l.get().dates().contains(day)) {
+        if (indexed(kind) && l.isPresent() && l.get().dates().contains(day)) {
             out.addAll(idHits(kind, l.get(), day));
         }
         return out;
@@ -1183,13 +1198,15 @@ public final class DeltaSourcePlugin implements SourcePlugin {
                 Optional<TableSnapshot> layout = layout(kind, null);
                 if (layout.isEmpty()) {
                     listed.remove(kind);
+                    index.removeKind(kind);
                     listings.ok(kind);
                     continue;
                 }
                 if (!layout.get().dates().isEmpty()) {
                     where = layout.get().dates().last().toString();
                 }
-                listed.put(kind, new Listed(hits(kind, layout.get()), Instant.now()));
+                refresh(kind, layout.get());
+                listed.put(kind, Instant.now());
                 listings.ok(kind);
             } catch (RuntimeException e) {
                 if (loaders.isShutdown()) {
@@ -1197,16 +1214,14 @@ public final class DeltaSourcePlugin implements SourcePlugin {
                 }
                 // a table being rewritten, a broken log, an unreadable newest day: the previous ids stay listed
                 RuntimeException why = LakeReads.failure(kind, where, e);
-                Listed kept = listed.get(kind);
+                Instant kept = listed.get(kind);
                 listings.failed(kind, why instanceof com.ash.drishti.api.UnreadableData ? why.getMessage()
                         : "log".equals(where) ? "the table's log cannot be read" : "its " + where + " files cannot be read",
-                        kept == null ? null : kept.at());
+                        kept);
             }
         }
         listed.keySet().retainAll(tables.keySet());
-        List<EntityHit> hits = new ArrayList<>();
-        listed.values().forEach(l -> hits.addAll(l.hits()));
-        index.replaceAll(hits);
+        index.retainKinds(tables.keySet());
     }
 
     /** True while the periodic reindex is scheduled (from start to close). */
@@ -1215,10 +1230,8 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         return f != null && !f.isCancelled() && !f.isDone();
     }
 
-    /** The ids a kind listed at the last reindex that could read them, and when. */
-    private record Listed(List<EntityHit> hits, Instant at) {}
-
-    private final Map<String, Listed> listed = new java.util.concurrent.ConcurrentHashMap<>();
+    /** When each kind last listed its ids at a reindex (the ids themselves are in the index, one kind replaced at a time, so a kind that cannot be read keeps its older ones). */
+    private final Map<String, Instant> listed = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Override
     public Optional<String> listingProblem(String kind) {
@@ -1230,9 +1243,11 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         return listings.listing(kind);
     }
 
-    /** The kind's ids on its newest date, for type-ahead; warms that date's columns for the first search. */
-    private List<EntityHit> hits(String kind, TableSnapshot l) {
-        List<EntityHit> hits = new ArrayList<>();
+    /**
+     * The kind's ids on its newest date into the search index (when {@link #indexed}), and that date's columns warmed for the first
+     * search. The index keeps the kind's subtitle once, and an entity's own type-ahead words.
+     */
+    private void refresh(String kind, TableSnapshot l) {
         String was = versions.put(kind, stamp(l));
         if (was == null || !was.equals(stamp(l))) {
             Instant committed = l.committed();                  // the version's commit time
@@ -1242,9 +1257,23 @@ public final class DeltaSourcePlugin implements SourcePlugin {
             }
         }
         if (!l.dates().isEmpty()) {                             // ids from the id column alone: no document is read
-            hits.addAll(idHits(kind, l, l.dates().last()));
-            if (dated.enabled()) {
-                dated.putDay(kind, l.dates().last(), hits);
+            if (indexed(kind)) {
+                LocalDate newest = l.dates().last();
+                String[] ids = idsOf(kind, l, newest);
+                Map<String, String> words = typeAheadWords(kind, l, newest);
+                String[] own = null;
+                if (!words.isEmpty()) {
+                    own = new String[ids.length];
+                    for (int i = 0; i < ids.length; i++) {
+                        own[i] = words.get(ids[i]);
+                    }
+                }
+                index.replaceKind(kind, kind + " · " + sourceName, ids, own);
+            } else {
+                index.removeKind(kind);
+            }
+            if (indexed(kind) && dated.enabled()) {
+                dated.putDay(kind, l.dates().last(), idHits(kind, l, l.dates().last()));
                 dated.plan(kind, l.dates());
                 if (was != null && !was.equals(stamp(l))) {
                     dated.restatedAll(kind);                    // a commit: a past day may have been restated
@@ -1260,8 +1289,9 @@ public final class DeltaSourcePlugin implements SourcePlugin {
                     }
                 });
             }
+        } else {
+            index.removeKind(kind);
         }
-        return hits;
     }
 
     @Override
@@ -1485,6 +1515,8 @@ public final class DeltaSourcePlugin implements SourcePlugin {
                 latest.synchronous().estimatedSize(), "timeTravel", travelled.synchronous().estimatedSize(), "idMaps",
                 own(idMaps), "columnSets", own(columnSets), "documents", docs.asMap().keySet().stream().filter(k -> k.startsWith(owner + "\u001f")).count()));
         m.put("wherePushdown", pushdown.stats());
+        m.put("searchIndexEntries", index.size());
+        m.put("searchIndexBytes", index.heapBytes());
         if (dated.enabled()) {
             m.putAll(dated.health());
         }

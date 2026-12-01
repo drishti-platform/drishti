@@ -45,6 +45,9 @@ connectors:
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [oecd-country, oecd-series]
     settings:
+      layout:
+        oecd-country: { search: true }
+        oecd-series: { search: true }
       lake: worldlake
       lake-tables: oecd.oecd-country,oecd.oecd-series
       mode.oecd-country: effective

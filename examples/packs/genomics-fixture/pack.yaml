@@ -115,6 +115,23 @@ connectors:
     settings:
       lake: demo
       lake-tables: genomics.gene,genomics.variant,genomics.protein,genomics.pathway,genomics.sample,genomics.sequencing-run,genomics.expression-study,genomics.clinical-trial
+      layout:
+        gene:
+          search: true
+        variant:
+          search: true
+        protein:
+          search: true
+        pathway:
+          search: true
+        sample:
+          search: true
+        sequencing-run:
+          search: true
+        expression-study:
+          search: true
+        clinical-trial:
+          search: true
 routes:
   gene: genomics-store
   variant: genomics-store

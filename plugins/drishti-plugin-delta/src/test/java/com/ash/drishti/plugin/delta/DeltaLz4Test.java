@@ -58,7 +58,7 @@ class DeltaLz4Test {
 
     private static DeltaSourcePlugin plugin(Path root, String engine) throws Exception {
         DeltaSourcePlugin p = new DeltaSourcePlugin();
-        p.start(DatedSourceContract.context(Map.of("root", root.toAbsolutePath().toString(), "domain", "desk",
+        p.start(DatedSourceContract.context(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", root.toAbsolutePath().toString(), "domain", "desk",
                 "source-name", "lake", "engine", engine, "layout.trade.columns", "mtm,book,nettingSet,counterparty.id")));
         return p;
     }

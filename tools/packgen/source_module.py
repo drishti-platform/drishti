@@ -131,7 +131,7 @@ def connector_files(a, n: dict, m: dict) -> dict[str, dict]:
     anchor = "${pack.dir}/" + n["map"]
     read = {"plugin": "delta", "kinds": [n["kind"]], "description": f"{n['system']}'s {n['kind']}s in the lake table {n['table']}"
             + (" (shared: this system's rows by where:)" if n["shared"] else " (its own table)"),
-            "settings": {"lake": a.lake_name, "lake-tables": n["table"], **({"where": f"SOURCE_SYSTEM = '{n['system']}'"} if n["shared"] else {}),
+            "settings": {"lake": a.lake_name, "lake-tables": n["table"], "layout": {n["kind"]: {"search": True}}, **({"where": f"SOURCE_SYSTEM = '{n['system']}'"} if n["shared"] else {}),
                          "set": {"SOURCE_SYSTEM": n["system"]}, "map": anchor, "union": True, "source-name": n["conn"]}}
     out = {n["conn"]: read}
     if a.live:

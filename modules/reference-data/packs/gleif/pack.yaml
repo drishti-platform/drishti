@@ -95,6 +95,7 @@ connectors:
       lake: demo
       lake-tables: gleif.lei-entity,gleif.lei-relationship,gleif.lei-mapping
       layout:
+        lei-relationship: { search: true }
         lei-entity:
           type-ahead:
           - NAME

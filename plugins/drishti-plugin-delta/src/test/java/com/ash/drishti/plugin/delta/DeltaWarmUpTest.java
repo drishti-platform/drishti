@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 class DeltaWarmUpTest {
 
     private static DeltaSourcePlugin start(Map<String, String> extra) throws Exception {
-        Map<String, String> settings = new HashMap<>(Map.of("root", Path.of(TestRoots.module(), "src", "test", "resources", "lake").toAbsolutePath().toString(),
+        Map<String, String> settings = new HashMap<>(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", Path.of(TestRoots.module(), "src", "test", "resources", "lake").toAbsolutePath().toString(),
                 "domain", "desk", "mode.counterparty", "effective", "source-name", "lake"));
         settings.putAll(extra);
         DeltaSourcePlugin p = new DeltaSourcePlugin();

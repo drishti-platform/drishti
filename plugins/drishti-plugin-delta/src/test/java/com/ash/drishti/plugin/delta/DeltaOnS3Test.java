@@ -75,8 +75,12 @@ class DeltaOnS3Test extends DatedSourceContract {
             }
         }
         DeltaSourcePlugin p = new DeltaSourcePlugin();
-        p.start(context(Map.of("root", "s3a://lakes/banking", "domain", "desk", "mode.counterparty", "effective", "source-name", "s3-lake",
-                "s3.endpoint", endpoint, "s3.access-key", "k", "s3.secret-key", "s", "s3.region", "us-east-1", "engine", engine())));
+        Map<String, String> settings = new java.util.HashMap<>(Map.of("root", "s3a://lakes/banking", "domain", "desk", "mode.counterparty", "effective", "source-name", "s3-lake",
+                "s3.endpoint", endpoint, "s3.access-key", "k", "s3.secret-key", "s", "s3.region", "us-east-1"));
+        settings.put("layout.trade.search", "true");
+        settings.put("layout.counterparty.search", "true");
+        settings.put("engine", engine());
+        p.start(context(settings));
         PLUGINS.put(engine(), p);
         return p;
     }

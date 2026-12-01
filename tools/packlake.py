@@ -37,7 +37,13 @@ DEMO_LAKE = "demo"
 DEMO_ROOT = lakeconfig.DEMO_ROOT_REF            # config/lakes/demo.yaml: the demo lake's own folder
 #: the official results' lakes keep the publisher's root (config/lakes/banking/var-official.yaml, ccr-official.yaml): <data>/delta itself
 OFFICIAL_ROOT = lakeconfig.OFFICIAL_ROOT_REF
-#: the layout keys that belong to the lake entry (the rest of a kind's layout, type-ahead, stays with the connector: a reading concern)
+#: the layout keys that belong to the lake entry (the rest of a kind's layout, type-ahead and search, stays with the connector: a reading concern)
+READING_KEYS = ("type-ahead", "search")   # the layout keys that stay with the connector: which kinds the search index holds
+#: the bulk kinds: read by their keys and never searched by name, so a lake connector does not hold their ids in the search index
+#: (the Delta connector indexes a kind only when its layout says ``type-ahead`` or ``search: true``)
+BULK_KINDS = frozenset({"pnl-vector", "scenario-pv", "exposure-path", "trade-valuation", "frtb-sensitivity", "position-sensitivity",
+                         # row-per-measurement kinds of the genomics packs: read by their keys, never searched by name
+                         "residue-contact", "dms-score", "design-mutation", "variant-call", "association", "cnv-segment", "pathway-gene"})
 ENTRY_KEYS = {"columns": "promote", "vectors": "vectors", "sort-by": "sort-by", "file-rows": "file-rows", "row-group-rows": "row-group-rows",
               "flatten": "flatten"}
 #: the official results' readers (OfficialReaders): each kind's own lake, whose root and format are its publisher's settings
@@ -109,7 +115,13 @@ def lake_form(manifest: dict, lake: str = DEMO_LAKE, partitions: dict[str, list[
             tables.setdefault(entry_name, entry or None)
         kept = {k: v for k, v in st.items()
                 if k not in ("root", "domain", "table") and not k.startswith("table.") and k != "layout" and not k.startswith("layout.")}
-        reading = {kind: {"type-ahead": _layout(st, kind)["type-ahead"]} for kind in (c.get("kinds") or []) if "type-ahead" in _layout(st, kind)}
+        reading = {}
+        for kind in (c.get("kinds") or []):
+            lay = {k: _layout(st, kind)[k] for k in READING_KEYS if k in _layout(st, kind)}
+            if not lay and kind not in BULK_KINDS:
+                lay = {"search": True}
+            if lay:
+                reading[kind] = lay
         new = {"lake": next(iter(official)) if len(official) == 1 else lake, "lake-tables": ",".join(names)}
         new.update(kept)
         if reading:

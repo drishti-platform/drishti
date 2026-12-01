@@ -105,12 +105,21 @@ class GithubSlugger:
 
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+INTRO = "@intro"      # help.yaml section: the document's opening, up to its first "##" heading (the page of a document split into one page per section)
 
 
 def _section(text: str, words: str) -> str:
     """The section of a document whose heading says ``words`` (outside code fences), up to the next heading of its level or higher; its
-    heading becomes the page's one ``#`` heading."""
+    heading becomes the page's one ``#`` heading. ``INTRO``: the document's opening, up to its first ``##`` heading."""
     out, level, fence = [], 0, False
+    if words == INTRO:
+        for line in text.splitlines():
+            if line.startswith("```"):
+                fence = not fence
+            if not fence and line.startswith("## "):
+                break
+            out.append(line)
+        return "\n".join(out) + "\n"
     for line in text.splitlines():
         if line.lstrip().startswith("```"):
             fence = not fence
@@ -189,7 +198,7 @@ class Library:
                         if cpath.exists():
                             kids.append(Guide(c["slug"], c["title"], c.get("summary", ""), c.get("icon", "journal-text"), "reference", sec["id"], cpath,
                                               roles=tuple(str(r) for r in (g.get("roles") or ())), engine=str(g.get("engine") or ""), group=str(grp.get("title") or ""),
-                                              domain=str(c.get("domain") or g.get("domain") or ""), parent=g["slug"]))
+                                              domain=str(c.get("domain") or g.get("domain") or ""), parent=g["slug"], section=str(c.get("section") or "")))
                     guide = Guide(g["slug"], g["title"], g.get("summary", "").replace("{tutorials}", tutorial_count_word(docs_dir)), g.get("icon", "journal-text"),
                                   g.get("kind", "reference" if src else "guide"), sec["id"], path, packs=tuple(g.get("packs") or ()), pack=str(g.get("pack") or ""),
                                   roles=tuple(str(r) for r in (g.get("roles") or ())), engine=str(g.get("engine") or ""),
@@ -224,7 +233,7 @@ class Library:
                 grp["guides"].insert(0 if g["slug"] == "getting-started" else len(grp["guides"]), guide)
                 cat["guides"] = [x for gr in cat["groups"] for x in gr["guides"]]
             self.contextual.update({k: v for k, v in pack.get("contextual", {}).items() if v in self.guides})
-        self.by_file = {g.path.resolve(): g.slug for g in self.guides.values() if not g.section}   # a section page does not own its document
+        self.by_file = {g.path.resolve(): g.slug for g in self.guides.values() if not g.section or g.section == INTRO}   # a section page does not own its document; the opening page of a split one does
         self.listed = sum(1 for g in self.guides.values() if g.listed and not g.roles and not g.parent)      # a guide folder's subpages are part of its one page
         self._documents(cats)
 
@@ -266,7 +275,8 @@ class Library:
             hit = _RENDERED.get(key)
             if hit and hit[0] == stamp:
                 return hit[1]
-            body, md = self._html(g.path, section=g.section)
+            split = {github_slug(c.section): c.slug for c in self.guides.values() if c.parent == slug and c.section} if g.section == INTRO else {}
+            body, md = self._html(g.path, section=g.section, split=split)
             toc = [{"id": t["id"], "name": t["name"], "children": [{"id": c["id"], "name": c["name"]} for c in t.get("children", [])]}
                    for t in md.toc_tokens]
             text = html.unescape(_TAG.sub(" ", body))
@@ -286,8 +296,9 @@ class Library:
                 pass
         return n
 
-    def _html(self, path: Path, text: str | None = None, section: str = "") -> tuple[str, markdown.Markdown]:
-        """A markdown file (or ``text`` of it, or one ``section`` of it) as help HTML: examples, boxes, tables, screenshots and links to other documents."""
+    def _html(self, path: Path, text: str | None = None, section: str = "", split: dict | None = None) -> tuple[str, markdown.Markdown]:
+        """A markdown file (or ``text`` of it, or one ``section`` of it) as help HTML: examples, boxes, tables, screenshots and links to other documents.
+        ``split``: the opening of a document that is one page per section: its in-page links to a section's heading (``#anchor``) lead to that page (``/help/<slug>``)."""
         md = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists", "admonition", "attr_list", "toc"],
                                extension_configs={"toc": {"toc_depth": "2-3", "slugify": GithubSlugger()}})
         text = path.read_text(encoding="utf-8") if text is None else text
@@ -305,6 +316,8 @@ class Library:
         body = _RELATIVE_SRC.sub(lambda m: self._picture(path, m), body)         # a picture beside a guide in docs/ is served at /help/files/
         body = _IMG.sub(_full_size, body)
         body = _LINK.sub(lambda m: self._link(path, m), body)
+        for anchor, slug in (split or {}).items():
+            body = body.replace(f'href="#{anchor}"', f'href="/help/{slug}"')
         return body, md
 
     def _picture(self, source: Path, m: re.Match) -> str:
@@ -378,6 +391,9 @@ class Library:
             path = path / "README.md"
         slug = self.by_file.get(path)
         if slug:
+            page = {github_slug(c.section): c.slug for c in self.guides.values() if c.parent == slug and c.section}.get(anchor.lstrip("#"))
+            if page:                                 # a link to a section of a document that is one page per section: that page
+                return f'<a href="/help/{page}"{m.group(2)}>{m.group(3)}</a>'
             return f'<a href="/help/{slug}{html.escape(anchor)}"{m.group(2)}>{m.group(3)}</a>'
         ex = self.guides.get("examples")
         if ex and path.parent == ex.path.parent.resolve() and path.suffix == ".md" and path.exists():

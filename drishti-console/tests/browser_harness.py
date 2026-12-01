@@ -196,9 +196,9 @@ async def settled(page, quiet: int = 50, timeout: int = BROWSER_WAIT_MS, animati
             await page.wait_for_load_state("load")
 
 
-#: T2: pages the server renders from a very large document per request (/help/elements-api is 720 KB of Markdown): a lane with dozens of
-#: browsers needs longer than the default for their load; one list for every file that opens pages
-HEAVY_PAGES = ("/help/elements-api",)
+#: T2: pages that need longer than the default to load (a lane with dozens of browsers); one list for every file that opens pages.
+#: None now: the Elements API reference, the one heavy page, is a page per library (test_help.py HELP_PAGE_BUDGET).
+HEAVY_PAGES = ()
 
 
 def load_timeout(url: str):

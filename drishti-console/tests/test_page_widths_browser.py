@@ -68,6 +68,7 @@ def _pages(views: list[str] | None = None) -> list[str]:
             off.update(e.get("help") or [])
             off.add("engine:" + str(e.get("id")))
     guides = [g for s in catalogue["sections"] for grp in s["groups"] for g in grp["guides"]]     # the help hub's sections (2.9.11.a)
+    guides += [c for g in guides for c in g.get("children") or []]                                  # a guide folder's pages (the Elements API reference: one per library)
     pages += [f"/help/section/{s['id']}" for s in catalogue["sections"]]
     pages += [f"/help/{g['slug']}" for g in guides if g["slug"] not in off and "engine:" + str(g.get("engine")) not in off]
     # last, a view at a past business date and then as known at a time: the top bar's widest state

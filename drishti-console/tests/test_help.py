@@ -315,7 +315,7 @@ def test_a_lens_hides_no_help_page():
 
 
 def test_a_big_page_renders_once_per_source_version_and_answers_fast(tmp_path):
-    """The Elements API reference (720 KB) renders once per version of its source, however many ask together: the second answer is a cache hit."""
+    """A big page renders once per version of its source, however many ask together: the second answer is a cache hit."""
     import threading
     import time
 
@@ -328,7 +328,7 @@ def test_a_big_page_renders_once_per_source_version_and_answers_fast(tmp_path):
     lib.guides = {"big": g}
     renders = []
     real = guides.Library._html
-    lib._html = lambda path, text=None, section="": (renders.append(1), real(lib, path, text, section))[1]
+    lib._html = lambda path, text=None, section="", split=None: (renders.append(1), real(lib, path, text, section, split))[1]
     out = []
     threads = [threading.Thread(target=lambda: out.append(lib.render("big"))) for _ in range(4)]
     [t.start() for t in threads]
@@ -339,3 +339,48 @@ def test_a_big_page_renders_once_per_source_version_and_answers_fast(tmp_path):
     assert time.perf_counter() - t0 < 0.05
     doc.write_text(doc.read_text(encoding="utf-8") + "\n## New\n", encoding="utf-8")
     assert "New" in lib.render("big")["html"] and len(renders) == 2, "a changed source renders again"
+
+
+#: The most one help page may weigh as HTML. A phone loads a page whole: the Elements API reference as one 1.4 MB page (about 1,900 tables) never
+#: finished loading there. The largest page of the split reference is 320 KB; a page above this is split into pages (help.yaml ``children:`` with
+#: ``section:``), never raised.
+HELP_PAGE_BUDGET = 350 * 1024
+#: Pages already above the budget when it was set (KB, rounded up): a ratchet, they may not grow, and each leaves this list when it is split.
+OVER_BUDGET = {"changelog": 1900, "configuration": 1300, "docs-guides-var-guide": 900, "docs-tutorials-02-var-from-the-bank-to-a-trade": 900,
+               "rachana-reference": 900, "api": 720, "cli-guide": 560, "operations": 550, "build-guide": 540, "docs-architecture-kernel-and-modules": 490,
+               "docs-plans-lenses-proposals": 470, "docs-architecture-data-architecture": 460, "developer-guide": 440, "docs-architecture-architecture": 400}
+
+
+def test_no_help_page_is_above_the_size_budget():
+    from pathlib import Path as _P
+    from core.guides import Library
+    console = _P(__file__).resolve().parents[1]
+    lib = Library(console, console / "config" / "help.yaml", console.parent / "docs", [])
+    big = {}
+    for slug in lib.guides:
+        kb = len(lib.render(slug)["html"].encode("utf-8")) / 1024
+        if kb > OVER_BUDGET.get(slug, HELP_PAGE_BUDGET // 1024):
+            big[slug] = round(kb)
+    assert not big, f"help pages above their size budget ({HELP_PAGE_BUDGET // 1024} KB; split them: help.yaml children + section): {big}"
+    assert not [s for s in OVER_BUDGET if s in lib.guides and len(lib.render(s)["html"]) <= HELP_PAGE_BUDGET], "a page back under the budget leaves OVER_BUDGET"
+
+
+def test_the_elements_api_reference_is_one_page_per_library_under_an_index():
+    import re
+    from pathlib import Path as _P
+    from core.guides import Library
+    console = _P(__file__).resolve().parents[1]
+    lib = Library(console, console / "config" / "help.yaml", console.parent / "docs", [])
+    doc = (console.parent / "docs" / lib.guides["elements-api"].path.relative_to(console.parent / "docs")).read_text(encoding="utf-8")
+    libraries = re.findall(r"^## (drishti-[a-z]+)\s*$", doc, re.M)
+    assert libraries, "the API reference has a section per library"
+    index = lib.render("elements-api")["html"]
+    kids = {c.section: c for c in lib.guides.values() if c.parent == "elements-api"}
+    assert set(kids) == set(libraries), "one help page for each library section of the API reference, no more"
+    for name in libraries:
+        assert f'href="/help/{kids[name].slug}"' in index, f"the index links {name}"
+        page = lib.render(kids[name].slug)
+        assert page["html"] and name in lib.guides[kids[name].slug].section
+    symbols = re.findall(r"^#### `([A-Za-z_][\w]*)", doc, re.M)
+    covered = " ".join(lib.render(c.slug)["text"] for c in kids.values())
+    assert all(sym in covered for sym in symbols), "every public symbol is on a library page (and so in the Help search)"

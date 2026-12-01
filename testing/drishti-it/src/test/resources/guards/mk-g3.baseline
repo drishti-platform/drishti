@@ -1,4 +1,0 @@
-# Project Drishti · Any data. Any domain. One grammar.
-# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
-# reason: an engine reaches nothing of a host (no com.ash.engine.host, no com.ash.drishti outside its own packages)
-# Today's violations of the guard mk-g3 (I9B_MICROKERNEL_REVIEW.md section 3). The list only shrinks: a NEW violation is fixed, never added here.

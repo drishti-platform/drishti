@@ -1,7 +1,7 @@
 # Project Drishti · Any data. Any domain. One grammar.
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
 # reason: each containment code has a sentence in the codes file (docs/architecture/ENGINES_IN_DRISHTI.md)
-# Today's violations of the guard mk-g13 (I9B_MICROKERNEL_REVIEW.md section 3). The list only shrinks: a NEW violation is fixed, never added here.
+# Today's violations of the guard mk-g13 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
 ENG-1015 : no sentence in docs/architecture/ENGINES_IN_DRISHTI.md
 ENG-1016 : no sentence in docs/architecture/ENGINES_IN_DRISHTI.md
 ENG-5002 : no sentence in docs/architecture/ENGINES_IN_DRISHTI.md

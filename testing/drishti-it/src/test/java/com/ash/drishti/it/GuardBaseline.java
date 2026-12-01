@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.TreeSet;
 
 /**
- * The shrinking baseline of an architecture guard (I9B_MICROKERNEL_REVIEW.md section 3): the guard finds today's violations, the
+ * The shrinking baseline of an architecture guard (docs/architecture/MICROKERNEL.md, section "Guards"): the guard finds today's violations, the
  * baseline file {@code guards/<id>.baseline} lists them, and the guard passes when the two are equal. A violation not in the baseline is
  * a NEW violation (fix it, never add it); a baseline line no longer found is stale (delete it: the list only shrinks).
  * {@link GuardBaselinesNeverGrowTest} holds each list's size to the ceiling recorded in {@code guards/ceilings.txt}.
@@ -57,6 +57,16 @@ final class GuardBaseline {
     /** All lines of a baseline file; fails when the file does not exist. */
     static List<String> lines(String id) {
         String name = "/" + RESOURCE_DIR + "/" + id + ".baseline";
+        if (RECORD) {          // recording: the source tree is the truth (the classpath copy is from before the record)
+            Path source = RepositoryFiles.root().resolve("testing/drishti-it/src/test/resources").resolve(RESOURCE_DIR).resolve(id + ".baseline");
+            if (Files.exists(source)) {
+                try {
+                    return List.of(Files.readString(source).split("\n"));
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            }
+        }
         try (InputStream in = GuardBaseline.class.getResourceAsStream(name)) {
             assertThat(in).as("baseline file " + name + " (record it with -Dguards.record=true)").isNotNull();
             return List.of(new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n"));
@@ -97,7 +107,7 @@ final class GuardBaseline {
         out.add("# Project Drishti · Any data. Any domain. One grammar.");
         out.add("# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.");
         out.add("# reason: " + reason);
-        out.add("# Today's violations of the guard " + id + " (I9B_MICROKERNEL_REVIEW.md section 3). The list only shrinks: a NEW violation is fixed, never added here.");
+        out.add("# Today's violations of the guard " + id + " (docs/architecture/MICROKERNEL.md, section \"Guards\"). The list only shrinks: a NEW violation is fixed, never added here.");
         out.addAll(new TreeSet<>(found));
         try {
             Files.createDirectories(file.getParent());

@@ -29,12 +29,12 @@ import org.junit.jupiter.api.Test;
 /**
  * The microkernel guards' baselines only shrink: each {@code guards/mk-g*.baseline} has exactly the size {@code guards/ceilings.txt} names
  * for it. A new violation cannot be added to a baseline without raising its ceiling here, in the same review; a fixed one is removed from
- * both (the guard itself fails on a stale line). The thirteen guards of I9B_MICROKERNEL_REVIEW.md section 3 each have a baseline.
+ * both (the guard itself fails on a stale line). Each guard of docs/architecture/MICROKERNEL.md (section "Guards") has a baseline; G3 has none here (its home is the engine repositories).
  */
 class GuardBaselinesNeverGrowTest {
 
-    /** The guards that have a baseline file (G9 and the others are listed so a deleted file is caught). */
-    static final List<String> GUARDS = List.of("mk-g1", "mk-g2", "mk-g3", "mk-g4", "mk-g5", "mk-g6", "mk-g7", "mk-g8", "mk-g9", "mk-g10",
+    /** The guards that have a baseline file (each is listed so a deleted file is caught). */
+    static final List<String> GUARDS = List.of("mk-g1", "mk-g2", "mk-g4", "mk-g5", "mk-g6", "mk-g7", "mk-g8", "mk-g9", "mk-g10",
             "mk-g11", "mk-g12", "mk-g13");
 
     @Test

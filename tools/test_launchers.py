@@ -13,8 +13,8 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The launcher guards of docs/guides/IDE_GUIDE.md section 5: the committed launchers are what tools/launch/launchers.yaml generates
-(G1), carry only what has no config home (G2), start the server the terminal starts (G6), and name their paths so that a moved data
-folder and a user folder with a space work (G7). Quick file checks: the drill's gate runs them; G6 starts nothing."""
+(LG1), carry only what has no config home (LG2), start the server the terminal starts (LG6), and name their paths so that a moved data
+folder and a user folder with a space work (LG7). Quick file checks: the drill's gate runs them; LG6 starts nothing."""
 from __future__ import annotations
 
 import argparse
@@ -61,7 +61,7 @@ def test_every_folder_of_the_owner_holds_a_launcher_and_the_tests_are_in_3_test(
     assert {row["name"]: row["group"] for row in doc["intellij"]}["Drishti: test"] == "IntelliJ-drishti-test"
 
 
-# G2: what a launcher may carry. Everything else with a config home lives in a profile (config/profiles/*.ini).
+# LG2: what a launcher may carry. Everything else with a config home lives in a profile (config/profiles/*.ini).
 ALLOWED_ENV = {"MALLOC_ARENA_MAX", "PYTHONUNBUFFERED", "DRISHTI_TOKEN_SECRET", "DRISHTI_SESSION_SECRET"}
 ALLOWED_D = ("-Ddrishti.home=", "-Ddrishti.settings.file=")
 

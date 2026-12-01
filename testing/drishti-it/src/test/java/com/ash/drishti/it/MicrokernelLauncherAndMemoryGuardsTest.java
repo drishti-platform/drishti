@@ -23,29 +23,27 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * Microkernel guards MK-G4, MK-G7 and MK-G12 (docs/plans/I9B_MICROKERNEL_REVIEW.md section 3): one launcher, one mapper and one budget,
+ * Microkernel guards MK-G4, MK-G7 and MK-G12 (docs/architecture/MICROKERNEL.md, section "Guards"): one launcher, one mapper and one budget,
  * one discovery. Each has a shrinking baseline ({@code guards/<id>.baseline}, see {@link GuardBaseline}).
  */
 class MicrokernelLauncherAndMemoryGuardsTest {
 
-    /** Where the one launcher will live (step 7): com.ash.engine.host.process. */
-    private static boolean supervisor(String rel) {
-        return rel.contains("/com/ash/engine/host/process/");
-    }
-
-    /** MK-G4: a process starts only in the one supervisor; the Python and Java settings are read only where they are resolved. */
+    /**
+     * MK-G4: this repository starts no process of its own: the one launcher is {@code com.ash.engine.host.process.Supervisor} in
+     * drishti-engine (its own guard there is {@code OneLauncherTest}). The Python and Java settings are read only where they are resolved.
+     */
     @Test
     void g4OneLauncher() {
         Map<String, Pattern> kinds = Map.of(
                 "ProcessBuilder.<init>", Pattern.compile("\\bnew\\s+ProcessBuilder\\s*\\("),
                 "Runtime.exec", Pattern.compile("\\bRuntime\\s*\\.\\s*getRuntime\\s*\\(\\s*\\)\\s*\\.\\s*exec\\s*\\("));
-        Set<String> found = new TreeSet<>(GuardSources.hits(GuardSources.main(r -> true), kinds, MicrokernelLauncherAndMemoryGuardsTest::supervisor));
+        Set<String> found = new TreeSet<>(GuardSources.hits(GuardSources.main(r -> true), kinds, r -> false));
         Map<String, Pattern> settings = Map.of(
                 "drishti.python", Pattern.compile("\"drishti\\.python\""),
                 "DRISHTI_PYTHON", Pattern.compile("\"DRISHTI_PYTHON\""),
                 "JAVA_HOME", Pattern.compile("\"JAVA_HOME\""));
         found.addAll(GuardSources.hits(GuardSources.main(r -> true), settings,
-                r -> supervisor(r) || GuardSources.name(r).equals("PythonSetting.java")));
+                r -> GuardSources.name(r).equals("PythonSetting.java")));
         // tools: find_java, find_jar, find_python only in javacmd.py
         Pattern finder = Pattern.compile("(?m)^\\s*def\\s+(find_java|find_jar|find_python)\\b");
         for (GuardSources.Source s : GuardSources.text(".py", r -> r.startsWith("tools/") && !r.equals("tools/javacmd.py")
@@ -55,34 +53,36 @@ class MicrokernelLauncherAndMemoryGuardsTest {
                 found.add(s.rel() + " : def " + m.group(1));
             }
         }
-        GuardBaseline.check("mk-g4", "a process is started only by the one supervisor; the Python and Java settings are read only in PythonSetting and the supervisor; find_java/find_jar/find_python only in tools/javacmd.py", found);
+        GuardBaseline.check("mk-g4", "a process is started only through com.ash.engine.host.process.Supervisor (drishti-engine); no ProcessBuilder or Runtime.exec in Drishti; the Python and Java settings are read only in PythonSetting; find_java/find_jar/find_python only in tools/javacmd.py", found);
     }
 
     /** MK-G7: files are mapped only by FileMaps; the heap is read only by MemoryBudget. */
     @Test
     void g7OneMapperOneBudget() {
         Map<String, Pattern> mapping = Map.of(
+                "ByteBuffer.allocateDirect", Pattern.compile("\\ballocateDirect\\b"),
                 "FileChannel.map", Pattern.compile("\\bMapMode\\b"),
                 "invokeCleaner", Pattern.compile("\\binvokeCleaner\\b"),
                 "Arena", Pattern.compile("\\bArena\\b"));
         Set<String> found = new TreeSet<>(GuardSources.hits(GuardSources.main(r -> true), mapping,
-                r -> GuardSources.name(r).equals("FileMaps.java") || GuardSources.name(r).equals("KeptImage.java")));
+                r -> GuardSources.name(r).equals("FileMaps.java")));
         Map<String, Pattern> budget = Map.of("Runtime.maxMemory", Pattern.compile("\\.\\s*maxMemory\\s*\\(\\s*\\)"));
         found.addAll(GuardSources.hits(GuardSources.main(r -> true), budget, r -> GuardSources.name(r).equals("MemoryBudget.java")));
-        GuardBaseline.check("mk-g7", "a file is mapped only in FileMaps and the image file class; the heap size is read only in MemoryBudget", found);
+        GuardBaseline.check("mk-g7", "a file is mapped and native memory is allocated (MapMode, Arena, invokeCleaner, allocateDirect) only in FileMaps (the image file class lives in drishti-engine); the heap size is read only in MemoryBudget", found);
     }
 
-    /** MK-G12: one discovery: an engine's registration and class loading only in EngineJar, module finding only in ModuleDiscovery. */
+    /** MK-G12: one discovery: an engine's registration and class loading only in EngineJar, the literal module.yaml only in DmodManifest. */
     @Test
     void g12OneDiscovery() {
         Map<String, Pattern> engines = Map.of(
                 "engine service file", Pattern.compile("META-INF/services/com\\.ash\\.engine\\.Engine"),
                 "ServiceLoader<Engine>", Pattern.compile("\\bServiceLoader\\s*\\.\\s*load\\s*\\(\\s*(?:com\\.ash\\.engine\\.)?Engine\\.class"));
         Set<String> found = new TreeSet<>(GuardSources.hits(GuardSources.main(r -> true), engines, r -> GuardSources.name(r).equals("EngineJar.java")));
-        Map<String, Pattern> modules = Map.of(
-                "ServiceLoader<DrishtiModule>", Pattern.compile("\\bServiceLoader\\s*\\.\\s*load\\s*\\(\\s*DrishtiModule\\.class"),
-                "module.yaml", Pattern.compile("\"module\\.yaml\""));
-        found.addAll(GuardSources.hits(GuardSources.main(r -> true), modules, r -> GuardSources.name(r).equals("ModuleDiscovery.java")));
-        GuardBaseline.check("mk-g12", "an engine is found and loaded only in EngineJar, a module is found only in ModuleDiscovery", found);
+        Pattern moduleLoader = Pattern.compile("\\bServiceLoader\\s*\\.\\s*load\\s*\\(\\s*DrishtiModule\\.class");
+        found.addAll(GuardSources.hits(GuardSources.main(r -> true), Map.of("ServiceLoader<DrishtiModule>", moduleLoader),
+                r -> GuardSources.name(r).equals("ModuleBoot.java") || GuardSources.name(r).equals("ModuleDiscovery.java")));
+        found.addAll(GuardSources.hits(GuardSources.main(r -> true), Map.of("module.yaml", Pattern.compile("\"module\\.yaml\"")),
+                r -> GuardSources.name(r).equals("DmodManifest.java")));
+        GuardBaseline.check("mk-g12", "an engine is found and loaded only in EngineJar; the literal module.yaml appears only in DmodManifest (the one constant, DmodManifest.FILE)", found);
     }
 }

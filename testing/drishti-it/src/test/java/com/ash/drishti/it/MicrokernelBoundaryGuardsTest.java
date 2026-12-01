@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * Microkernel guards MK-G5, MK-G6, MK-G10 and MK-G13 (docs/plans/I9B_MICROKERNEL_REVIEW.md section 3): the boundary calls, the health
+ * Microkernel guards MK-G5, MK-G6, MK-G10 and MK-G13 (docs/architecture/MICROKERNEL.md, section "Guards"): the boundary calls, the health
  * contract, the switch ledger and the words of the containment codes. Each has a shrinking baseline ({@code guards/<id>.baseline}, see
  * {@link GuardBaseline}). MK-G5 and MK-G10 are ArchUnit call rules over the compiled classes; the others read the shipped sources.
  */
@@ -74,7 +74,7 @@ class MicrokernelBoundaryGuardsTest {
                     && !origin.isAssignableTo("com.ash.engine.Engine") && !origin.isAssignableTo("com.ash.engine.Session")
                     && !originTop.equals("com.ash.engine.host.EngineInstance") && !originTop.equals("com.ash.engine.host.Sessions");
         });
-        GuardBaseline.check("mk-g5", "methods of Engine and Session are invoked only from EngineInstance and Sessions (the boundary: ask pool, deadline, quarantine)", found);
+        GuardBaseline.check("mk-g5", "methods of Engine and Session are invoked only through EngineInstance.request and Sessions (the boundary: ask pool, deadline, quarantine); the 2 HostedEngine lines are the calls inside the lambda passed to EngineInstance.request", found);
     }
 
     /** MK-G10 (call half): the switch ledger is written only from the Admin controllers (the CLI reaches it through them). */
@@ -85,9 +85,44 @@ class MicrokernelBoundaryGuardsTest {
             return call.getTargetOwner().getName().equals("com.ash.drishti.identity.SwitchLedger")
                     && Set.of("set", "merge").contains(call.getName())
                     && !origin.equals("com.ash.drishti.identity.SwitchLedger")
-                    && !origin.endsWith("AdminController");
+                    && !origin.endsWith("AdminController")
+                    && !(origin.equals("com.ash.drishti.server.switches.SwitchSync") && call.getName().equals("merge"));   // gossip: correct for ever
         });
-        GuardBaseline.check("mk-g10", "SwitchLedger.set and merge are called only from Admin controllers (switches live in the ledger, run-time states never)", found);
+        found.addAll(changesWithAScopeOutsideTheLedger());
+        GuardBaseline.check("mk-g10", "SwitchLedger.set and merge are called only from Admin controllers and, for merge, SwitchSync (gossip); every Change names a SwitchLedger scope constant, so run-time states never enter the ledger", found);
+    }
+
+    /** The second half of the ledger rule: {@code new SwitchLedger.Change(scope, ...)} names a scope of {@code SwitchLedger.SCOPES}, as a constant. */
+    private static Set<String> changesWithAScopeOutsideTheLedger() {
+        Set<String> scopes = new TreeSet<>();
+        try {
+            java.lang.reflect.Field f = Class.forName("com.ash.drishti.identity.SwitchLedger").getDeclaredField("SCOPES");
+            f.setAccessible(true);
+            for (Object o : (Set<?>) f.get(null)) {
+                scopes.add(o.toString());
+            }
+            Class<?> ledger = Class.forName("com.ash.drishti.identity.SwitchLedger");
+            Set<String> constants = new TreeSet<>();
+            for (java.lang.reflect.Field c : ledger.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isPublic(c.getModifiers()) && c.getType() == String.class && scopes.contains(c.get(null))) {
+                    constants.add(c.getName());
+                }
+            }
+            Pattern change = Pattern.compile("\\bnew\\s+(?:com\\.ash\\.drishti\\.identity\\.)?SwitchLedger\\s*\\.\\s*Change\\s*\\(\\s*([^,]+),");
+            Set<String> out = new TreeSet<>();
+            for (GuardSources.Source s : GuardSources.main(r -> !GuardSources.name(r).equals("SwitchLedger.java"))) {
+                Matcher m = change.matcher(s.code());
+                while (m.find()) {
+                    String arg = m.group(1).replaceAll("\\s+", "").replace("com.ash.drishti.identity.", "");
+                    if (!arg.startsWith("SwitchLedger.") || !constants.contains(arg.substring("SwitchLedger.".length()))) {
+                        out.add(s.rel() + " : Change scope not a SwitchLedger scope constant (" + arg + ")");
+                    }
+                }
+            }
+            return out;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("SwitchLedger.SCOPES is the rule's source: " + e, e);
+        }
     }
 
     /** MK-G6: health only through the contract: no method health answering String or Map; DEGRADED and DOWN only in Health and HealthView. */
@@ -102,7 +137,7 @@ class MicrokernelBoundaryGuardsTest {
         GuardBaseline.check("mk-g6", "health is answered only through the Health contract: no health() answering String or Map, no DEGRADED or DOWN literal outside Health and HealthView", found);
     }
 
-    /** The containment codes the design adds or uses (I9_MICROKERNEL_HARDENING.md 11.2 and the fault drill) and the file that gives each its sentence. */
+    /** The containment codes the design adds or uses (docs/architecture/ENGINES_IN_DRISHTI.md and the fault drill) and the file that gives each its sentence. */
     private static final List<String> CONTAINMENT_CODES = List.of("ENG-1015", "ENG-1016", "ENG-5002", "ENG-5010", "ENG-5011", "ENG-5023",
             "ENG-5026", "ENG-5027", "ENG-7003", "ENG-7004", "ENG-9000");
     private static final String CODES_FILE = "docs/architecture/ENGINES_IN_DRISHTI.md";

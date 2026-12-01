@@ -1,7 +1,7 @@
 # Project Drishti · Any data. Any domain. One grammar.
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
-# reason: the kernel never waits on engine or module code without a time-out (no Future.get(), join(), lock(), await(), take() without a bound)
-# Today's violations of the guard mk-g9 (I9B_MICROKERNEL_REVIEW.md section 3). The list only shrinks: a NEW violation is fixed, never added here.
+# reason: ratchet, not proof (a source regex: it cannot tell a host-map lock from a wait on engine code, and misses synchronized): the kernel never waits on engine or module code without a time-out (no Future.get(), join(), lock(), await(), take() without a bound)
+# Today's violations of the guard mk-g9 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
 kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/EngineHost.java : lock() x3
 kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/HostedEngine.java : Future.get() x2
 kernel/drishti-engine-host/src/main/java/com/ash/drishti/enginehost/HostedEngine.java : lock() x4

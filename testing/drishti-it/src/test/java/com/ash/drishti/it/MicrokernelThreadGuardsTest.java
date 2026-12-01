@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * Microkernel guards MK-G8, MK-G9 and MK-G11 (docs/plans/I9B_MICROKERNEL_REVIEW.md section 3): threads, waits and catches. Each has a
+ * Microkernel guards MK-G8, MK-G9 and MK-G11 (docs/architecture/MICROKERNEL.md, section "Guards"): threads, waits and catches. Each has a
  * shrinking baseline ({@code guards/<id>.baseline}, see {@link GuardBaseline}); a line is {@code file : kind xN}, so one more hit in a
  * file is a NEW violation too.
  */
@@ -65,17 +65,21 @@ class MicrokernelThreadGuardsTest {
                 "take()/acquire()", Pattern.compile("\\.\\s*(?:take|acquire)\\s*\\(\\s*\\)"),
                 "wait()", Pattern.compile("\\.\\s*wait\\s*\\(\\s*\\)"));
         Set<String> found = GuardSources.hits(GuardSources.main(MicrokernelThreadGuardsTest::hosting), kinds, r -> false);
-        GuardBaseline.check("mk-g9", "the kernel never waits on engine or module code without a time-out (no Future.get(), join(), lock(), await(), take() without a bound)", found);
+        GuardBaseline.check("mk-g9", "ratchet, not proof (a source regex: it cannot tell a host-map lock from a wait on engine code, and misses synchronized): the kernel never waits on engine or module code without a time-out (no Future.get(), join(), lock(), await(), take() without a bound)", found);
     }
 
-    /** MK-G11: errors are caught in three places only (the engine instance, the module call guard, the supervisor). */
+    /**
+     * MK-G11: errors ({@code Throwable}, {@code Error}) are caught in three places across the family: {@code EngineInstance} and
+     * {@code Supervisor} (drishti-engine, guarded there) and, in this repository, only {@code ModuleCallGuard}
+     * ({@code kernel/drishti-server/.../server/modules/host/ModuleCallGuard.java}, built by the module call guard lane, decision O4).
+     * Until that class exists the allowance matches no file; every catch below is a baseline line.
+     */
     @Test
     void g11ErrorsCaughtInThreePlaces() {
         Map<String, Pattern> kinds = Map.of(
                 "catch Throwable/Error", Pattern.compile("\\bcatch\\s*\\([^)]*\\b(?:Throwable|Error|VirtualMachineError)\\b[^)]*\\)"));
         Set<String> found = GuardSources.hits(GuardSources.main(r -> true), kinds,
-                r -> GuardSources.name(r).equals("EngineInstance.java") || GuardSources.name(r).equals("ModuleCallGuard.java")
-                        || r.contains("/com/ash/engine/host/process/"));
-        GuardBaseline.check("mk-g11", "catch (Throwable|Error|VirtualMachineError) only in EngineInstance, the module call guard and the supervisor", found);
+                r -> r.endsWith("/com/ash/drishti/server/modules/host/ModuleCallGuard.java"));
+        GuardBaseline.check("mk-g11", "catch (Throwable|Error|VirtualMachineError) only in ModuleCallGuard (server/modules/host, the module call guard) in this repository; EngineInstance and Supervisor are guarded in drishti-engine", found);
     }
 }

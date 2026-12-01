@@ -6,6 +6,4 @@
 # only these with -Ddrishti.i9b.red=true. They define what the blocker lanes must make green and are never weakened. A lane that fixes a
 # blocker removes the annotation from the test and its line from this file and lowers ExpectedRedTest.CEILING.
 # One per line: the file, then its blockers of the review, comma separated.
-kernel/drishti-engine-host/src/test/java/com/ash/drishti/enginehost/HostStartBoundTest.java  B1
-kernel/drishti-engine-host/src/test/java/com/ash/drishti/enginehost/QuarantineFreesSessionsTest.java  B4
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/EngineFaultsTest.java  B1

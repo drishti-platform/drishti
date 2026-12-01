@@ -50,8 +50,6 @@ class OwnTestServersTest {
     static final String SELF = "testing/drishti-it/src/test/java/com/ash/drishti/it/OwnTestServersTest.java";
 
     static final String FIXTURE = "testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PackagedServer.java";
-    /** This guard: it names what it looks for, so it is not one of them. */
-    static final String SELF = "testing/drishti-it/src/test/java/com/ash/drishti/it/OwnTestServersTest.java";
 
     /** The test sources of testing/ and kernel/ that start a packaged server, and those that build a lake outside the fixture. */
     static Set<String> found(boolean lakes) throws IOException {
@@ -119,17 +117,22 @@ class OwnTestServersTest {
         assertThat(found(true)).as("take the lake from the fixture: PackagedServer.lake(only) or sharedLake() (the lake cache)").isEmpty();
     }
 
-    /** The Java lane servers read the lake the browser lanes read: the same last date and options as drishti-console/tests/var_stack.py. */
+    /**
+     * The Java lane servers read the lake the browser lanes read: the same last date and options as tools/lane_profile.py (AS_OF, EXTRA),
+     * which drishti-console/tests/var_stack.py takes as SHARED_AS_OF / SHARED_EXTRA.
+     */
     @Test
     void theJavaSharedLakeIsTheBrowserLanesLake() throws IOException {
         String fixture = Files.readString(RepositoryFiles.root().resolve(FIXTURE), StandardCharsets.UTF_8);
+        String profile = Files.readString(RepositoryFiles.root().resolve("tools/lane_profile.py"), StandardCharsets.UTF_8);
         String python = Files.readString(RepositoryFiles.root().resolve("drishti-console/tests/var_stack.py"), StandardCharsets.UTF_8);
         java.util.regex.Matcher j = java.util.regex.Pattern.compile("SHARED_AS_OF = \"([0-9-]+)\"").matcher(fixture);
-        java.util.regex.Matcher p = java.util.regex.Pattern.compile("SHARED_AS_OF = \"([0-9-]+)\"").matcher(python);
-        assertThat(j.find() && p.find()).as("SHARED_AS_OF in both").isTrue();
-        assertThat(j.group(1)).as("PackagedServer.SHARED_AS_OF = var_stack.SHARED_AS_OF").isEqualTo(p.group(1));
-        assertThat(fixture).as("PackagedServer.SHARED_EXTRA = var_stack.SHARED_EXTRA").contains("SHARED_EXTRA = List.of(\"--exposure\", \"committed\")");
-        assertThat(python).contains("SHARED_EXTRA = (\"--exposure\", \"committed\")");
+        java.util.regex.Matcher p = java.util.regex.Pattern.compile("(?m)^AS_OF = \"([0-9-]+)\"").matcher(profile);
+        assertThat(j.find() && p.find()).as("PackagedServer.SHARED_AS_OF and lane_profile.AS_OF").isTrue();
+        assertThat(j.group(1)).as("PackagedServer.SHARED_AS_OF = lane_profile.AS_OF").isEqualTo(p.group(1));
+        assertThat(fixture).as("PackagedServer.SHARED_EXTRA = lane_profile.EXTRA").contains("SHARED_EXTRA = List.of(\"--exposure\", \"committed\")");
+        assertThat(profile).contains("EXTRA = (\"--exposure\", \"committed\")");
+        assertThat(python).as("var_stack takes the lane profile's lake").contains("SHARED_AS_OF = lane_profile.AS_OF").contains("SHARED_EXTRA = lane_profile.EXTRA");
     }
 
     @Test

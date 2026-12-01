@@ -303,7 +303,7 @@ final class PackagedServer implements AutoCloseable {
     static final String DATA_AS_OF = "2026-09-30";
     /**
      * The ONE shared lake's last date and options: every dataset of the test data moved to end on this date, exactly as
-     * {@code drishti-console/tests/var_stack.py} builds it ({@code SHARED_AS_OF}, {@code SHARED_EXTRA}; OwnTestServersTest holds them equal),
+     * {@code tools/lane_profile.py} names it ({@code AS_OF}, {@code EXTRA}, var_stack's {@code SHARED_AS_OF} / {@code SHARED_EXTRA}; OwnTestServersTest holds them equal),
      * so the Java and the browser lanes read one lake.
      */
     static final String SHARED_AS_OF = "2026-11-06";

@@ -2011,13 +2011,16 @@ its connector stays registered for the pack's own pages (`XPATH` browses a path)
 
 **Live on and off.** Off: the gate refuses new requests, the requests in flight drain (`drishti.engines.drain`, then cancelled with a
 message), then `stop` releases everything and unregisters connectors and kinds; the live channel tells open pages. On: `start` reads and
-checks parameter files, registers connectors, creates threads. `memory-lake` and `flight` are written to their file and wait for a restart
+checks parameter files, registers connectors, creates threads. `memory-lake` and `flight` are recorded in the switch ledger and wait for a restart
 (direct-memory caps and the Flight port are set at start; the launchers' `tools/lake/memory_caps.py` reads the lake's file).
 
-**Writing the file.** Admin → Engines writes only `enabled` (keeping its `${VARIABLE:default}` form) and `changed`, with every comment and
-other key kept; atomically (a temporary file in the same folder, then a rename); refused with `409 DRS-1023` when the file changed on disk
-since it was read or the folder is not writable. The folder is watched (`drishti.engines.watch-seconds`), so a hand edit applies as a page
-change does and is recorded in History with no actor.
+**The switch ledger, not the file.** Admin → Engines records a switch in the switch ledger (`drishti_switch`, scope `engine`, the grantee
+the node's key from `NodeKey`); it never writes an engine file. `SwitchLedgerBoot` (an EnvironmentPostProcessor) reads the ledger once
+before the context, with plain JDBC, into the `switch ledger` settings source, below the launch settings and above every file, so every
+reader of `drishti.engines.<id>.enabled` sees it. The folder is watched (`drishti.engines.watch-seconds`): a hand edit applies as a page
+change does, with no actor, while the ledger has no entry for that engine; under an entry it is recorded as "not applied". Connectors
+follow the same rule (scope `connector`, for the whole cluster): `ConnectorManager` reads the ledger's entry above the file's `enabled`
+and never rewrites a connector file.
 
 ### 27.4 The gate, routing and the digest
 

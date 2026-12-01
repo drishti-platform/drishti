@@ -47,13 +47,30 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/admin/connectors")
-public class ConnectorController {
+public class ConnectorAdminController {
 
     private final ConnectorManager connectors;
     private final Entitlements entitlements;
     private final AuditLog audit;
 
-    public ConnectorController(ConnectorManager connectors, Entitlements entitlements, AuditLog audit) {
+    /** The switch ledger, where a connector's switch is recorded (i9b lane C): only an Admin controller writes it (guard mk-g10). */
+    private com.ash.drishti.identity.SwitchLedger ledger;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void switchLedger(com.ash.drishti.identity.SwitchLedger l) {
+        this.ledger = l;
+    }
+
+    /** Records a connector's switch for the whole cluster. */
+    private void record(String connector, boolean on, String reason, String actor) {
+        if (ledger == null) {
+            throw new IllegalStateException("the switch ledger is not available on this server: connectors cannot be switched here");
+        }
+        ledger.set(java.util.List.of(new com.ash.drishti.identity.SwitchLedger.Change(com.ash.drishti.identity.SwitchLedger.CONNECTOR, connector, on)),
+                reason, actor);
+    }
+
+    public ConnectorAdminController(ConnectorManager connectors, Entitlements entitlements, AuditLog audit) {
         this.connectors = connectors;
         this.entitlements = entitlements;
         this.audit = audit;
@@ -126,17 +143,20 @@ public class ConnectorController {
         return withEtag(withWarnings(c));
     }
 
-    /** {@code {"enabled": false}}: switches it on or off, keeping the rest of the file. */
+    /**
+     * {@code {"enabled": false, "reason": "..."}}: switches it on or off for the whole cluster, an entry of the switch ledger; the file is
+     * never written.
+     */
     @PostMapping("/{name}/enabled")
     public ResponseEntity<Map<String, Object>> enabled(@PathVariable String name, @RequestBody Map<String, Object> body,
-            @RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestParam(defaultValue = "false") boolean confirm,
-            @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+            @RequestParam(defaultValue = "false") boolean confirm, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
         if (!(body.get("enabled") instanceof Boolean on)) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "send {\"enabled\": true} or {\"enabled\": false}");
         }
-        ConnectorManager.Change c = connectors.setEnabled(name, on, unquote(ifMatch), confirm);
-        audit.record(p.user(), on ? "connector-enabled" : "connector-disabled", name, "");
+        String reason = body.get("reason") instanceof String r ? r.strip() : "";
+        ConnectorManager.Change c = connectors.setEnabled(name, on, reason, p.user(), confirm, this::record);
+        audit.record(p.user(), on ? "connector-enabled" : "connector-disabled", name, "switch ledger" + (reason.isEmpty() ? "" : ": " + reason));
         return withEtag(withWarnings(c));
     }
 

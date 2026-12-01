@@ -22,8 +22,9 @@ import org.springframework.core.env.PropertySource;
 
 /**
  * Each engine's switch as the server starts with it (docs/guides/ADMIN_GUIDE.md sections 3.3 and 4): its value, and where it
- * comes from, read from Spring's own sources in their order (the command line, the environment, the packs overlay, application.local.yaml,
- * the edition, the site's engine file, the jar's copy). An old switch name ({@code drishti.var.enabled}) set anywhere above the shipped files
+ * comes from, read from Spring's own sources in their order (the command line, the environment, the switch ledger as read at start
+ * ({@link com.ash.drishti.server.switches.SwitchLedgerBoot}), the packs overlay, application.local.yaml, the edition, the site's engine
+ * file, the jar's copy). A value from the ledger or below it is not overridden: Admin's next change decides. An old switch name ({@code drishti.var.enabled}) set anywhere above the shipped files
  * stops the start, naming the new key ({@link com.ash.drishti.packs.module.RetiredNames}).
  */
 public final class EngineSwitches {
@@ -33,7 +34,7 @@ public final class EngineSwitches {
      *
      * @param on whether the engine is to run here
      * @param source where the value comes from, in words ({@code engine file}, {@code environment DRISHTI_FRTB_ENABLED}, {@code local file})
-     * @param overridden whether the value comes from above the engine's file (a change written to the file waits for that to be removed)
+     * @param overridden whether the value comes from above the switch ledger (a change recorded in the ledger waits for that to be removed)
      */
     public record Switch(boolean on, String source, boolean overridden) {}
 
@@ -94,14 +95,38 @@ public final class EngineSwitches {
         }
         boolean envSet = !e.env().isBlank() && System.getenv(e.env()) != null;
         String raw = from == null ? "" : String.valueOf(from.getProperty(e.switchKey()));
-        if (envSet && (from == null || raw.contains("${" + e.env() + ":") || raw.contains("${" + e.env() + "}"))) {
-            return new Switch(on, "environment " + e.env(), true);
+        if (envSet && (from == null || ledger(from) || raw.contains("${" + e.env() + ":") || raw.contains("${" + e.env() + "}"))) {
+            return new Switch(Boolean.parseBoolean(System.getenv(e.env()).strip()), "environment " + e.env(), true);   // a launch setting: above the ledger
         }
         if (from == null) {
             return new Switch(on, "shipped default", false);
         }
-        boolean fileOrShipped = shipped(from) || EngineFiles.isEngineFile(from.getName());
-        return new Switch(on, describe(from), !fileOrShipped);
+        return new Switch(on, describe(from), aboveLedger(from, env));
+    }
+
+    /**
+     * Whether a source decides above the switch ledger (a launch setting: decision O2), so a change recorded in the ledger waits for it to be
+     * removed: above the {@code switch ledger} source where the start read the ledger; else the command line, the system properties and
+     * the environment.
+     */
+    private static boolean aboveLedger(PropertySource<?> from, ConfigurableEnvironment env) {
+        if (env.getPropertySources().contains(com.ash.drishti.server.switches.SwitchLedgerBoot.SOURCE)) {
+            for (PropertySource<?> ps : env.getPropertySources()) {
+                if (ledger(ps)) {
+                    return false;
+                }
+                if (ps == from) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        String n = from.getName();
+        return "commandLineArgs".equals(n) || "systemProperties".equals(n) || "systemEnvironment".equals(n) || n.startsWith("environment ");
+    }
+
+    private static boolean ledger(PropertySource<?> ps) {
+        return com.ash.drishti.server.switches.SwitchLedgerBoot.SOURCE.equals(ps.getName());
     }
 
     /** Spring's own view over every source ({@code configurationProperties}), not a source of its own. */
@@ -119,11 +144,6 @@ public final class EngineSwitches {
         return MODULE_COPY + "[" + module + "] engines/" + file;
     }
 
-    /** The jar's own files: application.yaml and the engines' shipped copies, the server's and each module's. */
-    static boolean shipped(PropertySource<?> ps) {
-        return com.ash.drishti.packs.module.RetiredNames.shipped(ps);
-    }
-
     /** A source's name in words for Admin, Engines and {@code drishti.py server engines show --sources}. */
     static String describe(PropertySource<?> ps) {
         return describe(ps.getName());
@@ -134,6 +154,9 @@ public final class EngineSwitches {
         String n = name.replace('\\', '/');
         if (n.startsWith("environment ")) {
             return n;
+        }
+        if (com.ash.drishti.server.switches.SwitchLedgerBoot.SOURCE.equals(n)) {
+            return "switch ledger";
         }
         if ("commandLineArgs".equals(n)) {
             return "command line";

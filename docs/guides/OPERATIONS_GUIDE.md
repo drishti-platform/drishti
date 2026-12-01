@@ -1559,7 +1559,7 @@ server can see.
 | Artifact | Disable does | Enable |
 |---|---|---|
 | Pack | switches it off for everyone (Admin → Packs → Switch off): its kinds, mnemonics and views disappear; the folder stays. A pack that enabled packs extend is refused unless you tick *Also disable the packs that build on it* (`409 DRS-5041`) | switches it on, and what it builds on |
-| Connector | `enabled: false` in its file (file and history stay); a templated connector can be disabled though not uninstalled | `enabled: true` |
+| Connector | an entry of the switch ledger (the file is not rewritten; its `enabled` decides only while the ledger has no entry); a templated connector can be disabled though not uninstalled | switched on again |
 | BI file | hides it from the catalogue (the file stays; the list is `data/admin/bi-hidden.txt`); reports on a hidden dataset cannot run it | shows it again |
 
 ![The dialog after Disable instead was refused because lab-child builds on lab-base: the box to switch the packs that build on it off too, and the server's answer, DRS-5041](img/artifacts/03-disabled.jpg)
@@ -3029,7 +3029,7 @@ credentials; or switched on without a setting (the message names it).
     graph:
       link-budget: 100ms       # default 40ms
   ```
-- **Out for a long time**: disable the connector in Admin → Connectors (or `drishti.py connector disable <name>`, or `enabled: false` in its file), with no
+- **Out for a long time**: disable the connector in Admin → Connectors (or `drishti.py connector disable <name>`: an entry of the switch ledger), with no
   restart; views of its kinds then fail at once instead of waiting for timeouts. `DRISHTI_LAKE_ENABLED=false` turns the packs' lake connectors off at start.
 
 **Verify.** Admin → Health shows `status: OK`, `sourcesDown: 0`, `failedToStart: 0` and no `connectorsDown`; `curl -s -o /dev/null -w "%{http_code}\n"

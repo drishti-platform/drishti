@@ -120,7 +120,33 @@ class ConnectorManagerTest {
         registry = new SourceRegistry(List.of(proto), props, new JsonCodec());
         ConnectionProbe probe = new ConnectionProbe(List.of(proto), new JsonCodec());
         manager = new ConnectorManager(files, registry, props, packs, env, new SettingCatalogue(List.of(proto)), probe, 2, 5);
+        ledger.clear();
+        manager.switchboard(board);
     }
+
+    /** The switch ledger's connector entries (i9b lane C). */
+    private final Map<String, com.ash.drishti.identity.SwitchLedger.Entry> ledger = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** What Admin's controller records in the switch ledger for a connector (i9b lane C). */
+    private final ConnectorManager.Recorder admin = (name, on, reason, actor) -> ledger.put(name,
+            new com.ash.drishti.identity.SwitchLedger.Entry("connector", name, "*", on, reason, actor, ledger.size() + 1, "n-aaaaaaaaaa", java.time.Instant.now()));
+
+    private final com.ash.drishti.server.switches.Switchboard board = new com.ash.drishti.server.switches.Switchboard() {
+        @Override
+        public java.util.Optional<com.ash.drishti.identity.SwitchLedger.Entry> engine(String id) {
+            return java.util.Optional.empty();
+        }
+
+        @Override
+        public java.util.Optional<com.ash.drishti.identity.SwitchLedger.Entry> connector(String name) {
+            return java.util.Optional.ofNullable(ledger.get(name));
+        }
+
+        @Override
+        public String node() {
+            return "n-aaaaaaaaaa";
+        }
+    };
 
     private static final String PACK = "pack: risk\nkinds: [trade]\nroutes:\n  trade: risk-db\nconnectors:\n  risk-db:\n    plugin: fake\n    kinds: [trade]\n"
             + "    settings:\n      url: db://pack-default\n";
@@ -378,16 +404,21 @@ class ConnectorManagerTest {
     void disablingOrDeletingAConnectorPacksUseNeedsConfirmation(@TempDir Path dir) throws Exception {
         build(dir, PACK, "solo", "plugin: fake\nsettings:\n  url: u\n", Map.of());
         // risk-db is used by pack risk for kind trade
-        assertThatThrownBy(() -> manager.setEnabled("risk-db", false, null, false)).isInstanceOf(DrishtiException.class)
+        assertThatThrownBy(() -> manager.setEnabled("risk-db", false, "audit", "ann", false, admin)).isInstanceOf(DrishtiException.class)
                 .hasMessageContaining("pack risk (trade)").hasMessageContaining("confirm=true");
         assertThat(registry.plugin("risk-db")).isPresent();
-        manager.setEnabled("risk-db", false, null, true);
+        assertThat(ledger).as("nothing recorded when refused").isEmpty();
+        manager.setEnabled("risk-db", false, "audit", "ann", true, admin);
         assertThat(registry.plugin("risk-db")).isEmpty();
         assertThat(manager.summary("risk-db")).containsEntry("state", "DISABLED").containsEntry("enabled", false);
-        assertThat(files.text("risk-db")).contains("enabled: false").doesNotContain("db://pack-default"); // the override holds only the switch
-        manager.setEnabled("risk-db", true, null, false);                                              // switching on never needs confirming
+        assertThat(ledger.get("risk-db")).extracting(com.ash.drishti.identity.SwitchLedger.Entry::on, com.ash.drishti.identity.SwitchLedger.Entry::reason,
+                com.ash.drishti.identity.SwitchLedger.Entry::actor).containsExactly(false, "audit", "ann");
+        assertThat(files.exists("risk-db")).as("the switch is a ledger entry: no connector file is written").isFalse();
+        manager.scan();
+        assertThat(registry.plugin("risk-db")).as("a scan keeps the ledger's switch").isEmpty();
+        manager.setEnabled("risk-db", true, "back", "ann", false, admin);                                     // switching on never needs confirming
         assertThat(registry.plugin("risk-db")).isPresent();
-        assertThat(files.exists("risk-db") ? files.text("risk-db") : "").doesNotContain("enabled: false");
+        assertThat(files.exists("risk-db")).isFalse();
 
         // a connector no pack uses is deleted freely; a pack's connector is reset or disabled, never deleted
         assertThat(manager.delete("solo", null, false).detail()).containsEntry("deleted", true);

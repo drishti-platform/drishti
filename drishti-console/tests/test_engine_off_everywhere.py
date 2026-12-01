@@ -174,5 +174,6 @@ def test_the_engines_page_draws_the_servers_answer_and_carries_the_batch(monkeyp
     assert "data-eng-table" in page.text and "drishti-main" in page.text and "/static/js/drishti_admin-engines.js" in page.text
     r = c.post("/admin/api/engines", json={"reason": "capital on var-1", "changes": [{"engine": "frtb-sa", "on": False}], "expected": {"frtb-sa": "abc"}})
     assert r.status_code == 200 and r.json()["outcomes"][0]["outcome"] == "live"
+    # the switch is a ledger entry, no file: a file checksum the page may still send is not carried to the server
     assert ("POST", "/engines", {"reason": "capital on var-1", "node": "", "changes": [{"engine": "frtb-sa", "on": False}], "withNeeds": False,
-                                 "withDependents": False, "expected": {"frtb-sa": "abc"}}) in sent
+                                 "withDependents": False}) in sent

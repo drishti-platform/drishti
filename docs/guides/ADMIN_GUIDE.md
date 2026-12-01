@@ -1263,12 +1263,11 @@ Every file has the same first block, `drishti.engines.<id>`, then the engine's o
 
 ```yaml
 # config/engines/frtb-sa.yaml: the FRTB-SA engine. Read at start, imported by application.yaml.
-# Admin -> Engines writes this file (the switch and the reason); every other key is edited here by hand.
+# The server never writes this file: a switch made in Admin -> Engines is an entry of the switch ledger. Every key is edited here by hand.
 drishti:
   engines:
     frtb-sa:
       enabled: ${DRISHTI_FRTB_ENABLED:true}   # run FRTB-SA on this node (live: on and off without a restart)
-      changed: { by: "", at: "", reason: "" } # the last change made from Admin -> Engines or drishti.py (written by the server)
   frtb:
     parameters-dir: ${DRISHTI_FRTB_PARAMETERS:./modules/banking/packs/market-risk/capital}
     max-factors: 2000
@@ -1332,13 +1331,14 @@ files starts; FRTB-SA is `blocked` with the reason, the start log says it in one
 |---|---|---|
 | **Off** (any engine) | new requests answer `404` at once (or go to another node in a cluster); requests in flight finish within `drishti.engines.drain` (30 s), then are cancelled with a clear message; its open dates, caches and buffers are released, its threads end, its connectors and computed kinds are unregistered; open pages are told on the live channel and redraw without it | live |
 | **On** (every engine but `memory-lake` and `flight`) | parameter files read and checked, connectors registered, threads created; the newest business date loads on first use (or ahead, per the engine's own warm-up settings); the console is told and shows the words | live |
-| **On** `memory-lake` | written to the file; **restart needed** (the launchers add the stores' caps to the direct-memory limit at start, reading the engine's file) | restart |
-| **On** `flight` | written to the file; **restart needed** (the port opens at start) | restart |
+| **On** `memory-lake` | recorded in the switch ledger; **restart needed** (the launchers add the stores' caps to the direct-memory limit at start, reading the engine's file) | restart |
+| **On** `flight` | recorded in the switch ledger; **restart needed** (the port opens at start) | restart |
 | A setting other than `enabled` | each key says `live` or `restart` in CONFIGURATION.md; Admin → Engines edits only the switch and names the file for the rest | as the key says |
 
 **Restart needed** is a pill on the engine's row, kept until the server restarts, with the time of the change and who made it. The files are
 also **watched** (`drishti.engines.watch-seconds`, 5): an edit by hand takes effect as a change from the page does and shows in History as
-"edited in the file", with no name and no reason.
+"edited in the file", with no name and no reason, while the switch ledger has no entry for that engine. Under an entry the edit is listed
+in History as "not applied" (with the ledger's value, who and when) and the ledger's entry stays in force.
 
 ### 21.6 Admin → Engines
 
@@ -1346,28 +1346,29 @@ also **watched** (`drishti.engines.watch-seconds`, 5): an edit by hand takes eff
 
 **Admin → Engines** (`/admin/engines`, administrators only; admin page id `engines`, so a lens can list or hide it as any Admin page) lists
 every engine with its switch, its **state** (running, off, starting, stopping, blocked with the reason, restart needed, not installed), the
-**memory** it holds now, its threads, what it **needs** and what **uses** it, and **where its switch is set** (the shipped copy, the server's or its module's, *shipped copy (module banking)*; the engine
-file, the local file, the environment, the lens, another name).
+**memory** it holds now, its threads, what it **needs** and what **uses** it, and **where its switch is set** (the switch ledger; the shipped copy, the server's or its module's, *shipped copy (module banking)*; the engine
+file, the local file, the environment, the lens, another name), with the ledger's entry for this node (who, when, why) when it has one.
 
 1. Flip a switch. This only **stages** the change; the panel on the right opens.
 2. Read the panel: the dependency check (a refusal in words, before anything is sent), **what disappears for people** (its words, menus,
    Help pages, tiles, BI datasets, CLI commands, playgrounds, and the engines that need or use it), what happens on the server, and whether
    it is live or needs a restart.
-3. Write the **reason** (required) and **Apply**. The page writes the engine's file.
+3. Write the **reason** (required) and **Apply**. The change is recorded in the switch ledger for that node; no file is written.
 
 ![Admin → Engines: a refused change, said before it is sent](../img/engines/refused.png)
 
-**Writing the file.** The server writes only `enabled` (keeping its environment variable: `${DRISHTI_FRTB_ENABLED:false}`) and `changed`
-(`by`, `at`, `reason`), keeping every comment and every other key; atomically (a temporary file in the same folder, then a rename); the file
-is made from the shipped copy when the site has none. It is refused (`409 DRS-1023`) when the file was edited by hand since the page read it
-("reload"), or when the folder cannot be written (the page names the folder and `DRISHTI_ENGINES_DIR`). When the switch is set above the
-file (the environment, the local file, another name), the change is written and the page says that setting still decides until it is
-removed.
+**The switch ledger.** An engine's switch made in Admin (or `drishti.py server engines on|off`) is an entry of the switch ledger, the
+`drishti_switch` table of the Drishti database (`scope` `engine`, the grantee this node's key; `enabled` an INTEGER, 1 on and 0 off), with
+who, when and why, and every change in `drishti_switch_log`. The server never writes `config/engines/<id>.yaml`. At start the ledger is read
+once, before anything else, into the `switch ledger` settings source: below the command line, the system properties and the environment
+(a launch setting decides, and the page says so: the change is recorded and waits for that setting to be removed), above every file (the
+local file, the edition, the engine file, the shipped copy). A database that cannot be read stops the start, in words; the server never
+falls back to the files. Drishti*net spreads the entries; an engine's entry applies only on the node it names.
 
 ![Admin → Engines: restart needed after turning on the in-memory lake](../img/engines/restart.png)
 
 **History** (below the table, and its own tab) lists every change, newest first: when, the engine, on or off, who, why, the node and the
-outcome (live, restart needed, written, refused with the words). The audit log holds the same (`engine-enabled`, `engine-disabled`,
+outcome (live, restart needed, recorded, not applied, refused with the words). The audit log holds the same (`engine-enabled`, `engine-disabled`,
 `engine-refused`) with the file and its checksum before and after. Only an administrator may change an engine (the API refuses anyone else
 with `403`); a personal API token never may.
 
@@ -1416,8 +1417,7 @@ where the switch comes from, restart needed), `GET /api/v1/admin/engines/{id}/im
 (a batch `{"reason": "...", "node": "<id or blank>", "changes": [{"engine": "frtb-sa", "on": false}]}`, checked as a whole for dependencies,
 answering each change's outcome), `GET /api/v1/admin/engines/history`; `GET /api/v1/about` carries `engines: [{id, title, here, cluster}]`,
 what the console needs to show or hide. The codes: `DRS-1020` (not running here or anywhere, 404), `DRS-1021` (a dependency refuses the
-change, 409), `DRS-1022` (an engine blocked at start by a missing need, logged), `DRS-1023` (the engine file changed on disk or cannot be
-written, 409).
+change, 409), `DRS-1022` (an engine blocked at start by a missing need, logged).
 
 ## 22. Modules on or off
 
@@ -1650,8 +1650,8 @@ lists what the console hosts, what is gone and what it refused, with the reasons
 | A word answers "… is not running on this server" (`DRS-1020`) | its engine is off on every node | turn it on in Admin → Engines ([section 21.6](#216-admin--engines)) |
 | Turning an engine on or off is refused (`DRS-1021`) | another engine needs it, or it needs one that is off | turn both on or off together (**Turn on both**, `--with-needs`, `--with-dependents`) |
 | An engine shows `blocked` after a start (`DRS-1022` in the log) | its file turns it on but a need is off | turn the need on |
-| Apply answers `DRS-1023` | the engine file was edited by hand since the page read it, or the folder is not writable | reload the page; check `DRISHTI_ENGINES_DIR` and the folder's permissions |
-| The page says a change is written but another setting still decides | the switch is set in the environment or in `application.local.yaml` | remove that setting, or change it there |
+| The page says a change is recorded but another setting still decides | the switch is set on the command line, as a system property or in the environment (a launch setting, above the switch ledger) | remove that setting, or change it there |
+| An edit of an engine file shows "not applied" in History | the switch ledger has an entry for that engine, which decides above the files | switch it in Admin → Engines |
 | An engine stays *restart needed* | `memory-lake` and `flight` start only at a server start | restart the server |
 | An engine shows *not installed* | its module is off | switch the module on ([section 22](#22-modules-on-or-off)) |
 | An engine's pages are missing from the Risk menu for some people | the engine's `opens:` does not name their role | add the role to its `opens:` in the banking jar's `META-INF/drishti/engines.yaml` (the console keeps no copy) |

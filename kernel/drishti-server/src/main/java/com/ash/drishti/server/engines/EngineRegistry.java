@@ -39,8 +39,9 @@ import org.slf4j.LoggerFactory;
  * Every compute engine of this node and its state (docs/guides/ADMIN_GUIDE.md sections 5 to 8): the engines the beans register
  * ({@link ComputeEngine}), each matched to its catalogue entry; started at start in the order of their needs (one whose need is off is
  * {@code blocked}, DRS-1022, and nothing else fails); turned on and off live with the dependencies enforced (DRS-1021), an off draining the
- * requests in flight (up to {@code drishti.engines.drain}) before it releases what it holds; the change written to the engine's file, kept in
- * History and the audit log. The in-memory lake turned on says "restart needed" (its direct memory is sized at start).
+ * requests in flight (up to {@code drishti.engines.drain}) before it releases what it holds; the change recorded in the switch ledger for
+ * this node (never in a file: i9b lane C, decision S1), kept in History and the audit log. The in-memory lake turned on says "restart
+ * needed" (its direct memory is sized at start). A hand edit of an engine's file takes effect only while the ledger has no entry for it.
  */
 public final class EngineRegistry implements AutoCloseable {
 
@@ -64,11 +65,12 @@ public final class EngineRegistry implements AutoCloseable {
     /** One change asked for: the engine and on or off. */
     public record Change(String engine, boolean on) {}
 
-    /** The outcome of one change: {@code live}, {@code restart needed}, {@code written} (an override above the file decides), {@code unchanged}. */
+    /** The outcome of one change: {@code live}, {@code restart needed}, {@code recorded} (a launch setting above the ledger decides), {@code unchanged}. */
     public record Outcome(String engine, boolean on, String outcome, String detail) {}
 
     private final EngineSwitches switches;
     private final EngineFiles files;
+    private final com.ash.drishti.server.switches.Switchboard ledger;
     private final EngineHistory history;
     private final AuditLog audit;
     private final Supplier<String> node;
@@ -85,10 +87,11 @@ public final class EngineRegistry implements AutoCloseable {
     private final Object changing = new Object();
     private volatile Thread watcher;
 
-    public EngineRegistry(EngineCatalogue catalogue, EngineSwitches switches, EngineFiles files, EngineHistory history, AuditLog audit,
-            Supplier<String> node, Duration drain, List<ComputeEngine> found) {
+    public EngineRegistry(EngineCatalogue catalogue, EngineSwitches switches, EngineFiles files, com.ash.drishti.server.switches.Switchboard ledger,
+            EngineHistory history, AuditLog audit, Supplier<String> node, Duration drain, List<ComputeEngine> found) {
         this.switches = switches;
         this.files = files;
+        this.ledger = ledger;
         this.history = history;
         this.audit = audit;
         this.node = node;
@@ -159,7 +162,7 @@ public final class EngineRegistry implements AutoCloseable {
         states.put(id, State.BLOCKED);
         reasons.put(id, why);
         engines.get(id).running(false);
-        LOG.warn("engines: {} is not started: {} (DRS-1022); turn {} on, or {} off, in config/engines/", id, why, String.join(" and ", missing), id);
+        LOG.warn("engines: {} is not started: {} (DRS-1022); turn {} on, or {} off, in Admin -> Engines", id, why, String.join(" and ", missing), id);
     }
 
     /**
@@ -348,6 +351,16 @@ public final class EngineRegistry implements AutoCloseable {
         return switches.of(id);
     }
 
+    /** The switch ledger's entry for an engine here (this node's, else the one for every node), when it has one. */
+    public java.util.Optional<com.ash.drishti.identity.SwitchLedger.Entry> ledgerEntry(String id) {
+        return ledger.engine(id);
+    }
+
+    /** This node's key: the grantee of its engine entries in the switch ledger. */
+    public String ledgerNode() {
+        return ledger.node();
+    }
+
     public EngineFiles files() {
         return files;
     }
@@ -401,11 +414,11 @@ public final class EngineRegistry implements AutoCloseable {
     /**
      * Applies a batch of changes with one reason, checked as a whole for the dependencies (DRS-1021: nothing is changed when one is
      * refused). {@code withNeeds} adds the engines the ones turned on need; {@code withDependents} adds the running engines that need the
-     * ones turned off. Each change is written to its file ({@code expected}: the checksums the page read, refused with DRS-1023 when a file
-     * changed since), then takes effect: live, or "restart needed" (the in-memory lake on), or "written" when an override above the file
-     * decides (the environment, the local file, an old name).
+     * ones turned off. Each change takes effect: live, or "restart needed" (the in-memory lake on), or "recorded" when a launch setting
+     * above the ledger decides (the command line, the environment); Admin records the outcomes in the switch ledger for this node
+     * ({@link EngineAdminController}: the ledger's writes come only from Admin).
      */
-    public List<Outcome> apply(List<Change> asked, String reason, String actor, boolean withNeeds, boolean withDependents, Map<String, String> expected) {
+    public List<Outcome> apply(List<Change> asked, String reason, String actor, boolean withNeeds, boolean withDependents) {
         if (reason == null || reason.isBlank()) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "give a reason: it is kept in the audit log and History");
         }
@@ -417,12 +430,12 @@ public final class EngineRegistry implements AutoCloseable {
             java.util.Collections.reverse(offs);
             for (String id : offs) {                                    // offs first, the engines that need others before those they need
                 if (Boolean.FALSE.equals(want.get(id))) {
-                    out.add(change(id, false, reason, actor, expected));
+                    out.add(change(id, false, reason, actor));
                 }
             }
             for (String id : order()) {
                 if (Boolean.TRUE.equals(want.get(id))) {
-                    out.add(change(id, true, reason, actor, expected));
+                    out.add(change(id, true, reason, actor));
                 }
             }
             listeners.forEach(Runnable::run);
@@ -516,7 +529,7 @@ public final class EngineRegistry implements AutoCloseable {
         throw new DrishtiException(ErrorCode.ENGINE_DEPENDENCY, words);
     }
 
-    private Outcome change(String id, boolean on, String reason, String actor, Map<String, String> expected) {
+    private Outcome change(String id, boolean on, String reason, String actor) {
         EngineCatalogue.Entry e = entry(id);
         ComputeEngine eng = engines.get(id);
         boolean now = running(id) || (!e.liveOn() && desired(id));
@@ -524,15 +537,13 @@ public final class EngineRegistry implements AutoCloseable {
             return new Outcome(id, on, "unchanged", title(id) + " is already " + (on ? "on" : "off") + " on this server");
         }
         String at = Instant.now().toString();
-        String[] sum = files.write(e, on, actor, at, reason, expected == null ? null : expected.get(id));
-        sums.put(id, sum[1]);
         desired.put(id, on);
         String outcome;
         String detail;
         EngineSwitches.Switch sw = switches.of(id);
         if (sw.overridden()) {
-            outcome = "written";
-            detail = "written to " + files.file(e) + ", but " + sw.source() + " still decides until it is removed";
+            outcome = "recorded";
+            detail = "recorded in the switch ledger, but " + sw.source() + " still decides until it is removed";
         } else {
             if (eng != null) {
                 eng.changing(actor, at, reason);
@@ -543,8 +554,8 @@ public final class EngineRegistry implements AutoCloseable {
         }
         history.add(new EngineHistory.Change(at, id, on ? "on" : "off", actor, reason, node.get(), outcome, detail));
         if (audit != null) {
-            audit.record(actor, on ? "engine-enabled" : "engine-disabled", "engine/" + id, reason + " | node " + node.get() + " | " + outcome + " | file "
-                    + files.file(e) + " sha " + (sum[0].isEmpty() ? "(none)" : sum[0]) + " -> " + sum[1]);
+            audit.record(actor, on ? "engine-enabled" : "engine-disabled", "engine/" + id, reason + " | node " + node.get() + " | " + outcome
+                    + " | switch ledger, engine " + id + " for node " + ledger.node());
         }
         return new Outcome(id, on, outcome, detail);
     }
@@ -553,7 +564,7 @@ public final class EngineRegistry implements AutoCloseable {
     private String[] effect(String id, EngineCatalogue.Entry e, ComputeEngine eng, boolean on, String at, String actor) {
         if (on && !e.liveOn()) {
             restart.put(id, "turned on at " + at + (actor == null || actor.isBlank() ? "" : " by " + actor));
-            return new String[] {"restart needed", "written to " + files.file(e) + "; it starts at the next restart"};
+            return new String[] {"restart needed", "recorded in the switch ledger; it starts at the next restart"};
         }
         if (!on && !e.liveOn()) {
             restart.remove(id);
@@ -575,7 +586,11 @@ public final class EngineRegistry implements AutoCloseable {
 
     // ------------------------------------------------------------------------------------------------------------- the files watched
 
-    /** Watches the engines' files: an edit by hand takes effect as an edit from the page, and shows in History as "edited in the file". */
+    /**
+     * Watches the engines' files: an edit by hand takes effect as an edit from the page, and shows in History as "edited in the file",
+     * while the switch ledger has no entry for that engine; under an entry the edit is recorded in History and the audit log, and the
+     * ledger's entry stays in force.
+     */
     public void watch(Duration every) {
         if (every.isZero() || every.isNegative() || watcher != null) {
             return;
@@ -611,6 +626,17 @@ public final class EngineRegistry implements AutoCloseable {
                     continue;
                 }
                 String at = Instant.now().toString();
+                var entry = ledger.engine(e.id());
+                if (entry.isPresent()) {
+                    var x = entry.get();
+                    String words = "the switch ledger's entry (" + (x.on() ? "on" : "off") + (x.actor().isBlank() ? "" : ", by " + x.actor())
+                            + (x.at() == null ? "" : ", at " + x.at()) + ") stays in force";
+                    history.add(new EngineHistory.Change(at, e.id(), "edited in the file (" + (on ? "on" : "off") + ")", "", "", node.get(), "not applied", words));
+                    if (audit != null) {
+                        audit.record("", "engine-file-edited", "engine/" + e.id(), "edited in the file " + files.file(e) + " | not applied: " + words);
+                    }
+                    continue;
+                }
                 try {
                     Map<String, Boolean> want = Map.of(e.id(), on);
                     refuseUnsafe(want, "edited in the file", "");

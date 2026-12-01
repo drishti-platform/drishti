@@ -76,8 +76,14 @@ public class ConnectorsConfiguration {
     @Bean(destroyMethod = "stopWatching")
     public ConnectorManager connectorManager(ConnectorFiles files, SourceRegistry registry, SourcesProperties props, PackRegistry packs,
             ConfigurableEnvironment env, SettingCatalogue catalogue, ConnectionProbe probe, DeployProperties deploy, AuditLog audit,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishti.identity.content.ContentStore> store) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishti.identity.content.ContentStore> store,
+            com.ash.drishti.identity.SwitchLedger ledger) {
         ConnectorManager m = new ConnectorManager(files, registry, props, packs, env, catalogue, probe, deploy.probeDates(), deploy.probeTimeoutSeconds());
+        // the connector switches are switch-ledger entries (i9b lane C): one learned from a peer, or written by another server on a shared
+        // database, is applied here at once; a change made here is applied by the change itself
+        m.switchboard(com.ash.drishti.server.switches.Switchboard.of(ledger, com.ash.drishti.server.net.NodeKey.of(env)));
+        ledger.onChange(moved -> moved.stream().filter(e -> com.ash.drishti.identity.SwitchLedger.CONNECTOR.equals(e.scope()) && !e.node().equals(ledger.node()))
+                .map(com.ash.drishti.identity.SwitchLedger.Entry::name).distinct().forEach(m::switched));
         // the server writes no connector file at start (KERNEL_AND_MODULES.md section 18.5): an edit an earlier release kept in the content
         // store is not applied; Health lists it, to be saved in Admin -> Connectors
         store.stream().findFirst().ifPresent(s -> m.storeLeftovers(storeEdits(files, s)));

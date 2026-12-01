@@ -15,6 +15,15 @@
 -->
 # Changelog
 
+## i9b (unreleased)
+
+### Switches
+- **Engine and connector switches are switch-ledger entries (lane C, decision S1).** Admin → Engines records an engine's switch for its
+  node, Admin → Connectors a connector's for the whole cluster, in `drishti_switch` (`enabled` an INTEGER, 1 on 0 off); the server never
+  writes `config/engines/<id>.yaml` or a connector file (`EngineFiles.write`, `ConnectorManager.switchOverride` deleted, guarded by
+  `NoSwitchFileWriteGuardTest`). `SwitchLedgerBoot` reads the ledger once at start, below the launch settings and above every file; a hand
+  edit of an engine file under a ledger entry is listed as "not applied". `DRS-1023` and the engine files' `changed:` key are retired.
+
 ## 2.9.11.i9a (2026-12-01)
 
 Drishti Risk 0.2.0: the VaR, VaR-consumer, exposure and SIMM routes are answered by the engines as shipped.

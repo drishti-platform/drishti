@@ -55,11 +55,12 @@ public class EngineConfiguration {
     @Bean(destroyMethod = "close")
     public EngineRegistry engineRegistry(EngineCatalogue catalogue, EngineSwitches switches, ConfigurableEnvironment env,
             ObjectProvider<ComputeEngine> engines, ObjectProvider<AuditLog> audit, ObjectProvider<NetService> net,
-            ObjectProvider<com.ash.drishti.registry.AccessRegistry> modules) {
+            ObjectProvider<com.ash.drishti.registry.AccessRegistry> modules, com.ash.drishti.identity.SwitchLedger ledger) {
         EngineFiles files = new EngineFiles(Path.of(env.getProperty("drishti.engines.dir", com.ash.drishti.api.Roots.site("engines"))), System::getenv);
         EngineHistory history = new EngineHistory(Path.of(env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data()), "engines", "history.jsonl"));
         Duration drain = env.getProperty("drishti.engines.drain", Duration.class, Duration.ofSeconds(30));
-        EngineRegistry r = new EngineRegistry(catalogue, switches, files, history, audit.getIfAvailable(), () -> {
+        com.ash.drishti.server.switches.Switchboard board = com.ash.drishti.server.switches.Switchboard.of(ledger, com.ash.drishti.server.net.NodeKey.of(env));
+        EngineRegistry r = new EngineRegistry(catalogue, switches, files, board, history, audit.getIfAvailable(), () -> {
             NetService n = net.getIfAvailable();
             String id = n == null ? "" : n.nodeId();
             return id == null || id.isBlank() ? "this server" : id;

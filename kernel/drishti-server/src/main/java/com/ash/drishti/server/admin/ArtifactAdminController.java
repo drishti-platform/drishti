@@ -43,7 +43,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/admin/artifacts")
-public class ArtifactController {
+public class ArtifactAdminController {
 
     /** {@code {"kind": "pack"|"connector"|"bi", "subtype": "dataset"|..., "name": "...", "cascade": false, "confirm": "name"}}. */
     public record Action(String kind, String subtype, String name, Boolean cascade, String confirm) {}
@@ -56,7 +56,24 @@ public class ArtifactController {
     private final Entitlements entitlements;
     private final String uninstalledDir;
 
-    public ArtifactController(ArtifactService service, ArtifactCatalog catalog, Entitlements entitlements) {
+    /** The switch ledger, where a connector's switch is recorded (i9b lane C): only an Admin controller writes it (guard mk-g10). */
+    private com.ash.drishti.identity.SwitchLedger ledger;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void switchLedger(com.ash.drishti.identity.SwitchLedger l) {
+        this.ledger = l;
+    }
+
+    /** Records a connector's switch for the whole cluster. */
+    private void record(String connector, boolean on, String reason, String actor) {
+        if (ledger == null) {
+            throw new IllegalStateException("the switch ledger is not available on this server: connectors cannot be switched here");
+        }
+        ledger.set(java.util.List.of(new com.ash.drishti.identity.SwitchLedger.Change(com.ash.drishti.identity.SwitchLedger.CONNECTOR, connector, on)),
+                reason, actor);
+    }
+
+    public ArtifactAdminController(ArtifactService service, ArtifactCatalog catalog, Entitlements entitlements) {
         this.service = service;
         this.catalog = catalog;
         this.entitlements = entitlements;
@@ -95,19 +112,19 @@ public class ArtifactController {
     @PostMapping("/disable")
     public Map<String, Object> disable(@RequestBody Action a, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        return service.disable(need(a.kind(), "kind"), a.subtype(), need(a.name(), "name"), Boolean.TRUE.equals(a.cascade()), p.user());
+        return service.disable(need(a.kind(), "kind"), a.subtype(), need(a.name(), "name"), Boolean.TRUE.equals(a.cascade()), p.user(), this::record);
     }
 
     @PostMapping("/enable")
     public Map<String, Object> enable(@RequestBody Action a, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        return service.enable(need(a.kind(), "kind"), a.subtype(), need(a.name(), "name"), p.user());
+        return service.enable(need(a.kind(), "kind"), a.subtype(), need(a.name(), "name"), p.user(), this::record);
     }
 
     @PostMapping("/uninstall")
     public Map<String, Object> uninstall(@RequestBody Action a, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        return service.uninstall(need(a.kind(), "kind"), a.subtype(), need(a.name(), "name"), Boolean.TRUE.equals(a.cascade()), a.confirm(), p.user());
+        return service.uninstall(need(a.kind(), "kind"), a.subtype(), need(a.name(), "name"), Boolean.TRUE.equals(a.cascade()), a.confirm(), p.user(), this::record);
     }
 
     @GetMapping("/uninstalled")

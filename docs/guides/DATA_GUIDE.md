@@ -1256,7 +1256,7 @@ Points to remember:
 
 | To | Do |
 |---|---|
-| switch one connector off | `enabled: false` in its file (Admin → Connectors **Disable**, or `drishti.py connector disable <name>`) |
+| switch one connector off | Admin → Connectors **Disable**, or `drishti.py connector disable <name>`: an entry of the switch ledger for the whole cluster, above the file's `enabled` (the file is never rewritten) |
 | switch every pack's lake off | `DRISHTI_LAKE_ENABLED=false` |
 | switch the samples off | `DRISHTI_DEMO_ENABLED=false` |
 | switch a plugin running as itself off | `drishti.sources.plugins.<plugin>.enabled: false` (`DRISHTI_REST_ENABLED`, `DRISHTI_JDBC_ENABLED`, `DRISHTI_S3_ENABLED`, `DRISHTI_ACTIVEMQ_ENABLED`, `DRISHTI_RABBITMQ_ENABLED`) |

@@ -197,9 +197,9 @@ drishti:
       gemm-min-sets: 32              # a 1,024-row tile of many-scope sums is one dgemm when at least this many sets share it (tuned on one machine: BENCHMARK.md section 17)
       gemm-min-density: 0.25         # ...and at least this share of its (set, row) pairs are members; sparser tiles are added in Java
   engines:                           # compute engines on or off per node, each with its own file (docs/guides/ADMIN_GUIDE.md; Admin -> Engines)
-    dir: ${DRISHTI_ENGINES_DIR:${drishti.site.dir}/engines}   # the folder of the engines' files Admin -> Engines writes (the imports above name the same folder)
+    dir: ${DRISHTI_ENGINES_DIR:${drishti.site.dir}/engines}   # the folder of the engines' files, read and watched, never written (the imports above name the same folder)
     drain: 30s                       # an engine turned off live: requests in flight finish within this, then are cancelled
-    watch-seconds: 5                 # how often the engine files are compared with what was read (an edit by hand takes effect as from the page)
+    watch-seconds: 5                 # how often the engine files are compared with what was read (an edit by hand takes effect while the switch ledger has no entry for that engine)
   modules:                           # the modules (docs/architecture/KERNEL_AND_MODULES.md; POST /api/v1/admin/modules): each on when installed, licensed and enabled
     dir: ${DRISHTI_MODULES_DIR:${drishti.site.dir}/modules}   # the folder of the modules' switches (config/modules/<id>.yaml: enabled), written by POST /api/v1/admin/modules; drishti.modules.<id>.enabled (DRISHTI_MODULES_<ID>_ENABLED) wins over a file
     watch-seconds: 5                 # how often the module and access files are compared with what was read (a change to a module takes effect at the next start; lenses and the licence at once)

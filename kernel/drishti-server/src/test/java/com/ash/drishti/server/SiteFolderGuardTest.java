@@ -38,7 +38,6 @@ class SiteFolderGuardTest {
     static final List<String> WRITERS = List.of(
             "kernel/drishti-packs/src/main/java/com/ash/drishti/packs/ConnectorFiles.java",
             "kernel/drishti-packs/src/main/java/com/ash/drishti/packs/bindings/BindingsFile.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/engines/EngineFiles.java",
             "kernel/drishti-server/src/main/java/com/ash/drishti/server/settings/SettingProposals.java",
             "kernel/drishti-server/src/main/java/com/ash/drishti/server/placement/PlacementService.java",
             "kernel/drishti-server/src/main/java/com/ash/drishti/server/admin/ArtifactService.java",

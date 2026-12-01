@@ -125,8 +125,11 @@ public final class ArtifactService {
         return "pack".equals(kind) && configured.contains(name) && !overlay.added().contains(name);
     }
 
-    /** Switches the artifact off and keeps it. A pack that other enabled packs extend needs {@code cascade} (they are switched off first). */
-    public Map<String, Object> disable(String kind, String subtype, String name, boolean cascade, String actor) {
+    /**
+     * Switches the artifact off and keeps it. A pack that other enabled packs extend needs {@code cascade} (they are switched off first). A
+     * connector's switch is recorded by Admin's {@code switches} in the switch ledger.
+     */
+    public Map<String, Object> disable(String kind, String subtype, String name, boolean cascade, String actor, ConnectorManager.Recorder switches) {
         lock.lock();
         try {
             requireExists(kind, subtype, name);
@@ -135,7 +138,7 @@ public final class ArtifactService {
             try {
                 switch (kind) {
                     case "pack" -> disablePack(name, cascade, im, done);
-                    case "connector" -> connectors.setEnabled(name, false, null, true);
+                    case "connector" -> connectors.setEnabled(name, false, "Admin -> Artifacts", actor, true, switches);
                     default -> hide(subtype, name, true);
                 }
             } catch (ArtifactRefused r) {
@@ -151,13 +154,13 @@ public final class ArtifactService {
     }
 
     /** Switches a disabled artifact back on. */
-    public Map<String, Object> enable(String kind, String subtype, String name, String actor) {
+    public Map<String, Object> enable(String kind, String subtype, String name, String actor, ConnectorManager.Recorder switches) {
         lock.lock();
         try {
             requireExists(kind, subtype, name);
             switch (kind) {
                 case "pack" -> access.setEnabled(name, true, actor);
-                case "connector" -> connectors.setEnabled(name, true, null, true);
+                case "connector" -> connectors.setEnabled(name, true, "Admin -> Artifacts", actor, true, switches);
                 default -> hide(subtype, name, false);
             }
             audit.record(actor, "artifact-enabled", subject(kind, name), "switched back on");
@@ -195,7 +198,8 @@ public final class ArtifactService {
      * {@code cascade} the administrator must also type the artifact's name ({@code confirm}). A connector a pack's template names
      * is only disabled or reset, never uninstalled.
      */
-    public Map<String, Object> uninstall(String kind, String subtype, String name, boolean cascade, String confirm, String actor) {
+    public Map<String, Object> uninstall(String kind, String subtype, String name, boolean cascade, String confirm, String actor,
+            ConnectorManager.Recorder switches) {
         lock.lock();
         try {
             requireExists(kind, subtype, name);
@@ -220,7 +224,7 @@ public final class ArtifactService {
             }
             List<String> also = new ArrayList<>();
             if (cascade && im.blocked()) {
-                cascade(kind, name, im, actor, also);
+                cascade(kind, name, im, actor, also, switches);
             }
             ArtifactArchive.Entry e = move(kind, subtype, name, actor, im.summary());
             settle(kind);
@@ -233,7 +237,7 @@ public final class ArtifactService {
     }
 
     /** What taking the dependants along means: extending packs are archived, exclusive connectors and dependent BI files are switched off. */
-    private void cascade(String kind, String name, ArtifactImpact.Impact im, String actor, List<String> also) {
+    private void cascade(String kind, String name, ArtifactImpact.Impact im, String actor, List<String> also, ConnectorManager.Recorder switches) {
         for (ArtifactImpact.Group g : im.groups()) {
             switch (g.category()) {
                 case "packs" -> {
@@ -248,7 +252,7 @@ public final class ArtifactService {
                 }
                 case "connectors" -> g.items().forEach(i -> {
                     try {
-                        connectors.setEnabled(i.name(), false, null, true);
+                        connectors.setEnabled(i.name(), false, "with " + name + " (Admin -> Artifacts)", actor, true, switches);
                         also.add("disabled connector " + i.name());
                     } catch (RuntimeException ex) {
                         LOG.info("could not disable connector {}: {}", i.name(), ex.getMessage());

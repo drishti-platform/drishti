@@ -70,9 +70,8 @@ public class EngineAdminController {
      * @param changes the changes
      * @param withNeeds also turn on what the engines turned on need
      * @param withDependents also turn off the engines that need the ones turned off
-     * @param expected the files' checksums the page read ({id: sha}); a file changed since is refused (DRS-1023)
      */
-    public record Batch(String reason, String node, List<ChangeIn> changes, Boolean withNeeds, Boolean withDependents, Map<String, String> expected) {}
+    public record Batch(String reason, String node, List<ChangeIn> changes, Boolean withNeeds, Boolean withDependents) {}
 
     private final EngineRegistry registry;
     private final EngineCluster cluster;
@@ -84,6 +83,14 @@ public class EngineAdminController {
         this.cluster = cluster;
         this.entitlements = entitlements;
         this.audit = audit;
+    }
+
+    /** The switch ledger, where an engine's switch is recorded for this node (i9b lane C): Admin's writes, never a file. */
+    private com.ash.drishti.identity.SwitchLedger ledger;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void switchLedger(com.ash.drishti.identity.SwitchLedger l) {
+        this.ledger = l;
     }
 
     /** The BLAS binding (Admin -> Engines shows its banner when auto fell back to Java); absent in a test that makes the controller itself. */
@@ -157,8 +164,15 @@ public class EngineAdminController {
             }
             asked.add(new EngineRegistry.Change(c.engine().strip(), c.on()));
         }
+        com.ash.drishti.identity.SwitchLedger l = ledger;
+        if (l == null) {
+            throw new IllegalStateException("the switch ledger is not available on this server: engines cannot be switched here");
+        }
         List<EngineRegistry.Outcome> out = registry.apply(asked, reason, actor, Boolean.TRUE.equals(batch.withNeeds()),
-                Boolean.TRUE.equals(batch.withDependents()), batch.expected());
+                Boolean.TRUE.equals(batch.withDependents()));
+        // each switch the batch made (the asked ones and those it took along) is an entry of the ledger for this node, never a file
+        l.set(out.stream().map(o -> new com.ash.drishti.identity.SwitchLedger.Change(com.ash.drishti.identity.SwitchLedger.ENGINE, o.engine(),
+                registry.ledgerNode(), o.on())).toList(), reason, actor);
         Map<String, Object> m = view();
         m.put("outcomes", out);
         return m;
@@ -168,7 +182,7 @@ public class EngineAdminController {
         if (!cluster.peers().containsKey(node)) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "no node '" + node + "' is alive in this cluster; the nodes: " + cluster.nodes());
         }
-        Batch local = new Batch(batch.reason(), "", batch.changes(), batch.withNeeds(), batch.withDependents(), batch.expected());
+        Batch local = new Batch(batch.reason(), "", batch.changes(), batch.withNeeds(), batch.withDependents());
         PeerHttp.Answer a = cluster.call(node, "POST", "/api/v1/net/engines", JSON.writeValueAsBytes(local), p);
         String what = batch.changes() == null ? "" : batch.changes().stream().map(c -> c.engine() + (Boolean.TRUE.equals(c.on()) ? " on" : " off")).toList().toString();
         if (audit != null) {
@@ -177,9 +191,6 @@ public class EngineAdminController {
         JsonNode body = a.body() == null || a.body().length == 0 ? JSON.createObjectNode() : JSON.readTree(a.body());
         if (a.status() >= 400) {
             ErrorCode code = a.status() == 409 ? ErrorCode.ENGINE_DEPENDENCY : a.status() == 403 ? ErrorCode.FORBIDDEN : ErrorCode.BAD_REQUEST;
-            if ("DRS-1023".equals(body.path("code").asText())) {
-                code = ErrorCode.ENGINE_FILE_CONFLICT;
-            }
             String detail = body.path("detail").asText(new String(a.body() == null ? new byte[0] : a.body(), StandardCharsets.UTF_8));
             throw new DrishtiException(code, "node " + node + ": " + detail.replaceFirst("^DRS-\\d+ ", ""));
         }
@@ -311,7 +322,8 @@ public class EngineAdminController {
         r.put("overridden", sw.overridden());
         r.put("file", registry.files().file(e).toString());
         r.put("fileExists", Files.isRegularFile(registry.files().file(e)));
-        r.put("checksum", registry.files().checksum(e));
+        r.put("ledger", registry.ledgerEntry(id).<Object>map(x -> Map.of("on", x.on(), "by", x.actor(), "at", String.valueOf(x.at()),
+                "reason", x.reason(), "node", x.grantee())).orElse(null));
         r.put("hides", e.hides());
         com.ash.drishti.enginehost.EngineHost h = engineHost;
         if (h != null) {

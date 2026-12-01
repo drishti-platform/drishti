@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ash.drishti.identity.AuditLog;
+import com.ash.drishti.identity.SwitchLedger;
 import com.ash.drishti.packs.ConnectorFiles;
 import com.ash.drishti.server.connectors.ConnectorManager;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -52,6 +53,7 @@ class ConnectorApiTest {
     @Autowired ConnectorManager manager;
     @Autowired ConnectorFiles files;
     @Autowired AuditLog audit;
+    @Autowired SwitchLedger ledger;
 
     @org.junit.jupiter.api.BeforeEach
     void freshHistory() throws Exception {
@@ -229,16 +231,21 @@ class ConnectorApiTest {
         mvc.perform(delete("/api/v1/admin/connectors/" + name)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(containsString("disable it")));
         assertThat(files.exists(name)).isFalse();
-        // disabling writes the site's override: only the key it changes, over the template
-        mvc.perform(post("/api/v1/admin/connectors/" + name + "/enabled?confirm=true").contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":false}"))
-                .andExpect(status().isOk());
-        assertThat(files.exists(name)).isTrue();
-        assertThat(files.text(name)).contains("enabled: false").doesNotContainPattern("(?m)^plugin\\s*:");
-        assertThat(manager.effective(name).orElseThrow().isEnabled()).isFalse();
-        // reset removes the override: the template is in force as it is
-        mvc.perform(post("/api/v1/admin/connectors/" + name + "/reset")).andExpect(status().isOk());
+        // disabling is an entry of the switch ledger (i9b lane C, decision S1): no connector file is written, the template stays as it is
+        try {
+            mvc.perform(post("/api/v1/admin/connectors/" + name + "/enabled?confirm=true").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"enabled\":false,\"reason\":\"audit\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
+            assertThat(files.exists(name)).isFalse();
+            assertThat(ledger.find(SwitchLedger.CONNECTOR, name)).get().extracting(SwitchLedger.Entry::on, SwitchLedger.Entry::reason).containsExactly(false, "audit");
+            assertThat(manager.summary(name)).containsEntry("enabled", false).containsEntry("state", "DISABLED");
+            assertThat(manager.effective(name).orElseThrow().isEnabled()).as("the template itself is unchanged").isTrue();
+        } finally {
+            mvc.perform(post("/api/v1/admin/connectors/" + name + "/enabled").contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":true}"))
+                    .andExpect(status().isOk());
+        }
         assertThat(files.exists(name)).isFalse();
-        assertThat(manager.effective(name).orElseThrow().isEnabled()).isTrue();
+        assertThat(ledger.find(SwitchLedger.CONNECTOR, name)).get().extracting(SwitchLedger.Entry::on).isEqualTo(true);
+        assertThat(manager.summary(name)).containsEntry("enabled", true);
     }
 
     @Test

@@ -19,7 +19,10 @@ import com.ash.drishti.api.resolution.SwitchSnapshot;
 import com.ash.drishti.identity.IdentityProperties;
 import com.ash.drishti.identity.SwitchLedgerReader;
 import com.ash.drishti.server.net.NodeKey;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.env.EnvironmentPostProcessor;
@@ -29,6 +32,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.MutablePropertySources;
+import org.springframework.core.env.PropertySource;
 import org.springframework.core.env.StandardEnvironment;
 
 /**
@@ -39,6 +43,8 @@ import org.springframework.core.env.StandardEnvironment;
  * <ul>
  * <li>it holds {@code drishti.engines.<id>.enabled} for this node's entries, else the entries for every node, so every reader of an
  * engine's switch sees the ledger with no change;</li>
+ * <li>it holds {@code drishti.sources.connectors.<name>.enabled} for the connectors the ledger switches, but only for a connector some
+ * file or pack defines (its {@code plugin} is set below), so an entry of a connector since removed defines nothing;</li>
  * <li>it sits below the command line, the system properties and the environment variables (a launch setting overrides the ledger,
  * decision O2) and above the configuration files and the engine files;</li>
  * <li>it carries the whole {@link SwitchSnapshot}, which the module registry takes as an explicit input ({@link #snapshot}).</li>
@@ -55,15 +61,63 @@ public final class SwitchLedgerBoot implements EnvironmentPostProcessor, Ordered
 
     /** The property source that carries the snapshot it was made from. */
     static final class LedgerSource extends MapPropertySource {
+        private static final String CONNECTORS = "drishti.sources.connectors.";
+        private static final String ENABLED = ".enabled";
         private final SwitchSnapshot snapshot;
+        private final Map<String, Object> connectors;
+        private final MutablePropertySources sources;
 
         LedgerSource(SwitchSnapshot snapshot) {
+            this(snapshot, null);
+        }
+
+        LedgerSource(SwitchSnapshot snapshot, MutablePropertySources sources) {
             super(SOURCE, Map.copyOf(snapshot.engineSettings()));
             this.snapshot = snapshot;
+            this.sources = sources;
+            Map<String, Object> c = new TreeMap<>();
+            snapshot.entries().stream().filter(e -> SwitchSnapshot.CONNECTOR.equals(e.scope()) && SwitchSnapshot.EVERYONE.equals(e.grantee()) && !e.reset())
+                    .forEach(e -> c.put(CONNECTORS + e.name() + ENABLED, e.on().toString()));
+            this.connectors = Map.copyOf(c);
         }
 
         SwitchSnapshot snapshot() {
             return snapshot;
+        }
+
+        /**
+         * A connector's key counts only while some other source defines that connector (names its plugin). The sources are asked one by
+         * one, never Spring's view over all of them ({@code configurationProperties}), which would ask this source again.
+         */
+        private boolean defined(String key) {
+            if (sources == null || !connectors.containsKey(key)) {
+                return false;
+            }
+            String plugin = key.substring(0, key.length() - ENABLED.length()) + ".plugin";
+            for (PropertySource<?> ps : sources) {
+                if (ps != this && !"configurationProperties".equals(ps.getName()) && ps.containsProperty(plugin)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public Object getProperty(String name) {
+            Object v = super.getProperty(name);
+            return v != null ? v : defined(name) ? connectors.get(name) : null;
+        }
+
+        @Override
+        public boolean containsProperty(String name) {
+            return super.containsProperty(name) || defined(name);
+        }
+
+        @Override
+        public String[] getPropertyNames() {
+            List<String> names = new ArrayList<>(List.of(super.getPropertyNames()));
+            connectors.keySet().stream().filter(this::defined).forEach(names::add);
+            return names.toArray(String[]::new);
         }
     }
 
@@ -82,7 +136,7 @@ public final class SwitchLedgerBoot implements EnvironmentPostProcessor, Ordered
         } catch (SwitchLedgerReader.Unreadable e) {
             throw new IllegalStateException(com.ash.drishti.common.Branding.name("the server") + " does not start: " + e.getMessage(), e);
         }
-        install(env.getPropertySources(), new LedgerSource(snapshot));
+        install(env.getPropertySources(), new LedgerSource(snapshot, env.getPropertySources()));
     }
 
     /** Puts the source below the launch settings and above the files; an in-place restart replaces the one before. */

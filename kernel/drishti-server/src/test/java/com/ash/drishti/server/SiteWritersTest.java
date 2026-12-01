@@ -22,8 +22,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.ash.drishti.api.Roots;
 import com.ash.drishti.identity.AuditLog;
 import com.ash.drishti.packs.ConnectorFiles;
-import com.ash.drishti.server.engines.EngineCatalogue;
-import com.ash.drishti.server.engines.EngineFiles;
 import com.ash.drishti.server.settings.SettingProposals;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,7 +29,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -106,14 +103,6 @@ class SiteWritersTest {
         var q = toSite.propose("drishti.module.banking.var.confidence", "engines", "0.975", "0.99", "r", "mara");
         toSite.decide(q.id(), true, "", "nina");
         assertThat(Files.readString(site.resolve("application.local.yaml"))).contains("0.975");
-    }
-
-    @Test
-    void anEngineSwitchInTheReleaseIsRefused() {
-        EngineFiles files = new EngineFiles(release.resolve("engines"), k -> null);
-        var e = new EngineCatalogue.Entry("pivot", "Pivot", "", "pivot.yaml", "drishti.engines.pivot.enabled", null, List.of(), true, true, true, Map.of());
-        assertThatThrownBy(() -> files.write(e, false, "mara", "2026-11-28T00:00:00Z", "r", null)).hasMessageContaining("release folder");
-        assertThat(release.resolve("engines")).doesNotExist();
     }
 
     @Test

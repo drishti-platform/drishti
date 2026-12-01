@@ -17,11 +17,11 @@
 
     list [--cluster] [--json]                 every engine: state, memory, needs, its file (--cluster: every node side by side)
     show <id> [--sources]                     one engine: state, memory, needs, used by, what turning it off hides; --sources: where its switch comes from
-    on <id>... --reason R [--with-needs]      turn engines on (live; the in-memory lake: written, restart needed)
+    on <id>... --reason R [--with-needs]      turn engines on (live; the in-memory lake: recorded, restart needed)
     off <id>... --reason R [--with-dependents]
     history [--limit N]                       the changes, newest first
 
-Exit codes: 0 done, 2 refused (a dependency, DRS-1021; a file edited by hand, DRS-1023; usage), 3 not running anywhere (DRS-1020)."""
+Exit codes: 0 done, 2 refused (a dependency, DRS-1021; usage), 3 not running anywhere (DRS-1020)."""
 from __future__ import annotations
 
 EPILOG = ("examples:\n  drishti.py server engines list\n  drishti.py server engines show frtb-sa --sources\n"
@@ -133,11 +133,11 @@ def register(server_sub, admin_sub, srv, ctx: dict) -> None:
                 print(f"  memory {_mb(e.get('memoryBytes'))}, threads {e.get('threads', 0)}, dates open {e.get('datesOpen', 0)}, in flight {e.get('inFlight', 0)}")
                 print(f"  needs {', '.join(e.get('needs') or []) or '-'}; uses {', '.join(e.get('uses') or []) or '-'}; "
                       f"needed by {', '.join(e.get('neededBy') or []) or '-'}; used by {', '.join(e.get('usedBy') or []) or '-'}")
-                print(f"  file {e.get('file')}{'' if e.get('fileExists') else ' (not written yet: the shipped copy is in effect)'}")
+                print(f"  file {e.get('file')}{'' if e.get('fileExists') else ' (no site file: the shipped copy is in effect)'}")
                 for k, v in (e.get("hides") or {}).items():
                     print(f"  off hides {k}: {', '.join(v)}")
                 if a.sources:
-                    print(f"  the switch comes from: {e.get('source')}" + ("; a change is written to the file but this still decides until it is removed" if e.get("overridden") else ""))
+                    print(f"  the switch comes from: {e.get('source')}" + ("; a change is recorded in the switch ledger but this still decides until it is removed" if e.get("overridden") else ""))
                 return 0
             if a.json:
                 say_json(view)
@@ -145,7 +145,7 @@ def register(server_sub, admin_sub, srv, ctx: dict) -> None:
             print("\n".join(matrix(view) if a.cluster else table(view)))
             return 0
         except ApiError as e:
-            if e.drs in ("DRS-1021", "DRS-1023") or e.status in (400, 409):
+            if e.drs == "DRS-1021" or e.status in (400, 409):
                 raise CliError(f"refused ({e.drs}): {str(e).split(': ', 1)[-1]}", 2) from None
             raise
 
@@ -188,7 +188,7 @@ def register(server_sub, admin_sub, srv, ctx: dict) -> None:
             try:
                 res = api.json("POST", "/api/v1/admin/engines", body)
             except ApiError as e:
-                if e.drs in ("DRS-1021", "DRS-1023") or e.status in (400, 409):
+                if e.drs == "DRS-1021" or e.status in (400, 409):
                     raise CliError(f"refused ({e.drs}): {str(e).split(': ', 1)[-1]}", 2) from None
                 raise
             if a.json:

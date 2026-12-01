@@ -69,7 +69,6 @@ drishti:
   engines:
     group-totals:
       enabled: true
-      changed: { by: "", at: "", reason: "" }            # written by the server
       inputs:
         items: { kinds: [ item ], columns: { GROUP: TT_GROUP }, where: "@.STATUS != 'DEAD'" }
       options: { force-fixed-order: false }

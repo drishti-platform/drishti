@@ -109,7 +109,7 @@
         if (!yes) { return; }
         say(msg, (on ? 'Enabling ' : 'Disabling ') + name + '…');
         var done = busy(btn, on ? 'Enabling…' : 'Disabling…');
-        call('POST', '/' + q(name) + '/enabled', { enabled: on }, d.body.etag ? { 'If-Match': d.body.etag } : {}, uses.length && !on ? '?confirm=true' : '').then(function (r) {
+        call('POST', '/' + q(name) + '/enabled', { enabled: on }, {}, uses.length && !on ? '?confirm=true' : '').then(function (r) {
           if (!r.ok) { done(); say(msg, why(r), true); if (btn) { btn.title = why(r); } return; }
           done(on ? 'Disable' : 'Enable');
           if (btn && btn.hasAttribute('data-toggle')) { btn.setAttribute('data-toggle', on ? 'disable' : 'enable'); }

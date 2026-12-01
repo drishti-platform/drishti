@@ -79,7 +79,7 @@ class Engines(unittest.TestCase):
         self.assertEqual(0, code)
         self.assertIn("off hides words: FRSA, PLAY FRTB", out)
         self.assertIn("the switch comes from: local file", out)
-        self.assertIn("not written yet", out)
+        self.assertIn("no site file: the shipped copy is in effect", out)
 
     def test_on_with_needs_sends_one_batch_and_says_the_outcome(self):
         FakeServer.routes[("POST", "/api/v1/admin/engines")] = (200, {**VIEW, "outcomes": [

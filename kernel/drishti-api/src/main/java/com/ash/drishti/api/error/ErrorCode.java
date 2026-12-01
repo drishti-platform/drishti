@@ -61,10 +61,8 @@ public enum ErrorCode {
     ENGINE_OFF("DRS-1020", 404),
     /** An engine change refused by a dependency: turning on an engine whose needs are off, or off an engine another running one needs. */
     ENGINE_DEPENDENCY("DRS-1021", 409),
-    /** An engine switched on in its file but not started: an engine it needs is off on this server (logged at start, shown on Health). */
+    /** An engine switched on but not started: an engine it needs is off on this server (logged at start, shown on Health). */
     ENGINE_BLOCKED("DRS-1022", 503),
-    /** The engine's file changed on disk since the page read it, or its folder cannot be written (DRISHTI_ENGINES_DIR). */
-    ENGINE_FILE_CONFLICT("DRS-1023", 409),
     /**
      * An engine is preparing the snapshot asked (ENGINE_SPEC 7.2 rule 5, ENG-5025): its session is opening; the answer says since when and
      * the stage, and {@code Retry-After}; the page shows the one busy message, counting down, and asks again by itself.

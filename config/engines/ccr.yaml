@@ -20,7 +20,6 @@ drishti:
   engines:
     ccr:
       enabled: true   # run the counterparty engine on this node (Admin -> Engines); false: gone everywhere
-      changed: { by: "", at: "", reason: "" }   # the last change made from Admin -> Engines or drishti.py (written by the server)
       inputs:
         simulation-run: { kinds: [ simulation-run ] }   # the kind the simulation runs are read from
         exposure-path: { kinds: [ exposure-path ] }   # the kind the simulated exposure paths are read from

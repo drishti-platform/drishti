@@ -15,7 +15,7 @@
 """The lake tools against a running server (split from test_lake_tools_e2e.py, whose helpers and fixtures these are): the data inbox
 (dataload ready/run/status), data landed, data get, lake delete with its signal. The server is this file's OWN (TEST_HARNESS.md 3.35): its
 data folder and its lake are the subject (the inbox loads into them, the delete removes from them), so it can be no shared server, which reads
-the ONE lake read only. It starts in one of the drill's two own-server slots (tools/lane_servers.py slot("own", 2))."""
+the ONE lake read only. It starts in one of the drill's three own-server slots (tools/lane_servers.py slot("own", 3))."""
 from __future__ import annotations
 
 import json
@@ -38,7 +38,7 @@ def _free_port() -> int:
 
 @pytest.fixture
 def server(work, jar):
-    with lane_servers.slot("own", 2):                    # one of the drill's two own-server slots, held while the server runs
+    with lane_servers.slot("own", 3):                    # one of the drill's three own-server slots, held while the server runs
         yield from _own_server(work, jar)
 
 

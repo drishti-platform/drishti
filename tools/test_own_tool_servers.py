@@ -14,7 +14,7 @@
 
 """The ratchet on tools test files that start a Drishti server, a cluster or a lake build of their own (docs/architecture/TEST_HARNESS.md
 3.35; the console's twin is drishti-console/tests/test_own_servers.py). The tools lanes are clients of the drill's shared servers
-(tools/lane_servers.py, the profile ``open``) and the ONE shared lake (tools/drillkit/lake_cache.py, built at the gate); a file keeps a start
+(the ONE common server, the profile ``auth`` of tools/lane_profile.py: a token client with the profile's secret) and the ONE shared lake (tools/drillkit/lake_cache.py, built at the gate); a file keeps a start
 of its own only when the start, or what it writes, is the test. Found by reading the code (an AST scan, never by running it):
 
 - a long-running JVM: ``subprocess.Popen`` of a command with ``-jar`` (a server; a one-shot ``subprocess.run`` of a tool command is no server);
@@ -23,7 +23,7 @@ of its own only when the start, or what it writes, is the test. Found by reading
 
 Each such file is in :data:`OWN` with its reason. The guard fails a file that starts one and is not listed, a listed file that no longer
 does (stale), an entry without a reason, more entries than :data:`CEILING` (it only goes down), and a file that runs a server JVM
-(``Popen`` of ``-jar``) outside one of the drill's two own-server slots (``lane_servers.slot("own", 2)``)."""
+(``Popen`` of ``-jar``) outside one of the drill's three own-server slots (``lane_servers.slot("own", 3)``)."""
 from __future__ import annotations
 
 import ast
@@ -106,7 +106,7 @@ def test_every_tools_file_with_a_start_of_its_own_is_listed_with_its_reason():
     found = scan()
     unlisted = sorted(set(found) - set(OWN))
     assert not unlisted, ("these tools test files start a server, a cluster or a demo lake of their own: read the ONE shared lake "
-                          "(lake_cache) and attach to the shared server (tools/lane_servers.py, profile open), or list the file in OWN with "
+                          "(lake_cache) and attach to the ONE common server (profile auth, with a token of the profile's secret), or list the file in OWN with "
                           "the reason the start is the test:\n  " + "\n  ".join(f"{f}: {found[f][0]}" for f in unlisted))
     stale = sorted(set(OWN) - set(found))
     assert not stale, "these listed files no longer start anything of their own: remove them from OWN:\n  " + "\n  ".join(stale)
@@ -119,11 +119,11 @@ def test_the_ceiling_is_the_count():
 
 
 def test_a_server_jvm_of_its_own_runs_in_an_own_slot():
-    """A file that runs a server JVM takes one of the drill's two own-server slots first: never more than the shared servers plus two."""
+    """A file that runs a server JVM takes one of the drill's three own-server slots first: never more than the common server plus three."""
     for rel, hits in scan().items():
         if any("server JVM" in h for h in hits):
             text = (TOOLS / rel).read_text(encoding="utf-8")
-            assert 'slot("own", 2)' in text, f"{rel} runs a server JVM outside lane_servers.slot(\"own\", 2): {hits[0]}"
+            assert 'slot("own", 3)' in text, f"{rel} runs a server JVM outside lane_servers.slot(\"own\", 3): {hits[0]}"
 
 
 def test_the_scan_finds_each_way_to_start(tmp_path):

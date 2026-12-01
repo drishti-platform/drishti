@@ -105,3 +105,18 @@ def test_key_goes_to_the_loader_for_a_lake_of_config_lakes(tmp_path):
     assert c["target"]["lake"] == "pushlake" and c["source"]["id"] == "TRADE_ID"
     none = javaload.config(args(src=["x.jsonl"]), {**p, "key": "id"}, None, "/lake", False, tmp_path, {})
     assert "id" not in none["source"]
+
+
+def test_one_worker_serves_many_loads_and_a_dead_jvm_is_replaced(tmp_path):
+    """The worker protocol: a job is a JSON line, its answer a JSON line; a JVM that dies answers -1 and the next job starts another."""
+    import sys
+    echo = ["-c", "import sys,json\nfor l in sys.stdin:\n a=json.loads(l)\n print('noise')\n print(json.dumps({'exit': 0 if a[0]!='bad' else 3, 'out': ' '.join(a)}), flush=True)"]
+    w = javaload.Worker([sys.executable, *echo], dict(__import__("os").environ), tmp_path / "t")
+    try:
+        assert w.job(["one", "x"]) == (0, "one x")
+        assert w.job(["bad"]) == (3, "bad")
+        assert w.proc.pid and w.alive()
+    finally:
+        w.close()
+    assert not w.alive()
+    assert w.job(["x"])[0] == -1

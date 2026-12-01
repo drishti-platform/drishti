@@ -736,7 +736,7 @@ py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake demo
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--jobs N` | a quarter of the cores, at most 6, and no more than the memory allows at 4 GB a job (three quarters of the memory available) | datasets written at the same time; each job's writer threads share the cores (cores ÷ jobs) |
+| `--jobs N` | half of the build's threads (`DRISHTI_LAKE_BUILD_THREADS`, else the cores), at most 6, and no more than the memory allows at 1 GB a job (three quarters of the memory available); one loader JVM a job | datasets written at the same time; each job's writer threads share the cores (cores ÷ jobs) |
 | `--memory-mb MB` | 4 GB a job (`--jobs` × 4096) | the loaders' heaps together, divided equally among the jobs |
 
 On a 16-core laptop with 32 GB the default is **4 jobs** (16 GB of loader heap): `--jobs 4 --memory-mb 16384` says so outright, and

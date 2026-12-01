@@ -17,6 +17,14 @@
 
 ## i9b (unreleased)
 
+### Lake build
+- **The demo lake builds in a quarter of the time (heap review D3: 1,288 s to 331 s at six threads, 294 s at 24, on a machine under other lanes' load).** `lake demo` takes
+  `budget / 2` build processes (was `budget / 4`: six threads gave ONE), each with ONE loader JVM that loads every table it takes (`DrishtiLakeCli serve`:
+  a JSON line a load, an answer line; was a JVM a table, about 116), the largest group first. The cache hash no longer covers the bytes of a built jar
+  (a rebuild of one commit found a new hash and built the lake again): testdata, generators, lake code, the loader host's source, the Lake pin and wheel
+  digest, and the build options in the lake's name. A build's output, with the time of every group, is kept as `BUILD.log` beside `delta/`
+  (`BUILD-failed.log` beside a failed build).
+
 ### Operator files
 - **Admin → Artifacts never moves, writes or deletes an operator's file (owner rule of 2026-11-14, A-Z audit).** Uninstall of a connector file,
   a pack of the site's folders or a BI or table file of the site switches it off and hides it (connector: the switch ledger and an override row;

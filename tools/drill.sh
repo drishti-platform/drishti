@@ -1037,7 +1037,8 @@ if [[ "$MODE" != docs ]]; then   # the gate's "lake" step: the ONE shared lake v
   tl=$SECONDS
   if [[ ${DRILL_BUILD_LAKE:-0} == 1 ]]; then
     DRISHTI_LAKE_BUILD_THREADS="${DRILL_LAKE_THREADS:-$cpus}" python3 tools/drillkit/lake_cache.py shared \
-      || { echo "drill: FAILED at the gate's lake step: the shared lake could not be built" >&2; exit 1; }
+      || { echo "drill: FAILED at the gate's lake step: the shared lake could not be built (its BUILD.log, or BUILD-failed.log beside the lake: under $DRISHTI_LAKE_CACHE/$(python3 tools/drillkit/lake_cache.py hash))" >&2; exit 1; }
+    echo "drill: the shared lake's build log: $(dirname "$(python3 tools/drillkit/lake_cache.py check)")/BUILD.log"
   else
     python3 tools/drillkit/lake_cache.py check >/dev/null || { echo "drill: REFUSED at the gate: the shared lake of hash $(python3 tools/drillkit/lake_cache.py hash) is not built;" \
       "build it first (python3 tools/drillkit/lake_cache.py shared), or DRILL_BUILD_LAKE=1 tools/drill.sh" >&2; exit 1; }

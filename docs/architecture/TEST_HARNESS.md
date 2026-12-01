@@ -341,14 +341,17 @@ paint timings) are masked.
 definitions (the working tree's edits included). The lake is under `<cache>/<hash>/`, where `<cache>` is `DRISHTI_LAKE_CACHE`, else
 `<data>/tmp/lake-cache` (a drill keeps the newest three hashes). Set `DRISHTI_LAKE_CACHE` to one absolute folder for every checkout, worktree
 and drill on a machine, so the shared test lake (section 3.12) is built and kept once; a fresh clone without it uses its own `data/tmp/lake-cache`. Every test stack and check reuses it across runs; a build runs under a lock held across
-processes, so workers wait for it rather than repeat it. The build is `lake demo`'s default writer, the parallel Java loader of the exec jar.
+processes, so workers wait for it rather than repeat it. The build is `lake demo`'s default writer, the parallel Java loader of the exec jar. The hash covers what
+shapes the lake: the committed data and generators, the lake code, the loader host's source (`lake/drishti-lake-host/src/main`), the pinned Lake version and
+wheel digest, and the build options in the lake's name (exposure set, last date); never the bytes of a built jar, so rebuilding one commit finds the same lake. A
+build's own output, with the time of every table group, is kept as `BUILD.log` in the lake's folder, beside `delta/`.
 
 The browser tests read one of these, the shared test lake (section 3.12).
 
 **The gate's lake step.** `tools/drill.sh` builds or finds the ONE shared lake (`lake_cache.py shared`: every dataset, ending 2026-11-06, `--exposure
 committed`; the lake of `var_stack.shared_cache_folder()`, which the page walk of `container_smoke.py` now reads too, not a subset of its own) alone, after the
 gate's build and before any lane. The build's CPU budget is `DRISHTI_LAKE_BUILD_THREADS` (a drill sets it from `DRILL_LAKE_THREADS`, default every CPU; unset
-outside a drill the build uses the machine's CPU count): `lake demo` runs `budget / 4` loader JVMs (at most six) with `budget / jobs` writers each. Then the
+outside a drill the build uses the machine's CPU count): `lake demo` runs `budget / 2` build processes (at most six), each with ONE loader JVM that loads every table it takes (`DrishtiLakeCli serve`: a job a line, a table a job; never a JVM a table), and `budget / jobs` writers each; the groups are taken largest first. Then the
 drill sets `DRISHTI_LAKE_NO_BUILD=1`: a lane never builds a lake, `lake_cache.demo_lake` raises when its lake is not built, and a console lane
 checks (`lake_cache.py check`) at its start and fails loudly when the shared lake is missing.
 

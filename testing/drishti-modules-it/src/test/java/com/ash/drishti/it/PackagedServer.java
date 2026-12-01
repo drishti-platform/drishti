@@ -659,6 +659,18 @@ final class PackagedServer implements AutoCloseable {
         spec.put("copies", copies);
         spec.put("log", "server.log");
         spec.put("health", List.of("/actuator/health/readiness", "/api/v1/risk/var/status"));
+        // the official VaR records of the three golden dates are the profile's server-wide state, made once by the start before any test
+        // asks (a capture is idempotent, so a test's own capture of these dates changes nothing): the engine reads var-history once per
+        // session, so its first read must find all three; ready once the published records' reader (var-results, refresh 10 s) serves each
+        List<String> setup = new ArrayList<>();
+        List<String> ready = new ArrayList<>();
+        for (String d : SharedDates.GOLDEN_DATES) {
+            String day = SharedDates.TO_LAKE.get(d);
+            setup.add("/api/v1/risk/var/official?asOf=" + day);
+            ready.add("/api/v1/views/var-official/MGMT~BANK%40" + day + "%23v1?asOf=" + day);
+        }
+        spec.put("setup", setup);
+        spec.put("ready", ready);
         spec.put("ready_seconds", 600);
         return spec;
     }
@@ -666,13 +678,21 @@ final class PackagedServer implements AutoCloseable {
     /**
      * The dates of a lane server's handle: the tests ask for the committed test data's dates (the golden's 2026-09-28 to 2026-09-30); the
      * shared lake holds the same data moved by whole business days to end on {@link #SHARED_AS_OF}. A request's dates are moved to the lake's,
-     * an answer's back, so the tests and their recorded files stay in the data's dates. Only these three dates are moved.
+     * an answer's back, so the tests and their recorded files stay in the data's dates. Only these three dates are moved, and the fiscal
+     * quarter that holds them (FY2026Q4, August to October with the default fiscal year-end 10-31, is FY2027Q1 on the lake: a period asked
+     * by name must hold the moved dates). A date right after a percent escape ({@code %40} in a record id {@code <node>@<date>#v<n>}) is
+     * moved too: the escape's last character is a digit, not the date's.
      */
     static final class SharedDates {
 
-        static final Map<String, String> TO_LAKE = Map.of("2026-09-28", "2026-11-04", "2026-09-29", "2026-11-05", DATA_AS_OF, SHARED_AS_OF);
-        static final Map<String, String> TO_DATA = Map.of("2026-11-04", "2026-09-28", "2026-11-05", "2026-09-29", SHARED_AS_OF, DATA_AS_OF);
-        private static final java.util.regex.Pattern DATE = java.util.regex.Pattern.compile("(?<![0-9])2026-(?:09-2[89]|09-30|11-0[456])(?![0-9])");
+        /** The golden's dates, oldest first: the official records every lane server holds ({@link #spec}). */
+        static final List<String> GOLDEN_DATES = List.of("2026-09-28", "2026-09-29", DATA_AS_OF);
+        static final Map<String, String> TO_LAKE = Map.of("2026-09-28", "2026-11-04", "2026-09-29", "2026-11-05", DATA_AS_OF, SHARED_AS_OF,
+                "FY2026Q4", "FY2027Q1");
+        static final Map<String, String> TO_DATA = Map.of("2026-11-04", "2026-09-28", "2026-11-05", "2026-09-29", SHARED_AS_OF, DATA_AS_OF,
+                "FY2027Q1", "FY2026Q4");
+        private static final java.util.regex.Pattern DATE = java.util.regex.Pattern.compile(
+                "(?:(?<=%[0-9A-Fa-f]{2})|(?<![0-9]))(?:2026-(?:09-2[89]|09-30|11-0[456])|FY2026Q4|FY2027Q1)(?![0-9])");
 
         String toLake(String s) {
             return move(s, TO_LAKE);

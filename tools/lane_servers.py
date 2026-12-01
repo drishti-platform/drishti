@@ -41,7 +41,9 @@ when none runs (or the one there is dead or unhealthy), its health asked until i
 and the Maven run that forked it: the server outlives the fork, never the run), and the state printed as one JSON line. The
 watchdog reaps it as it reaps every lane server: a killed fork leaves no orphan. The command file (:func:`start_from`): ``argv`` and ``env``
 (the whole environment), ``dirs``, ``links`` and ``copies`` made in the server's own work folder, ``log``, ``health`` (paths that must answer
-200), ``authorization`` (a header, or none) and ``ready_seconds``; ``{work}`` and ``{port}`` in any string are the work folder and a free port."""
+200), ``setup`` (paths POSTed once, in order, by the start after ``health`` answers: the server-wide state every user of the profile reads,
+made before any of them asks), ``ready`` (paths that must answer 200 after ``setup``), ``authorization`` (a header, or none) and
+``ready_seconds``; ``{work}`` and ``{port}`` in any string are the work folder and a free port."""
 from __future__ import annotations
 
 import atexit
@@ -340,6 +342,20 @@ def answers(url: str, paths: list[str], authorization: str | None = None, timeou
     return True
 
 
+def post(url: str, path: str, authorization: str | None = None, timeout: float = 600) -> None:
+    """POSTs an empty JSON object to ``path`` at ``url``; RuntimeError unless it answers 2xx."""
+    headers = {"Content-Type": "application/json", **({"Authorization": authorization} if authorization else {})}
+    req = urllib.request.Request(url + path, data=b"{}", headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            if r.status // 100 != 2:
+                raise RuntimeError(f"POST {path} answered {r.status}")
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"POST {path} answered {e.code}: {e.read()[:300]!r}") from e
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        raise RuntimeError(f"POST {path} failed: {e}") from e
+
+
 def tail(log: Path, n: int = 6000) -> str:
     with contextlib.suppress(OSError):
         text = log.read_text(encoding="utf-8", errors="replace")
@@ -368,12 +384,23 @@ def start_from(spec: dict) -> Callable[[Path], dict]:
                                  start_new_session=True)
         url = f"http://127.0.0.1:{port}"
         deadline = time.monotonic() + float(s.get("ready_seconds", 600))
-        while not answers(url, s.get("health", []), s.get("authorization"), timeout=10):
-            if p.poll() is not None or time.monotonic() > deadline:
-                why = f"ended ({p.returncode})" if p.poll() is not None else f"not ready in {s.get('ready_seconds', 600)} s"
-                _kill([p.pid])
-                raise RuntimeError(f"the lane server {why}: {tail(log)}")
-            time.sleep(1)   # wait-ok: polling the server's health while it starts
+
+        def wait(paths: list[str]) -> None:
+            while not answers(url, paths, s.get("authorization"), timeout=10):
+                if p.poll() is not None or time.monotonic() > deadline:
+                    why = f"ended ({p.returncode})" if p.poll() is not None else f"not ready in {s.get('ready_seconds', 600)} s"
+                    _kill([p.pid])
+                    raise RuntimeError(f"the lane server {why}: {tail(log)}")
+                time.sleep(1)   # wait-ok: polling the server's health while it starts
+
+        wait(s.get("health", []))
+        try:
+            for path in s.get("setup", []):
+                post(url, path, s.get("authorization"))
+        except RuntimeError as e:
+            _kill([p.pid])
+            raise RuntimeError(f"the lane server's setup failed: {e}: {tail(log)}") from e
+        wait(s.get("ready", []))
         return {"pids": [p.pid], "url": url, "port": port, "log": str(log)}
     return start
 

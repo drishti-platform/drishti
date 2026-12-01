@@ -4,7 +4,7 @@
   "request" : "GET /api/v1/risk/exposure/scope/contributions?asOf=2026-09-30&scope=BANK&by=netting-set",
   "status" : 200,
   "figures" : {
-    "total" : 2897620439,
+    "total" : 440673091,
     "canonical" : "BANK",
     "businessDate" : "2026-09-30"
   },

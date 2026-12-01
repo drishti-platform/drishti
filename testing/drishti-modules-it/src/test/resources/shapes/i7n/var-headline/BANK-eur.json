@@ -224,26 +224,7 @@
       "computedAt" : "string",
       "computeMs" : "number",
       "cache" : "string",
-      "loadedMs" : "number",
-      "matured" : {
-        "date" : "string",
-        "inside" : {
-          "status" : "string",
-          "positions" : "number",
-          "trades" : "number",
-          "notNamed" : "number",
-          "positionsNotChecked" : "number",
-          "tradesNotChecked" : "number",
-          "wholeDate" : "boolean",
-          "sentences" : {
-            "[]" : "string"
-          },
-          "rows" : {
-            "[]" : "empty"
-          },
-          "more" : "boolean"
-        }
-      }
+      "loadedMs" : "number"
     }
   }
 }

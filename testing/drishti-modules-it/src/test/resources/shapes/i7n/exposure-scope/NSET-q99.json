@@ -6,13 +6,13 @@
   "figures" : {
     "peakEe" : 19075328,
     "canonical" : "NSET:NS-ALDERSHOT-FRA",
-    "eepe" : 18357151,
+    "eepe" : 18042867,
     "confidence" : 0.99,
     "businessDate" : "2026-09-30",
     "ce" : 0,
     "peakPfe" : 35167228,
     "kind" : "netting-set",
-    "epe" : 1832126
+    "epe" : 1607462
   },
   "shape" : {
     "scope" : "string",

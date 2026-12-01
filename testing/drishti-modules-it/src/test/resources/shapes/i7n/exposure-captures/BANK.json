@@ -4,8 +4,8 @@
   "request" : "POST /api/v1/risk/exposure/captures?asOf=2026-09-30",
   "status" : 201,
   "figures" : {
-    "peakPfe" : 2897620439,
-    "epe" : 947202991
+    "peakPfe" : 440673091,
+    "epe" : 93198335
   },
   "shape" : {
     "id" : "string",

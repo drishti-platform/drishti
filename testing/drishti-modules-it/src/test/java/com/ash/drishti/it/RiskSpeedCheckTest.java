@@ -152,8 +152,9 @@ class RiskSpeedCheckTest {
     private static void run(Path log, String... cmd) throws IOException, InterruptedException {
         Files.createDirectories(log.getParent());
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(PackagedServer.REPO.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
-        pb.environment().put("DRISHTI_DATA_DIR", folder.resolve("data").toString());
-        pb.environment().put("DRISHTI_TMP_DIR", folder.resolve("tmp").toString());
+        Path home = log.getParent();   // the caller's folder (PreparedDateTest calls through buildSpeedLake with its own), never the static one
+        pb.environment().put("DRISHTI_DATA_DIR", home.resolve("data").toString());
+        pb.environment().put("DRISHTI_TMP_DIR", home.resolve("tmp").toString());
         Process p = pb.start();
         if (!p.waitFor(60, java.util.concurrent.TimeUnit.MINUTES) || p.exitValue() != 0) {
             p.destroyForcibly();

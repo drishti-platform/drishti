@@ -1,0 +1,17 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
+# reason: catch (Throwable|Error|VirtualMachineError) only in EngineInstance, the module call guard and the supervisor
+# Today's violations of the guard mk-g11 (I9B_MICROKERNEL_REVIEW.md section 3). The list only shrinks: a NEW violation is fixed, never added here.
+compute/drishti-compute/src/main/java/com/ash/drishti/compute/linalg/GuardedBlas.java : catch Throwable/Error x6
+compute/drishti-compute/src/main/java/com/ash/drishti/compute/reactive/ReactiveConnector.java : catch Throwable/Error x1
+compute/drishti-rachana/src/main/java/com/ash/drishti/rachana/SutraRegistry.java : catch Throwable/Error x2
+kernel/drishti-api/src/main/java/com/ash/drishti/api/FileMaps.java : catch Throwable/Error x1
+kernel/drishti-api/src/main/java/com/ash/drishti/api/VectorReads.java : catch Throwable/Error x1
+kernel/drishti-api/src/main/java/com/ash/drishti/api/pool/ResourcePool.java : catch Throwable/Error x1
+kernel/drishti-engine/src/main/java/com/ash/drishti/engine/source/derived/DerivedSourcePlugin.java : catch Throwable/Error x2
+kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/LeakCheck.java : catch Throwable/Error x1
+kernel/drishti-server/src/main/java/com/ash/drishti/server/connectors/DirectoryWatcher.java : catch Throwable/Error x1
+kernel/drishti-server/src/main/java/com/ash/drishti/server/flight/PushedBatches.java : catch Throwable/Error x1
+kernel/drishti-server/src/main/java/com/ash/drishti/server/live/KindSnapshot.java : catch Throwable/Error x1
+plugins/drishti-plugin-iceberg/src/main/java/com/ash/drishti/plugin/iceberg/IcebergSourcePlugin.java : catch Throwable/Error x1
+plugins/drishti-plugin-redis/src/main/java/com/ash/drishti/plugin/redis/RedisLoader.java : catch Throwable/Error x2

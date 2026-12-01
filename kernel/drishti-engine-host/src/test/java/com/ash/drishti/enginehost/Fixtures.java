@@ -63,7 +63,11 @@ final class Fixtures {
                 try (InputStream s = in.getInputStream(e)) {
                     byte[] bytes = s.readAllBytes();
                     if (e.getName().equals("META-INF/drishti-engine/" + id + ".engine.yaml")) {
-                        bytes = new String(bytes, StandardCharsets.UTF_8).replace(a, b).getBytes(StandardCharsets.UTF_8);
+                        String text = new String(bytes, StandardCharsets.UTF_8);
+                        if (!text.contains(a)) {               // a rewrite that changes nothing would let the test pass for the wrong reason
+                            throw new IllegalStateException(id + ".engine.yaml has no '" + a + "' to rewrite");
+                        }
+                        bytes = text.replace(a, b).getBytes(StandardCharsets.UTF_8);
                     }
                     out.write(bytes);
                 }

@@ -31,6 +31,7 @@ import socket
 import subprocess
 import tempfile
 import zipfile
+import javacmd  # noqa: E402
 
 
 def modules_dir(cli, a) -> pathlib.Path:
@@ -136,7 +137,7 @@ def cmd_run(cli, a, extra) -> int:
         m = prepare_run(path, run_dir)
         port = a.port or free_port()
         jar = find_kernel_jar(cli, a.jar)
-        java = cli.find_java(getattr(a, "java", None))
+        java = javacmd.find_java(getattr(a, "java", None))
         (run_dir / "tmp").mkdir(exist_ok=True)
         args = cli.java_cmd(java, ["-jar", jar, f"--server.port={port}", f"--drishti.modules.home={run_dir / 'modules'}", f"--drishti.data.dir={run_dir / 'data'}",
                 f"--drishti.placement.file={run_dir / 'placement.yaml'}", *extra], tmp=run_dir / "tmp")

@@ -1,0 +1,81 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishti.it;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Microkernel guards MK-G8, MK-G9 and MK-G11 (docs/plans/I9B_MICROKERNEL_REVIEW.md section 3): threads, waits and catches. Each has a
+ * shrinking baseline ({@code guards/<id>.baseline}, see {@link GuardBaseline}); a line is {@code file : kind xN}, so one more hit in a
+ * file is a NEW violation too.
+ */
+class MicrokernelThreadGuardsTest {
+
+    private static final String DH = "kernel/drishti-engine-host/src/main/";
+
+    private static boolean modules(String rel) {
+        return rel.startsWith("modules/");
+    }
+
+    /** Where the kernel calls engine or module code: the engine host, the module runtime and the server's module and engine hosting. */
+    private static boolean hosting(String rel) {
+        return rel.startsWith(DH) || rel.startsWith("kernel/drishti-module-runtime/src/main/")
+                || rel.startsWith("kernel/drishti-server/src/main/java/com/ash/drishti/server/modules/")
+                || rel.startsWith("kernel/drishti-server/src/main/java/com/ash/drishti/server/engines/");
+    }
+
+    /** MK-G8: no thread outside the kernel's executors, in a module or the engine host. */
+    @Test
+    void g8NoThreadOutsideTheKernelsExecutors() {
+        Map<String, Pattern> kinds = Map.of(
+                "Thread.of*", Pattern.compile("\\bThread\\s*\\.\\s*(?:ofVirtual|ofPlatform|startVirtualThread)\\b"),
+                "Executors.*", Pattern.compile("\\bExecutors\\s*\\.\\s*\\w+"),
+                "new Thread", Pattern.compile("\\bnew\\s+Thread\\s*\\("),
+                "new pool", Pattern.compile("\\bnew\\s+(?:ThreadPoolExecutor|ScheduledThreadPoolExecutor|ForkJoinPool)\\b"),
+                "common pool", Pattern.compile("\\bForkJoinPool\\s*\\.\\s*commonPool\\b|\\bCompletableFuture\\s*\\.\\s*(?:supply|run)Async\\s*\\("),
+                "parallelStream", Pattern.compile("\\.\\s*parallelStream\\s*\\(|\\.\\s*parallel\\s*\\(\\s*\\)"));
+        Set<String> found = GuardSources.hits(GuardSources.main(r -> modules(r) || r.startsWith(DH)), kinds, r -> false);
+        GuardBaseline.check("mk-g8", "no thread outside the kernel's executors: no Thread.of*, Executors.*, new Thread, common pool or parallelStream in a module or the engine host", found);
+    }
+
+    /** MK-G9: the kernel never waits on engine or module code without a bound: no Future.get(), join(), lock(), await() or take() without a time-out. */
+    @Test
+    void g9NoUnboundedWait() {
+        Map<String, Pattern> kinds = Map.of(
+                "Future.get()", Pattern.compile("(?i)\\b\\w*(?:future|fut|task|pending|reply|promise|answer)\\w*\\s*\\.\\s*get\\s*\\(\\s*\\)"),
+                "join()", Pattern.compile("\\.\\s*join\\s*\\(\\s*\\)"),
+                "lock()", Pattern.compile("\\.\\s*(?:lock|lockInterruptibly)\\s*\\(\\s*\\)"),
+                "await()", Pattern.compile("\\.\\s*await\\s*\\(\\s*\\)"),
+                "take()/acquire()", Pattern.compile("\\.\\s*(?:take|acquire)\\s*\\(\\s*\\)"),
+                "wait()", Pattern.compile("\\.\\s*wait\\s*\\(\\s*\\)"));
+        Set<String> found = GuardSources.hits(GuardSources.main(MicrokernelThreadGuardsTest::hosting), kinds, r -> false);
+        GuardBaseline.check("mk-g9", "the kernel never waits on engine or module code without a time-out (no Future.get(), join(), lock(), await(), take() without a bound)", found);
+    }
+
+    /** MK-G11: errors are caught in three places only (the engine instance, the module call guard, the supervisor). */
+    @Test
+    void g11ErrorsCaughtInThreePlaces() {
+        Map<String, Pattern> kinds = Map.of(
+                "catch Throwable/Error", Pattern.compile("\\bcatch\\s*\\([^)]*\\b(?:Throwable|Error|VirtualMachineError)\\b[^)]*\\)"));
+        Set<String> found = GuardSources.hits(GuardSources.main(r -> true), kinds,
+                r -> GuardSources.name(r).equals("EngineInstance.java") || GuardSources.name(r).equals("ModuleCallGuard.java")
+                        || r.contains("/com/ash/engine/host/process/"));
+        GuardBaseline.check("mk-g11", "catch (Throwable|Error|VirtualMachineError) only in EngineInstance, the module call guard and the supervisor", found);
+    }
+}

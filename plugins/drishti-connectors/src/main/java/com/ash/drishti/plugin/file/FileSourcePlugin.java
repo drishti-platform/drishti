@@ -769,9 +769,10 @@ public final class FileSourcePlugin implements SourcePlugin {
      * (line 201: ...))". The rest of each such file is served.
      */
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
+        Instant now = Instant.now();
         if (!Files.isDirectory(root)) {
-            return "DOWN: no directory " + root;
+            return com.ash.engine.Health.down(now, "no directory " + root);
         }
         List<String> said = problems.entrySet().stream()
                 .sorted(java.util.Map.Entry.comparingByKey(java.util.Comparator.comparing(DayKey::day).reversed().thenComparing(DayKey::kind)))
@@ -779,10 +780,13 @@ public final class FileSourcePlugin implements SourcePlugin {
         String indexNote = datedIdx.enabled() ? datedIdx.index().summary() : null;
         said = new ArrayList<>(said);
         said.addAll(stale(LocalDate.now(java.time.ZoneId.of(businessZone))));
-        if (said.isEmpty()) {
-            return indexNote == null ? "UP" : "UP (" + indexNote + ")";
+        List<String> notes = new ArrayList<>(said.subList(0, Math.min(3, said.size())));
+        if (said.size() > 3) {
+            notes.add("and " + (said.size() - 3) + " more files");
         }
-        return "UP (" + String.join("; ", said.subList(0, Math.min(3, said.size()))) + (said.size() > 3 ? "; and " + (said.size() - 3) + " more files" : "")
-                + (indexNote == null ? "" : "; " + indexNote) + ")";
+        if (indexNote != null) {
+            notes.add(indexNote);
+        }
+        return new com.ash.engine.Health(com.ash.engine.Health.State.UP, notes, now);
     }
 }

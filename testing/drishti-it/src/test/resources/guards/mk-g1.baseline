@@ -1,0 +1,5 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
+# reason: a module reaches only the kernel API, the engine API and its own code, never an engine host or server.compute
+# Today's violations of the guard mk-g1 (I9B_MICROKERNEL_REVIEW.md section 3). The list only shrinks: a NEW violation is fixed, never added here.
+banking : FORBIDDEN com.ash.drishti.server.compute

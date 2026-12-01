@@ -84,13 +84,13 @@ class PostgresReconnectTest {
         p.start(DatedSourceContract.context(Map.of("url", "jdbc:postgresql://localhost:" + port + "/test?connectTimeout=2&loginTimeout=3", "user", "test", "password", "test",
                 "table", "entities", "kinds", "trade", "source-name", "flaky-db", "pool-size", "2")));
         assertThat(reads(p)).isFalse();                                         // nothing to read yet, but the connector is up
-        assertThat(p.health()).startsWith("DOWN");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN");
 
         PostgreSQLContainer db = database(port);
         try {
             assertThat(eventually(() -> reads(p), Duration.ofSeconds(30))).as("serves once the database is up").isTrue();
             // the catalogue (dates, type-ahead ids) is read again within 10 s of the database coming back
-            assertThat(eventually(() -> p.health().equals("UP"), Duration.ofSeconds(30))).as(p.health()).isTrue();
+            assertThat(eventually(() -> com.ash.drishti.api.lifecycle.HealthView.line(p.health()).equals("UP"), Duration.ofSeconds(30))).as(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isTrue();
         } finally {
             db.stop();                                                          // the database dies under the pooled connections
         }

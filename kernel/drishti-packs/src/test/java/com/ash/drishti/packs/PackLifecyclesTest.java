@@ -18,7 +18,7 @@ package com.ash.drishti.packs;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishti.api.lifecycle.ComponentHealth;
+import com.ash.engine.Health;
 import com.ash.drishti.api.lifecycle.ComponentSuspended;
 import com.ash.drishti.api.lifecycle.LifecycleEvent;
 import com.ash.drishti.api.lifecycle.LifecycleRefused;
@@ -110,16 +110,16 @@ class PackLifecyclesTest {
     Recorded actions = new Recorded(registry);
     Set<String> connectors = new LinkedHashSet<>(Set.of("ref-lake", "scenario-lake"));
     Set<String> engines = new LinkedHashSet<>(Set.of("var", "frtb"));
-    Map<String, ComponentHealth> engineHealth = new ConcurrentHashMap<>();
+    Map<String, Health> engineHealth = new ConcurrentHashMap<>();
     PackLifecycles lc = new PackLifecycles(registry);
     List<LifecycleEvent> events = new CopyOnWriteArrayList<>();
 
     PackLifecyclesTest() {
         List.of(CORE, RISK, DESK).forEach(p -> actions.disk.put(p.name(), p));
         lc.wire(actions, new PackLifecycles.World(() -> connectors, () -> engines, Map::of, Map::of,
-                c -> "SUSPENDED".equals(actions.connectorState.get(c)) ? ComponentHealth.of(ComponentHealth.Status.SUSPENDED, "suspended by ops", Instant.now())
-                        : ComponentHealth.up(Instant.now()),
-                e -> engineHealth.getOrDefault(e, ComponentHealth.up(Instant.now()))));
+                c -> "SUSPENDED".equals(actions.connectorState.get(c)) ? Health.suspended(Instant.now(), "suspended by ops")
+                        : Health.up(Instant.now()),
+                e -> engineHealth.getOrDefault(e, Health.up(Instant.now()))));
         lc.onTransition(events::add);
         lc.sync("system");
     }
@@ -239,19 +239,19 @@ class PackLifecyclesTest {
 
     @Test
     void healthRollsUpTheConnectorsAndEnginesItNeeds() {
-        assertThat(lc.health("market-risk").status()).isEqualTo(ComponentHealth.Status.UP);
+        assertThat(lc.health("market-risk").state()).isEqualTo(Health.State.UP);
         actions.connectorState.put("scenario-lake", "SUSPENDED");
-        ComponentHealth h = lc.health("market-risk");
-        assertThat(h.status()).isEqualTo(ComponentHealth.Status.DEGRADED);
+        Health h = lc.health("market-risk");
+        assertThat(h.state()).isEqualTo(Health.State.DEGRADED);
         assertThat(h.reasons()).containsExactly("needs connector:scenario-lake, which is suspended (suspended by ops)");
-        assertThat(lc.health("desk-views").status()).as("its parent is degraded: so is it, naming it").isEqualTo(ComponentHealth.Status.DEGRADED);
+        assertThat(lc.health("desk-views").state()).as("its parent is degraded: so is it, naming it").isEqualTo(Health.State.DEGRADED);
         actions.connectorState.put("scenario-lake", "RUNNING");
-        engineHealth.put("frtb", ComponentHealth.of(ComponentHealth.Status.DOWN, "off", Instant.now()));
-        assertThat(lc.health("market-risk").status()).as("frtb is optional").isEqualTo(ComponentHealth.Status.UP);
-        engineHealth.put("var", ComponentHealth.of(ComponentHealth.Status.DOWN, "off", Instant.now()));
+        engineHealth.put("frtb", Health.down(Instant.now(), "off"));
+        assertThat(lc.health("market-risk").state()).as("frtb is optional").isEqualTo(Health.State.UP);
+        engineHealth.put("var", Health.down(Instant.now(), "off"));
         assertThat(lc.health("market-risk").reasons()).containsExactly("needs engine:var, which is down (off)");
         lc.suspend("market-risk", "ops");
-        assertThat(lc.health("market-risk").status()).isEqualTo(ComponentHealth.Status.SUSPENDED);
+        assertThat(lc.health("market-risk").state()).isEqualTo(Health.State.SUSPENDED);
     }
 
     @Test

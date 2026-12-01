@@ -106,7 +106,7 @@ class DuckDbMultiDayTypeAheadTest {
             assertThat(p.datedIndexForTest().onDisk("trade", D0)).isTrue();
             assertThat(p.datedIndexForTest().onDisk("trade", D0.plusDays(4))).isFalse();
             assertThat(ids(p.search("trade", "T-4", 20, AsOf.LATEST))).contains("T-4-0");     // live: the newest date, not a key of its own
-            assertThat(p.health()).contains("type-ahead index: 5 days (4 on disk");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).contains("type-ahead index: 5 days (4 on disk");
             assertThat(p.cacheStats()).containsEntry("indexDaysOnDisk", 4);
         } finally {
             System.clearProperty("drishti.index.dir");
@@ -118,7 +118,7 @@ class DuckDbMultiDayTypeAheadTest {
     void theDefaultKeepsOneDay() throws Exception {
         DuckDbSourcePlugin p = started(load(), Map.of());
         try {
-            assertThat(p.health()).isEqualTo("UP");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP");
             assertThat(p.cacheStats()).doesNotContainKey("indexDays");
         } finally {
             p.close();

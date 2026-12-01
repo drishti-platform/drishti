@@ -160,7 +160,7 @@ class MongoTlsTest {
         p.start(DatedSourceContract.context(settings(tls)));
         try {
             assertThat(p.fetch(com.ash.drishti.api.EntityRef.of("trade", "T-1"))).isPresent();
-            assertThat(p.health()).startsWith("UP").containsPattern("TLS certificate CN=client \\(tls.cert-file\\) expires in \\d+ days");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP").containsPattern("TLS certificate CN=client \\(tls.cert-file\\) expires in \\d+ days");
         } finally {
             p.close();
         }
@@ -173,7 +173,7 @@ class MongoTlsTest {
         MongoSourcePlugin p = new MongoSourcePlugin();
         p.start(DatedSourceContract.context(settings(tls)));
         try {
-            assertThat(p.health()).startsWith("DOWN: cannot reach MongoDB");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN: cannot reach MongoDB");
         } finally {
             p.close();
         }
@@ -185,7 +185,7 @@ class MongoTlsTest {
         MongoSourcePlugin p = new MongoSourcePlugin();
         p.start(DatedSourceContract.context(settings(Map.of())));
         try {
-            assertThat(p.health()).startsWith("DOWN: cannot reach MongoDB");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN: cannot reach MongoDB");
         } finally {
             p.close();
         }
@@ -202,7 +202,7 @@ class MongoTlsTest {
         MongoSourcePlugin before = new MongoSourcePlugin();
         before.start(DatedSourceContract.context(settings(x509)));
         try {
-            assertThat(before.health()).startsWith("DOWN");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(before.health())).startsWith("DOWN");
         } finally {
             before.close();
         }
@@ -216,7 +216,7 @@ class MongoTlsTest {
         after.start(DatedSourceContract.context(settings(x509)));
         try {
             assertThat(after.fetch(com.ash.drishti.api.EntityRef.of("trade", "T-1"))).isPresent();
-            assertThat(after.health()).startsWith("UP");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(after.health())).startsWith("UP");
         } finally {
             after.close();
         }

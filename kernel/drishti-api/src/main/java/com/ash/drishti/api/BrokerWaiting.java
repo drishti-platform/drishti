@@ -25,8 +25,9 @@ import java.util.regex.Pattern;
 
 /**
  * The calm state of a stream connector whose broker is not there. A connector that is enabled but cannot reach its broker is not
- * failing: the lake snapshot is served, and only the live updates are paused. Its health text starts with {@code WAITING}
- * ({@link #is}), which health, readiness and the Admin pages read as OK; it logs one line when it starts waiting and one when it
+ * failing: the lake snapshot is served, and only the live updates are paused. Its health is DEGRADED for that one reason
+ * ({@link com.ash.engine.Health#livePaused}: its row says so, every roll-up skips it, so a site with no broker stays green), and
+ * {@link SourcePlugin#livePaused} says it ({@link #paused}); it logs one line when it starts waiting and one when it
  * connects ({@link Watch}); and it looks at the broker's port ({@link #reachable}) before it opens a client, so the client's own
  * retry noise never starts. A broker that appears later is found by the next look, with no restart. Part of the plugin API
  * (beside {@link SourcePlugin}): the kernel's stream connectors and a module's own stream connectors share it.
@@ -38,19 +39,19 @@ public final class BrokerWaiting {
     private BrokerWaiting() {
     }
 
-    /** The health text of a connector waiting for its broker at {@code endpoint} ({@code host:port}, or the list). */
-    public static String message(String endpoint) {
-        return "WAITING: broker not reachable at " + endpoint + " - live updates paused; retrying";
+    /** The health of a connector waiting for its broker at {@code endpoint} ({@code host:port}, or the list): live updates paused. */
+    public static com.ash.engine.Health waiting(java.time.Instant at, String endpoint) {
+        return com.ash.engine.Health.livePaused(at, "broker not reachable at " + endpoint + "; retrying");
     }
 
-    /** The health text of a connector that had its broker and lost it. */
-    public static String lost(String endpoint) {
-        return "WAITING: connection to the broker at " + endpoint + " lost - live updates paused; reconnecting";
+    /** The health of a connector that had its broker and lost it: live updates paused. */
+    public static com.ash.engine.Health lost(java.time.Instant at, String endpoint) {
+        return com.ash.engine.Health.livePaused(at, "connection to the broker at " + endpoint + " lost; reconnecting");
     }
 
-    /** True for a health text that says the connector is waiting for its broker. */
-    public static boolean is(String health) {
-        return health != null && health.startsWith("WAITING");
+    /** The words of {@link SourcePlugin#livePaused} for a connector whose health is {@code h}: present only when that is its one reason. */
+    public static java.util.Optional<String> paused(com.ash.engine.Health h) {
+        return h != null && h.livePausedOnly() ? java.util.Optional.of(h.reasons().get(0)) : java.util.Optional.empty();
     }
 
     /** The {@code host:port} pairs in a bootstrap list ({@code a:9092,b:9092}) or a broker URL ({@code failover:(tcp://a:61616,tcp://b:61616)}, {@code amqp://u:p@h:5672}). */

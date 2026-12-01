@@ -18,6 +18,7 @@ package com.ash.drishti.api.lifecycle;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.ash.engine.Health;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -147,7 +148,7 @@ class LifecycleMachineTest {
         })).isInstanceOf(LifecycleMachine.StepFailed.class).hasMessage("broker down");
         assertThat(m.state()).isEqualTo(LifecycleState.FAILED);
         assertThat(m.failure()).isEqualTo("broker down");
-        assertThat(m.stateHealth().status()).isEqualTo(ComponentHealth.Status.DOWN);
+        assertThat(m.stateHealth().state()).isEqualTo(Health.State.DOWN);
         assertThat(m.stateHealth().reasons()).containsExactly("broker down");
         assertThatThrownBy(() -> m.transition(Transition.START, "a", null)).isInstanceOf(LifecycleRefused.class);
         m.transition(Transition.SHUTDOWN, "a", null);

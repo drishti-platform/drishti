@@ -102,7 +102,7 @@ class PostgresLayoutTest extends DatedSourceContract {
         assertThat(p.columns("trade", List.of("notional"), AsOf.LATEST)).isEmpty();
         assertThat(p.columns("trade", List.of("mtm"), AsOf.of(java.time.LocalDate.of(2019, 12, 5)))).as("a day it does not hold").isEmpty();
         assertThat(p.reverse(EntityRef.of("netting-set", "NS-B"), "trade", AsOf.of(D1))).containsExactly(EntityRef.of("trade", "T-3"));
-        assertThat(p.health()).isEqualTo("UP");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP");
         assertThat(p.search("trade", "t-", 10)).hasSize(2);
         assertThat(p.lastUpdate()).isNotNull();
     }
@@ -142,7 +142,7 @@ class PostgresLayoutTest extends DatedSourceContract {
         JdbcSourcePlugin p = new JdbcSourcePlugin();
         p.start(context(Map.of("url", POSTGRES.getJdbcUrl(), "user", POSTGRES.getUsername(), "password", POSTGRES.getPassword(),
                 "table", "desk.entities", "layout.trade.columns", "mtm,nettingSet,notional")));
-        assertThat(p.health()).isEqualTo("UP (not laid out as the pack declares: trade (2 of 3 columns); searches read documents)");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP (not laid out as the pack declares: trade (2 of 3 columns); searches read documents)");
         p.close();
     }
 

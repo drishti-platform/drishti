@@ -219,6 +219,11 @@ public final class ModuleNode implements AutoCloseable {
         return runtime;
     }
 
+    /** A loaded module's started entries ({@code DrishtiModule}), for the lifecycle board's health; none when it is not loaded here. */
+    public List<com.ash.drishti.kernel.api.module.DrishtiModule> entries(String id) {
+        return wiring == null ? List.of() : wiring.entries(id);
+    }
+
     /** True when any module of this boot is read from a source folder (the development switch). */
     public boolean developmentMode() {
         ModuleHomes h = ModuleHomes.current().orElse(null);
@@ -426,6 +431,7 @@ public final class ModuleNode implements AutoCloseable {
                     case NOT_PLACED -> "not-placed";
                     case LEAVING -> "leaving";
                     case REFUSED -> stale(h.reason()) ? "stale" : "refused";
+                    case FAILED -> "failed";
                 };
                 if (h.state() == ModuleHealth.State.REFUSED) {
                     problems.add(new Digest.Problem("V4".equals(h.check()) ? "need" : state, "problem", h.reason()));

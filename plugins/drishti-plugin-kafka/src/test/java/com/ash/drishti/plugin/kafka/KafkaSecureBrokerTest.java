@@ -221,7 +221,7 @@ class KafkaSecureBrokerTest {
         try {
             waitFor(() -> plugin.fetch(EntityRef.of("trade", "T-1")).isPresent(), 60);
             assertThat(plugin.fetch(EntityRef.of("trade", "T-1")).orElseThrow().data().get("mtm").asDouble()).isEqualTo(42);
-            assertThat(plugin.health()).startsWith("UP");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(plugin.health())).startsWith("UP");
         } finally {
             plugin.close();
         }

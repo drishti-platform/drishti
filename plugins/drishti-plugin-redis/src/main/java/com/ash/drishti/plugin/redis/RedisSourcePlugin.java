@@ -876,10 +876,12 @@ public final class RedisSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
+        java.time.Instant now = java.time.Instant.now();
         String down = downHealth();
         if (down != null) {
-            return failFast.open() ? down + "; reads fail at once until it answers (checked every " + failFast.recheck().toMillis() + " ms)" : down;
+            return failFast.open() ? com.ash.engine.Health.down(now, down, "reads fail at once until it answers (checked every " + failFast.recheck().toMillis() + " ms)")
+                    : com.ash.engine.Health.down(now, down);
         }
         // a pack declared fields the newest day was loaded without: it works, but searches over them read documents
         List<String> notLaidOut = new ArrayList<>();
@@ -893,24 +895,23 @@ public final class RedisSourcePlugin implements SourcePlugin {
                 }
             }
         });
-        String up = notLaidOut.isEmpty() ? "UP" : "UP (not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents)";
-        return tls == null ? up : tls.annotate(up, java.time.Instant.now());
+        return notLaidOut.isEmpty() ? com.ash.drishti.api.lifecycle.ConnectionNotes.up(now, tls)
+                : com.ash.drishti.api.lifecycle.ConnectionNotes.up(now, tls, "not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents");
     }
 
-    /** Health when the store is down, else null. */
+    /** Why the store is down (health's reason), else null. */
     private String downHealth() {
         String p = problem;
         if (p != null) {
-            return "DOWN: " + p;
+            return p;
         }
         RedisConnection c = redis;
         if (c != null && !c.isOpen()) {
             // Lettuce marks the connection inactive the moment it drops (it reconnects by itself): DOWN now, not at the
             // next refresh
-            return "DOWN: lost the connection to Redis at " + c.describe() + " (reconnecting)";
+            return "lost the connection to Redis at " + c.describe() + " (reconnecting)";
         }
-        String failed = commandFailure;
-        return failed == null ? null : "DOWN: " + failed;
+        return commandFailure;
     }
 
     @Override

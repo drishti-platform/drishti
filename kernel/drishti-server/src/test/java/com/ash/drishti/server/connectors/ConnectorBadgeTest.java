@@ -17,21 +17,26 @@ package com.ash.drishti.server.connectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ash.engine.Health;
+import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The words every screen and the CLI show for a connector: a connector that runs but is down is never "running". */
 class ConnectorBadgeTest {
 
+    private static final Instant NOW = Instant.parse("2026-11-30T10:00:00Z");
+
     @Test
     void aRunningConnectorIsRunningOnlyWhenItIsHealthy() {
-        assertThat(ConnectorManager.shown("RUNNING", "UP", false)).containsExactly("ok", "running");
-        assertThat(ConnectorManager.shown("RUNNING", "DOWN: no directory /x", false)).containsExactly("down", "down");
-        assertThat(ConnectorManager.shown("RUNNING", "UP", true)).containsExactly("down", "down, retrying");
-        assertThat(ConnectorManager.shown("RUNNING", "UP (2 unreadable lines in a.jsonl (line 1: no id))", false)).containsExactly("warn", "running, with a warning");
-        assertThat(ConnectorManager.shown("RUNNING", "UP (0 rows served for 2026-10-12: 'note' holds 2099-01-05, none on or before it)", false))
+        assertThat(ConnectorManager.shown("RUNNING", Health.up(NOW), false)).containsExactly("ok", "running");
+        assertThat(ConnectorManager.shown("RUNNING", Health.down(NOW, "no directory /x"), false)).containsExactly("down", "down");
+        assertThat(ConnectorManager.shown("RUNNING", Health.up(NOW), true)).containsExactly("down", "down, retrying");
+        assertThat(ConnectorManager.shown("RUNNING", new Health(Health.State.UP, List.of("2 unreadable lines in a.jsonl (line 1: no id)"), NOW), false)).containsExactly("warn", "running, with a warning");
+        assertThat(ConnectorManager.shown("RUNNING", new Health(Health.State.UP, List.of("0 rows served for 2026-10-12: 'note' holds 2099-01-05, none on or before it"), NOW), false))
                 .containsExactly("warn", "running, with a warning");
         // QA3B-03: a connector some of whose tables cannot be read is never "running"
-        assertThat(ConnectorManager.shown("RUNNING", "DEGRADED: cannot read credit-limit: its metadata names files under /a/ice1/credit/credit-limit", false))
+        assertThat(ConnectorManager.shown("RUNNING", Health.degraded(NOW, "cannot read credit-limit: its metadata names files under /a/ice1/credit/credit-limit"), false))
                 .containsExactly("warn", "degraded");
     }
 
@@ -42,7 +47,7 @@ class ConnectorBadgeTest {
         assertThat(ConnectorManager.shown("FAILED", null, false)).containsExactly("down", "failed");
         assertThat(ConnectorManager.shown("NOT_LOADED", null, false)).containsExactly("warn", "not started");
         assertThat(ConnectorManager.shown("IDLE", null, false)).containsExactly("ok", "not configured");
-        assertThat(ConnectorManager.shown("RUNNING", "WAITING: broker not reachable at h:9092 - live updates paused; retrying", false)).containsExactly("ok", "waiting for broker (live updates paused)");
+        assertThat(ConnectorManager.shown("RUNNING", com.ash.drishti.api.BrokerWaiting.waiting(NOW, "h:9092"), false)).containsExactly("ok", "waiting for broker (live updates paused)");
     }
 
     @Test

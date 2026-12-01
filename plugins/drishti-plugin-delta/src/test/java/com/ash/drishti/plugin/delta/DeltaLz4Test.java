@@ -116,7 +116,7 @@ class DeltaLz4Test {
         Path root = rawBlocksUnderLz4();
         DeltaSourcePlugin p = plugin(root, engine);
         DeltaSourcePlugin plain = plugin("uncompressed", engine);
-        assertThat(p.health()).isEqualTo("UP (engine: " + engine + ")");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP (engine: " + engine + ")");
         for (int i = 1; i <= 40; i++) {
             EntityRef ref = EntityRef.of("trade", String.format("T-%03d", i));
             assertThat(p.fetch(ref, AsOf.of(D30)).orElseThrow().data()).isEqualTo(plain.fetch(ref, AsOf.of(D30)).orElseThrow().data());
@@ -132,7 +132,7 @@ class DeltaLz4Test {
         DeltaSourcePlugin plain = plugin("uncompressed", engine);
         for (String fixture : new String[] {"lz4", "lz4_raw", "arrow_lz4"}) {
             DeltaSourcePlugin p = plugin(fixture, engine);
-            assertThat(p.health()).as(fixture + " health").isEqualTo("UP (engine: " + engine + ")");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).as(fixture + " health").isEqualTo("UP (engine: " + engine + ")");
             assertThat(p.search("trade", "", 100)).as(fixture + " lists every id").hasSize(40);
             assertThat(p.listingProblem("trade")).isEmpty();
             for (LocalDate d : new LocalDate[] {D29, D30}) {

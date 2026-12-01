@@ -65,7 +65,13 @@
     if (!h) { return ''; }
     var inputs = (h.inputs || []).map(function (i) { return i.input + ' <- ' + ((i.tables || []).join(' + ') || 'absent') + ' (rule ' + i.rule + ': ' + i.how + ')'; });
     return ' <span class="eng-muted" title="' + esc(inputs.join('\n')) + '">' + esc(h.jar) + ' · ' + esc((h.health || {}).state || '')
-      + ' · ' + esc(h.isolation) + (h.sessions ? ' · ' + h.sessions + ' session(s)' : '') + '</span>' + sessionStates(h);
+      + ' · ' + esc(h.isolation) + (h.sessions ? ' · ' + h.sessions + ' session(s)' : '') + '</span>' + pinned(h) + sessionStates(h);
+  }
+  /** Memory kept mapped for calls still running when the engine was switched off (review D1): released when they end or the node restarts. */
+  function pinned(h) {
+    if (!(Number(h.pinnedCalls) > 0)) { return ''; }
+    return ' <span class="eng-pill a" data-eng-pinned title="' + esc(h.pinnedCalls + ' call(s) still running from before the switch-off; '
+      + 'what they read stays mapped until they end or the node restarts') + '">' + esc(mb(h.pinnedBytes) + ' pinned') + '</span>';
   }
   /** Each session as the host keeps it (ENGINE_SPEC 7.2): opening with the stage the engine named, ready, or stale while its successor opens. */
   function sessionStates(h) {

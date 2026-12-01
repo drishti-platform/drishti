@@ -177,8 +177,10 @@ public final class DeltaInteropRead {
 @pytest.fixture(scope="module")
 def java_reader(tmp_path_factory):
     """A function reading a Delta table with Drishti's Java reader: (files [(path, partitionValues)], rows [dict])."""
-    jar = writers.find_jar()
-    java = writers.find_java()
+    import javacmd
+    jar = javacmd.server_jar(None, required=False)
+    jar = str(jar) if jar else None
+    java = javacmd.find_java(None, required=False)
     if not jar or not java:
         pytest.skip("no server exec jar (<home>/lib) or no java")
     work = tmp_path_factory.mktemp("java-reader")

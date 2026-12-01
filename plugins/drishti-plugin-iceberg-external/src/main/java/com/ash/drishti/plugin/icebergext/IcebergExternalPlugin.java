@@ -516,9 +516,12 @@ public final class IcebergExternalPlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
+        java.time.Instant now = java.time.Instant.now();
         if (kinds.isEmpty()) {
-            return "DOWN: no table served" + (problems.isEmpty() ? "" : ": " + String.join("; ", new TreeSet<>(problems.values())));
+            List<String> why = new ArrayList<>(List.of("no table served"));
+            why.addAll(new TreeSet<>(problems.values()));
+            return new com.ash.engine.Health(com.ash.engine.Health.State.DOWN, why, now);
         }
         List<String> notes = new ArrayList<>(new TreeSet<>(problems.values()));
         bigIndexes.forEach((k, n) -> notes.add(k + ": the id index of one day holds " + n + " ids; sort the table by its id (a sort order or bucket(id))"
@@ -528,9 +531,9 @@ public final class IcebergExternalPlugin implements SourcePlugin {
         }
         lake.problems().all().stream().map(p -> p.table() + ": " + p.reason()).sorted().forEach(notes::add);
         if (!problems.isEmpty() || !lake.problems().all().isEmpty()) {   // a configured table not served (missing, no id): the connector is degraded (QA2-203)
-            return "DEGRADED: " + String.join("; ", notes);
+            return com.ash.engine.Health.degraded(now, notes);
         }
-        return notes.isEmpty() ? "UP" : "UP (" + String.join("; ", notes) + ")";
+        return new com.ash.engine.Health(com.ash.engine.Health.State.UP, notes, now);
     }
 
     /** Kinds not served and why (a table with no id, a table missing): Admin → Connectors lists them. */

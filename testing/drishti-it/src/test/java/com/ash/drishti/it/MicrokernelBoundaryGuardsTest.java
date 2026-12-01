@@ -1,0 +1,127 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishti.it;
+
+import com.tngtech.archunit.core.domain.JavaCall;
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Microkernel guards MK-G5, MK-G6, MK-G10 and MK-G13 (docs/plans/I9B_MICROKERNEL_REVIEW.md section 3): the boundary calls, the health
+ * contract, the switch ledger and the words of the containment codes. Each has a shrinking baseline ({@code guards/<id>.baseline}, see
+ * {@link GuardBaseline}). MK-G5 and MK-G10 are ArchUnit call rules over the compiled classes; the others read the shipped sources.
+ */
+class MicrokernelBoundaryGuardsTest {
+
+    private static final Set<String> OBJECT_METHODS = Set.of("toString", "hashCode", "equals", "getClass", "notify", "notifyAll", "wait");
+
+    private static JavaClasses classes() {
+        return new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages("com.ash.drishti", "com.ash.engine");
+    }
+
+    /** The calls of the classes, as {@code Origin -> Owner.method} lines, for the targets and origins the rule names. */
+    private static Set<String> calls(JavaClasses classes, java.util.function.Predicate<JavaCall<?>> match) {
+        Set<String> out = new TreeSet<>();
+        for (JavaClass c : classes) {
+            List<JavaCall<?>> all = new java.util.ArrayList<>();
+            all.addAll(c.getMethodCallsFromSelf());
+            all.addAll(c.getConstructorCallsFromSelf());
+            for (JavaCall<?> call : all) {
+                if (match.test(call)) {
+                    out.add(topLevel(call.getOriginOwner().getName()) + " -> " + call.getTargetOwner().getName() + "." + call.getName());
+                }
+            }
+        }
+        return out;
+    }
+
+    private static String topLevel(String className) {
+        int i = className.indexOf('$');
+        return i < 0 ? className : className.substring(0, i);
+    }
+
+    /** MK-G5: methods of Engine and Session are called only from EngineInstance and Sessions. */
+    @Test
+    void g5EngineCodeIsCalledOnlyThroughTheBoundary() {
+        Set<String> found = calls(classes(), call -> {
+            JavaClass owner = call.getTargetOwner();
+            JavaClass origin = call.getOriginOwner();
+            boolean engineType = owner.isAssignableTo("com.ash.engine.Engine") || owner.isAssignableTo("com.ash.engine.Session");
+            String originTop = topLevel(origin.getName());
+            return engineType && !OBJECT_METHODS.contains(call.getName())
+                    && !origin.isAssignableTo("com.ash.engine.Engine") && !origin.isAssignableTo("com.ash.engine.Session")
+                    && !originTop.equals("com.ash.engine.host.EngineInstance") && !originTop.equals("com.ash.engine.host.Sessions");
+        });
+        GuardBaseline.check("mk-g5", "methods of Engine and Session are invoked only from EngineInstance and Sessions (the boundary: ask pool, deadline, quarantine)", found);
+    }
+
+    /** MK-G10 (call half): the switch ledger is written only from the Admin controllers (the CLI reaches it through them). */
+    @Test
+    void g10SwitchLedgerWritesOnlyFromAdmin() {
+        Set<String> found = calls(classes(), call -> {
+            String origin = topLevel(call.getOriginOwner().getName());
+            return call.getTargetOwner().getName().equals("com.ash.drishti.identity.SwitchLedger")
+                    && Set.of("set", "merge").contains(call.getName())
+                    && !origin.equals("com.ash.drishti.identity.SwitchLedger")
+                    && !origin.endsWith("AdminController");
+        });
+        GuardBaseline.check("mk-g10", "SwitchLedger.set and merge are called only from Admin controllers (switches live in the ledger, run-time states never)", found);
+    }
+
+    /** MK-G6: health only through the contract: no method health answering String or Map; DEGRADED and DOWN only in Health and HealthView. */
+    @Test
+    void g6HealthOnlyThroughTheContract() {
+        Map<String, Pattern> kinds = Map.of(
+                "health() answers String/Map", Pattern.compile("\\b(?:String|Map\\s*<[^;{()]*>|Map)\\s+health\\s*\\("),
+                "literal DEGRADED/DOWN", Pattern.compile("\"(?:DEGRADED|DOWN)\""),
+                "constant DEGRADED/DOWN", Pattern.compile("(?m)^\\s*(?:DEGRADED|DOWN)\\s*[,;(]"));
+        Set<String> found = GuardSources.hits(GuardSources.main(r -> true), kinds,
+                r -> GuardSources.name(r).equals("Health.java") || GuardSources.name(r).equals("HealthView.java"));
+        GuardBaseline.check("mk-g6", "health is answered only through the Health contract: no health() answering String or Map, no DEGRADED or DOWN literal outside Health and HealthView", found);
+    }
+
+    /** The containment codes the design adds or uses (I9_MICROKERNEL_HARDENING.md 11.2 and the fault drill) and the file that gives each its sentence. */
+    private static final List<String> CONTAINMENT_CODES = List.of("ENG-1015", "ENG-1016", "ENG-5002", "ENG-5010", "ENG-5011", "ENG-5023",
+            "ENG-5026", "ENG-5027", "ENG-7003", "ENG-7004", "ENG-9000");
+    private static final String CODES_FILE = "docs/architecture/ENGINES_IN_DRISHTI.md";
+
+    /** MK-G13: every containment state has words: each code is in the codes file on a line that says what it means (more than the code alone). */
+    @Test
+    void g13EveryContainmentCodeHasWords() {
+        String text = GuardSources.read(RepositoryFiles.root().resolve(CODES_FILE));
+        Set<String> found = new TreeSet<>();
+        for (String code : CONTAINMENT_CODES) {
+            Matcher m = Pattern.compile("(?m)^.*" + Pattern.quote(code) + ".*$").matcher(text);
+            boolean worded = false;
+            while (m.find()) {
+                worded |= m.group().replace(code, "").trim().split("\\s+").length >= 6;
+            }
+            if (!worded) {
+                found.add(code + " : no sentence in " + CODES_FILE);
+            }
+        }
+        GuardBaseline.check("mk-g13", "each containment code has a sentence in the codes file (" + CODES_FILE + ")", found);
+    }
+}

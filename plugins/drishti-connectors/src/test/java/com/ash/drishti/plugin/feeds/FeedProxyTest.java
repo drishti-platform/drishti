@@ -73,14 +73,14 @@ class FeedProxyTest {
         try (FakeProxy proxy = FakeProxy.start().requireAuth("svc", "pw")) {
             FeedSourcePlugin p = feed(Map.of("proxy.url", proxy.url(), "proxy.username", "svc", "proxy.password", "pw"));
             assertThat(proxy.forwarded()).isEqualTo(1);
-            assertThat(p.health()).startsWith("UP via proxy").doesNotContain("pw");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP (via proxy").doesNotContain("pw");
         }
     }
 
     @Test
     void aNoProxyHostBypassesIt() throws Exception {
         try (FakeProxy proxy = FakeProxy.start()) {
-            assertThat(feed(Map.of("proxy.url", proxy.url(), "proxy.no-proxy", "127.0.0.1")).health()).startsWith("UP").contains("not used for 127.0.0.1: no-proxy");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(feed(Map.of("proxy.url", proxy.url(), "proxy.no-proxy", "127.0.0.1")).health())).startsWith("UP").contains("not used for 127.0.0.1: no-proxy");
             assertThat(proxy.served()).isZero();
         }
     }
@@ -89,9 +89,9 @@ class FeedProxyTest {
     void proxyNoneOverridesTheSiteDefault() throws Exception {
         try (FakeProxy proxy = FakeProxy.start()) {
             SiteProxy.configure(Map.of("proxy.url", proxy.url()), false);
-            assertThat(feed(Map.of()).health()).endsWith("(site default)");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(feed(Map.of()).health())).endsWith("(site default))");
             assertThat(proxy.forwarded()).isEqualTo(1);
-            assertThat(feed(Map.of("proxy", "none")).health()).isEqualTo("UP");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(feed(Map.of("proxy", "none")).health())).isEqualTo("UP");
             assertThat(proxy.forwarded()).isEqualTo(1);
         }
     }
@@ -99,6 +99,6 @@ class FeedProxyTest {
     @Test
     void anUnreachableProxyIsDownNamingIt() throws Exception {
         FeedSourcePlugin p = feed(Map.of("proxy.url", "http://127.0.0.1:1"));
-        assertThat(p.health()).startsWith("DOWN").contains("proxy 127.0.0.1:1");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN").contains("proxy 127.0.0.1:1");
     }
 }

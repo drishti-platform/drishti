@@ -1,0 +1,16 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
+# The size of each microkernel guard's baseline (GuardBaselinesNeverGrowTest): it only falls. Lower it when a baseline shrinks.
+mk-g1=1
+mk-g2=10
+mk-g3=0
+mk-g4=4
+mk-g5=5
+mk-g6=14
+mk-g7=15
+mk-g8=31
+mk-g9=6
+mk-g10=3
+mk-g11=13
+mk-g12=10
+mk-g13=10

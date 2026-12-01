@@ -34,9 +34,9 @@ from test_feeds import FX, Recorded  # noqa: E402
 
 def _jar() -> str | None:
     import javaload
-    import writers
-    j = writers.find_jar(None)
-    return j if j and javaload.jar_has_loader(j) and writers.find_java(None) else None
+    import javacmd
+    j = javacmd.server_jar(None, required=False)
+    return str(j) if j and javaload.jar_has_loader(str(j)) and javacmd.find_java(None, required=False) else None
 
 
 pytestmark = pytest.mark.skipif(_jar() is None, reason="needs the server's exec jar with the parallel loader and Java 21")

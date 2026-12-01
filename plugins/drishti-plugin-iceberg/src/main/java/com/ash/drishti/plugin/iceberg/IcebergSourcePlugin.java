@@ -1259,13 +1259,14 @@ public final class IcebergSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
-        LakeHealth h = lake.health(Instant.now());
+    public com.ash.engine.Health health() {
+        Instant now = Instant.now();
+        LakeHealth h = lake.health(now);
         if (!h.reachable()) {
-            return "DOWN: cannot reach " + h.describe();
+            return com.ash.engine.Health.down(now, "cannot reach " + h.describe());
         }
         if (tables.isEmpty()) {
-            return "DOWN: no Iceberg tables under " + h.describe();
+            return com.ash.engine.Health.down(now, "no Iceberg tables under " + h.describe());
         }
         // a pack declared a layout the table does not have: it works, but searches over it read documents
         List<String> notLaidOut = new ArrayList<>();
@@ -1282,12 +1283,16 @@ public final class IcebergSourcePlugin implements SourcePlugin {
             }
         });
         if (!listings.isEmpty(lake.problems())) {
-            return "DEGRADED: cannot read " + listings.summary(lake.problems(), 5);
+            return com.ash.engine.Health.degraded(now, "cannot read " + listings.summary(lake.problems(), 5));
         }
-        String indexNote = dated.enabled() ? dated.summary() : null;
-        String up = notLaidOut.isEmpty() ? (indexNote == null ? "UP" : "UP (" + indexNote + ")")
-                : "UP (not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents"
-                        + (indexNote == null ? "" : "; " + indexNote) + ")";
-        return h.notes().isEmpty() ? up : up + " (" + String.join("; ", h.notes()) + ")";
+        List<String> notes = new ArrayList<>();
+        if (!notLaidOut.isEmpty()) {
+            notes.add("not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents");
+        }
+        if (dated.enabled()) {
+            notes.add(dated.summary());
+        }
+        notes.addAll(h.notes());
+        return new com.ash.engine.Health(com.ash.engine.Health.State.UP, notes, now);
     }
 }

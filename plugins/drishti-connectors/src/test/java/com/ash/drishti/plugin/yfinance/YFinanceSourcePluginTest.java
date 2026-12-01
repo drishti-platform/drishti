@@ -86,7 +86,7 @@ class YFinanceSourcePluginTest {
         assertThat(p.fetch(EntityRef.of("quote", "QUOTE-NOPE"))).isEmpty();
         assertThat(p.fetch(EntityRef.of("quote", "QUOTE-NOPE"))).isEmpty();
         assertThat(fake.calls("NOPE")).isEqualTo(1);                                // the "no" is cached too
-        assertThat(p.health()).isEqualTo("UP");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP");
         assertThat(p.fetch(EntityRef.of("quote", "QUOTE-bad symbol!"))).isEmpty();   // never sent to Yahoo
         assertThat(p.fetch(EntityRef.of("quote", "OTHER-1"))).isEmpty();
     }
@@ -95,7 +95,7 @@ class YFinanceSourcePluginTest {
     void badJsonAnOddShapeAndAnOversizedBodyAreErrors() {
         YFinanceSourcePlugin p = plugin(Map.of("max-bytes", "100000", "retries", "0"));
         assertThatThrownBy(() -> doc(p, "QUOTE-BAD")).hasMessageContaining("not readable JSON");
-        assertThat(p.health()).startsWith("DOWN");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN");
         assertThatThrownBy(() -> doc(p, "QUOTE-ODD")).hasMessageContaining("not a Yahoo chart answer");
         assertThatThrownBy(() -> doc(p, "QUOTE-BIG")).hasMessageContaining("larger than max-bytes");
         assertThat(fake.calls("BIG")).isEqualTo(1);
@@ -146,7 +146,7 @@ class YFinanceSourcePluginTest {
         YFinanceSourcePlugin p = plugin(Map.of());
         assertThat(p.manifest().kinds()).containsExactly("quote");
         assertThat(p.manifest().capabilities().dated()).isFalse();
-        assertThat(p.health()).startsWith("UP");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP");
         EntityDocument d = p.fetch(EntityRef.of("quote", "QUOTE-ACME")).orElseThrow();
         assertThat(d.ref()).isEqualTo(EntityRef.of("quote", "QUOTE-ACME"));
         assertThat(d.provenance().source()).isEqualTo("yfinance");

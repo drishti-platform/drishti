@@ -35,10 +35,21 @@ import org.junit.jupiter.api.Test;
  * zip, a package whose {@code module.yaml} does not read, and an engine JAR that is no JAR: it starts, each broken part is reported with
  * its reason (Health's {@code packsNotLoaded}, the module boot's refusals in the log, the engine host's JAR notes), and every other part
  * works (the shipped packs load, the kernel's pages answer).
+ *
+ * <p>i9b (H-T5, H-T6: the one health board): the same start answers {@code /api/v1/admin/health} with every key it had (additions only) and
+ * a {@code components} list of all four types (engine, connector, pack, module), each row with {@code status}, {@code reasons},
+ * {@code checkedAt}, worst first; the overall word stays {@code OK}, {@code DEGRADED} or {@code DOWN}. A part whose own check throws is
+ * DEGRADED "health check failed" and never stops the start: proven per part at the kernel (HealthCallsTest, LivePausedTest) and on the
+ * engine host (FaultEnginesTest); the packaged form with fixture JARs follows lane A's fault engine after the i9a merge.
  */
 class BrokenPartsStartTest {
 
     static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("broken-parts");
+
+    /** The keys of {@code /api/v1/admin/health} every server answers (i9a's answer): i9b adds {@code components}, removes none. */
+    static final List<String> KEYS = List.of("status", "summary", "server", "tmp", "lib", "sources", "poolsAttention", "failedToStart", "packs",
+            "packsNotLoaded", "masksMatchingNothing", "retry", "ai", "sutras", "dataLate", "overrides", "moduleOverrides", "connectors", "bi", "live",
+            "identityPool");
 
     @Test
     void aBrokenPackModuleOrEngineNeverStopsTheStart() throws Exception {
@@ -74,6 +85,21 @@ class BrokenPartsStartTest {
             assertThat(notLoaded.path("zz-broken").asText()).contains("syntax error");
             assertThat(notLoaded.has("zz-child")).as("the pack on a broken parent is reported: " + notLoaded).isTrue();
             assertThat(notLoaded.has("zz-nowhere")).as("the pack no layer has is reported: " + notLoaded).isTrue();
+            // i9b H-T6: additions only, and one board of the four types
+            for (String key : KEYS) {
+                assertThat(health.has(key)).as("the i9a answer's key " + key + " is still there").isTrue();
+            }
+            assertThat(health.path("status").asText()).isIn("OK", "DEGRADED", "DOWN");
+            JsonNode components = health.path("components");
+            java.util.Set<String> types = new java.util.TreeSet<>();
+            List<Integer> severities = new ArrayList<>();
+            for (JsonNode c : components) {
+                types.add(c.path("type").asText());
+                assertThat(c.has("name") && c.has("status") && c.has("reasons") && c.has("checkedAt")).as("a row: " + c).isTrue();
+                severities.add(com.ash.engine.Health.State.valueOf(c.path("status").asText()).severity());
+            }
+            assertThat(types).as("the four types on the one board").containsExactly("connector", "engine", "module", "pack");
+            assertThat(severities).as("worst first").isSortedAccordingTo(java.util.Comparator.reverseOrder());
             List<String> loaded = new ArrayList<>();
             health.path("packs").forEach(r -> loaded.add(r.path("name").asText()));
             assertThat(loaded).as("the shipped packs load beside the broken ones").contains("core", "trading", "market-data", "gleif", "us-equities")

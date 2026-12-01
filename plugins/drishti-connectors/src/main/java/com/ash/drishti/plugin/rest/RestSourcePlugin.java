@@ -128,7 +128,7 @@ public final class RestSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
-        return http == null ? "DOWN: not started" : proxy.annotate(tls == null ? "UP" : tls.annotate("UP", Instant.now()), baseUrl);
+    public com.ash.engine.Health health() {
+        return http == null ? com.ash.engine.Health.down(Instant.now(), "not started") : com.ash.drishti.api.lifecycle.ConnectionNotes.up(Instant.now(), tls, proxy, baseUrl, java.util.List.of());
     }
 }

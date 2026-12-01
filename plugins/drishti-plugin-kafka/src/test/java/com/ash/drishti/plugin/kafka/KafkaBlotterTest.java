@@ -72,7 +72,7 @@ class KafkaBlotterTest {
         plugin = new KafkaSourcePlugin();
         plugin.start(DatedSourceContract.context(Map.of("bootstrap-servers", broker.getBrokersAsString(), "topics", "blotter-trades",
                 "kind.blotter-trades", "trade", "id-field.blotter-trades", "TRADE_ID", "source-name", "trade-kafka", "poll-ms", "20")));
-        waitFor(() -> "UP".equals(plugin.health()), 30);
+        waitFor(() -> "UP".equals(com.ash.drishti.api.lifecycle.HealthView.line(plugin.health())), 30);
     }
 
     @AfterAll

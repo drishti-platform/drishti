@@ -48,7 +48,7 @@ class KafkaSuspendResumeTest {
         try (KafkaProducer<String, String> producer = new KafkaProducer<>(p)) {
             plugin.start(DatedSourceContract.context(Map.of("bootstrap-servers", broker.getBrokersAsString(), "topics", "ticks", "kind.ticks", "tick",
                     "id-field.ticks", "id", "source-name", "ticks-feed", "poll-ms", "50")));
-            waitFor(() -> "UP".equals(plugin.health()), 60);
+            waitFor(() -> "UP".equals(com.ash.drishti.api.lifecycle.HealthView.line(plugin.health())), 60);
             for (int i = 0; i < 50; i++) {
                 send(producer, "T-" + i, i);
             }

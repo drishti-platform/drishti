@@ -68,7 +68,7 @@ class NewsProxyTest {
             NewsSourcePlugin p = plugin(Map.of("proxy.url", proxy.url(), "proxy.username", "svc", "proxy.password", "pw"));
             read(p, "Acme");
             assertThat(proxy.forwarded()).isEqualTo(1);
-            assertThat(p.health()).startsWith("UP via proxy").doesNotContain("pw");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP (via proxy").doesNotContain("pw");
         }
     }
 

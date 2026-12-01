@@ -1,0 +1,9 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
+# reason: methods of Engine and Session are invoked only from EngineInstance and Sessions (the boundary: ask pool, deadline, quarantine)
+# Today's violations of the guard mk-g5 (I9B_MICROKERNEL_REVIEW.md section 3). The list only shrinks: a NEW violation is fixed, never added here.
+com.ash.drishti.enginehost.HostedEngine -> com.ash.engine.Session.ask
+com.ash.drishti.enginehost.HostedEngine -> com.ash.engine.Session.snapshot
+com.ash.engine.Stamps -> com.ash.engine.Session.snapshot
+com.ash.engine.host.EngineJar -> com.ash.engine.Engine.descriptor
+com.ash.engine.host.EngineJar -> com.ash.engine.Engine.shutdown

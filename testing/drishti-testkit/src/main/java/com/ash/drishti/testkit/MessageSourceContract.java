@@ -72,7 +72,7 @@ public abstract class MessageSourceContract {
         Path state = Files.createTempDirectory("drishti-queue-state");
         SourcePlugin p = start(state);
         try {
-            eventually(() -> p.health().startsWith("UP"), 60);
+            eventually(() -> p.health().state() == com.ash.engine.Health.State.UP, 60);
             send(TRADES, null, "{\"tradeId\":\"Q-1\",\"mtm\":10}", false);
             send(ENTITIES, null, "{\"kind\":\"netting-set\",\"id\":\"NS-Q\",\"doc\":{\"nettingSetId\":\"NS-Q\",\"netMtm\":5}}", false);
             send(TRADES, "Q-9", "{\"mtm\":90}", false);                                          // the id from a header
@@ -108,7 +108,7 @@ public abstract class MessageSourceContract {
         Path state = Files.createTempDirectory("drishti-queue-state");
         SourcePlugin p = start(state);
         try {
-            eventually(() -> p.health().startsWith("UP"), 60);
+            eventually(() -> p.health().state() == com.ash.engine.Health.State.UP, 60);
             send(TRADES, null, "{\"tradeId\":\"D-1\",\"mtm\":1}", false);
             send(ENTITIES, null, "{\"kind\":\"netting-set\",\"id\":\"NS-D\",\"doc\":{\"netMtm\":2}}", false);
             eventually(() -> mtm(p, "D-1") == 1 && !p.search("netting-set", "ns-d", 5).isEmpty(), 30);

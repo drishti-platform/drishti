@@ -95,7 +95,7 @@ class S3TlsTest {
     void aPrivateCaAndAClientCertificateReachTheEndpoint() throws Exception {
         S3SourcePlugin p = plugin("localhost", pki.clientSettings());
         try {
-            assertThat(p.health()).startsWith("UP").containsPattern("TLS certificate CN=client \\(tls.cert-file\\) expires in \\d+ days");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP").containsPattern("TLS certificate CN=client \\(tls.cert-file\\) expires in \\d+ days");
             assertThat(p.fetch(com.ash.drishti.api.EntityRef.of("trade", "T-1"))).isPresent();
         } finally {
             p.close();
@@ -106,7 +106,7 @@ class S3TlsTest {
     void withoutAClientCertificateTheEndpointRefusesAndHealthSaysWhy() {
         S3SourcePlugin p = plugin("localhost", pki.trustOnlySettings());
         try {
-            assertThat(p.health()).startsWith("DOWN");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN");
         } finally {
             p.close();
         }
@@ -118,7 +118,7 @@ class S3TlsTest {
         s.putAll(pki.wrongCaSettings());
         S3SourcePlugin p = plugin("localhost", s);
         try {
-            assertThat(p.health()).startsWith("DOWN").contains("PKIX path building failed");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN").contains("PKIX path building failed");
         } finally {
             p.close();
         }

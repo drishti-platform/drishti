@@ -169,7 +169,7 @@ class IcebergExternalPluginTest {
     void aSparkStyleTableServesTradesWithItsMergeOnReadDeletesApplied() throws Exception {
         IcebergExternalPlugin p = plugin(Map.of());
         try {
-            assertThat(p.health()).isEqualTo("UP");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP");
             EntityDocument d = p.fetch(EntityRef.of("trade", "MUREX:T-007"), AsOf.of(D29)).orElseThrow();
             assertThat(d.provenance().businessDate()).isEqualTo(D29);
             ObjectNode want = (ObjectNode) pyicebergRow("spark_trades", "TRADE_ID", "T-007", "EVENT_TS", "2026-09-29").deepCopy();
@@ -261,9 +261,9 @@ class IcebergExternalPluginTest {
     void tablesAutoServesANamespaceAndNamesATableWithoutAnId() throws Exception {
         IcebergExternalPlugin p = plugin(Map.of("tables", "auto", "namespace", "refdata", "tables.counterparty.table", "refdata.counterparties"));
         try {
-            assertThat(p.manifest().kinds()).as(p.health()).contains("currencies", "counterparty", "trade");
+            assertThat(p.manifest().kinds()).as(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).contains("currencies", "counterparty", "trade");
             assertThat(p.notServed()).containsKey("no-id-table");
-            assertThat(p.health()).contains("no-id-table").contains("no id");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).contains("no-id-table").contains("no id");
             assertThat(p.fetch(EntityRef.of("currencies", "EUR"))).isPresent();
             var schemas = p.starterSchemas();
             assertThat(schemas.get("trade").path("properties").path("COUNTERPARTY").path("x-drishti-link").asText()).isEqualTo("counterparty");
@@ -286,7 +286,7 @@ class IcebergExternalPluginTest {
             }
             assertThat(p.fetch(EntityRef.of("loose", "T-002"), AsOf.of(D30))).isEmpty();
             assertThat((Long) p.cacheStats().get("idIndexes")).isPositive();
-            assertThat(p.health()).contains("loose: the id index of one day holds 6 ids; sort the table by its id");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).contains("loose: the id index of one day holds 6 ids; sort the table by its id");
         } finally {
             p.close();
         }
@@ -300,7 +300,7 @@ class IcebergExternalPluginTest {
         try {
             IcebergExternalPlugin p = plugin(ghost);
             try {
-                assertThat(p.health()).startsWith("DEGRADED: ").contains("qa-ghost: no table ghost: looked in")
+                assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DEGRADED: ").contains("qa-ghost: no table ghost: looked in")
                         .contains("version-hint.text").contains("(the folder is empty)");
                 assertThat(p.notServed().get("qa-ghost")).contains("looked in").contains("version-hint.text");
                 assertThat(p.fetch(EntityRef.of("currency", "JPY"), AsOf.of(LocalDate.of(2020, 1, 1)))).as("the other tables still served").isPresent();

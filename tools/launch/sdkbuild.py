@@ -280,7 +280,7 @@ def build_sdk(a, env: dict | None = None) -> int:
             return 1
     try:
         jar = javacmd.server_jar(None, home)
-    except javacmd.JarError:
+    except javacmd.ResolveError:
         jar = None
         say(f"no server jar in {home / 'lib'}: the SDK has no kernel-libraries.txt (python tools/drishti.py build jar, then build sdk again)")
     files = assemble(home, sdk, jar, lenient=no_maven)

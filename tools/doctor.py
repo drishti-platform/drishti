@@ -30,6 +30,8 @@ import sys
 import urllib.error
 import urllib.request
 
+import javacmd
+
 
 def _lakeconfig():
     """tools/lake/lakeconfig.py: where the lakes are."""
@@ -74,6 +76,8 @@ def java_check(java: str) -> dict:
 def jar_check(find_jar) -> dict:
     try:
         jar = find_jar(None)
+    except javacmd.ResolveError as e:             # its parts, laid out here: the text already carries the fix once
+        return item("fail", "server jar", f"{e.why}", e.fix)
     except Exception as e:                       # noqa: BLE001
         return item("fail", "server jar", str(e), "python tools/drishti.py build jar   (or pass --jar)")
     m = re.search(r"drishti-server-(.+?)-exec\.jar", os.path.basename(jar))
@@ -208,7 +212,9 @@ def run(env, root: pathlib.Path, find_jar, find_java, api=None, java: str | None
     DRISHTI_DOCTOR_PORTS for the ports); the default ports are another instance's, not this run's to touch."""
     try:
         found = java_check(find_java(java))
-    except Exception as e:                       # noqa: BLE001 - no Java, or one older than 21: said in words
+    except javacmd.ResolveError as e:             # no Java, or one older than 21: its parts, the fix once
+        found = item("fail", "java", e.why, e.fix)
+    except Exception as e:                       # noqa: BLE001 - anything else, said in words
         found = item("fail", "java", str(e), f"install a JDK {MIN_JAVA} and set drishti.java.home in your settings file (or pass --java)")
     out = [found, jar_check(find_jar)]
     out += python_check() + layout_check(root) + dir_check(env) + (port_check() if not scratch or env.get("DRISHTI_DOCTOR_PORTS") else

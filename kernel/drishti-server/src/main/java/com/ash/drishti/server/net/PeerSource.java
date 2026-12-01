@@ -300,7 +300,7 @@ public final class PeerSource implements SourcePlugin {
     }
 
     @Override
-    public String health() {
-        return "UP (" + Branding.netName() + " peer " + nodeId + ")";
+    public com.ash.engine.Health health() {
+        return new com.ash.engine.Health(com.ash.engine.Health.State.UP, java.util.List.of(Branding.netName() + " peer " + nodeId), java.time.Instant.now());
     }
 }

@@ -1610,18 +1610,18 @@ public final class DeltaSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
-        LakeHealth h = lake.health(Instant.now());
+    public com.ash.engine.Health health() {
+        Instant now = Instant.now();
+        LakeHealth h = lake.health(now);
         String engineName = "engine: " + h.engine();
         if (!h.reachable() && memoryOnly) {
-            return "UP: " + h.describe() + " is held in memory only and is empty now: its replenish job refills it (Admin > Lakes)";
+            return new com.ash.engine.Health(com.ash.engine.Health.State.UP, List.of(h.describe() + " is held in memory only and is empty now: its replenish job refills it (Admin > Lakes)"), now);
         }
         if (!h.reachable()) {
-            return "DOWN: " + unreachable() + " (" + engineName + ")";
+            return com.ash.engine.Health.down(now, unreachable(), engineName);
         }
-        String tlsNote = String.join("; ", h.notes());
         if (tables.isEmpty()) {
-            return "DOWN: no Delta tables under " + h.describe() + " (" + engineName + ")";
+            return com.ash.engine.Health.down(now, "no Delta tables under " + h.describe(), engineName);
         }
         // a pack declared a layout the table does not have: it works, but searches over it read documents
         List<String> notLaidOut = new ArrayList<>();
@@ -1637,12 +1637,20 @@ public final class DeltaSourcePlugin implements SourcePlugin {
                 // reported by reads
             }
         });
-        String laidOut = notLaidOut.isEmpty() ? "" : "; not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents";
+        List<String> notes = new ArrayList<>();
+        notes.add(engineName);
+        if (!notLaidOut.isEmpty()) {
+            notes.add("not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents");
+        }
         if (!listings.isEmpty(lake.problems())) {
             // it serves, but reads of these tables and dates failed the last time they were tried: say which, and why
-            return "DEGRADED: cannot read " + listings.summary(lake.problems(), 5) + " (" + engineName + laidOut + ")";
+            notes.add(0, "cannot read " + listings.summary(lake.problems(), 5));
+            return com.ash.engine.Health.degraded(now, notes);
         }
-        String indexNote = dated.enabled() ? "; " + dated.summary() : "";
-        return "UP (" + engineName + laidOut + indexNote + (tlsNote.isEmpty() ? "" : "; " + tlsNote) + ")";
+        if (dated.enabled()) {
+            notes.add(dated.summary());
+        }
+        notes.addAll(h.notes());
+        return new com.ash.engine.Health(com.ash.engine.Health.State.UP, notes, now);
     }
 }

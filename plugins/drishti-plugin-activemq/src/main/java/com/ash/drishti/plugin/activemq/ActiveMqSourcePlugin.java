@@ -79,7 +79,7 @@ public final class ActiveMqSourcePlugin extends MessageStateSource {
         }
         tls = tlsMaterial();                         // fails the start at once, with the file and the reason, when TLS is misconfigured
         watch = new com.ash.drishti.api.BrokerWaiting.Watch(sourceName, LOG::info);
-        health.set(com.ash.drishti.api.BrokerWaiting.message(where()));   // until the supervisor has looked
+        health.set(com.ash.drishti.api.BrokerWaiting.waiting(java.time.Instant.now(), where()));   // until the supervisor has looked
         loop = Thread.ofVirtual().name("drishti-activemq-" + sourceName).start(this::supervise);
     }
 
@@ -128,7 +128,7 @@ public final class ActiveMqSourcePlugin extends MessageStateSource {
         List<String> endpoints = com.ash.drishti.api.BrokerWaiting.endpoints(brokerUrl());
         while (running) {
             if (!com.ash.drishti.api.BrokerWaiting.reachable(endpoints, 1_000)) {
-                health.set(com.ash.drishti.api.BrokerWaiting.message(where()));   // calm: the snapshot is served, live updates wait
+                health.set(com.ash.drishti.api.BrokerWaiting.waiting(java.time.Instant.now(), where()));   // calm: the snapshot is served, live updates wait
                 watch.waiting(where());
                 if (!pause(backoff)) {
                     return;
@@ -141,7 +141,7 @@ public final class ActiveMqSourcePlugin extends MessageStateSource {
                 consume();
             } catch (Exception e) {
                 if (running) {
-                    health.set("DOWN: " + e.getClass().getSimpleName() + ": " + e.getMessage() + causes(e) + " (reconnecting)");
+                    health.set(com.ash.engine.Health.down(java.time.Instant.now(), e.getClass().getSimpleName() + ": " + e.getMessage() + causes(e) + " (reconnecting)"));
                 }
             } finally {
                 closeConnection();
@@ -180,7 +180,7 @@ public final class ActiveMqSourcePlugin extends MessageStateSource {
     }
 
     private void consume() throws JMSException {
-        health.set("WAITING: connecting to " + where() + " - live updates paused");
+        health.set(com.ash.engine.Health.livePaused(java.time.Instant.now(), "connecting to " + where()));
         ActiveMQConnectionFactory cf = factory();
         // a message the state store could not keep is redelivered until it is kept (the client's default gives up after
         // 6 and moves it to ActiveMQ.DLQ); max-redeliveries sets a limit when a dead-letter queue is wanted
@@ -196,22 +196,22 @@ public final class ActiveMqSourcePlugin extends MessageStateSource {
                 @Override
                 public void onException(java.io.IOException error) {
                     if (refused(error)) {         // the broker is there and refuses us (TLS: an untrusted CA, a wrong host name, no client
-                        health.set("DOWN: " + error.getClass().getSimpleName() + ": " + error.getMessage() + causes(error) + " (reconnecting)");
+                        health.set(com.ash.engine.Health.down(java.time.Instant.now(), error.getClass().getSimpleName() + ": " + error.getMessage() + causes(error) + " (reconnecting)"));
                         return;                   // certificate): a fault to fix, never the calm wait for an absent broker
                     }
-                    health.set(com.ash.drishti.api.BrokerWaiting.lost(where()));
+                    health.set(com.ash.drishti.api.BrokerWaiting.lost(java.time.Instant.now(), where()));
                     watch.waiting(where());
                 }
 
                 @Override
                 public void transportInterupted() {
-                    health.set(com.ash.drishti.api.BrokerWaiting.lost(where()));
+                    health.set(com.ash.drishti.api.BrokerWaiting.lost(java.time.Instant.now(), where()));
                     watch.waiting(where());
                 }
 
                 @Override
                 public void transportResumed() {
-                    health.set("UP");
+                    health.set(com.ash.engine.Health.up(java.time.Instant.now()));
                     watch.connected(where());
                 }
             });
@@ -235,7 +235,7 @@ public final class ActiveMqSourcePlugin extends MessageStateSource {
             throw new IllegalStateException("activemq plugin needs settings.destinations");
         }
         c.start();
-        health.set("UP");
+        health.set(com.ash.engine.Health.up(java.time.Instant.now()));
         watch.connected(where());
         while (running) {
             boolean any = false;

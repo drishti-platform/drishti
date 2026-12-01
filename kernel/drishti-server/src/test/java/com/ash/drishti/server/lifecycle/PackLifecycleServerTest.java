@@ -18,7 +18,7 @@ package com.ash.drishti.server.lifecycle;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishti.api.lifecycle.ComponentHealth;
+import com.ash.engine.Health;
 import com.ash.drishti.api.lifecycle.ComponentSuspended;
 import com.ash.drishti.api.lifecycle.Lifecycle;
 import com.ash.drishti.api.lifecycle.LifecycleRefused;
@@ -106,7 +106,7 @@ class PackLifecycleServerTest {
         assertThat(registry.packs()).extracting(Pack::name).contains("alpha");
         assertThat(mnemonics.of("ALP")).isPresent();
         assertThat(sutras.latest("thing-view")).isPresent();
-        assertThat(service.part(Lifecycle.Type.PACK, "alpha").health().status()).isEqualTo(ComponentHealth.Status.SUSPENDED);
+        assertThat(service.part(Lifecycle.Type.PACK, "alpha").health().state()).isEqualTo(Health.State.SUSPENDED);
         assertThat(lifecycleHealthIndicator.health().getDetails()).containsKey("pack/alpha");
         long version = registry.version();
 

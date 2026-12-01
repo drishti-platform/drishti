@@ -159,8 +159,8 @@ class DeltaLayoutTest {
 
     @Test
     void healthSaysWhenATableIsNotLaidOutAsDeclared() throws Exception {
-        assertThat(plugin(true).health()).isEqualTo("UP (engine: " + engine() + ")");
-        assertThat(plugin(true, "notional").health()).contains("not laid out as the pack declares: trade (4 of 5 columns)")
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(plugin(true).health())).isEqualTo("UP (engine: " + engine() + ")");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(plugin(true, "notional").health())).contains("not laid out as the pack declares: trade (4 of 5 columns)")
                 .startsWith("UP (engine: " + engine() + "; ");
     }
 }

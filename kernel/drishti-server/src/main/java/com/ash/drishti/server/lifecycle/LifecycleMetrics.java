@@ -15,9 +15,9 @@
  */
 package com.ash.drishti.server.lifecycle;
 
-import com.ash.drishti.api.lifecycle.ComponentHealth;
 import com.ash.drishti.api.lifecycle.ComponentStats;
 import com.ash.drishti.api.lifecycle.Lifecycle;
+import com.ash.engine.Health;
 import io.micrometer.core.instrument.FunctionCounter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -38,7 +38,8 @@ import java.util.function.ToDoubleFunction;
  *   <li>{@code drishti.lifecycle.latency.p50|p95|p99} (milliseconds over the recent window), {@code drishti.lifecycle.queue.depth},
  *       {@code drishti.lifecycle.in.flight}.</li>
  * </ul>
- * Every value is read from the part's own snapshot when scraped; a part is registered the first time it is seen.
+ * Every value is read from the board when scraped (the health's number is {@link Health.State#severity}, never an ordinal); a part is
+ * registered the first time it is seen. Engines have the same series from the engine host.
  */
 final class LifecycleMetrics {
 
@@ -48,7 +49,7 @@ final class LifecycleMetrics {
     /** The last snapshot per part, so one scrape reads each part once (the gauges of a part share it for a second). */
     private final Map<String, Cached> cache = new ConcurrentHashMap<>();
 
-    private record Cached(long at, ComponentStats stats, ComponentHealth health) {}
+    private record Cached(long at, ComponentStats stats, Health health) {}
 
     LifecycleMetrics(MeterRegistry registry, LifecycleService service) {
         this.registry = registry;
@@ -57,7 +58,8 @@ final class LifecycleMetrics {
 
     /** Registers the parts not seen yet. */
     void refresh() {
-        service.names().forEach((type, names) -> names.forEach(n -> ensure(type, n)));
+        // engines have their series from the engine host (EngineHostConfiguration.metrics, the same names and tags): not twice
+        service.names().forEach((type, names) -> names.stream().filter(n -> type != Lifecycle.Type.ENGINE).forEach(n -> ensure(type, n)));
     }
 
     private void ensure(Lifecycle.Type type, String name) {
@@ -69,7 +71,7 @@ final class LifecycleMetrics {
         LifecycleMetrics self = this;
         Gauge.builder("drishti.lifecycle.state", self, m -> m.service.part(type, name).state().ordinal()).tags(tags)
                 .description("the part's lifecycle state: 0 new, 1 initialized, 2 running, 3 suspended, 4 failed, 5 shut down").register(registry);
-        Gauge.builder("drishti.lifecycle.health", self, m -> m.snap(type, name).health().status().ordinal()).tags(tags)
+        Gauge.builder("drishti.lifecycle.health", self, m -> m.snap(type, name).health().state().severity()).tags(tags)
                 .description("the part's health: 0 up, 1 degraded, 2 suspended, 3 down").register(registry);
         counter("drishti.lifecycle.requests", tags, s -> s.total().requests(), type, name);
         counter("drishti.lifecycle.errors", tags, s -> s.total().errors(), type, name);

@@ -432,29 +432,29 @@ public final class DuckDbSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
+        java.time.Instant now = java.time.Instant.now();
         if (file == null) {
-            return "DOWN: not started";
+            return com.ash.engine.Health.down(now, "not started");
         }
         if (file.generation() == 0) {
-            return "DOWN: " + (file.problem() != null ? file.problem() : "no DuckDB file at " + file.path());
+            return com.ash.engine.Health.down(now, file.problem() != null ? file.problem() : "no DuckDB file at " + file.path());
         }
         String e = lastError;
         if (e != null) {
-            return "DOWN: " + e;
+            return com.ash.engine.Health.down(now, e);
         }
         if (catalog.problem() != null) {
-            return "UP (" + catalog.problem() + ")";
+            return new com.ash.engine.Health(com.ash.engine.Health.State.UP, List.of(catalog.problem()), now);
         }
         if (file.problem() != null) {
-            return "UP (" + file.problem() + ")";
+            return new com.ash.engine.Health(com.ash.engine.Health.State.UP, List.of(file.problem()), now);
         }
         List<String> notLaidOut = catalog.notLaidOut();
-        String index = catalog.dated().enabled() ? catalog.dated().summary() : null;
         if (notLaidOut.isEmpty()) {
-            return index == null ? "UP" : "UP (" + index + ")";
+            return catalog.dated().enabled() ? new com.ash.engine.Health(com.ash.engine.Health.State.UP, List.of(catalog.dated().summary()), now) : com.ash.engine.Health.up(now);
         }
-        return "UP (not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents)";
+        return new com.ash.engine.Health(com.ash.engine.Health.State.UP, List.of("not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents"), now);
     }
 
     @Override

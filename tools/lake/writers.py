@@ -50,29 +50,6 @@ def predicate_for(day: str, names: list[str], values: tuple | None) -> str:
 
 # ------------------------------------------------------------------------------------------------ choosing an engine
 
-def find_jar(explicit: str | None = None) -> str | None:
-    """--jar (a one-off run), else the newest drishti-server-*-exec.jar in <home>/lib, the one place Drishti's own jars are kept
-    (tools/javacmd.py ``server_jar``; ``python tools/drishti.py build jar`` puts it there); None when there is none."""
-    tools = str(ROOT / "tools")
-    if tools not in sys.path:
-        sys.path.append(tools)
-    import javacmd
-    try:
-        return str(javacmd.server_jar(explicit))
-    except javacmd.JarError:
-        return None
-
-
-def find_java(explicit: str | None = None) -> str | None:
-    """The java the lake tools run, in the one order of every Drishti tool (tools/javacmd.py ``find_java``: --java, --java-home, drishti.java.home, DRISHTI_JAVA_HOME,
-    JAVA_HOME, the PATH), Java 21 or newer (an older one is refused in words); None when there is none."""
-    tools = str(ROOT / "tools")
-    if tools not in sys.path:
-        sys.path.append(tools)
-    import javacmd
-    return javacmd.find_java(explicit, required=False)
-
-
 def deltalake_available() -> bool:
     try:
         import deltalake  # noqa: F401

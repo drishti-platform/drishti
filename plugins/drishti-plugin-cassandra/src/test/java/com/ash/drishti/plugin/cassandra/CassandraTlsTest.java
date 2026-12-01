@@ -145,8 +145,8 @@ class CassandraTlsTest {
         try (CassandraSourcePlugin p = new CassandraSourcePlugin()) {
             p.start(DatedSourceContract.context(settings));
             assertThat(p.fetch(EntityRef.of("trade", "T-1")).orElseThrow().data().get("mtm").asDouble()).isEqualTo(125);
-            assertThat(p.health()).startsWith("UP");
-            assertThat(p.health()).contains("expires");                         // the client certificate is inside the 30-day warning
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).contains("expires");                         // the client certificate is inside the 30-day warning
         }
         // without the client certificate the node refuses the connection: the connector starts and says DOWN
         Map<String, String> noCert = new java.util.HashMap<>(CassandraNode.settings(hostPort, "tls_desk", "tls-cassandra-nocert"));
@@ -156,7 +156,7 @@ class CassandraTlsTest {
         try (CassandraSourcePlugin p = new CassandraSourcePlugin()) {
             p.start(DatedSourceContract.context(noCert));
             // QA3B-11: the refusal is named, with the settings to look at (not only "connecting to Cassandra at …")
-            assertThat(p.health()).startsWith("DOWN").contains("TLS to localhost:")
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN").contains("TLS to localhost:")
                     .contains("the node asks for a client certificate (mutual TLS) and none is set: set tls.cert-file and tls.key-file");
         }
         // a connector without TLS against the TLS-only node
@@ -164,7 +164,7 @@ class CassandraTlsTest {
         plain.put("connect-timeout-ms", "3000");
         try (CassandraSourcePlugin p = new CassandraSourcePlugin()) {
             p.start(DatedSourceContract.context(plain));
-            assertThat(p.health()).startsWith("DOWN").contains("requires TLS (client_encryption_options): set tls.enabled: true");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN").contains("requires TLS (client_encryption_options): set tls.enabled: true");
         }
     }
 }

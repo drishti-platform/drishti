@@ -71,7 +71,7 @@ public final class RabbitMqSourcePlugin extends MessageStateSource {
             throw new com.ash.drishti.api.PluginNotConfigured("rabbitmq needs settings.queues");   // not a fault: the connector is idle
         }
         watch = new com.ash.drishti.api.BrokerWaiting.Watch(sourceName, LOG::info);
-        health.set(com.ash.drishti.api.BrokerWaiting.message(where()));   // until the supervisor has looked
+        health.set(com.ash.drishti.api.BrokerWaiting.waiting(java.time.Instant.now(), where()));   // until the supervisor has looked
         loop = Thread.ofVirtual().name("drishti-rabbitmq-" + sourceName).start(this::firstConnection);
     }
 
@@ -135,11 +135,11 @@ public final class RabbitMqSourcePlugin extends MessageStateSource {
                     watch.connected(where());
                     return;
                 } catch (Exception e) {
-                    health.set("DOWN: " + e.getClass().getSimpleName() + ": " + e.getMessage() + " (retrying)");
+                    health.set(com.ash.engine.Health.down(java.time.Instant.now(), e.getClass().getSimpleName() + ": " + e.getMessage() + " (retrying)"));
                     closeConnection();
                 }
             } else {
-                health.set(com.ash.drishti.api.BrokerWaiting.message(where()));   // calm: the snapshot is served, live updates wait
+                health.set(com.ash.drishti.api.BrokerWaiting.waiting(java.time.Instant.now(), where()));   // calm: the snapshot is served, live updates wait
                 watch.waiting(where());
             }
             if (!pause(backoff)) {
@@ -190,18 +190,25 @@ public final class RabbitMqSourcePlugin extends MessageStateSource {
                     }
                     ch.basicNack(delivery.getEnvelope().getDeliveryTag(), false, true);
                 }
-            }, tag -> health.set("DOWN: consumer cancelled on " + queue));
+            }, tag -> health.set(com.ash.engine.Health.down(java.time.Instant.now(), "consumer cancelled on " + queue)));
         }
-        health.set("UP");
+        health.set(com.ash.engine.Health.up(java.time.Instant.now()));
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
         Connection c = connection;
         if (c != null && !c.isOpen()) {
-            return com.ash.drishti.api.BrokerWaiting.lost(where());
+            return com.ash.drishti.api.BrokerWaiting.lost(java.time.Instant.now(), where());
         }
         return super.health();
+    }
+
+    @Override
+    public java.util.Optional<String> livePaused() {
+        Connection c = connection;
+        return c != null && !c.isOpen() ? com.ash.drishti.api.BrokerWaiting.paused(com.ash.drishti.api.BrokerWaiting.lost(java.time.Instant.now(), where()))
+                : super.livePaused();
     }
 
     private void closeConnection() {

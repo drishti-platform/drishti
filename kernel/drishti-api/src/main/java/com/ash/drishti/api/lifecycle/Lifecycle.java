@@ -16,7 +16,8 @@
 package com.ash.drishti.api.lifecycle;
 
 /**
- * The one lifecycle contract of the kernel (docs/architecture/LIFECYCLE.md): a module, a pack and a connector each implement it, with the
+ * The one lifecycle contract of the kernel (docs/architecture/LIFECYCLE.md): a module, a pack, a connector and a hosted engine (the board's
+ * view of it) each implement it, with the
  * states of {@link LifecycleState} and the transitions of {@link Transition}. Every transition is atomic for its part (one at a time),
  * audited by the host, and refused with {@link LifecycleRefused} ({@code 409 DRS-1036}) when the state does not allow it, changing nothing.
  *
@@ -39,7 +40,9 @@ public interface Lifecycle {
         /** A pack of a module. */
         PACK,
         /** A connector of a module. */
-        CONNECTOR;
+        CONNECTOR,
+        /** An engine, as the engine host last polled it. */
+        ENGINE;
 
         /** The lower-case word for the type ({@code module}, {@code pack}, {@code connector}). */
         public String word() {
@@ -50,7 +53,7 @@ public interface Lifecycle {
     /** The sort of part this is. */
     Type type();
 
-    /** The part's name: the module id, the pack name, the connector name. */
+    /** The part's name: the module id, the pack name, the connector name, the engine id. */
     String name();
 
     /** Where the part stands now. */
@@ -82,8 +85,11 @@ public interface Lifecycle {
         }
     }
 
-    /** UP, DEGRADED, DOWN or SUSPENDED with the reasons in words and when it was checked; cheap, never blocks. */
-    ComponentHealth health();
+    /**
+     * UP, DEGRADED, DOWN or SUSPENDED with the reasons in words and when it was checked: the one shape ({@link com.ash.engine.Health}); cheap,
+     * never blocks (a part's own check is asked through {@link HealthCalls}).
+     */
+    com.ash.engine.Health health();
 
     /** Activity since start and over the recent window; a cheap snapshot. */
     ComponentStats stats();

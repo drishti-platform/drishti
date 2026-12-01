@@ -28,6 +28,7 @@ import unittest
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import drishti  # noqa: E402
+import javacmd  # noqa: E402
 import packregen  # noqa: E402
 
 PACK_YAML = """pack: demo
@@ -283,8 +284,8 @@ class Profile(unittest.TestCase):
 
 def jar_available() -> bool:
     try:
-        drishti.find_jar(None)
-        drishti.find_java(None)
+        javacmd.server_jar(None)
+        javacmd.find_java(None)
         return True
     except Exception:  # CliError: no jar / no java in this checkout
         return False

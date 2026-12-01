@@ -257,7 +257,7 @@
   module.Asker public default java.util.Map<java.lang.String, java.lang.Object> com.ash.drishti.kernel.api.module.Asker.settings()
   module.DrishtiModule public abstract java.lang.String com.ash.drishti.kernel.api.module.DrishtiModule.id()
   module.DrishtiModule public abstract void com.ash.drishti.kernel.api.module.DrishtiModule.start(com.ash.drishti.kernel.api.module.ModuleContext)
-  module.DrishtiModule public default java.util.Map<java.lang.String, java.lang.Object> com.ash.drishti.kernel.api.module.DrishtiModule.health()
+  module.DrishtiModule public default com.ash.engine.Health com.ash.drishti.kernel.api.module.DrishtiModule.health()
   module.DrishtiModule public default void com.ash.drishti.kernel.api.module.DrishtiModule.stop()
   module.EngineWide public abstract java.lang.String com.ash.drishti.kernel.api.module.EngineWide.value()
   module.InlineFigures public static java.util.Map<java.lang.String, java.lang.Object> com.ash.drishti.kernel.api.module.InlineFigures.measure(java.lang.String,java.lang.String)

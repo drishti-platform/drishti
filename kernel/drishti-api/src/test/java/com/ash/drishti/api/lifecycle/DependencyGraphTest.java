@@ -18,6 +18,7 @@ package com.ash.drishti.api.lifecycle;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.ash.engine.Health;
 import com.ash.drishti.api.lifecycle.DependencyGraph.Edge;
 import java.time.Instant;
 import java.util.List;
@@ -90,30 +91,30 @@ class DependencyGraphTest {
     @Test
     void healthRollsUpADependencyDownOrSuspendedAsDegradedNamingIt() {
         Instant now = Instant.now();
-        Map<String, ComponentHealth> h = Map.of(
-                "connector:scenario-lake", ComponentHealth.of(ComponentHealth.Status.SUSPENDED, "suspended by ops", now),
-                "engine:var", ComponentHealth.up(now),
-                "pack:core", ComponentHealth.up(now));
-        ComponentHealth mr = bank().rollUp("pack:market-risk", ComponentHealth.up(now), h::get);
-        assertThat(mr.status()).isEqualTo(ComponentHealth.Status.DEGRADED);
+        Map<String, Health> h = Map.of(
+                "connector:scenario-lake", Health.suspended(now, "suspended by ops"),
+                "engine:var", Health.up(now),
+                "pack:core", Health.up(now));
+        Health mr = bank().rollUp("pack:market-risk", Health.up(now), h::get);
+        assertThat(mr.state()).isEqualTo(Health.State.DEGRADED);
         assertThat(mr.reasons()).containsExactly("needs connector:scenario-lake, which is suspended (suspended by ops)");
-        Map<String, ComponentHealth> down = Map.of("connector:scenario-lake", ComponentHealth.up(now),
-                "engine:var", ComponentHealth.of(ComponentHealth.Status.DOWN, "off", now), "pack:core", ComponentHealth.up(now));
-        ComponentHealth mr2 = bank().rollUp("pack:market-risk", ComponentHealth.up(now), down::get);
-        assertThat(mr2.status()).as("never DOWN for a dependency: it serves what does not read it").isEqualTo(ComponentHealth.Status.DEGRADED);
+        Map<String, Health> down = Map.of("connector:scenario-lake", Health.up(now),
+                "engine:var", Health.down(now, "off"), "pack:core", Health.up(now));
+        Health mr2 = bank().rollUp("pack:market-risk", Health.up(now), down::get);
+        assertThat(mr2.state()).as("never DOWN for a dependency: it serves what does not read it").isEqualTo(Health.State.DEGRADED);
         assertThat(mr2.reasons()).containsExactly("needs engine:var, which is down (off)");
-        ComponentHealth suspendedItself = bank().rollUp("pack:market-risk", ComponentHealth.of(ComponentHealth.Status.SUSPENDED, "suspended", now), down::get);
-        assertThat(suspendedItself.status()).isEqualTo(ComponentHealth.Status.SUSPENDED);
-        Map<String, ComponentHealth> allUp = Map.of("connector:scenario-lake", ComponentHealth.up(now), "engine:var", ComponentHealth.up(now),
-                "pack:core", ComponentHealth.up(now));
-        assertThat(bank().rollUp("pack:market-risk", ComponentHealth.up(now), allUp::get).status()).isEqualTo(ComponentHealth.Status.UP);
+        Health suspendedItself = bank().rollUp("pack:market-risk", Health.suspended(now, "suspended"), down::get);
+        assertThat(suspendedItself.state()).isEqualTo(Health.State.SUSPENDED);
+        Map<String, Health> allUp = Map.of("connector:scenario-lake", Health.up(now), "engine:var", Health.up(now),
+                "pack:core", Health.up(now));
+        assertThat(bank().rollUp("pack:market-risk", Health.up(now), allUp::get).state()).isEqualTo(Health.State.UP);
     }
 
     @Test
     void anOptionalDependencyNeitherDegradesNorRefuses() {
         DependencyGraph g = DependencyGraph.builder().node("pack:a").depends("pack:a", "engine:frtb", Edge.USES, true).build();
         assertThat(g.startProblem(List.of("pack:a"))).isNull();
-        assertThat(g.rollUp("pack:a", ComponentHealth.up(Instant.now()), n -> null).status()).isEqualTo(ComponentHealth.Status.UP);
+        assertThat(g.rollUp("pack:a", Health.up(Instant.now()), n -> null).state()).isEqualTo(Health.State.UP);
     }
 
     @Test

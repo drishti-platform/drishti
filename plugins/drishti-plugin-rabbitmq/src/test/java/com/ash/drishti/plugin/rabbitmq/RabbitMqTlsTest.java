@@ -173,12 +173,13 @@ class RabbitMqTlsTest extends MessageSourceContract {
             Set<String> seen = new LinkedHashSet<>();
             long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
             while (System.nanoTime() < until) {
-                String h = p.health();
+                com.ash.engine.Health health = p.health();
+                String h = com.ash.drishti.api.lifecycle.HealthView.line(health);
                 if (h.startsWith("UP")) {
                     return h;
                 }
-                // the passing states (looking for the broker, connecting) are not a reason: WAITING
-                if (!com.ash.drishti.api.BrokerWaiting.is(h) && !h.startsWith("DOWN: not started")) {
+                // the passing states (looking for the broker, connecting) are not a reason: live updates paused
+                if (!health.livePausedOnly() && !h.startsWith("DOWN: not started")) {
                     seen.add(h);
                 }
                 Thread.sleep(100);

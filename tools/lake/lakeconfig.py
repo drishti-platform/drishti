@@ -59,7 +59,6 @@ def _version_key(v: str) -> tuple:
 
 
 def command(jar: str | None = None, java: str | None = None) -> list[str]:
-    import writers
     if str(pathlib.Path(__file__).resolve().parents[1]) not in sys.path:
         sys.path.append(str(pathlib.Path(__file__).resolve().parents[1]))
     from javacmd import java_cmd as _java_cmd         # every java we start names its temp folder (tools/javacmd.py)
@@ -67,7 +66,8 @@ def command(jar: str | None = None, java: str | None = None) -> list[str]:
 
     def java_cmd(java_bin, args):                     # a short reader of YAML: the command line's temp folder, never the site's data folder
         return _java_cmd(java_bin, args, tmp=os.environ.get("DRISHTI_TMP_DIR") or tempfile.gettempdir())
-    java_bin = writers.find_java(java)
+    import javacmd
+    java_bin = javacmd.find_java(java, required=False)
     if not java_bin:
         raise LakeConfigError("no java found to read the lake files (drishti.java.home in the settings file, DRISHTI_JAVA_HOME, JAVA_HOME, or java on the PATH)")
     d = str(data_dir())                               # the lake files' ${drishti.data.dir}: the data folder of this run (--data-dir, settings, env)
@@ -75,9 +75,9 @@ def command(jar: str | None = None, java: str | None = None) -> list[str]:
     cp = os.environ.get("LAKE_CLASSPATH")
     if cp and not jar:
         return java_cmd(java_bin, [*folders, "-cp", cp, MAIN, "lakes"])
-    j = writers.find_jar(jar)
+    j = javacmd.server_jar(jar, required=False)
     if j:
-        return java_cmd(java_bin, [*folders, f"-Dloader.main={MAIN}", "-jar", j, "lakes"])
+        return java_cmd(java_bin, [*folders, f"-Dloader.main={MAIN}", "-jar", str(j), "lakes"])
     raise LakeConfigError("cannot read the lake files: no server exec jar in <home>/lib (python tools/drishti.py build jar) or LAKE_CLASSPATH names Drishti Lake's jars (lake-config and its dependencies)")
 
 

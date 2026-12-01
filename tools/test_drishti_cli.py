@@ -29,6 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import drishti as D  # noqa: E402
+import javacmd  # noqa: E402
 
 ROOT = D.ROOT
 
@@ -469,8 +470,8 @@ class History(unittest.TestCase):
 class RealJar(unittest.TestCase):
     def test_sutra_lint_on_a_shipped_pack(self):
         try:
-            D.find_jar()
-        except D.CliError:
+            javacmd.server_jar()
+        except javacmd.ResolveError:
             self.skipTest("no drishti-server exec jar built")
         import argparse
         r = D.run_java(argparse.Namespace(jar=None, java=None), ["lint", str(ROOT / "examples" / "packs" / "retail-banking")], capture=True)    # the engine's output stays quiet

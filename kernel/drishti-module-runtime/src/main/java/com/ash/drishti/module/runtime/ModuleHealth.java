@@ -22,15 +22,19 @@ import java.util.List;
  *
  * @param id      the module's id
  * @param version its version, or blank when its manifest did not read
- * @param state   loaded, off, refused, leaving, or not placed (no part of it placed on this node)
+ * @param state   loaded, off, refused, leaving, not placed (no part of it placed on this node), or failed (a loaded module the run-time
+ *                guard took out: the microkernel hardening's module call guard sets it; its words are the reason)
  * @param check   the check that refused it ({@code V1}..{@code V8}, {@code START}), or null
  * @param reason  the words of a refusal or a switch, or null
  * @param notes   notes that do not refuse (an absent signature, a resource warning)
  */
 public record ModuleHealth(String id, String version, State state, String check, String reason, List<String> notes) {
 
-    /** A module's state. */
-    public enum State { LOADED, OFF, REFUSED, LEAVING, NOT_PLACED }
+    /**
+     * A module's load state: not a health verdict (the lifecycle board maps it to one, in one place). {@code FAILED}: loaded, then taken
+     * out at run time by the module call guard (nothing sets it before that guard exists).
+     */
+    public enum State { LOADED, OFF, REFUSED, LEAVING, NOT_PLACED, FAILED }
 
     public ModuleHealth {
         notes = notes == null ? List.of() : List.copyOf(notes);

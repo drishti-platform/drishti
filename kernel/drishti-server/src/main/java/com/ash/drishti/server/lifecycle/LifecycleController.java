@@ -15,7 +15,6 @@
  */
 package com.ash.drishti.server.lifecycle;
 
-import com.ash.drishti.api.lifecycle.ComponentHealth;
 import com.ash.drishti.api.lifecycle.ComponentStats;
 import com.ash.drishti.api.lifecycle.Lifecycle;
 import com.ash.drishti.api.lifecycle.Transition;
@@ -38,15 +37,16 @@ import org.springframework.web.bind.annotation.RestController;
  * The lifecycle's REST API (docs/architecture/LIFECYCLE.md section 8), administrators only, every transition audited:
  *
  * <pre>
- *   GET  /api/v1/admin/lifecycle                                        every module, pack and connector here: state, health, stats; peers' parts not running
+ *   GET  /api/v1/admin/lifecycle                                        every module, pack, connector and engine here: state, health, stats; peers' parts not running
  *   GET  /api/v1/admin/lifecycle/graph                                  the dependency graph: nodes, edges, start order, cycle, missing
  *   GET  /api/v1/admin/{modules|packs|connectors}/{name}/lifecycle      one part: state, since, by, health, stats
  *   POST /api/v1/admin/{modules|packs|connectors}/{name}/lifecycle/{init|start|suspend|resume|shutdown}[?cascade=true]
- *   GET  /api/v1/admin/{modules|packs|connectors}/{name}/health         UP, DEGRADED, SUSPENDED or DOWN, the reasons, when checked
+ *   GET  /api/v1/admin/{modules|packs|connectors|engines}/{name}/health status UP, DEGRADED, SUSPENDED or DOWN, the reasons, when checked
  *   GET  /api/v1/admin/{modules|packs|connectors}/{name}/stats          counters since start and over the window, latency, queue, last activity
  * </pre>
  * A transition the state does not allow is {@code 409 DRS-1036} and changes nothing; a request to a suspended part is {@code 503 DRS-1037}.
- * Engines keep their own paths ({@code /api/v1/engines/{id}/...}, the engine specification's).
+ * Engines keep their own paths for transitions and stats ({@code /api/v1/engines/{id}/...}, the engine specification's); their health is
+ * on the board, so it answers here too.
  */
 @RestController
 public class LifecycleController {
@@ -76,7 +76,8 @@ public class LifecycleController {
             case "modules" -> Lifecycle.Type.MODULE;
             case "packs" -> Lifecycle.Type.PACK;
             case "connectors" -> Lifecycle.Type.CONNECTOR;
-            default -> throw new IllegalArgumentException("a part is a module, a pack or a connector, not '" + plural + "'");
+            case "engines" -> Lifecycle.Type.ENGINE;
+            default -> throw new IllegalArgumentException("a part is a module, a pack, a connector or an engine, not '" + plural + "'");
         };
     }
 
@@ -133,10 +134,11 @@ public class LifecycleController {
         return out;
     }
 
-    @GetMapping("/api/v1/admin/{type:modules|packs|connectors}/{name}/health")
-    public ComponentHealth health(@PathVariable String type, @PathVariable String name, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+    /** One part's verdict from the board, in the one JSON form ({@code status}, {@code reasons}, {@code checkedAt}); engines too. */
+    @GetMapping("/api/v1/admin/{type:modules|packs|connectors|engines}/{name}/health")
+    public Map<String, Object> health(@PathVariable String type, @PathVariable String name, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        return service.part(known(type, name), name).health();
+        return com.ash.drishti.api.lifecycle.HealthView.of(service.part(known(type, name), name).health());
     }
 
     @GetMapping("/api/v1/admin/{type:modules|packs|connectors}/{name}/stats")

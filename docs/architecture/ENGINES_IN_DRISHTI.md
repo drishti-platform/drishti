@@ -135,7 +135,15 @@ someone asks:
   then. A session whose inputs' versions moved since it opened is stale. An input's stamp is fixed when the session opens and every
   read is of the version it names: a read that finds a newer version (a commit the look has not seen yet) marks the session stale and
   is answered "preparing", never with the new rows under the old stamp.
-- Sessions kept open (`snapshot.hot`, set by `DRISHTI_MARKET_RISK_HOT_DATES` for the market-risk engine, default 1; each further date holds its books against `limits.memory-mb`) count business dates, not viewers: every viewer's session of a hot date stays open, at most
+- Memory by bytes: every hosted engine's budget is a slice of the node's one engines pool (heap x (`squeeze-at` - `cache-share` -
+  `in-flight-share`), 0.25 of the heap as shipped). `limits.memory-share` x heap is the engine's floor, always its own; beyond it the
+  engine borrows the pool's room up to `limits.memory-mb` (its ceiling). A reservation that does not fit first closes this engine's warm
+  sessions no call holds, then asks its sessions to `trim` warm state, then takes back what other engines borrowed over their floors,
+  then closes pinned dates (previous before newest); only then `ENG-5002`. When the heap stays over `squeeze-at` for two collections in a
+  row, the engines give back every byte borrowed before the caches are halved. Admin shows each engine's floor, ceiling, use, loan and
+  yields; Admin, Caches the pool. Shares that sum over the pool are scaled at the start and the log says so; explicit `memory-mb` that
+  does not fit turns that engine off in words (`ENG-1016`).
+- Sessions kept open (`snapshot.hot`, set by `DRISHTI_MARKET_RISK_HOT_DATES` for the market-risk engine, default 10: an upper bound; below it the engine's memory slice decides, the newest and previous dates pinned, the least recently used others closed first when room is needed) count business dates, not viewers: every viewer's session of a hot date stays open, at most
   `snapshot.viewers` (8) per date, the least recently used viewer's leaving first. A preparation (start, data version) prepares the
   date as its `as` identity and then as each viewer with a session open, so a viewer reading before a load finds the new version ready;
   a viewer's very first ask of a date opens its own book (per-viewer isolation; a shared book is i9).

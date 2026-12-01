@@ -89,7 +89,11 @@ def test_the_watchdog_stops_the_server_of_a_killed_lane(tmp_path):
     worker.kill()                                                   # a worker killed outright: no clean-up of its own
     worker.wait()
     assert _gone(pid), "the watchdog left the server running"
-    assert not (tmp_path / "k" / "state.json").exists()
+    state = tmp_path / "k" / "state.json"                          # the watchdog kills first, then removes the state (so a stop cut short
+    deadline = time.monotonic() + 20                               # never orphans a server): the state goes right after the server
+    while state.exists() and time.monotonic() < deadline:
+        time.sleep(0.2)   # wait-ok: the watchdog removes the state after the kill
+    assert not state.exists(), "the watchdog left the lane's state behind"
 
 
 def test_a_dead_server_is_replaced(tmp_path, monkeypatch):

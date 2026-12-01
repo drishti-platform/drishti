@@ -135,12 +135,12 @@ def _live_attached(d: Path) -> list[int]:
 
 
 def _stop_locked(d: Path, state: dict | None) -> None:
-    (d / "state.json").unlink(missing_ok=True)               # first: nothing may read a state whose server is going (all readers hold the lock)
     if state:
         _kill([p for p in state.get("pids", []) if p])
         wd = state.get("watchdog")
         if wd and wd != os.getpid():
             _kill([wd])
+    (d / "state.json").unlink(missing_ok=True)
 
 
 def attach(base: Path, key: str, start: Callable[[Path], dict], healthy: Callable[[dict], bool] | None = None) -> dict:

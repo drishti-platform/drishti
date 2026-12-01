@@ -41,7 +41,7 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 28. Docs rewrite carry-ins (2026-12-01): test_docs_gates `holds_only_what_is_built` fails on TEST_SERVERS_REPLAN.md on
    i9b/develop (pre-existing; a plan note in shipped docs) — fix before the drill; 14 help pages are over the new 350 KB page
    budget (changelog 1.8 MB, configuration 1.3 MB, VaR guide 0.9 MB, ...) on a no-growth list — split them in the docs rewrite.
-29. Lake hash drift (2026-12-01): lake_cache.py's hash includes the lake-jar CRCs inside lib/*-exec.jar, so a rebuild of the
+29. DONE 2026-12-01 bd1861aedc (hash from lake inputs only; build 1,288 s -> ~300 s under load, 116 JVMs -> 3-6). Lake hash drift (2026-12-01): lake_cache.py's hash includes the lake-jar CRCs inside lib/*-exec.jar, so a rebuild of the
    same commit (or any commit that does not touch lake inputs) can change the hash and force a fresh lake build (~minutes, heavy).
    The hash must cover only what shapes the lake: testdata, loader/lake library VERSION + source digest, build options
    (exposure set, dates) — reproducible across rebuilds. Fix before the drill (drill rule: lakes built once, alone).

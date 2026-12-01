@@ -527,8 +527,19 @@ the drill's.
 - **`--staged`.** The browser lane runs alone, then the other lanes at once (`drill_lanes.py stages`); a loaded machine breaks browser tests, so the
   two never overlap. Tracked files a stage changed are reset (and listed) before the next; a stage is refused while a tracked file stays
   changed. A failed stage stops the later ones unless `--keep-going`. No push.
-- **Worker sizing.** Defaults by the machine: browser `max(2, CPUs/6)`, other `max(2, CPUs/4)` (24 CPUs: 4 and 6); `DRILL_BROWSER_WORKERS` and
-  `DRILL_OTHER_WORKERS` override, and the drill prints which it used.
+- **One stage, by priority (the default).** Every lane starts at once after the gate; the browser lane at normal priority, the other console lane,
+  the tools' lanes, the containers, anywhere and drop-in lanes at nice 5, the Java lanes at nice 10 (their test forks inherit it). `--staged`
+  stays for a machine that cannot carry them together.
+- **Worker sizing.** Defaults by the machine: browser `max(2, CPUs/3)` at most 12, other `max(2, CPUs/4)`, each tools lane `max(2, CPUs/6)`
+  (24 CPUs: 8, 6 and 4); the browser workers share the lane servers (3.32). `DRILL_BROWSER_WORKERS`, `DRILL_OTHER_WORKERS` and
+  `DRILL_TOOLS_WORKERS` override, and the drill prints which it used.
+- **The tools' lanes.** Each is one pytest session under pytest-xdist (`--dist loadfile`, the files longest first by the recorded durations,
+  `drill_plan.py order`); every test writes to its own `tmp_path`, so a test that is not parallel-safe is fixed, never serialised.
+- **Budgets.** `drill_plan.py budgets` holds each lane's wall budget (the 50-minute drill: gate 420 s, browser 2100 s, other, tools-a and tools-b
+  600 s each, Java 2400 s, total 3000 s; `DRILL_BUDGET_<LANE>` overrides). The drill prints the plan when the lanes start and names every lane
+  over its budget at the end (a report, not a failure); `tools/drill.sh --plan` prints the plan and runs nothing.
+- **The Java 21 split.** `DRILL_JAVA_CORE_ARGS` and `DRILL_JAVA_IT_ARGS` (Maven arguments; `DRILL_JAVA_<X>_GOALS`, default `clean verify`) run
+  the Java 21 verify as two concurrent lanes, `java-core` and `java-it`, each in a copy of its own, in place of `java21`.
 - **No tracked file written.** At its end the drill lists every tracked file it changed (or reset between stages) and fails.
   `tools/drillkit/test_drill_staging.py` holds the rules for the first three.
 

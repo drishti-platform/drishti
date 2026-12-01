@@ -28,7 +28,9 @@ from test_live_tabs_browser import browser  # noqa: E402,F401 - the shared brows
 from test_pack_designer_browser import designer, sign_in  # noqa: E402,F401 - the scratch server of the designer's tests
 from wb_live import BROWSER_WAIT_MS  # noqa: E402
 
-pytestmark = pytest.mark.spread
+# one group on one worker with test_pack_designer(_source)_browser.py: they share the session server of the designer (a server of its own,
+# sign-in on, the files store in its folder); spread, every worker that took one of their tests started and kept one more server
+pytestmark = pytest.mark.xdist_group("pack_designer")
 ROOT = CONSOLE.parent
 LONG = max(BROWSER_WAIT_MS, 240_000)
 sys.path.insert(0, str(ROOT / "tools" / "packgen"))

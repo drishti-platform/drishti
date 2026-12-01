@@ -44,14 +44,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 #: every lane of the full drill's second stage (tools/drill.sh), in its order
-LANES = ("browser", "other", "tools-a", "tools-b", "java21", "java25", "containers", "anywhere", "dropin")
+LANES = ("browser", "other", "tools-a", "tools-b", "java21", "java-core", "java-it", "java25", "containers", "anywhere", "dropin")
+#: the Java 21 verify as two concurrent Maven lanes (tools/drill.sh: DRILL_JAVA_CORE_ARGS and DRILL_JAVA_IT_ARGS); a drill runs either java21 or these two
+JAVA21_SPLIT = ("java-core", "java-it")
 ALL = frozenset(LANES)
-_JAVA_RUNS = frozenset({"browser", "tools-a", "tools-b", "java21", "java25", "containers", "anywhere", "dropin"})   # what starts the server jar or the Java code
+_JAVA_RUNS = frozenset({"browser", "tools-a", "tools-b", "java21", *JAVA21_SPLIT, "java25", "containers", "anywhere", "dropin"})   # what starts the server jar or the Java code
 #: path (regular expression) -> the lanes a change there can reach; a path reaches the union of every rule it matches, and a path no
 #: rule matches reaches every lane (the safe default: a new folder is tested everywhere until a rule names it). Measured, not guessed:
 #: Java tests read the console's files and the documents (ConsoleFiguresTest, DocumentedSutrasTest, ...) and the tools' tests read
 #: both, so a console or documentation change reaches the Java and tools lanes too; only the console's own tests stay in its lanes.
-_DOCS_READERS = frozenset({"browser", "other", "tools-a", "tools-b", "java21"})
+_DOCS_READERS = frozenset({"browser", "other", "tools-a", "tools-b", "java21", *JAVA21_SPLIT})
 LANE_RULES: tuple[tuple[str, frozenset[str]], ...] = (
     (r"^tools/drill\.sh$|^tools/drillkit/|^tools/drill-[^/]+\.txt$", ALL),                       # the drill itself
     (r"^docs/|^tools/docs/|\.md$|(^|/)help\.yaml$", _DOCS_READERS),                               # Help, the guides' checks, docs tests
@@ -70,7 +72,7 @@ LANE_RULES: tuple[tuple[str, frozenset[str]], ...] = (
 )
 
 
-STAGES = (("browser",), ("other", "tools-a", "tools-b", "anywhere", "dropin", "containers"), ("java21", "java25"))
+STAGES = (("browser",), ("other", "tools-a", "tools-b", "anywhere", "dropin", "containers"), ("java21", *JAVA21_SPLIT, "java25"))
 
 
 def stage_groups(selected: list[str], staged: bool) -> list[list[str]]:

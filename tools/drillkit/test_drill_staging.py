@@ -29,10 +29,10 @@ SHA = "a" * 40
 
 class Workers(unittest.TestCase):
     def test_sized_by_the_machine(self):
-        self.assertEqual(P.sized_workers(24), (4, 6))
-        self.assertEqual(P.sized_workers(8), (2, 2))
-        self.assertEqual(P.sized_workers(2), (2, 2))
-        self.assertEqual(P.sized_workers(48), (8, 12))
+        self.assertEqual(P.sized_workers(24), (8, 6, 4))
+        self.assertEqual(P.sized_workers(8), (2, 2, 2))
+        self.assertEqual(P.sized_workers(2), (2, 2, 2))
+        self.assertEqual(P.sized_workers(48), (12, 12, 8))
 
 
 class Staged(unittest.TestCase):

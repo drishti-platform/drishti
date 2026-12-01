@@ -29,6 +29,10 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    its own PackagedServer or builds its own lake fails unless allow-listed with a reason (server-wide state changers only).
    The SAME guard for Python/browser tests (owner 2026-12-01): the i9a drill's browser lane ran 1 shared server + 5 per-file servers
    (pybi, bilive, bimulti, bireports, analyse fixtures, ~7.8 GB); convert them to the lane server or allow-list with the state they change.
+26. Side-by-side + heap (Fable diagnosis ~/drishti-bench-scratch/plans/i9b-sidebyside-diagnosis.md, 2026-12-01): 2.1 hot dates on the
+   lane engine server + evidence copied on exit, and the shared lake on --exposure demo (running); P1 engine kit eviction grace
+   (running); P2 Risk MarketExtras read per need and counted honestly (after the follow-ups lane leaves drishti-risk); P3 kernel
+   holder hunt: ~1.2 GB live at start outside the budget (JFR old-object run when load allows) -> Fable review of the fix.
 25. Kit absence law vs optional inputs (Risk step 6, 2026-12-01): a TCK case cannot carry an optional input that changes the answer
    (binding CSA, DRC/RRAO rows, FX conversion, limit rows) because the absence law fails when an undeclared optional input moves
    the answer; those inputs are therefore only covered where they have no effect. Fable to decide in the kit spec (declare optional

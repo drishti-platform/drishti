@@ -29,7 +29,7 @@ from pathlib import Path
 import pytest
 
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
-from wb_live import _stack
+from wb_live import lane_stack
 
 SHOTS = os.environ.get("DRISHTI_DATA_OUT_SHOTS")
 
@@ -42,14 +42,9 @@ def shot(pg, name):
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
+    """The lane's common server: the profile has Arrow Flight on (a free port) with a throw-away TLS PKI (tools/lane_profile.py)."""
     pytest.importorskip("cryptography")
-    from test_flight_client import _pki
-    tls = tmp_path_factory.mktemp("flight-tls")
-    cert, key = _pki(tls)
-    (tls / "server.pem").write_bytes(cert)
-    (tls / "server.key").write_bytes(key)
-    yield from _stack(tmp_path_factory, {"DRISHTI_OFFLINE": "true", "DRISHTI_FLIGHT_ENABLED": "true", "DRISHTI_FLIGHT_PORT": "0",
-                                         "DRISHTI_FLIGHT_TLS_CERT": str(tls / "server.pem"), "DRISHTI_FLIGHT_TLS_KEY": str(tls / "server.key")})
+    yield lane_stack(tmp_path_factory)
 
 
 def open_page(browser, stack, query=""):

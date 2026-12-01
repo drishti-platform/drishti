@@ -16,7 +16,7 @@
 them), on a server over the page walk's lake (test_page_walk_browser.py's stack: the same cached lake, ending on SNAPSHOT_DATE so the
 figures never move).
 
-The pages are in four groups (GROUPS), one test file each (test_snapshots_<group>_browser.py), so the lane's workers capture them side
+The pages are in six groups (GROUPS), one test file each (test_snapshots_<group>_browser.py), so the lane's workers capture them side
 by side; each file's server has opened nothing before its snapshots (no recent pages, no workspaces). A page is captured once it says it
 has drawn: the page's settled signal (``Drishti.settled``: every chart drawn and its animation done, every grid drawn, no request of
 the page's own unanswered, the page quiet) and the page's own ready state where it has one (``wait``); a second capture must then
@@ -85,10 +85,12 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
 }
 
 #: the four groups, each about a quarter of the captures' time: every key page in exactly one (test_snapshot_groups.py checks it)
-GROUPS: dict[str, tuple[str, ...]] = {
-    "home": ("home", "home-risk", "home-trading", "home-market", "home-markets", "world", "help", "elements-gallery", "elements-playground"),
+GROUPS: dict[str, tuple[str, ...]] = {    # six, each under 300 s (home and pages took 342 s and 391 s as one file each)
+    "home": ("home", "home-risk", "home-trading", "home-market", "home-markets"),
+    "world": ("world", "help", "elements-gallery", "elements-playground"),
     "var": ("var-bank", "var-desk", "var-basket", "why-it-moved", "mr-cube", "frtb", "simm", "exposure"),
-    "pages": ("pivot", "bi-report", "form", "trades", "curves", "fund", "useq"),
+    "pages": ("pivot", "bi-report", "form", "trades"),
+    "data": ("curves", "fund", "useq"),
     "admin": ("admin-connectors", "admin-loads", "admin-upload", "admin-bindings", "admin-cluster-modules", "admin-modules",
               "admin-white-label"),
 }

@@ -23,18 +23,27 @@ import json
 import pytest
 
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
-from wb_live import BROWSER_WAIT_MS, TOKEN_SECRET, _stack
+import collab_cast
+from wb_live import BROWSER_WAIT_MS, lane_stack
 
 TRADE = "1000001"
 SECRET = "TRDR-FROSSI"                   # the trade's TRADER_ID: a masked field for anyone who is not raw
 PASSWORD = "long-enough-pass-1"
-PIN = "2026-09-29"
+PIN = collab_cast.PIN
+ANN, RAVI, RNG = "ann", "ravi", "rng"     # the people: their own names on the lane's server (collab_cast.bind)
 
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    """The live stack with sign-in on (the development administrator: drishti-dev-admin / drishti-dev-admin123)."""
-    yield from _stack(tmp_path_factory, {"DRISHTI_SECURITY_ENABLED": "true", "DRISHTI_TOKEN_SECRET": TOKEN_SECRET}, auth=True)
+    """The lane's common server (sign-in on; the development administrator: drishti-dev-admin / drishti-dev-admin123)."""
+    yield lane_stack(tmp_path_factory)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def cast(request, stack):
+    """This file's own trade, its TRADER_ID (SECRET), the pinned date and its own people on this worker (collab_cast.py: the lane's
+    common server holds every worker's)."""
+    collab_cast.bind(request, stack)
 
 
 def sign_in(browser, base, user, password, viewport=None):
@@ -61,7 +70,7 @@ def people(browser, stack):
     """The administrator makes the cast: ann (author, market-risk), ravi (trader, masked), rng (market-risk)."""
     base = str(stack)
     admin = sign_in(browser, base, "drishti-dev-admin", "drishti-dev-admin123")
-    for name, display, roles in (("ann", "Ann Author", ["market-risk"]), ("ravi", "Ravi Kumar", ["trader"]), ("rng", "Rachel Ng", ["market-risk"])):
+    for name, display, roles in ((ANN, "Ann Author", ["market-risk"]), (RAVI, "Ravi Kumar", ["trader"]), (RNG, "Rachel Ng", ["market-risk"])):
         status, out = api(admin, base, "/admin/api/users", {"username": name, "displayName": display, "roles": roles, "packs": ["trading", "counterparty-risk", "market-risk"], "enabled": True,
                                                             "password": PASSWORD, "mustChangePassword": False})
         assert status == 201, out
@@ -91,8 +100,8 @@ def post_by_keyboard(pg, text):
 
 def test_two_people_discuss_a_trade_with_a_mention_a_masked_value_and_open_as_it_was(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD)
-    ravi = sign_in(browser, base, "ravi", PASSWORD)
+    ann = sign_in(browser, base, ANN, PASSWORD)
+    ravi = sign_in(browser, base, RAVI, PASSWORD)
     ravi.goto(base + "/t")
     ravi.locator("[data-bell]").wait_for()
     open_view(ann, base, f"?asOf={PIN}")                                     # Ann writes on a past date
@@ -101,11 +110,11 @@ def test_two_people_discuss_a_trade_with_a_mention_a_masked_value_and_open_as_it
     ann.locator("#aboutDrawer:not([hidden])").wait_for()
     assert ann.locator("#discTab").get_attribute("aria-selected") == "true"
     wait(ann, "document.activeElement && document.activeElement.id === 'discBody'")
-    ann.keyboard.type("@rav")                                                # the mention picker: users and roles from the directory
+    ann.keyboard.type("@" + RAVI)                                            # the mention picker: users and roles from the directory
     ann.locator(".di-combo-pop [role=option]").first.wait_for()                     # drishti-inputs' listbox, floating in the page
     assert "Ravi Kumar" in ann.locator(".di-combo-pop").inner_text()
     ann.keyboard.press("Enter")
-    assert ann.locator("#discBody").input_value().startswith("@ravi ")
+    assert ann.locator("#discBody").input_value().startswith(f"@{RAVI} ")
     ann.keyboard.type(f"did {SECRET} book this? The trader is {{$.TRADER_ID}} and the quantity is {{")   # a typed secret, a typed quote, the { picker
     ann.locator(".di-combo-pop [role=option]").first.wait_for()
     ann.keyboard.type("QUANTITY")
@@ -117,7 +126,7 @@ def test_two_people_discuss_a_trade_with_a_mention_a_masked_value_and_open_as_it
     msg = ann.locator("[data-disc-msg]").inner_text()
     assert "1 person notified" in msg and "hidden from some readers" in msg      # the warning about the typed value is shown to the author
     ann.locator(".disc-c").first.wait_for()
-    assert ann.locator(".disc-c .disc-mention").first.inner_text() == "@ravi"
+    assert ann.locator(".disc-c .disc-mention").first.inner_text() == "@" + RAVI
     assert SECRET in ann.locator(".disc-c").first.inner_text()                  # Ann may see it
 
     # the bell, without a reload
@@ -143,7 +152,7 @@ def test_two_people_discuss_a_trade_with_a_mention_a_masked_value_and_open_as_it
 
 def test_edit_in_the_window_retract_and_a_moderators_hide(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD)
+    ann = sign_in(browser, base, ANN, PASSWORD)
     open_view(ann, base)
     post_by_keyboard(ann, "First thought on the curve.")
     item = ann.locator(".disc-c").first
@@ -157,7 +166,7 @@ def test_edit_in_the_window_retract_and_a_moderators_hide(stack, people, browser
     ann.locator(".disc-c button", has_text="(edited)").click()                   # the earlier version is kept and shown
     ann.locator(".disc-hist li", has_text="First thought").wait_for()
 
-    rng = sign_in(browser, base, "rng", PASSWORD)                                 # someone else cannot edit or retract it
+    rng = sign_in(browser, base, RNG, PASSWORD)                                 # someone else cannot edit or retract it
     open_view(rng, base)
     rng.keyboard.press("Alt+n")
     rng.locator(".disc-c", has_text="Second thought").wait_for()
@@ -190,7 +199,7 @@ def test_edit_in_the_window_retract_and_a_moderators_hide(stack, people, browser
 
 def test_a_panel_thread_from_its_badge_and_follow_resolve_and_mute(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD)
+    ann = sign_in(browser, base, ANN, PASSWORD)
     open_view(ann, base)
     badge = ann.locator("[data-disc-panel-open]").first
     pid = badge.get_attribute("data-disc-panel-open")
@@ -219,7 +228,7 @@ def test_a_panel_thread_from_its_badge_and_follow_resolve_and_mute(stack, people
 
 def test_keyboard_only_tabs_escape_and_focus(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD)
+    ann = sign_in(browser, base, ANN, PASSWORD)
     open_view(ann, base)
     ann.locator("[data-discussion-open]").focus()
     ann.keyboard.press("Enter")
@@ -248,7 +257,7 @@ def test_keyboard_only_tabs_escape_and_focus(stack, people, browser):
 
 def test_the_drawer_is_a_bottom_sheet_on_a_phone(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD, viewport={"width": 390, "height": 800})
+    ann = sign_in(browser, base, ANN, PASSWORD, viewport={"width": 390, "height": 800})
     ann.goto(f"{base}/v/trade/{TRADE}")
     ann.locator(".vtitle .vid").wait_for()
     ann.locator("[data-disc-panel-open]").first.wait_for(state="attached")

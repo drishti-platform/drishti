@@ -41,9 +41,9 @@ VAR_DATA = var_data("trades/murex")
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    """A server of this file's own (the MR cube on, the compute engine off) over the cached lake, which it only reads."""
+    """The lane's common server over the shared lake, which it only reads (the MR cube is on by default: config/engines/mr-cube.yaml)."""
     lake = shared_lake(tmp_path_factory)
-    yield from var_server(tmp_path_factory, lake, DRISHTI_COMPUTE_ENABLED="false", DRISHTI_MR_CUBE_ENABLED="true")
+    yield from var_server(tmp_path_factory, lake, shared=True)
 
 
 def fetch(pg, method, path, body=None):

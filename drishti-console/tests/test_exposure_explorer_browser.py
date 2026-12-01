@@ -45,7 +45,7 @@ SET = "NSET:NS-ALDERSHOT-LDN"                 # 194 trades under a CSA (threshol
 PAINT_S = 120                                 # a first answer on a loaded machine (the date loads from the lake, the trades' paths too)
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="session")   # the lane's common server: one for the session (the tests are spread over the workers: 830 s on one)
 def stack(tmp_path_factory):
     """The shared lake (the test data's own dates with the exposure engine's committed run, built once per source hash by the Java loader;
     read-only, the server writes its own folders). The VaR files' heap: at the default 768 MB the server's heap stayed above 85% from the
@@ -101,6 +101,7 @@ def head(pg, field):
     return pg.evaluate("window.Drishti.ExposureExplorer.state.head[%r]" % field)
 
 
+@pytest.mark.spread
 def test_from_the_bank_to_a_trade_in_place_and_back(stack, browser):
     pg = open_exp(browser, str(stack), "/go?q=" + "EXP BANK <GO>".replace(" ", "+"))
     assert "/exposure" in pg.url
@@ -162,6 +163,7 @@ def test_from_the_bank_to_a_trade_in_place_and_back(stack, browser):
     pg.close()
 
 
+@pytest.mark.spread
 def test_by_tenor_and_the_switches_change_the_figures(stack, browser):
     pg = open_exp(browser, str(stack), "/exposure?scope=" + SET)
     painted(pg, SET)
@@ -198,6 +200,7 @@ def test_by_tenor_and_the_switches_change_the_figures(stack, browser):
     pg.close()
 
 
+@pytest.mark.spread
 def test_pre_deal_check_opens_from_a_counterparty_and_the_server_answers(stack, browser):
     """The explorer has no Pre-deal tab (one way): Pre-deal check › on a counterparty opens Counterparties → Pre-deal check at it; a
     booked trade of its largest netting set, copied by the exact method, is checked by the server's pre-deal service, its verdict drawn
@@ -221,6 +224,7 @@ def test_pre_deal_check_opens_from_a_counterparty_and_the_server_answers(stack, 
     pg.close()
 
 
+@pytest.mark.spread
 def test_a_netting_set_without_paths_says_so(stack, browser):
     tree = get(str(stack), "/api/exposure/tree")
     missing = [s["scope"] for g in tree.get("groups") or [] for cp in g.get("children") or [] for s in cp.get("children") or [] if s.get("noPaths")]
@@ -233,6 +237,7 @@ def test_a_netting_set_without_paths_says_so(stack, browser):
     pg.close()
 
 
+@pytest.mark.spread
 def test_on_a_phone_no_sideways_scroll_and_f1_opens_the_guide(stack, browser):
     pg = open_exp(browser, str(stack), "/exposure?scope=" + CPTY, {"width": 390, "height": 844})
     painted(pg, CPTY)

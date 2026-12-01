@@ -49,8 +49,8 @@ WIDE = """() => document.documentElement.scrollWidth > document.documentElement.
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    """The VaR explorer's stack (test_var_explorer_browser.py): its data, the compute workers off."""
-    yield from var_server(tmp_path_factory, shared_lake(tmp_path_factory), DRISHTI_COMPUTE_ENABLED="false")
+    """The lane's common server over the shared lake (the VaR explorer's data; TEST_SERVERS_REPLAN)."""
+    yield from var_server(tmp_path_factory, shared_lake(tmp_path_factory), shared=True)
 
 
 def open_page(browser, base, query, block_arrow=False, size=None):  # noqa: F811

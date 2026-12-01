@@ -19,15 +19,25 @@ nothing ticked no picture travels.
 Skipped when Playwright, Chromium, the built server jar or a JDK is missing (wb_live.py). Every wait is wb_live.BROWSER_WAIT_MS."""
 import pytest
 
-from test_collab_polish_browser import PASSWORD, TRADE, api, people, sign_in  # noqa: F401 - fixtures and helpers
+import collab_cast
+from test_collab_polish_browser import PASSWORD, api, people, sign_in  # noqa: F401 - fixtures and helpers
 from test_workbench_browser import browser, wait  # noqa: F401
-from wb_live import TOKEN_SECRET, _stack
+from wb_live import lane_stack
+
+TRADE, ANN, RAVI, RNG, CMP = "1000001", "ann", "ravi", "rng", "cmp"   # this file's own on the lane's server (collab_cast.bind)
 
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    yield from _stack(tmp_path_factory, {"DRISHTI_SECURITY_ENABLED": "true", "DRISHTI_TOKEN_SECRET": TOKEN_SECRET,
-                                         "DRISHTI_COLLAB_SNAPSHOTS_ENABLED": "true"}, auth=True)
+    """The lane's common server (its profile has collaboration pictures on: tools/lane_profile.py)."""
+    yield lane_stack(tmp_path_factory)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def cast(request, stack):
+    """This file's own trade, its TRADER_ID (SECRET), the pinned date and its own people on this worker (collab_cast.py: the lane's
+    common server holds every worker's)."""
+    collab_cast.bind(request, stack)
 
 
 def open_dialog(ann, base):
@@ -35,7 +45,7 @@ def open_dialog(ann, base):
     ann.locator(".vtitle .vid").wait_for()
     ann.keyboard.press("Alt+s")
     ann.locator("[data-share-dialog]:not([hidden])").wait_for()
-    ann.keyboard.type("rav")
+    ann.keyboard.type(RAVI)
     ann.locator(".di-combo-pop [role=option]").first.wait_for()          # drishti-inputs' combobox list
     ann.keyboard.press("Enter")
     ann.locator("[data-shr-chips] .shr-chip").first.wait_for()
@@ -43,7 +53,7 @@ def open_dialog(ann, base):
 
 def test_the_option_previews_the_picture_and_the_recipient_sees_it(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD)
+    ann = sign_in(browser, base, ANN, PASSWORD)
     open_dialog(ann, base)
     assert ann.locator("[data-shr-picture-row]").is_visible()                         # the server allows pictures for this kind
     ann.locator("[data-shr-picture]").check()
@@ -55,7 +65,7 @@ def test_the_option_previews_the_picture_and_the_recipient_sees_it(stack, people
     ann.locator("[data-shr-note]").press("Control+Enter")
     wait(ann, "document.querySelector('[data-shr-result]').textContent.indexOf('Sent to 1') === 0")
 
-    ravi = sign_in(browser, base, "ravi", PASSWORD)
+    ravi = sign_in(browser, base, RAVI, PASSWORD)
     ravi.goto(base + "/inbox")
     ravi.locator(".inbox-row.unread a.inbox-open").first.click()
     ravi.locator("[data-share-banner]").wait_for()
@@ -67,13 +77,13 @@ def test_the_option_previews_the_picture_and_the_recipient_sees_it(stack, people
 
 def test_without_the_tick_no_picture_travels(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD)
+    ann = sign_in(browser, base, ANN, PASSWORD)
     open_dialog(ann, base)
     assert ann.locator("[data-shr-preview-img]").is_hidden()
     ann.locator("[data-shr-note]").fill("No picture this time.")
     ann.locator("[data-shr-note]").press("Control+Enter")
     wait(ann, "document.querySelector('[data-shr-result]').textContent.indexOf('Sent to 1') === 0")
-    ravi = sign_in(browser, base, "ravi", PASSWORD)
+    ravi = sign_in(browser, base, RAVI, PASSWORD)
     ravi.goto(base + "/inbox")
     ravi.locator(".inbox-row.unread a.inbox-open").first.click()
     ravi.locator("[data-share-banner]").wait_for()

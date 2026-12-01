@@ -37,6 +37,8 @@ PRIVATE_MODULES = {"bi_stack", "bi_live_stack", "bi_data_stack", "bi_gov_stack",
                    "news_stack", "net_stack", "S", "w1", "rs"}
 #: the call names that start a JVM inline
 INLINE = {"java_cmd"}
+#: an own server several files share, one start for the group on one worker (wb_live.own_group_stack): still own, listed
+OWN_GROUP = {"own_group_stack", "trade_grain_server", "mail_stack"}
 #: files that start a JVM that is no Drishti server (never listed: they cost no server)
 NOT_A_SERVER = {"test_java_launch_guard.py": "checks the command line every JVM is started with",
                 "test_client_examples.py": "runs a Java client example, no server"}
@@ -93,6 +95,8 @@ def own_server_calls(path: Path) -> list[str]:
             found.append(f"{line}: engine_stack")
         elif name in INLINE:
             found.append(f"{line}: a JVM launched inline")
+        elif name in OWN_GROUP:
+            found.append(f"{line}: an own server its group of files shares ({name})")
         elif name in common:
             continue
         elif name.endswith("Stack") and name != "Stack":
@@ -160,6 +164,7 @@ def test_the_scan_finds_each_way_to_start_a_server(tmp_path):
         "c.py": "import bi_live_stack as S\ndef f(t):\n    S.LiveStack(t).start()\n",
         "d.py": "def f(t):\n    java_cmd('java', [])\n",
         "e.py": "import bi_stack\ndef f(t):\n    bi_stack.Stack(t).start()\n",
+        "k.py": "def f(r, t):\n    yield from trade_grain_server(r, t)\n",
     }
     fine = {
         "f.py": "def f(t):\n    yield from _stack(t, {})\n",

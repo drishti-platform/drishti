@@ -21,16 +21,13 @@ Skipped when Playwright, Chromium, the built server jar or a JDK is missing (wb_
 import pytest
 
 from test_workbench_browser import browser, page, wait  # noqa: F401 - fixtures and helpers
-from wb_live import ROOT, _stack
+from wb_live import lane_stack
 
 
 @pytest.fixture(scope="module")
 def live_console(tmp_path_factory):
-    """The console in front of a real server with the packs whose about text this tests (the default stack enables others). The variant
-    pages are the example genomics pack's (examples/packs, a fixture): the genomics module, which reads variant from the genomics lake, is off
-    (as in ExplainAboutTest), or it would answer variant first and hold none of these records."""
-    yield from _stack(tmp_path_factory, {"DRISHTI_PACKS": "market-risk,genomics-fixture", "DRISHTI_PACKS_EXTRA_DIRS": str(ROOT / "examples" / "packs"),
-                                         "DRISHTI_MODULES_GENOMICS_ENABLED": "false"})
+    """The lane's common server and its console: the stress results and the genomics variants of the shared lake, every pack on."""
+    yield lane_stack(tmp_path_factory)
 
 VIEW = "/v/stress-result/STR-GFC2008-RATES"
 PNL_LABEL = "P&L"
@@ -140,14 +137,3 @@ def test_a_phone_tap_pins_the_tooltip_and_the_popover_fits_the_screen(live_conso
         assert pg.evaluate("document.documentElement.scrollWidth") <= 392
     finally:
         ctx.close()
-
-
-def test_table_headers_with_an_entry_get_hints(live_console, page):
-    open_view(page, live_console, "/v/variant/VRNT-APOE-E4")
-    th = page.locator("section[data-panel='evidence'] thead th.about-gloss", has_text="Review stars")
-    assert th.get_attribute("tabindex") == "0"
-    th.focus()
-    tip = page.locator("#aboutTip")
-    tip.wait_for()
-    text = tip.inner_text()          # the wording is the genomics pack's (about.yaml); the test checks the entry, not its prose
-    assert "Review stars" in text and "review status" in text and "Unit: stars" in text

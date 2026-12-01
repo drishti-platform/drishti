@@ -67,3 +67,19 @@ def trade_grain_lake(lake: Path, budget: int = 40) -> Path:
         return lake_cache.cached("trade-grain|" + str(lake) + "|" + str(budget), build) / "delta"
     except RuntimeError as e:
         pytest.skip(str(e))
+
+
+#: the xdist group of the files that read the trade-grain lake: one own server for them on one worker (wb_live.own_group_stack)
+GROUP = "own-trade-grain"
+#: its settings (the same for every file of the group): the full 509-scenario window the explorer's figures are written for
+SETTINGS = {"DRISHTI_COMPUTE_ENABLED": "false", "DRISHTI_VAR_SCENARIO_WINDOW": "all"}
+
+
+def trade_grain_server(request, tmp_path_factory):
+    """The own server over the trade-grain lake (a lake no profile reads), shared by the files of :data:`GROUP` (own-browser-servers.txt):
+    ``yield from trade_grain_server(request, tmp_path_factory)`` in a module fixture of a file marked ``pytest.mark.xdist_group(GROUP)``."""
+    import wb_live
+    from var_stack import shared_lake, var_server
+    lake = trade_grain_lake(shared_lake(tmp_path_factory))
+    yield from wb_live.own_group_stack(request, GROUP, (str(lake), tuple(sorted(SETTINGS.items()))),
+                                       lambda: var_server(tmp_path_factory, lake, own=True, **SETTINGS))

@@ -27,7 +27,10 @@ from playwright.sync_api import expect  # noqa: E402
 
 import bi_live_stack as S  # noqa: E402
 from bi_live_stack import CONSOLE_URL, PASSWORD, REPORT  # noqa: E402
-from test_bi_live_browser import browser, clean, sign_in, stack  # noqa: E402,F401  (the module's stack and browser fixtures)
+from test_bi_live_browser import GROUP, browser, clean, sign_in, stack  # noqa: E402,F401  (the module's stack and browser fixtures)
+
+#: one own server with test_bi_live_browser.py (its group: one worker, one start)
+pytestmark = pytest.mark.xdist_group(GROUP)
 import select_helpers  # noqa: E402
 
 BOARD_REPORT = "file:report:live-trading-desk"

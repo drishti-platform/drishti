@@ -424,13 +424,15 @@ native maths and memory access, codecs, the store libraries); it starts once 20 
 
 ### 3.19 The page walk
 
-`drishti-console/tests/test_page_walk_browser.py` (helpers in `page_walk.py`) runs in every drill's browser lane. On a real server over the cached
-demo lake of `WALK_DATA` (the bank, its desks, the Murex and Endur trades and their VaR inputs, the exposure engine's committed run, the funds
-and the US equities, so the Trades, EXP, FUND and USEQ pages show data), with the capital-markets packs enabled and the Markets lens beside
-the four default ones, signed in as the administrator, it opens:
+`drishti-console/tests/test_page_walk_browser.py` (helpers in `page_walk.py`) runs in every drill's browser lane, in the **pristine phase**
+(marked `pristine`, with the visual snapshots: the drill runs `-m pristine` first, before any other test has saved anything on the server).
+On the lane's common server S1 (`tools/lane_profile.py` `auth`: the ONE shared lake with its connectors and its own lakes, every pack of the
+default distribution, the Markets lens beside the four default ones, the data inbox on), signed in as the worker's desk user (an
+administrator), it opens:
 
 - every page of `config/sitemap.yaml`: each menu item (an item with only a command opens `/go?q=<command> <GO>`), the in-context pages, Help's
-  sections and a few pages with a demo id (`/var?scope=BANK`, a desk);
+  sections and a few pages with a demo id (`/var?scope=BANK`, a desk), in four shards (`SHARDS`, every fourth page each), one `spread` test
+  each, so four workers walk side by side (one walk took 714 s on one worker);
 - every link the top bar draws, in the full product and inside each lens, that the first walk did not open, and each lens's own home.
 
 A page fails on a 4xx or 5xx answer, a server error page (an alert naming a `DRS-5xxx` code or a server error), a browser console error
@@ -452,7 +454,7 @@ Run it alone:
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-python3 -m pytest -q drishti-console/tests/test_page_walk_browser.py      # starts its own stack
+python3 -m pytest -q drishti-console/tests/test_page_walk_browser.py      # on the lane's common server (started by the first test that asks)
 DRISHTI_PAGEWALK_BASE=http://<host>:<console port> python3 -m pytest -q drishti-console/tests/test_page_walk_browser.py   # a running console
 ```
 
@@ -461,9 +463,9 @@ DRISHTI_PAGEWALK_BASE=http://<host>:<console port> python3 -m pytest -q drishti-
 `drishti-console/tests/snapshot_pages.py` lists the key pages (`KEY_SNAPSHOTS`: Home and each lens's Home, the World page, the VaR explorer
 for the bank, a desk and a basket, Why it moved, the market-risk cube, the Pivot, a BI report, FRTB-SA, SIMM, exposure, Forms, Trades,
 Curves, FUND, USEQ, Connectors, Data loads, Upload, Data bindings, Cluster → Modules, Modules, Deploy, White label, Help, the Elements
-gallery and its Playground) in four groups (`GROUPS`: home, var, pages, admin), each captured by a file of its own
-(`test_snapshots_<group>_browser.py`) at 1366 and 1920 px, dark and light, on a server of that file's own over the walk's cached lake, and
-compared with its golden image in `drishti-console/tests/snapshots/<page>/<width>-<theme>.png` (helpers in `snapshots.py`). The four files
+gallery and its Playground) in six groups (`GROUPS`: home, world, var, pages, data, admin; each file under 300 s), each captured by a file
+of its own (`test_snapshots_<group>_browser.py`, marked `pristine`) at 1366 and 1920 px, dark and light, on the lane's common server, and
+compared with its golden image in `drishti-console/tests/snapshots/<page>/<width>-<theme>.png` (helpers in `snapshots.py`). The six files
 run side by side on the lane's workers; the one file they replace took 19 minutes on one worker. `test_snapshot_groups.py` (a quick
 file check) holds the split honest: every key page in exactly one group, every group its own file, every golden a key page's.
 
@@ -1034,6 +1036,32 @@ changes the VaR numbers), `test_upgrade_counts` (two starts, fresh and upgraded 
 | `test_workspace_keys_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
 | `test_write_back_browser.py` | private: _stack | EDIT_ENABLED=true; submits+approves a change (per trade/book); the changed value is lake data others read | **common (decide)** |
 | `test_zoom_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
+
+**Conversion, groups 3 and 4 and the pristine phase (i9b item 3a, the drill design of 2026-12-01 08:46 §D items 1, 2, 4, 7, 8).** Proven by
+targeted runs at `-n 2` on the loaded release machine (load 45-96 beside the other lanes):
+
+- **S1 holds what the readers need** (`tools/lane_profile.py`, profile `auth`; `open` retired: every client sends a token): the shared lake's
+  own connector files (every pack's store: funds, companies, the world's, the news, the genomics') and its own lakes (worldlake, newslake,
+  genomicslake linked where `config/lakes` reads them); the data inbox on; the Markets lens; Arrow Flight on a free port with a throw-away TLS
+  PKI; collaboration pictures on. A worker's desk user has no pack list (the server's default packs: every page opens) and shows as "Ash".
+- **Onto S1** (`lane_stack`, or `var_server(shared=True)`): engine_pages, stress_window, explain, arrow, mr_cube, capacity, data_out, funds,
+  deep_trade, about_hints (but its variant test), phone_pages, every_mnemonic_opens_live (console-other), the five collaboration files
+  (`collab_cast.py`: each file and worker its own people `ann-<tag>`, its own trade like the demo's 1000001, PIN the lake's day before its
+  last), the page walk and the six snapshot files; on the `var-all` profile: var_lens, pvar and var_explorer's main stack.
+- **Own, one server for a group** (`wb_live.own_group_stack`: the files carry `xdist_group("own-<name>")`, run on one worker one after
+  another, the server kept from the group's first file to its last, inside `slot("own", 3)`): trade-grain (var_explorer, var_currency),
+  livestack (bi_live, wave_b), embed (embed_controls, embed_elements2), mail (dist, wave_d: one fake SMTP, webhook and text gateway, emptied
+  for each file). Every private start of `_stack` takes an own slot too.
+- **Own, with reasons** (`own-browser-servers.txt`, ceiling 57 -> 39): api_sweep and command_sweep (every API and command, the
+  administrators' writes among them, restoring nothing), var_parts_shown (`VAR_MAXPARTS` at start), var_regulatory (synthetic history at
+  start), pack_designer (deploys packs), about_hints_variant (the genomics fixture pack, the module off); editors still to convert (its own
+  tables root and counts of that root's objects).
+- **No file over 300 s**: the walk's sitemap in four spread shards, exposure_explorer's five tests spread, phone_pages in four spread shards,
+  the snapshots in six groups, pack_designer split in two (one xdist group with its source file, one server).
+- **The pristine phase**: the walk and the six snapshot files are marked `pristine` (the drill runs `-m pristine` first). The walk passes on
+  S1 (11 of 11); every snapshot group differs from its goldens, recorded on the walk's own server: S1 shows its connectors (the lake's and
+  the fixtures'), the modules of every pack, the inbox count of an administrator, Help's pages of Flight and the data inbox. The goldens are
+  re-recorded on S1 only after the owner's review.
 
 ### 3.35 Server audit of the tools tests (2026-12-01, TEST_SERVERS_REPLAN B4)
 

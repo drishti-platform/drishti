@@ -12,11 +12,16 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 """The visual snapshots of the pages group (snapshot_pages.py GROUPS; docs/architecture/TEST_HARNESS.md, "The visual snapshots"): each page
-at 1366 and 1920 px, dark and light, against its golden image, on a server of this file's own over the page walk's cached lake. Skipped
+at 1366 and 1920 px, dark and light, against its golden image, on the lane's common server over the shared lake (the pristine phase). Skipped
 when Playwright, Chromium, the built server jar or a JDK is missing, and off Linux."""
+import pytest
+
 from snapshot_pages import run_group
-from test_page_walk_browser import stack  # noqa: F401 - the walk's stack, started again for this file
+from test_page_walk_browser import stack  # noqa: F401 - the walk's stack: the lane's common server
 from test_workbench_browser import browser  # noqa: F401 - the fixture
+
+#: the pristine phase (test_page_walk_browser.py): first, on the lane's common server, before any test saved anything there
+pytestmark = pytest.mark.pristine
 
 
 def test_the_pages_pages_look_as_approved(stack, browser, request, tmp_path):  # noqa: F811 - the fixtures imported above

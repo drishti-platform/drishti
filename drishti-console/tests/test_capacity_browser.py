@@ -32,7 +32,7 @@ from pathlib import Path
 import pytest
 
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
-from wb_live import _stack
+from wb_live import lane_stack
 
 PHONE = {"width": 390, "height": 844}
 SHOTS = os.environ.get("DRISHTI_CAPACITY_SHOTS")
@@ -46,7 +46,8 @@ def shot(pg, name, full=False):
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    yield from _stack(tmp_path_factory, {"DRISHTI_OFFLINE": "true"})
+    """The lane's common server (offline, as the profile is): the planner's edits stay in the page (nothing is saved on the server)."""
+    yield lane_stack(tmp_path_factory)
 
 
 def open_page(browser, stack, viewport=None, theme=None):

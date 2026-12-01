@@ -102,7 +102,7 @@ if os.environ.get(_DATA_OWNER2) != str(os.getpid()):   # a caller's DRISHTI_DATA
     os.environ[_DATA_OWNER2] = str(os.getpid())
     atexit.register(shutil.rmtree, _JDATA, True)
 
-from harness_plugin import pytest_collection_modifyitems, pytest_configure  # noqa: E402,F401 - the hooks: distribution by test (TEST_HARNESS.md)
+from harness_plugin import pytest_collection_modifyitems, pytest_configure, pytest_runtest_teardown  # noqa: E402,F401 - the hooks: distribution by test (TEST_HARNESS.md)
 from worker_fixtures import browsers, pack_views, render_site  # noqa: E402,F401 - the per-worker fixtures (TEST_HARNESS.md)
 import pageload_log  # noqa: E402
 import live_traces  # noqa: E402

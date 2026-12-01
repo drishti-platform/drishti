@@ -22,9 +22,12 @@ import urllib.parse
 
 import pytest
 
-from test_collab_polish_browser import PASSWORD, TRADE, api, share_to, sign_in  # noqa: F401 - helpers
+import collab_cast
+from test_collab_polish_browser import PASSWORD, api, share_to, sign_in  # noqa: F401 - helpers
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
-from wb_live import TOKEN_SECRET, _stack
+from wb_live import lane_stack
+
+TRADE, ANN, RAVI = "1000001", "ann", "ravi"   # this file's own on the lane's server (collab_cast.bind)
 
 DISCOVER = """() => {
   for (const t of document.querySelectorAll('.pnl table')) {
@@ -48,14 +51,22 @@ DISCOVER = """() => {
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    yield from _stack(tmp_path_factory, {"DRISHTI_SECURITY_ENABLED": "true", "DRISHTI_TOKEN_SECRET": TOKEN_SECRET}, auth=True)
+    """The lane's common server (sign-in on; the development administrator: drishti-dev-admin / drishti-dev-admin123)."""
+    yield lane_stack(tmp_path_factory)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def cast(request, stack):
+    """This file's own trade, its TRADER_ID (SECRET), the pinned date and its own people on this worker (collab_cast.py: the lane's
+    common server holds every worker's)."""
+    collab_cast.bind(request, stack)
 
 
 @pytest.fixture(scope="module")
 def people(browser, stack):
     base = str(stack)
     admin = sign_in(browser, base, "drishti-dev-admin", "drishti-dev-admin123")
-    for name, display, roles in (("ann", "Ann Author", ["market-risk"]), ("ravi", "Ravi Kumar", ["market-risk"])):
+    for name, display, roles in ((ANN, "Ann Author", ["market-risk"]), (RAVI, "Ravi Kumar", ["market-risk"])):
         status, out = api(admin, base, "/admin/api/users", {"username": name, "displayName": display, "roles": roles, "packs": ["trading", "counterparty-risk", "market-risk"], "enabled": True,
                                                             "password": PASSWORD, "mustChangePassword": False})
         assert status == 201, out
@@ -70,7 +81,7 @@ def shown(pg):
 
 def test_the_recipient_opens_the_view_with_the_senders_column_filter(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD)
+    ann = sign_in(browser, base, ANN, PASSWORD)
     ann.goto(f"{base}/v/trade/{TRADE}")
     ann.locator(".vtitle .vid").wait_for()
     ann.wait_for_selector(".pnl table .cf-btn", state="attached")
@@ -82,9 +93,9 @@ def test_the_recipient_opens_the_view_with_the_senders_column_filter(stack, peop
     ann.goto(f"{base}/v/trade/{TRADE}?{urllib.parse.quote(key, safe='.')}={urllib.parse.quote(spec, safe='')}")
     ann.wait_for_selector(f"#p-{found['panel']} .cf-btn.cf-on", state="attached")
     assert shown(ann) == found["left"] < found["total"]
-    share_to(ann, "rav", "These rows only, please.")
+    share_to(ann, RAVI, "These rows only, please.")
 
-    ravi = sign_in(browser, base, "ravi", PASSWORD)
+    ravi = sign_in(browser, base, RAVI, PASSWORD)
     ravi.cf_panel, ravi.cf_table = found["panel"], found["table"]
     ravi.goto(base + "/inbox")
     ravi.locator(".inbox-row.unread a.inbox-open").first.click()
@@ -98,11 +109,11 @@ def test_the_recipient_opens_the_view_with_the_senders_column_filter(stack, peop
 
 def test_a_share_from_an_unfiltered_view_opens_unfiltered(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD)
+    ann = sign_in(browser, base, ANN, PASSWORD)
     ann.goto(f"{base}/v/trade/{TRADE}")
     ann.locator(".vtitle .vid").wait_for()
-    share_to(ann, "rav", "Everything, as it is.")
-    ravi = sign_in(browser, base, "ravi", PASSWORD)
+    share_to(ann, RAVI, "Everything, as it is.")
+    ravi = sign_in(browser, base, RAVI, PASSWORD)
     ravi.goto(base + "/inbox")
     ravi.locator(".inbox-row.unread a.inbox-open").first.click()
     ravi.locator("[data-share-banner]").wait_for()

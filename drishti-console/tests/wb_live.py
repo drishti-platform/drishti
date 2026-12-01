@@ -226,6 +226,11 @@ def _stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", shar
         if profile is None:
             pytest.fail("a shared server with settings the lane profile does not hold (tools/lane_profile.py): "
                         + ", ".join(sorted(k for k in extra_env if k not in lane_profile.SAME_AS_PROFILE)), pytrace=False)
+        if extra_env.get("DRISHTI_DELTA_ROOT"):            # the profile holds the names of the settings; the lake must be the ONE shared lake too
+            from var_stack import shared_lake
+            if Path(extra_env["DRISHTI_DELTA_ROOT"]).resolve() != shared_lake(tmp_path_factory).resolve():
+                pytest.fail(f"a shared server over another lake ({extra_env['DRISHTI_DELTA_ROOT']}): the lane's servers read the one shared lake; "
+                            "a lake of a file's own is an own server (wb_live.own_shared_stack)", pytrace=False)
         st = lane_stack(tmp_path_factory, profile)
         if ready:
             ready(st)
@@ -243,7 +248,7 @@ def _stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", shar
         POOL.stop_idle()
         from browser_harness import Phases
         ph = Phases("server-start")
-        gen = _start_stack(tmp_path_factory, extra_env, work, auth, heap)
+        gen = _own_slot(_start_stack(tmp_path_factory, extra_env, work, auth, heap))
         st = next(gen)
         if ready:
             ready(st)
@@ -264,6 +269,85 @@ def _stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", shar
             POOL.idle[key] = (gen, st)
         else:
             next(gen, None)
+
+
+#: the drill's own-server slots (tools/lane_servers.py slot("own", OWN_SLOTS); TEST_SERVERS_REPLAN, the drill design of 2026-12-01 08:46): a
+#: server a file must have to itself waits for one, so the drill never runs more than its profiles' servers plus these
+OWN_SLOTS = 3
+
+
+def _own_slot(gen):
+    """``gen`` (a stack's start, its teardown on the next ``next``) run inside one of the drill's own-server slots, held until it is stopped."""
+    import lane_servers
+    if not lane_servers.enabled():
+        yield from gen
+        return
+    with lane_servers.slot("own", OWN_SLOTS):
+        yield from gen
+
+
+# ---- an own server several files share (the drill design of 2026-12-01 08:46, item 7) -------------------------------------------------
+# A setting fixed at start that no profile holds (the demo ticker of the live BI files, a fake SMTP host, the embed host, the trade-grain
+# lake) keeps an own server; the files that need the same one are one xdist group (``pytest.mark.xdist_group("own-<name>")`` on each:
+# --dist loadgroup runs them on one worker, one after another), and the server is kept on that worker from the group's first file to its
+# last (harness_plugin's teardown hook names the next test), inside one of the drill's own-server slots. One start for the group.
+
+#: group -> (key, the stack's generator, the stack): the own server kept on this worker for the next file of its group
+_KEPT: dict[str, tuple] = {}
+
+
+def _group_of(item) -> str | None:
+    m = item.get_closest_marker("xdist_group") if item is not None else None
+    return str(m.args[0] if m.args else m.kwargs.get("name", "")) if m else None
+
+
+def stop_kept(group: str | None = None) -> None:
+    """Stops the own server kept for ``group`` (every kept one when None)."""
+    for g in [g for g in list(_KEPT) if group is None or g == group]:
+        _key, gen, _st = _KEPT.pop(g)
+        next(gen, None)
+
+
+atexit.register(stop_kept)
+
+
+def own_stack(tmp_path_factory, extra_env: dict, auth: bool = False, heap: str = "768m", ready=None):
+    """A server of its own, started at once (never the lane's, never the pool's idle one): for :func:`own_group_stack`'s ``make``, which
+    holds the own-server slot around it. Yields the stack once; stopped on the next ``next``."""
+    gen = _start_stack(tmp_path_factory, extra_env, None, auth, heap)
+    st = next(gen)
+    try:
+        if ready:
+            ready(st)
+        yield st
+    finally:
+        next(gen, None)
+
+
+def own_group_stack(request, group: str, key, make):
+    """The own server of ``group`` (an ``xdist_group`` mark the file carries, ``own-<name>``) for this file: the one kept on this worker when
+    its ``key`` (the settings) is the same, else ``make()`` (a generator: yields the stack once, stops it on the next ``next``) started inside
+    one of the drill's own-server slots. Use as ``yield from own_group_stack(...)`` in a module fixture: when the file is done the server
+    is kept if the next test is of the same group, else stopped (the slot let go)."""
+    if _group_of(request.node) != group:
+        raise ValueError(f"{request.node.nodeid}: an own group server needs the file marked pytest.mark.xdist_group({group!r}), so the "
+                         "group's files run on one worker one after another")
+    kept = _KEPT.get(group)
+    if kept and kept[0] != key:
+        stop_kept(group)
+        kept = None
+    if kept is None:
+        POOL.stop_idle()
+        stop_kept()                                       # one own server a worker: another group's is never left holding a slot
+        gen = _own_slot(make())
+        kept = (key, gen, next(gen))
+        _KEPT[group] = kept
+    try:
+        yield kept[2]
+    finally:
+        import harness_plugin
+        if _group_of(harness_plugin.next_item()) != group:
+            stop_kept(group)
 
 
 def _prepare_work(work: Path) -> None:
@@ -448,7 +532,7 @@ def _profile_ready(backend: str, console: str) -> None:
 def _lane_start(profile: str, lake: Path):
     def start(work: Path) -> dict:
         _prepare_work(work)
-        lane_profile.prepare(work)
+        lane_profile.prepare(work, lake)
         port = free_port()
         proc = _launch_server(work, port, lane_profile.env(profile, work, lake), lane_profile.HEAP, own_session=True, args=lane_profile.args(work))
         try:
@@ -459,35 +543,41 @@ def _lane_start(profile: str, lake: Path):
         except BaseException:
             proc.kill()
             raise
-        cport = free_port()
-        cdir = work / "console"
-        env = {**_BASE_ENV, "DRISHTI_CONSOLE_DATA_DIR": str(cdir / "data"), "DRISHTI_CONSOLE_TMP_DIR": str(cdir / "tmp"),
-               "DRISHTI_DATA_DIR": str(cdir / "java-data"), "PYTHONPATH": os.pathsep.join([str(CONSOLE), str(Path(__file__).resolve().parent)])}
-        env.pop("DRISHTI_CONSOLE_TEST_DATA_PID", None)
-        env.pop("DRISHTI_TEST_DATA_DIR_PID", None)
-        for k in ("data", "tmp", "java-data"):
-            (cdir / k).mkdir(parents=True, exist_ok=True)
-        signin = "1" if profile in lane_profile.SIGN_IN else "0"
-        con = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "lane_console.py"), backend, str(cport), signin, lane_profile.TOKEN_SECRET],
-                               cwd=str(CONSOLE), env=env, stdin=subprocess.DEVNULL, stdout=(work / "console.log").open("w"),
-                               stderr=subprocess.STDOUT, start_new_session=True)
-        url = f"http://127.0.0.1:{cport}"
-        deadline = time.monotonic() + 120
-        while True:
-            if con.poll() is not None or time.monotonic() > deadline:
-                proc.kill()
-                con.kill()
-                pytest.fail("the lane console did not start: " + (work / "console.log").read_text()[-600:])
-            try:
-                urllib.request.build_opener().open(url + "/healthz", timeout=2).read(10)
-                break
-            except urllib.error.HTTPError:
-                break                                    # answering
-            except OSError:
-                time.sleep(0.2)   # wait-ok: polling a console that is still starting
+        con, url = _start_console(work, backend, profile in lane_profile.SIGN_IN, proc)
         _profile_ready(backend, url)
         return {"pids": [proc.pid, con.pid], "url": url, "server": backend, "profile": profile}
     return start
+
+
+def _start_console(work: Path, backend: str, signin: bool, proc: subprocess.Popen):
+    """The console process (lane_console.py) in front of ``backend``, in a session of its own; (its Popen, its URL) once it answers. On a
+    failure the server ``proc`` is killed with it."""
+    cport = free_port()
+    cdir = work / "console"
+    env = {**_BASE_ENV, "DRISHTI_CONSOLE_DATA_DIR": str(cdir / "data"), "DRISHTI_CONSOLE_TMP_DIR": str(cdir / "tmp"),
+           "DRISHTI_DATA_DIR": str(cdir / "java-data"), "PYTHONPATH": os.pathsep.join([str(CONSOLE), str(Path(__file__).resolve().parent)])}
+    env.pop("DRISHTI_CONSOLE_TEST_DATA_PID", None)
+    env.pop("DRISHTI_TEST_DATA_DIR_PID", None)
+    for k in ("data", "tmp", "java-data"):
+        (cdir / k).mkdir(parents=True, exist_ok=True)
+    con = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "lane_console.py"), backend, str(cport), "1" if signin else "0",
+                            lane_profile.TOKEN_SECRET], cwd=str(CONSOLE), env=env, stdin=subprocess.DEVNULL,
+                           stdout=(work / "console.log").open("w"), stderr=subprocess.STDOUT, start_new_session=True)
+    url = f"http://127.0.0.1:{cport}"
+    deadline = time.monotonic() + 120
+    while True:
+        if con.poll() is not None or time.monotonic() > deadline:
+            proc.kill()
+            con.kill()
+            pytest.fail("the lane console did not start: " + (work / "console.log").read_text()[-600:])
+        try:
+            urllib.request.build_opener().open(url + "/healthz", timeout=2).read(10)
+            break
+        except urllib.error.HTTPError:
+            break                                    # answering
+        except OSError:
+            time.sleep(0.2)   # wait-ok: polling a console that is still starting
+    return con, url
 
 
 def _healthy(state: dict) -> bool:
@@ -568,6 +658,20 @@ def lane_stack(tmp_path_factory, profile: str = "auth", **refused) -> "Stack":
     if profile in lane_profile.SIGN_IN:
         _sign_in_worker(stack)
     return stack
+
+
+def lane_rows(server: str, mnemonic: str, limit: int = 200, where: dict | None = None) -> list[dict]:
+    """Rows of a kind on a lane server (its mnemonic's table, ``where`` a filter of the query API), as dictionaries: a test that needs an
+    entity of the shared lake (a trade to open) takes one from here, never an id written for the demo source."""
+    from urllib.parse import quote
+    with urllib.request.urlopen(server + f"/api/v1/rdp/kinds/{quote(mnemonic)}", timeout=120) as r:
+        table = json.loads(r.read())["table"]
+    req = urllib.request.Request(server + f"/api/v1/rdp/tables/{quote(table)}/query", json.dumps({"limit": limit, **({"filter": where} if where else {})}).encode(),
+                                 {"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=120) as r:
+        page = json.loads(r.read())
+    cols = [c["name"] if isinstance(c, dict) else c for c in page.get("columns") or []]
+    return [dict(zip(cols, v)) for v in page.get("values") or []]
 
 
 def post(page, url: str, body: dict) -> dict:

@@ -2,61 +2,43 @@
 # One line a file: the file, then why. "own:" = a setting fixed at start or a server-wide change that forces a server of its own (stays,
 # allow-listed); "not yet converted:" = a file still to move onto the lane's common server (the replan's group in brackets). The guard fails
 # a file that starts its own server and is not here, a stale entry, and more entries than the ceiling; the ceiling only goes down.
-ceiling: 57
-test_about_hints_browser.py not yet converted (group 3): DRISHTI_PACKS=market-risk,genomics-fixture + PACKS_EXTRA_DIRS (the genomics fixture pack goes into the profile)
+ceiling: 39
+test_about_hints_variant_browser.py own: the example genomics fixture pack on and the genomics module off at start (its variant pages); the file's other tests are on the lane's common server
 test_admin_artifacts_browser.py own: disables and uninstalls packs, connectors and BI files (artifact_stack)
 test_admin_net_stack_browser.py own: a Drishti*net cluster of three servers, drain and undrain (NetStack)
 test_alerts_browser.py own: SMTP mail host fixed at start, alert tick 1 s, connector rescan 1 s, trades appended to the lake (AlertsStack)
-test_api_sweep_browser.py not yet converted (group 4): var_server(auth) calls every API including admin writes (serial group on the common server, or own)
+test_api_sweep_browser.py own: calls every API of the server, the administrators' writes among them (server-wide state the other files read; it restores nothing)
 test_arrow_bench_bi_browser.py own: the opt-in 50k-row Arrow benchmark, json-max-rows=100000 at start (OwnReportStack)
-test_arrow_browser.py not yet converted (group 4): var_server without shared (compute off; reads Arrow)
 test_bi_browser.py not yet converted (group 1, bi_stack): ann is a writer here and an analyst in the cast; the seeded workspace Rates Desk needs a unique name
 test_bi_gov_browser.py not yet converted (group 1, bi_gov_stack): ann is a writer here; workspace Rates Desk (unique name), 120-trade lake -> test-gov-trades
 test_bi_languages_browser.py not yet converted (group 5, w1 decide): DRISHTI_LAKE_ENABLED=false with file overrides of the packs' Delta connectors
-test_bi_live_browser.py own: the LiveStack files share one own server (the demo ticker every 200 ms at start would tick for every file)
+test_bi_live_browser.py own (group own-livestack, one server with test_wave_b): the demo ticker every 200 ms at start would tick for every file
 test_bi_wave_b_browser.py not yet converted (group 5, w1 decide): DRISHTI_LAKE_ENABLED=false with file overrides of the packs' Delta connectors
 test_blas_switch_browser.py own: switches OpenBLAS off and on live in its own engines folder
 test_boot_demo_off_browser.py own: proves a cold boot with the demo off and its log
-test_capacity_browser.py not yet converted (group 3): DRISHTI_OFFLINE=true only (in the profile)
-test_collab_polish_browser.py not yet converted (group 3): sign-in on (the profile's); comments and shares per user
-test_command_sweep_browser.py not yet converted (group 4): runs every command including admin ones (serial group, or own)
+test_command_sweep_browser.py own: runs every command, the administrators' among them (server-wide state the other files read; it restores nothing)
 test_connector_designer_browser.py own: deploys connector files into the server's config (work=, sign-in)
-test_data_out_browser.py not yet converted (group 3): Flight on with a throw-away TLS PKI at start (Flight goes into the profile)
-test_deep_trade_browser.py not yet converted (group 3): DRISHTI_PACKS=core,market-data,trading (the default distribution holds them)
 test_detached_console_browser.py own: a console process detached from the server folder (a process-level test)
-test_discussion_browser.py not yet converted (group 3): sign-in on (the profile's); discussion threads
-test_dist_browser.py own: SMTP mail host fixed at start; row rules and a masked MTM on the shared sample table (DistStack)
-test_editors_browser.py not yet converted (group 3): sign-in on plus settings of its own
-test_embed_frameworks_browser.py own: the embed files share one own server (embed, public and console URLs fixed at start, an embed app and a host process)
-test_engine_pages_browser.py not yet converted (group 4): var_server without shared
+test_dist_browser.py own (group own-mail, one server with test_wave_d): the SMTP host, webhook and text gateway fixed at start; row rules and a masked MTM on its sample table
+test_editors_browser.py not yet converted (group 3): its own tables root at start (DRISHTI_TABLES_ROOT) and counts of that root's objects: to the profile's config/tables with its objects under names of its own and the counts of those
+test_embed_frameworks_browser.py own: a LiveStack with embedding, the public and console URLs fixed at start, an embed app and a host process (no other file shares that set-up)
 test_engines_browser.py own: its own engines folder (DRISHTI_ENGINES_DIR), switched live
-test_every_mnemonic_opens_live.py not yet converted (group 3): _stack(work=, heap=1536m): every mnemonic of the default distribution (common)
-test_explain_browser.py not yet converted (group 4): var_server without shared
 test_exposure_explorer_engine_browser.py not yet converted (group 5): engine_stack (the risk engine's own process)
-test_funds_browser.py not yet converted (group 3): a lake built inline (us-equities, funds) and a JVM of its own; the shared lake holds both
 test_genomics_walk_browser.py own: the genomics distribution (another modules home)
-test_mr_cube_browser.py not yet converted (group 4): var_server without shared
 test_news_browser.py own: news feeds fixed at start (news_stack)
-test_pack_designer_browser.py not yet converted (group 3): to auth with its deploy steps serial
-test_page_walk_browser.py not yet converted (group 2): the pristine page walk, to be split in four shards on the common server
-test_phone_pages_browser.py not yet converted (group 3): settings of its own (to the profile)
+test_pack_designer_browser.py own: deploys packs into its server's config (work=, sign-in); a deployed pack is a pack every file would see
 test_public_sector_browser.py own: the public-sector feeds run on recorded fixtures into a scratch worldlake and newslake (decided own)
 test_reactive_panels_browser.py not yet converted (group 5 decide): DRISHTI_LAKE_ENABLED=false
 test_render_sign_in_browser.py own: single sign-on (OIDC) with a stand-in provider fixed at start
 test_role_home_engine.py own: DRISHTI_SYNTHETIC_HISTORY=true changes the VaR figures (engine_stack)
 test_server_watch_browser.py own: starts and stops the server under a running console (start order)
-test_share_browser.py not yet converted (group 3): sign-in on, the profile's exact settings (to lane_stack)
-test_share_picture_browser.py not yet converted (group 3): sign-in on plus settings of its own
-test_share_view_state_browser.py not yet converted (group 3): sign-in on, the profile's exact settings (to lane_stack)
 test_simm_engine_browser.py not yet converted (group 5 decide): engine_stack (common if the shipped SIMM parameters file, else own)
-test_stress_window_browser.py not yet converted (group 4): var_server without shared
 test_upgrade_counts.py own: two starts, a fresh and an upgraded site
-test_var_currency_browser.py not yet converted (group 5 decide): its second stack over the trade-grain lake copy (one own server shared with var_explorer)
-test_var_explorer_browser.py not yet converted (group 5 decide): its second stack over the trade-grain lake copy (one own server shared with var_currency)
+test_var_currency_browser.py own (group own-trade-grain, one server with test_var_explorer): the trade-grain lake copy no profile reads (its other tests on the lane's common server)
+test_var_explorer_browser.py own (group own-trade-grain, one server with test_var_currency): the trade-grain lake copy no profile reads (its other tests on the lane's var-all server)
 test_var_explorer_engine_browser.py not yet converted (group 5): engine_stack (the risk engine's own process)
-test_var_lens_browser.py not yet converted (group 4): var_server without shared; the stored lens to the serial group
-test_var_parts_shown_browser.py not yet converted (group 4): var_server without shared
-test_var_regulatory_browser.py not yet converted (group 3): settings of its own
+test_var_parts_shown_browser.py own: DRISHTI_VAR_MAXPARTS=3 at start, a server-wide limit every VaR page would see
+test_var_regulatory_browser.py own: the regulatory synthetic history seeded at start changes the VaR figures every other file reads
 test_w1_model_designer_browser.py not yet converted (group 5, w1 decide): DRISHTI_LAKE_ENABLED=false with file overrides of the packs' Delta connectors
-test_wave_d_browser.py own: SMTP mail host fixed at start (DistStack)
+test_wave_d_browser.py own (group own-mail, one server with test_dist): the SMTP host, webhook and text gateway fixed at start
 test_write_back_browser.py not yet converted (group 5 decide): write-back changes lake rows -> the profile's writable table test-edit

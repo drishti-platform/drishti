@@ -17,16 +17,19 @@ of 2026-12-01 00:40 and revision 3). Every query and view test runs on a server 
 settings of its own (wb_live.lane_stack refuses them), so no settings key ever starts another server. The profiles differ only where a
 setting cannot be asked per request:
 
-- ``auth``: sign-in on (the browser lane: each pytest worker signed in as its own seeded user);
-- ``open``: the same, sign-in off (tools scripts, the console's other tests, the Java engine classes);
-- ``in-tree``: as ``open`` with the four risk routes in-tree (the Java side-by-sides, the Python *_ROUTE files);
+- ``auth``: sign-in on, the drill's common server S1 (the browser lane: each pytest worker signed in as its own seeded user; the console's
+  other tests and the tools tests: token clients as their worker's user). ``open`` (sign-in off) is retired (the drill design of 2026-12-01
+  08:46): every client sends a token;
+- ``in-tree``: as ``auth`` with sign-in off and the four risk routes in-tree (the Java side-by-sides, the Python *_ROUTE files: S2);
 - ``var-all``: as ``auth`` with the VaR scenario window ``all`` (allow-listed: only a file whose subject is that window).
 
 What the profile holds, in one place:
 
 - ``env(work, lake)``: the server's environment. The cached shared demo lake (read only; tools/drillkit/lake_cache.py), demo off, offline,
   the lake's business today, the system baskets seeded, the VaR hot folder and the official results inside the server's own folder, sign-in on
-  with one token secret, compute on, Studio save and file binding with their folders inside the server's own folder.
+  with one token secret, compute on, Studio save and file binding with their folders inside the server's own folder, the data inbox on
+  over a folder of its own, the Markets lens beside the default four, Arrow Flight on a free port with a throw-away TLS PKI (when the
+  test Python has ``cryptography``).
 - ``args(work)``: the server's command-line settings (anyone may sign in with a token: registered-users-only off; the BI refresh tick 2 s; the
   BI query store inside the server's folder).
 - ``prepare(work)``: the server's own config folders: ``config/bi`` and ``config/tables`` are copies of the committed ones (a test adds its own
@@ -51,7 +54,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 #: the profiles a lane may start; nothing else starts a lane server
-PROFILES = ("auth", "open", "in-tree", "var-all")
+PROFILES = ("auth", "in-tree", "var-all")
 #: the profiles with sign-in on (the cast is seeded on them, each worker signs in)
 SIGN_IN = {"auth", "var-all"}
 #: the lanes whose workers get a user of their own on the sign-in servers
@@ -108,9 +111,20 @@ def users() -> dict[str, tuple[list[str], str]]:
     return {**CAST, **{desk_user(f"gw{n}", ln): (["admin"], "") for ln in LANES for n in range(WORKERS)}}
 
 
+#: the display name of every worker's desk user: the one desk user of sign-in off was "Ash", so the top bar the visual snapshots' goldens
+#: hold (its account chip) is the same whichever worker draws it
+DESK_NAME = "Ash"
+
+
 def user_body(name: str, roles: list[str], desk: str) -> dict:
-    return {"username": name, "displayName": name.capitalize(), "email": f"{name}@desk.test", "desk": desk, "roles": roles,
-            "packs": PACKS, "password": PASSWORD, "mustChangePassword": False}
+    """A seeded user: the BI people see the BI packs (PACKS); a worker's desk user, an administrator as the one desk user of sign-in off was,
+    is given no pack list, so it sees the server's default packs (every pack that is on: a desk user opens every page, the world's and the
+    genomics' too)."""
+    body = {"username": name, "displayName": name.capitalize() if name in CAST else DESK_NAME, "email": f"{name}@desk.test", "desk": desk,
+            "roles": roles, "password": PASSWORD, "mustChangePassword": False}
+    if name in CAST:
+        body["packs"] = PACKS
+    return body
 
 
 # ---- the test fixtures' data: 60 trades on each of two business days ------------------------------------------------------------------
@@ -192,9 +206,33 @@ def _fixture_content(config: Path) -> None:
         (config / rel).write_text(text, encoding="utf-8")
 
 
-def prepare(work: Path) -> None:
+#: the shared lake's lakes of their own beside its ``delta/`` (config/lakes: ${drishti.data.dir}/delta/<name>)
+OWN_LAKES = ("worldlake", "newslake", "genomicslake")
+
+
+def lake_parts(work: Path, lake: Path) -> None:
+    """The shared lake as the server reads it: the connector files its build wrote (every pack's store over ``lake``: the funds, the
+    companies, the world's, the news, the genomics'...) in ``config/connectors``, each pointed at the lake where it is now, and the lakes of
+    their own (OWN_LAKES) linked where config/lakes looks for them, in the server's data folder. The cache is never written."""
+    folder = Path(lake).parent
+    connectors = work / "config" / "connectors"
+    connectors.mkdir(parents=True, exist_ok=True)
+    for f in sorted((folder / "connectors").glob("*.yaml")):
+        (connectors / f.name).write_bytes(f.read_bytes())
+    if str(ROOT / "tools" / "drillkit") not in sys.path:
+        sys.path.insert(0, str(ROOT / "tools" / "drillkit"))
+    import lake_cache
+    lake_cache.point_connectors(connectors, Path(lake))
+    for name in OWN_LAKES:
+        if (folder / name).is_dir():
+            (work / "data" / "delta").mkdir(parents=True, exist_ok=True)
+            (work / "data" / "delta" / name).symlink_to(folder / name, target_is_directory=True)
+
+
+def prepare(work: Path, lake: Path | None = None) -> None:
     """The profile's part of the server's folder (called after the committed config parts are linked in, before the server starts):
-    ``config/bi`` and ``config/tables`` as copies with the fixtures, the fixture lake and its connectors in ``config/connectors``."""
+    ``config/bi`` and ``config/tables`` as copies with the fixtures, the fixture lake and its connectors in ``config/connectors``, and
+    with ``lake`` (the shared lake's ``delta/``) its connectors and its own lakes (:func:`lake_parts`)."""
     config = work / "config"
     for name in ("bi", "tables"):
         dst = config / name
@@ -209,6 +247,48 @@ def prepare(work: Path) -> None:
     connectors.mkdir(parents=True, exist_ok=True)
     (connectors / "test-valuations.yaml").write_text(VALUATION_CONNECTOR.format(root=lake / "risk"), encoding="utf-8")
     (connectors / "test-trades.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "trade"), encoding="utf-8")
+    if _tls_possible():
+        flight_tls(work)
+    if lake is not None:
+        lake_parts(work, lake)
+
+
+def _tls_possible() -> bool:
+    try:
+        import cryptography  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def flight_tls(work: Path) -> None:
+    """A throw-away PKI for the server's Arrow Flight service (a CA, a certificate for localhost and 127.0.0.1, its key) in
+    ``work/flight-tls``: the Data out page shows the service with TLS (test_data_out_browser.py), as a site runs it."""
+    import datetime
+    import ipaddress
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    folder = work / "flight-tls"
+    folder.mkdir(parents=True, exist_ok=True)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    ca_key, key = ec.generate_private_key(ec.SECP256R1()), ec.generate_private_key(ec.SECP256R1())
+    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "drishti-test-ca")])
+    ca = (x509.CertificateBuilder().subject_name(ca_name).issuer_name(ca_name).public_key(ca_key.public_key())
+          .serial_number(x509.random_serial_number()).not_valid_before(now - datetime.timedelta(days=1))
+          .not_valid_after(now + datetime.timedelta(days=2)).add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+          .sign(ca_key, hashes.SHA256()))
+    cert = (x509.CertificateBuilder().subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "localhost")])).issuer_name(ca_name)
+            .public_key(key.public_key()).serial_number(x509.random_serial_number()).not_valid_before(now - datetime.timedelta(days=1))
+            .not_valid_after(now + datetime.timedelta(days=2))
+            .add_extension(x509.SubjectAlternativeName([x509.DNSName("localhost"), x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]), critical=False)
+            .sign(ca_key, hashes.SHA256()))
+    (folder / "ca.pem").write_bytes(ca.public_bytes(serialization.Encoding.PEM))
+    (folder / "server.pem").write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    (folder / "server.key").write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
 
 
 def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> dict[str, str]:
@@ -234,7 +314,16 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
         "DRISHTI_STUDIO_SAVE": "true", "DRISHTI_BUILDER_FILE_BINDING": "true", "DRISHTI_SUTRAS": str(work / "sutras"),
         "DRISHTI_BUILDER_DEV_DIR": str(work / "dev-sutras"),
         "DRISHTI_BI_DIR": str(work / "config" / "bi"),
+        # the page walk's and the snapshots' set-up (the pristine phase): the data inbox on over an empty folder of the server's own (Admin ->
+        # Data loads -> Inbox and Upload are its pages; nothing is dropped there), the Markets lens beside the four default ones
+        "DRISHTI_DATALOAD_ENABLED": "true", "DRISHTI_DATALOAD_DIR": str(work / "dataload"),
+        "DRISHTI_LENSES": "risk,world,market,trading,markets",
+        # a share may carry a picture of the view (the share dialog's Include a picture: test_share_picture_browser.py)
+        "DRISHTI_COLLAB_SNAPSHOTS_ENABLED": "true",
     }
+    if _tls_possible():                              # Arrow Flight on (a free port) with TLS (prepare writes the PKI): the Data out page's service
+        out.update({"DRISHTI_FLIGHT_ENABLED": "true", "DRISHTI_FLIGHT_PORT": "0", "DRISHTI_FLIGHT_TLS_CERT": str(work / "flight-tls" / "server.pem"),
+                    "DRISHTI_FLIGHT_TLS_KEY": str(work / "flight-tls" / "server.key")})
     if profile == "var-all":
         out["DRISHTI_VAR_SCENARIO_WINDOW"] = "all"
     if profile == "in-tree":                         # the four risk route switches (var_stack.var_server's route="in-tree")

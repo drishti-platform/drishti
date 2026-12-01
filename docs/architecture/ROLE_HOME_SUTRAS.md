@@ -229,7 +229,7 @@ through to their command: `place.open`, such as `VAR DESK {DESK}`, filled by the
 (`place`: `present: tiles | line | chips`, `draw: {column: spark | bullet | strip | chip | toned}`, `rows`: the most rows before it scrolls). Every
 figure, change, tone, series and share is a column the server computed (`HomeFigures`): `VALUE_TEXT`, `DELTA_TEXT`/`DELTA_TONE`, `HIST`
 ("v1 v2 ...", oldest first), `USE_BAR` ("0.94 bad"), `CHANGE_CELL` ("+5.4m pos"), `SEV_CHIP` ("HIGH bad"), `STRIP` (a backtest's 0 and 1, a kind's
-ok, warn, bad and none by day); the panel only says which column goes where, and Drishti Elements (3.5.0, on the 3.4 line: `layout.density`, `layout.large`,
+ok, warn, bad and none by day); the panel only says which column goes where, and Drishti Elements (3.5.1, on the 3.4 line: `layout.density`, `layout.large`,
 `layout.place`) draws them. Drishti never prices: a figure without its inputs is absent, never estimated.
 
 **Absent, empty, re-flowed.** A table that no engine or module serves the person (`HomeTables.rows` answers empty: the engine off, the module off, a

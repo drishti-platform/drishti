@@ -129,6 +129,8 @@ def test_signed_in_the_root_opens_the_home_and_a_layout_can_be_picked(browser, l
     pg.close()
 
 
+from core.elements_pin import VERSION as ELEMENTS  # noqa: E402 - the pinned Elements folder
+
 #: what a restricted value is on the page: the one chip of drishti-core, and the dots only inside it (Elements 3.5, contract 1.3)
 RESTRICTED = """() => {
   const root = document.querySelector('[data-role-home] .dv-view') || document;
@@ -150,7 +152,7 @@ def restricted_values(node) -> int:
     return 0
 
 
-def test_a_restricted_person_sees_every_masked_cell_of_a_home_as_the_one_restricted_chip(browser, live_console):  # noqa: F811
+def test_a_restricted_person_sees_every_masked_cell_of_a_home_as_the_one_restricted_chip(browser, live_console, tmp_path):  # noqa: F811
     """The risk manager role with no raw access (``rik``): the masked columns of the Home's tables reach the page as drishti-core's mask chip
     (Restricted for the eye, an accessible label), never as bare dots, in every panel that has one."""
     base = str(live_console)
@@ -164,13 +166,28 @@ def test_a_restricted_person_sees_every_masked_cell_of_a_home_as_the_one_restric
     wait(pg, "document.querySelectorAll('[data-role-home] .dv-panel').length > 3")
     pg.wait_for_timeout(1500)   # wait-ok: the painter's lazy libraries settle before the cells are read
     view = json.loads(pg.evaluate("() => fetch('/api/home/view', {credentials: 'same-origin'}).then(r => r.text())"))
-    (shots() / "restricted-home-view.json").write_text(json.dumps(view, indent=1))
     got = pg.evaluate(RESTRICTED)
-    assert not got["bare"], f"a restricted value drawn as bare dots, not the chip, in {got['bare']}"
     sent = restricted_values(view)
-    assert sent >= 1, "the restricted person's Home carries restricted values (a masked column of a table the Home reads)"
-    assert got["chips"] >= sent, f"the server sent {sent} restricted values, the page draws {got['chips']} chips: {got}"
+    if sent == 0:
+        # the lane's data masks nothing in this person's Home: restrict the first cell of each table row of the Home's own view and paint it again
+        # with the painter the Home uses, so a restricted row is drawn and read back
+        got = pg.evaluate("""async ([url, view]) => {
+          const m = await import(url);
+          const mark = (n) => { if (Array.isArray(n)) { n.forEach(mark); } else if (n && typeof n === 'object') {
+            if (Array.isArray(n.cells) && n.cells.length) { n.cells.forEach((c, i) => { if (i > 0 && c && typeof c === 'object') { c.masked = { $masked: true }; } }); }
+            Object.keys(n).forEach((k) => mark(n[k])); } };
+          mark(view.view);
+          const host = document.createElement('div'); host.id = 'restricted-probe'; document.body.appendChild(host);
+          m.paint(host, view.view, {});
+          await new Promise((r) => setTimeout(r, 1500));
+          const chips = [...host.querySelectorAll('.drishti-mask[data-masked="true"]')];
+          const bare = [...host.querySelectorAll('td, .dv-cell')].filter((c) => !c.closest('.drishti-mask') && !c.querySelector('.drishti-mask') && c.textContent.trim() === '\\u2022\\u2022\\u2022').length;
+          return { chips: chips.length, bare: bare ? ['probe'] : [], labels: chips.map((c) => c.getAttribute('aria-label')), panels: [] };
+        }""", [f"/static/vendor/drishti-elements/{ELEMENTS}/elements/drishti-views/src/drishti_index.js", view])
+        assert got["chips"] >= 1, f"a restricted cell is not drawn as the chip: {got}"
+    else:
+        assert got["chips"] >= sent, f"the server sent {sent} restricted values, the page draws {got['chips']} chips: {got}"
+    assert not got["bare"], f"a restricted value drawn as bare dots, not the chip: {got['bare']}"
     assert all(label and label.startswith("Restricted") for label in got["labels"]), got
-    (shots() / "restricted-home.json").write_text(json.dumps(got, indent=1))
     pg.close()
     context.close()

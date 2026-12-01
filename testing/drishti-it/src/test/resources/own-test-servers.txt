@@ -27,7 +27,7 @@ testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RiskMaxPartsSideBySi
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/F2ReadersOnEngineTest.java  start-time setting: one server per consumers route (DRISHTI_VAR_CONSUMERS_ROUTE)
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/ConsumersSideBySideTest.java  start-time setting: one server per consumers route (DRISHTI_VAR_CONSUMERS_ROUTE)
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/ExposureSideBySideTest.java  start-time setting: exposure tier (DRISHTI_EXPOSURE_TIER)
-testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PackagedPackLifecycleTest.java  run-time change: turns packs off and on
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PackagedPackLifecycleTest.java  run-time change: turns packs off and on, and switches the market-risk engine off under load and on again (D1)
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PreparedDateTest.java  restart: restarts its server over a reloaded lake (timing, alone)
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RiskSpeedCheckTest.java  timing: measures one server alone, its own speed lake
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/ExposureSpeedCheckTest.java  timing: measures one server alone (tiers, sign-in)

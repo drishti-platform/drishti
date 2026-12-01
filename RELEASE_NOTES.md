@@ -62,7 +62,6 @@ Windows, end to end from the bundle: Deployment and QA guide, 4.2. On a producti
 
 ## Known limits
 
-- Switch an engine off (Admin → Engines) only while it is idle: switching it off while requests are running can stop the server. The next release drains running requests first.
 - Switching the trading-systems module back on (Admin → Modules) brings its source-system trades (Endur, Calypso, Murex, ICI, SwapOne, WSS) back at the next start, not at once. The next release brings them back at once.
 
 Production is Linux; Windows is for demonstration and QA. The recorded speed bars for the engine path are in `docs/admin/BENCHMARK.md`.

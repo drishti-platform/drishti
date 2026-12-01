@@ -30,7 +30,19 @@
   a configuration file, the module's file, the shipped default. A hand edit of a module's file under a ledger entry is not applied
   (audited `module-file-edited`).
 
+### Engines
+- **An engine can be switched off while asks run (review D1, owner Q1).** Admin → Engines off refuses new asks at once in words
+  (`ENG-5023`, "switching off"), gives the calls in flight the engine's cancel latency, cancels the rest, then shuts the engine down; what
+  the engine mapped is released only when no call holds it (until then it is pinned: the engine card's `pinnedCalls` and `pinnedBytes`, its
+  health says so). Switched on again, it answers as before. The i9a known limit "switch an engine off only while idle" is gone. Proven
+  under load on the packaged server (`PackagedPackLifecycleTest`).
+
 ### Health
+- **The board lists the modules.** `/api/v1/admin/health` `components` carries every loaded module: the module lifecycles are synced
+  when the modules have loaded (they load after the web layer; the lifecycle's own ready step could run first and see none).
+- **A pack the site names that no layer has stays in `packsNotLoaded`.** The start reported it, the first pack retry dropped it; every
+  reconcile now reports it with the loader's words (`DRS-1041`, the places looked in), and the problems are never cleared before they are
+  put back (a Health read in between saw none).
 - **One set of health words.** `/api/v1/admin/health` answers the one shape's words (`com.ash.engine.Health`): the overall status and a
   pack's row are `UP` or `DEGRADED` (or `DOWN`), never `OK`; the BLAS status is `UP` or `DEGRADED`. `drishti.py server health` and
   `doctor` read `UP`. A stream connector waiting for its broker shows the same state on Admin → Connectors as on Health: degraded (live

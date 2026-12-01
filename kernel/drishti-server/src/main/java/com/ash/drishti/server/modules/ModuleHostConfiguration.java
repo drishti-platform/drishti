@@ -125,6 +125,11 @@ public class ModuleHostConfiguration {
                     com.ash.drishti.engine.source.SourceRegistry::modulesLoaded);
             // the packs' watch starts from what the folders hold now that the modules' packs are in place (no reload of unchanged packs)
             e.getApplicationContext().getBeanProvider(com.ash.drishti.server.PackReloader.class).ifAvailable(com.ash.drishti.server.PackReloader::modulesLoaded);
+            // the one health board's modules: each module loaded now gets its RUNNING machine. The lifecycle's own ready step syncs too, but
+            // two ready listeners run in no promised order and the modules load here, after the web layer: without this the board listed no
+            // module whenever that step ran first (BrokenPartsStartTest, H-T6)
+            e.getApplicationContext().getBeanProvider(com.ash.drishti.server.lifecycle.ModuleLifecycles.class)
+                    .ifAvailable(m -> m.sync(com.ash.drishti.engine.source.SourceRegistry.SYSTEM));
             firstLoad.run();
         }
     }

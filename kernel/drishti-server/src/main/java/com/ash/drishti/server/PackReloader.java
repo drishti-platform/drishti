@@ -428,8 +428,8 @@ public final class PackReloader implements AutoCloseable {
         current.keySet().stream().filter(n -> !next.containsKey(n)).forEach(unloaded::add);
         // sample packs that cannot be seen must also not hold on to a stale problem; a problem of a pack no longer wanted is dropped
         Map<String, String> earlier = Map.copyOf(registry.problems());
-        registry.problems().clear();
-        registry.problems().putAll(problems);
+        registry.problems().putAll(problems);                        // never cleared first: a reader in between (Health) saw no problem at all
+        registry.problems().keySet().retainAll(problems.keySet());
         problems.forEach((n, m) -> {
             if (!m.equals(earlier.get(n))) {
                 audit.record(actor, "pack-problem", n, m);
@@ -490,6 +490,10 @@ public final class PackReloader implements AutoCloseable {
                 if (neededBy == null) {
                     if (current.containsKey(name) && java.util.Arrays.stream(com.ash.drishti.packs.PackPaths.enabled(env).split(",")).map(String::trim).anyMatch(name::equals)) {
                         problems.put(name, "its folder was removed and it was unloaded, but drishti.packs.enabled still names it: the server will not start until that is changed");
+                    } else if (!current.containsKey(name)) {
+                        // wanted (the site's list, the overlay) and never loaded: no layer has it. Said as the start said it (Health:
+                        // packsNotLoaded), at every reconcile: dropping it here lost the start's report at the first retry or watch run
+                        problems.put(name, notLoaded(missing(dirs, name)));
                     }
                     path.removeLast();
                     return;                                          // unload: nothing wanted keeps it
@@ -513,6 +517,15 @@ public final class PackReloader implements AutoCloseable {
         }
         path.removeLast();
         read.put(name, p);
+    }
+
+    /** The words of a pack no layer has: the loader's own (the places looked in, DRS-1041; a pack of a module that is off, DRS-1043). */
+    private static String missing(com.ash.drishti.api.resolution.ConfigResolution dirs, String name) {
+        try {
+            return "no pack '" + name + "' in any layer (found at " + com.ash.drishti.packs.PackLoader.locator(dirs).apply(name) + " since)";
+        } catch (RuntimeException e) {
+            return describe(e);
+        }
     }
 
     /** The problem with " (not loaded)" after it, unless it already says the pack is not loaded ("... which is not loaded"). */

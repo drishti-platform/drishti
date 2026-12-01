@@ -230,7 +230,7 @@ def _stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", shar
         if ready:
             ready(st)
         if own_console:      # the file's console reads settings from this process's environment: a console of its own in front of the lane's server
-            for url in _console_in_process(st.server, True):
+            for url in _console_in_process(st.server, profile in lane_profile.SIGN_IN):
                 yield Stack(url, st.work, st.server)
         else:
             yield st
@@ -378,7 +378,7 @@ def _start_stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m"
 
 # ---- the lane's common server (docs/plans/TEST_SERVERS_REPLAN.md, its revision of 2026-12-01 00:40) --------------------------------------
 # ONE server and one console per lane for every worker, started from the lane profile (tools/lane_profile.py), sign-in on. A test never
-# adds settings: lane_stack takes a profile name and nothing else. Each worker signs in once as its own desk user (desk-gw<N>, an
+# adds settings: lane_stack takes a profile name and nothing else. Each worker signs in once as its own user (t-<lane>-<n>, an
 # administrator): its browser contexts carry that session (worker_cookies, added by conftest and browser_harness to every context), and
 # its urllib calls to the lane's console and server carry the session and a token (the opener installed by _sign_in_worker).
 
@@ -454,7 +454,8 @@ def _lane_start(profile: str, lake: Path):
         try:
             _wait_server(proc, port, work)
             backend = f"http://127.0.0.1:{port}"
-            seed_cast(backend)
+            if profile in lane_profile.SIGN_IN:
+                seed_cast(backend)
         except BaseException:
             proc.kill()
             raise
@@ -466,7 +467,8 @@ def _lane_start(profile: str, lake: Path):
         env.pop("DRISHTI_TEST_DATA_DIR_PID", None)
         for k in ("data", "tmp", "java-data"):
             (cdir / k).mkdir(parents=True, exist_ok=True)
-        con = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "lane_console.py"), backend, str(cport), "1", lane_profile.TOKEN_SECRET],
+        signin = "1" if profile in lane_profile.SIGN_IN else "0"
+        con = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "lane_console.py"), backend, str(cport), signin, lane_profile.TOKEN_SECRET],
                                cwd=str(CONSOLE), env=env, stdin=subprocess.DEVNULL, stdout=(work / "console.log").open("w"),
                                stderr=subprocess.STDOUT, start_new_session=True)
         url = f"http://127.0.0.1:{cport}"
@@ -546,9 +548,10 @@ def _sign_in_worker(st: "Stack") -> None:
     urllib.request.install_opener(urllib.request.build_opener(_LaneAuth()))
 
 
-def lane_stack(tmp_path_factory, profile: str = "common", **refused) -> "Stack":
-    """The lane's server (and console) of ``profile`` (tools/lane_profile.py), started by the first worker that asks, attached to by every
-    other; this worker signed in as its desk user. Settings, a heap or a folder of a file's own are refused: a file that needs them keeps a
+def lane_stack(tmp_path_factory, profile: str = "auth", **refused) -> "Stack":
+    """The shared server (and console) of ``profile`` (tools/lane_profile.py: auth, the browser lane's; open; in-tree; var-all), started by
+    the first process that asks, attached to by every other; on a sign-in profile this worker signed in as its own user (t-<lane>-<n>).
+    The registry is tools/lane_servers.py (the drill's, revision 3: one server a profile for the whole drill). Settings, a heap or a folder of a file's own are refused: a file that needs them keeps a
     server of its own and is listed in own-browser-servers.txt."""
     import lane_servers
     if refused:
@@ -562,7 +565,8 @@ def lane_stack(tmp_path_factory, profile: str = "common", **refused) -> "Stack":
     key = lane_servers.key_of("wb", profile, lane_profile.HEAP, str(lake))
     st = lane_servers.attach(_lane_base(tmp_path_factory), key, _lane_start(profile, lake), _healthy)
     stack = Stack(st["url"], Path(st["work"]), st["server"])
-    _sign_in_worker(stack)
+    if profile in lane_profile.SIGN_IN:
+        _sign_in_worker(stack)
     return stack
 
 

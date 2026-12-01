@@ -12,9 +12,15 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The lane profile: the ONE configuration of a test lane's common server (docs/plans/TEST_SERVERS_REPLAN.md, section (a) and its revision of
-2026-12-01 00:40). Every query and view test of a browser lane runs on one server started from this profile, sign-in ON; a test never adds
-settings of its own (wb_live.lane_stack refuses them), so no settings key ever starts a second server.
+"""The lane profile: the ONE configuration of the drill's shared test servers (docs/plans/TEST_SERVERS_REPLAN.md, section (a), its revision
+of 2026-12-01 00:40 and revision 3). Every query and view test runs on a server started from one of the profiles below; a test never adds
+settings of its own (wb_live.lane_stack refuses them), so no settings key ever starts another server. The profiles differ only where a
+setting cannot be asked per request:
+
+- ``auth``: sign-in on (the browser lane: each pytest worker signed in as its own seeded user);
+- ``open``: the same, sign-in off (tools scripts, the console's other tests, the Java engine classes);
+- ``in-tree``: as ``open`` with the four risk routes in-tree (the Java side-by-sides, the Python *_ROUTE files);
+- ``var-all``: as ``auth`` with the VaR scenario window ``all`` (allow-listed: only a file whose subject is that window).
 
 What the profile holds, in one place:
 
@@ -28,9 +34,9 @@ What the profile holds, in one place:
   trades x 2 days under the tests' lower-case names, kind trade) and ``test-valuations`` (the same trades as market-risk valuations, kind
   trade-valuation), and the model ``test-trades-basic`` and report ``test-trades-overview`` (the shipped trades-basic and trades-overview over
   ``test-valuations``). No fixture connector is a route of its kind (config/bindings.yaml is not touched): a kind reads the shared lake.
-- ``ROLES`` and ``USERS``: the cast, seeded once when the server starts (wb_live): the BI people of the BI tests and one desk user per pytest
-  worker, ``desk-gw<N>`` (an administrator, as the one desk user of sign-in off was), as whom a worker's browsers and API calls are signed in.
-- ``PROFILES``: ``common``, and ``var-all`` (the same with the VaR scenario window ``all``: only for a file whose subject is that window).
+- ``ROLES`` and ``USERS``: the cast, seeded once when a sign-in server starts (wb_live): the BI people of the BI tests and one user per
+  lane and worker, ``t-<lane>-<n>`` (an administrator, as the one desk user of sign-in off was), as whom a worker's browsers and API calls
+  are signed in (the lane: DRILL_LANE, ``browser`` outside a drill).
 
 The lake is ``tools/drillkit/lake_cache.demo_lake("", AS_OF, EXTRA)``, the one every VaR browser file already shares."""
 from __future__ import annotations
@@ -45,7 +51,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 #: the profiles a lane may start; nothing else starts a lane server
-PROFILES = ("common", "var-all")
+PROFILES = ("auth", "open", "in-tree", "var-all")
+#: the profiles with sign-in on (the cast is seeded on them, each worker signs in)
+SIGN_IN = {"auth", "var-all"}
+#: the lanes whose workers get a user of their own on the sign-in servers
+LANES = ("browser", "other", "tools-a", "tools-b", "java-it", "java-core")
 #: the shared lake's last business date and build options (as var_stack.SHARED_AS_OF / SHARED_EXTRA)
 AS_OF = "2026-11-06"
 EXTRA = ("--exposure", "committed")
@@ -80,15 +90,22 @@ CAST = {
 }
 
 
-def desk_user(worker: str | None = None) -> str:
-    """The desk user of a pytest worker (``gw3`` -> ``desk-gw3``; no worker -> ``desk-gw0``)."""
+def lane() -> str:
+    """This process's lane (DRILL_LANE; ``browser`` outside a drill)."""
+    name = os.environ.get("DRILL_LANE") or "browser"
+    return name if name in LANES else "browser"
+
+
+def desk_user(worker: str | None = None, lane_name: str | None = None) -> str:
+    """The user of a lane's worker on the sign-in servers (``gw3`` of the browser lane -> ``t-browser-3``; no worker -> ``...-0``)."""
     w = worker if worker is not None else (os.environ.get("PYTEST_XDIST_WORKER") or "gw0")
-    return "desk-" + (w if w.startswith("gw") else "gw0")
+    n = w[2:] if w.startswith("gw") and w[2:].isdigit() else "0"
+    return f"t-{lane_name or lane()}-{n}"
 
 
 def users() -> dict[str, tuple[list[str], str]]:
     """Every seeded user: the cast and one desk user per worker (an administrator)."""
-    return {**CAST, **{desk_user(f"gw{n}"): (["admin"], "") for n in range(WORKERS)}}
+    return {**CAST, **{desk_user(f"gw{n}", ln): (["admin"], "") for ln in LANES for n in range(WORKERS)}}
 
 
 def user_body(name: str, roles: list[str], desk: str) -> dict:
@@ -208,8 +225,8 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
         "LAKE_CCR_OFFICIAL_ROOT": str(data / "ccr" / "official"),
         # the engine's deadline is the load's, not a test's
         "DRISHTI_MARKET_RISK_REQUEST_SECONDS": "300",
-        # sign-in on: one token secret; each worker signs in as its own desk user
-        "DRISHTI_SECURITY_ENABLED": "true", "DRISHTI_TOKEN_SECRET": TOKEN_SECRET,
+        # sign-in (auth, var-all): one token secret; each worker signs in as its own user
+        "DRISHTI_SECURITY_ENABLED": "true" if profile in SIGN_IN else "false", "DRISHTI_TOKEN_SECRET": TOKEN_SECRET,
         # Python on the server's compute pool (BI Python items, measures), in the test's interpreter
         "DRISHTI_COMPUTE_ENABLED": "true", "DRISHTI_PYTHON": os.environ.get("DRISHTI_PYTHON") or python,
         "DRISHTI_COMPUTE_FILE": str(ROOT / "config" / "compute" / "compute.yaml"),
@@ -220,6 +237,8 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
     }
     if profile == "var-all":
         out["DRISHTI_VAR_SCENARIO_WINDOW"] = "all"
+    if profile == "in-tree":                         # the four risk route switches (var_stack.var_server's route="in-tree")
+        out.update({k: "in-tree" for k in ("DRISHTI_VAR_ROUTE", "DRISHTI_VAR_CONSUMERS_ROUTE", "DRISHTI_EXPOSURE_ROUTE", "DRISHTI_SIMM_ROUTE")})
     return out
 
 
@@ -236,12 +255,12 @@ SAME_AS_PROFILE = {"DRISHTI_DELTA_ROOT", "DRISHTI_DEMO_ENABLED", "DRISHTI_OFFLIN
 
 
 def profile_of(extra_env: dict) -> str | None:
-    """The profile a shared request's settings name: ``var-all`` for the VaR window ``all``, ``common`` when every other setting is the
+    """The profile a shared browser request's settings name: ``var-all`` for the VaR window ``all``, ``auth`` when every other setting is the
     profile's own; None when a setting is not the profile's (the file needs a server of its own)."""
     rest = {k: v for k, v in extra_env.items() if k != "DRISHTI_VAR_SCENARIO_WINDOW"}
     if any(k not in SAME_AS_PROFILE for k in rest):
         return None
     window = extra_env.get("DRISHTI_VAR_SCENARIO_WINDOW")
     if window in (None, "250"):
-        return "common"
+        return "auth"
     return "var-all" if window == "all" else None

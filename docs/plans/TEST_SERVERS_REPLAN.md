@@ -152,3 +152,33 @@ Fable, with the audit (TEST_HARNESS.md 3.34). Replaces the decisions above where
 stacks, about 22 files, (3) the pristine phase: the walk in 4 shards + snapshots, (4) private `_stack` / `var_server` readers, about 20,
 (5) the decide groups, about 18, (6) the exposure_explorer split.
 
+## Revision 3 (2026-12-01 00:47, owner direction 00:44: "different lanes should share servers and lakes, as in production")
+
+Fable. Scope = the DRILL, not the lane.
+
+- **One lake** (`var_stack.shared_cache_folder()`); `container_smoke.lake()` is a duplicate subset (same date 2026-11-06, `--exposure
+  committed`) and returns the shared lake. Built or verified ONCE as a gate step, alone; `tools/lake/demo.py` (lines 400, 418) takes its
+  jobs and writers from a drill CPU budget variable (today `os.cpu_count()`: 6 JVMs x 4 writers).
+- **Servers for the whole drill**, one per configuration that cannot be asked per request: `auth` (the lane profile, sign-in on; the
+  browser lane uses it with per-worker users), `open` (the same profile, sign-in off: tools scripts, console-other, the Java engine
+  classes), `in-tree` (all four routes in-tree: the Java side-by-sides, the Python *_ROUTE files). One server would need two product
+  changes (a console fronting a secured server as a trusted desk user; the route per request). Own servers through a drill-wide semaphore
+  `slot("own", 2)` at 1.5g: never more than 3 + 2 server JVMs.
+- **tools/lane_servers.py is the DRILL registry**: `DRISHTI_SERVERS_DIR=$DRILL_TMP/servers` exported once by drill.sh (replaces the per-lane
+  `DRISHTI_LANE_DIR`); holder = the drill's main pid; key = profile + exec-jar digest + lake hash; `lane_servers.py ensure --key <profile>
+  --attach-pid <pid>` (JSON) for Java (`PackagedServer.shared(Profile)`) and tools scripts; Python through `wb_live.lane_stack(profile=...)`.
+  Outside a drill: the run's own folder.
+- **Isolation as in production**: names `t<lane><worker>-<8hex>-<name>` (Python + a Java twin); on `auth` each pytest worker / JVM fork
+  signs in as its own seeded user `t-<lane>-<n>`; assertions on own items only; the server-wide changers in ONE final serial stage after all
+  parallel lanes; a fingerprint.
+- **Own** (start-time, or the start IS the test): about 12 browser files; anywhere (3 starts), dropin (6); about 8 tools launch tests
+  (test_launch, test_launcher_memory, test_clusterlakes, test_matrix_start, test_first_run, test_launchers, test_run_configs,
+  lake/test_memory_caps); Java target at most 8 of the 23 listed; the lake-builder tests keep tiny lakes at `--jobs 1`.
+- **Schedule**: gate 7 min (+10-20 with a new lake hash; the 3 servers started warm) -> stage 1: browser 8 + other 2 + java-it 3 forks
+  (clients) + tools-a 2 (22 threads, about 35 GB, about 27 min) -> stage 2: java-core 4 + tools-b 2 + anywhere/dropin (own slots) +
+  java25 2 + containers smoke (22 threads, about 30 GB, 15-18 min) -> serial + timing alone, 3-5 min. About 55 min.
+- **Order with proofs** (targeted runs, never a drill): B1 the lake step; B2 drill scope in lane_servers (P6); B3 lane_profile
+  open/auth/in-tree (P1, groups 1-4, P2); B4 console-other + tools onto `ensure("open")`, launch tests behind the slot, builder tests
+  `--jobs 1`; B5 Java `shared(Profile)` (P5, P6); B6 per-worker users + fingerprint (P3, cross-lane); B7 the drill.sh schedule + a CPU budget
+  in drill_plan.py (P7).
+

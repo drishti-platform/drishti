@@ -176,16 +176,20 @@ A lane's workers share ONE real server and ONE console per set-up (`tools/lane_s
 a console and a data folder per worker (4-6 GB each, which ran a 61 GB machine out of memory at 10 workers). Users share a server in
 production too, so the lane also tests that one person's session never leaks into another's.
 
-- **Who shares.** `wb_live._stack` with no `work` folder and the default set-up (`live_console`, every `_stack(tmp, {})`), and every
-  `shared=True` stack (the read-only VaR and pivot files: one per lake and settings). Each test keeps its own names on it (its designs,
-  drafts, rows, temp files). A file whose console reads this process's environment (the designer's switch) asks `own_console=True`: a
-  console of its own in front of the lane's server.
+- **Who shares.** One common server per lane, started from the lane profile (`tools/lane_profile.py`, docs/plans/TEST_SERVERS_REPLAN.md):
+  `wb_live.lane_stack(tmp, profile="auth")` (the browser lane's; `open`, `in-tree`, `var-all` beside it) takes a profile name and nothing else (settings, a heap or a folder of a file's own are
+  refused). `live_console`, every `_stack(tmp, {})`, every `shared=True` stack whose settings are the profile's own (the VaR readers) and
+  `bi_report_stack.ReportStack` (the BI report files, their own content added under their own names) land on it. A file whose console reads
+  this process's environment (the designer's switch) asks `own_console=True`: a console of its own in front of the lane's server. A file
+  that starts a server of its own is listed with its reason in `own-browser-servers.txt` (guard: `test_own_servers.py`, a ceiling that only
+  goes down).
 - **How.** The first process that asks starts the server and the console (a process of its own, `lane_console.py`), each in a session of
-  its own, under a file lock in the lane's folder, and writes `state.json` (pids, URLs, folder); every other worker attaches (a file named
-  after its pid under `attached/`). Heap: `DRILL_TEST_SERVER_HEAP` (default 12g; 16g allowed).
-- **One desk user's room.** With sign-in off every worker's test is the same desk user, so the lane's designs all count against one
-  person's limits (`drishti.builder.designs`: 50 named, 10 scratch with the oldest evicted). The lane server gives that user the room of the
-  whole lane (`wb_live.LANE_DESIGNS`), as its heap is the room of every worker; a file that tests the limits keeps a server of its own.
+  its own, under a file lock in the lane's folder, seeds the cast (the BI people and one desk user a worker) and writes `state.json` (pids,
+  URLs, folder); every other worker attaches (a file named after its pid under `attached/`). Heap: `DRILL_TEST_SERVER_HEAP` (default 8g).
+- **Sign-in on, one desk user a worker.** The server runs with sign-in on; each worker signs in once as its own user `t-<lane>-<n>` (an administrator):
+  every browser context starts with that session (`wb_live.worker_cookies`, added by conftest and `browser_harness`), and its urllib calls
+  to the lane's console and server carry the session and a token. A page that opens the sign-in form drops the worker's session first.
+  Each worker's designs count against its own user's limits; every item a test makes is named with `browser_harness.unique(request, name)`.
 - **No orphans.** A watchdog per server (`lane_servers.py watch`) stops the server and the console once no attached process is alive and
   the lane's holder (`DRISHTI_LANE_HOLDER_PID`, the drill's lane shell) is gone; a worker killed outright is pruned by its pid. The last
   worker out stops them at once; the drill stops every lane server at the lane's end (`lane_servers.py stop <dir>`).

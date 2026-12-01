@@ -57,7 +57,7 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 | [Share a view with a note](#share-a-view-with-a-note), [Your inbox](#your-inbox) | Send a view to colleagues; what they sent you |
 | [Monitors](#monitors), [Alerts](#alerts), [Workspaces](#workspaces) | Watching many entities at once |
 | [Approvals](#approvals) | Everything waiting for your four eyes, in one queue |
-| [Your Home](#your-home) | The role Home you open from the Home picker: Needs you, your role's panels, pin, hide and move them |
+| [Your Home](#your-home) | The role Home you land on when you sign in: the status line, key figures, exceptions, what changed and why, your role's monitors, the launch bar |
 | [Your settings](#your-settings), [Themes](#themes), [Domain packs](#domain-packs-choosing-what-you-see) | Making the console yours |
 | [The workbench](#the-workbench-changing-how-a-screen-looks) | Changing how a screen looks |
 | [Administration](ADMIN_GUIDE.md#29-the-admin-pages-at-a-glance) | Users, roles, packs, audit, health, caches, capacity |
@@ -69,8 +69,8 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 
 | Page | Address | What it is for |
 |---|---|---|
-| Landing | `/` | The start page, with a button to open the terminal; signed in, the fact of the day and quick cards ([Home: the fact of the day](#home-the-fact-of-the-day)); when you work in a lens, `/` opens that lens's landing (its default, or the one you picked) |
-| Your Home | `/home` | The role Home, opt-in (Account menu → *Your Home (by role)*, or choose `/home` as your landing page in Settings): figures, Needs you, Pinned, exceptions and what changed ([Your Home](#your-home)) |
+| Landing | `/` | The start page for a visitor who is signed out; signed in, `/` opens Your Home (in the Market and World lenses, still the lens's landing) |
+| Your Home | `/home` | The role Home, where you land after signing in: figures, exceptions, Needs you, what changed and why, your role's monitors ([Your Home](#your-home)) |
 | Terminal | `/t` | The command line, your pinned entities and example commands |
 | View | `/v/<kind>/<id>` | One entity, laid out in full (for example `/v/trade/MX-20000001`) |
 | Pick list and search results | `/s?q=…` | Entities a command names (`TRD MX-200000`) or a `where` search finds |
@@ -94,11 +94,18 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 
 ## Your Home
 
-**Your Home** is the Home made for your role (`/home`). It is opt-in: signing in lands where it always did (the terminal, or the landing page you chose in
-Settings), and you open Your Home from **Account → Your Home (by role)** or make `/home` your landing page in Settings. The functions list stays in the menu and in the command
+**Your Home** is the Home made for your role (`/home`), and it is where you land when you sign in (`/` opens it). The functions list stays in the menu and in the command
 line (`Ctrl+K` / `⌘K`). Your Home is a set of panels drawn from the figures the server already holds for you, so what you see follows your
 roles and, like every table, your row rules and masks. The panels are the parts of your role's Home (a Rachana screen of library parts), so a
 panel looks and behaves like the same part anywhere else in Drishti.
+
+**How it reads.** The risk manager's, the trader's and the operations Home use the dense layout: the whole width of the screen, one status
+line (business date, the cut-off, sources, loads, engines), a strip of key figures (each with its change, a 30-day line and its limit or what it
+is counted against), then columns of small tables, exceptions and what needs you top left, and a launch bar of your mnemonics at the bottom. Every
+row opens its function. A panel whose data your server does not have is not shown at all; a panel with nothing to say is one line ("No exceptions:
+every rule of this Home was checked"). From 1600 pixels wide the Home spreads over 16 columns instead of growing its charts. **Layout** in the page
+head switches between the layouts your Home offers (the risk manager's **Cockpit** and **Wall**, the trader's **Cockpit** and **Books**, operations'
+**Wall** and **Cockpit**); your choice is kept on the server.
 
 **What is on it**
 
@@ -123,7 +130,7 @@ panel looks and behaves like the same part anywhere else in Drishti.
   CDS median) with their day change, the USD OIS curve, the biggest moves of the last weeks, the data checks (what is stale, has gaps or is broken)
   and the data loads.
 
-**Make it yours.** Each panel has its own buttons in its header:
+**Make it yours.** Press **Arrange my Home**, and each panel shows its own buttons in its header:
 
 | Button | Does |
 |---|---|
@@ -145,8 +152,8 @@ Homes of your roles, and only while the module that owns a Home is on. With one 
 moves: every figure is still read as *you*, under your row rules and masks, so an administrator who may not read a desk's rows sees that Home with those
 rows left out. The server refuses **View as** to anyone who is not an administrator; everyone else chooses a start Home with the picker.
 
-**A lens keeps its landing.** When you work in a lens (Risk, Trading, Market, World), `/` shows the lens's own landing (its default, or the one you
-picked on Home). The role Homes stay available from **Account → Your Home (by role)** and are not the default.
+**A lens opens its Home.** The Risk lens opens the risk manager's Home and the Trading lens the trader's (for a person who has not chosen a start Home
+of their own). The Market and World lenses still show their own landings until their Homes are rebuilt the same way.
 
 **Two layouts.** Most roles get the calm layout: panels in three columns, room to read. Risk-manager roles get the cockpit: the figures in one row
 first, denser. On a phone the panels stack, in the order of your Home.

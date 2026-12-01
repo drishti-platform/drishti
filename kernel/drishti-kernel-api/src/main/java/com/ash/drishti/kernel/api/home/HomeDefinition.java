@@ -28,13 +28,33 @@ import java.util.Map;
  * @param arrange {@code allow} or {@code locked}: whether a person may arrange their own Home (a locked Home ignores a stored arrangement)
  * @param requires mnemonics a Home needs at least one of to be offered (empty: always); panels carry their own {@code requires:}
  * @param measures what the Home follows
+ * @param template the generic Home template the screen is made from ({@code home@1}, docs/architecture/ROLE_HOME_SUTRAS.md 6), or null
+ *     for a hand-written {@code sutra}
+ * @param layouts the template's layout variants by name (the cockpit, the wall, ...): each {@code columns}, {@code areas}, an optional
+ *     {@code large} picture and the panels of each area; empty for a hand-written Sutra
+ * @param layout the variant a person sees first (the first of {@code layouts} when none is named)
  */
 public record HomeDefinition(String name, String title, String description, List<String> modules, String sutra, boolean arrange,
-        List<String> requires, Measures measures, String sutraText) {
+        List<String> requires, Measures measures, String sutraText, String template, Map<String, Map<String, Object>> layouts, String layout) {
 
     public HomeDefinition {
         modules = modules == null ? List.of() : List.copyOf(modules);
         requires = requires == null ? List.of() : List.copyOf(requires);
+        layouts = layouts == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(layouts));
+        if (layout == null && !layouts.isEmpty()) {
+            layout = layouts.keySet().iterator().next();
+        }
+    }
+
+    /** A hand-written Home: its own Sutra, no template. */
+    public HomeDefinition(String name, String title, String description, List<String> modules, String sutra, boolean arrange,
+            List<String> requires, Measures measures, String sutraText) {
+        this(name, title, description, modules, sutra, arrange, requires, measures, sutraText, null, null, null);
+    }
+
+    /** Whether the screen is made from the generic Home template rather than a hand-written Sutra. */
+    public boolean templated() {
+        return template != null;
     }
 
     /** The Sutra's name: what the person's arrangement is kept under. */
@@ -42,13 +62,31 @@ public record HomeDefinition(String name, String title, String description, List
         return "home-" + name;
     }
 
-    /** One KPI of the strip: answered by {@code engine} now, its history kept {@code history} days; {@code open} is the command a click on the figure runs. */
-    public record Kpi(String label, String engine, String measure, Map<String, Object> args, String fmt, int history, String open) {}
+    /**
+     * One KPI of the strip: answered by {@code engine} now, its history kept {@code history} days; {@code open} is the command a click on the
+     * figure runs; {@code limit} (optional) the measure of the same engine and arguments that is this figure's limit (the tile says the limit
+     * and the share used, toned by the server); {@code of} (optional) the measure this figure is a count of ("11 of 12").
+     */
+    public record Kpi(String label, String engine, String measure, Map<String, Object> args, String fmt, int history, String open, String limit,
+            String of) {
+        public Kpi(String label, String engine, String measure, Map<String, Object> args, String fmt, int history, String open) {
+            this(label, engine, measure, args, fmt, history, open, null, null);
+        }
+    }
 
-    /** One measure the change detection compares by subject. */
-    public record Follow(String measure, String engine, String subjects, double minAbs, double minRel, List<String> drivers) {
+    /**
+     * One measure the change detection compares by subject; {@code open} (optional) is the command a change opens, {@code {subject}} replaced
+     * ({@code VAR DESK {subject}}), and {@code fmt} how its figures are written ({@code compact} by default).
+     */
+    public record Follow(String measure, String engine, String subjects, double minAbs, double minRel, List<String> drivers, String open, String fmt) {
         public Follow {
             drivers = drivers == null ? List.of() : List.copyOf(drivers);
+            open = open == null ? "" : open;
+            fmt = fmt == null || fmt.isBlank() ? "compact" : fmt;
+        }
+
+        public Follow(String measure, String engine, String subjects, double minAbs, double minRel, List<String> drivers) {
+            this(measure, engine, subjects, minAbs, minRel, drivers, null, null);
         }
     }
 

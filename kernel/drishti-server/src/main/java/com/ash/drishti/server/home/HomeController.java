@@ -127,6 +127,9 @@ public class HomeController {
         out.put("picker", o.size() > 1);
         out.put("viewAs", Map.of("allowed", admin, "value", admin && names.contains(state.viewAs()) ? state.viewAs() : ""));
         out.put("arrange", d.arrange());
+        out.put("layouts", new ArrayList<>(d.layouts().keySet()));      // a templated Home's variants (cockpit, wall, ...): the person may pick one
+        String variant = state.layoutOf(d.name());
+        out.put("layout", variant != null && d.layouts().containsKey(variant) ? variant : d.layout() == null ? "" : d.layout());
         out.put("sutraName", d.sutraName());
         out.put("hidden", c.hidden());
         out.put("panels", c.panelIds());
@@ -194,6 +197,9 @@ public class HomeController {
         out.put("sutra", catalogue.sutraFor(d));
         out.put("sutraName", d.sutraName());
         out.put("arrange", d.arrange());
+        out.put("layouts", new ArrayList<>(d.layouts().keySet()));      // a templated Home's variants; the template it is made from
+        out.put("layout", d.layout() == null ? "" : d.layout());
+        out.put("template", d.template() == null ? "" : d.template());
         out.put("tables", tables.names());
         out.put("mnemonics", catalogue.mnemonicsOf(d));
         return out;

@@ -40,6 +40,11 @@ RISK_ABOUT = {"product": "Drishti Risk", "tagline": "VaR and exposure from your 
 FULL_ABOUT = {"product": "Drishti", "edition": None, "lenses": ["risk", "world", "market", "trading"]}
 
 
+def _opens_home(c) -> bool:
+    """Signed in, / opens the role Home (the Risk and Trading landings are retired: ROLE_HOME_SUTRAS.md 7)."""
+    return c.get("/", follow_redirects=False).headers.get("location") == "/home"
+
+
 def _workspace(app, lens: str, *people: str):
     """A full instance offering the four lenses, with these people (alice by default) working in ``lens`` (their settings)."""
     server_answers.follow(app, FULL_ABOUT)
@@ -101,7 +106,7 @@ def test_without_an_edition_the_console_is_the_full_product(backend, monkeypatch
     assert 'href="/var"' not in views and 'href="/exposure"' not in views             # not in Views: one place each
     assert 'placeholder="TRD MX-20000001, CPTY north, TRD PRODUCT_TYPE=FX_QUANTO …  then &lt;GO&gt;"' in t
     assert c.get("/admin/compute").status_code == 200
-    home = c.get("/").text
+    home = c.get("/?home=none").text                                                   # the product's Home (signed in, / opens /home)
     assert 'id="grammar"' in home and 'id="pipeline"' in home and "data-risk-landing" not in home
     assert app.state.settings.get("ui.product") == "Drishti"
     footer = home[home.index('class="site-footer"'):]
@@ -116,7 +121,7 @@ def test_drishti_risk_starts_everyone_in_the_risk_workspace_which_hides_nothing_
     links = _menu_links(t)
     assert "/var" in links and "/exposure" in links and "/func" in links and "/datamap" in links and "/forms" in links
     assert "Drishti Risk" in t and "VAR BANK, VAR DESK RATES" in t                     # the brand; the lens's placeholder
-    assert 'data-risk-landing="desk"' in c.get("/").text                                # the default lens: the Risk desk first
+    assert c.get("/", follow_redirects=False).headers["location"] == "/home"           # the Risk lens opens the risk manager's role Home
     for path in ("/admin/compute", "/admin/users", "/admin/packs", "/smat"):
         assert c.get(path).status_code == 200, path                                     # the lens hides nothing
     r = c.get("/go", params={"q": "SMAT DESK RATES 30 <GO>"}, follow_redirects=False)
@@ -127,34 +132,6 @@ def test_drishti_risk_starts_everyone_in_the_risk_workspace_which_hides_nothing_
     assert 'href="/help/knowledge-risk"' in centre and 'href="/help/bi-guide"' in centre
     assert 'href="/help/knowledge-world"' in centre      # its gleif pack is on by default in Drishti Risk's reference-data (owner 2026-11-28: every pack on)
     assert "competitive" not in t[t.index('class="site-footer"'):]
-
-
-def test_home_offers_the_three_landings_and_remembers_the_choice(backend, monkeypatch):
-    app = _app(backend, monkeypatch)
-    server_answers.follow(app, RISK_ABOUT)
-    c = _client(app)
-    home = c.get("/").text
-    assert 'data-risk-landing="desk"' in home                                          # A, the default
-    assert 'data-home-card="VAR BANK"' in home and 'data-home-card="EXP CPTY:CP-ALDERSHOT"' in home
-    assert 'href="/home/landing/command"' in home and 'href="/home/landing/map"' in home
-    assert c.post("/home/landing/map", follow_redirects=False).status_code == 303
-    assert app.state.store["alice"]["homeLanding"] == "map"
-    assert 'data-risk-landing="map"' in c.get("/").text                               # remembered (the person's settings)
-    assert 'data-risk-landing="command"' in c.post("/home/landing/command").text
-    classic = c.get("/", params={"landing": "today"}).text
-    assert "data-risk-landing" not in classic and 'id="grammar"' not in classic and 'id="pipeline"' not in classic
-    # another person keeps the default
-    assert 'data-risk-landing="desk"' in _client(app, "bob").get("/").text
-
-
-def test_a_role_mapping_wins_over_the_remembered_choice_only_when_configured(backend, monkeypatch):
-    app = _app(backend, monkeypatch)
-    server_answers.follow(app, RISK_ABOUT)
-    app.state.editions.lenses["risk"].spec["home"]["landing-by-role"] = {"*": "command"}
-    c = _client(app)
-    c.post("/home/landing/map")
-    assert 'data-risk-landing="command"' in c.get("/").text
-
 
 def test_a_lens_arranges_one_persons_workspace_and_hides_nothing(backend, monkeypatch):
     app = _app(backend, monkeypatch)
@@ -168,7 +145,7 @@ def test_a_lens_arranges_one_persons_workspace_and_hides_nothing(backend, monkey
     assert "/lens/leave" in _menu_links(page)
     assert set(_menu_links(before)) - {"/lens/risk"} <= set(_menu_links(page))         # nothing left out
     assert alice.get("/admin/compute").status_code == 200
-    assert 'data-risk-landing="desk"' in alice.get("/").text and "data-risk-landing" not in bob.get("/").text
+    assert _opens_home(alice) and "data-risk-landing" not in bob.get("/").text
     said = [alice.get("/api/search", params={"in": "command", "q": "FO"}).json()["items"] for alice in (alice, bob)]
     assert said[0] == said[1]                                                            # the same commands offered
     alice.post("/lens/leave")                                                           # leaving it: the full product's Home again
@@ -182,9 +159,9 @@ def test_a_distribution_offers_its_lenses_and_leaving_one_returns_to_its_default
     links = _menu_links(c.get("/t").text)
     assert "/lens/trading" in links and "/lens/market" in links and "/lens/leave" not in links   # the default lens: nothing to leave
     assert c.post("/lens/trading", follow_redirects=False).status_code == 303 and app.state.store["alice"]["lens"] == "trading"
-    assert "/lens/leave" in _menu_links(c.get("/t").text) and 'data-trading-landing' in c.get("/").text
+    assert "/lens/leave" in _menu_links(c.get("/t").text) and _opens_home(c)            # the Trading lens opens the trader's Home
     c.post("/lens/leave")
-    assert 'data-risk-landing="desk"' in c.get("/").text                               # back in the distribution's starting workspace
+    assert _opens_home(c)                                                               # back in the distribution's starting workspace
     r = c.post("/lens/nope", follow_redirects=False)
     assert "DRS-4023" in r.headers["location"]
 
@@ -291,7 +268,7 @@ def test_two_lenses_each_person_opens_either_and_switches_between_them(backend, 
     links = _menu_links(page)
     assert "/lens/risk" in links and "/lens/world" in links and "/lens/leave" not in links
     assert "Open Drishti Risk" in page and "Open Drishti World" in page
-    home = alice.get("/").text                                                          # on the product's Home too
+    home = alice.get("/?home=none").text                                                # on the product's Home too
     assert 'data-lens-link="risk"' in home and 'data-lens-link="world"' in home
     alice.post("/lens/risk")
     assert app.state.store["alice"]["lens"] == "risk"
@@ -299,19 +276,18 @@ def test_two_lenses_each_person_opens_either_and_switches_between_them(backend, 
     assert 'data-product="Drishti"' in page and "/var" in _menu_links(page)                 # a lens never renames the product
     assert "Leave Drishti Risk" in page and "Switch to Drishti World" in page and "Open Drishti Risk" not in page
     assert _menu_links(page).index("/lens/leave") < _menu_links(page).index("/lens/world")
-    risk_home = alice.get("/").text
-    assert 'data-risk-landing="desk"' in risk_home and 'data-lens-link="world"' in risk_home
-    alice.post("/home/landing/map")                                                      # chosen in Risk ...
+    assert _opens_home(alice)                                                           # the Risk lens opens the risk manager's Home
+    alice.post("/home/landing/map")                                                      # Risk offers no landing now: nothing is kept
     alice.post("/lens/world")                                                            # ... switching: no need to leave first
     assert app.state.store["alice"]["lens"] == "world"
     page = alice.get("/t").text
     assert "/var" in _menu_links(page) and "/forms" in _menu_links(page)                  # World hides nothing
     assert "Leave Drishti World" in page and "Switch to Drishti Risk" in page
-    assert 'data-world-landing="map"' in alice.get("/").text                            # map is both lenses' third landing
+    assert 'data-world-landing="desk"' in alice.get("/").text                           # World's default (Risk has no landings to choose from now)
     assert alice.get("/var").status_code == 200
     alice.post("/home/landing/explorer")
     alice.post("/lens/risk")
-    assert 'data-risk-landing="desk"' in alice.get("/").text                            # World's explorer is not Risk's: its default
+    assert _opens_home(alice)                                                           # back in Risk: its Home
     # bob, at the same time, sees the full product with both links
     other = bob.get("/t").text
     assert 'data-product="Drishti"' in other and "/lens/risk" in _menu_links(other) and "/lens/world" in _menu_links(other)
@@ -323,7 +299,7 @@ def test_two_lenses_each_person_opens_either_and_switches_between_them(backend, 
 
 def test_a_landing_template_must_be_a_home_landing_page():
     from core.edition import Edition
-    assert Edition("x", {"home": {"template": "../base.html"}}).landing_template == "home/risk_landing.html"
+    assert Edition("x", {"home": {"template": "../base.html"}}).landing_template == "landing.html"
     assert Edition("x", {"home": {"template": "external-data:world_landing.html"}}).landing_template == "external-data:world_landing.html"
     assert Edition("x", {"home": {"landings": ["desk", "explorer"], "titles": {"explorer": "Look up"}}}).landing_titles() == \
         {"desk": "Risk desk", "explorer": "Look up"}
@@ -401,7 +377,7 @@ def test_three_lenses_each_person_opens_any_and_switches_between_them(market, mo
     links = _menu_links(page)
     assert "/lens/risk" in links and "/lens/world" in links and "/lens/market" in links
     assert "Open Drishti Risk" in page and "Open Drishti World" in page and "Open Drishti Market" in page
-    assert 'data-lens-link="market"' in alice.get("/").text
+    assert 'data-lens-link="market"' in alice.get("/?home=none").text
     alice.post("/lens/market")
     assert app.state.store["alice"]["lens"] == "market"
     page = alice.get("/t").text
@@ -414,7 +390,7 @@ def test_three_lenses_each_person_opens_any_and_switches_between_them(market, mo
     assert 'data-world-landing="desk"' in alice.get("/").text                          # quality is not World's: its default
     assert "Switch to Drishti Market" in alice.get("/t").text
     alice.post("/lens/risk")
-    assert 'data-risk-landing="desk"' in alice.get("/").text
+    assert _opens_home(alice)                                                           # the Risk lens opens the risk manager's Home
     alice.post("/lens/market")
     assert 'data-market-landing="quality"' in alice.get("/").text                      # the choice made in Market is kept
     assert alice.get("/var").status_code == 200
@@ -468,117 +444,6 @@ def _people(app, monkeypatch, roles: dict):
 
     monkeypatch.setattr(app.state.auth, "current", current)
 
-
-def test_trading_home_offers_trader_desk_and_explorer_and_remembers_the_choice(trading, monkeypatch):
-    app = _app(trading, monkeypatch)
-    _workspace(app, "trading")
-    c = _client(app)
-    home = c.get("/").text
-    assert 'data-trading-landing="trader"' in home and "data-market-landing" not in home and "data-risk-landing" not in home
-    assert "/static/js/drishti_trading-landing.js" in home and "/static/css/drishti_trading-landing.css" in home
-    assert ">Trader desk<" in home and ">Desk head<" in home and ">Explorer<" in home
-    assert 'data-tl-tile="pnl"' in home and 'data-tl-check' in home and 'data-home-card="VAR BOOK BOOK-RATES-1"' in home
-    assert c.post("/home/landing/desk", follow_redirects=False).status_code == 303
-    assert app.state.store["alice"]["homeLanding"] == "desk"
-    desk = c.get("/").text
-    assert 'data-trading-landing="desk"' in desk and 'data-tl-heat' in desk and 'data-tl-traders' in desk and 'data-tl-pnlvar' in desk
-    explorer = c.post("/home/landing/explorer").text
-    assert 'data-trading-landing="explorer"' in explorer and 'id="tlCmd"' in explorer and "CTRD CP-ALDERSHOT" in explorer
-    at = explorer.index("data-tl-recents")
-    recents = explorer[at:explorer.index("</ul>", at)]
-    assert "TRD MX-20000001" in recents and "BOOK BOOK-RATES-1" in recents and "CTRD CP-ALDERSHOT" in recents and "VAR BANK" in recents
-    assert recents.count(">TRD MX-20000001<") == 1                                                   # once each; a lens hides none
-    c.post("/home/landing/quality")                                                     # a Market landing is not Trading's: not kept
-    assert app.state.store["alice"]["homeLanding"] == "explorer"
-
-
-def test_the_first_landing_follows_the_trading_role_and_the_persons_own_choice_wins(trading, monkeypatch):
-    app = _app(trading, monkeypatch)
-    _workspace(app, "trading", "t.brennan", "drishti-dev-admin")     # the server maps t.brennan to DESK-RATES as its desk head
-    _people(app, monkeypatch, {})
-    head = _client(app, "t.brennan")
-    assert 'data-trading-landing="desk"' in head.get("/").text                         # a desk head opens on B
-    assert 'data-trading-landing="trader"' in _client(app, "drishti-dev-admin").get("/").text   # a trader on A
-    head.post("/home/landing/trader")
-    assert 'data-trading-landing="trader"' in head.get("/").text                       # their own choice wins
-    app.state.editions.lenses["trading"].spec["home"]["landing-by-role"] = {"viewer": "explorer"}   # the RBAC hook, when set, still wins
-    assert 'data-trading-landing="explorer"' in head.get("/").text
-
-
-def test_my_scope_mapped_from_a_record_or_chosen_and_view_as_is_remembered(trading, monkeypatch):
-    app = _app(trading, monkeypatch)
-    _workspace(app, "trading", "drishti-dev-admin", "kim", "zed", "root")
-    _people(app, monkeypatch, {"root": ("admin",)})
-    mapped = _client(app, "drishti-dev-admin").get("/api/home/trading/me").json()
-    assert mapped["scope"]["id"] == "TRDR-ASHAH" and mapped["scope"]["source"] == "config" and "options" not in mapped
-    assert mapped["scope"]["books"] == ["BOOK-RATES-1", "BOOK-RATES-2"] and mapped["check"]
-    kim = _client(app, "kim").get("/api/home/trading/me").json()                         # no mapping: the trader record by name
-    assert kim["scope"]["id"] == "TRDR-KMOREAU" and kim["scope"]["source"] == "record"
-    zed = _client(app, "zed")
-    me = zed.get("/api/home/trading/me").json()
-    assert me["scope"]["kind"] == "" and me["scope"]["canPick"] and {o["id"] for o in me["options"]["desks"]} == {"DESK-RATES", "DESK-COMM"}
-    assert zed.get("/api/home/trading/valuations").json()["available"] is False
-    assert zed.get("/home/trading/view-as", params={"as": "desk:DESK-RATES"}, follow_redirects=False).status_code == 303
-    assert app.state.store["zed"]["tradingView"] == "desk:DESK-RATES"                   # remembered in their settings
-    me = zed.get("/api/home/trading/me").json()
-    assert me["scope"]["kind"] == "desk" and me["scope"]["source"] == "choice" and me["scope"]["head"] == "T. Brennan"
-    assert 'data-trading-landing="desk"' in zed.get("/").text                          # a desk chosen: the Desk head first
-    assert zed.get("/home/trading/view-as", params={"as": "nobody"}, follow_redirects=False).headers["location"].startswith("/t?error=")
-    # a mapped person may not repoint themselves; an administrator always may
-    dev = _client(app, "drishti-dev-admin")
-    r = dev.get("/home/trading/view-as", params={"as": "desk:DESK-RATES"}, follow_redirects=False)
-    assert "DRS-4023" in r.headers["location"] and "tradingView" not in app.state.store.get("drishti-dev-admin", {})
-    root = _client(app, "root")                                                          # mapped by the server to A. Shah
-    root.get("/home/trading/view-as", params={"as": "trader:TRDR-KMOREAU"})
-    me = root.get("/api/home/trading/me").json()
-    assert me["scope"]["id"] == "TRDR-KMOREAU" and me["scope"]["canPick"] and me["options"]["traders"]
-    root.get("/home/trading/view-as", params={"as": ""})                               # forgotten: back to the mapping
-    assert root.get("/api/home/trading/me").json()["scope"]["id"] == "TRDR-ASHAH"
-
-
-def test_scoping_never_widens_access_every_read_is_the_persons_own(trading, monkeypatch):
-    app = _app(trading, monkeypatch)
-    _workspace(app, "trading", "zed")
-    _people(app, monkeypatch, {})
-    zed = _client(app, "zed")
-    zed.get("/home/trading/view-as", params={"as": "desk:DESK-RATES"})
-    t = zed.get("/api/home/trading/traders").json()
-    assert t["traderMasked"] and all(r["pnl"] is None and r["var"] is None for r in t["rows"])   # TRADER_ID stays masked for a viewer
-    for part in ("valuations", "risk", "blotter", "limits", "pnl-var"):
-        assert zed.get(f"/api/home/trading/{part}").status_code == 200, part
-    seen = trading.asked                                                                  # each landing call: as zed, with zed's roles only
-    assert seen and {u for u, *_ in seen} == {"zed"} and {r for _u, r, *_ in seen} == {("viewer",)}
-    assert "__rows" not in zed.get("/api/home/trading/valuations").json()               # what the panels keep is never sent
-
-
-def test_the_check_answers_once_from_both_engines(trading, monkeypatch):
-    app = _app(trading, monkeypatch)
-    _workspace(app, "trading", "drishti-dev-admin")
-    c = _client(app, "drishti-dev-admin")
-    a = c.post("/api/home/trading/check", json={"product": "IR_SWAP", "notional": "250m", "counterparty": "CP-ALDERSHOT", "side": "S"}).json()
-    assert a["ok"] and a["var"]["state"] == "near" and a["exposure"]["state"] == "near" and a["template"]["trade"] == "MX-20000010"
-    assert a["var"]["before"] == 6_120_000 and a["var"]["after"] == 6_300_000 and a["exposure"]["after"] == 409_200_000
-    assert c.post("/api/home/trading/check", json=["x"]).status_code == 400
-    assert not c.post("/api/home/trading/check", json={"product": "IR_SWAP"}).json()["ok"]
-
-
-def test_the_trading_routes_answer_inside_a_workspace(trading, monkeypatch):
-    app = _app(trading, monkeypatch)
-    server_answers.follow(app, FULL_ABOUT)
-    c = _client(app, "drishti-dev-admin")
-    body = {"product": "IR_SWAP", "notional": "1m", "counterparty": "CP-ALDERSHOT"}
-    for path in ("/api/home/trading/me", "/api/home/trading/valuations"):                # no lens: not a landing's
-        r = c.get(path)
-        assert r.status_code == 404 and r.json()["code"] == "DRS-4023", path
-    assert c.post("/api/home/trading/check", json=body).status_code == 404
-    c.post("/lens/trading")
-    assert c.get("/api/home/trading/me").json()["scope"]["id"] == "TRDR-ASHAH"
-    assert c.post("/api/home/trading/check", json=body).json()["ok"]
-    assert c.get("/api/home/trading/nope").status_code == 404
-    c.post("/lens/world")                                                                # a lens hides nothing: the reads stay
-    assert c.get("/api/home/trading/me").status_code == 200
-
-
 def test_four_lenses_each_person_opens_any_and_switches_between_them(trading, monkeypatch):
     app = _app(trading, monkeypatch)
     server_answers.follow(app, {"product": "Drishti", "edition": None, "lenses": ["risk", "world", "market", "trading"]})
@@ -586,20 +451,20 @@ def test_four_lenses_each_person_opens_any_and_switches_between_them(trading, mo
     page = alice.get("/t").text
     for name in ("Risk", "World", "Market", "Trading"):
         assert f"/lens/{name.lower()}" in _menu_links(page) and f"Open Drishti {name}" in page, name
-    assert 'data-lens-link="trading"' in alice.get("/").text                           # on Home too
+    assert 'data-lens-link="trading"' in alice.get("/?home=none").text                 # on the product's Home too
     alice.post("/lens/trading")
     assert app.state.store["alice"]["lens"] == "trading"
     page = alice.get("/t").text
     assert "/var" in _menu_links(page) and "/forms" in _menu_links(page)                  # Trading hides nothing
     assert "Leave Drishti Trading" in page and all(f"Switch to Drishti {n}" in page for n in ("Risk", "World", "Market"))
-    assert 'data-trading-landing="trader"' in alice.get("/").text
-    alice.post("/home/landing/desk")
+    assert _opens_home(alice)                                                           # the Trading lens opens the trader's Home
+    alice.post("/home/landing/desk")                                                    # Market's desk landing
     alice.post("/lens/market")
     assert 'data-market-landing="desk"' in alice.get("/").text                         # desk is Market's too: kept
     assert "Switch to Drishti Trading" in alice.get("/t").text
     alice.post("/lens/world")
     assert 'data-world-landing="desk"' in alice.get("/").text
     alice.post("/lens/trading")
-    assert 'data-trading-landing="desk"' in alice.get("/").text
+    assert _opens_home(alice)
     alice.post("/lens/leave")
     assert "lens" not in app.state.store["alice"]

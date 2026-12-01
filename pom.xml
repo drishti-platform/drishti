@@ -101,7 +101,7 @@
     <drishti.modules.ids></drishti.modules.ids>
     <!-- the pinned Drishti Elements (an external component, vendored: drishti-console/web/static/vendor/drishti-elements/<version>/,
          docs/architecture/THIN_CONSOLE_DESIGN.md); drishti-rachana reads its two tables from there; a guard holds it to the folder's name -->
-    <drishti.elements.version>3.3.2</drishti.elements.version>
+    <drishti.elements.version>3.3.3</drishti.elements.version>
     <!-- G4 rehearsal: the pinned Rachana release (SPLIT_PLAN step 11). A tag. -->
     <drishti.rachana.version>1.1.2</drishti.rachana.version>
     <!-- Drishti Tools (github.com/drishti-platform/drishti-tools): the shared, domain-free utilities (settings and placeholders, TLS and proxy, single-flight,

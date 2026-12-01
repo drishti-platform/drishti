@@ -48,32 +48,83 @@ final class VarHomeBacktest implements HomeTable {
     @SuppressWarnings("unchecked")
     public List<Map<String, Object>> rows(Context c) {
         List<Map<String, Object>> out = new ArrayList<>();
+        Map<String, Object> history = history(c);
+        for (Object r : history.get("rows") instanceof List<?> l ? l : List.of()) {
+            Map<String, Object> m = (Map<String, Object>) r;
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("DATE", m.get("date"));
+            row.put("PNL", m.get("pnl"));
+            row.put("VAR", m.get("var"));
+            out.add(row);
+        }
+        return out;
+    }
+
+    /** The firm's history as the person may read it (in-tree or the engine route); empty when the engine is off or has none for the day. */
+    Map<String, Object> history(Context c) {
         boolean viaEngine = engine.consumers();                  // R2: the family switch var.consumers.route
         if (viaEngine ? !engine.running() : !svc.running()) {
-            return out;
+            return Map.of();
         }
         try {
-            Map<String, Object> history;
             if (viaEngine) {                                      // the scope history route proven equal to in-tree (RiskSideBySideTest)
                 com.ash.drishti.banking.compute.var.VarLens l = svc.props().defaultLens();
-                history = engine.history(c.person(), "BANK", c.today(), null, n -> views.lensNote(l, n, null));
-            } else {
-                history = views.history(c.person(), "BANK", c.today());
+                return engine.history(c.person(), "BANK", c.today(), null, n -> views.lensNote(l, n, null));
             }
-            for (Object r : history.get("rows") instanceof List<?> l ? l : List.of()) {
-                Map<String, Object> m = (Map<String, Object>) r;
-                Map<String, Object> row = new LinkedHashMap<>();
-                row.put("DATE", m.get("date"));
-                row.put("PNL", m.get("pnl"));
-                row.put("VAR", m.get("var"));
-                out.add(row);
-            }
+            return views.history(c.person(), "BANK", c.today());
         } catch (RuntimeException e) {
             if (viaEngine) {                                      // the engine path says why the panel is empty
                 org.slf4j.LoggerFactory.getLogger(VarHomeBacktest.class).warn("role Home backtest from the market-risk engine: {}", e.toString());
             }
-            return List.of();                                     // no history for the date, or none the person may see
+            return Map.of();                                      // no history for the date, or none the person may see
         }
-        return out;
+    }
+
+    /**
+     * {@code home_backtest_summary}: one row, the engine's own backtest of the firm's history as the person reads it: DAYS, EXCEPTIONS, LIGHT
+     * (green, amber, red: the engine's), KUPIEC_P, TONE (the light's), STRIP (each day {@code 0}, or {@code 1} for an exception, oldest first: the
+     * tick strip the console draws) and NOTE. No row when there is no history.
+     */
+    @Component
+    static final class Summary implements HomeTable {
+
+        private final VarHomeBacktest backtest;
+
+        Summary(VarHomeBacktest backtest) {
+            this.backtest = backtest;
+        }
+
+        @Override
+        public String name() {
+            return "home_backtest_summary";
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public List<Map<String, Object>> rows(Context c) {
+            Map<String, Object> h = backtest.history(c);
+            List<?> days = h.get("rows") instanceof List<?> l ? l : List.of();
+            if (days.isEmpty()) {
+                return List.of();
+            }
+            StringBuilder strip = new StringBuilder();
+            for (Object r : days) {
+                strip.append(strip.length() == 0 ? "" : " ").append(Boolean.TRUE.equals(((Map<String, Object>) r).get("exception")) ? "1" : "0");
+            }
+            Map<String, Object> bt = h.get("backtest") instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
+            Object light = bt.get("light");
+            Object p = bt.get("kupiecPValue");
+            Object x = bt.get("exceptions");
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("DAYS", bt.getOrDefault("days", days.size()));
+            row.put("EXCEPTIONS", x);
+            row.put("LIGHT", light);
+            row.put("KUPIEC_P", p);
+            row.put("TONE", "green".equals(light) ? "ok" : "amber".equals(light) ? "warn" : "red".equals(light) ? "bad" : "muted");
+            row.put("STRIP", strip.toString());
+            row.put("NOTE", (x == null ? "" : x + " exceptions in " + days.size() + " days") + (p instanceof Number n ? " · Kupiec p " + String.format(java.util.Locale.ROOT, "%.2f", n.doubleValue()) : "")
+                    + (h.get("mode") == null ? "" : " · " + h.get("mode")));
+            return List.of(row);
+        }
     }
 }

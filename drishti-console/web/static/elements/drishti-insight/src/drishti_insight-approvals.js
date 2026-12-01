@@ -16,7 +16,7 @@
 /* The one Approvals queue (templates/approvals.html; THIN_CONSOLE_DESIGN.md section 8.2): reads /approvals/api/list, draws the due-soon items
    pinned on top and the rest newest first, opens an item (/approvals/api/item/<kind>/<id>) with its diff, effect, rules and questions, and
    posts the decision or a question. The server decides who may do what: the buttons drawn are the actions it answers. */
-import { url as drishtiUrl } from '../../../vendor/drishti-elements/3.3.2/elements/drishti-core/src/drishti_index.js';
+import { url as drishtiUrl } from '../../../vendor/drishti-elements/3.3.3/elements/drishti-core/src/drishti_index.js';
 /**
  * Starts the one Approvals queue when the page holds it ([data-approvals]); on any other page it does nothing.
  * @param {Window} win the page's window

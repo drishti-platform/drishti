@@ -16,7 +16,7 @@
 
 
 def test_landing_renders(client):
-    r = client.get("/")
+    r = client.get("/?home=none")
     assert r.status_code == 200
     html = r.text
     assert 'id="lpHero"' in html
@@ -30,7 +30,7 @@ def test_landing_renders(client):
 
 
 def test_second_slogan_line_shows_from_configuration(client):
-    html = client.get("/").text
+    html = client.get("/?home=none").text
     assert '<p class="lp-sentinel" data-headline-second>Your data is a treasury; <b>Drishti is its sentinel.</b></p>' in html
     assert html.index('class="lp-title"') < html.index('class="lp-sentinel"') < html.index('class="lp-sub"')
     assert "See what your data" in html and 'class="lp-grad">hasn&#39;t told you yet.</span>' in html     # the headline is unchanged
@@ -45,19 +45,19 @@ def test_second_slogan_line_hidden_when_blank(backend):
     settings.layer("test", {"ui": {"headline_second": "", "headline_second_accent": ""}})
     app = create_app(settings)
     app.state.backend = backend
-    html = TestClient(app).get("/").text
+    html = TestClient(app).get("/?home=none").text
     assert "data-headline-second" not in html and 'class="lp-sentinel"' not in html
     assert 'class="lp-grad">hasn&#39;t told you yet.</span>' in html
 
 
 def test_security_headers(client):
-    r = client.get("/")
+    r = client.get("/?home=none")
     assert "script-src 'self'" in r.headers["content-security-policy"]
     assert r.headers["x-content-type-options"] == "nosniff"
 
 
 def test_static_assets_served(client):
-    for path in ("/static/js/drishti_landing.js", "/static/vendor/drishti-elements/3.3.2/css/drishti_tokens.css", "/static/vendor/bootstrap/css/bootstrap.min.css"):
+    for path in ("/static/js/drishti_landing.js", "/static/vendor/drishti-elements/3.3.3/css/drishti_tokens.css", "/static/vendor/bootstrap/css/bootstrap.min.css"):
         assert client.get(path).status_code == 200
 
 

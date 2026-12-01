@@ -19,14 +19,15 @@ from routes.home_routes import back_label
 def test_the_logo_carries_the_page_when_signed_in_and_the_landing_page_offers_the_way_back(client):
     view = client.get("/v/trade/IRS-48213").text
     assert 'class="tbar-brand" href="/?from=/v/trade/IRS-48213"' in view
-    landing = client.get("/?from=/v/trade/IRS-48213").text
+    assert client.get("/?from=/v/trade/IRS-48213", follow_redirects=False).headers["location"] == "/home", "signed in, the logo opens the role Home"
+    landing = client.get("/?home=none&from=/v/trade/IRS-48213").text           # the product's Home (a person offered no Home) keeps the way back
     assert 'data-landing-back' in landing and 'href="/v/trade/IRS-48213"' in landing and "Back to IRS-48213" in landing
 
 
 
 def test_an_unsafe_or_pointless_from_offers_no_way_back(client):
     for bad in ("https://evil.example/x", "//evil.example", "/\\\\evil", "/", "/login"):
-        assert "data-landing-back" not in client.get("/", params={"from": bad}).text, bad
+        assert "data-landing-back" not in client.get("/", params={"from": bad, "home": "none"}).text, bad
 
 
 def test_labels_name_the_page():
@@ -38,4 +39,4 @@ def test_labels_name_the_page():
 
 def test_every_header_logo_carries_the_page(client):
     assert 'class="tbar-brand" href="/?from=/help"' in client.get("/help").text      # Help, signed in: the terminal header
-    assert 'class="tbar-brand" href="/"' in client.get("/").text, "the landing page's own logo needs no way back to itself"   # signed in: the one top bar
+    assert 'class="tbar-brand" href="/"' in client.get("/?home=none").text, "the landing page's own logo needs no way back to itself"   # signed in: the one top bar

@@ -57,7 +57,25 @@
     root.querySelector('h1').textContent = next.title;
     buttons(root.querySelector('[data-home-viewas]'), root.querySelector('[data-home-viewas-group]'), 'View as', viewAsButtons(next), function (d) { send('viewas', d.value === OWN ? '' : d.value).then(again); });
     buttons(root.querySelector('[data-home-hidden]'), root.querySelector('[data-home-hidden-group]'), 'Hidden', hiddenButtons(next), function (d) { send('show', d.value).then(again); }, true);
+    layoutButtons(next);
     paint(next.view);
+  }
+
+  /* A templated Home's layouts (cockpit, wall, ...): the person's pick is their own state on the server (action layout). */
+  function layoutButtons(d) {
+    var list = (d.layouts || []).length > 1 ? d.layouts.map(function (n) {
+      return { label: n.charAt(0).toUpperCase() + n.slice(1), value: n, pressed: n === d.layout, title: 'Show the ' + n + ' layout of this Home' };
+    }) : [];
+    return buttons(root.querySelector('[data-home-layouts]'), root.querySelector('[data-home-layouts-group]'), 'Layout', list, function (x) {
+      if (x.value !== data.layout) { fetchLayout(x.value, data.home); }
+    });
+  }
+  function fetchLayout(variant, home) {
+    return fetch(drishti_url('/api/home/state'), {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
+      body: JSON.stringify({ action: 'layout', panel: variant, keys: [home] })
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(again);
   }
 
   /* One row of Drishti Elements buttons (a button group); an empty list hides the row. */
@@ -154,6 +172,7 @@
 
   buttons(root.querySelector('[data-home-viewas]'), root.querySelector('[data-home-viewas-group]'), 'View as', viewAsButtons(data), function (d) { send('viewas', d.value === OWN ? '' : d.value).then(again); });
   buttons(root.querySelector('[data-home-hidden]'), root.querySelector('[data-home-hidden-group]'), 'Hidden', hiddenButtons(data), function (d) { send('show', d.value).then(again); }, true);
+  layoutButtons(data);
   paint(data.view).then(function () { send('visited'); });       /* one visit per half hour is kept: "Since you were here" */
   D.roleHome = { root: root, paint: paint };
 })(typeof window !== 'undefined' ? window : globalThis);

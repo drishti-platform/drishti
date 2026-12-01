@@ -19,6 +19,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 from fastapi import APIRouter, Request
+from fastapi.responses import RedirectResponse
 from fastapi.responses import FileResponse, JSONResponse
 
 from core.nextpath import safe_next
@@ -35,7 +36,8 @@ GENERIC = "<MNEMONIC> <ID> <GO>"
 
 @router.get("/")
 async def landing(request: Request):
-    """The public landing page. Its example commands come from the packs switched on, never from a pack that may be
+    """The public landing page, for a visitor who is signed out (and a signed-in person offered no Home, ``?home=none``). Signed in, ``/``
+    opens the person's role Home (``/home``). Its example commands come from the packs switched on, never from a pack that may be
     absent (UX-05); with no examples it shows the command's form instead of an entity."""
     settings = request.app.state.settings
     active = await packs(request)
@@ -59,7 +61,10 @@ async def landing(request: Request):
         cards += [{"title": str(c["title"]), "cmd": str(c.get("cmd") or c["title"]), "href": parts.href(c), "icon": str(c.get("icon") or "puzzle"),
                    "module": c["module"]} for c in parts.cards(ed.name if ed.lens else None) if hosted_shown(request, c["module"])]
     if me is not None and ed.active and (landing := await edition_routes.landing_for(request, ed)) is not None:
-        return await edition_routes.render_landing(request, ed, landing, cards)        # the edition's landing (home.landing, the person's choice)
+        return await edition_routes.render_landing(request, ed, landing, cards)        # the edition's landing (Market, World: their turn comes in phase 2)
+    if me is not None and request.query_params.get("home") != "none" and request.query_params.get("landing") != "today":
+        return RedirectResponse("/home", status_code=303)                  # signed in: the role Home is the one Home (ROLE_HOME_SUTRAS.md); /home sends a
+                                                                           # person offered no Home back here with ?home=none (the product's Home)
     from core import house as _house                                   # the house: the kernel and this distribution's loaded modules
     house = _house.picture(_house.rooms(request.app.state.editions))
     return render(request, "landing.html", showcase=showcase, commands=commands, back=back, facts_on=facts_on, home_cards=cards, house=house)

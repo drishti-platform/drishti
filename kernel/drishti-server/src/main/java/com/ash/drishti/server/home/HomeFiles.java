@@ -40,19 +40,52 @@ final class HomeFiles {
             throw new IOException(homeFile + ": home is a name of a-z, 0-9 and -");
         }
         Path dir = homeFile.getParent();
-        String sutra = text(h, "sutra", homeFile);
         String arrange = h.getOrDefault("arrange", "allow").toString();
         if (!arrange.equals("allow") && !arrange.equals("locked")) {
             throw new IOException(homeFile + ": arrange is allow or locked, not " + arrange);
         }
+        HomeDefinition.Measures m = h.get("measures") == null ? new HomeDefinition.Measures(null, null, null, null, null, null)
+                : measures(dir.resolve(h.get("measures").toString()).normalize());
+        String title = text(h, "title", homeFile), description = h.getOrDefault("description", "").toString();
+        if (h.get("template") != null) {                          // the generic Home template: no Sutra file, the layouts say what goes where
+            if (h.get("sutra") != null) {
+                throw new IOException(homeFile + ": a Home names a template or a sutra, not both");
+            }
+            String template = h.get("template").toString();
+            if (!HomeTemplate.NAME.equals(template)) {
+                throw new IOException(homeFile + ": template " + template + " is not known (" + HomeTemplate.NAME + ")");
+            }
+            Map<String, Map<String, Object>> layouts = layouts(h.get("layouts"), homeFile);
+            String layout = h.get("layout") == null ? null : h.get("layout").toString();
+            if (layout != null && !layouts.containsKey(layout)) {
+                throw new IOException(homeFile + ": layout " + layout + " is not one of its layouts " + layouts.keySet());
+            }
+            return new HomeDefinition(name, title, description, strings(h.get("modules")), null, arrange.equals("allow"), strings(h.get("requires")), m,
+                    "", template, layouts, layout);
+        }
+        String sutra = text(h, "sutra", homeFile);
         Path sutraFile = dir.resolve(sutra).normalize();
         if (!sutraFile.startsWith(dir) || !Files.isRegularFile(sutraFile)) {
             throw new IOException(homeFile + ": the Sutra " + sutra + " is not a file beside the Home");
         }
-        HomeDefinition.Measures m = h.get("measures") == null ? new HomeDefinition.Measures(null, null, null, null, null, null)
-                : measures(dir.resolve(h.get("measures").toString()).normalize());
-        return new HomeDefinition(name, text(h, "title", homeFile), h.getOrDefault("description", "").toString(), strings(h.get("modules")), sutra,
+        return new HomeDefinition(name, title, description, strings(h.get("modules")), sutra,
                 arrange.equals("allow"), strings(h.get("requires")), m, Files.readString(sutraFile, StandardCharsets.UTF_8));
+    }
+
+    /** A templated Home's layouts: each a map with {@code columns}, {@code areas} and {@code panels} (area to panel names), {@code large} optional. */
+    @SuppressWarnings("unchecked")
+    static Map<String, Map<String, Object>> layouts(Object o, Path f) throws IOException {
+        if (!(o instanceof Map<?, ?> all) || all.isEmpty()) {
+            throw new IOException(f + ": a templated Home lists its layouts (layouts: {cockpit: {columns, areas, panels}})");
+        }
+        Map<String, Map<String, Object>> out = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> e : all.entrySet()) {
+            if (!(e.getValue() instanceof Map<?, ?> l) || !(l.get("areas") instanceof List<?>) || !(l.get("panels") instanceof Map<?, ?>)) {
+                throw new IOException(f + ": layout " + e.getKey() + " needs areas (rows of area names) and panels (area: [panel, ...])");
+            }
+            out.put(String.valueOf(e.getKey()), (Map<String, Object>) l);
+        }
+        return out;
     }
 
     @SuppressWarnings("unchecked")
@@ -64,13 +97,15 @@ final class HomeFiles {
             Map<String, Object> k = (Map<String, Object>) o;
             kpis.add(new HomeDefinition.Kpi(req(k, "label", file), req(k, "engine", file), req(k, "measure", file),
                     k.get("args") instanceof Map<?, ?> a ? (Map<String, Object>) a : Map.of(), k.getOrDefault("fmt", "amount0").toString(),
-                    k.get("history") instanceof Number n ? n.intValue() : 0, k.getOrDefault("open", "").toString()));
+                    k.get("history") instanceof Number n ? n.intValue() : 0, k.getOrDefault("open", "").toString(),
+                    k.get("limit") == null ? null : k.get("limit").toString(), k.get("of") == null ? null : k.get("of").toString()));
         }
         List<HomeDefinition.Follow> follow = new ArrayList<>();
         for (Object o : list(m.get("follow"))) {
             Map<String, Object> f = (Map<String, Object>) o;
             follow.add(new HomeDefinition.Follow(req(f, "measure", file), req(f, "engine", file), req(f, "subjects", file), num(f.get("min-abs")),
-                    num(f.get("min-rel")), strings(f.get("drivers"))));
+                    num(f.get("min-rel")), strings(f.get("drivers")), f.get("open") == null ? null : f.get("open").toString(),
+                    f.get("fmt") == null ? null : f.get("fmt").toString()));
         }
         List<HomeDefinition.Rule> rules = new ArrayList<>();
         for (Object o : list(m.get("exceptions"))) {

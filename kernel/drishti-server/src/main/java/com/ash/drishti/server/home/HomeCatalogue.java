@@ -44,6 +44,7 @@ public final class HomeCatalogue {
 
     private final HomeProperties props;
     private volatile Map<String, HomeDefinition> homes = Map.of();
+    private volatile Map<String, HomeTemplate.Panel> panels = Map.of();
     private volatile Map<String, String> faults = Map.of();
 
     public HomeCatalogue(HomeProperties props) {
@@ -56,10 +57,24 @@ public final class HomeCatalogue {
         lock.lock();
         try {
             Map<String, HomeDefinition> next = new LinkedHashMap<>();
+            Map<String, HomeTemplate.Panel> nextPanels = new LinkedHashMap<>();
             Map<String, String> bad = new LinkedHashMap<>();
             if (props.enabled() && props.dir() != null && !props.dir().isBlank() && Files.isDirectory(Path.of(props.dir()))) {
                 try (Stream<Path> s = Files.walk(Path.of(props.dir()), java.nio.file.FileVisitOption.FOLLOW_LINKS)) {
-                    for (Path f : s.filter(p -> p.getFileName().toString().endsWith(".home.yaml")).sorted().toList()) {
+                    List<Path> files = s.sorted().toList();
+                    for (Path f : files.stream().filter(p -> p.getFileName().toString().endsWith(".panels.yaml")).toList()) {
+                        try {
+                            for (var e : HomeTemplate.read(f).entrySet()) {
+                                HomeTemplate.Panel had = nextPanels.putIfAbsent(e.getKey(), e.getValue());
+                                if (had != null) {
+                                    bad.put(f.toString(), "the panel " + e.getKey() + " is already defined in " + had.origin());
+                                }
+                            }
+                        } catch (IOException | RuntimeException e) {
+                            bad.put(f.toString(), String.valueOf(e.getMessage()));
+                        }
+                    }
+                    for (Path f : files.stream().filter(p -> p.getFileName().toString().endsWith(".home.yaml")).toList()) {
                         try {
                             HomeDefinition d = HomeFiles.read(f);
                             if (next.putIfAbsent(d.name(), d) != null) {
@@ -73,12 +88,34 @@ public final class HomeCatalogue {
                     bad.put(props.dir(), String.valueOf(e.getMessage()));
                 }
             }
+            for (HomeDefinition d : List.copyOf(next.values())) {      // a templated Home names only panels the library has
+                if (d.templated()) {
+                    for (Map<String, Object> l : d.layouts().values()) {
+                        if (l.get("panels") instanceof Map<?, ?> byArea) {
+                            for (Object names : byArea.values()) {
+                                for (Object n : names instanceof List<?> ns ? ns : List.of(names)) {
+                                    if (!nextPanels.containsKey(String.valueOf(n))) {
+                                        bad.put(d.name(), "the Home names panel " + n + " that no *.panels.yaml defines");
+                                        next.remove(d.name());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             homes = Map.copyOf(next);
+            panels = java.util.Collections.unmodifiableMap(nextPanels);
             faults = Map.copyOf(bad);
 
         } finally {
             lock.unlock();
         }
+    }
+
+    /** The panel library: every panel of the {@code *.panels.yaml} files beside the Homes. */
+    public Map<String, HomeTemplate.Panel> panels() {
+        return panels;
     }
 
     public Map<String, String> faults() {
@@ -140,6 +177,19 @@ public final class HomeCatalogue {
     /** Mnemonics a Home's panels ask for ({@code requires: mnemonic.X}), for the picker and the tests. */
     public Set<String> mnemonicsOf(HomeDefinition d) {
         Set<String> out = new java.util.TreeSet<>();
+        if (d.templated()) {
+            for (Map<String, Object> l : d.layouts().values()) {
+                if (l.get("panels") instanceof Map<?, ?> byArea) {
+                    byArea.values().forEach(ns -> (ns instanceof List<?> x ? x : List.of(ns)).forEach(n -> {
+                        HomeTemplate.Panel p = panels.get(String.valueOf(n));
+                        if (p != null && p.requires() != null) {
+                            out.add(p.requires());
+                        }
+                    }));
+                }
+            }
+            return out;
+        }
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("requires:\\s*mnemonic\\.([A-Za-z0-9_-]+)").matcher(d.sutraText());
         while (m.find()) {
             out.add(m.group(1));

@@ -15,7 +15,7 @@
 -->
 # Role Home Sutras: how a Home is built, chosen, arranged and kept current
 
-**Status: built (milestone H1). Written 2026-11-22 (the owner chose the hybrid: "Exceptions first" and "Since yesterday 17:00" on top of the
+**Status: built (milestone H1); the generic Home template (section 7) built 2026-12-01 for the risk manager, the trader and operations. Written 2026-11-22 (the owner chose the hybrid: "Exceptions first" and "Since yesterday 17:00" on top of the
 KPI strip and mnemonic bar; "arrange my Home" is an option).**
 The mock-ups are role-homes/H-risk-manager.html and H-trader.html (branch wip/i7b-products, lenses mock-ups). The model of a Home (a named file
 that roles point to) is the i7b plan (branch wip/i7b-products) 3.2; this document fills in the screens and the new server feature.
@@ -190,3 +190,73 @@ fragments) of the role Home's Sutra, over the same home tables (`GET /api/v1/hom
 
 The genomics module's Home (`genomicist`, `config/homes/genomics/`) and the market-data module's Home (`market-data`, `config/homes/market-data/`, for the role
 `market-data-reader`) are module Homes built this way; the economist Home is the external-data module's (`config/homes/external-data/`).
+
+## 7. The Home template: one machinery, dense, any domain
+
+Decided by the owner on 2026-12-01 (the design and mock-ups: `drishti-bench-scratch/plans/home-redesign-ideas.md`): the role Homes are the ONE Home
+machinery. The lens landings of Risk and Trading are retired (their pages, scripts, styles and the trading landing's routes); signed in, `/` opens
+`/home`, and the product's page with the hero is for a visitor who is signed out (or a person offered no Home, `/?home=none`). The Market and World
+landings follow when their Homes are rebuilt on the template.
+
+**A templated Home** names `template: home@1` instead of a Sutra file. The server makes its Sutra when the Home is opened, for the person:
+
+| Row | What | From |
+|---|---|---|
+| Status line | business date, the cut-off, sources up, loads late and failed, engines and modules up; each toned | panel `status` over `home_status` |
+| KPI strip | 6 to 10 tiles: the value, its change against the cut-off, a 30-day sparkline, the limit and the share used (or the count it is part of, or what the change is against), toned | panel `kpis` over `home_kpis` (the measures file) |
+| The layout's areas | the variant the person picked (`layouts:`; the first by default), each area a column of panels, top to bottom | the Home file |
+| Launch bar | the Home's mnemonics as chips, one click each | panel `launch` over `home_mnemonics` |
+
+```yaml
+home: risk-manager
+template: home@1
+measures: risk-manager.measures.yaml
+layout: cockpit                    # the variant shown first; the person may pick another (POST /api/v1/homes/state {action: layout})
+layouts:
+  cockpit:
+    columns: [4, 5, 3]             # 12 grid columns
+    areas: ["attention changed rail", "desks counterparties side", "visit visit visit"]
+    large:                          # the picture from 1600 px up: the same areas, 16 columns, never bigger charts
+      columns: [4, 5, 3, 4]
+      areas: ["attention changed rail visit", "desks counterparties side visit"]
+    panels: { attention: [exceptions], changed: [changes], rail: [needs, watchlist], desks: [desk-limits], ... }
+```
+
+**The panel library** is the `*.panels.yaml` files beside the Homes: the kernel's in `config/homes/core/core.panels.yaml` (status, kpis, exceptions,
+needs, changes, watchlist, health, table-days, load-log, components, activity, launch: they name no domain) and each module's own
+(`config/homes/banking/banking.panels.yaml`: desk-limits, book-limits, exposure, backtest). A panel is a Sutra panel (a `table`, its rows clicking
+through to their command with the host effect `open`), the home tables it reads, an optional mnemonic it `requires`, and how the painter shows it
+(`place`: `present: tiles | line | chips`, `draw: {column: spark | bullet | strip | chip | toned}`, `rows`: the most rows before it scrolls). Every
+figure, change, tone, series and share is a column the server computed (`HomeFigures`): `VALUE_TEXT`, `DELTA_TEXT`/`DELTA_TONE`, `HIST`
+("v1 v2 ...", oldest first), `USE_BAR` ("0.94 bad"), `CHANGE_CELL` ("+5.4m pos"), `SEV_CHIP` ("HIGH bad"), `STRIP` (a backtest's 0 and 1, a kind's
+ok, warn, bad and none by day); the panel only says which column goes where, and Drishti Elements (3.3.3: `layout.density`, `layout.large`,
+`layout.place`) draws them. Drishti never prices: a figure without its inputs is absent, never estimated.
+
+**Absent, empty, re-flowed.** A table that no engine or module serves the person (`HomeTables.rows` answers empty: the engine off, the module off, a
+table not built yet such as stress, calendar or news) leaves its panel out, and an area with no panel left gives its cells to its neighbour (in both
+pictures). A table that is served but has no rows keeps its panel, drawn as one line with its words ("No exceptions: every rule of this Home was
+checked"). A panel whose mnemonic is not active is left out.
+
+**The platform's own tables** (`PlatformHome`, no module needed, read as the person): `home_status`, `home_health` (each connector: state, kinds,
+last update), `home_table_days` (each dated kind over its last 14 days: held, a gap, not yet, from the connector's own held dates and the load
+expectations), `home_load_log` (today's loads), `home_components` (engines and modules of the health board); and the engine `platform` of the
+measures files: `SOURCES`, `SOURCES_UP`, `SOURCES_STALE`, `SOURCES_DOWN`, `KINDS`, `KINDS_BEHIND`, `LOADS_TODAY`, `LOADS_FAILED`, `LOADS_LATE`,
+`ENGINES`, `ENGINES_UP`, `MODULES`, `MODULES_UP`, `ALERTS`. Exception rules beside the measure rules: `source-down`, `source-stale`, `kind-gap`,
+`kind-behind`.
+
+**What changed, and why.** Until the `changes` engine is hosted (R2), `home_changes` is the followed measures by subject now against the previous
+business day as the person sees them, kept past the measure's thresholds, largest relative move first; WHY names the largest moves of the subjects
+one level beneath (a desk's books: `MeasureSource.beneath`, the VaR engine's own node figures). That is a list of the children's own moves, not an
+attribution. A follow names its command (`open: "VAR DESK {subject}"`) and format.
+
+**Per row history.** A use table (`MeasureSource.limitTables`) carries `HIST`, the subject's measure over the held days of the last 30, and the
+table's `extras` (the desk's ES beside its VaR); `home_book_limits` is VaR by book. `home_backtest_summary` (banking) is the engine's own backtest of
+the firm's history: days, exceptions, light, Kupiec p and the tick strip.
+
+**The density guard** (`drishti-console/tests/test_home_template_browser.py`, the lane's shared server): each templated Home at 1366×768 and
+1920×1080 has at least its minimum of panels and figures above the fold, no panel taller than the fold with fewer than ten figures, every KPI tile a
+change or a note, nothing scrolling sideways, and its pictures recorded.
+
+| Built (phase 1, 2026-12-01) | Left (phase 2) |
+|---|---|
+| the template, the panel library, the platform tables and KPIs, per-row history and extras, the changes fallback, the backtest summary, the layout variant per person; Homes: risk manager (cockpit, wall), trader (cockpit, books), operations (wall, cockpit) | the other nine Homes (CRO, credit, desk head, risk controller, quant, market data, economist, administrator, genomicist) on the template; the trading module's positions and blotter tables (`home_positions`, `home_blotter`: the trader's first panel); stress, calendar, news, watchlist values, `home_checks`, `home_platform`; retiring the Market and World landings |

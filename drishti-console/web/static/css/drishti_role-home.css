@@ -17,6 +17,14 @@
    carry the light and dark themes; nothing here colours a figure. */
 .role-home { max-width: 1480px; margin: 0 auto; padding: 16px; }
 .role-home[data-layout="calm"] { max-width: 1200px; }
+.role-home[data-layout="dense"] { max-width: none; padding: 6px 8px; }                 /* a templated Home: the whole screen, the painter's dense preset */
+.role-home[data-layout="dense"] .role-home-head { margin: 0 0 6px; gap: 10px; }
+.role-home[data-layout="dense"] .role-home-head h1 { font-size: var(--d-fs-13_6, 0.85rem); text-transform: uppercase; letter-spacing: 0.06em; }
+/* a panel's own arrange buttons (Pin, Up, Down, Hide) show while the person arranges their Home; Snooze stays */
+.role-home:not(.is-arranging) .dv-btn[data-action$="-pin"], .role-home:not(.is-arranging) .dv-btn[data-action$="-up"],
+.role-home:not(.is-arranging) .dv-btn[data-action$="-down"], .role-home:not(.is-arranging) .dv-btn[data-action$="-hide"] { display: none; }
+.home-layouts { display: flex; align-items: center; gap: 8px; }
+.home-layouts[hidden] { display: none; }
 .role-home-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 0 12px; }
 .role-home-head h1 { margin: 0; font-size: var(--d-fs-20, 1.25rem); }
 .role-home [data-role-home-view] { min-height: 40vh; }

@@ -1,0 +1,55 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The operations (data steward) Home, made from the generic Home template (docs/architecture/ROLE_HOME_SUTRAS.md). It needs no module: every
+# panel reads the platform's own picture (connectors, kinds and their days, loads, engines and modules), so any distribution has it.
+home: operations
+title: Operations
+description: "Load state by table over 14 days, today's loads, exceptions, data health, engines and modules, held changes"
+modules: [ ]
+template: home@1
+arrange: allow
+measures: operations.measures.yaml
+layout: wall
+layouts:
+  wall:                                    # B: the 14-day heat strip by table is the densest honest picture of data health (the owner's pick)
+    columns: [6, 3, 3]
+    areas:
+      - "days log side"
+      - "days log more"
+    large:
+      columns: [7, 3, 3, 3]
+      areas:
+        - "days log side more"
+        - "days log side more"
+    panels:
+      days: [ table-days ]
+      log: [ load-log ]
+      side: [ exceptions, needs ]
+      more: [ health, components, activity ]
+  cockpit:                                 # A: exceptions first
+    columns: [4, 5, 3]
+    areas:
+      - "side days more"
+      - "log days more"
+    large:
+      columns: [4, 6, 3, 3]
+      areas:
+        - "side days more log"
+        - "side days more log"
+    panels:
+      side: [ exceptions ]
+      days: [ table-days ]
+      more: [ needs, health, components ]
+      log: [ load-log, activity ]

@@ -341,6 +341,13 @@ processes, so workers wait for it rather than repeat it. The build is `lake demo
 
 The browser tests read one of these, the shared test lake (section 3.12).
 
+**The gate's lake step.** `tools/drill.sh` builds or finds the ONE shared lake (`lake_cache.py shared`: every dataset, ending 2026-11-06, `--exposure
+committed`; the lake of `var_stack.shared_cache_folder()`, which the page walk of `container_smoke.py` now reads too, not a subset of its own) alone, after the
+gate's build and before any lane. The build's CPU budget is `DRISHTI_LAKE_BUILD_THREADS` (a drill sets it from `DRILL_LAKE_THREADS`, default every CPU; unset
+outside a drill the build uses the machine's CPU count): `lake demo` runs `budget / 4` loader JVMs (at most six) with `budget / jobs` writers each. Then the
+drill sets `DRISHTI_LAKE_NO_BUILD=1`: a lane never builds a lake, `lake_cache.demo_lake` raises when its lake is not built, and a console lane
+checks (`lake_cache.py check`) at its start and fails loudly when the shared lake is missing.
+
 The Java resolver's answers that the tools read (`tools/resolved.py`) are cached by their inputs under `<data>/tmp/resolved`, or under
 `DRISHTI_RESOLVED_CACHE` when it is set. The console tests' and the tools tests' `conftest.py` set it to the test run's own temporary folder
 (removed at its end), and `tools/drill.sh` exports it as its own `<drill tmp>/resolved` for every tool, test and lane it starts (the

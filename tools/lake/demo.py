@@ -396,8 +396,18 @@ class DemoLake:
                       f"fell back to the {name} engine ({why})")
 
     @staticmethod
+    def cpu_budget() -> int:
+        """The CPUs a build may use: ``DRISHTI_LAKE_BUILD_THREADS`` when it is a positive number (a drill sets it, so the lake build does not
+        take the whole machine), else the machine's CPU count."""
+        try:
+            n = int(os.environ.get("DRISHTI_LAKE_BUILD_THREADS", ""))
+        except ValueError:
+            n = 0
+        return n if n > 0 else (os.cpu_count() or 4)
+
+    @staticmethod
     def default_jobs() -> int:
-        return max(1, min(6, (os.cpu_count() or 4) // 4))
+        return max(1, min(6, DemoLake.cpu_budget() // 4))
 
     @staticmethod
     def default_memory_mb() -> int:
@@ -415,7 +425,7 @@ class DemoLake:
         """The loader's own settings for this job: its share of the cores (a table is written by this many threads)."""
         out = ["--engine", self.engine]
         if self.engine == "java":
-            out += ["--loader-set", f"parallel.writers={max(1, (os.cpu_count() or 4) // self.jobs)}"]
+            out += ["--loader-set", f"parallel.writers={max(1, self.cpu_budget() // self.jobs)}"]
         for k in ("jar", "java"):
             if getattr(self.a, k, None):
                 out += [f"--{k}", getattr(self.a, k)]

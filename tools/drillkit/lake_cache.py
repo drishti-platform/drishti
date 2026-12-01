@@ -117,16 +117,36 @@ def cached(name: str, build: Callable[[Path], None], root: Path = ROOT) -> Path:
     return folder
 
 
+NO_BUILD = "DRISHTI_LAKE_NO_BUILD"      # set by a drill once its gate has built the shared lake: a lane that finds a demo lake missing fails, never builds
+
+
+def is_built(name: str, root: Path = ROOT) -> bool:
+    """Whether ``name`` is cached for the current sources (nothing is built or locked)."""
+    return (cache_root(root) / source_hash(root) / _safe(name) / DONE).exists()
+
+
+def shared_name() -> str:
+    """The cache name of the ONE shared lake: every dataset, ending on lane_profile.AS_OF, with its options (the lake of var_stack.shared_cache_folder)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import lane_profile
+    return "|".join(("", lane_profile.AS_OF, *lane_profile.EXTRA))
+
+
 def demo_lake(only: str, as_of: str, extra: tuple[str, ...] = (), root: Path = ROOT, python: str = sys.executable) -> Path:
     """The folder of a demo lake of ``only`` ending ``as_of`` (``delta/`` inside), built once per hash by the default fast path (lake demo's parallel Java loader, several tables at a time). ``only``
     empty: every dataset of the saved test data (the full demo lake the sweeps run on, about 3 GB, minutes to build)."""
+    name = "|".join((only, as_of, *extra))
+    if os.environ.get(NO_BUILD) and not is_built(name, root):
+        raise RuntimeError(f"the demo lake '{name}' is not built and {NO_BUILD} is set: a drill builds the shared lake once, at its gate "
+                           "(python3 tools/drillkit/lake_cache.py shared); a lane never builds one")
+
     def build(work: Path) -> None:
         r = subprocess.run([python, str(root / "tools" / "drishti.py"), "lake", "demo", "--lake", str(work / "delta"), "--data-dir", str(work / "data"),
                             "--connectors-dir", str(work / "connectors"), "--as-of", as_of, *(("--only", only) if only else ()), "--no-signal", "-q", *extra], capture_output=True, text=True, cwd=root, timeout=1500 if only else 3600)
         if r.returncode != 0:
             raise RuntimeError("lake demo failed: " + (r.stderr or r.stdout)[-800:])
         point_connectors(work / "connectors", work.with_name(work.name.removesuffix(".building")) / "delta")
-    return cached("|".join((only, as_of, *extra)), build, root)
+    return cached(name, build, root)
 
 
 def point_connectors(folder: Path, lake: Path) -> int:
@@ -158,13 +178,23 @@ def prune(keep: int = KEEP, root: Path = ROOT) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    ap.add_argument("cmd", choices=("hash", "build", "prune"))
+    ap.add_argument("cmd", choices=("hash", "build", "prune", "shared", "check"),
+                    help="shared: build or find the ONE shared lake (the drill's gate step); check: exit 1 when it is not built")
     ap.add_argument("--only", default="market-risk")
     ap.add_argument("--as-of", default="today")
     ap.add_argument("--keep", type=int, default=KEEP)
     a = ap.parse_args(argv)
     if a.cmd == "hash":
         print(source_hash())
+    elif a.cmd == "check":
+        if not is_built(shared_name()):
+            print(f"lake_cache: the shared lake is not built for hash {source_hash()} (the drill's gate builds it: lake_cache.py shared)", file=sys.stderr)
+            return 1
+        print(cache_root() / source_hash() / _safe(shared_name()) / "delta")
+    elif a.cmd == "shared":
+        sys.path.insert(0, str(ROOT / "tools"))
+        import lane_profile
+        print(demo_lake("", lane_profile.AS_OF, lane_profile.EXTRA) / "delta")
     elif a.cmd == "prune":
         print("\n".join(prune(a.keep)))
     else:

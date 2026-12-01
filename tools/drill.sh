@@ -644,6 +644,8 @@ tools_lane_b() {
 
 # A console lane: its files longest first (the planner's list), then the failed tests once more.
 console_lane() {   # name, workers, re-runs at a time
+  # a lane never builds a lake: the gate's "lake" step built the ONE shared lake; missing here is a drill fault, said at once
+  python3 tools/drillkit/lake_cache.py check >/dev/null || { echo "drill: console $1: the shared lake is missing at the lane's start (the gate's lake step builds it)" >&2; return 1; }
   local name=$1 mon="" rc=0 me=$BASHPID; mapfile -t files < "$LOGS/lane-$1.txt"
   if [[ -s "$LOGS/fix-$name.txt" ]]; then   # a fix drill: the files that failed and those the fix reaches, in the lane's order
     local keep=" $(tr '\n' ' ' < "$LOGS/fix-$name.txt") " f sub=()
@@ -1004,6 +1006,13 @@ if [[ "$MODE" != docs ]]; then   # the gate's build placed Drishti Risk's engine
   mapfile -t engine_jars < <(ls "$REPO"/lib/engines/*.jar 2>/dev/null)
   (( ${#engine_jars[@]} == 2 )) || { echo "drill: pre-check failed: $REPO/lib/engines holds ${#engine_jars[@]} engine JARs, expected 2 (python tools/drishti.py build all)" >&2; exit 1; }
   echo "drill: engine JARs (sha256):"; sha256sum "${engine_jars[@]}" | sed 's/^/  /'
+fi
+if [[ "$MODE" != docs ]]; then   # the gate's "lake" step: the ONE shared lake built (or found) alone, with the drill's CPU budget, before any lane
+  tl=$SECONDS
+  DRISHTI_LAKE_BUILD_THREADS="${DRILL_LAKE_THREADS:-$cpus}" python3 tools/drillkit/lake_cache.py shared \
+    || { echo "drill: FAILED at the gate's lake step: the shared lake could not be built" >&2; exit 1; }
+  stage_done "gate: lake (${DRILL_LAKE_THREADS:-$cpus} threads)" $tl
+  export DRISHTI_LAKE_NO_BUILD=1     # from here a demo lake that is not built fails its caller (tools/drillkit/lake_cache.py), no lane builds one
 fi
 if (( GATE_ONLY )); then
   echo "drill: stages (gate only):"; printf '  %s\n' "${STAGES[@]}"; echo "  total $(( SECONDS - T0 ))s"

@@ -132,3 +132,18 @@ def test_j_t4_windows_paths_a_relative_home_is_refused_and_java_exe_is_the_binar
     with pytest.raises(javacmd.ResolveError) as home:
         javacmd.find_home("relative\\folder", {})
     assert SHAPE.match(str(home.value))
+
+
+def test_j_t5_the_command_line_temp_folder_is_under_the_configured_base_never_the_system_tmp(tmp_path):
+    import tempfile
+    # resolution order: explicit DRISHTI_TMP_DIR, else <data dir>/tmp/cli
+    assert javacmd.cli_base(tmp_path, {"DRISHTI_TMP_DIR": str(tmp_path / "t")}) == (tmp_path / "t").resolve()
+    assert javacmd.cli_base(tmp_path, {"DRISHTI_DATA_DIR": str(tmp_path / "d")}) == (tmp_path / "d" / "tmp" / "cli").resolve()
+    env = {"DRISHTI_DATA_DIR": str(tmp_path / "d")}
+    with javacmd.cli_tmp(env) as folder:
+        assert (tmp_path / "d" / "tmp" / "cli").resolve() in folder.resolve().parents and folder.is_dir()
+        cmd = javacmd.java_cmd("java", ["-jar", "s.jar"], tmp=folder, env=env)
+        assert cmd[1] == javacmd.FLAG + str(folder)
+    assert not folder.exists()
+    with javacmd.cli_tmp({"DRISHTI_TMP_DIR": str(tmp_path / "given")}) as folder:
+        assert folder == (tmp_path / "given").resolve() and folder.is_dir()

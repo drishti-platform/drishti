@@ -41,6 +41,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -1235,6 +1236,15 @@ def _fail_line(e, what: str = "", fix_args: str = "") -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Runs one command (``_main``) with ``tempfile`` restored afterwards (a test calls main() in its own process)."""
+    before = tempfile.tempdir
+    try:
+        return _main(argv)
+    finally:
+        tempfile.tempdir = before
+
+
+def _main(argv: list[str] | None = None) -> int:
     """Runs one command (``argv``, else the process's arguments); the exit code: 0 ok, 1 problems found, 2 usage."""
     try:
         # --settings /absolute/drishti.ini: the optional settings file (tools/settingsfile.py), handed on to every java this command starts
@@ -1242,7 +1252,6 @@ def main(argv: list[str] | None = None) -> int:
         if not settings and not is_setup(argv):
             # the trust rule (FIRST_RUN_ROBUSTNESS.md R5): with no --settings, a DRISHTI_* folder variable naming a folder outside this
             # checkout (an old setx) is ignored by every command, said once; only a settings file named on purpose points elsewhere
-            import tempfile
             scratch = tempfile.gettempdir()     # a folder under the system temp folder is a run's scratch (a test's), never another clone
             settings = default_settings()        # ~/drishti-envs/dev.ini of this checkout: no --settings needed on the command line
             mine = settingsfile.read_all(settings) if settings else {}
@@ -1267,6 +1276,12 @@ def main(argv: list[str] | None = None) -> int:
             if warning:
                 print(warning, file=sys.stderr)
         javacmd.set_settings(settings, entries)
+        if not is_setup(argv):                      # the Python side's temp files live in the configured folder too, never the system /tmp
+            try:
+                javacmd.cli_base().mkdir(parents=True, exist_ok=True)
+                tempfile.tempdir = str(javacmd.cli_base())
+            except OSError:
+                pass
         ap = drishti_parser.build_setup_parser(sys.modules[__name__]) if is_setup(argv) else build_parser()
         a, extra = ap.parse_known_args(argv)
         a._argv = list(argv)
@@ -1315,7 +1330,6 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as e:                # noqa: BLE001 - the one funnel (E1): one line on screen, the traceback in a log file
         if os.environ.get("DRISHTI_DEBUG") == "1":
             raise
-        import tempfile
         import traceback
         log = pathlib.Path(tempfile.gettempdir()) / f"drishti-error-{datetime.datetime.now():%Y%m%d-%H%M%S}.log"
         try:

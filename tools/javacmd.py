@@ -23,8 +23,8 @@ The folder: ``tmp`` when given (a test stack passes a folder under its own tmp_p
 stale native copies from that base at start. The folder is made if absent (Java warns and the libraries fail on a missing one).
 A ``-Djava.io.tmpdir=`` already in the arguments wins. Standard library only: the console tests load it through ``java_launch.py``.
 
-The ``sutra`` command line (``cli_tmp``) is the exception: it writes nothing under the data folder, so its JVM gets ``DRISHTI_TMP_DIR``
-when set, else a fresh folder in the system temp folder, removed when the command ends.
+The command lines (``cli_tmp``) get ``DRISHTI_TMP_DIR`` when set, else a fresh folder under ``<data dir>/tmp/cli``, removed when the command
+ends; the Python side of ``drishti.py`` points ``tempfile`` at the same base. Never the system /tmp.
 
 tests/test_java_launch_guard.py (drishti-console) fails when a file under drishti-console/tests or tools starts java without it."""
 from __future__ import annotations
@@ -434,17 +434,26 @@ def java_cmd(java, args, tmp=None, cwd=None, env=None) -> list:
     return [str(java), tmp_flag(tmp, cwd, env), *settings, *compact, *heap, *cache, *roots, *args]
 
 
+def cli_base(cwd=None, env=None) -> Path:
+    """The folder one command line's scratch lives in: ``DRISHTI_TMP_DIR`` when set, else ``<data dir>/tmp/cli`` (a sibling of the server's
+    ``tmp/server``, which the server cleans at start). Same resolution order as :func:`server_tmp`; never the system /tmp."""
+    env = os.environ if env is None else env
+    if (env.get("DRISHTI_TMP_DIR") or "").strip():
+        return server_tmp(cwd, env)
+    return server_tmp(cwd, env).parent / "cli"
+
+
 @contextlib.contextmanager
 def cli_tmp(env=None):
-    """The JVM temp folder of one ``sutra`` command: ``DRISHTI_TMP_DIR`` when set, else a fresh folder in the system temp folder,
-    removed afterwards. Never ``<data dir>/tmp/server``: the command line writes nothing under the site's data folder."""
+    """The JVM temp folder of one command line (``sutra``, ``module``, ``tables``...): ``DRISHTI_TMP_DIR`` when set, else a fresh folder
+    under :func:`cli_base`, removed afterwards."""
     env = os.environ if env is None else env
-    given = (env.get("DRISHTI_TMP_DIR") or "").strip()
-    if given:
-        Path(given).mkdir(parents=True, exist_ok=True)
-        yield Path(given)
+    base = cli_base(env=env)
+    base.mkdir(parents=True, exist_ok=True)
+    if (env.get("DRISHTI_TMP_DIR") or "").strip():
+        yield base
         return
-    folder = Path(tempfile.mkdtemp(prefix="drishti-sutra-"))
+    folder = Path(tempfile.mkdtemp(prefix="drishti-cli-", dir=base))
     try:
         yield folder
     finally:

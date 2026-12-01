@@ -29,6 +29,9 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    its own PackagedServer or builds its own lake fails unless allow-listed with a reason (server-wide state changers only).
    The SAME guard for Python/browser tests (owner 2026-12-01): the i9a drill's browser lane ran 1 shared server + 5 per-file servers
    (pybi, bilive, bimulti, bireports, analyse fixtures, ~7.8 GB); convert them to the lane server or allow-list with the state they change.
+14. Version alignment (found by the index rewrite 2026-12-01): Engine 0.1.0's kit builds against Rachana 1.0.0 and Risk 0.1.0/0.2.0 against
+   Lake 0.9.1, while Drishti pins Rachana 1.1.2 and Lake 0.9.2; align Engine and Risk to the platform's current versions in i9b so a fresh
+   build from tags needs one version of each product.
 13. (owner 2026-12-01) Microkernel documents: audit now (read-only, ~/drishti-bench-scratch/plans/i9b-docs-audit.md), REWRITE when i9b
    functionality is complete and before the i9b drill; the Fable microkernel review covers code AND docs together.
 12. i9b finding (lane C, 2026-12-01): BrokenPartsStartTest once failed early on 'zz-nowhere' — a pack-retry timing race unrelated to switches; diagnose before the i9b drill (the test is otherwise red by design until lane H, H-T5).

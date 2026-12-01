@@ -55,6 +55,7 @@ import shutil
 import signal
 import socket
 import subprocess
+import tempfile
 import sys
 import time
 import urllib.error
@@ -111,7 +112,7 @@ def profile_key(profile: str, jar: Path, lake: Path) -> str:
 def slot(name: str, n: int, base: Path | None = None, poll: float = 1.0):
     """One of ``n`` slots ``name`` of the registry (``base``, else :func:`lane_dir` of a temporary default), held until the block ends: a
     POSIX record lock on ``<base>/slots/<name>-<i>.lock`` (what Java's FileChannel.lock takes), so Python and Java share the count."""
-    d = (base or lane_dir(Path(os.environ.get("TMPDIR", "/tmp")) / "drishti-lane-servers")) / "slots"
+    d = (base or lane_dir(Path(tempfile.gettempdir()) / "drishti-lane-servers")) / "slots"
     d.mkdir(parents=True, exist_ok=True)
     import fcntl
     while True:

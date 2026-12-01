@@ -87,6 +87,21 @@ CACHE_FLAG = "-Djdk.nio.maxCachedBufferSize="
 CACHE_LIMIT = CACHE_FLAG + "262144"
 
 
+# The heap of a JVM whose arguments name none (owner 2026-12-01: "heap should never go to 18 GB"): never the JVM's own default of a
+# quarter of the machine. A command (sutra, module, tables, resolve, lakes) needs far less; a server or loader names its own (-Xmx from
+# drishti.launch.heap, DRISHTI_LAKE_LOADER_HEAP). DRISHTI_JVM_DEFAULT_HEAP moves it.
+HEAP_FLAGS = ("-Xmx", "-XX:MaxRAMPercentage=", "-XX:MaxRAM=")
+DEFAULT_HEAP = "1536m"
+
+
+def heap_flag(args, env=None) -> list:
+    """``[-Xmx<default>]`` unless the arguments name a heap: every JVM a tool or a test starts has an explicit, modest one."""
+    if any(str(a).startswith(HEAP_FLAGS) for a in args):
+        return []
+    env = os.environ if env is None else env
+    return ["-Xmx" + ((env.get("DRISHTI_JVM_DEFAULT_HEAP") or "").strip() or DEFAULT_HEAP)]
+
+
 # 2.9.7 (CLUSTER_GUIDE.md 5.4, D5): compact object headers (about 10% less heap) whenever the JVM is 25 or later. A product flag
 # there (JEP 519); Java 21 refuses to start with it, and 24 is not supported, so it is added only when the version says 25+.
 COMPACT = "-XX:+UseCompactObjectHeaders"
@@ -405,7 +420,7 @@ def root_flags(args: list, cwd=None, env=None) -> list:
 
 
 def java_cmd(java, args, tmp=None, cwd=None, env=None) -> list:
-    """``[java, -Djava.io.tmpdir=<folder>, -Djdk.nio.maxCachedBufferSize=262144, <launch roots>, *args]``; ``cwd`` and ``env`` are the
+    """``[java, -Djava.io.tmpdir=<folder>, -Xmx<default unless named>, -Djdk.nio.maxCachedBufferSize=262144, <launch roots>, *args]``; ``cwd`` and ``env`` are the
     ones the JVM will run with (they decide the default folder and the launch roots: :func:`root_flags`). A flag already in the
     arguments wins. On Java 25 and later ``-XX:+UseCompactObjectHeaders`` too (2.9.7)."""
     args = [str(a) for a in args]
@@ -413,9 +428,10 @@ def java_cmd(java, args, tmp=None, cwd=None, env=None) -> list:
     compact = version_flags(java, args)
     roots = root_flags(args, cwd, env)
     settings = [SETTINGS_FLAG + _SETTINGS[0]] if _SETTINGS and not any(a.startswith(SETTINGS_FLAG) for a in args) else []
+    heap = [] if any(a in ("-version", "--version") or a.startswith("-XshowSettings") for a in args) else heap_flag(args, env)
     if any(a.startswith(FLAG) for a in args):
-        return [str(java), *settings, *compact, *cache, *roots, *args]
-    return [str(java), tmp_flag(tmp, cwd, env), *settings, *compact, *cache, *roots, *args]
+        return [str(java), *settings, *compact, *heap, *cache, *roots, *args]
+    return [str(java), tmp_flag(tmp, cwd, env), *settings, *compact, *heap, *cache, *roots, *args]
 
 
 @contextlib.contextmanager

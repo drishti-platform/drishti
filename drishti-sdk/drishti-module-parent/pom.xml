@@ -31,6 +31,8 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>21</maven.compiler.release>
     <drishti.sdk.version>${revision}</drishti.sdk.version>
+    <argLine></argLine>
+    <drishti.test.heap>1g</drishti.test.heap>
     <!-- drishti.home, the Drishti install the module is packed and verified with (its lib/ server jar), comes ONLY from -Ddrishti.home=<folder>
          on the command line (the SDK build passes it): never from an environment variable, so a build never reads another install. -->
     <!-- the java that runs the server jar's module tool: the one running Maven (Java 21+); its server jar: the install's, of this SDK's version -->
@@ -105,7 +107,9 @@
     <pluginManagement>
       <plugins>
         <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.14.1</version></plugin>
-        <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.6</version></plugin>
+        <!-- a module's test forks: an explicit small heap and their temp folder under target/, never the system /tmp (the kernel's rule) -->
+        <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.6</version>
+          <configuration><tempDir>tmp</tempDir><argLine>@{argLine} -Xmx${drishti.test.heap} -Djava.io.tmpdir=${project.build.directory}/tmp</argLine></configuration></plugin>
         <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId><version>3.4.2</version></plugin>
         <!-- the kernel's build runs spotless:check on every module of its reactor (this pom included); a module project may use it too -->
         <plugin><groupId>com.diffplug.spotless</groupId><artifactId>spotless-maven-plugin</artifactId><version>3.10.2</version></plugin>

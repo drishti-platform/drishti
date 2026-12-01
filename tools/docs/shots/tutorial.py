@@ -203,7 +203,6 @@ def project1(c: Ctx):
     try:
         c.until("document.querySelector('[data-say]').textContent.indexOf('Submitted for review as P-') >= 0", 20)
     except TimeoutError:
-        c.page.screenshot(path="/tmp/claude-1000/-home-ashutosh-IdeaProjects-drishti/efa68c11-fb98-4f9a-8faa-96a952090c0e/scratchpad/dbg.png")
         raise RuntimeError("not submitted: " + c.page.locator("[data-say]").inner_text() + str(c.page.evaluate("window.Drishti.workbench.store.state.status")))
     pid = re.search(r"P-\d+", c.page.locator("[data-say]").inner_text()).group(0)
     c.page.wait_for_timeout(600)

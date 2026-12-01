@@ -243,6 +243,30 @@ def pack_tar(path: pathlib.Path, table: str, days: dict[str, list[pathlib.Path]]
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- reading
+class _MemberStream(io.RawIOBase):
+    """A tar member's bytes, decompressed as they are read (gzip members too): the archive stays open until the stream is closed."""
+
+    def __init__(self, path: pathlib.Path, member: str):
+        self._tar = tarfile.open(path, "r:")
+        raw = self._tar.extractfile(member)
+        if raw is None:
+            self._tar.close()
+            raise ValueError(f"{path}!/{member}: not a file in the archive")
+        self._fh = gzip.GzipFile(fileobj=raw, mode="rb") if member.lower().endswith(".gz") else raw
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, b) -> int:
+        return self._fh.readinto(b)
+
+    def close(self) -> None:
+        if not self.closed:
+            self._fh.close()
+            self._tar.close()
+        super().close()
+
+
 @dataclass(frozen=True)
 class Part:
     """One file of a table's date: a plain dated file, or a tar's member (``member`` its name in the archive)."""
@@ -259,10 +283,7 @@ class Part:
         """The part's text, decompressed (a binary stream of JSON Lines)."""
         if self.member is None:
             return gzip.open(self.path, "rb") if self.path.name.lower().endswith(".gz") else open(self.path, "rb")
-        t = tarfile.open(self.path, "r:")
-        data = t.extractfile(self.member).read()
-        t.close()
-        return io.BytesIO(gzip.decompress(data) if self.member.lower().endswith(".gz") else data)
+        return io.BufferedReader(_MemberStream(self.path, self.member), 1 << 20)   # streamed: a member is never read into memory whole (owner 2026-12-01)
 
     def lines(self) -> Iterator[str]:
         """The part's non-blank lines, newline off."""

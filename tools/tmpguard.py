@@ -36,10 +36,13 @@ _ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__))
 def _base() -> str:
     """The folder the session's folder is made in: the caller's temp folder, unless that is inside this checkout (a drill's TMPDIR is its
     data/tmp/drill). The product trusts every folder inside the checkout, so the tests' "another clone" / "elsewhere" folders must be
-    outside it: then the session folder is made in the visible folder ``drishti-test-tmp-<checkout name>`` beside the checkout (in its parent folder: one per
+    outside it. Then, and when the caller's temp folder is the machine's own (/tmp), the session folder is made in the visible folder ``drishti-test-tmp-<checkout name>`` beside the checkout (in its parent folder: one per
     checkout, so lanes never share it and a killed session's leftovers are named by the checkout that made them), whatever TMPDIR the caller has."""
     base = os.path.realpath(tempfile.gettempdir())
-    if base == _ROOT or base.startswith(_ROOT + os.sep):
+    system = {os.path.realpath(p) for p in ("/tmp", "/var/tmp", "/dev/shm")}
+    # the machine's own temp folder is never used (owner 2026-12-01: "does not use /tmp"): a run without a TMPDIR of its own makes its
+    # session folder in the visible folder beside the checkout too
+    if base == _ROOT or base.startswith(_ROOT + os.sep) or base in system:
         base = os.path.join(os.path.dirname(_ROOT), "drishti-test-tmp-" + os.path.basename(_ROOT))
         os.makedirs(base, exist_ok=True)
     return base

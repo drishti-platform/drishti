@@ -48,7 +48,11 @@ class TmpdirWarningTest {
     private String start(Path base, String... jvmFlags) throws Exception {
         List<String> flags = new ArrayList<>(List.of("-Xmx64m"));
         flags.addAll(List.of(jvmFlags));
-        ProcessBuilder pb = com.ash.drishti.testkit.ChildJvm.of(flags, TmpdirWarningTest.class.getName(), "--drishti.tmp-dir=" + base).redirectErrorStream(true);
+        String main = TmpdirWarningTest.class.getName();
+        String tmp = "--drishti.tmp-dir=" + base;
+        ProcessBuilder pb = (jvmFlags.length == 0        // no flag: the start without it is the subject
+                ? com.ash.drishti.testkit.ChildJvm.ofWithoutTmpdir(flags, main, tmp)
+                : com.ash.drishti.testkit.ChildJvm.of(flags, main, tmp)).redirectErrorStream(true);
         pb.environment().remove("JAVA_TOOL_OPTIONS");
         pb.environment().remove("JDK_JAVA_OPTIONS");
         pb.environment().remove("_JAVA_OPTIONS");

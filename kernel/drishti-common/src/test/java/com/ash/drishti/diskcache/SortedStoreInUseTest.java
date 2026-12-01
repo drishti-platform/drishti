@@ -29,7 +29,7 @@ class SortedStoreInUseTest {
         Path store = dir.resolve("live-1");
         assertThat(SortedStore.inUse(store)).as("no folder").isFalse();
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        Process child = new ProcessBuilder(java, "-Djava.io.tmpdir=" + dir, "-cp", System.getProperty("java.class.path"),
+        Process child = new ProcessBuilder(java, "-Xmx128m", "-Djava.io.tmpdir=" + dir, "-cp", System.getProperty("java.class.path"),
                 Holder.class.getName(), store.toString()).redirectError(ProcessBuilder.Redirect.DISCARD).start();
         try {
             String ready = new String(child.getInputStream().readNBytes(5));

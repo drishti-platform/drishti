@@ -107,7 +107,8 @@ class StartOnFewCoresTest {
     @Test
     void theConnectorsStartWithOneCarrierThread(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        Process p = new ProcessBuilder(java, "-Djdk.virtualThreadScheduler.parallelism=1", "-Djdk.virtualThreadScheduler.maxPoolSize=1",
+        Process p = new ProcessBuilder(java, "-Xmx256m", "-Djava.io.tmpdir=" + System.getProperty("java.io.tmpdir"),
+                "-Djdk.virtualThreadScheduler.parallelism=1", "-Djdk.virtualThreadScheduler.maxPoolSize=1",
                 "-Ddrishti.home=" + System.getProperty("drishti.home"), "-cp", System.getProperty("java.class.path"), StartOnFewCoresTest.class.getName())
                 .redirectErrorStream(true).redirectOutput(dir.resolve("out.txt").toFile()).start();
         boolean done = p.waitFor(60, TimeUnit.SECONDS);

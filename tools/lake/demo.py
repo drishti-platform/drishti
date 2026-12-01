@@ -76,7 +76,8 @@ import urllib.parse
 import urllib.request
 from datetime import date, datetime, timezone
 
-HEAP_MB = 4096                                           # one Java loader's heap (the loader's own default)
+HEAP_MB = 1024                                           # one Java loader's heap: its writers stream (memory.budget-mb, half the heap,
+                                                         # spills); measured 2026-12-01 (owner: heap never to 18 GB; was 4096)
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
@@ -270,7 +271,7 @@ class DemoLake:
         self.run_id = datetime.now().strftime("%Y%m%dT%H%M%S")
         self.server_note = ""
         self.jobs = max(1, getattr(a, "jobs", None) or self.default_jobs())
-        if not getattr(a, "jobs", None):                    # the default jobs: as many as the memory has 4 GB heaps for
+        if not getattr(a, "jobs", None):                    # the default jobs: as many as the memory has loader heaps for
             self.jobs = max(1, min(self.jobs, self.default_memory_mb() // HEAP_MB))
         self.memory_mb = getattr(a, "memory_mb", None) or self.jobs * HEAP_MB
         self.engine = getattr(a, "engine", "auto")
@@ -733,7 +734,8 @@ class DemoLake:
         import multiprocessing
         if self.engine != "deltalake" and len(days) > 1 and "fork" in multiprocessing.get_all_start_methods():
             # each date is its own file: staged by a process each (a date's rows are moved by Python, one core a date)
-            with multiprocessing.get_context("fork").Pool(min(len(days), max(2, (os.cpu_count() or 4) // 2))) as pool:
+            # the staging processes: this group's share of the build's CPU budget (DRISHTI_LAKE_BUILD_THREADS), never the machine's count
+            with multiprocessing.get_context("fork").Pool(min(len(days), max(1, self.cpu_budget() // max(1, self.jobs)))) as pool:
                 done = pool.map(_stage_dated_day, days)
         else:
             done = [self.stage_dated_day(day) for day in days]

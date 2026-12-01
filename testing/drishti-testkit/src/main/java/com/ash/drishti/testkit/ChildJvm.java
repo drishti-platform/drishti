@@ -34,10 +34,35 @@ public final class ChildJvm {
     private ChildJvm() {
     }
 
-    /** {@code java <jvmFlags> @<class path file> <mainClass> <args>}, ready to start (environment as inherited). */
+    /** The heap a child JVM gets when its flags name none (owner 2026-12-01: every JVM a test starts has a small explicit heap). */
+    public static final String DEFAULT_HEAP = "-Xmx256m";
+
+    /**
+     * {@code java <bounds> <jvmFlags> @<class path file> <mainClass> <args>}, ready to start (environment as inherited). The bounds, each only
+     * when the flags do not name it: {@link #DEFAULT_HEAP}, and {@code -Djava.io.tmpdir=} this JVM's own temp folder (a test fork's
+     * {@code target/tmp}, never the system {@code /tmp}).
+     */
     public static ProcessBuilder of(List<String> jvmFlags, String mainClass, String... args) {
+        return build(jvmFlags, true, mainClass, args);
+    }
+
+    /**
+     * As {@link #of}, without the {@code -Djava.io.tmpdir=} bound: only for a test whose subject is a JVM started without that flag (the
+     * server's warning, TmpdirWarningTest). The heap bound stays.
+     */
+    public static ProcessBuilder ofWithoutTmpdir(List<String> jvmFlags, String mainClass, String... args) {
+        return build(jvmFlags, false, mainClass, args);
+    }
+
+    private static ProcessBuilder build(List<String> jvmFlags, boolean tmpdir, String mainClass, String... args) {
         List<String> cmd = new ArrayList<>();
         cmd.add(java());
+        if (jvmFlags.stream().noneMatch(f -> f.startsWith("-Xmx") || f.startsWith("-XX:MaxRAMPercentage"))) {
+            cmd.add(DEFAULT_HEAP);
+        }
+        if (tmpdir && jvmFlags.stream().noneMatch(f -> f.startsWith("-Djava.io.tmpdir="))) {
+            cmd.add("-Djava.io.tmpdir=" + System.getProperty("java.io.tmpdir"));
+        }
         cmd.addAll(jvmFlags);
         cmd.add("@" + classPathFile());
         cmd.add(mainClass);

@@ -1,0 +1,4 @@
+# The per-file memory ceilings of the drill's Python lanes (tools/drillkit/drill_memory.py): <test file> <GB> <reason>.
+# The default is 2 GB of resident memory, the file's pytest process and every process it starts together. This list may only SHRINK:
+# a new line or a raised ceiling needs the owner's word (2026-12-01: "heap should never go to 18 GB"); find the holder and stream or map
+# instead. tools/drillkit/test_drill_memory.py holds the cap (4 GB) and that every line has its reason and its file.

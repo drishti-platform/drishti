@@ -294,11 +294,19 @@ def _scan_named(name: str) -> Scan:
 
 
 def scan_all(all_pages: list[dict], workers: int = 4) -> dict[str, Scan]:
-    """Every page's scan, the largest first, in a few worker processes (the test data is 150 MB of gzip)."""
+    """Every page's scan, the largest first, in a few worker processes (the test data is 150 MB of gzip). The workers start FRESH
+    (spawn), never forked from the caller: a fork of a pytest worker that already holds gigabytes counted them once per worker
+    (18.4 GB measured for this check in a drill lane, owner 2026-12-01); a fresh worker holds about 80 MB. Each streams its files line
+    by line into its Scan's counters."""
     import concurrent.futures as cf
     import multiprocessing as mp
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)                     # the workers import this file by its own name (spawn passes sys.path on)
+    sys.modules.setdefault("sample_docs", sys.modules[__name__])
+    _scan_named.__module__ = "sample_docs"           # pickled by that name, whatever name the caller loaded this file under
     order = sorted(all_pages, key=lambda p: -sum(_size(f) for f in p["files"] + p["extra"]))
-    with cf.ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("fork")) as ex:
+    with cf.ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("spawn")) as ex:      # no server socket in a temp folder
         futs = {p["name"]: ex.submit(_scan_named, p["name"]) for p in order}
         return {name: f.result() for name, f in futs.items()}
 

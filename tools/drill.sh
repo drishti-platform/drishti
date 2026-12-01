@@ -522,13 +522,16 @@ console_files() {   # name, workers, failed files re-run at a time, then the fil
 }
 console_run() {   # console_files' run, its serial group and its re-runs (name, workers, reruns, dist, verbose, parallel, serial, out: the caller's)
   local rc=0
-  DRISHTI_SNAPSHOT_REPORT="$LOGS/snapshots.jsonl" DRISHTI_SNAPSHOT_DIFFS="$LOGS/snapshot-diffs" DRISHTI_PAGELOAD_LOG="$LOGS/pageloads.jsonl" DRISHTI_SWEEP_OUT="$LOGS/sweep" DRILL_MIN_FREE_GB="${DRILL_MIN_FREE_GB:-6}" DRILL_LANE_MAX_GB="$LANE_MAX_GB" DRILL_LANE_MONITOR="$LANE_MONITOR" DRILL_TIMINGS_OUT="$LOGS/timings-$name.json" PYTHONPATH="$PWD/tools/drillkit${PYTHONPATH:+:$PYTHONPATH}" \
-    timeout --kill-after=60 "$LANE_LIMIT" "$PY" -m pytest -q "${verbose[@]}" -rfEs -p drill_timings -n "$workers" --dist "$dist" --no-loadscope-reorder "$@" \
+  # each file's peak memory against its ceiling (tools/drillkit/drill_memory.py): the other lane enforced; the browser lane recorded only,
+  # its Chromium per worker not yet measured against the 2 GB default (memory-console-browser.jsonl is that measurement)
+  local MEMORY_ENFORCE=1; [[ $name == browser ]] && MEMORY_ENFORCE=0
+  DRISHTI_SNAPSHOT_REPORT="$LOGS/snapshots.jsonl" DRISHTI_SNAPSHOT_DIFFS="$LOGS/snapshot-diffs" DRISHTI_PAGELOAD_LOG="$LOGS/pageloads.jsonl" DRISHTI_SWEEP_OUT="$LOGS/sweep" DRILL_MIN_FREE_GB="${DRILL_MIN_FREE_GB:-6}" DRILL_LANE_MAX_GB="$LANE_MAX_GB" DRILL_LANE_MONITOR="$LANE_MONITOR" DRILL_TIMINGS_OUT="$LOGS/timings-$name.json" DRILL_MEMORY_OUT="$LOGS/memory-console-$name.jsonl" DRILL_MEMORY_ENFORCE="$MEMORY_ENFORCE" PYTHONPATH="$PWD/tools/drillkit${PYTHONPATH:+:$PYTHONPATH}" \
+    timeout --kill-after=60 "$LANE_LIMIT" "$PY" -m pytest -q "${verbose[@]}" -rfEs -p drill_timings -p drill_memory -n "$workers" --dist "$dist" --no-loadscope-reorder "$@" \
       "${parallel[@]}" > "$out" 2>&1 || rc=$?
   if (( ${#serial[@]} )) && (( rc == 0 || rc == 1 )); then   # the serial group: one test at a time, on the lane's server (5: none in these files)
     local src=0
-    DRISHTI_SNAPSHOT_REPORT="$LOGS/snapshots.jsonl" DRISHTI_SNAPSHOT_DIFFS="$LOGS/snapshot-diffs" DRISHTI_PAGELOAD_LOG="$LOGS/pageloads.jsonl" DRISHTI_SWEEP_OUT="$LOGS/sweep" DRILL_MIN_FREE_GB="${DRILL_MIN_FREE_GB:-6}" DRILL_TIMINGS_OUT="$LOGS/timings-$name-serial.json" PYTHONPATH="$PWD/tools/drillkit${PYTHONPATH:+:$PYTHONPATH}" \
-      timeout --kill-after=60 "$LANE_LIMIT" "$PY" -m pytest -q "${verbose[@]}" -rfEs -p drill_timings -n 0 "$@" "${serial[@]}" >> "$out" 2>&1 || src=$?
+    DRISHTI_SNAPSHOT_REPORT="$LOGS/snapshots.jsonl" DRISHTI_SNAPSHOT_DIFFS="$LOGS/snapshot-diffs" DRISHTI_PAGELOAD_LOG="$LOGS/pageloads.jsonl" DRISHTI_SWEEP_OUT="$LOGS/sweep" DRILL_MIN_FREE_GB="${DRILL_MIN_FREE_GB:-6}" DRILL_TIMINGS_OUT="$LOGS/timings-$name-serial.json" DRILL_MEMORY_OUT="$LOGS/memory-console-$name.jsonl" DRILL_MEMORY_ENFORCE="$MEMORY_ENFORCE" PYTHONPATH="$PWD/tools/drillkit${PYTHONPATH:+:$PYTHONPATH}" \
+      timeout --kill-after=60 "$LANE_LIMIT" "$PY" -m pytest -q "${verbose[@]}" -rfEs -p drill_timings -p drill_memory -n 0 "$@" "${serial[@]}" >> "$out" 2>&1 || src=$?
     (( src == 5 )) && src=0
     (( src > rc )) && rc=$src
   fi
@@ -600,10 +603,12 @@ run_tool_tests() {   # files and folders: one pytest-xdist session, the files lo
   export PYTHONPATH="$PWD/tools/drillkit${PYTHONPATH:+:$PYTHONPATH}"
   local ordered=() rc=0
   mapfile -t ordered < <(python3 "$PLAN" order --durations "$DURATIONS" "$@")
+  # each test file's peak resident memory (process + children) against its ceiling, 2 GB unless tools/drillkit/memory-ceilings.txt
+  # names a smaller or a reasoned one (tools/drillkit/drill_memory.py; owner 2026-12-01)
   # the lane's bound: 1800 s (about 600 s measured at four workers beside the other lanes; one file alone took 592 s run one by one)
-  DRILL_TIMINGS_OUT="$LOGS/timings-$TOOLS_LANE.json" timeout --kill-after=60 "${DRILL_TOOLS_LIMIT:-1800}" \
+  DRILL_TIMINGS_OUT="$LOGS/timings-$TOOLS_LANE.json" DRILL_MEMORY_OUT="$LOGS/memory-$TOOLS_LANE.jsonl" timeout --kill-after=60 "${DRILL_TOOLS_LIMIT:-1800}" \
     uv run -q --with deltalake --with pyarrow --with pyyaml --with pytest --with pytest-xdist --with polars==2.1.0 --with numpy --with "moto[server]==5.2.3" \
-    python -m pytest -q -rfE -p no:cacheprovider -p drill_timings -n "$tools_workers" --dist loadfile --no-loadscope-reorder "${ordered[@]}" \
+    python -m pytest -q -rfE -p no:cacheprovider -p drill_timings -p drill_memory -n "$tools_workers" --dist loadfile --no-loadscope-reorder "${ordered[@]}" \
     2>&1 | grep -v '^{"at"' || rc=${PIPESTATUS[0]}
   (( rc == 5 )) && [[ -n "${DRILL_RESUME_FILE:-}" ]] && rc=0   # nothing left to run: it passed before
   (( rc == 124 || rc == 137 )) && echo "drill: the tools' tests hit the lane's ${DRILL_TOOLS_LIMIT:-1800} s bound (exit $rc): the tests not named passed above did not finish" >&2

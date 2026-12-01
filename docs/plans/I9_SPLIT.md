@@ -29,6 +29,8 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    its own PackagedServer or builds its own lake fails unless allow-listed with a reason (server-wide state changers only).
    The SAME guard for Python/browser tests (owner 2026-12-01): the i9a drill's browser lane ran 1 shared server + 5 per-file servers
    (pybi, bilive, bimulti, bireports, analyse fixtures, ~7.8 GB); convert them to the lane server or allow-list with the state they change.
+13. (owner 2026-12-01) Microkernel documents: audit now (read-only, ~/drishti-bench-scratch/plans/i9b-docs-audit.md), REWRITE when i9b
+   functionality is complete and before the i9b drill; the Fable microkernel review covers code AND docs together.
 12. i9b finding (lane C, 2026-12-01): BrokenPartsStartTest once failed early on 'zz-nowhere' — a pack-retry timing race unrelated to switches; diagnose before the i9b drill (the test is otherwise red by design until lane H, H-T5).
 11. i9a carry-ins from the Fable gate re-read (2026-12-01 06:50): (a) SourceRegistry.written may restart connectors that legitimately hold
    nothing of the kind (switched-off systems) on every write — verify, bound it; (b) a wholly unknown scope name on the exposure engine path

@@ -28,3 +28,4 @@ testing/drishti-modules-it/src/test/java/com/ash/drishti/it/PreparedDateTest.jav
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/RiskSpeedCheckTest.java  timing: measures one server alone, its own speed lake
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/ExposureSpeedCheckTest.java  timing: measures one server alone (tiers, sign-in)
 testing/drishti-modules-it/src/test/java/com/ash/drishti/it/EngineFaultsTest.java  boot: starts on an engine whose init hangs (F3, T-D2-2) with the fault JAR in lib/engines; the fault JAR must never reach a lane server
+testing/drishti-modules-it/src/test/java/com/ash/drishti/it/LedgerStartTest.java  restart: stops its server and starts it again on the same data folder (the switch ledger; B2)

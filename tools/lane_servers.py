@@ -154,9 +154,15 @@ def attach(base: Path, key: str, start: Callable[[Path], dict], healthy: Callabl
             _stop_locked(d, state)                           # a dead or hung server of an earlier run: replaced
             state = None
         if state is None:
+            d.mkdir(parents=True, exist_ok=True)
             n = len(list(d.glob("work-*")))
-            work = d / f"work-{n}"
-            work.mkdir(parents=True)
+            while True:                                      # the first unused index, claimed atomically (leftovers may be non-contiguous)
+                work = d / f"work-{n}"
+                try:
+                    work.mkdir()
+                    break
+                except FileExistsError:
+                    n += 1
             state = start(work)
             state.update(work=str(work), holder=int(os.environ.get(ENV_HOLDER) or 0), started_by=os.getpid(), key=key)
             _write(d, state)

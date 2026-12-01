@@ -78,3 +78,20 @@ def _tests_home(tmp_path_factory, monkeypatch):
     home = tmp_path_factory.mktemp("home")
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("USERPROFILE", str(home))
+
+
+@pytest.fixture(autouse=True)
+def _no_data_dir_from_an_earlier_test(monkeypatch):
+    """A command's ``--data-dir`` holds for the rest of its process (lakeconfig.use_data_dir: DRISHTI_DATA_DIR and the module's override). The
+    drill's tools lanes run many files per process (pytest-xdist), so each test starts from the caller's data folder, never one an earlier test
+    named: the variable is restored after the test and the override cleared before it."""
+    import sys
+    if os.environ.get("DRISHTI_DATA_DIR") is None:
+        monkeypatch.delenv("DRISHTI_DATA_DIR", raising=False)
+    else:
+        monkeypatch.setenv("DRISHTI_DATA_DIR", os.environ["DRISHTI_DATA_DIR"])
+    lc = sys.modules.get("lakeconfig")
+    if lc is not None and getattr(lc, "_OVERRIDE", ""):
+        monkeypatch.setattr(lc, "_OVERRIDE", "")
+        if hasattr(lc, "_table"):
+            lc._table.cache_clear()

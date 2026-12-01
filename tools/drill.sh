@@ -851,7 +851,8 @@ java25_tests() {   # Maven's -Dtest list
   local IFS=,; echo "${out[*]}"
 }
 java25_verify() {
-  python3 "$PLAN" wait-memory --gb 20 --limit 5400
+  # at most 10 minutes (was 90): beside eight browser workers 20 GB may stay taken, and the 50-minute drill cannot wait for them; nice 10 holds it back
+  python3 "$PLAN" wait-memory --gb 20 --limit "${DRILL_JAVA25_WAIT:-600}"
   echo "drill: java25 starts at $(date +%T)"
   local tests; tests=$(java25_tests)
   export DOCKER_HOST=unix:///nonexistent/drill-java25 TESTCONTAINERS_RYUK_DISABLED=true

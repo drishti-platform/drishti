@@ -285,6 +285,8 @@ public class EngineHostController {
         r.put("sessionStates", states);
         r.put("preparing", h.preparingNow());                                 // a prepare ask running: the date, since when, the stage
         r.put("memoryBytes", h.memoryBytes());
+        r.put("pinnedBytes", h.pinnedBytes());                                // switched off mid-call: mapped until the call ends (review D1, owner Q1)
+        r.put("pinnedCalls", h.pinnedCalls());
         r.put("waiting", h.waiting());
         r.put("problems", h.problems().stream().map(Object::toString).toList());
         return r;
@@ -344,7 +346,7 @@ public class EngineHostController {
         m.put("lastActivity", s.lastActivity() == null ? null : s.lastActivity().toString());
         m.put("takenAt", s.takenAt().toString());
         m.put("host", Map.of("refusedBeforeEngine", h.refusedByHost(), "rowsDelivered", h.rowsDelivered(), "sessionsOpen", h.sessionsOpen(),
-                "memoryBytes", h.memoryBytes()));
+                "memoryBytes", h.memoryBytes(), "pinnedBytes", h.pinnedBytes(), "pinnedCalls", h.pinnedCalls()));
         return m;
     }
 

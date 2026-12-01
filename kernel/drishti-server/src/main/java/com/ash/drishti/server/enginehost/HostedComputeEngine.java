@@ -52,6 +52,11 @@ final class HostedComputeEngine implements ComputeEngine {
         if ("running".equals(engine.state()) || "suspended".equals(engine.state()) || "starting".equals(engine.state())) {
             return;                                                     // starting: the host's own start of it runs (bounded) on its thread
         }
+        if ("failed".equals(engine.state())) {
+            // the host's start failed in words (a late one left its thread): the switch never retries it on its own, which would pile up
+            // stuck threads; a lifecycle start (Admin, a new generation) or a switch off and on again does
+            throw new IllegalStateException((engine.code() == null ? "" : engine.code() + " ") + engine.words());
+        }
         try {
             host.transition(engine.id(), "start", actor, null);
         } catch (EngineException e) {

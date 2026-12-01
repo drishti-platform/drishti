@@ -18,7 +18,6 @@ package com.ash.drishti.it;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishti.testkit.EngineFaultJar;
-import com.ash.drishti.testkit.ExpectedRed;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -36,7 +35,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The fault drill's packaged cases (i9b review sections 1 and 7; the fault mini-drill F1-F12, the cases that run on a server): the test-only
  * engines of {@link EngineFaultJar} dropped into an install's {@code lib/engines} with their engine files, on the server's own start. Written
- * first and RED on purpose until the blocker lanes land ({@code -Ddrishti.i9b.red=true} runs them):
+ * first (red until lane L2 gave each engine a bounded lifecycle gate):
  * <ul>
  *   <li>F3 / T-D2-2 (B1): an engine whose {@code init} hangs for ever; the server is ready, that engine ends FAILED {@code ENG-1017}
  *       "did not start within", and its neighbour answers.</li>
@@ -95,7 +94,6 @@ class EngineFaultsTest {
 
     static final String ASK = "/api/v1/engines/" + EngineFaultJar.NEIGHBOUR + "/outputs/result?fault=ok";
 
-    @ExpectedRed(blocker = "B1", because = "EngineHost.start runs engine init on the start thread under the host lock: a hanging init holds every engine and the start")
     @Test
     void aHangingEngineInitNeverStopsTheStartNorItsNeighbour() throws Exception {
         Path lake = PackagedServer.sharedLake();

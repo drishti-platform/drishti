@@ -201,7 +201,7 @@ public final class EngineHost implements AutoCloseable {
     /** Waits at most {@code bound} until no engine of this node is starting: true when none is. */
     private boolean awaitStarts(Duration bound) {
         long end = System.nanoTime() + bound.toNanos();
-        while (engines.values().stream().anyMatch(h -> "starting".equals(h.state()))) {
+        while (engines.values().stream().anyMatch(HostedEngine::booting)) {
             if (System.nanoTime() >= end) {
                 return false;
             }
@@ -219,7 +219,7 @@ public final class EngineHost implements AutoCloseable {
     private List<String> starting() {
         List<String> out = new ArrayList<>();
         for (HostedEngine h : engines.values()) {
-            if ("starting".equals(h.state())) {
+            if (h.booting()) {
                 String w = h.words();
                 out.add(w == null || w.isBlank() ? h.id() + " is starting" : w);
             }

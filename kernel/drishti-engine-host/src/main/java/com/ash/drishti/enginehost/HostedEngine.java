@@ -300,7 +300,7 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     /** True while a start (create, init, start) runs and its bound has not passed. */
-    private boolean booting() {
+    boolean booting() {
         Busy b = busy.get();
         return b != null && ("start".equals(b.step()) || "init".equals(b.step()));     // a late one ends FAILED and clears it
     }
@@ -840,6 +840,7 @@ public final class HostedEngine implements AutoCloseable {
                     s.close();                                          // the calls ended: no session is held
                 }
                 if (shut && i != null) {
+                    settle(life);
                     i.shutdown();                                       // the engine's own shutdown: after its last call (item 7.2)
                 }
                 if (k != null) {
@@ -871,6 +872,7 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     private void transition(String actor, String what, Step step) throws EngineException {
+        settle(gate);
         EngineInstance was = current();
         LifecycleState from = was == null ? LifecycleState.NEW : was.state();
         try {
@@ -888,6 +890,21 @@ public final class HostedEngine implements AutoCloseable {
             throw e;
         }
     }
+
+    /**
+     * Waits at most {@link #SETTLE} for the gate's last call to leave it: drishti-engine's {@code Lifecycles} hands the waiter its result
+     * a moment before it marks itself idle, so a transition right after another would be refused {@code ENG-5020} ("starting (0 s)"). A
+     * stuck call (given up on) is never waited for. Remove when the library clears its running call before it completes the result.
+     */
+    private static void settle(Lifecycles g) {
+        long end = System.nanoTime() + SETTLE.toNanos();
+        while (g != null && g.busy() && !g.stuck() && System.nanoTime() < end) {
+            Thread.onSpinWait();
+        }
+    }
+
+    /** The longest {@link #settle} waits. */
+    private static final Duration SETTLE = Duration.ofMillis(200);
 
     /** Runs {@code work} on a virtual thread of this engine's own ({@code drishti-engine-<id>-<what>}): never on a thread of the host's. */
     private Thread background(String what, Runnable work) {

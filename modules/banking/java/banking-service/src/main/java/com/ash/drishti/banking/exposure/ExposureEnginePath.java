@@ -220,8 +220,47 @@ public class ExposureEnginePath {
         words(p, scope, date, m, a, out);
         runWords(date, a, out);
         shape(p, date, m, a, at, out, t0);
+        trade(date, a, out);
         out.put("path", "engine");
         return out;
+    }
+
+    /**
+     * A trade scope's {@code trade} block, the in-tree answer's keys (id, nettingSet, counterparty, legalEntity, desk, book, assetClass,
+     * product, sourceSystem, notional, maturity, mtm): the trade's columns as the host reads them for a pre-deal template
+     * ({@link ExposureLoader#tradeColumns}), its MtM at t0 from the reference; the explorer opens the trade "In its netting set" by it.
+     */
+    private void trade(LocalDate date, EngineAnswer a, Map<String, Object> out) {
+        List<Map<String, Object>> res = rows(a, "scope-resolution");
+        Map<String, Object> r = res == null || res.isEmpty() ? null : res.get(0);
+        String canonical = r == null ? "" : String.valueOf(r.get("CANONICAL"));
+        if (r == null || !"trade".equals(String.valueOf(r.get("KIND"))) || !canonical.regionMatches(true, 0, "TRD:", 0, 4)
+                || ((Number) r.get("TRADES")).longValue() == 0) {
+            return;
+        }
+        String tid = canonical.substring(4).trim();                           // the one trade (a trade's resolution carries no ID: its canonical names it)
+        ExposureService es = service();
+        ExposureLoader.ExposureReference ref = es.loader().reference(date);
+        String runId = out.get("runId") != null ? String.valueOf(out.get("runId")) : ref.runId();
+        ExposureLoader.TradeColumns tc = es.loader().tradeColumns(date, runId, List.of(tid)).get(tid);
+        if (tc == null) {
+            return;
+        }
+        List<Map<String, Object>> bySet = rows(a, "exposure-by-netting-set");
+        Map<String, Object> t = new LinkedHashMap<>();
+        t.put("id", tid);
+        t.put("nettingSet", bySet != null && !bySet.isEmpty() ? String.valueOf(bySet.get(0).get("NETTING_SET")) : tc.nettingSet());
+        t.put("counterparty", tc.counterparty());
+        t.put("legalEntity", tc.legalEntity());
+        t.put("desk", tc.desk());
+        t.put("book", tc.book());
+        t.put("assetClass", tc.assetClass());
+        t.put("product", tc.product());
+        t.put("sourceSystem", tc.sourceSystem());
+        t.put("notional", Math.round(tc.notional()));
+        t.put("maturity", tc.maturity());
+        t.put("mtm", Math.round(ref.mtm0().getOrDefault(tid, 0.0)));
+        out.put("trade", t);
     }
 
     /** The in-tree keys no engine table carries (ancestors, limit, the collateral's words, the rest of the provenance): {@link ExposureEngineShape}. */
@@ -952,6 +991,7 @@ public class ExposureEnginePath {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the engine " + ENGINE + " has no exposure of " + scope + " on " + d + missing(r0));
         }
         String runId = String.valueOf(run.get(0).get("RUN_ID"));
+        noPaths(scope, r0, d);                                            // in-tree's words for a scope the run does not cover
         if (((Number) res.get(0).get("TRADES")).longValue() == 0) {
             String id = scope.substring(scope.indexOf(':') + 1).trim().toUpperCase(Locale.ROOT);
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, scope.regionMatches(true, 0, "NSET:", 0, 5)
@@ -1935,8 +1975,36 @@ public class ExposureEnginePath {
                     throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, why);
                 }
             }
+            if (r.code().equals("RSK-3101") && params.get("scope") instanceof String scope && !outputs.equals(RESOLUTION)) {
+                Map<String, Object> prm = new LinkedHashMap<>();             // a scope the date does not hold: in-tree's 404 words, never a refusal
+                prm.put("scope", scope);
+                if (params.get("groups") != null) {
+                    prm.put("groups", params.get("groups"));
+                }
+                noPaths(scope, call(p, RESOLUTION, prm, date), date);
+            }
             throw new DrishtiException(r.status() == 403 ? ErrorCode.FORBIDDEN : ErrorCode.ENGINE_BLOCKED, r.getMessage());
         }
+    }
+
+    /** The outputs that say how a scope reads on the date and the run that answers it. */
+    private static final List<String> RESOLUTION = List.of("scope-resolution", "exposure-run");
+
+    /**
+     * A scope that holds no trades on the date, said in the in-tree route's words ({@link ExposureService#noPaths}: a netting set or
+     * counterparty the reference knows that the run does not cover, else the names the date does not hold), from the engine's
+     * {@code scope-resolution} and {@code exposure-run} in {@code r0}; returns when the scope holds trades.
+     */
+    private void noPaths(String scope, EngineAnswer r0, LocalDate date) {
+        List<Map<String, Object>> res = rows(r0, "scope-resolution");
+        List<Map<String, Object>> run = rows(r0, "exposure-run");
+        if (res == null || res.isEmpty() || ((Number) res.get(0).get("TRADES")).longValue() != 0) {
+            return;
+        }
+        ExposureLoader.ExposureReference ref = service().loader().reference(date);
+        String runId = run == null || run.isEmpty() ? ref.runId() : String.valueOf(run.get(0).get("RUN_ID"));
+        List<String> unknown = lines(res.get(0).get("UNKNOWN"));
+        ExposureService.noPaths(ref.date(), runId, true, unknown == null ? List.of() : unknown, scope);
     }
 
     /**

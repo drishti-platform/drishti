@@ -559,7 +559,7 @@ final class ExposureService implements AutoCloseable {
         } catch (IllegalArgumentException e) {
             throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, e.getMessage());
         }
-        noPaths(d, res, scope);
+        noPaths(d, d.book().runId(), res.trades().isEmpty(), res.unknown(), scope);
         java.util.Set<String> words = loader.words();
         boolean naming = com.ash.drishti.banking.compute.var.ScopeExpr.parse(scope, words).refs().stream()
                 .anyMatch(r -> NAMING.contains(r.word()) || words.contains(r.word()));        // a column hierarchy's node names trades as DESK: does
@@ -602,17 +602,21 @@ final class ExposureService implements AutoCloseable {
         return s;
     }
 
-    /** A netting set the reference data knows that has no paths on the date: said so, never answered with stale numbers. */
-    private static void noPaths(ExposureDate d, ExposureScopes.Resolution res, String scope) {
-        if (!res.trades().isEmpty()) {
+    /**
+     * A netting set the reference data knows that has no paths on the date: said so, never answered with stale numbers. The one wording of a
+     * scope that holds no trades, on both paths: in-tree from its own resolution, the engine path from the engine's scope-resolution
+     * ({@code empty}: it holds no trades; {@code unknown}: the names the date does not hold; {@code d}: the date's reference, its book unread).
+     */
+    static void noPaths(ExposureDate d, String runId, boolean empty, java.util.Collection<String> unknown, String scope) {
+        if (!empty) {
             return;
         }
-        for (String u : res.unknown()) {
+        for (String u : unknown) {
             String id = u.toUpperCase(Locale.ROOT);
             String known = d.known().containsKey(id) ? id : d.known().containsKey("NS-" + id) ? "NS-" + id : null;
             if (known != null) {
                 throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no exposure paths for the netting set " + known + " on " + d.date()
-                        + " (the run " + d.book().runId() + " does not cover it)");
+                        + " (the run " + runId + " does not cover it)");
             }
         }
         if (scope.trim().toUpperCase(Locale.ROOT).startsWith("CPTY:")) {
@@ -620,12 +624,12 @@ final class ExposureService implements AutoCloseable {
             boolean has = d.known().values().stream().anyMatch(k -> c.equals(k.counterparty()) || ("CP-" + c).equals(k.counterparty()));
             if (has) {
                 throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no exposure paths for the counterparty " + c + " on " + d.date()
-                        + " (the run " + d.book().runId() + " covers none of its netting sets)");
+                        + " (the run " + runId + " covers none of its netting sets)");
             }
         }
-        if (!res.unknown().isEmpty()) {
+        if (!unknown.isEmpty()) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the scope " + scope + " names what " + d.date() + " does not hold: "
-                    + String.join(", ", res.unknown()));
+                    + String.join(", ", unknown));
         }
     }
 

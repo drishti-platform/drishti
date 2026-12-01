@@ -725,10 +725,11 @@ final class ExposureLoader {
     }
 
     /** A trade's columns on the date's run, as the paths' rows carry them (a name absent from the table: null). */
-    record TradeColumns(String counterparty, String nettingSet, String desk, String book, String assetClass, String product, String maturity, double notional) {}
+    record TradeColumns(String counterparty, String nettingSet, String desk, String book, String assetClass, String product, String maturity, double notional,
+            String legalEntity, String sourceSystem) {}
 
     /**
-     * The columns of the wanted trades (counterparty, netting set, desk, book, asset class, product, maturity, notional) from the paths' rows of the run, for the
+     * The columns of the wanted trades (counterparty, netting set, desk, book, asset class, product, maturity, notional, legal entity, source system) from the paths' rows of the run, for the
      * parts by trade and the pre-deal template: the date's rows streamed once, the first row of each wanted trade kept (the columns repeat on every
      * grid row of a trade); no path value is kept. A trade the run does not hold is absent from the answer.
      */
@@ -756,7 +757,8 @@ final class ExposureLoader {
                     }
                 }
                 out.put(trade, new TradeColumns(cell(row, cols, "COUNTERPARTY"), cell(row, cols, "NETTING_SET"), cell(row, cols, "DESK"), cell(row, cols, "TT_BOOK"),
-                        cell(row, cols, "ASSET_CLASS"), cell(row, cols, "PRODUCT"), cell(row, cols, "MATURITY_DATE"), Double.isNaN(n) ? 0 : n));
+                        cell(row, cols, "ASSET_CLASS"), cell(row, cols, "PRODUCT"), cell(row, cols, "MATURITY_DATE"), Double.isNaN(n) ? 0 : n,
+                        cell(row, cols, "LEGAL_ENTITY"), cell(row, cols, "SOURCE_SYSTEM")));
             });
         } catch (Exception e) {
             throw new DrishtiException(ErrorCode.SOURCE_FAILED, "the trades' columns of " + date + " could not be read: " + e.getMessage());

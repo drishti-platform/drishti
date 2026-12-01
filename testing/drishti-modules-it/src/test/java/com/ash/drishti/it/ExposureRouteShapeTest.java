@@ -66,6 +66,66 @@ class ExposureRouteShapeTest {
         return RouteShapes.tests(server, cases(server));
     }
 
+    /**
+     * The scopes the recorded cases leave out, asked on both paths of this server and compared live: a netting set and a counterparty the
+     * reference knows that the run does not cover ({@code noPaths} in the tree: the same status, code and words, the explorer's "never an old
+     * figure" box reads them), a name the date does not hold, and a trade (its {@code trade} block, by which the explorer opens it in its
+     * netting set: every in-tree key on the engine path).
+     */
+    @TestFactory
+    List<DynamicTest> scopesWithoutPathsAndATradeAnswerAsInTree() throws Exception {
+        JsonNode t = server.get(BASE + "/tree?asOf=" + DATE + "&path=in-tree");
+        List<String> scopes = new ArrayList<>();
+        String nset = null;
+        String cpty = null;
+        String covered = null;
+        for (JsonNode g : t.path("groups")) {
+            for (JsonNode cp : g.path("children")) {
+                if (cpty == null && cp.path("noPaths").asBoolean()) {
+                    cpty = cp.path("scope").asText();
+                }
+                for (JsonNode ns : cp.path("children")) {
+                    if (nset == null && ns.path("noPaths").asBoolean()) {
+                        nset = ns.path("scope").asText();
+                    }
+                    if (covered == null && !ns.path("noPaths").asBoolean() && !cp.path("noPaths").asBoolean()) {
+                        covered = ns.path("scope").asText();
+                    }
+                }
+            }
+        }
+        org.assertj.core.api.Assertions.assertThat(nset).as("the shapes' lake leaves a netting set without paths").isNotNull();
+        org.assertj.core.api.Assertions.assertThat(cpty).as("the shapes' lake leaves a counterparty without paths").isNotNull();
+        scopes.add(nset);
+        scopes.add(cpty);
+        scopes.add("NSET:NS-NOT-ON-THE-DATE");
+        List<DynamicTest> out = new ArrayList<>();
+        for (String sc : scopes) {
+            out.add(DynamicTest.dynamicTest("no paths: " + sc, () -> {
+                String q = BASE + "/scope?asOf=" + DATE + "&scope=" + enc(sc) + "&path=";
+                PackagedServer.Answer in = server.exchange("GET", q + "in-tree", null);
+                PackagedServer.Answer en = server.exchange("GET", q + "engine", null);
+                org.assertj.core.api.Assertions.assertThat(in.status()).as("in-tree " + sc + ": " + in.text()).isEqualTo(404);
+                org.assertj.core.api.Assertions.assertThat(en.status()).as("engine " + sc + ": " + en.text()).isEqualTo(in.status());
+                org.assertj.core.api.Assertions.assertThat(en.json().path("code").asText()).as(sc).isEqualTo(in.json().path("code").asText());
+                org.assertj.core.api.Assertions.assertThat(en.json().path("detail").asText()).as(sc).isEqualTo(in.json().path("detail").asText());
+            }));
+        }
+        JsonNode tr = server.get(BASE + "/scope/contributions?asOf=" + DATE + "&scope=" + enc(covered) + "&by=trade&path=in-tree");
+        String trade = "TRD:" + tr.path("rows").path(0).path("key").asText("");
+        out.add(DynamicTest.dynamicTest("a trade: " + trade, () -> {
+            String q = BASE + "/scope?asOf=" + DATE + "&scope=" + enc(trade) + "&path=";
+            PackagedServer.Answer in = server.exchange("GET", q + "in-tree", null);
+            PackagedServer.Answer en = server.exchange("GET", q + "engine", null);
+            org.assertj.core.api.Assertions.assertThat(in.status()).as("in-tree " + trade + ": " + in.text()).isEqualTo(200);
+            org.assertj.core.api.Assertions.assertThat(in.json().path("trade").isObject()).as("in-tree's trade block of " + trade).isTrue();
+            List<String> added = new ArrayList<>();
+            org.assertj.core.api.Assertions.assertThat(RouteShapes.differences(RouteShapes.snapshot(in), en, added)).as(trade + " on path=engine").isEmpty();
+            org.assertj.core.api.Assertions.assertThat(en.json().path("trade")).as("the engine's trade block of " + trade).isEqualTo(in.json().path("trade"));
+        }));
+        return out;
+    }
+
     static List<Case> cases(PackagedServer s) throws Exception {
         List<Case> c = new ArrayList<>();
         JsonNode t = s.get(BASE + "/tree?asOf=" + DATE + "&path=in-tree");

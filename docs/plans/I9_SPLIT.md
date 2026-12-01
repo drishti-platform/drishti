@@ -49,6 +49,11 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    OperatorFilesGuardTest + test_no_operator_writes.py (shrink-only). OPEN for the owner: SettingProposals and the console's
    config_editor.py still write application.local.yaml (recommendation: settings edits become drishti_override rows, scope
    'setting', like connectors). To run: test_admin_artifacts_browser.py; regenerate CONFIGURATION.md (rows were added by hand).
+31. Heap review (Fable, ~/drishti-bench-scratch/plans/i9b-heap-review.md, 2026-12-01): B3 lane takes its nine items (S1 JARs,
+   host-granted position cache, trim order, refuse only after trimming other dates, no raise-heap texts, squeeze detector, lower
+   memory-mb, per-engine answers share, evidence acceptance). Lanes: D1 search index off the heap (a+b running; c needs a Fable
+   spec), D3 lake build speed + item 29 hash (running), D2 derived pages on disk, D4 reference-chain run, D5 exposure floors from a
+   wider matrix (drill keeps the committed 8 sets); R1 Risk zero-copy (Opus) after the drill unless `[D` stays > 60 MB after B3.
 25. Kit absence law vs optional inputs (Risk step 6, 2026-12-01): a TCK case cannot carry an optional input that changes the answer
    (binding CSA, DRC/RRAO rows, FX conversion, limit rows) because the absence law fails when an undeclared optional input moves
    the answer; those inputs are therefore only covered where they have no effect. Fable to decide in the kit spec (declare optional

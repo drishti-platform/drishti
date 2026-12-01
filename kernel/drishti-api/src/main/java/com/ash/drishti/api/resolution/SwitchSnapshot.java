@@ -32,8 +32,10 @@ import java.util.TreeMap;
  * @param node    the node key the snapshot was read for ({@code n-} and ten hex digits), empty when unknown
  * @param where   where it was read from, for messages (a file, or a database URL without its query), empty for {@link #EMPTY}
  * @param entries every entry, sorted by key
+ * @param overrides the Admin-edited documents ({@code drishti_override}) read in the same pass: a connector's override, in force only when it is
+ *        not withdrawn
  */
-public record SwitchSnapshot(String node, String where, List<Entry> entries) {
+public record SwitchSnapshot(String node, String where, List<Entry> entries, List<Document> overrides) {
 
     public static final String MODULE = "module";
     public static final String ENGINE = "engine";
@@ -82,7 +84,54 @@ public record SwitchSnapshot(String node, String where, List<Entry> entries) {
         }
     }
 
+    /**
+     * One Admin-edited document ({@code drishti_override}) as the start read it.
+     *
+     * @param scope   {@link #CONNECTOR_OVERRIDE}
+     * @param name    the connector's name
+     * @param document the text (what differs from the template and the site file)
+     * @param removed true when the override is withdrawn (reset) or the connector deleted ({@link #hidden()})
+     */
+    public record Document(String scope, String name, String document, boolean removed) {
+
+        public Document {
+            document = document == null ? "" : document;
+        }
+
+        /** The text of an override in force; empty when withdrawn. */
+        public String text() {
+            return removed ? "" : document;
+        }
+
+        /** True when the connector was deleted in Admin and a site file or template still defines it: it stays off and hidden. */
+        public boolean hidden() {
+            return removed && document.contains("hidden: true");
+        }
+    }
+
+    /** The scope of a connector's override. */
+    public static final String CONNECTOR_OVERRIDE = "connector";
+
+    public SwitchSnapshot(String node, String where, List<Entry> entries) {
+        this(node, where, entries, List.of());
+    }
+
+    /** The override documents of a scope that are in force, by name. */
+    public Map<String, String> overrideTexts(String scope) {
+        Map<String, String> out = new TreeMap<>();
+        overrides.stream().filter(o -> o.scope().equals(scope) && !o.removed()).forEach(o -> out.put(o.name(), o.document()));
+        return out;
+    }
+
+    /** The names of a scope whose connector was deleted in Admin (hidden). */
+    public java.util.Set<String> hiddenNames(String scope) {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        overrides.stream().filter(o -> o.scope().equals(scope) && o.hidden()).forEach(o -> out.add(o.name()));
+        return out;
+    }
+
     public SwitchSnapshot {
+        overrides = overrides == null ? List.of() : List.copyOf(overrides);
         node = node == null ? "" : node;
         where = where == null ? "" : where;
         entries = entries == null ? List.of() : entries.stream().sorted(Comparator.comparing(Entry::key)).toList();

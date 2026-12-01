@@ -2888,12 +2888,13 @@ connector does not work; **2** usage (no such file, unknown option). The server 
 | `connector list` | every connector: where it is defined, plugin, kinds, state, which packs use it, problems | `--origin file\|pack\|application`, `--status running\|disabled\|failed\|idle\|not_loaded` |
 | `connector get NAME` | the effective settings (credentials masked), the file's path, kinds, state and **version** (the ETag) | `--yaml` prints only the file's text |
 | `connector apply FILE` | create or change a connector from a YAML file; the name is the file name without `.yaml` | `--name N` (override), `--if-match V` (the version you expect; default: read it now), `--test-first` (try the settings on the real source and apply only if they work), `--confirm` (go ahead although it switches off a connector packs use) |
-| `connector delete NAME` | remove the file (its text is kept in `<data dir>/connectors/history/`); refused for a connector a pack's template suggests (reset or disable it) | `--if-match V`, `--confirm` |
+| `connector delete NAME` | switch the connector off and hide it (no file is removed: the answer names the file or pack that still defines it, for you to remove); a connector only an Admin edit defines is gone with it | `--if-match V`, `--confirm` |
 | `connector test [NAME]` | start a throwaway instance on the saved settings, or the settings of `--file`, ask it what it holds, close it; exit 1 when it fails | `--file F` |
 | `connector plugins [NAME]` | the installed plugins; with a name, the settings that plugin reads (type, default, required, secret) | |
 | `connector enable NAME`, `disable NAME` | switch on or off, keeping the rest of the file | `--confirm` |
-| `connector reset NAME` | put the pack's suggested default back as the file (your text is kept in the history) | |
-| `connector history NAME` | the kept earlier versions of the file (restore them in the page or with `POST .../restore/{id}`) | |
+| `connector reset NAME` | withdraw the Admin override: the pack's template and your site file decide again (the withdrawn text is kept in the history) | |
+| `connector history NAME` | the kept earlier texts of the Admin override (restore them in the page or with `POST .../restore/{id}`) | |
+| `connector export NAME` | print the Admin override as YAML; the tool writes a file only where you say | `--effective` (the merged connector instead), `--out F` |
 
 `apply` reads the connector's current version and sends it as `If-Match`, so it is safe in a GitOps job: someone else's edit in between makes the job fail with
 `DRS-5032` instead of being overwritten. A new connector needs no version. A literal credential in the file is refused with `DRS-5031`; write `${ENV_VAR}` or `file:/path`.
@@ -3047,7 +3048,7 @@ $ python3 tools/drishti.py connector delete trade-endur
 drishti: the server said 409 DRS-5032: DRS-5032 connector 'trade-endur' is named by pack trading's template, so it is not deleted: reset it to the pack's default, or disable it
 [exit 1]
 $ python3 tools/drishti.py connector delete orders-lake
-deleted orders-lake (its text is kept in the connector folder's history/ folder)
+orders-lake is switched off and hidden; /srv/drishti/config/connectors/orders-lake.yaml still defines it: remove that file to remove the connector for good
 ```
 
 `connector reset NAME` prints `NAME is back to the pack's default (running)` and keeps your previous text in `connector history`. With `--json` every command prints

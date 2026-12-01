@@ -113,24 +113,27 @@ class ConnectorFilesTest {
     }
 
     @Test
-    void writesAreAtomicAndKeepEveryEarlierTextInHistory(@TempDir Path dir) throws Exception {
-        ConnectorFiles files = new ConnectorFiles(dir.resolve("config/connectors"));          // created on first write
+    void theFolderIsReadOnlyToTheServer(@TempDir Path dir) throws Exception {
+        ConnectorFiles files = new ConnectorFiles(dir.resolve("config/connectors"));
         assertThat(files.names()).isEmpty();
-        files.write("lake", "plugin: file\nsettings:\n  root: /a\n");
-        assertThat(files.history("lake")).isEmpty();
-        files.write("lake", "plugin: file\nsettings:\n  root: /b\n");
-        files.write("lake", "plugin: file\nsettings:\n  root: /c\n");
-        List<ConnectorFiles.Revision> h = files.history("lake");
-        assertThat(h).hasSize(2);
-        assertThat(files.revisionText("lake", h.get(1).id())).contains("/a");                  // oldest
-        assertThat(files.revisionText("lake", h.get(0).id())).contains("/b");
-        assertThat(files.read("lake").settings()).containsEntry("root", "/c");
-        try (var s = Files.list(files.dir())) {
-            assertThat(s.map(p -> p.getFileName().toString()).toList()).containsExactlyInAnyOrder("lake.yaml", "history");     // no temp files
-        }
-        assertThat(files.delete("lake")).isTrue();
-        assertThat(files.history("lake")).hasSize(3);                                          // a delete keeps the text too
-        assertThat(files.revisionText("lake", "../../x")).isNull();
+        assertThat(java.util.Arrays.stream(ConnectorFiles.class.getDeclaredMethods()).map(java.lang.reflect.Method::getName))
+                .as("the server reads connector files and never writes, backs up or deletes one").doesNotContain("write", "backup", "delete", "keepBeside",
+                        "keepTextBeside", "importRevision", "history", "revisionText");
+        SiteFiles.write(files, "lake", "plugin: file\nsettings:\n  root: /a\n");               // the operator's own file
+        assertThat(files.read("lake").settings()).containsEntry("root", "/a");
+    }
+
+    @Test
+    void anAdminOverrideIsMergedOverTheSiteFileInMemory(@TempDir Path dir) throws Exception {
+        ConnectorFiles files = new ConnectorFiles(dir);
+        String site = "plugin: file\nkinds: [item]\nsettings:\n  root: /a\n  lookback-days: \"3\"\n";
+        SiteFiles.write(files, "lake", site);
+        String stacked = ConnectorLayers.stack(files, "lake", site, "settings:\n  lookback-days: \"5\"\n");
+        ConnectorFiles.Definition d = files.parse("lake", stacked);
+        assertThat(d.settings()).containsEntry("root", "/a").containsEntry("lookback-days", "5");
+        assertThat(Files.readString(files.file("lake"))).as("the operator's file is as it was").isEqualTo(site);
+        assertThat(ConnectorLayers.stack(files, "lake", site, "")).isEqualTo(site);
+        assertThat(ConnectorLayers.stack(files, "only-admin", null, "plugin: file\n")).isEqualTo("plugin: file\n");
     }
 
     @Test
@@ -141,8 +144,8 @@ class ConnectorFilesTest {
     @Test
     void badFilesAreReportedAndTheOthersStillLoad(@TempDir Path dir) throws Exception {
         ConnectorFiles files = new ConnectorFiles(dir);
-        files.write("good", "plugin: file\n");
-        files.write("broken", "plugin: file\nbogus: 1\n");
+        SiteFiles.write(files, "good", "plugin: file\n");
+        SiteFiles.write(files, "broken", "plugin: file\nbogus: 1\n");
         Files.writeString(dir.resolve("Upper.yaml"), "plugin: file\n");
         Files.writeString(dir.resolve("notes.txt"), "x");
         Map<String, String> problems = new HashMap<>();

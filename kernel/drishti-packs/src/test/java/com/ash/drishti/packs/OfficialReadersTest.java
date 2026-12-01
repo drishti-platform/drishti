@@ -85,7 +85,7 @@ class OfficialReadersTest {
         Map<String, ConnectorLayers.Template> t = ConnectorLayers.templates(packs, server(Map.of("drishti.ccr.exposure.official.format", "iceberg")));
         assertThat(effective(t, files, "exposure-results").plugin()).isEqualTo("iceberg");
         assertThat(effective(t, files, "var-results").plugin()).isEqualTo("delta");
-        files.write("var-results", "settings:\n  refresh-seconds: 30\n");
+        SiteFiles.write(files, "var-results", "settings:\n  refresh-seconds: 30\n");
         Map<String, String> problems = new java.util.LinkedHashMap<>();
         ConnectorFiles.Definition v = ConnectorLayers.resolve(t, files, problems).get("var-results");
         assertThat(problems).isEmpty();

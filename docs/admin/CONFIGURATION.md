@@ -506,7 +506,7 @@ setting, which still overrides the default:
 | `packs/added.yaml`, `packs/installed/`, `packs/settings/`, `packs/samples-mode`, `packs/deploy-history.jsonl` | `drishti.packs.overlay`, `installed-dir`, `settings-dir`, `samples-file`, `deploy.history-file` |
 | `delta/`, `files/`, `iceberg/`, `duckdb/` (the lake and store roots the packs' connector suggestions use) | `DRISHTI_DELTA_ROOT`, `DRISHTI_FILES_ROOT`, `DRISHTI_ICEBERG_ROOT`, `DRISHTI_DUCKDB_PATH` |
 | `cache/` (stream disk caches), `state/` (message-source state), `feeds/` (the bundled file source) | `DRISHTI_CACHE_ROOT`, `state.root`, `DRISHTI_FEEDS` |
-| `connectors/history/` (every earlier text of a connector file Admin saved or deleted, for Restore) | beside `drishti.sources.connectors-dir`; the files themselves stay in `config/connectors/` |
+| (database) `drishti_override`, `drishti_override_log`: the Admin edits of connectors and every earlier text, for Restore; `drishti.overrides.keep` (default 50) is how many earlier texts a connector keeps | the Drishti database (`drishti.identity.database-url`); the files in `config/connectors/` are yours and are never written |
 | `qa/` (the IDE QA profile: its own data folder, token, lake and packs), `build/` (the default output of `pack make`, `schema pack` and `pack catalogue`), `drill/` (the logs of `tools/drill.sh`), `dev-sutras/` (Studio file binding) | `DRISHTI_DATA_DIR` for the tools; `drishti.builder.dev-dir` |
 | `loads/`, `collab/`, `designs/`, `reports/`, `governance/` | `drishti.loads.dir`, `drishti.collab.dir`, `drishti.builder.designs.dir`, `drishti.reports.folder`, `drishti.governance.dir` |
 

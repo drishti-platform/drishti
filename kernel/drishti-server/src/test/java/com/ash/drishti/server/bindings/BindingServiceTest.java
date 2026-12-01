@@ -100,8 +100,8 @@ class BindingServiceTest {
         Path pack = Files.createDirectories(dir.resolve("packs/risk"));
         Files.writeString(pack.resolve("pack.yaml"), "pack: risk\nkinds: [trade, scenario-set]\n");
         ConnectorFiles files = new ConnectorFiles(dir.resolve("connectors"));
-        files.write("risk-db", "plugin: fake\n");
-        files.write("risk-two", "plugin: fake\n");
+        com.ash.drishti.server.SiteFiles.write(files, "risk-db", "plugin: fake\n");
+        com.ash.drishti.server.SiteFiles.write(files, "risk-two", "plugin: fake\n");
         MockEnvironment env = new MockEnvironment().withProperty("drishti.packs.dir", dir.resolve("packs").toString())
                 .withProperty("drishti.packs.loaded", "risk");
         PackRegistry packs = new PackRegistry(env);

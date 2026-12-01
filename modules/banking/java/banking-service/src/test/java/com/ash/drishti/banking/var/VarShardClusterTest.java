@@ -720,7 +720,7 @@ class VarShardClusterTest {
         var node = cluster.node(n);
         VarService svc = node.bean(VarService.class);
         String before = svc.loader().version(DAY);
-        node.bean(com.ash.drishti.packs.ConnectorFiles.class).write("risk-lake", riskLake(plugin, lake, node.root()));
+        com.ash.drishti.banking.SiteFiles.write(node.bean(com.ash.drishti.packs.ConnectorFiles.class), "risk-lake", riskLake(plugin, lake, node.root()));
         node.bean(com.ash.drishti.server.connectors.ConnectorManager.class).scan();
         assertThat(NetNodes.await(60_000, () -> !svc.loader().version(DAY).equals(before))).as(n + " reads the day from " + plugin).isTrue();
         svc.reload();

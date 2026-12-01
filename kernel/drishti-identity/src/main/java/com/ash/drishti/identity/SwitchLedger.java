@@ -126,6 +126,8 @@ public final class SwitchLedger {
     private volatile Supplier<String> node;
     private volatile Map<String, Entry> snapshot = Map.of();
     private volatile String hash = "";
+    /** The Admin-edited documents that travel with the switches: one gossiped hash, one pull (a connector's override). */
+    private volatile OverrideStore companion;
 
     public SwitchLedger(IdentityRepositories.Switches rows, IdentityRepositories.SwitchLog log, TransactionTemplate tx, String node, Clock clock) {
         this.rows = rows;
@@ -207,7 +209,18 @@ public final class SwitchLedger {
 
     /** A short hash of every entry's key, state, stamp and node: equal on two nodes exactly when they hold the same switches. */
     public String hash() {
-        return hash;
+        OverrideStore c = companion;
+        return c == null ? hash : hash + c.hash();
+    }
+
+    /** The override store that travels with this ledger: its hash is part of {@link #hash()}, and a peer's pull brings its documents too. */
+    public void companion(OverrideStore store) {
+        this.companion = store;
+    }
+
+    /** The override store that travels with this ledger, or null. */
+    public OverrideStore companion() {
+        return companion;
     }
 
     /** The newest stamp held, or 0. */

@@ -71,7 +71,7 @@ class ConnectorApiTest {
     void clean() throws Exception {
         for (String n : new String[] {"api-docs", "api-other", "api-bad"}) {
             if (files.exists(n) && manager.template(n).isEmpty()) {
-                files.delete(n);
+                com.ash.drishti.server.SiteFiles.delete(files, n);
             }
         }
         manager.scan();

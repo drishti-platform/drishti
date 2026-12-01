@@ -73,16 +73,6 @@ class SiteWritersTest {
     }
 
     @Test
-    void connectorOverridesAreWrittenToTheSiteFolderOnly() throws Exception {
-        ConnectorFiles files = new ConnectorFiles(site.resolve("connectors"));
-        files.write("trade-endur", "settings:\n  topic: t\n");
-        assertThat(site.resolve("connectors/trade-endur.yaml")).exists();
-        assertThatThrownBy(() -> new ConnectorFiles(release.resolve("connectors")).write("trade-endur", "x: 1\n"))
-                .hasMessageContaining("release folder").hasMessageContaining("drishti.site.dir");
-        assertThat(release.resolve("connectors")).doesNotExist();
-    }
-
-    @Test
     void anApprovedSettingGoesToTheSiteFoldersLocalFile() throws Exception {
         AuditLog audit = new AuditLog() {
             @Override

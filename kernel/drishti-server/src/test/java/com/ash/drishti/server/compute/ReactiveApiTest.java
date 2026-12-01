@@ -57,7 +57,7 @@ class ReactiveApiTest {
     void connector() {
         // the hub (host, sandboxes, connectors by name) is one per JVM and every context of the run installs its own at start: take it back for this one
         ReactiveConfiguration.install(host, env);
-        files.write("reactive-echo", """
+        com.ash.drishti.server.SiteFiles.write(files, "reactive-echo", """
                 plugin: reactive
                 mode: reactive
                 kinds:
@@ -77,7 +77,7 @@ class ReactiveApiTest {
     @AfterEach
     void clean() {
         if (files.exists("reactive-echo")) {
-            files.delete("reactive-echo");
+            com.ash.drishti.server.SiteFiles.delete(files, "reactive-echo");
         }
         manager.scan();
     }

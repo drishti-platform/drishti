@@ -59,6 +59,10 @@ public final class SwitchSync implements AutoCloseable {
         this.net = net;
         this.ledger = ledger;
         ledger.onChange(moved -> net.switchesHash(ledger.hash()));
+        if (ledger.companion() != null) {
+            ledger.companion().onChange(moved -> net.switchesHash(ledger.hash()));      // an Admin-edited document moved: the hash changes too
+            ledger.companion().node(ledger::node);                                      // stamped with the node id the cluster knows this node by
+        }
         net.switchesHash(ledger.hash());
         net.onChange(n -> ensureRunning());
         ensureRunning();
@@ -105,9 +109,13 @@ public final class SwitchSync implements AutoCloseable {
                 continue;
             }
             pulledAt.put(m.nodeId(), now);
-            List<SwitchLedger.Entry> theirs = pull(m);
+            Wire theirs = pull(m);
             if (theirs != null) {
-                List<SwitchLedger.Entry> got = ledger.merge(theirs);
+                if (ledger.companion() != null && !theirs.documents().isEmpty()) {
+                    List<com.ash.drishti.identity.OverrideStore.Doc> docs = ledger.companion().merge(theirs.documents());
+                    applied += docs.size();
+                }
+                List<SwitchLedger.Entry> got = ledger.merge(theirs.entries());
                 if (!got.isEmpty()) {
                     LOG.info("net: {} switch change(s) learned from {}: {}", got.size(), m.nodeId(),
                             got.stream().map(e -> e.scope() + " " + e.name() + (e.on() ? " on" : " off")).toList());
@@ -119,14 +127,18 @@ public final class SwitchSync implements AutoCloseable {
         return applied;
     }
 
-    private List<SwitchLedger.Entry> pull(Member m) {
+    /** What a peer answers: its switches and its Admin-edited documents. */
+    record Wire(List<SwitchLedger.Entry> entries, List<com.ash.drishti.identity.OverrideStore.Doc> documents) {}
+
+    private Wire pull(Member m) {
         try {
             PeerHttp.Answer a = net.http().control(m.url(), "GET", "/api/v1/net/switches", Map.of(), null, Duration.ofSeconds(3));
             if (a.status() != 200) {
                 LOG.debug("net: switches of {} refused: HTTP {}", m.nodeId(), a.status());
                 return null;
             }
-            return fromWire(net.http().json().readTree(a.body()));
+            var body = net.http().json().readTree(a.body());
+            return new Wire(fromWire(body), documentsFromWire(body));
         } catch (IOException e) {
             LOG.debug("net: switches of {} not read: {}", m.nodeId(), e.toString());
             return null;
@@ -156,6 +168,35 @@ public final class SwitchSync implements AutoCloseable {
         out.put("node", node);
         out.put("hash", ledger.hash());
         out.put("entries", entries);
+        List<Map<String, Object>> documents = new ArrayList<>();
+        if (ledger.companion() != null) {
+            for (com.ash.drishti.identity.OverrideStore.Doc d : ledger.companion().entries()) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("scope", d.scope());
+                m.put("name", d.name());
+                m.put("document", d.document());
+                m.put("removed", d.removed());
+                m.put("version", d.version());
+                m.put("stamp", d.stamp());
+                m.put("node", d.node());
+                m.put("actor", d.actor());
+                m.put("reason", d.reason());
+                m.put("at", d.at() == null ? 0 : d.at().toEpochMilli());
+                documents.add(m);
+            }
+        }
+        out.put("overrides", documents);
+        return out;
+    }
+
+    static List<com.ash.drishti.identity.OverrideStore.Doc> documentsFromWire(JsonNode body) {
+        List<com.ash.drishti.identity.OverrideStore.Doc> out = new ArrayList<>();
+        for (JsonNode e : body.path("overrides")) {
+            long at = e.path("at").asLong(0);
+            out.add(new com.ash.drishti.identity.OverrideStore.Doc(e.path("scope").asText(null), e.path("name").asText(null), e.path("document").asText(""),
+                    e.path("removed").asBoolean(false), e.path("version").asLong(0), e.path("stamp").asLong(0), e.path("node").asText(""),
+                    e.path("actor").asText(""), e.path("reason").asText(""), at == 0 ? null : Instant.ofEpochMilli(at)));
+        }
         return out;
     }
 

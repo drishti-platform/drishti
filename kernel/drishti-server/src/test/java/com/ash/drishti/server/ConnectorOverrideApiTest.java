@@ -27,7 +27,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ash.drishti.identity.SwitchLedger;
 import com.ash.drishti.packs.ConnectorFiles;
 import com.ash.drishti.server.connectors.ConnectorManager;
-import com.ash.drishti.testkit.ExpectedRed;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -50,7 +49,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * Item 17, the connector edit without a connector file (the i9b Fable review section 5, owner O3 and O7; the rule of 2026-11-14: the server
- * never writes connector files). Written first; every test is RED until lane CONN-OVERRIDE (B5) stores an Admin edit as a row of
+ * never writes connector files). Every test is green since lane CONN-OVERRIDE (B5) stores an Admin edit as a row of
  * {@code drishti_override} (scope {@code connector}) with its texts in {@code drishti_override_log}:
  * <ul>
  *   <li>save, edit, restore, disable and delete of a connector leave the site connectors folder byte for byte as it was and make no
@@ -112,7 +111,6 @@ class ConnectorOverrideApiTest {
         }
     }
 
-    @ExpectedRed(blocker = "B5", because = "ConnectorManager.save/delete/restore write config/connectors/<name>.yaml and <data>/connectors/history through ConnectorFiles")
     @Test
     void anAdminEditWritesNoConnectorFileAndNoHistoryFolder() throws Exception {
         Path dir = TestRun.temp("ovr-docs");
@@ -150,7 +148,6 @@ class ConnectorOverrideApiTest {
         assertThat(snapshot(files.stateDir().resolve("history"))).as("no history folder entry (<data>/connectors/history is as it was), " + when).isEqualTo(historyBefore);
     }
 
-    @ExpectedRed(blocker = "B5", because = "drishti_override and drishti_override_log do not exist; the edit is a file and a history folder")
     @Test
     void theEditIsARowOfDrishtiOverrideAndEveryEarlierTextARowOfItsLog() throws Exception {
         Path dir = TestRun.temp("ovr-docs");
@@ -167,7 +164,6 @@ class ConnectorOverrideApiTest {
         assertThat(rows("select count(*) from drishti_override where scope = 'connector' and name = 'ovr-docs' and removed = 1")).as("a delete is a tombstone").isEqualTo(1);
     }
 
-    @ExpectedRed(blocker = "B5", because = "DELETE removes the operator's connector file (into .history); the owner's O7 answer is: switched off and hidden, the file stays")
     @Test
     void deleteOfAConnectorASiteFileDefinesSwitchesItOffHidesItAndSaysSo() throws Exception {
         Path dir = TestRun.temp("ovr-site");
@@ -190,7 +186,6 @@ class ConnectorOverrideApiTest {
                 p -> assertThat(Files.exists(p)).isFalse(), p -> assertThat(snapshot(p).keySet()).noneMatch(k -> k.startsWith("ovr-site")));
     }
 
-    @ExpectedRed(blocker = "B5", because = "an Admin edit rewrites the site file, so there are no layers: the site file is the edit")
     @Test
     void aSiteFileEditedByHandWinsNothingOverTheOverrideAndAdminShowsBothLayers() throws Exception {
         Path dir = TestRun.temp("ovr-layers");

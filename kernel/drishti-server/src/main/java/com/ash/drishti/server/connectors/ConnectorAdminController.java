@@ -37,7 +37,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Admin &rarr; Connectors: the site's connectors, one file each ({@code config/connectors/<name>.yaml}). Administrators only;
+ * Admin &rarr; Connectors: the site's connectors (the operator's files {@code config/connectors/<name>.yaml}, read only, and the Admin overrides in the database). Administrators only;
  * a personal API token needs the {@code packs:admin} scope. Every change is audited (setting names, never values). The version
  * of a connector is its {@code ETag}: send it back as {@code If-Match} to change or delete an existing file, so two people
  * editing the same connector cannot overwrite each other.
@@ -68,6 +68,13 @@ public class ConnectorAdminController {
         }
         ledger.set(java.util.List.of(new com.ash.drishti.identity.SwitchLedger.Change(com.ash.drishti.identity.SwitchLedger.CONNECTOR, connector, on)),
                 reason, actor);
+    }
+
+    /** The override store, where an Admin edit of a connector is kept (the operator's files are never written): only an Admin controller writes it. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void overrideStore(com.ash.drishti.identity.OverrideStore store) {
+        connectors.overrideWriter((name, document, removed, reason, actor) ->
+                store.set(com.ash.drishti.identity.OverrideStore.CONNECTOR, name, document, removed, reason, actor));
     }
 
     public ConnectorAdminController(ConnectorManager connectors, Entitlements entitlements, AuditLog audit) {
@@ -119,7 +126,7 @@ public class ConnectorAdminController {
         entitlements.requireAdmin(p);
         String text = connectors.textOf(name, body, p.user());
         connectors.editor(name, p.user());                                   // the requester of any approval its requires: needs (four eyes)
-        ConnectorManager.Change c = connectors.save(name, text, unquote(ifMatch), confirm);
+        ConnectorManager.Change c = connectors.save(name, text, unquote(ifMatch), confirm, p.user(), "");
         audit.record(p.user(), "connector-saved", name, c.changed().isEmpty() ? "no change" : "settings " + c.changed());
         return withEtag(withWarnings(c));
     }
@@ -128,18 +135,18 @@ public class ConnectorAdminController {
     public Map<String, Object> delete(@PathVariable String name, @RequestHeader(value = "If-Match", required = false) String ifMatch,
             @RequestParam(defaultValue = "false") boolean confirm, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        ConnectorManager.Change c = connectors.delete(name, unquote(ifMatch), confirm);
-        audit.record(p.user(), "connector-deleted", name, "file removed (kept in .history)");
+        ConnectorManager.Change c = connectors.delete(name, unquote(ifMatch), confirm, p.user(), "", this::record);
+        audit.record(p.user(), "connector-deleted", name, "Admin override withdrawn, switched off and hidden; no file was touched");
         return c.detail();
     }
 
-    /** Puts a pack's default back as the connector's file. */
+    /** Withdraws the Admin override: the pack's template and the operator's file decide again. */
     @PostMapping("/{name}/reset")
     public ResponseEntity<Map<String, Object>> reset(@PathVariable String name, @RequestHeader(value = "If-Match", required = false) String ifMatch,
             @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        ConnectorManager.Change c = connectors.reset(name, unquote(ifMatch));
-        audit.record(p.user(), "connector-reset", name, (c.changed().contains("shared edit removed") ? "override removed; the file counts again" : "back to the pack's default; settings " + c.changed()));
+        ConnectorManager.Change c = connectors.reset(name, unquote(ifMatch), p.user());
+        audit.record(p.user(), "connector-reset", name, ("Admin override withdrawn; the template and the site file count again; settings " + c.changed()));
         return withEtag(withWarnings(c));
     }
 
@@ -193,9 +200,9 @@ public class ConnectorAdminController {
         String text;
         List<String> asked = body != null && body.get("kinds") instanceof List<?> l ? l.stream().map(String::valueOf).toList() : List.of();
         if (body == null || body.isEmpty()) {
-            text = connectors.files().text(name);
+            text = connectors.siteText(name);
             if (text == null) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, "send the draft to test: connector '" + name + "' has no file");
+                throw new DrishtiException(ErrorCode.BAD_REQUEST, "send the draft to test: connector '" + name + "' has no file or Admin override");
             }
         } else {
             text = connectors.textOf(name, body, p.user());
@@ -231,7 +238,7 @@ public class ConnectorAdminController {
             @RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestParam(defaultValue = "false") boolean confirm,
             @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        ConnectorManager.Change c = connectors.restore(name, id, unquote(ifMatch), confirm);
+        ConnectorManager.Change c = connectors.restore(name, id, unquote(ifMatch), confirm, p.user());
         audit.record(p.user(), "connector-restored", name, "version " + id + "; settings " + c.changed());
         return withEtag(withWarnings(c));
     }

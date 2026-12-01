@@ -56,7 +56,7 @@ class ComputeApiTest {
     void clean() {
         for (String n : new String[] {"compute-gate", "compute-mine"}) {
             if (files.exists(n)) {
-                files.delete(n);
+                com.ash.drishti.server.SiteFiles.delete(files, n);
             }
         }
         manager.scan();
@@ -64,7 +64,7 @@ class ComputeApiTest {
 
     private void connector(String name, String requestedBy) throws Exception {
         Path root = TestRun.temp(name);
-        files.write(name, """
+        com.ash.drishti.server.SiteFiles.write(files, name, """
                 plugin: file
                 kinds: [item]
                 settings:

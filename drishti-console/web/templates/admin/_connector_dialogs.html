@@ -26,7 +26,7 @@
     </div>
     <div role="tabpanel" id="connPaneForm" aria-labelledby="connTabForm" data-pane="form">
       {{ admin_form('connector_head') }}{# the plugin's settings: a Form drishti_admin-connectors.js builds from the plugin's description #}
-      <p class="text-muted-d">The file: <span class="mono" data-file-name>name.yaml</span>.</p>
+      <p class="text-muted-d">The connector: <span class="mono" data-file-name>name.yaml</span> (a site file of that name is yours; what you save here is kept in the database).</p>
       <fieldset class="conn-set" data-kinds-set><legend>Kinds it serves</legend>
         <div class="conn-chips" data-chips aria-live="polite"></div>
         <div class="conn-kind-add">{{ admin_form('field', key='kind', title='Add a kind', mono=True, hook={'data-kind-in': ''}, placeholder='add a kind', layout='inline') }}
@@ -44,9 +44,9 @@
       <div data-test-out aria-live="polite"></div>
     </div>
     <div role="tabpanel" id="connPaneHistory" aria-labelledby="connTabHistory" data-pane="history" hidden>
-      <p class="text-muted-d">Every earlier text of this file is kept in <span class="mono">history/</span> in the connectors folder of the data folder. Pick one to see what changed, or put it back.</p>
+      <p class="text-muted-d">Every earlier text of this connector's Admin edit is kept in the database, the same on every node. Pick one to see what changed, or put it back.</p>
       <div data-history></div>
-      <pre class="conn-diff" data-diff tabindex="0" aria-label="Differences between the chosen version and the current file" hidden></pre>
+      <pre class="conn-diff" data-diff tabindex="0" aria-label="Differences between the chosen version and the current text" hidden></pre>
     </div>
     <div class="adm-dlg-actions ds-actions">
       <p class="adm-msg conn-edit-msg" data-edit-msg role="status" aria-live="polite"></p>

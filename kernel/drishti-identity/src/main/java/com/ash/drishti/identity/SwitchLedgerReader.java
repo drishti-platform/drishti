@@ -95,15 +95,33 @@ public final class SwitchLedgerReader {
                             rs.getString(6), rs.getLong(7), rs.getString(8), instant(rs.getObject(9))));
                 }
             }
-            return new SwitchSnapshot(node, where, out);
+            return new SwitchSnapshot(node, where, out, overrides(c));
         } catch (SQLException e) {
             throw new Unreadable("the switch ledger in " + where + " cannot be read (" + e.getMessage() + "). The server does not start on the"
                     + " switch files instead: make the database reachable, or correct drishti.identity.database-url, -user and -password", e);
         }
     }
 
+    /** The Admin-edited documents ({@code drishti_override}), read in the same pass: none when the table is not there yet (an older database). */
+    private static List<SwitchSnapshot.Document> overrides(Connection c) throws SQLException {
+        if (!hasTable(c, "drishti_override")) {
+            return List.of();
+        }
+        List<SwitchSnapshot.Document> out = new ArrayList<>();
+        try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery("SELECT scope, name, document, removed FROM drishti_override")) {
+            while (rs.next()) {
+                out.add(new SwitchSnapshot.Document(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4) != 0));
+            }
+        }
+        return out;
+    }
+
     private static boolean hasTable(Connection c) throws SQLException {
-        for (String name : new String[] {"drishti_switch", "DRISHTI_SWITCH"}) {
+        return hasTable(c, "drishti_switch");
+    }
+
+    private static boolean hasTable(Connection c, String table) throws SQLException {
+        for (String name : new String[] {table, table.toUpperCase(java.util.Locale.ROOT)}) {
             try (ResultSet t = c.getMetaData().getTables(null, null, name, null)) {
                 if (t.next()) {
                     return true;

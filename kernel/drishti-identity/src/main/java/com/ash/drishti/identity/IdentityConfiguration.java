@@ -288,8 +288,21 @@ public class IdentityConfiguration {
      */
     @Bean
     public SwitchLedger switchLedger(IdentityRepositories.Switches switches, IdentityRepositories.SwitchLog switchLog,
-            TransactionTemplate identityTransactions, org.springframework.core.env.Environment env) {
-        return new SwitchLedger(switches, switchLog, identityTransactions, nodeName(env), java.time.Clock.systemUTC());
+            TransactionTemplate identityTransactions, org.springframework.core.env.Environment env, OverrideStore overrides) {
+        SwitchLedger ledger = new SwitchLedger(switches, switchLog, identityTransactions, nodeName(env), java.time.Clock.systemUTC());
+        ledger.companion(overrides);                        // the Admin-edited documents travel with the switches (one hash, one pull)
+        return ledger;
+    }
+
+    /**
+     * The documents administrators edit in Admin (a connector's override): this database holds them, the server never writes the operator's
+     * files. Drishti*net spreads them like the switches ({@code drishti.overrides.keep}: how many earlier texts of a document are kept).
+     */
+    @Bean
+    public OverrideStore overrideStore(IdentityRepositories.Overrides overrides, IdentityRepositories.OverrideLog overrideLog,
+            TransactionTemplate identityTransactions, org.springframework.core.env.Environment env,
+            @org.springframework.beans.factory.annotation.Value("${drishti.overrides.keep:50}") int keep) {
+        return OverrideStore.jpa(overrides, overrideLog, identityTransactions, nodeName(env), java.time.Clock.systemUTC(), keep);
     }
 
     @Bean

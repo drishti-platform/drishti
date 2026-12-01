@@ -82,14 +82,15 @@ class MicrokernelBoundaryGuardsTest {
     void g10SwitchLedgerWritesOnlyFromAdmin() {
         Set<String> found = calls(classes(), call -> {
             String origin = topLevel(call.getOriginOwner().getName());
-            return call.getTargetOwner().getName().equals("com.ash.drishti.identity.SwitchLedger")
+            String target = call.getTargetOwner().getName();
+            return (target.equals("com.ash.drishti.identity.SwitchLedger") || target.equals("com.ash.drishti.identity.OverrideStore"))
                     && Set.of("set", "merge").contains(call.getName())
-                    && !origin.equals("com.ash.drishti.identity.SwitchLedger")
+                    && !origin.equals("com.ash.drishti.identity.SwitchLedger") && !origin.equals("com.ash.drishti.identity.OverrideStore")
                     && !origin.endsWith("AdminController")
                     && !(origin.equals("com.ash.drishti.server.switches.SwitchSync") && call.getName().equals("merge"));   // gossip: correct for ever
         });
         found.addAll(changesWithAScopeOutsideTheLedger());
-        GuardBaseline.check("mk-g10", "SwitchLedger.set and merge are called only from Admin controllers and, for merge, SwitchSync (gossip); every Change names a SwitchLedger scope constant, so run-time states never enter the ledger", found);
+        GuardBaseline.check("mk-g10", "SwitchLedger.set and merge, and OverrideStore.set and merge (an Admin edit of a connector), are called only from Admin controllers and, for merge, SwitchSync (gossip); every Change names a SwitchLedger scope constant, so run-time states never enter the ledger", found);
     }
 
     /** The second half of the ledger rule: {@code new SwitchLedger.Change(scope, ...)} names a scope of {@code SwitchLedger.SCOPES}, as a constant. */

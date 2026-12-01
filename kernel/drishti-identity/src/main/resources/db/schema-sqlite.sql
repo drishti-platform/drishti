@@ -136,6 +136,38 @@ CREATE TABLE IF NOT EXISTS drishti_switch_log (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_switch_log_change ON drishti_switch_log (scope, name, grantee, stamp, node);
 
+-- Admin-edited documents (scope 'connector' now: the override of a connector, what differs from its template and its site file). The
+-- server never writes connector files: an Admin edit is a row here, merged in memory over template + site file + secrets. One row per
+-- (scope, name); the newer by (stamp, node) wins, like the switch ledger, and the log keeps every earlier text (the newest 50 a name).
+-- removed = 1: the override is withdrawn (reset), or the connector is deleted and hidden when the document says "hidden: true".
+CREATE TABLE IF NOT EXISTS drishti_override (
+    scope      TEXT    NOT NULL,
+    name       TEXT    NOT NULL,
+    document   TEXT    NOT NULL DEFAULT '',
+    removed    INTEGER NOT NULL DEFAULT 0,
+    version    INTEGER NOT NULL,
+    stamp      INTEGER NOT NULL,
+    node       TEXT    NOT NULL DEFAULT '',
+    actor      TEXT    NOT NULL DEFAULT '',
+    reason     TEXT    NOT NULL DEFAULT '',
+    updated_at TIMESTAMP NOT NULL,
+    PRIMARY KEY (scope, name)
+);
+CREATE TABLE IF NOT EXISTS drishti_override_log (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    scope      TEXT    NOT NULL,
+    name       TEXT    NOT NULL,
+    document   TEXT    NOT NULL DEFAULT '',
+    removed    INTEGER NOT NULL DEFAULT 0,
+    version    INTEGER NOT NULL,
+    stamp      INTEGER NOT NULL,
+    node       TEXT    NOT NULL DEFAULT '',
+    actor      TEXT    NOT NULL DEFAULT '',
+    reason     TEXT    NOT NULL DEFAULT '',
+    updated_at TIMESTAMP NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_override_log_change ON drishti_override_log (scope, name, stamp, node);
+
 CREATE TABLE IF NOT EXISTS drishti_api_token (
     id           TEXT PRIMARY KEY,
     username     TEXT NOT NULL,

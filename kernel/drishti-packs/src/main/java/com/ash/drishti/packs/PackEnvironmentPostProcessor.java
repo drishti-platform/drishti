@@ -134,12 +134,17 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
         }
         List<Pack> loaded = packs;
         loaded.forEach(p -> suppressed.removeAll(p.connectorRefs()));
+        // the Admin overrides (the database, read once with the switch ledger): a third layer over template and site file; a connector deleted
+        // in Admin stays off and hidden while a file or template still defines it
+        com.ash.drishti.api.resolution.SwitchSnapshot ledger = Modules.switchSnapshot(env);
+        java.util.Map<String, String> overrides = ledger.overrideTexts(com.ash.drishti.api.resolution.SwitchSnapshot.CONNECTOR_OVERRIDE);
+        suppressed.addAll(ledger.hiddenNames(com.ash.drishti.api.resolution.SwitchSnapshot.CONNECTOR_OVERRIDE));
         // the connectors: each one's layers (template, site override, secrets) merged in memory; the server writes no connector file
         // (docs/guides/DATA_GUIDE.md, "Connector layers"). A template is left out of the packs' properties where a site file is in force.
         env.getPropertySources().addLast(new MapPropertySource(SOURCE, loader.properties(packs)));
         java.util.Map<String, ConnectorLayers.Template> templates = ConnectorLayers.templates(packs, officialReaders(env));
         java.util.Map<String, String> problems = new java.util.LinkedHashMap<>();
-        java.util.Map<String, ConnectorFiles.Definition> defs = new java.util.LinkedHashMap<>(ConnectorLayers.resolve(templates, files, problems));
+        java.util.Map<String, ConnectorFiles.Definition> defs = new java.util.LinkedHashMap<>(ConnectorLayers.resolve(templates, files, overrides, problems));
         List<String> superseded = ConnectorLayers.superseded(templates, files);
         suppressed.forEach(defs::remove);
         // an enabled placeholder that resolves to neither true nor false refuses the file, as a hot reload does (QA4-04)

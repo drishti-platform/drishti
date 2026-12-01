@@ -52,7 +52,7 @@ class PackSettingsTest {
         Map<String, Object> before = plain.properties(plain.load(dir.resolve("packs"), List.of("risk")));
         assertThat(before).containsEntry("drishti.sources.connectors.lake.settings.root", "${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta}");   // no file: the template applies
 
-        files.write("lake", "plugin: delta\nenabled: false\nsettings:\n  root: /mnt/lake\n  engine: native\n");
+        SiteFiles.write(files, "lake", "plugin: delta\nenabled: false\nsettings:\n  root: /mnt/lake\n  engine: native\n");
         Map<String, Object> after = plain.properties(plain.load(dir.resolve("packs"), List.of("risk")));
         assertThat(after).doesNotContainKey("drishti.sources.connectors.lake.settings.root")      // the template yields completely: not merged
                 .doesNotContainKey("drishti.sources.connectors.lake.settings.domain");

@@ -723,8 +723,8 @@ The derived `LOAD` kind reads tickets through the normal routing, so it counts t
 knowing before you point a connector at real files:
 
 - **The template is used once.** Changing `helpdesk-store` in `pack.yaml` afterwards does not touch the file already written. Edit the file, or put
-  it back to the pack's current template: `drishti.py connector reset helpdesk-store` (or *Reset to pack default* in Admin → Connectors) rewrites
-  it and keeps the earlier text in `<data>/connectors/history/`.
+  withdraw what you saved in Admin: `drishti.py connector reset helpdesk-store` (or *Reset to pack default* in Admin → Connectors); the template and your own site file
+  decide again and the withdrawn text stays in the connector's history.
 - **A dated file is the whole day.** For a business date that has a `<date>/ticket.jsonl`, that file alone answers; an undated
   `<domain>/ticket.jsonl` serves only the dates that have no dated file.
 - **A line without the id is skipped and counted**, and Health says so: `UP (1 unreadable line in 2026-10-16/ticket.jsonl (line 1: no id

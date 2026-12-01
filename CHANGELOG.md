@@ -17,6 +17,18 @@
 
 ## i9b (unreleased)
 
+### Connectors
+- **The server never writes a connector file (item 17, owner rule of 2026-11-14).** An Admin edit of a connector is a row of the new
+  `drishti_override` table (scope `connector`; every earlier text in `drishti_override_log`, the newest 50 a connector, `drishti.overrides.keep`)
+  in the Drishti database, in both complete schema files. The effective connector is the pack's template, then the operator's site file
+  (read only), then the Admin override, then the secrets, all merged in memory (`ConnectorLayers.stack`); the override travels with the
+  switch ledger (`OverrideStore`, one gossiped hash, one pull, the newer by (stamp, node) wins), so every node serves the same text and a
+  restart keeps it. `ConnectorFiles` lost `write`, `backup`, `delete`, `keepBeside`, `keepTextBeside`, `importRevision`, `history` and
+  `revisionText`; `<data>/connectors/history/` is never read again. Delete switches a connector the site file or a template still defines
+  off in the ledger and hides it, and the answer says which file to remove; reset withdraws the override; restore saves an earlier text as a
+  new edit. `GET /admin/connectors/{name}` carries `layers.site` and `layers.override`. `drishti.py connector export NAME [--effective] [--out F]`
+  prints or writes the override or the merged connector.
+
 ### Switches
 - **Engine and connector switches are switch-ledger entries (lane C, decision S1).** Admin → Engines records an engine's switch for its
   node, Admin → Connectors a connector's for the whole cluster, in `drishti_switch` (`enabled` an INTEGER, 1 on 0 off); the server never

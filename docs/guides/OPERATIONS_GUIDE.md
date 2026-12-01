@@ -331,7 +331,7 @@ Nothing Drishti writes is hidden (no dot-folders of its own), and everything it 
 | `data/testdata/` | the committed test data of the demo lakes (the only committed folder) |
 | `data/delta/` | the lakes, each in its own folder: `demo/` (`DRISHTI_DELTA_ROOT` moves it), `<lake>/` any other, `risk-results/` the published official results; a lake's `_drishti-lake/` holds its build log, lock and build records |
 | `data/bi-store/` | the BI store: Parquet columns and rollups read from the lakes (`DRISHTI_BI_STORE`) |
-| `data/connectors/` | `history/`: every earlier text of a site's connector override file, for Restore (the templates themselves are never written) |
+| `data/connectors/` | `generated/`: markers of an earlier release, read only. Admin's connector edits and their history are in the Drishti database (`drishti_override`, `drishti_override_log`); the server writes no connector file |
 | `data/modules/` | modules installed from a `.dmod` (`installed/`) |
 | `data/nodes/` | a cluster node's Drishti\*net folder and data when started with `start server --node` |
 | `data/run/`, `data/logs/`, `data/dumps/` | the scripts' pid files, the logs, heap dumps |
@@ -990,8 +990,8 @@ routes: {trade: trade-endur}        template: trade-endur, settings: {root: /srv
   only those it names (a key set to `null` removes the inherited one). A connector is never set by a property: `enabled: false` in
   an override file (`config/connectors/trade-murex.yaml`) switches a template's connector off.
 - **Changing it, live.** Edit the file, use **Admin → Connectors** or the terminal; the server applies it to that connector only (reads in
-  flight get `connectors-drain`, 3 s; a new file starts a connector, a deleted one stops it). Every earlier text is kept in
-  `data/connectors/history/` and can be restored from the page. A variable a file refers to still needs a restart.
+  flight get `connectors-drain`, 3 s; a new file starts a connector, a deleted one stops it). What you save in Admin is kept in the database over your file (the server
+  never writes a connector file), every earlier text with it, and can be restored from the page. A variable a file refers to still needs a restart.
 
   ```bash
   python3 tools/drishti.py connector get trade-endur --yaml > trade-endur.yaml        # edit root: ...
@@ -2877,7 +2877,7 @@ The server writes state in a few folders; the console writes nothing that needs 
 | `application.local.yaml`, `drishti-console/config/application.local.yaml`, `/etc/drishti/drishti.env` | your configuration and secrets | **yes**, securely | copy |
 | `config/connectors/`, `config/ai/`, `config/mcp/`, `config/net/`, `config/engines/` | connector, AI, MCP, cluster and engine files (no secret in clear) | **yes**, preferably in version control | commit, or copy (written atomically) |
 | `config/tables/`, `config/bi/` | the table layer's tables and models; reports, boards, notebooks, Python items (published BI items are saved here) | **yes**, in version control | version control, or copy |
-| `data/connectors/history/`, `data/bi/imports/` | earlier texts of connector files; what each BI import replaced (*Roll back this import*) | yes, with the folders above | copy |
+| `data/bi/imports/` | what each BI import replaced (*Roll back this import*) | yes, with the folders above | copy |
 | `data/packs/` | `installed/`, `added.yaml`, `deploy-history.jsonl`, `samples-mode` | **yes** | copy |
 | `data/loads/`, `data/designs/`, `data/collab/` (file store only), `data/reports/` | load history and expectation overrides; old-style designs; collaboration files; report output | yes (reports as you need) | copy |
 | `data/net/node-id` | this node's id (keep it, or the node rejoins as a new member); `peers.json` optional | yes | copy |

@@ -40,6 +40,18 @@ public final class IdentityRepositories {
         boolean existsByScopeAndNameAndGranteeAndStampAndNode(String scope, String name, String grantee, long stamp, String node);
     }
 
+    /** The newest text of each Admin-edited document (connector overrides). */
+    public interface Overrides extends JpaRepository<OverrideEntity, OverrideEntity.Key> {}
+
+    /** Every earlier text of an Admin-edited document, newest first. */
+    public interface OverrideLog extends JpaRepository<OverrideLogEntity, Long> {
+        List<OverrideLogEntity> findByScopeAndNameOrderByIdDesc(String scope, String name, Pageable page);
+
+        List<OverrideLogEntity> findByScopeAndNameOrderByIdDesc(String scope, String name);
+
+        boolean existsByScopeAndNameAndStampAndNode(String scope, String name, long stamp, String node);
+    }
+
     public interface EmbedApps extends JpaRepository<EmbedAppEntity, String> {}
 
     public interface BiWorkspaces extends JpaRepository<BiEntities.BiWorkspace, String> {}

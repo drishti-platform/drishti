@@ -111,14 +111,25 @@ public final class ConnectorLayers {
     }
 
     /**
-     * The connectors the site's files define, merged over their templates: every file but the superseded ones; the files that cannot be
-     * used are left out and their problems put in {@code problems}.
+     * The connectors the site's files and the Admin overrides define, merged over their templates: every file but the superseded ones; the
+     * files that cannot be used are left out and their problems put in {@code problems}.
      */
     public static Map<String, ConnectorFiles.Definition> resolve(Map<String, Template> templates, ConnectorFiles files, Map<String, String> problems) {
+        return resolve(templates, files, Map.of(), problems);
+    }
+
+    /**
+     * As above with the Admin overrides ({@code drishti_override}, name to document) as the layer over the site file: a name only an override
+     * defines is a connector of its own (created in Admin).
+     */
+    public static Map<String, ConnectorFiles.Definition> resolve(Map<String, Template> templates, ConnectorFiles files, Map<String, String> overrides,
+            Map<String, String> problems) {
         Map<String, ConnectorFiles.Definition> out = new LinkedHashMap<>();
-        for (String n : files.names()) {
+        java.util.Set<String> names = new java.util.TreeSet<>(files.names());
+        names.addAll(overrides.keySet());
+        for (String n : names) {
             try {
-                String text = files.text(n);
+                String text = stack(files, n, files.exists(n) ? files.text(n) : null, overrides.get(n));
                 if (text == null) {
                     continue;
                 }
@@ -132,6 +143,64 @@ public final class ConnectorLayers {
             }
         }
         return out;
+    }
+
+    /**
+     * The site layer of a connector: the operator's file with the Admin override (the database) over it. Either alone is itself; a file
+     * an earlier release generated and nobody edited is ignored (the override sits on the template); both otherwise are merged key by key,
+     * a setting of the override replacing the file's (a setting set to null removes it), the file's leading comments kept.
+     *
+     * @return the text, or null when neither is there
+     */
+    @SuppressWarnings("unchecked")
+    public static String stack(ConnectorFiles files, String name, String fileText, String overrideText) {
+        boolean noOverride = overrideText == null || overrideText.isBlank();
+        if (noOverride) {
+            return fileText;
+        }
+        if (fileText == null || fileText.isBlank() || generated(fileText) && unedited(files, name, fileText)) {
+            return overrideText;
+        }
+        try {
+            Map<String, Object> base = YAML.readValue(fileText, new TypeReference<Map<String, Object>>() {});
+            Map<String, Object> over = YAML.readValue(overrideText, new TypeReference<Map<String, Object>>() {});
+            Map<String, Object> merged = new LinkedHashMap<>(base == null ? Map.of() : base);
+            if (over != null) {
+                over.forEach((k, v) -> {
+                    if (!k.equals("settings")) {
+                        merged.put(k, v);
+                    }
+                });
+                Map<String, Object> settings = new LinkedHashMap<>();
+                flatten("", base != null && base.get("settings") instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of(), settings);
+                flatten("", over.get("settings") instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of(), settings);
+                if (!settings.isEmpty()) {
+                    merged.put("settings", settings);
+                }
+            }
+            StringBuilder head = new StringBuilder();
+            for (String line : fileText.split("\\R", -1)) {
+                if (!line.startsWith("#")) {
+                    break;
+                }
+                head.append(line).append('\n');
+            }
+            return head + YAML.writeValueAsString(merged);
+        } catch (IOException | RuntimeException e) {
+            throw new ConnectorFiles.InvalidFile(name + ": the site file and the Admin override cannot be merged: " + e.getMessage().lines().findFirst().orElse(""));
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void flatten(String prefix, Map<String, Object> in, Map<String, Object> out) {
+        in.forEach((k, v) -> {
+            String key = prefix.isEmpty() ? k : prefix + "." + k;
+            if (v instanceof Map<?, ?> m && !m.isEmpty()) {
+                flatten(key, (Map<String, Object>) m, out);
+            } else {
+                out.put(key, v);
+            }
+        });
     }
 
     /** The names of the generated files that are ignored: never edited, their template is in force. */
@@ -306,7 +375,11 @@ public final class ConnectorLayers {
      * write). A setting the template has that {@code wanted} lacks cannot be removed by an override: the caller writes a complete file then.
      */
     public static Map<String, Object> overrideOf(ConnectorFiles files, String name, Map<String, Object> template, ConnectorFiles.Definition wanted) {
-        ConnectorFiles.Definition t = files.parse(name, templateText(files, name, template, ""));
+        return overrideOf(files.parse(name, templateText(files, name, template, "")), wanted);
+    }
+
+    /** As above against the connector the layers below the override make (the template, merged with the site file). */
+    public static Map<String, Object> overrideOf(ConnectorFiles.Definition t, ConnectorFiles.Definition wanted) {
         Map<String, Object> out = new LinkedHashMap<>();
         if (!wanted.plugin().equals(t.plugin())) {
             return null;

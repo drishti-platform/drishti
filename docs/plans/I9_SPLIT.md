@@ -45,6 +45,10 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    same commit (or any commit that does not touch lake inputs) can change the hash and force a fresh lake build (~minutes, heavy).
    The hash must cover only what shapes the lake: testdata, loader/lake library VERSION + source digest, build options
    (exposure set, dates) — reproducible across rebuilds. Fix before the drill (drill rule: lakes built once, alone).
+30. Operator files (2026-12-01, 5a22a1ec61): uninstall/archive/bindings/placement no longer write operator files; guards
+   OperatorFilesGuardTest + test_no_operator_writes.py (shrink-only). OPEN for the owner: SettingProposals and the console's
+   config_editor.py still write application.local.yaml (recommendation: settings edits become drishti_override rows, scope
+   'setting', like connectors). To run: test_admin_artifacts_browser.py; regenerate CONFIGURATION.md (rows were added by hand).
 25. Kit absence law vs optional inputs (Risk step 6, 2026-12-01): a TCK case cannot carry an optional input that changes the answer
    (binding CSA, DRC/RRAO rows, FX conversion, limit rows) because the absence law fails when an undeclared optional input moves
    the answer; those inputs are therefore only covered where they have no effect. Fable to decide in the kit spec (declare optional

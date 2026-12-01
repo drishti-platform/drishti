@@ -28,10 +28,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *     (0.85)
  */
 @ConfigurationProperties("drishti.memory")
-public record MemoryProperties(Double cacheShare, Map<String, Integer> weights, Double squeezeAt) {
+public record MemoryProperties(Double cacheShare, Map<String, Integer> weights, Double squeezeAt, Double inFlightShare) {
 
     public MemoryProperties {
-        cacheShare = cacheShare == null || cacheShare <= 0 || cacheShare > 0.9 ? 0.5 : cacheShare;
+        cacheShare = cacheShare == null || cacheShare <= 0 || cacheShare > 0.9 ? 0.35 : cacheShare;
+        inFlightShare = inFlightShare == null || inFlightShare < 0 || inFlightShare > 0.9 ? 0.25 : inFlightShare;
         weights = weights == null ? Map.of() : Map.copyOf(weights);
         squeezeAt = squeezeAt == null || squeezeAt <= 0 || squeezeAt >= 1 ? 0.85 : squeezeAt;
     }

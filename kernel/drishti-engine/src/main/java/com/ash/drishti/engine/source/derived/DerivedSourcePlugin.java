@@ -522,8 +522,8 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             } catch (OutOfMemoryError e) {
                 // never leave the computation pending: every later reader would wait on it forever
                 // DEGRADED, not DOWN: DOWN makes the registry restart the connector, which would run out of memory again
-                health = com.ash.engine.Health.degraded(java.time.Instant.now(), "out of memory building the pages (lower max-stream, or give the server more heap)");
-                LOG.error("derived pages {} for {} ran out of memory: lower its max-stream setting or raise -Xmx", sourceName, asOf);
+                health = com.ash.engine.Health.degraded(java.time.Instant.now(), "out of memory building the pages (lower its max-stream, or keep its pages on disk: store: disk); the heap's holders are in Admin, Caches");
+                LOG.error("derived pages {} for {} ran out of memory: lower its max-stream setting or keep its pages on disk (store: disk); the cause may be another holder of the heap", sourceName, asOf);
                 f.completeExceptionally(new IllegalStateException(com.ash.drishti.api.lifecycle.HealthView.line(health), e));
             } catch (Error e) {
                 health = com.ash.engine.Health.down(java.time.Instant.now(), String.valueOf(e));

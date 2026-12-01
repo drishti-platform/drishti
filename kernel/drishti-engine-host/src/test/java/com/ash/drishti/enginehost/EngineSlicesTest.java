@@ -1,0 +1,187 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishti.enginehost;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.ash.drishti.testkit.EngineFaultJar;
+import com.ash.engine.EngineException;
+import com.ash.engine.host.BudgetPool;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * Design S2 (i9b review B3, spec S2h): each hosted engine's budget is a slice of the host's one engines pool, never a share of the heap read
+ * by the host. A slice is a floor (always given) with a loan from the pool's room up to its ceiling; heap pressure takes the loans back; a
+ * neighbour inside its floor takes them back too; a quarantined engine gives its bytes back and leaves the pool; shares that sum over the
+ * pool are scaled, explicit {@code memory-mb} over it is off in words ({@code ENG-1016}, T-S2-4). The fault engines hold bytes on
+ * {@code hold:<bytes>}.
+ */
+class EngineSlicesTest {
+
+    static final long MB = 1L << 20;
+    static final long HEAP = 100 * MB;
+
+    /** An engine file of the fault JAR with these {@code limits} lines. */
+    static String file(String id, String limits) {
+        return "drishti:\n  engines:\n    " + id + ":\n      enabled: true\n      access:\n        visibility: row-rules\n      limits:\n"
+                + "        start-timeout: 30\n" + limits;
+    }
+
+    static EngineHost host(Path root, long pool, String faulty, String neighbour) throws IOException {
+        EngineFaultJar.build(Files.createDirectories(root.resolve("lib/engines")));
+        Path config = Files.createDirectories(root.resolve("config/engines"));
+        Files.writeString(config.resolve(EngineFaultJar.FAULTY + ".yaml"), file(EngineFaultJar.FAULTY, faulty));
+        Files.writeString(config.resolve(EngineFaultJar.NEIGHBOUR + ".yaml"), file(EngineFaultJar.NEIGHBOUR, neighbour));
+        EngineHost host = FaultHome.host(EngineHostSettings.of(k -> null, root, root.resolve("config"), root.resolve("data")));
+        host.memory(HEAP, pool);
+        return host;
+    }
+
+    static HostedEngine.Ask hold(long bytes) {
+        return FaultHome.ask("hold:" + bytes);
+    }
+
+    static long borrowed(HostedEngine h) {
+        return ((Number) h.budgetView().get("borrowedBytes")).longValue();
+    }
+
+    static long used(HostedEngine h) {
+        return ((Number) h.budgetView().get("usedBytes")).longValue();
+    }
+
+    @Test
+    void anEngineOverItsFloorBorrowsAndHeapPressureTakesTheLoanBack(@TempDir Path root) throws Exception {
+        EngineHost host = host(root, 40 * MB, "        memory-share: 0.1\n", "        memory-share: 0.1\n");
+        try {
+            host.start();
+            HostedEngine faulty = host.require(EngineFaultJar.FAULTY);
+            FaultHome.assertRunning(faulty);
+            assertThat(faulty.slice().floor()).as(faulty.slice().words()).isEqualTo(10 * MB);
+            assertThat(faulty.slice().ceiling()).as("a share alone has no ceiling but the pool").isEqualTo(Long.MAX_VALUE);
+            faulty.ask(hold(15 * MB), FaultHome.ANN);
+            assertThat(used(faulty)).isEqualTo(15 * MB);
+            assertThat(borrowed(faulty)).as("over its floor of 10 MB: a loan from the pool").isEqualTo(5 * MB);
+            assertThat(host.pool().used()).isEqualTo(15 * MB);
+
+            assertThat(host.yieldWarm(Long.MAX_VALUE)).as("heap pressure: the loan given back").isGreaterThanOrEqualTo(5 * MB);
+            assertThat(borrowed(faulty)).isZero();
+            assertThat(faulty.sessionsOpen()).as("its warm session closed (no call held it)").isZero();
+            assertThat(host.pool().used()).isZero();
+            faulty.ask(hold(MB), FaultHome.ANN);
+            assertThat(used(faulty)).as("the engine still serves after the yield").isEqualTo(MB);
+        } finally {
+            host.close();
+        }
+    }
+
+    @Test
+    void aNeighbourInsideItsFloorTakesTheLoanBackAndAReservationPastTheCeilingIsRefused(@TempDir Path root) throws Exception {
+        EngineHost host = host(root, 40 * MB, "        memory-share: 0.1\n        memory-mb: 36\n", "        memory-share: 0.2\n");
+        try {
+            host.start();
+            HostedEngine faulty = host.require(EngineFaultJar.FAULTY);
+            HostedEngine neighbour = host.require(EngineFaultJar.NEIGHBOUR);
+            faulty.ask(hold(35 * MB), FaultHome.ANN);
+            assertThat(borrowed(faulty)).as("35 MB on a floor of 10 MB, under its ceiling of 36 MB").isEqualTo(25 * MB);
+
+            neighbour.ask(hold(15 * MB), FaultHome.ANN);                 // inside its floor of 20 MB: always given
+            assertThat(used(neighbour)).isEqualTo(15 * MB);
+            assertThat(borrowed(faulty)).as("the pool went over: the borrower gave its loan back to the neighbour's floor").isZero();
+            assertThat(host.pool().used()).isLessThanOrEqualTo(host.pool().total());
+
+            assertThatThrownBy(() -> faulty.ask(hold(40 * MB), FaultHome.ANN)).isInstanceOfSatisfying(EngineException.class, e -> {
+                assertThat(e.code()).isEqualTo("ENG-5002");
+                assertThat(e.getMessage()).as("refused in words").contains("more than the engine may ever hold");
+            });
+            assertThat(((Number) faulty.budgetView().get("refusals")).longValue()).isEqualTo(1);
+        } finally {
+            host.close();
+        }
+    }
+
+    @Test
+    void aQuarantinedEngineGivesItsBytesBackAndLeavesThePool(@TempDir Path root) throws Exception {
+        EngineHost host = host(root, 40 * MB, "        memory-share: 0.1\n", "        memory-share: 0.1\n");
+        try {
+            host.start();
+            HostedEngine faulty = host.require(EngineFaultJar.FAULTY);
+            HostedEngine neighbour = host.require(EngineFaultJar.NEIGHBOUR);
+            faulty.ask(hold(15 * MB), FaultHome.ANN);
+            neighbour.ask(hold(2 * MB), FaultHome.ANN);
+            BudgetPool pool = host.pool();
+            assertThat(pool.used()).isEqualTo(17 * MB);
+            assertThat(pool.members()).hasSize(2);
+
+            assertThatThrownBy(() -> faulty.ask(FaultHome.ask("oom"), FaultHome.ANN)).isInstanceOfSatisfying(EngineException.class,
+                    e -> assertThat(e.code()).isEqualTo("ENG-5027"));
+            assertThat(pool.used()).as("the quarantined engine's 15 MB came back; the neighbour's stay").isEqualTo(2 * MB);
+            assertThat(pool.members()).as("its budget left the pool").hasSize(1);
+            assertThat(used(faulty)).isZero();
+            neighbour.ask(hold(30 * MB), FaultHome.ANN);                 // the room it held is the neighbour's to borrow
+            assertThat(used(neighbour)).isEqualTo(32 * MB);
+        } finally {
+            host.close();
+        }
+    }
+
+    @Test
+    void sharesOverThePoolAreScaledAndExplicitMemoryOverItIsOffInWords(@TempDir Path root) throws Exception {
+        EngineHost scaled = host(root.resolve("a"), 20 * MB, "        memory-share: 0.2\n", "        memory-share: 0.2\n");
+        try {
+            scaled.start();
+            for (String id : new String[] {EngineFaultJar.FAULTY, EngineFaultJar.NEIGHBOUR}) {
+                HostedEngine h = scaled.require(id);
+                assertThat(h.slice().floor()).as("two shares of 20 MB on a pool of 20 MB: each scaled to half").isEqualTo(10 * MB);
+                assertThat(h.slice().words()).contains("scaled to 50%");
+                FaultHome.assertRunning(h);
+            }
+        } finally {
+            scaled.close();
+        }
+        EngineHost explicit = host(root.resolve("b"), 40 * MB, "        memory-mb: 30\n", "        memory-mb: 30\n");
+        try {
+            explicit.start();
+            HostedEngine first = explicit.require(EngineFaultJar.FAULTY);
+            HostedEngine second = explicit.require(EngineFaultJar.NEIGHBOUR);
+            FaultHome.assertRunning(first);
+            assertThat(first.slice().floor()).isEqualTo(30 * MB);
+            assertThat(first.slice().ceiling()).as("memory-mb alone: floor and ceiling").isEqualTo(30 * MB);
+            assertThat(second.startable()).isFalse();
+            assertThat(second.code()).isEqualTo("ENG-1016");
+            assertThat(second.words()).as(second.words()).contains("does not fit the engines pool of 40 MB").contains("memory-mb sum 60 MB");
+        } finally {
+            explicit.close();
+        }
+    }
+
+    @Test
+    void anEngineFileWithoutMemoryTakesTheDefaultShareNeverAQuarterOfTheHeap(@TempDir Path root) throws Exception {
+        EngineHost host = host(root, 40 * MB, "", "");
+        try {
+            host.start();
+            HostedEngine faulty = host.require(EngineFaultJar.FAULTY);
+            assertThat(faulty.slice().floor()).isEqualTo((long) (HEAP * EngineHost.DEFAULT_SHARE));
+            assertThat(faulty.slice().words()).contains("the default share");
+        } finally {
+            host.close();
+        }
+    }
+}

@@ -18,7 +18,9 @@ import java.util.List;
  * The test-only engine of the i9b fault drill (never shipped: packaging/dist never holds it). A faulty engine misbehaves where it is told:
  * its init or start hangs for ever ({@code -Dengine.fault.init=hang}, {@code engine.fault.start=hang}, or the environment variable
  * {@code DRISHTI_ENGINE_FAULT_INIT} / {@code _START}), and an ask misbehaves as its {@code fault} parameter says: ok (answers), oom (an
- * out-of-memory error), deep (a stack overflow), error (an internal error of the virtual machine). A neighbour never faults.
+ * out-of-memory error), deep (a stack overflow), error (an internal error of the virtual machine). A neighbour never faults. Either engine
+ * answers {@code hold:<bytes>} by reserving that much more from its memory budget for its session (kept until the session closes, and
+ * counted in its weight): the budget tests' warm state.
  */
 public abstract class FaultBase extends EngineBase {
 
@@ -72,6 +74,8 @@ public abstract class FaultBase extends EngineBase {
     private final class Held implements Session {
         private final Snapshot snapshot;
         private volatile boolean closed;
+        private final java.util.List<com.ash.engine.MemoryBudget.Reservation> holds = new java.util.concurrent.CopyOnWriteArrayList<>();
+        private final java.util.concurrent.atomic.AtomicLong held = new java.util.concurrent.atomic.AtomicLong(4096);
 
         Held(Snapshot snapshot) {
             this.snapshot = snapshot;
@@ -79,12 +83,17 @@ public abstract class FaultBase extends EngineBase {
 
         @Override public Snapshot snapshot() { return snapshot; }
 
-        @Override public long memoryBytes() { return closed ? 0 : 4096; }
+        @Override public long memoryBytes() { return closed ? 0 : held.get(); }
 
         @Override
         public Answer ask(Request request, Control control) throws EngineException {
             Object p = request.param("fault");
             String fault = p == null ? "ok" : p.toString();
+            if (fault.startsWith("hold:")) {
+                long bytes = Long.parseLong(fault.substring(5));
+                holds.add(context().memory().reserve(bytes, "a test hold of " + bytes + " bytes"));
+                held.addAndGet(bytes);
+            }
             if (faulty) {
                 switch (fault) {
                     case "oom" -> throw new OutOfMemoryError("fault: out of memory");
@@ -97,6 +106,11 @@ public abstract class FaultBase extends EngineBase {
                     List.of(Tables.of(descriptor().schema("result")).row(fault).build()));
         }
 
-        @Override public void close() { closed = true; }
+        @Override
+        public void close() {
+            closed = true;
+            holds.forEach(com.ash.engine.MemoryBudget.Reservation::close);
+            holds.clear();
+        }
     }
 }

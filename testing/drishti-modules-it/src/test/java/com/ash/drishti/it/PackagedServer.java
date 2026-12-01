@@ -63,12 +63,15 @@ final class PackagedServer implements AutoCloseable {
     private volatile String authorization;
     private volatile boolean riskAnswers = true;
 
-    private PackagedServer(Path work, Process process, int port) {
+    /** The own-server slot this server holds ({@link #ownSlot}), let go when it stops; null for a lane server. */
+    private volatile AutoCloseable slot;
+
+    private PackagedServer(Path work, Process process, int port, SharedDates dates) {
         this.work = work;
         this.process = process;
         this.handle = process.toHandle();
         this.base = "http://127.0.0.1:" + port;
-        this.dates = null;
+        this.dates = dates;
     }
 
     private PackagedServer(Path work, ProcessHandle handle, String base, SharedDates dates) {
@@ -308,18 +311,34 @@ final class PackagedServer implements AutoCloseable {
 
     private static final Map<String, Path> LAKES = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** The folder the lane's servers and their bookkeeping live in: {@code DRISHTI_LANE_DIR} (the drill's lane), else {@code <g14>/lane} (Maven, the IDE). */
+    /**
+     * The registry of the servers ({@code tools/lane_servers.py}): {@code DRISHTI_SERVERS_DIR} (the drill's, every lane), else
+     * {@code DRISHTI_LANE_DIR} (a lane's), else {@code <g14>/lane} (Maven, the IDE).
+     */
     static Path laneDir() {
-        String given = System.getenv().getOrDefault("DRISHTI_LANE_DIR", "").trim();
-        return (given.isEmpty() ? Path.of(System.getProperty("drishti.g14.dir")).resolve("lane") : Path.of(given)).toAbsolutePath().normalize();
+        for (String v : List.of("DRISHTI_SERVERS_DIR", "DRISHTI_LANE_DIR")) {
+            String given = System.getenv().getOrDefault(v, "").trim();
+            if (!given.isEmpty()) {
+                return Path.of(given).toAbsolutePath().normalize();
+            }
+        }
+        return Path.of(System.getProperty("drishti.g14.dir")).resolve("lane").toAbsolutePath().normalize();
     }
 
-    /** The ONE shared lake (its cache folder: {@code delta/}, {@code connectors/}), read only: the lake of every lane server. */
+    /**
+     * The ONE shared lake (its cache folder: {@code delta/}, {@code connectors/}), read only: every server's lake but the speed checks'.
+     * Asked of {@code var_stack.shared_cache_folder()}, the browser lanes' one way to it (built once per hash, at the drill's gate).
+     */
     static Path sharedLake() throws IOException, InterruptedException {
-        return cachedLake("", SHARED_AS_OF, SHARED_EXTRA);
+        Path lake = cachedLake("", SHARED_AS_OF, SHARED_EXTRA).toAbsolutePath().normalize();
+        SHARED = lake;
+        return lake;
     }
 
-    /** The lake of {@code only} on the committed dates (an own server's), its cache folder, read only: a server's writes go to its own folders. */
+    /** The shared lake's folder once asked ({@link #sharedLake}): an own server started over it speaks the committed dates too. */
+    private static volatile Path SHARED;
+
+    /** The lake of {@code only} on the committed dates, its cache folder: only the speed checks' own lakes ({@link #buildLake}) start from one. */
     static Path lake(String only) throws IOException, InterruptedException {
         return cachedLake(only, "data", List.of());
     }
@@ -362,9 +381,15 @@ final class PackagedServer implements AutoCloseable {
     }
 
     private static Path lookUp(Path lane, String only, String asOf, List<String> extra) throws IOException, InterruptedException {
-        List<String> cmd = new ArrayList<>(List.of(lakePython(), "-c", "import sys; sys.path.insert(0, sys.argv[1]); import lake_cache; "
-                + "print(lake_cache.demo_lake(sys.argv[2], sys.argv[3], tuple(sys.argv[4:])))", REPO.resolve("tools/drillkit").toString(), only, asOf));
-        cmd.addAll(extra);
+        boolean shared = only.isEmpty() && asOf.equals(SHARED_AS_OF) && extra.equals(SHARED_EXTRA);
+        List<String> cmd = new ArrayList<>(shared
+                ? List.of(lakePython(), "-c", "import sys; sys.path[:0] = sys.argv[1:3]; import var_stack; print(var_stack.shared_cache_folder())",
+                        REPO.resolve("drishti-console/tests").toString(), REPO.resolve("tools").toString())
+                : List.of(lakePython(), "-c", "import sys; sys.path.insert(0, sys.argv[1]); import lake_cache; "
+                        + "print(lake_cache.demo_lake(sys.argv[2], sys.argv[3], tuple(sys.argv[4:])))", REPO.resolve("tools/drillkit").toString(), only, asOf));
+        if (!shared) {
+            cmd.addAll(extra);
+        }
         Path log = lane.resolve("lake-" + Hashes.sha256Hex(only + "|" + asOf + "|" + extra).substring(0, 12) + ".log");
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(REPO.toFile()).redirectError(log.toFile());
         // the lake build boots the modules (the resolver): into the lane's own scratch folders, never the checkout's data/ or the home folder
@@ -463,11 +488,13 @@ final class PackagedServer implements AutoCloseable {
     /**
      * A lane server's configuration: a name and the settings beside the common ones (the shared lake, demo off, offline, the lake's
      * business today, system baskets, the whole scenario window, the SIMM parameters of the test data, its official-result roots in its
-     * own folder). Two profiles: {@link #ENGINE} (the release default routes) and {@link #IN_TREE} (all four routes in-tree).
+     * own folder). The Java profiles of the drill's servers (TEST_SERVERS_REPLAN revision 3): {@link #OPEN} (sign-in off, the release
+     * default routes) and {@link #IN_TREE} (all four routes in-tree); the registry keys a server by the profile, the exec jar's digest and the
+     * lake's hash ({@code lane_servers.profile_key}).
      */
     record Profile(String name, Map<String, String> env) {
 
-        static final Profile ENGINE = new Profile("engine", Map.of());
+        static final Profile OPEN = new Profile("open", Map.of());
         static final Profile IN_TREE = new Profile("in-tree", routes("in-tree", "in-tree", "in-tree", "in-tree"));
 
         /**
@@ -505,7 +532,7 @@ final class PackagedServer implements AutoCloseable {
         Path lake = sharedLake();
         Map<String, Object> spec = spec(profile, lake);
         String json = JSON.writeValueAsString(spec);
-        String key = profile.name() + "-" + Hashes.sha256Hex(json).substring(0, 10);
+        String key = profile.name() + "-" + Hashes.sha256Hex(json).substring(0, 10);    // this JVM's handle and its command file
         PackagedServer known = LANE.get(key);
         if (known != null && known.handle.isAlive()) {
             return known;
@@ -516,7 +543,7 @@ final class PackagedServer implements AutoCloseable {
         Files.writeString(tmp, json);
         Files.move(tmp, cmdFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         List<String> cmd = new ArrayList<>(List.of(lakePython(), REPO.resolve("tools/lane_servers.py").toString(), "ensure", "--dir", lane.toString(),
-                "--key", key, "--cmd-file", cmdFile.toString()));
+                "--key", profile.name(), "--cmd-file", cmdFile.toString()));      // the registry's key: the profile, the jar's digest, the lake's hash
         for (long pid : attachers()) {
             cmd.addAll(List.of("--attach-pid", Long.toString(pid)));
         }
@@ -539,7 +566,7 @@ final class PackagedServer implements AutoCloseable {
         PackagedServer server = new PackagedServer(work, handle, state.path("url").asText(), new SharedDates());
         com.ash.drishti.testkit.LiveFailures.registerLog(work.resolve("server.log"));   // a failing test's live block carries its tail
         server.watchHeap();                                             // i9a heap A0: the evidence at the first squeeze line
-        System.out.println("lane server " + key + ": " + server.base + " (pid " + pid + ", started by " + state.path("started_by").asLong()
+        System.out.println("lane server " + state.path("key").asText(key) + ": " + server.base + " (pid " + pid + ", started by " + state.path("started_by").asLong()
                 + (state.path("started_by").asLong() == p.pid() ? ", this JVM's ask" : "") + "), work " + work);
         LANE.put(key, server);
         return server;
@@ -679,6 +706,7 @@ final class PackagedServer implements AutoCloseable {
     /** As the five-argument start; {@code riskAnswers} false waits for readiness only (a server without the Risk engines: the VaR status route does not answer 200). */
     static PackagedServer start(Path work, Path lake, String today, Map<String, String> overrides, String authorization, boolean riskAnswers)
             throws IOException, InterruptedException {
+        SharedDates dates = lake.toAbsolutePath().normalize().equals(SHARED) ? new SharedDates() : null;   // the shared lake: its dates
         Files.createDirectories(work);
         Path config = Files.createDirectories(work.resolve("config"));
         try (Stream<Path> s = Files.list(REPO.resolve("config"))) {
@@ -729,7 +757,7 @@ final class PackagedServer implements AutoCloseable {
         env.put("DRISHTI_DEMO_ENABLED", "false");
         env.put("DRISHTI_OFFLINE", "true");
         env.put("DRISHTI_VAR_SYSTEM_BASKETS_SEED", "true");
-        env.put("DRISHTI_BUSINESS_TODAY", today);
+        env.put("DRISHTI_BUSINESS_TODAY", dates == null ? today : dates.toLake(today));
         env.put("DRISHTI_VAR_SCENARIO_WINDOW", "all");                                  // the whole scenario set (509 in the test data), not the 250-day default
         env.put("DRISHTI_VAR_HOT_DIR", work.resolve("var-hot").toString());
         env.put("DRISHTI_VAR_OFFICIAL_ROOT", work.resolve("var-official").toString());
@@ -747,7 +775,15 @@ final class PackagedServer implements AutoCloseable {
                 env.put(k, v);
             }
         });
-        PackagedServer server = new PackagedServer(work, pb.start(), port);
+        AutoCloseable slot = ownSlot();                                 // one of the registry's two own-server slots, held until it stops
+        PackagedServer server;
+        try {
+            server = new PackagedServer(work, pb.start(), port, dates);
+        } catch (IOException | RuntimeException e) {
+            closeQuietly(slot);
+            throw e;
+        }
+        server.slot = slot;
         com.ash.drishti.testkit.LiveFailures.registerLog(work.resolve("server.log"));   // a failing test's live block carries its tail
         server.authorization = authorization;
         server.riskAnswers = riskAnswers;
@@ -942,6 +978,53 @@ final class PackagedServer implements AutoCloseable {
         } catch (InterruptedException e) {
             process.destroyForcibly();
             Thread.currentThread().interrupt();
+        } finally {
+            closeQuietly(slot);
+            slot = null;
+        }
+    }
+
+    /** How many own servers the registry runs at once beside the profiles' (TEST_SERVERS_REPLAN revision 3: slot("own", 2)). */
+    static final int OWN_SLOTS = 2;
+
+    /**
+     * One of the registry's {@value #OWN_SLOTS} own-server slots ({@code lane_servers.slot("own", 2)}: a record lock on
+     * {@code <registry>/slots/own-<i>.lock}, the lock Python's {@code lockf} takes, so pytest workers and Java forks count together),
+     * waited for while every one is held; closing it lets it go.
+     */
+    static AutoCloseable ownSlot() throws IOException, InterruptedException {
+        Path slots = Files.createDirectories(laneDir().resolve("slots"));
+        while (true) {
+            for (int i = 0; i < OWN_SLOTS; i++) {
+                java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(slots.resolve("own-" + i + ".lock"),
+                        java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE);
+                java.nio.channels.FileLock lock;
+                try {
+                    lock = ch.tryLock();
+                } catch (java.nio.channels.OverlappingFileLockException held) {   // this JVM holds it already
+                    lock = null;
+                }
+                if (lock == null) {
+                    ch.close();
+                    continue;
+                }
+                java.nio.channels.FileLock l = lock;
+                return () -> {
+                    l.release();
+                    ch.close();
+                };
+            }
+            Thread.sleep(1000);                                    // every slot is held: polling until one is let go
+        }
+    }
+
+    private static void closeQuietly(AutoCloseable c) {
+        if (c != null) {
+            try {
+                c.close();
+            } catch (Exception e) {
+                System.out.println("own-server slot not let go: " + e);
+            }
         }
     }
 

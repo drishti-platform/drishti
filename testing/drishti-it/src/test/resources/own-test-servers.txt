@@ -3,8 +3,9 @@
 #
 # Test classes that start their own packaged server (PackagedServer.start), allowed by OwnTestServersTest (the owner's rule: ONE built lake
 # and ONE server per lane, shared by the classes; docs/plans/TEST_SERVERS_REPLAN.md, section (c)). Every other class asks the lane's server
-# of a profile, PackagedServer.shared(Profile) (engine: the release default routes; in-tree: all four routes in-tree), on the one shared lake.
-# Every lake comes from the lake cache (PackagedServer.lake / sharedLake, tools/drillkit/lake_cache.py); no class builds one any other way.
+# of a profile, PackagedServer.shared(Profile) (open: the release default routes; in-tree: all four routes in-tree), on the one shared lake.
+# Every server reads the ONE shared lake (PackagedServer.sharedLake: var_stack.shared_cache_folder()); an own server takes one of the
+# registry's two own slots (PackagedServer.ownSlot); no class builds a lake any other way.
 #
 # One per line: the file, then its reason, which starts with one of the reasons OwnTestServersTest.REASONS lists, a colon, and what it is:
 #   start-time setting   a setting the server reads once at its start (named: DRISHTI_...); several servers when it compares values of it

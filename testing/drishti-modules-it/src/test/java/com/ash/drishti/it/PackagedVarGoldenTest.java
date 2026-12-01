@@ -77,7 +77,7 @@ class PackagedVarGoldenTest {
         try (InputStream in = new GZIPInputStream(Files.newInputStream(PackagedServer.REPO.resolve(GOLDEN)))) {
             golden = PackagedServer.JSON.readTree(in);
         }
-        server = PackagedServer.shared(PackagedServer.Profile.ENGINE);      // the lane's server of the release default, on the one shared lake
+        server = PackagedServer.shared(PackagedServer.Profile.OPEN);      // the lane's server of the release default, on the one shared lake
     }
 
     @Test

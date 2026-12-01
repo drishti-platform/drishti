@@ -53,7 +53,7 @@ class F2ReadersOnEngineTest {
     void theReadersAnswerTheSameOnTheEnginePath() throws Exception {
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
-        Path lake = PackagedServer.lake(PackagedVarGoldenTest.ONLY + ",market-risk/desk-pnl");   // the lake cache's, read only
+        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
         Map<String, JsonNode> inTree = read(jars, lake, "in-tree");
         Map<String, JsonNode> engine = read(jars, lake, "engine");
         List<String> differences = new ArrayList<>();

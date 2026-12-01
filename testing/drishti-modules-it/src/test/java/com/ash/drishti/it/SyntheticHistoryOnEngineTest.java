@@ -44,7 +44,7 @@ class SyntheticHistoryOnEngineTest {
     void theSyntheticHistoryIsItsOwnKindAndTheEngineAnswersAsInTree() throws Exception {
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
-        Path lake = PackagedServer.lake(PackagedVarGoldenTest.ONLY + ",market-risk/desk-pnl");   // the lake cache's, read only
+        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
         Path work = FOLDER.resolve("server");
         RiskSideBySideTest.deleteTree(work);
         SideBySide.dropJars(Path.of(jars), work);

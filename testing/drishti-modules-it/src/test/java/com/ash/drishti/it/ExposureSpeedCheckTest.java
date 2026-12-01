@@ -64,7 +64,7 @@ class ExposureSpeedCheckTest {
         String given = System.getProperty("speed.ccr-lake", "");
         Path lake;
         if (given.isBlank()) {
-            lake = PackagedServer.lake(SimmSideBySideTest.ONLY);         // the lake cache's, read only
+            lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
         } else {
             lake = Path.of(given);
             SideBySide.need(Files.exists(lake.resolve("BUILT")), "the lake " + lake + " is not built (no BUILT stamp)");

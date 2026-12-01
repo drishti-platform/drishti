@@ -88,7 +88,7 @@ class RiskSideBySideTest {
         }
         // the lane's server of the release default on the one shared lake (the desk P&L, the backtest's input, is in it); -Dsbs.tier=heap: the
         // in-tree rows as float64 (the default mapped tier keeps them float32), with the heap tier's memory settings (Profile.onTier)
-        server = PackagedServer.shared(PackagedServer.Profile.ENGINE.onTier());
+        server = PackagedServer.shared(PackagedServer.Profile.OPEN.onTier());
         captureThreeDates(server);
         long end = System.currentTimeMillis() + 180_000;               // the engine answers once its day is read: wait for it, once
         while (true) {

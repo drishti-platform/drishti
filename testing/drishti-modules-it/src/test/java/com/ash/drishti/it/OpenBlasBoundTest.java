@@ -41,7 +41,7 @@ class OpenBlasBoundTest {
 
     @Test
     void autoBindsTheHostsOpenBlasAndTheFiguresAreJavasBits() throws Exception {
-        Path lake = PackagedServer.lake(PackagedVarGoldenTest.ONLY);   // the lake cache's, read only
+        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
         List<String> auto = run("auto", lake);
         List<String> java = run("java", lake);
         assertThat(auto).as("the figures of auto (OpenBLAS) and of java").isEqualTo(java);

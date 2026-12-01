@@ -33,7 +33,7 @@ class RiskOffTest {
 
     @Test
     void withNoRiskEngineTheServerStartsAndEveryRiskRouteSaysSo() throws Exception {
-        Path lake = PackagedServer.lake(PackagedVarGoldenTest.ONLY);   // the lake cache's, read only
+        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
         Map<String, String> env = Map.of("DRISHTI_VAR_ROUTE", "engine", "DRISHTI_VAR_CONSUMERS_ROUTE", "engine", "DRISHTI_EXPOSURE_ROUTE", "engine",
                 "DRISHTI_SIMM_ROUTE", "engine");
         RiskSideBySideTest.deleteTree(FOLDER.resolve("server"));      // a server folder of an earlier run: started afresh

@@ -167,3 +167,42 @@ def test_ensure_replaces_a_dead_server_and_says_why_a_start_failed(tmp_path):
     finally:
         jvm.kill()
         jvm.wait()
+
+
+def test_a_profiles_server_is_keyed_by_the_profile_the_jars_digest_and_the_lakes_hash(tmp_path):
+    jar = tmp_path / "server-exec.jar"
+    jar.write_bytes(b"one")
+    lake = tmp_path / "cache" / "0123abcd" / "shared-lake" / "delta"
+    key = lane_servers.profile_key("open", jar, lake)
+    assert key.startswith("open-") and key == lane_servers.profile_key("open", jar, lake.parent)   # the lake folder or its delta/
+    assert lane_servers.profile_key("in-tree", jar, lake) != key
+    assert lane_servers.profile_key("open", jar, tmp_path / "cache" / "4567efef" / "shared-lake") != key   # another lake hash
+    jar.write_bytes(b"two")
+    os.utime(jar, ns=(1, 1))
+    assert lane_servers.profile_key("open", jar, lake) != key                                                # a rebuilt jar
+
+
+def test_the_registry_is_the_drills_then_the_lanes_then_the_default(tmp_path, monkeypatch):
+    monkeypatch.delenv(lane_servers.ENV_SERVERS, raising=False)
+    monkeypatch.delenv(lane_servers.ENV_DIR, raising=False)
+    assert lane_servers.lane_dir(tmp_path / "d") == tmp_path / "d"
+    monkeypatch.setenv(lane_servers.ENV_DIR, str(tmp_path / "lane"))
+    assert lane_servers.lane_dir(tmp_path / "d") == tmp_path / "lane"
+    monkeypatch.setenv(lane_servers.ENV_SERVERS, str(tmp_path / "drill"))
+    assert lane_servers.lane_dir(tmp_path / "d") == tmp_path / "drill"
+
+
+def test_own_slots_are_counted_across_processes(tmp_path):
+    """slot("own", n): POSIX record locks (what Java's FileChannel.lock takes): a process holding the one slot keeps the next asker waiting."""
+    code = (f"import sys, time; sys.path.insert(0, {str(HERE)!r}); import lane_servers; from pathlib import Path\n"
+            f"with lane_servers.slot('own', 1, Path({str(tmp_path)!r})) as i:\n"
+            "    print(i, flush=True); time.sleep(4)\n")
+    holder = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
+    assert holder.stdout.readline().strip() == "0"
+    t0 = time.monotonic()
+    with lane_servers.slot("own", 1, tmp_path, poll=0.2) as i:
+        waited = time.monotonic() - t0
+    holder.wait()
+    assert i == 0 and waited > 2, "the second asker did not wait for the one slot"
+    with lane_servers.slot("own", 2, tmp_path) as a, lane_servers.slot("own", 2, tmp_path) as b:
+        assert {a, b} == {0, 1}

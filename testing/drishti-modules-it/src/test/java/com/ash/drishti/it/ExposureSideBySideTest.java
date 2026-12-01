@@ -78,7 +78,7 @@ class ExposureSideBySideTest {
         try (Reader r = Files.newBufferedReader(Path.of(rec))) {
             recorded = (List<Map<String, Object>>) ((Map<String, Object>) new Yaml().load(r)).get("cases");
         }
-        Path lake = PackagedServer.lake(ONLY);   // the lake cache's, read only
+        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
         Path work = FOLDER.resolve("server");
         deleteTree(work);
         SideBySide.dropJars(Path.of(jars), work);
@@ -587,14 +587,7 @@ class ExposureSideBySideTest {
     }
 
     private static JsonNode post(String path, Object body) throws IOException, InterruptedException {
-        java.net.http.HttpResponse<String> r = java.net.http.HttpClient.newHttpClient().send(java.net.http.HttpRequest.newBuilder(
-                java.net.URI.create(server.base + path)).timeout(java.time.Duration.ofMinutes(5)).header("Content-Type", "application/json")
-                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(PackagedServer.JSON.writeValueAsString(body))).build(),
-                java.net.http.HttpResponse.BodyHandlers.ofString());
-        if (r.statusCode() != 200) {
-            throw new IllegalStateException(r.statusCode() + " for " + path + ": " + r.body().substring(0, Math.min(300, r.body().length())));
-        }
-        return PackagedServer.JSON.readTree(r.body());
+        return server.post(path, PackagedServer.JSON.writeValueAsString(body));     // the handle's request: the shared lake's dates
     }
 
     @Test

@@ -50,7 +50,7 @@ final class ExposureHomesSideBySide {
     static List<Map<String, List<String>>> bothPaths(String name, Part part) throws IOException, InterruptedException {
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
-        Path lake = PackagedServer.lake(ExposureSideBySideTest.ONLY);   // the lake cache's, read only
+        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
         return List.of(read(jars, lake, name, "in-tree", part), read(jars, lake, name, "engine", part));
     }
 

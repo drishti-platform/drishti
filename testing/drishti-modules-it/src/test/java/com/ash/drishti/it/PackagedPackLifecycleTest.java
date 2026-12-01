@@ -42,7 +42,7 @@ class PackagedPackLifecycleTest {
 
     @BeforeAll
     static void start() throws Exception {
-        Path lake = PackagedServer.lake(PackagedVarGoldenTest.ONLY);   // the lake cache's, read only
+        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
         Path work = FOLDER.resolve("server-lifecycle");
         deleteTree(work);
         // the 250-day window of the headline (the golden test asks for the whole set): the default window, so the variable is removed

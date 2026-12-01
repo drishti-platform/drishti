@@ -224,6 +224,9 @@ public final class HomeTables {
                 Double d = w == null ? null : v - w;
                 Double limit = k.limit() == null ? null : boxed(s.kpi(c.person(), k.limit(), k.args(), c.today()));
                 Double whole = k.of() == null ? null : boxed(s.kpi(c.person(), k.of(), k.args(), c.today()));
+                if (k.of() != null && (whole == null || whole == 0)) {
+                    return;                                    // a count of nothing (no module reports, no source): the tile says nothing, so it is left out
+                }
                 Double use = limit == null || limit == 0 ? null : Math.abs(v) / limit;
                 String note = limit != null ? "limit " + HomeFigures.text(limit, k.fmt()) + " · " + HomeFigures.text(use, "pct0")
                         : whole != null ? "of " + HomeFigures.text(whole, k.fmt())

@@ -36,8 +36,8 @@ layouts:
         - "work attention visit"
     panels:
       work: [ book-limits ]                # TODO(phase 2): the trading module's positions and blotter tables (home_positions, home_blotter)
-      attention: [ exceptions, changes ]
-      side: [ needs, backtest, health ]
+      attention: [ exceptions, needs, changes ]
+      side: [ backtest, health ]
       visit: [ watchlist, activity ]
   books:                                   # C: the books first, full width
     columns: [7, 5]

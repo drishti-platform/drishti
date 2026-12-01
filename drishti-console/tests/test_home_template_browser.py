@@ -97,14 +97,16 @@ def test_every_kpi_tile_says_its_change_or_its_note_and_rows_open_their_command(
     pg = open_home(browser, base, "risk-manager", SIZES[0])
     tiles = pg.locator("[data-role-home] .dv-tile")
     assert tiles.count() >= 4, "the KPI strip draws tiles"
-    for i in range(tiles.count()):
-        t = tiles.nth(i).inner_text()
-        assert len([x for x in t.splitlines() if x.strip()]) >= 3, f"a tile with its label, value and a change or note: {t!r}"
-    row = pg.locator("[data-role-home] .dv-panel[data-panel='exceptions'] tbody tr, [data-role-home] .dv-panel[data-panel='desk-limits'] tbody tr").first
-    if row.count():
-        with pg.expect_navigation():
-            row.click()
-        assert "/go?q=" in pg.url or "/var" in pg.url or "/loads" in pg.url.lower(), pg.url
+    said = pg.evaluate("""() => [...document.querySelectorAll('[data-role-home] .dv-tile')].map(t => ({
+        value: (t.querySelector('.dv-tile-v') || {}).textContent || '',
+        more: [...t.querySelectorAll('.dv-tile-d, .dv-tile-c')].map(x => x.textContent.trim()).join('')}))""")
+    for t in said:
+        assert t["value"].strip() and t["more"], f"a tile with its value and a change or a note: {t}"
+    row = pg.locator("[data-role-home] .dv-panel[data-panel='desk-limits'] tbody tr").first
+    assert row.count() == 1, "the risk manager's Home has VaR by desk (VAR is an engine function, active)"
+    with pg.expect_navigation():
+        row.click()
+    assert "/home" not in pg.url, f"a row opens its command: {pg.url}"
     pg.close()
 
 
@@ -116,8 +118,9 @@ def test_signed_in_the_root_opens_the_home_and_a_layout_can_be_picked(browser, l
     wait(pg, "document.querySelector('[data-role-home] .dv-view')")
     picker = pg.locator("[data-home-layouts]:not([hidden]) button")
     assert picker.count() == 2, "operations offers its wall and its cockpit"
-    picker.filter(has_text="Cockpit").first.click()
-    wait(pg, "document.querySelector('[data-role-home] .dv-panel') && [...document.querySelectorAll('[data-home-layouts] button')].some(b => /Cockpit/.test(b.textContent) && b.getAttribute('aria-pressed') === 'true')")
+    with pg.expect_response(lambda r: "/api/home/state" in r.url and r.request.method == "POST") as got:
+        picker.filter(has_text="Cockpit").first.click()
+    assert got.value.ok, "the server keeps the pick"
     pg.goto(base + "/home")
     wait(pg, "document.querySelector('[data-role-home] .dv-view')")
     assert pg.locator("[data-home-layouts] button[aria-pressed='true']").inner_text().strip() == "Cockpit", "the pick is the person's own, kept on the server"

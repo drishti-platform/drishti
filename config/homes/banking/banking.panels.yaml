@@ -41,7 +41,7 @@ panels:
   book-limits:                             # VaR by book against its limit, the person's books (home_book_limits)
     tables: [ home_book_limits ]
     requires: VAR
-    place: { draw: { Change: toned, 30d: spark, Use: bullet }, rows: 14 }
+    place: { draw: { Change: toned, 30d: spark, Use: bullet }, rows: 10 }
     sutra:
       kind: table
       title: "VaR by book · ${size($.home_book_limits)} books · ${size($.home_book_limits[?@.TONE == 'warn' || @.TONE == 'bad'])} near or at limit"

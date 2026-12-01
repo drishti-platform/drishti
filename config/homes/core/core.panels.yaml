@@ -50,7 +50,7 @@ panels:
 
   exceptions:                              # what needs attention, worst first; silence says how much was checked (home_exceptions)
     tables: [ home_exceptions ]
-    place: { draw: { Sev: chip }, rows: 9 }
+    place: { draw: { Sev: chip }, rows: 6 }
     sutra:
       kind: table
       title: "Exceptions · ${size($.home_exceptions[?@.SEVERITY == 'high'])} high · ${size($.home_exceptions[?@.SEVERITY == 'medium'])} medium · ${size($.home_exceptions[?@.SEVERITY == 'low'])} low"

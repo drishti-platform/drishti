@@ -94,6 +94,13 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 3. Vyuha requests wave 2: Drishti's adoption only (the product work moved to i9b's timeframe, owner 2026-11-30).
 4. Windows CI remaining steps.
 5. The 12 risky production items (PRODUCTION_RISKY_TRIAGE.md).
+6. (owner 2026-12-01, microkernel review O1-A/O2) Microkernel part 2: ask pool + watchdog (MK-2), governor (MK-3), probe child (MK-7),
+   module executors (MK-6); the python engine fold (W2/W3) and wiring the five platform engines; the review's 9 "later" items
+   (~/drishti-bench-scratch/plans/i9b-microkernel-review.md).
+7. Lake 0.9.4 (stacked on 0.9.3).
+8. Rachana 1.3.1 (RCH-011 budgets, Opus) if not in 1.3.0; the Elements half of bulk selection if the homes lane was not closed in time.
+9. Homes phase 2 (nine roles) if Elements 3.5.0 is not released before i9b's freeze; with it the whole Homes rework.
+
 
 ## How i9 is built: no fix–build–fix loops (owner 2026-11-29)
 i8 lost most of its tokens in loops: drill red → fix lane → rerun red at the gate → fix again. Causes: a default flipped with

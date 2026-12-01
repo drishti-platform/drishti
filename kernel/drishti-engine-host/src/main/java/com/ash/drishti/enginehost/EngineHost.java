@@ -325,7 +325,7 @@ public final class EngineHost implements AutoCloseable {
         return l == null ? List.of() : l.jars();
     }
 
-    /** "provides engine API 0.1, tools 1.1, Lake 0.9, Rachana 1.0" (17.5 rule 5). */
+    /** "provides engine API 0.1.1, tools 1.1, Lake 0.9, Rachana 1.0" (17.5 rule 5). */
     public String platform() {
         return settings.provided().line();
     }

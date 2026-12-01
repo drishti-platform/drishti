@@ -31,7 +31,7 @@ server's engine lib folder and writing its engine file. Nothing is compiled into
 | `server.enginehost` | the server | the ports wired to the router, the access rules, the EL compiler, the packs and the audit log; the REST API; the `engineHost` health entry; the metrics; each engine attached to the engine switches |
 
 The server provides `engine-api`, `engine-host`, drishti-tools, Drishti Lake and Rachana to every engine JAR. `GET /api/v1/engines/platform`
-and Admin → Engines state the versions in one line: "provides engine API 0.1, tools 1.1, Lake 0.9, Rachana 1.1".
+and Admin → Engines state the versions in one line: "provides engine API 0.1.1, tools 1.1, Lake 0.9, Rachana 1.1".
 The server also provides its JavaCPP and OpenBLAS (`org.bytedeco.*`) to every engine, parent-first, one copy per JVM: the page's `native`
 entry says which OpenBLAS the server bound. An engine JAR never carries them (a JNI library loads in one class loader only).
 

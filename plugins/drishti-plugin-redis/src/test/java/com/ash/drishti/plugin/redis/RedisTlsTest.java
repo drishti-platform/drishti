@@ -196,7 +196,7 @@ class RedisTlsTest {
         RedisSourcePlugin p = new RedisSourcePlugin();
         p.start(DatedSourceContract.context(s));
         try {
-            assertThat(p.health()).startsWith("UP").containsPattern("TLS certificate CN=client \\(tls.cert-file\\) expires in \\d+ days");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP").containsPattern("TLS certificate CN=client \\(tls.cert-file\\) expires in \\d+ days");
         } finally {
             p.close();
         }

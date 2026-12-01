@@ -29,6 +29,7 @@ import com.ash.drishti.api.SourceCapabilities;
 import com.ash.drishti.api.SourceContext;
 import com.ash.drishti.api.SourcePlugin;
 import com.ash.drishti.api.UnreadableData;
+import com.ash.engine.Health;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -266,10 +267,11 @@ public final class DayFolderSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public Health health() {
         Snapshot s = snapshot;
         String detail = s.kinds().size() + " kinds, " + s.documents() + " documents";
-        return problem == null ? "UP (" + detail + ")" : "DEGRADED: " + problem + " (serving the previous scan: " + detail + ")";
+        return problem == null ? new Health(Health.State.UP, List.of(detail), Instant.now())
+                : Health.degraded(Instant.now(), problem + " (serving the previous scan: " + detail + ")");
     }
 
     @Override

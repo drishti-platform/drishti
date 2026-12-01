@@ -123,7 +123,7 @@ class MongoSourcePluginTest extends DatedSourceContract {
         assertThat(plugin().reverse(EntityRef.of("x", "CP-X"), "counterparty", AsOf.of(LocalDate.of(2026, 9, 1)))).isEmpty();
         assertThat(plugin().cacheStats()).containsEntry("kinds", 2).containsEntry("ids", 3);
         assertThat(plugin().lastUpdate()).isNotNull();
-        assertThat(plugin().health()).isEqualTo("UP");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(plugin().health())).isEqualTo("UP");
     }
 
     /** Runs the loader's command line over these lines, into database {@code database}. */
@@ -265,7 +265,7 @@ class MongoSourcePluginTest extends DatedSourceContract {
                 assertThat(day.value("mtm", 0)).isEqualTo(2.0);
                 assertThat(day.value("mtm", 1)).isNull();
                 assertThat(day.value("book", 1)).isEqualTo("B-2");
-                assertThat(p.health()).startsWith("UP (no books_columns collection");
+                assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP (no books_columns collection");
             } finally {
                 p.close();
             }

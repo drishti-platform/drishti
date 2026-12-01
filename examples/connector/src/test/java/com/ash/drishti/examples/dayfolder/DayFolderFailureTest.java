@@ -65,19 +65,19 @@ class DayFolderFailureTest {
         Files.writeString(day, "{\"id\":\"T-1\",\"mtm\":1}\n");
         DayFolderSourcePlugin p = new DayFolderSourcePlugin();
         p.start(DatedSourceContract.context(Map.of("root", dir.toString(), "rescan-seconds", "0")));
-        assertThat(p.health()).startsWith("UP");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP");
 
         Files.writeString(day, "{\"id\":\"T-1\",\"mtm\":2}\n{broken\n");
         p.purgeCaches();                                                  // rescans; this one fails
 
-        assertThat(p.health()).startsWith("DEGRADED");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DEGRADED");
         assertThat(p.listingProblem("trade")).isPresent();
         assertThat(p.fetch(EntityRef.of("trade", "T-1"), AsOf.of(LocalDate.of(2026, 9, 28))).orElseThrow().data().get("mtm").asDouble())
                 .isEqualTo(1);                                            // the previous scan still answers
 
         Files.writeString(day, "{\"id\":\"T-1\",\"mtm\":3}\n");
         p.purgeCaches();                                                  // the next good scan heals it
-        assertThat(p.health()).startsWith("UP");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP");
         assertThat(p.listingProblem("trade")).isEmpty();
     }
 }

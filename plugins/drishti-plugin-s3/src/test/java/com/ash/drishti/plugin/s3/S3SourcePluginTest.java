@@ -84,7 +84,7 @@ class S3SourcePluginTest {
     void readsUndatedAndDatedDocumentsFindsThemAndStaysInsideItsPrefix() throws Exception {
         S3SourcePlugin p = plugin(endpoint());
         try {
-            assertThat(p.health()).isEqualTo("UP");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP");
             assertThat(p.manifest().kinds()).containsExactlyInAnyOrder("trade", "counterparty");
             assertThat(mtm(p, "T-1", LocalDate.of(2026, 9, 29))).isEqualTo(99);
             assertThat(mtm(p, "T-1", LocalDate.of(2026, 9, 28))).isEqualTo(98);
@@ -105,7 +105,7 @@ class S3SourcePluginTest {
     void anUnreachableStoreShowsInHealthAndTheConnectorStillStarts() {
         S3SourcePlugin p = plugin("http://127.0.0.1:1");
         try {
-            assertThat(p.health()).startsWith("DOWN");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN");
         } finally {
             p.close();
         }

@@ -145,7 +145,7 @@ class DeltaUnreadableTest {
                 .hasMessageContaining("relayout --force");
         assertThatThrownBy(() -> p.columns("trade", List.of("mtm"), AsOf.of(D30))).isInstanceOf(UnreadableData.class);
         assertThat(p.fetch(EntityRef.of("trade", "T-001"), AsOf.of(D29))).isPresent();      // the other date reads
-        assertThat(p.health()).startsWith("DEGRADED: cannot read trade 2026-09-30: ").contains("BROTLI");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DEGRADED: cannot read trade 2026-09-30: ").contains("BROTLI");
         // the newest date's ids could not be listed at start: type-ahead has none, and searches are told so
         assertThat(p.search("trade", "", 100)).isEmpty();
         assertThat(p.listingProblem("trade")).hasValueSatisfying(why -> assertThat(why).contains("BROTLI").contains("it lists none"));
@@ -156,7 +156,7 @@ class DeltaUnreadableTest {
         Path root = lake();
         DeltaSourcePlugin p = plugin(root);
         assertThat(p.search("trade", "", 100)).hasSize(40);
-        assertThat(p.health()).startsWith("UP");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP");
         Path broken = parquet(date(root, D30)).get(0);
         byte[] good = Files.readAllBytes(broken);
         Files.write(broken, java.util.Arrays.copyOf(good, good.length / 2));       // truncated in place
@@ -166,13 +166,13 @@ class DeltaUnreadableTest {
         assertThat(p.listingProblem("trade")).hasValueSatisfying(why -> assertThat(why).contains("2026-09-30").contains("it lists those of"));
         assertThatThrownBy(() -> p.fetch(EntityRef.of("trade", "T-001"))).as("a failure, not 'not held': Drishti Lake says LK-1006 and the words reach the caller")
                 .isInstanceOf(UnreadableData.class).hasMessageContaining("trade 2026-09-30 cannot be read");
-        assertThat(p.health()).startsWith("DEGRADED: cannot read trade 2026-09-30: ");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DEGRADED: cannot read trade 2026-09-30: ");
         Files.write(broken, good);                                                  // repaired
         p.purgeCaches();
         p.reindex();
         assertThat(p.fetch(EntityRef.of("trade", "T-001"))).isPresent();
         assertThat(p.listingProblem("trade")).isEmpty();
-        assertThat(p.health()).isEqualTo("UP (engine: native)");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP (engine: native)");
     }
 
     @Test
@@ -181,7 +181,7 @@ class DeltaUnreadableTest {
         Files.delete(root.resolve("desk/trade/_delta_log/00000000000000000000.json"));
         DeltaSourcePlugin p = plugin(root);
         assertThatThrownBy(() -> p.fetch(EntityRef.of("trade", "T-001"))).as("a failure, not 'not held'").isInstanceOf(RuntimeException.class);
-        assertThat(p.health()).startsWith("DEGRADED: cannot read trade log: ");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DEGRADED: cannot read trade log: ");
     }
 
     @Test
@@ -193,6 +193,6 @@ class DeltaUnreadableTest {
         assertThatThrownBy(() -> p.fetch(EntityRef.of("trade", "T-001"), AsOf.of(D30))).isInstanceOf(UnreadableData.class)
                 .hasMessageContaining("trade 2026-09-30 cannot be read").hasMessageContaining("LZ4 Parquet page cannot be decoded")
                 .hasMessageContaining(f.getFileName().toString());
-        assertThat(p.health()).startsWith("DEGRADED: cannot read trade 2026-09-30: ").contains("LZ4");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DEGRADED: cannot read trade 2026-09-30: ").contains("LZ4");
     }
 }

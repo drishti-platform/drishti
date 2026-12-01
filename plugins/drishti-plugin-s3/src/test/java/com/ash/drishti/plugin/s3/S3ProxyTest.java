@@ -104,7 +104,7 @@ class S3ProxyTest {
             S3SourcePlugin p = plugin(plain(), Map.of("proxy.url", proxy.url(), "proxy.username", "svc", "proxy.password", "pw"));
             try {
                 assertThat(proxy.forwarded()).isPositive();
-                assertThat(p.health()).startsWith("UP via proxy").doesNotContain("pw");
+                assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP (via proxy").doesNotContain("pw");
             } finally {
                 p.close();
             }
@@ -120,8 +120,8 @@ class S3ProxyTest {
             more.put("proxy.password", "pw");
             S3SourcePlugin p = plugin("https://localhost:" + https.getAddress().getPort(), more);
             try {
-                assertThat(proxy.connects()).as(p.health() + " rejected=" + proxy.rejected() + " reqs=" + proxy.requests() + " auth=" + proxy.authorizations()).isPositive();
-                assertThat(p.health()).startsWith("UP").contains("via proxy");
+                assertThat(proxy.connects()).as(com.ash.drishti.api.lifecycle.HealthView.line(p.health()) + " rejected=" + proxy.rejected() + " reqs=" + proxy.requests() + " auth=" + proxy.authorizations()).isPositive();
+                assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP").contains("via proxy");
             } finally {
                 p.close();
             }
@@ -134,7 +134,7 @@ class S3ProxyTest {
             S3SourcePlugin p = plugin(plain(), Map.of("proxy.url", proxy.url(), "proxy.no-proxy", "127.0.0.1"));
             try {
                 assertThat(proxy.served()).isZero();
-                assertThat(p.health()).startsWith("UP").contains("not used for 127.0.0.1");
+                assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP").contains("not used for 127.0.0.1");
             } finally {
                 p.close();
             }
@@ -148,11 +148,11 @@ class S3ProxyTest {
             S3SourcePlugin inherits = plugin(plain(), Map.of());
             int viaSite = proxy.forwarded();
             assertThat(viaSite).isPositive();
-            assertThat(inherits.health()).contains("(site default)");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(inherits.health())).contains("(site default)");
             inherits.close();
             S3SourcePlugin direct = plugin(plain(), Map.of("proxy", "none"));
             assertThat(proxy.forwarded()).isEqualTo(viaSite);
-            assertThat(direct.health()).isEqualTo("UP");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(direct.health())).isEqualTo("UP");
             direct.close();
         }
     }

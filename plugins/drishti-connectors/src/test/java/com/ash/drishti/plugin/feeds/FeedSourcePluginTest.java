@@ -48,7 +48,7 @@ class FeedSourcePluginTest {
     @Test
     void nyFedSofrBecomesARateFixingWithHistory() throws Exception {
         FeedSourcePlugin p = feed("nyfed-sofr", "nyfed-sofr.json");
-        assertThat(p.health()).isEqualTo("UP");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP");
         assertThat(p.manifest().kinds()).containsExactly("rate-fixing");
         EntityDocument d = get(p, "rate-fixing", "FIX-SOFR-NYFED", null);
         assertThat(d.data().get("ADMINISTRATOR").asText()).contains("New York");
@@ -99,7 +99,7 @@ class FeedSourcePluginTest {
     @Test
     void anUnreachableFeedIsReportedNotFatal() throws Exception {
         FeedSourcePlugin p = feed("nyfed-sofr", "does-not-exist.json");
-        assertThat(p.health()).startsWith("DOWN:");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN:");
         assertThat(p.fetch(EntityRef.of("rate-fixing", "FIX-SOFR-NYFED"), AsOf.LATEST)).isEmpty();
     }
 }

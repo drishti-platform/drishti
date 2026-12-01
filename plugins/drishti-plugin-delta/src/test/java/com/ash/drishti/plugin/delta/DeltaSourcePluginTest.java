@@ -249,7 +249,7 @@ class DeltaSourcePluginTest extends DatedSourceContract {
 
     @Test
     void healthAndCacheStatsNameTheEngine() throws Exception {
-        assertThat(plugin().health()).isEqualTo("UP (engine: " + engine() + ")");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(plugin().health())).isEqualTo("UP (engine: " + engine() + ")");
         assertThat(plugin().cacheStats()).containsEntry("engine", engine());
     }
 }

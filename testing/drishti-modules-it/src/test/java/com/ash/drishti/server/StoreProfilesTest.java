@@ -48,7 +48,7 @@ class StoreProfilesTest {
             assertThat(registry.failures()).doesNotContainKey(store);
             assertThat(registry.plugin(store)).as(store).isPresent();
             // table kinds are listed in the background once the database answers; reads meanwhile fail and health says so
-            assertThat(registry.plugin(store).orElseThrow().health()).as(store).startsWith("DOWN");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(registry.plugin(store).orElseThrow().health())).as(store).startsWith("DOWN");
         }
         assertThat(registry.plugin("demo")).isPresent();
     }

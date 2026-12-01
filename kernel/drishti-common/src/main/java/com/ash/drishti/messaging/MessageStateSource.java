@@ -362,10 +362,7 @@ public abstract class MessageStateSource implements SourcePlugin {
             return h;
         }
         List<String> notes = new java.util.ArrayList<>(h.reasons());
-        String expiry = tls == null ? "" : tls.expiryNote(now);
-        if (!expiry.isEmpty()) {
-            notes.add("tls: " + expiry);
-        }
+        notes.addAll(com.ash.drishti.api.lifecycle.ConnectionNotes.of(tls, null, null, now));
         if (store != null && store.overBudget()) {
             double gib = 1024.0 * 1024 * 1024;                // the unit of state.max-gb
             notes.add("state store over its budget: " + Math.round(store.sizeOnDisk() / gib * 10) / 10.0 + " of "

@@ -70,7 +70,7 @@ public final class YFinanceSourcePlugin implements SourcePlugin {
     private volatile YFinanceSettings settings;
     private volatile HttpFetcher fetcher;
     private volatile SourceContext context;
-    private volatile String health = "UP";
+    private volatile com.ash.engine.Health health = com.ash.engine.Health.up(java.time.Instant.now());
     private com.ash.tools.net.ProxySettings proxy = com.ash.tools.net.ProxySettings.none();
     private volatile Instant lastUpdate;
     /** The symbol beta and correlation are measured against (setting {@code benchmark}); empty: none. */
@@ -192,11 +192,11 @@ public final class YFinanceSourcePlugin implements SourcePlugin {
             }
             cache.put(symbol, f);
             lastUpdate = f.at();
-            health = proxy.annotate("UP", settings.baseUrl());
+            health = com.ash.drishti.api.lifecycle.ConnectionNotes.up(java.time.Instant.now(), null, proxy, settings.baseUrl(), java.util.List.of());
             mine.complete(f);
             return f;
         } catch (Exception e) {
-            health = proxy.annotate("DOWN: " + e.getMessage() + " (tried again on the next request)", settings.baseUrl());
+            health = com.ash.drishti.api.lifecycle.ConnectionNotes.down(java.time.Instant.now(), proxy, settings.baseUrl(), e.getMessage() + " (tried again on the next request)");
             if (cached != null) {
                 mine.complete(cached);
                 return cached;
@@ -236,7 +236,7 @@ public final class YFinanceSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
         return health;
     }
 }

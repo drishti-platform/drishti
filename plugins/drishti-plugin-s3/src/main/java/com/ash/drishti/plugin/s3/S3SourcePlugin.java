@@ -343,13 +343,13 @@ public final class S3SourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
+        java.time.Instant now = java.time.Instant.now();
         String e = listingError != null ? listingError : lastError;
         if (e != null) {
-            return proxy.annotate("DOWN: " + e + " (retrying)", proxyTarget);
+            return com.ash.drishti.api.lifecycle.ConnectionNotes.down(now, proxy, proxyTarget, e + " (retrying)");
         }
-        String up = dated.enabled() ? "UP (" + dated.summary() + ")" : "UP";
-        return proxy.annotate(tls == null ? up : tls.annotate(up, java.time.Instant.now()), proxyTarget);
+        return com.ash.drishti.api.lifecycle.ConnectionNotes.up(now, tls, proxy, proxyTarget, dated.enabled() ? List.of(dated.summary()) : List.of());
     }
 
     @Override

@@ -27,6 +27,7 @@ public final class LifecycleRefused extends DrishtiException {
     private final LifecycleState state;
     private final Transition transition;
 
+    /** A refusal of {@code transition} for the part {@code type} {@code name} standing in {@code state}. */
     public LifecycleRefused(Lifecycle.Type type, String name, LifecycleState state, Transition transition) {
         super(ErrorCode.LIFECYCLE_REFUSED, type.word() + " " + name + " is " + state.word() + "; " + transition.word() + " is not allowed now ("
                 + allowed(state) + ")");
@@ -55,18 +56,22 @@ public final class LifecycleRefused extends DrishtiException {
         return ok.isEmpty() ? "it is shut down: a new instance starts with init" : "allowed: " + String.join(", ", ok);
     }
 
+    /** The sort of part that refused. */
     public Lifecycle.Type type() {
         return type;
     }
 
+    /** The name of the part that refused. */
     public String name() {
         return name;
     }
 
+    /** The state the part stood in. */
     public LifecycleState state() {
         return state;
     }
 
+    /** The transition that was refused. */
     public Transition transition() {
         return transition;
     }

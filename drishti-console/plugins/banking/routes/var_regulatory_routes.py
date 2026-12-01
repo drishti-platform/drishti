@@ -87,7 +87,8 @@ def _scope(words: list[str]) -> str | None:
 
 
 def _problem(e: BackendError) -> JSONResponse:
-    return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status)
+    from core.busy import problem as busy_problem
+    return busy_problem(e, e.status)                               # a busy or preparing refusal keeps its Retry-After and words
 
 
 @router.get("/var/backtesting")

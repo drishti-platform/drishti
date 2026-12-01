@@ -493,6 +493,21 @@ def put_pack_and_connector(inst: Install, engine_optional: bool = False) -> None
     (inst.home / "config" / "connectors").mkdir(parents=True, exist_ok=True)
     shutil.copy2(FIXTURES / "dropin-files.connector.yaml", inst.home / "config" / "connectors" / f"{PIN['connector']['name']}.yaml")
     load_observations(inst)
+    wait_pack_loaded(inst)
+
+
+def wait_pack_loaded(inst: Install, seconds: float = 120) -> None:
+    """Waits until the server's PackReloader has hot-loaded the dropped pack (its health answers 200); fails naming the pack and the last answer."""
+    name = PIN["pack"]["name"]
+    end = time.monotonic() + seconds
+    st, body = 0, ""
+    while True:
+        st, body = inst.call("GET", fill(API["packHealth"], id=name), timeout=10)
+        if st == 200:
+            return
+        if time.monotonic() >= end:
+            raise RuntimeError(f"the pack '{name}' was not loaded within {seconds:.0f} s of its drop; the last answer of its health: {st} {as_text(body)[:200]}")
+        time.sleep(1)   # wait-ok: the PackReloader polls the pack folders every few seconds
 
 
 def remove_pack_and_connector(inst: Install) -> None:

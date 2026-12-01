@@ -21,6 +21,7 @@ Against a Flight server (the heavy run, on the demo lake): every notebook's code
 then the Excel script, then the Java example when DRISHTI_EXAMPLES_JAVA_CP names its jars. Skipped when DRISHTI_FLIGHT_URL and a token
 are not set or the server does not answer; the direct lake notebook is skipped when the demo lake is not on disk.
 """
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import ast
 import json
 import os
@@ -102,7 +103,7 @@ def _contract_fields(kind):
     """The fields of a kind's data contract (modules/<module>/packs/<pack>/contracts/<kind>.contract.yaml): what a Flight read of the kind may ask for."""
     import yaml
     from resolved import pack_dirs
-    for p in sorted(f for d in pack_dirs(REPO / "config" / "packs").values() for f in d.glob(f"contracts/{kind}.contract.yaml")):
+    for p in sorted(f for d in pack_dirs().values() for f in d.glob(f"contracts/{kind}.contract.yaml")):
         doc = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
         if doc.get("kind") == kind:
             return {f["name"] for f in doc.get("fields") or []}
@@ -230,7 +231,14 @@ def test_direct_lake_notebook_runs(monkeypatch):
         pytest.importorskip(m)
     root = Path(os.environ.get("DRISHTI_DELTA_ROOT") or REPO / "data" / "delta" / "demo")
     if not (root / "trading" / "trade_endur").is_dir():
-        pytest.skip(f"the demo lake is not on disk at {root}")
+        # no lake of the owner's stack on this machine (a drill's checkout has none): the cached demo lake of the saved test data, read only
+        try:
+            from var_stack import shared_cache_folder
+            root = shared_cache_folder() / "delta"
+        except RuntimeError as e:
+            testenv.missing(f"the demo lake is not on disk at {root} and could not be built: {e}")
+    if not (root / "trading" / "trade_endur").is_dir():
+        testenv.missing(f"the demo lake is not on disk at {root}")
     # the notebook reads the lake where the lake file's root says; another test's server fixture sets DRISHTI_DATA_DIR to a folder of its own,
     # so the root checked above is handed over: the test and the notebook read the same lake
     monkeypatch.setenv("DRISHTI_DELTA_ROOT", str(root))

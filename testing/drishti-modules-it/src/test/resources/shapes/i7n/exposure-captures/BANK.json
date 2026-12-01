@@ -1,0 +1,17 @@
+{
+  "family" : "exposure-captures",
+  "case" : "BANK",
+  "request" : "POST /api/v1/risk/exposure/captures?asOf=2026-09-30",
+  "status" : 201,
+  "figures" : {
+    "peakPfe" : 2897620439,
+    "epe" : 947202991
+  },
+  "shape" : {
+    "id" : "string",
+    "capturedAt" : "string",
+    "epe" : "number",
+    "peakPfe" : "number",
+    "memberCount" : "number"
+  }
+}

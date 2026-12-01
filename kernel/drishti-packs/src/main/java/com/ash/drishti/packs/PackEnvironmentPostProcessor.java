@@ -111,6 +111,7 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
         List<Pack> packs = loader.loadEach(resolution, samples.select(resolution, List.copyOf(names), loader), failed);
         failed.forEach((n, why) -> System.getLogger(PackEnvironmentPostProcessor.class.getName()).log(System.Logger.Level.ERROR,
                 "pack {0} did not load and is not active (the other packs start): {1}", n, why));
+        refuseUnknownInProduction(env, names, failed);
         java.util.Set<String> suppressed = new java.util.LinkedHashSet<>();
         if (samples.hidden()) {                                                          // ... and the connectors only they use do not start
             suppressed.addAll(SamplePolicy.sampleOnlyConnectors(resolution, loader));
@@ -190,5 +191,25 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
         org.springframework.boot.context.properties.bind.Binder binder = org.springframework.boot.context.properties.bind.Binder.get(env);
         return t -> OfficialReaders.adjust(t, env::getProperty, prefix -> List.copyOf(binder.bind(prefix,
                 org.springframework.boot.context.properties.bind.Bindable.mapOf(String.class, String.class)).orElse(java.util.Map.of()).keySet()));
+    }
+
+    /**
+     * Under the production profile a pack the operator names (DRISHTI_PACKS, drishti.packs.enabled) that no layer has refuses the start with
+     * one line: a mistyped name must not leave a production server quietly without its pack. Development and demo only report it (Health,
+     * Admin -> Packs) and start: a broken part never stops the start, this one production refusal is the explicit exception (owner 2026-11-29).
+     */
+    static void refuseUnknownInProduction(org.springframework.core.env.Environment env, java.util.Collection<String> named, java.util.Map<String, String> failed) {
+        String profile = env.getProperty("drishti.profile", "").strip().toLowerCase(java.util.Locale.ROOT);
+        boolean production = profile.equals("production") || profile.equals("prod")
+                || profile.isEmpty() && env.acceptsProfiles(org.springframework.core.env.Profiles.of("prod", "production"));
+        if (!production) {
+            return;
+        }
+        List<String> unknown = named.stream().map(String::trim).filter(n -> !n.startsWith("-") && failed.getOrDefault(n, "").contains("(DRS-1041)")).toList();
+        if (!unknown.isEmpty()) {
+            throw new IllegalStateException(com.ash.drishti.common.Branding.current().productOr("The server") + " will not start under the production profile: DRISHTI_PACKS (drishti.packs.enabled) names "
+                    + (unknown.size() == 1 ? "a pack" : "packs") + " no layer has: " + String.join(", ", unknown)
+                    + ". Fix: correct the name or take it out (the development and demo profiles start and report it in Health)");
+        }
     }
 }

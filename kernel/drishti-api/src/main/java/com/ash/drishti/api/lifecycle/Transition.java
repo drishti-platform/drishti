@@ -19,7 +19,16 @@ import java.util.Locale;
 
 /** The five lifecycle transitions (docs/architecture/LIFECYCLE.md section 2), named as the engine specification names them. */
 public enum Transition {
-    INIT, START, SUSPEND, RESUME, SHUTDOWN;
+    /** Reads and validates a new part. */
+    INIT,
+    /** Starts an initialised part serving. */
+    START,
+    /** Stops new requests, keeping state. */
+    SUSPEND,
+    /** Serves again after a suspend. */
+    RESUME,
+    /** Ends the part. */
+    SHUTDOWN;
 
     /** The word used in the REST paths, the audit and Admin ({@code suspend}). */
     public String word() {

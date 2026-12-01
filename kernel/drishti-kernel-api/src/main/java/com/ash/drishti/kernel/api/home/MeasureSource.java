@@ -37,6 +37,13 @@ public interface MeasureSource {
     /** Whether the engine runs on this node. */
     boolean on();
 
+    /**
+     * Whether the engine's inputs hold {@code date}'s data (firm-level, never a person's view of it): a Home asks only dates held, so an
+     * empty day never opens an engine session (the Home's history asked each calendar day). Unknown is never "held": a source that cannot
+     * say from the dates its sources keep finds out once and keeps the answer for the data's version.
+     */
+    boolean holds(LocalDate date);
+
     /** One KPI figure, empty when the engine has none (no data for the date, the person may see nothing). */
     OptionalDouble kpi(Principal p, String measure, Map<String, Object> args, LocalDate date);
 

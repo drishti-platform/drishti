@@ -1,0 +1,55 @@
+{
+  "family" : "var-what-if",
+  "case" : "BANK-eur",
+  "request" : "POST /api/v1/risk/var/what-if?asOf=2026-09-30&ccy=EUR",
+  "status" : 200,
+  "figures" : {
+    "currency" : "EUR",
+    "canonical" : "NODE:MGMT~BANK",
+    "esConfidence" : 0.975,
+    "confidence" : 0.99,
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "scope" : "string",
+    "canonical" : "string",
+    "businessDate" : "string",
+    "currency" : "string",
+    "confidence" : "number",
+    "esConfidence" : "number",
+    "before" : {
+      "var" : "number",
+      "es" : "number",
+      "stressedVar" : "number"
+    },
+    "after" : {
+      "var" : "number",
+      "es" : "number",
+      "stressedVar" : "number"
+    },
+    "change" : {
+      "var" : "number",
+      "es" : "number"
+    },
+    "items" : {
+      "[]" : {
+        "label" : "string",
+        "factor" : "number",
+        "standaloneVar" : "number",
+        "incrementalVar" : "number",
+        "incrementalAlone" : "number",
+        "componentVar" : "number"
+      }
+    },
+    "limit" : {
+      "limit" : "number",
+      "useBefore" : "number",
+      "useAfter" : "number",
+      "statusBefore" : "string",
+      "status" : "string",
+      "near" : "number"
+    },
+    "engine" : "string",
+    "note" : "string"
+  }
+}

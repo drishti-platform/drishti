@@ -16,6 +16,7 @@
 key, W, I, U) opens its card, and the card fills with the engine's answer (Why asks the one Explain), the cells a what-if changes, the list of
 functions. The cards' script finds the screen by its root attribute; a script that misses it exits silently and the buttons do nothing, so
 every test here clicks and asserts the card's content, never only that the page loaded."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import pytest
 
 pytest.importorskip("playwright")
@@ -39,7 +40,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

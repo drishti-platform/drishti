@@ -30,7 +30,9 @@ from wb_live import BROWSER_WAIT_MS, TOKEN_SECRET, _stack  # noqa: E402
 
 import pdui_data  # noqa: E402
 
-pytestmark = pytest.mark.spread
+# one group on one worker with test_pack_designer(_source)_browser.py: they share the session server of the designer (a server of its own,
+# sign-in on, the files store in its folder); spread, every worker that took one of their tests started and kept one more server
+pytestmark = pytest.mark.xdist_group("pack_designer")
 ROOT = CONSOLE.parent
 LONG = max(BROWSER_WAIT_MS, 240_000)                    # the read, the draft and the fourteen checks are real work
 
@@ -71,7 +73,7 @@ def test_the_old_url_redirects_to_the_designer(browser, designer):
 
 def test_files_in_combinations_a_live_screen_that_follows_the_yaml_a_module_downloaded(browser, designer, tmp_path):
     base = str(designer)
-    files = pdui_data.make(ROOT / "data" / "pdui-test" / tmp_path.name)     # generated under the worktree's data/, never committed
+    files = pdui_data.make(tmp_path / "pdui")     # the browser uploads the files: they live in the test's own folder, never under the checkout
     try:
         ctx = browser.new_context(viewport={"width": 1500, "height": 950})
         page = ctx.new_page()
@@ -136,7 +138,7 @@ def test_files_in_combinations_a_live_screen_that_follows_the_yaml_a_module_down
         ctx.close()
     finally:
         import shutil
-        shutil.rmtree(ROOT / "data" / "pdui-test" / tmp_path.name, ignore_errors=True)
+        shutil.rmtree(tmp_path / "pdui", ignore_errors=True)
 
 
 def test_an_array_of_records_becomes_a_child_table_by_a_switch(browser, designer, tmp_path):
@@ -144,7 +146,7 @@ def test_an_array_of_records_becomes_a_child_table_by_a_switch(browser, designer
     again, it is gone; CASHFLOWS (1.5) switched on becomes one. Runs after the test that makes a module, on purpose."""
     import json
     base = str(designer)
-    folder = ROOT / "data" / "pdui-test" / ("children-" + tmp_path.name)
+    folder = tmp_path / "children"
     folder.mkdir(parents=True, exist_ok=True)
     f = folder / "deal.2026-07-08.jsonl"
     f.write_text("".join(json.dumps({"TRADE_ID": f"D{i:03d}", "PRODUCT_TYPE": ["IRS", "CCS"][i % 2], "NOTIONAL": 1000 * (i + 1),

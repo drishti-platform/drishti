@@ -1,0 +1,70 @@
+{
+  "family" : "exposure-what-if",
+  "case" : "CPTY-paths-both-q99",
+  "request" : "POST /api/v1/risk/exposure/what-if?asOf=2026-09-30",
+  "status" : 200,
+  "figures" : {
+    "canonical" : "CPTY:CP-ALDERSHOT",
+    "confidence" : 0.99,
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "scope" : "string",
+    "canonical" : "string",
+    "businessDate" : "string",
+    "runId" : "string",
+    "confidence" : "number",
+    "method" : "string",
+    "base" : {
+      "epe" : "number",
+      "eepe" : "number",
+      "peakPfe" : "number",
+      "peakEe" : "number",
+      "ce" : "number",
+      "peakPfeTenor" : "string"
+    },
+    "with" : {
+      "epe" : "number",
+      "eepe" : "number",
+      "peakPfe" : "number",
+      "peakEe" : "number",
+      "ce" : "number",
+      "peakPfeTenor" : "string"
+    },
+    "incremental" : {
+      "epe" : "number",
+      "eepe" : "number",
+      "peakPfe" : "number",
+      "peakEe" : "number",
+      "ce" : "number",
+      "profile" : {
+        "[]" : {
+          "tenor" : "string",
+          "date" : "string",
+          "t" : "number",
+          "eeBase" : "number",
+          "ee" : "number",
+          "pfeBase" : "number",
+          "pfe" : "number",
+          "incrementalEe" : "number",
+          "incrementalPfe" : "number"
+        }
+      }
+    },
+    "candidates" : "number",
+    "items" : {
+      "[]" : {
+        "tradeId" : "string",
+        "label" : "string",
+        "nettingSet" : "string",
+        "peakPfeAlone" : "number",
+        "incrementalPeakPfe" : "number"
+      }
+    },
+    "flags" : {
+      "[]" : "string"
+    },
+    "note" : "string",
+    "engine" : "string"
+  }
+}

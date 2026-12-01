@@ -1,0 +1,33 @@
+{
+  "family" : "exposure-contributions",
+  "case" : "BANK-by-legalEntity",
+  "request" : "GET /api/v1/risk/exposure/scope/contributions?asOf=2026-09-30&scope=BANK&by=legal-entity",
+  "status" : 200,
+  "figures" : {
+    "total" : 2897620439,
+    "canonical" : "BANK",
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "scope" : "string",
+    "canonical" : "string",
+    "businessDate" : "string",
+    "by" : "string",
+    "figure" : "string",
+    "date" : "string",
+    "total" : "number",
+    "rows" : {
+      "[]" : {
+        "key" : "string",
+        "scope" : "string",
+        "label" : "string",
+        "kind" : "string",
+        "value" : "number",
+        "pct" : "number",
+        "incremental" : "number"
+      }
+    },
+    "parts" : "number",
+    "truncated" : "boolean"
+  }
+}

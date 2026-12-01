@@ -1,0 +1,8 @@
+{
+  "family" : "exposure-profile",
+  "case" : "CPTY-csv",
+  "request" : "GET /api/v1/risk/exposure/scope/profile?asOf=2026-09-30&scope=CPTY%3ACP-ALDERSHOT&format=csv",
+  "status" : 200,
+  "figures" : { },
+  "shape" : { }
+}

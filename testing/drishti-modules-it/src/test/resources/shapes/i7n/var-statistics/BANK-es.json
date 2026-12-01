@@ -1,0 +1,41 @@
+{
+  "family" : "var-statistics",
+  "case" : "BANK-es",
+  "request" : "GET /api/v1/risk/var/statistics?scope=NODE%3AMGMT%7EBANK&measure=es",
+  "status" : 200,
+  "figures" : { },
+  "shape" : {
+    "node" : "string",
+    "measure" : "string",
+    "period" : "string",
+    "from" : "string",
+    "to" : "string",
+    "preview" : "boolean",
+    "previewNote" : "string",
+    "records" : "number",
+    "synthetic" : "number",
+    "periodEnd" : {
+      "date" : "string",
+      "value" : "number",
+      "resultVersion" : "number",
+      "captureId" : "string"
+    },
+    "average" : "number",
+    "high" : {
+      "date" : "string",
+      "value" : "number",
+      "resultVersion" : "number",
+      "captureId" : "string"
+    },
+    "low" : {
+      "date" : "string",
+      "value" : "number",
+      "resultVersion" : "number",
+      "captureId" : "string"
+    },
+    "missing" : {
+      "[]" : "string"
+    },
+    "fiscalYearEnd" : "string"
+  }
+}

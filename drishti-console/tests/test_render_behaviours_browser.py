@@ -20,6 +20,7 @@ per-column filter funnels and Chart any table, drawn inside the container; no co
 sheet inside the container. ``navigation: 'follow'`` lets a link be a
 link. ``subscribe(fn)`` takes the host's own channel. The candlestick prints the server's texts. No request leaves the origin, no CSP
 violation, no script error, and window.open is never called."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import copy
 import json
 
@@ -53,7 +54,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

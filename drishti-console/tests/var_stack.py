@@ -27,6 +27,8 @@ from pathlib import Path
 
 import pytest
 
+import testenv  # noqa: E402 - the drill-aware skip (tools/testenv.py)
+
 ROOT = Path(__file__).resolve().parents[2]
 RISK = ("scenario-pv", "fx-scenario", "scenario-set")   # the system baskets are no data: seeded (DRISHTI_VAR_SYSTEM_BASKETS_SEED)
 
@@ -92,7 +94,7 @@ def shared_folder(tmp_path_factory) -> Path:
 
     got = browser_harness.shared_once(browser_harness.run_dir(tmp_path_factory), "shared-lake", make)
     if got["error"]:
-        pytest.skip(got["error"])
+        testenv.missing(got["error"])
     return Path(got["folder"])
 
 
@@ -118,18 +120,24 @@ def own_folders(tmp_path_factory, shared: bool = False) -> dict[str, str]:
     """The settings that keep a server's writes off its (cached, read-only) lake: its VaR hot folder and the roots it publishes the official
     VaR and exposure results to. ``shared``: inside the server's scratch folder (the same settings for every file that shares it)."""
     if shared:
-        return {"DRISHTI_VAR_HOT_DIR": "data/var/hot", "DRISHTI_VAR_OFFICIAL_ROOT": "data/var/official", "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": "data/ccr/official"}
-    return {"DRISHTI_VAR_HOT_DIR": str(tmp_path_factory.mktemp("var-hot")), "DRISHTI_VAR_OFFICIAL_ROOT": str(tmp_path_factory.mktemp("var-official")),
-            "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": str(tmp_path_factory.mktemp("ccr-official"))}
+        return {"DRISHTI_VAR_HOT_DIR": "data/var/hot", "DRISHTI_VAR_OFFICIAL_ROOT": "data/var/official", "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": "data/ccr/official",
+                "LAKE_VAR_OFFICIAL_ROOT": "data/var/official", "LAKE_CCR_OFFICIAL_ROOT": "data/ccr/official"}
+    var_root, ccr_root = str(tmp_path_factory.mktemp("var-official")), str(tmp_path_factory.mktemp("ccr-official"))
+    # the publisher (DRISHTI_*) and the readers (LAKE_*: var-results, exposure-results, the engine's var-history) are two settings: both set
+    return {"DRISHTI_VAR_HOT_DIR": str(tmp_path_factory.mktemp("var-hot")), "DRISHTI_VAR_OFFICIAL_ROOT": var_root, "LAKE_VAR_OFFICIAL_ROOT": var_root,
+            "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": ccr_root, "LAKE_CCR_OFFICIAL_ROOT": ccr_root}
 
 
-def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = False, heap: str = VAR_HEAP, **env: str):
+def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = False, heap: str = VAR_HEAP, route: str | None = None, **env: str):
     """A real server and console over ``lake`` (the shared lake: its today is the lake's last date, :data:`SHARED_TODAY`), its VaR engine
     ready; ``env``: more DRISHTI_* settings. Its VaR hot folder and the roots
     it publishes the official VaR and exposure results to (``<root>/risk-results``, VAR_GUIDE section 19, EXPOSURE_GUIDE section 20; the
     exposure root defaults to the lake's own) are its own: the lake is read, never written.
 
     ``auth``: sign-in on (the development administrator: drishti-dev-admin / drishti-dev-admin123).
+
+    ``route``: ``"engine"`` or ``"in-tree"``: the four risk route switches (var, var consumers, exposure, SIMM) set to it (i9a, T13); None leaves
+    the shipped defaults (every risk route on the engine: the engine JARs must be in lib/engines). A switch named in ``env`` wins.
 
     ``shared``: the file only reads (TEST_HARNESS.md, "Shared read-only servers"): the next file on this worker asking for the same lake
     and settings gets this server without a start. Its own folders are then inside the server's scratch folder (relative to it), so the
@@ -138,6 +146,8 @@ def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = 
     from wb_live import _stack
 
     own = own_folders(tmp_path_factory, shared)
+    if route is not None:
+        env = {"DRISHTI_VAR_ROUTE": route, "DRISHTI_VAR_CONSUMERS_ROUTE": route, "DRISHTI_EXPOSURE_ROUTE": route, "DRISHTI_SIMM_ROUTE": route, **env}
 
     def ready(st):   # once per start: the engine answers, and what the server does by itself at start is done (_start_captures_done)
         _engine_ready(str(st), opener=signed_in(str(st)) if auth else None)

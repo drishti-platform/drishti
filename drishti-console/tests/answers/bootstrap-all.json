@@ -715,6 +715,11 @@
       "module" : "banking",
       "pack" : "market-risk"
     },
+    "VOFS" : {
+      "loaded" : true,
+      "module" : "banking",
+      "pack" : "market-risk"
+    },
     "VRES" : {
       "loaded" : true,
       "module" : "banking",
@@ -1764,7 +1769,7 @@
     "state" : null,
     "title" : "Risk",
     "version" : null,
-    "words" : [ "VAR", "PVAR", "SMAT", "SWIN", "PREDEAL", "EXP", "FRSA", "SIMM", "MCUBE", "SENS", "RFAC", "PLAY", "CCUBE", "SCN", "STR", "FRTB", "PNL", "TVAL", "POS", "PORT", "PNLV", "SPV", "FXS", "SSET", "VLIM", "DPNL", "PNLH", "VRES", "VOFF", "SSPNL", "AGR", "CSA", "NSET", "LIM", "CVA", "SACCR", "COLL", "MC", "XRUN", "XPATH", "XOFC", "NSMTM", "CPMTM" ]
+    "words" : [ "VAR", "PVAR", "SMAT", "SWIN", "PREDEAL", "EXP", "FRSA", "SIMM", "MCUBE", "SENS", "RFAC", "PLAY", "CCUBE", "SCN", "STR", "FRTB", "PNL", "TVAL", "POS", "PORT", "PNLV", "SPV", "FXS", "SSET", "VLIM", "DPNL", "PNLH", "VRES", "VOFF", "VOFS", "SSPNL", "AGR", "CSA", "NSET", "LIM", "CVA", "SACCR", "COLL", "MC", "XRUN", "XPATH", "XOFC", "NSMTM", "CPMTM" ]
   }, {
     "console-menus" : [ {
       "columns" : [ {

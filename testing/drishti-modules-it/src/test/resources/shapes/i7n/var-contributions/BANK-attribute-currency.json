@@ -1,0 +1,60 @@
+{
+  "family" : "var-contributions",
+  "case" : "BANK-attribute-currency",
+  "request" : "GET /api/v1/risk/var/scope/contributions?asOf=2026-09-30&parametric=false&scope=NODE%3AMGMT%7EBANK&by=attribute:CURRENCY",
+  "status" : 200,
+  "figures" : {
+    "var" : 112041646,
+    "total" : 7,
+    "canonical" : "NODE:MGMT~BANK",
+    "currency" : "USD",
+    "es" : 160143809
+  },
+  "shape" : {
+    "canonical" : "string",
+    "currency" : "string",
+    "intraday" : "null",
+    "by" : "string",
+    "attribute" : "string",
+    "masked" : "boolean",
+    "lens" : {
+      "horizon" : "string",
+      "method" : "null",
+      "label" : "string",
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "default" : "boolean",
+      "scenarios" : "number",
+      "windows" : "null",
+      "describe" : "string",
+      "set" : "string"
+    },
+    "var" : "number",
+    "es" : "number",
+    "sumStandalone" : "number",
+    "sumComponent" : "number",
+    "diversification" : "number",
+    "truncated" : "boolean",
+    "total" : "number",
+    "shown" : "number",
+    "rows" : {
+      "[]" : {
+        "key" : "string",
+        "scope" : "null",
+        "label" : "string",
+        "kind" : "string",
+        "standaloneVar" : "number",
+        "standaloneEs" : "number",
+        "componentVar" : "number",
+        "componentEs" : "number",
+        "pct" : "number",
+        "incrementalVar" : "number",
+        "marginalPer1m" : "null",
+        "attribute" : "string",
+        "trades" : "number",
+        "level" : "string"
+      }
+    },
+    "computeMs" : "number"
+  }
+}

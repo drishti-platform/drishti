@@ -23,6 +23,7 @@ figure and every line of the explanation. The server-rendered page and the scrip
 2.9.11.e folded the drawer and the Why it moved tab into the one Explain (THIN_CONSOLE_DESIGN.md section 8.3, drishti-insight): every line
 of How this number was built is now the server's (VarNumberExplainer.java, checked below row for row), the tab is the drawer's Why it
 moved, and Explain › (E) opens it; the drawer's What-if moved to the toolbar."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import os
 import re
 import threading
@@ -283,7 +284,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed
-            pytest.skip(f"Chromium is not installed: {e}")
+            testenv.missing(f"Chromium is not installed: {e}")
         yield b
         b.close()
 

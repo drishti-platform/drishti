@@ -1,0 +1,25 @@
+{
+  "family" : "var-unswitched",
+  "case" : "currencies",
+  "request" : "GET /api/v1/risk/var/currencies",
+  "status" : 200,
+  "figures" : {
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "businessDate" : "string",
+    "listed" : {
+      "[]" : "string"
+    },
+    "available" : {
+      "[]" : "string"
+    },
+    "ready" : {
+      "USD" : "boolean",
+      "EUR" : "boolean",
+      "CAD" : "boolean",
+      "JPY" : "boolean",
+      "GBP" : "boolean"
+    }
+  }
+}

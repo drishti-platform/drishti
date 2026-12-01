@@ -129,7 +129,7 @@ def test_each_trading_landing_fills_from_the_servers_answers_and_fits(browser, t
                 assert page.locator(f"[data-tl-group='{gid}']").count() == 1, gid
             recents = page.locator("[data-tl-recents]").inner_text()
             assert "TRD MX-20000001" in recents
-        page.wait_for_timeout(200)
+        page.wait_for_timeout(200)   # wait-ok: the layout settles after the last dialog closes; the audit below reads the final widths
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
         assert not page.evaluate(AUDIT)
         assert not page.outside, page.outside                                          # no host but the console

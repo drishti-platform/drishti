@@ -25,7 +25,7 @@ from wb_live import BROWSER_WAIT_MS, _stack
 
 pytest.importorskip("playwright.async_api", reason="needs Playwright (pip install playwright)")
 
-from browser_harness import PAGES_AT_ONCE, SETTLED_JS, settled  # noqa: E402
+from browser_harness import PAGES_AT_ONCE, SETTLED_JS, load_timeout, settled  # noqa: E402
 from test_page_widths_browser import NO_SHARE, PACK, _pages  # noqa: E402 - the sweep's pages
 
 # Pages that are meant to be problem pages (a missing entity, a kind that does not exist, a share nobody may open).
@@ -95,7 +95,7 @@ async def _sweep(browsers, base: str, urls: list[str]) -> list[tuple]:
         async with gate:
             page = await ctx.new_page()
             try:
-                resp = await page.goto(base + url, wait_until="load", timeout=BROWSER_WAIT_MS)
+                resp = await page.goto(base + url, wait_until="load", timeout=load_timeout(url) or BROWSER_WAIT_MS)
                 await settled(page)                           # laid out by its own scripts, its requests answered, quiet
                 return url, resp.status, await page.evaluate(CONTENT), await page.evaluate(TARGETS), await page.evaluate(CLIPPED)
             finally:

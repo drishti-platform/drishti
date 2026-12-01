@@ -795,7 +795,7 @@ them the server still starts and every VaR route says which engine is missing).
 - **A change of your own in Risk:** run **Risk: build all** (IntelliJ launcher, VS Code task of the same name) in the `drishti-risk` project, copy
   `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar` from `java/risk-engine-market/target/` and `java/risk-engine-ccr/target/` into `drishti/lib/engines/` (replace the pair; never leave two
   JARs for one engine: the server blocks it, `ENG-1006`), and restart the server launcher. The JARs are files, so no Maven install of a branch is involved.
-- **VaR on the engine without touching the folder:** environment variable `DRISHTI_VAR_ROUTE=engine` (and `DRISHTI_VAR_CONSUMERS_ROUTE=engine`) on the server
+- **VaR back in the module without touching the folder:** environment variable `DRISHTI_VAR_ROUTE=in-tree` (and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`) on the server
   launcher: IntelliJ *Run → Edit Configurations → Environment variables*; PyCharm and VS Code `env` of the launch entry.
 - **Tests that compare the two paths** (`testing/drishti-modules-it`, [DEVELOPER_GUIDE.md section 6.1](DEVELOPER_GUIDE.md#61-testing-the-engine-path)): they use the JARs in
   `lib/engines`; to use another folder add `-Ddrishti.risk.jars=<folder>` to the Maven run's *VM options* (IntelliJ: Run configuration, *Runner → VM Options*; VS Code: the task's

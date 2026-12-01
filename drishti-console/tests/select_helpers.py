@@ -13,6 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 """Driving a <drishti-select> (drishti-inputs' Select) from a screen's browser test the way a person does: open it with a click, then
 click the option. The component is tested deeply against its harness (test_elements_inputs_browser.py); screens test their wiring."""
+import functools
 import os
 
 
@@ -167,6 +168,54 @@ def install_playwright_shim():
 DEFAULT_WAIT_MS = int(os.environ.get("DRISHTI_BROWSER_DEFAULT_WAIT_MS", "60000"))
 
 
+def _live_url(url: str) -> bool:
+    """True for an address of the owner's live stack (a node or the console, by loopback, host name or LAN address): liveports.py."""
+    import liveports
+    from urllib.parse import urlsplit
+    try:
+        parts = urlsplit(url)
+        return parts.port in liveports.LIVE_PORTS and liveports.is_local(parts.hostname or "", _local_names())
+    except ValueError:
+        return False
+
+
+def _refuse_live(route):
+    route.abort("connectionrefused")
+
+
+def live_pac() -> str:
+    """The proxy auto-config script that sends every URL on a live port to a closed port (nothing listens on 9) and everything else direct:
+    the browser refuses the live ports without a request interceptor (which would disable the HTTP cache and route every request through Python)."""
+    import liveports
+    ports = " || ".join(f"p === {p}" for p in sorted(liveports.LIVE_PORTS))
+    return ("function FindProxyForURL(url, host) { var m = /^[a-z]+:\\/\\/[^\\/?#]*:(\\d+)(?:[\\/?#]|$)/i.exec(url); var p = m ? parseInt(m[1], 10) : 0;"
+            f" if ({ports}) return 'PROXY 127.0.0.1:9'; return 'DIRECT'; }}")
+
+
+def pac_url() -> str:
+    import base64
+    return "data:application/x-javascript-config;base64," + base64.b64encode(live_pac().encode()).decode()
+
+
+def _with_live_block(name: str, kw: dict) -> dict:
+    """The launch options of a browser engine with the live-port PAC added; webkit has no PAC switch (its contexts keep the routing)."""
+    kw = dict(kw)
+    if name == "chromium":
+        # <-loopback> removes Chromium's implicit proxy bypass of loopback addresses, so the PAC sees them too
+        kw["args"] = list(kw.get("args") or []) + [f"--proxy-pac-url={pac_url()}", "--proxy-bypass-list=<-loopback>"]
+    elif name == "firefox":
+        prefs = dict(kw.get("firefox_user_prefs") or {})
+        prefs.update({"network.proxy.type": 2, "network.proxy.autoconfig_url": pac_url(), "network.proxy.allow_hijacking_localhost": True})
+        kw["firefox_user_prefs"] = prefs
+    return kw
+
+
+@functools.lru_cache(maxsize=1)
+def _local_names():
+    import liveports
+    return liveports.local_names()
+
+
 def install_playwright_timeouts():
     """Sets the default and the navigation timeout on every new context (sync and async API); a test that sets its own overrides it."""
     try:
@@ -180,8 +229,21 @@ def install_playwright_timeouts():
     def arm(ctx):
         ctx.set_default_timeout(DEFAULT_WAIT_MS)
         ctx.set_default_navigation_timeout(2 * DEFAULT_WAIT_MS)
+        if ctx.browser is None or ctx.browser.browser_type.name == "webkit":   # chromium and firefox carry the PAC from launch; webkit cannot, so it keeps the routing
+            ctx.route(_live_url, _refuse_live)
         return ctx
 
+    from playwright.sync_api import BrowserType
+    from playwright.async_api import BrowserType as ABrowserType
+    launch, alaunch = BrowserType.launch, ABrowserType.launch
+
+    def t_launch(self, **kw):
+        return launch(self, **_with_live_block(self.name, kw))
+
+    async def at_launch(self, **kw):
+        return await alaunch(self, **_with_live_block(self.name, kw))
+
+    BrowserType.launch, ABrowserType.launch = t_launch, at_launch
     new_context, new_page = Browser.new_context, Browser.new_page
     anew_context, anew_page = ABrowser.new_context, ABrowser.new_page
 

@@ -16,7 +16,6 @@
 package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
@@ -49,6 +48,7 @@ import org.junit.jupiter.api.Test;
  * the design's section 6 is reported as the i9 targets ({@code i9_targets_not_met}). A warm repeat of the bank headline that misses the
  * host's answer cache stops the run at once (the partial JSON says why).
  */
+@org.junit.jupiter.api.Tag("timing")   // runs alone, after the other lanes (the parent pom's timing-budget-tests; drishti.timing.skip=false in this module)
 class RiskSpeedCheckTest {
 
     static final String DATE = "2026-09-30";
@@ -74,15 +74,12 @@ class RiskSpeedCheckTest {
     static final String DESK = "DESK-000";
     static final String DESK_RULE = "DESK = '" + DESK + "'";
 
-    @BeforeAll
-    static void start() throws Exception {
-        positions = Integer.getInteger("speed.positions", 0);
-        assumeTrue(positions > 0 && positions <= 100_000, "no speed check asked (-Dspeed.positions, at most 100,000)");
-        String jars = SideBySide.riskJars();
-        assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
-        folder = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("speed-" + positions);
+    /**
+     * The speed check's lake: the demo lake and the vargen P&amp;L vectors loaded into it, built once under {@link PackagedServer#buildLake}'s lock
+     * and stamps (PreparedDateTest builds it through this too, in its own folder). {@code shared}: the folder holding the built lake/ and vargen/ (-Dspeed.lake: one shared copy).
+     */
+    static Path buildSpeedLake(Path folder, Path shared, int positions) throws Exception {
         // -Dspeed.lake: a folder holding a built lake/ and vargen/ (one shared copy, read only: lake data is data); none: built here once
-        Path shared = System.getProperty("speed.lake", "").isBlank() ? folder : Path.of(System.getProperty("speed.lake"));
         Path lake = shared.resolve("lake");
         PackagedServer.buildLake(lake, ONLY);
         Path vargen = shared.resolve("vargen");
@@ -99,6 +96,17 @@ class RiskSpeedCheckTest {
             }
             Files.writeString(vargen.resolve("LOADED"), "loaded\n");
         }
+        return lake;
+    }
+
+    @BeforeAll
+    static void start() throws Exception {
+        positions = Integer.getInteger("speed.positions", 0);
+        SideBySide.need(positions > 0 && positions <= 100_000, "no speed check asked (-Dspeed.positions, at most 100,000)");
+        String jars = SideBySide.riskJars();
+        SideBySide.requireRiskJars(jars);
+        folder = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("speed-" + positions);
+        Path lake = buildSpeedLake(folder, System.getProperty("speed.lake", "").isBlank() ? folder : Path.of(System.getProperty("speed.lake")), positions);
         String tier = System.getProperty("sbs.tier", "");
         Path work = folder.resolve("server-" + (tier.isBlank() ? "mapped" : tier));
         RiskSideBySideTest.deleteTree(work);
@@ -144,8 +152,9 @@ class RiskSpeedCheckTest {
     private static void run(Path log, String... cmd) throws IOException, InterruptedException {
         Files.createDirectories(log.getParent());
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(PackagedServer.REPO.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
-        pb.environment().put("DRISHTI_DATA_DIR", folder.resolve("data").toString());
-        pb.environment().put("DRISHTI_TMP_DIR", folder.resolve("tmp").toString());
+        Path home = log.getParent();   // the caller's folder (PreparedDateTest calls through buildSpeedLake with its own), never the static one
+        pb.environment().put("DRISHTI_DATA_DIR", home.resolve("data").toString());
+        pb.environment().put("DRISHTI_TMP_DIR", home.resolve("tmp").toString());
         Process p = pb.start();
         if (!p.waitFor(60, java.util.concurrent.TimeUnit.MINUTES) || p.exitValue() != 0) {
             p.destroyForcibly();
@@ -153,10 +162,26 @@ class RiskSpeedCheckTest {
         }
     }
 
+    /**
+     * i9a heap A0: a failure of the check (an exception or an assertion) writes the speed JSON with the heap's evidence now (the class
+     * histogram's top 30 and the Admin caches report) and at the first squeeze line, then is thrown on as it was.
+     */
+    @org.junit.jupiter.api.extension.RegisterExtension
+    static final org.junit.jupiter.api.extension.TestExecutionExceptionHandler HEAP_AT_FAILURE = (context, t) -> {
+        if (server != null && folder != null) {
+            server.failed(folder.resolve("speed-" + (System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier")) + ".json"), RiskSpeedCheckTest.OUT, t);
+        }
+        throw t;
+    };
+
+    /** What the running check measured so far (the speed JSON of a failure starts from it). */
+    static Map<String, Object> OUT = new LinkedHashMap<>();
+
     @Test
     void theEnginePathAgainstInTreeAtSpeedPositions() throws Exception {
         long started = System.nanoTime();
         Map<String, Object> out = new LinkedHashMap<>();
+        OUT = out;
         out.put("positions", positions);
         out.put("tier", System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier"));
         out.put("server_start_ms", startMs);
@@ -173,6 +198,7 @@ class RiskSpeedCheckTest {
         out.put("open_engine_asks", answers()[0] + answers()[1] - c0[0] - c0[1]);
         out.put("rss_mb_after_engine_open", rssMb());
         out.put("engine_card_after_open", card());
+        twoDatesWarm(out);
         // fail fast: a warm repeat of the same headline must come from the host's answer cache (a cache that cannot keep the date's
         // index makes every ask a miss, and the run would take most of an hour before it said so)
         long[] w0 = answers();
@@ -283,6 +309,7 @@ class RiskSpeedCheckTest {
         out.put("engine_answers_misses", all[1]);
         out.put("engine_answers_bytes", all[2]);
         cacheState(out, "end");
+        out.put("heap_first_85", server.pressure() == null ? "none: the heap never passed the squeeze line" : server.pressure());   // i9a heap A0
         List<String> gate = gate(out);
         out.put("gate_failed", gate);
         out.put("i9_targets_not_met", i9Targets(out));
@@ -539,6 +566,50 @@ class RiskSpeedCheckTest {
 
     /** The engine's Admin card: state, isolation, sessions, memory, and each session's stage when the host reports one. */
     @SuppressWarnings("unchecked")
+    /**
+     * i9a: the market-risk engine with the newest date and the date before warm (its prepare-previous at start: snapshot.hot 2, both books
+     * mapped from their kept images): its memoryBytes, the dates open and the heap after a full collection, waited for up to 120 s; a lake
+     * with one date says so.
+     */
+    private static void twoDatesWarm(Map<String, Object> out) throws Exception {
+        Map<String, Object> m = new LinkedHashMap<>();
+        long t0 = System.nanoTime();
+        List<String> ready = List.of();
+        for (long until = System.nanoTime() + 120_000_000_000L; System.nanoTime() < until; Thread.sleep(1000)) {
+            ready = readyDates();
+            if (ready.size() >= 2) {
+                break;
+            }
+        }
+        m.put("dates_ready", ready);
+        m.put("waited_ms", (System.nanoTime() - t0) / 1_000_000);
+        if (ready.size() < 2) {
+            m.put("note", "fewer than two dates warm after 120 s: the lake holds one date, or the date before was not prepared (server.log: "
+                    + "\"the date before the newest\")");
+        }
+        Map<String, Object> card = card();
+        m.put("memory_bytes", card.get("memoryBytes"));
+        m.put("sessions", card.get("sessions"));
+        m.put("heap_after_gc_mb", server.heapAfterGcMb());
+        out.put("market_risk_two_dates_warm", m);
+    }
+
+    /** The business dates of the market-risk engine's ready sessions. */
+    private static List<String> readyDates() throws Exception {
+        List<String> out = new java.util.ArrayList<>();
+        for (JsonNode e : server.get("/api/v1/admin/engines/host").path("engines")) {
+            if (e.path("id").asText().equals("market-risk")) {
+                for (JsonNode st : e.path("sessionStates")) {
+                    String snap = st.path("snapshot").asText();
+                    if ("ready".equals(st.path("state").asText()) && !out.contains(snap)) {
+                        out.add(snap);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
     private static Map<String, Object> card() throws Exception {
         for (JsonNode e : server.get("/api/v1/admin/engines/host").path("engines")) {
             if (e.path("id").asText().equals("market-risk")) {

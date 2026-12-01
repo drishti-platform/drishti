@@ -37,12 +37,14 @@ public final class LifecycleMachine {
     /** A part's own work for one transition. */
     @FunctionalInterface
     public interface Step {
+        /** Does the part's own work for the transition. */
         void run() throws Exception;
     }
 
     /** Told after every transition, refused and failed ones too. */
     @FunctionalInterface
     public interface Listener {
+        /** Called with the event of one transition. */
         void on(LifecycleEvent e);
     }
 
@@ -75,10 +77,12 @@ public final class LifecycleMachine {
     private volatile String by = "";
     private volatile String failure;
 
+    /** A machine for the part {@code type} {@code name}, on the system clock with the default drain wait. */
     public LifecycleMachine(Lifecycle.Type type, String name) {
         this(type, name, Clock.systemUTC(), DRAIN);
     }
 
+    /** A machine on the given clock; a suspend or shutdown waits up to {@code drain} for requests in flight. */
     public LifecycleMachine(Lifecycle.Type type, String name, Clock clock, Duration drain) {
         this.type = type;
         this.name = name;
@@ -88,14 +92,17 @@ public final class LifecycleMachine {
         this.since = clock.instant();
     }
 
+    /** The sort of part this machine drives. */
     public Lifecycle.Type type() {
         return type;
     }
 
+    /** The name of the part this machine drives. */
     public String name() {
         return name;
     }
 
+    /** Where the part stands now. */
     public LifecycleState state() {
         return state;
     }
@@ -115,10 +122,12 @@ public final class LifecycleMachine {
         return failure;
     }
 
+    /** The recorder the part counts its requests with. */
     public StatsRecorder recorder() {
         return stats;
     }
 
+    /** Registers a listener told after every transition. */
     public void listen(Listener l) {
         listeners.add(l);
     }
@@ -310,6 +319,7 @@ public final class LifecycleMachine {
         return ComponentHealth.ofState(state, failure, clock.instant());
     }
 
+    /** A snapshot of the part's activity. */
     public ComponentStats stats() {
         return stats.snapshot();
     }

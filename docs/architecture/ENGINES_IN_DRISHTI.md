@@ -32,6 +32,8 @@ server's engine lib folder and writing its engine file. Nothing is compiled into
 
 The server provides `engine-api`, `engine-host`, drishti-tools, Drishti Lake and Rachana to every engine JAR. `GET /api/v1/engines/platform`
 and Admin → Engines state the versions in one line: "provides engine API 0.1, tools 1.1, Lake 0.9, Rachana 1.1".
+The server also provides its JavaCPP and OpenBLAS (`org.bytedeco.*`) to every engine, parent-first, one copy per JVM: the page's `native`
+entry says which OpenBLAS the server bound. An engine JAR never carries them (a JNI library loads in one class loader only).
 
 ## 2. At start
 
@@ -253,23 +255,31 @@ inside Drishti (the role Homes, the reports) ask `market-risk` through the host.
 
 | Setting | Environment variable | Default | Chooses |
 |---|---|---|---|
-| `drishti.module.banking.var.route` | `DRISHTI_VAR_ROUTE` | `in-tree` | `engine`: every `/api/v1/risk/var/*` route is answered by `market-risk`; `in-tree`: by the module's own code. A request may name `path=engine` or `path=in-tree` for one call |
-| `drishti.module.banking.var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` | `in-tree` | the same choice for what reads VaR figures inside Drishti |
-| `drishti.module.banking.exposure.route`, `...simm.route` | `DRISHTI_EXPOSURE_ROUTE`, `DRISHTI_SIMM_ROUTE` | `in-tree` | exposure and SIMM stay on the module's code; the engine path (`ccr`) is behind the switch |
+| `drishti.module.banking.var.route` | `DRISHTI_VAR_ROUTE` | `engine` | `engine`: every `/api/v1/risk/var/*` route is answered by `market-risk`; `in-tree`: by the module's own code. A request may name `path=engine` or `path=in-tree` for one call |
+| `drishti.module.banking.var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` | `engine` | the same choice for what reads VaR figures inside Drishti |
+| `drishti.module.banking.exposure.route`, `...simm.route` | `DRISHTI_EXPOSURE_ROUTE`, `DRISHTI_SIMM_ROUTE` | `engine` | the same choice for exposure and SIMM, answered by `ccr` |
 
-**The VaR routes stay in the module as shipped:** the engine path still refuses some shapes (other parts, a lens on contributions, `within`
-trees, a synthetic demo history) and answers fewer keys, so the routes keep the module's answers until each has the same shape.
-**Rollback is a setting.** `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree` at the next start puts every VaR figure
-back on the module's code, with no JAR change. Both paths give the same figure to the last bit; the side-by-side tests prove it
+**Answered in-tree by design.** Four shapes of the engine path have no engine counterpart, because the host's own store holds what no engine
+reads. They are answered by the module's code through the one router (`VarEnginePath.orInTree`; the engine path throws `InTreeShape`), with no
+refusal sentence and no second mechanism: (1) **no official VaR record yet** (regulatory backtesting and statistics before the first record);
+(2) **a synthetic demo history** in the official records (never published, so the engine cannot read it); (3) **official records published
+before contract 1.6** (no `BACKTEST_VAR` at every backtest confidence); (4) **official records in a currency other than USD** (only USD is published, so `var-history` holds no other currency; publishing the others needs a contract version and a BI key design: later). The guard `NoInTreeRefusalLiteralTest` allows no sentence for them. A
+disagreement between what the engine reads and what the host's store holds (a record count, a figure, a row the host shows and the engine
+hides) is a fault, reported as `ENGINE_BLOCKED` in words, not a shape.
+
+**Every route answers the same keys on either path.** Provenance the engine does not read (the intake of an exposure date) is `null`, or
+the words "not read on the engine path", never invented.
+**Rollback is a setting.** `DRISHTI_VAR_ROUTE=in-tree`, `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`, `DRISHTI_EXPOSURE_ROUTE=in-tree` or
+`DRISHTI_SIMM_ROUTE=in-tree` at the next start puts that family back on the module's code, with no JAR change. Both paths give the same figure to the last bit; the side-by-side tests prove it
 ([DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md) section on tests).
 
 **Without the JARs** the server starts and every VaR route answers one sentence naming the missing engine (and the Home tiles say so); the
 rest of Drishti is unaffected. `RiskOffTest` holds this.
 
 **Linear algebra.** The engine option `linear-algebra: auto|java` (in `market-risk.yaml`, set from `drishti.native.blas.mode`) is bound
-once per engine instance at start. `auto` uses the OpenBLAS the engine's JAR bundles and falls back to Java when it does not load; the
+once per engine instance at start. `auto` uses the OpenBLAS the host provides (the server's own copy) and falls back to Java when it does not load; the
 reason is logged once and shown on the engine's card (Admin → Engines). `java` never loads it. The two give the same figures. Where the
-native library does not load (a JAR without its platform library, Windows without the runtime) the fallback is normal, not a fault.
+native library does not load (a host without its platform library, Windows without the runtime) the fallback is normal, not a fault.
 
 **Answers, prepared dates, kept images.**
 
@@ -279,7 +289,9 @@ native library does not load (a JAR without its platform library, Windows withou
 - *Prepared dates.* `market-risk.yaml` has an `on: start` trigger and a data-version trigger: the newest date is opened and its
   headline answers cached at start and after every load, so the first person to ask is answered from a ready date. While a date is being
   prepared an ask is told "preparing" (HTTP 503, `DRS-1024`; `ENG-5025` from the engine) and the console shows one busy message; the
-  previous version answers until the new one is ready.
+  previous version answers until the new one is ready. `ccr.yaml` has the same two triggers: the exposure tree, the counterparty summary,
+  the bank scope and every netting set's SIMM total (collect and post) are asked at start and after a load, and a server load tells the
+  engines at once (`Engines.inputsChanged`) instead of at their next poll.
 - *Kept images.* The engine keeps each date's books as files under `<data>/engines/<engine>/kept`; `limits.disk-gb` (default 20 for
   `market-risk` and `ccr`; 0 is no limit) bounds them, least recently used first.
 

@@ -264,6 +264,15 @@ public final class SimmService {
         return keep;
     }
 
+    /**
+     * Whether the viewer whose visible positions and trades are {@code keep} (null: everything) sees netting set {@code ns}: one of its trades,
+     * or one of its sensitivity records by position or trade. The one rule of the list and of a set's run.
+     */
+    static boolean sees(Set<String> keep, SimmData.Day day, SimmData.NettingSet ns) {
+        return keep == null || ns.trades().stream().anyMatch(keep::contains)
+                || day.recordsBySet().getOrDefault(ns.id(), List.of()).stream().anyMatch(r -> seen(keep, r));
+    }
+
     static boolean seen(Set<String> keep, FrtbData.Record r) {
         return keep == null || keep.contains(r.positionKey()) || r.tradeId() != null && keep.contains(r.tradeId()) || r.tradeIds().stream().anyMatch(keep::contains);
     }
@@ -308,7 +317,7 @@ public final class SimmService {
     }
 
     private Run nettingSet(SimmData.Day day, SimmData.NettingSet ns, Set<String> keep, String asked, SimmChoices ch, byte[] bytes, Instant knownAt) {
-        if (keep != null && ns.trades().stream().noneMatch(keep::contains) && day.recordsBySet().getOrDefault(ns.id(), List.of()).stream().noneMatch(r -> seen(keep, r))) {
+        if (!sees(keep, day, ns)) {
             throw new DrishtiException(ErrorCode.FORBIDDEN, "your role does not see the trades of " + ns.id());
         }
         SimmData.Csa csa = ns.csa() == null ? null : day.csas().get(ns.csa());
@@ -555,7 +564,7 @@ public final class SimmService {
             if (counterparty != null && !counterparty.isBlank() && !counterparty.strip().equalsIgnoreCase(ns.counterparty())) {
                 continue;
             }
-            if (keep != null && ns.trades().stream().noneMatch(keep::contains)) {
+            if (!sees(keep, day, ns)) {                                 // the run's rule: a set listed is a set the viewer may open
                 continue;
             }
             Map<String, Object> row = new LinkedHashMap<>();

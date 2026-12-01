@@ -32,10 +32,20 @@ public final class VarNodeParts {
     /** At most this many shards are named in readiness (the rest are counted). */
     static final int NAMED = 8;
 
-    /** The newest date's gate. */
-    static ReadinessGate newestDate(VarService svc) {
-        return new NewestDate("var", NewestDate.engine(svc::running, () -> svc.loader().latest(), svc::open, svc::refusedNow,
+    /**
+     * The newest date's gate (i9a heap A1): on {@code var.route} engine it waits for the market-risk engine's prepared date and never
+     * opens the in-tree date; on in-tree (the rollback) it opens the in-tree newest date as before.
+     */
+    static ReadinessGate newestDate(VarService svc, java.util.function.Supplier<VarEnginePath> path) {
+        NewestDate inTree = new NewestDate("var", NewestDate.engine(svc::running, () -> svc.loader().latest(), svc::open, svc::refusedNow,
                 d -> svc.loader().version(d), d -> svc.date(d)));
+        return NewestDate.routed(() -> {
+            VarEnginePath p = path.get();
+            return p != null && p.engine(null);
+        }, () -> {
+            VarEnginePath p = path.get();
+            return p == null ? null : p.preparing();
+        }, inTree);
     }
 
     /** The owned shards' gate. */

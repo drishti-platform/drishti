@@ -29,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -70,10 +71,32 @@ final class VarFlightForm implements FlightForm {
 
     private final VarService svc;
     private final VarViews views;
+    /** i9a step 10: on {@code drishti.module.banking.var.route} engine the vectors and figures are the market-risk engine's. */
+    private final EngineVectors engine;
 
     VarFlightForm(VarService svc, VarViews views) {
+        this(svc, views, null);
+    }
+
+    VarFlightForm(VarService svc, VarViews views, EngineVectors engine) {
         this.svc = svc;
         this.views = views;
+        this.engine = engine;
+    }
+
+    /**
+     * Each part's vector from the engine (i9a step 10): the part's own scope cut to the read's scope (a position partly in it: its rows in
+     * it, as the in-tree part sums them), a child node whole its aggregate; the order and labels the in-tree parts'.
+     */
+    private List<double[]> engineParts(Principal p, Call c, VarService.Scoped s, List<VarViews.Part> parts) {
+        List<double[]> out = new ArrayList<>(parts.size());
+        for (VarViews.Part pt : parts) {
+            VarService.Scoped ps = svc.scoped(p, pt.scope(), c.date(), c.ccy(), null);
+            com.ash.drishti.compute.vector.OrdinalSet set = ps.set().and(s.set());
+            String node = set.equals(ps.set()) ? EngineVectors.wholeNode(ps) : null;
+            out.add(engine.vector(p, s.date().date(), s.date().currency(), s.date().book(), set, node));
+        }
+        return out;
     }
 
     /** A measure call read from the request: {@code {"measure", "scope", "date", "ccy", "by"}} or {@code measure('var.scenarios', 'DESK:RATES', date: 2026-10-30)}. */
@@ -233,12 +256,13 @@ final class VarFlightForm implements FlightForm {
         meta.put("drishti.scope", s.res().canonical());
         meta.put("drishti.date", s.date().date().toString());
         meta.put("drishti.currency", s.date().currency());
-        meta.put("drishti.var", Double.toString(s.measures().var()));
-        meta.put("drishti.es", Double.toString(s.measures().es()));
+        EngineVectors.Figures ef = engine != null && engine.on() ? engine.figures(p, s) : null;   // var.route=engine: the engine's
+        meta.put("drishti.var", Double.toString(ef == null ? s.measures().var() : ef.var()));
+        meta.put("drishti.es", Double.toString(ef == null ? s.measures().es() : ef.es()));
         meta.put("drishti.intraday", Long.toString(s.date().intradayStamp()));
         List<LocalDate> dates = s.dates();
         if (c.measure().equals("var.scenarios")) {
-            double[] v = s.vector();
+            double[] v = ef == null ? s.vector() : ef.pnl();
             Schema schema = new Schema(List.of(new Field("SCENARIO", FieldType.nullable(new ArrowType.Int(64, true)), null),
                     new Field("SCENARIO_DATE", TEXT, null), new Field("PNL", F64, null)), meta);
             return new Built() {
@@ -277,6 +301,7 @@ final class VarFlightForm implements FlightForm {
             };
         }
         List<VarViews.Part> parts = views.parts(s, c.by(), p);
+        List<double[]> fromEngine = ef == null ? null : engineParts(p, c, s, parts);
         int width = s.vector().length;
         boolean single = !parts.isEmpty() && parts.stream().allMatch(x -> x.kind().equals("position") || x.kind().equals("trade"));
         meta.put("drishti.pnl.precision", single ? "float32 (as the hot file stores position rows)" : "float64 (as the engine sums)");
@@ -318,7 +343,7 @@ final class VarFlightForm implements FlightForm {
                         }
                     }
                     list.setNotNull(i);
-                    double[] v = pt.vector();
+                    double[] v = fromEngine == null ? pt.vector() : fromEngine.get(i);
                     for (int j = 0; j < width; j++) {
                         double x = j < v.length ? v[j] : 0.0;
                         if (single) {

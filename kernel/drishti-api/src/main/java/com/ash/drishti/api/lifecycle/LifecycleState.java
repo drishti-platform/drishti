@@ -32,7 +32,18 @@ import java.util.Locale;
  * </table>
  */
 public enum LifecycleState {
-    NEW, INITIALISED, RUNNING, SUSPENDED, FAILED, SHUTDOWN;
+    /** Constructed; nothing read yet. */
+    NEW,
+    /** Read and validated; not yet serving. */
+    INITIALISED,
+    /** Serving requests. */
+    RUNNING,
+    /** Suspended by an administrator; state and caches kept. */
+    SUSPENDED,
+    /** Init or start threw; only a shutdown follows. */
+    FAILED,
+    /** Shut down; nothing is registered. */
+    SHUTDOWN;
 
     /** The state {@code t} leads to from this one, or null when the table does not allow it. A shutdown of a shut-down part stays. */
     public LifecycleState after(Transition t) {

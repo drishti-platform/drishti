@@ -24,6 +24,8 @@
       is left out only when it passed at an ancestor of HEAD and nothing changed since that commit can reach it. ``files`` is "all", or
       for a console lane that ran whole at an ancestor and failed only in some files: those files plus every console test file the
       changes since can reach (tools/drillkit/affected.py, which selects everything for a path it cannot place).
+  drill_lanes.py stages [--staged] LANE...
+      The groups the drill starts in turn, one comma list per line: one group, or with --staged "browser" and then the others.
   drill_lanes.py touched --base REF [--head REF]
       The lanes the changes base..head can reach, with the first path that reaches each.
 
@@ -42,14 +44,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 #: every lane of the full drill's second stage (tools/drill.sh), in its order
-LANES = ("browser", "other", "tools-a", "tools-b", "java21", "java25", "containers", "anywhere", "dropin")
+LANES = ("browser", "other", "tools-a", "tools-b", "java21", "java-core", "java-it", "java25", "containers", "anywhere", "dropin")
+#: the Java 21 verify as two concurrent Maven lanes (tools/drill.sh: DRILL_JAVA_CORE_ARGS and DRILL_JAVA_IT_ARGS); a drill runs either java21 or these two
+JAVA21_SPLIT = ("java-core", "java-it")
 ALL = frozenset(LANES)
-_JAVA_RUNS = frozenset({"browser", "tools-a", "tools-b", "java21", "java25", "containers", "anywhere", "dropin"})   # what starts the server jar or the Java code
+_JAVA_RUNS = frozenset({"browser", "tools-a", "tools-b", "java21", *JAVA21_SPLIT, "java25", "containers", "anywhere", "dropin"})   # what starts the server jar or the Java code
 #: path (regular expression) -> the lanes a change there can reach; a path reaches the union of every rule it matches, and a path no
 #: rule matches reaches every lane (the safe default: a new folder is tested everywhere until a rule names it). Measured, not guessed:
 #: Java tests read the console's files and the documents (ConsoleFiguresTest, DocumentedSutrasTest, ...) and the tools' tests read
 #: both, so a console or documentation change reaches the Java and tools lanes too; only the console's own tests stay in its lanes.
-_DOCS_READERS = frozenset({"browser", "other", "tools-a", "tools-b", "java21"})
+_DOCS_READERS = frozenset({"browser", "other", "tools-a", "tools-b", "java21", *JAVA21_SPLIT})
 LANE_RULES: tuple[tuple[str, frozenset[str]], ...] = (
     (r"^tools/drill\.sh$|^tools/drillkit/|^tools/drill-[^/]+\.txt$", ALL),                       # the drill itself
     (r"^docs/|^tools/docs/|\.md$|(^|/)help\.yaml$", _DOCS_READERS),                               # Help, the guides' checks, docs tests
@@ -66,6 +70,22 @@ LANE_RULES: tuple[tuple[str, frozenset[str]], ...] = (
     (r"^(drishti-console/web/static/vendor/drishti-elements|compute/drishti-compute|deploy/stack|clients|examples)/", ALL),   # shared by the console, the tools and Java (Drishti Elements: rachana reads its two tables)
     (r"^LICENSE$|^NOTICE|^THIRD-PARTY-NOTICES\.md$|^CHANGELOG\.md$|^RELEASE_NOTES\.md$", frozenset({"other"})),
 )
+
+
+STAGES = (("browser",), ("other", "tools-a", "tools-b", "anywhere", "dropin", "containers"), ("java21", *JAVA21_SPLIT, "java25"))
+
+
+def stage_groups(selected: list[str], staged: bool) -> list[list[str]]:
+    """The groups of lanes the drill starts one after the other: all at once, or with --staged three: the browser lane alone (what load breaks),
+    then the console and tool lanes with the anywhere, drop-in and container lanes, then the Java lanes (each class a server)."""
+    lanes = [l for l in LANES if l in set(selected)]
+    if not staged:
+        return [lanes] if lanes else []
+    groups = [[l for l in lanes if l in stage] for stage in STAGES]
+    rest = [l for l in lanes if not any(l in stage for stage in STAGES)]   # a lane none of the three names runs with the last group
+    if rest:
+        groups[-1] += rest
+    return [g for g in groups if g]
 
 
 def lanes_for(path: str) -> frozenset[str]:
@@ -214,6 +234,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--state", required=True)
     s.add_argument("--head", default="HEAD")
     s.set_defaults(run=cmd_fix)
+    s = sub.add_parser("stages")
+    s.add_argument("--staged", action="store_true")
+    s.add_argument("lanes", nargs="*")
+    s.set_defaults(run=lambda a: ([print(",".join(g)) for g in stage_groups(a.lanes, a.staged)], 0)[1])
     s = sub.add_parser("touched")
     s.add_argument("--base", required=True)
     s.add_argument("--head", default="HEAD")

@@ -522,11 +522,14 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
      * itself): every connector that serves the kind learns it now, the way the data-load signal tells them ({@code LoadService}): a
      * failing one is tried at once ({@link #retryFailingFor}), a working one drops its cached latest table layout
      * ({@link SourcePlugin#refreshVersions}), so its data version, its dates and its rows are the new commit's from the next read on,
-     * not after its {@code refresh-seconds}. Call it before telling the engines ({@code Engines.inputsChanged}). Returns how many
+     * not after its {@code refresh-seconds}. A working one that still holds no table of the kind after that ({@link SourcePlugin#holdsNone}:
+     * it was opened before the kind's folder existed, a start-up race) is started again at once through the retry board, as a failing one
+     * is, so it opens the table that is there now. Call it before telling the engines ({@code Engines.inputsChanged}). Returns how many
      * connectors were told.
      */
     public int written(String kind) {
         int n = retryFailingFor(kind);
+        List<String> stale = new ArrayList<>();
         for (Map.Entry<String, SourcesProperties.ConnectorSettings> e : applied.entrySet()) {
             if (!e.getValue().kinds().contains(kind) || retry.failing(e.getKey())) {
                 continue;
@@ -535,11 +538,19 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
             if (p != null) {
                 try {
                     p.refreshVersions();
+                    if (p.holdsNone(kind)) {
+                        stale.add(e.getKey());
+                    }
                     n++;
                 } catch (RuntimeException x) {
                     // a connector that cannot look now reads the new commit at its own refresh, as for a load made elsewhere
                 }
             }
+        }
+        for (String name : stale) {
+            LOG.info("connector {} holds no {} table although one was just written (opened before it existed): starting it again", name, kind);
+            retry.failed(name, "holds no " + kind + " table although one was just written", false);
+            retryNow(name);
         }
         return n;
     }

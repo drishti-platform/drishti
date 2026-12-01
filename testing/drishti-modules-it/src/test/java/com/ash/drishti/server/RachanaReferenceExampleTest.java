@@ -80,7 +80,7 @@ class RachanaReferenceExampleTest {
             assertThat(p.path("error").isMissingNode() || p.path("error").isNull()).as(p.path("id") + ": " + p.path("error")).isTrue();
         }
         assertThat(ids).containsExactly("terms", "legs", "cashflows", "schedule", "operations", "lifecycle", "notes", "built", "pnl", "curve",
-                "dv01", "dv01use", "refs");
+                "dv01", "dv01use", "refs", "murex-native-fields");   // the last: the section the murex pack appends to a Murex trade's page
         assertThat(v.path("keys").toString()).contains("F7", "F8", "F9");
     }
 }

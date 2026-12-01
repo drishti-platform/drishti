@@ -94,6 +94,10 @@ class VarApiTest {
         VarLakeFixture.write(lake);
         r.add("test-connectors.risk-lake.root", lake::toString);
         r.add("drishti.var.official.root", lake::toString);
+        // the official tables' lake file (config/lakes/banking/var-official.yaml) names its own uri under ${lake.root}, the lake option
+        // lake.var.official.root: the publisher writes there, so the test names the same folder. A context property, never a JVM-wide
+        // System property: that outlived this class and pointed every later class of the fork (VarOfficialBiTest's report) at this lake
+        r.add("lake.var.official.root", lake::toString);
     }
 
     @Autowired MockMvc mvc;

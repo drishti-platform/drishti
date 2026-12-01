@@ -18,6 +18,7 @@ since it was opened is refused with who changed it; a person without the edit po
 whole stored record (fields the grid has no column for), collapsible, with a Copy button, its version, a note when it changed since the panel
 opened it and masked fields as masked; grouping keeps live subtotals; resync starts again from a snapshot; Pivot › opens the Pivot with the same
 kind, filters, grouping and numbers; the layout holds on a desktop and a phone, light and dark."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import json
 import os
 from urllib.parse import parse_qs, urlparse
@@ -40,7 +41,7 @@ def browser():
         try:
             b = getattr(p, os.environ.get("DRISHTI_TEST_BROWSER", "chromium")).launch()   # chromium; firefox or webkit by the environment
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

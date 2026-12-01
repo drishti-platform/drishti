@@ -312,3 +312,30 @@ def test_a_lens_hides_no_help_page():
     assert shown(Edition(), page)
     assert shown(Edition("risk", {}, lens=True), page)
     assert shown(Edition("world", {}, lens=True), page)
+
+
+def test_a_big_page_renders_once_per_source_version_and_answers_fast(tmp_path):
+    """The Elements API reference (720 KB) renders once per version of its source, however many ask together: the second answer is a cache hit."""
+    import threading
+    import time
+
+    from core import guides
+
+    doc = tmp_path / "BIG.md"
+    doc.write_text("# Big\n\n" + "\n".join(f"## Symbol {i}\n\nText of {i} with `code`.\n" for i in range(300)), encoding="utf-8")
+    lib = guides.Library.__new__(guides.Library)
+    g = guides.Guide("big", "Big", "", "book", "document", "c", doc, listed=False)
+    lib.guides = {"big": g}
+    renders = []
+    real = guides.Library._html
+    lib._html = lambda path, text=None, section="": (renders.append(1), real(lib, path, text, section))[1]
+    out = []
+    threads = [threading.Thread(target=lambda: out.append(lib.render("big"))) for _ in range(4)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert len(renders) == 1, "four requests at once render the page once"
+    t0 = time.perf_counter()
+    assert lib.render("big") is out[0]
+    assert time.perf_counter() - t0 < 0.05
+    doc.write_text(doc.read_text(encoding="utf-8") + "\n## New\n", encoding="utf-8")
+    assert "New" in lib.render("big")["html"] and len(renders) == 2, "a changed source renders again"

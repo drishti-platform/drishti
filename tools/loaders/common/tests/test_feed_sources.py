@@ -40,7 +40,14 @@ DAY = date(2026, 11, 7)
 def data(tmp_path, monkeypatch):
     d = tmp_path / "data"
     monkeypatch.setenv("DRISHTI_DATA_DIR", str(d))
-    return d
+    sys.path.insert(0, str(HERE.parents[2] / "lake"))
+    import lakeconfig                                    # an override another test leaked would send the feed's files elsewhere
+    leaked = lakeconfig._OVERRIDE
+    lakeconfig._OVERRIDE = ""
+    try:
+        yield d
+    finally:
+        lakeconfig._OVERRIDE = leaked
 
 
 def run(name, *args, offline=True, **kw):

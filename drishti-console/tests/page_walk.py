@@ -128,7 +128,7 @@ _JUDGE = """() => {
 }"""
 
 
-def open_page(pg, base: str, href: str, timeout_s: float = 60) -> dict:
+def open_page(pg, base: str, href: str, timeout_s: float = 120) -> dict:   # 120: the /var page of a distribution opens its engine on first ask, slow in a lane of many browsers
     """Opens ``href`` and waits until it settles; returns {href, status, secs, faults}. Faults: a 4xx/5xx answer, a server error page,
     a console error, an uncaught exception, a failed request, an empty main area."""
     pg.problems.clear()

@@ -21,6 +21,7 @@ sample report's sector slicer and donut filter every visual of the one model.
 
 Skipped when Playwright, Chromium, uv (to make the lake; or DRISHTI_BI_DELTA_ROOT), the built server jar or pandas and pyarrow are missing, or a scratch port is in use. Never run
 with pytest -n (the ports are fixed)."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import os
 import sys
 
@@ -64,7 +65,7 @@ def stack(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("bimulti")
     lake = bi_report_stack.make_lake(tmp / "lake")
     if not lake:
-        pytest.skip("needs a Delta lake: DRISHTI_BI_DELTA_ROOT, or uv with deltalake, pyarrow and pyyaml (tools/packgen/banking/make_data.py --lake)")
+        testenv.missing("needs a Delta lake: DRISHTI_BI_DELTA_ROOT, or uv with deltalake, pyarrow and pyyaml (tools/packgen/banking/make_data.py --lake)")
     try:
         s = Stack(tmp, delta_root=lake).start()
     except FileNotFoundError as e:
@@ -82,7 +83,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
         yield b
         b.close()
 

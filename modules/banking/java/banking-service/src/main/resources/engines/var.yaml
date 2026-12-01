@@ -24,9 +24,9 @@ drishti:
         ten-day-method: ${DRISHTI_VAR_TEN_DAY_METHOD:sqrt10}   # 10-day VaR when the method is not named: sqrt10 (1-day x sqrt 10) or sum (10 consecutive days)
         window: ${DRISHTI_VAR_SCENARIO_WINDOW:250}  # the newest N scenarios of each date's set (250: one year, the Basel minimum; at least 20), or all (the whole set, 509 in the demo)
         reporting-currency: ${DRISHTI_VAR_REPORTING_CURRENCY:USD}   # the reporting currency a request that names none is answered in (owner 2026-11-27): the book is converted to it first, then every figure computed; USD as shipped, set per installation (CAD ...)
-        route: ${DRISHTI_VAR_ROUTE:in-tree}   # R2 (docs/plans/R2_CUT_PLAN.md): in-tree as shipped (the module's own code: every VaR route answers every shape it answered in i7), or engine (Drishti Risk's market-risk engine in lib/engines; DRISHTI_VAR_ROUTE=engine) once each route's engine answer has the in-tree shape (i9: the engine path still refuses or answers fewer keys for some shapes); a request may name its own (path=; the setting is not called path: a key ending in .path is a folder)
+        route: ${DRISHTI_VAR_ROUTE:engine}   # R2 (docs/plans/R2_CUT_PLAN.md): engine as shipped since i9a (Drishti Risk's market-risk engine in lib/engines, asked through the host; every VaR route answers the shape it answered in-tree), or in-tree (the rollback: the module's own code, DRISHTI_VAR_ROUTE=in-tree); a request may name its own (path=; the setting is not called path: a key ending in .path is a folder)
         consumers:
-          route: ${DRISHTI_VAR_CONSUMERS_ROUTE:in-tree}   # R2: in-tree as shipped in i8 (what reads VaR figures inside Drishti: the role Homes and the regulatory report runs; the engine refuses the demo's synthetic history), or engine (DRISHTI_VAR_CONSUMERS_ROUTE=engine): asked of the market-risk engine through the host by output name; no per-request path; i9a flips it with var.route once each consumer's engine answer has the in-tree shape
+          route: ${DRISHTI_VAR_CONSUMERS_ROUTE:engine}   # R2: engine as shipped since i9a (what reads VaR figures inside Drishti: the role Homes and the regulatory report runs, asked of the market-risk engine through the host by output name; shapes the engine does not hold, such as the demo's synthetic history, answer in-tree), or in-tree (the rollback, DRISHTI_VAR_CONSUMERS_ROUTE=in-tree); no per-request path
         rank-rule: kth-worst             # kth-worst (k = ceil(N (1 - a)): the 6th worst of 509) or interpolated
         threads: ${DRISHTI_VAR_THREADS:0}                  # cores the vector sums use (0: every core)
         hot-dates: ${DRISHTI_VAR_HOT_DATES:10}             # business dates kept open: the least recently used leaves first; the date just used, the newest business date and the dates pinned in memory always stay
@@ -159,6 +159,10 @@ drishti:
     average-days: 60                 # the business days of the VaR average the capital formula takes
     reports-dir: ${DRISHTI_REPORTS_DIR:${drishti.config.dir}/reports/banking}   # the report definitions, one YAML per report (docs/guides/VAR_GUIDE.md section 18.14)
     synthetic-history: ${DRISHTI_SYNTHETIC_HISTORY:false}  # a demo server may seed synthetic official records before its oldest one; never on a bank's server
+    history-kinds:                   # the market-risk engine's var-history kinds by synthetic-history (config/engines/market-risk.yaml reads the line)
+      # the line is pasted inside the quotes of market-risk.yaml (placeholders resolve as text before the YAML is read), so a list of kinds closes and reopens them
+      "true": 'var-official", "var-official-synthetic'   # a demo server: the official records and the seeded synthetic history (its own table)
+      "false": var-official          # a bank's server: the official records only
     backtesting:                     # the regulatory backtest of the official VaR against the desk P&L (VAR_GUIDE.md section 18.11)
       window: 250                    # the business days counted
       confidences: [0.99, 0.975]     # the VaR confidences tested; the first sets the zone and the multiplier (each node's record keeps its VaR at the others)

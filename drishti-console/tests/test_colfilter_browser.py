@@ -17,6 +17,7 @@ conditions, run in the page), the menu for every filter type, filters that combi
 a live patch, the address round trip, keyboard only, a phone (390 px, touch), masked values, pivots, and that a tree table is
 drishti-tree's (no funnels; its filter survives a live patch). The console runs
 in-process against a stand-in server whose view carries tables built for the purpose; skipped when Playwright's Chromium is missing."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import asyncio
 import json
 import threading
@@ -133,7 +134,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

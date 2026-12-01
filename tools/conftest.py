@@ -24,6 +24,12 @@ import tmpguard
 from tmpguard import pytest_sessionfinish  # noqa: F401 - the session end: its temp folder removed (tools/tmpguard.py)
 
 tmpguard.install()      # first: every temp path of this session, its workers and its children is inside one folder removed at the end
+import testenv  # noqa: E402
+
+import liveports  # noqa: E402
+
+testenv.scrub()         # E6: the caller's DRISHTI_* (the owner's stack) never reach a test or a tool it starts (tools/testenv.py)
+liveports.install()      # a test never connects to the owner's live ports, also by the LAN address (tools/liveports.py)
 
 if not os.environ.get("DRISHTI_RESOLVED_CACHE"):
     _RESOLVED = tempfile.mkdtemp(prefix="drishti-resolved-")
@@ -55,3 +61,37 @@ def pytest_sessionstart(session):
     if said:
         import pytest
         pytest.exit(said, returncode=3)
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _tests_home(tmp_path_factory, monkeypatch):
+    """E7: the tools' tests run with their own HOME and USERPROFILE, so ``drishti.py`` never reads the caller's ``~/drishti-envs/dev.ini``
+    or writes ``~/.cache/drishti``. The caches the tests still want (uv, Playwright) are the caller's own, named in the environment."""
+    # the caches the tests still want from the real home (uv, Playwright) come from the caller's environment only: the drill's env file sets
+    # UV_CACHE_DIR and PLAYWRIGHT_BROWSERS_PATH explicitly; nothing here builds a hidden path
+    for name in ("UV_CACHE_DIR", "PLAYWRIGHT_BROWSERS_PATH"):
+        if os.environ.get(name):
+            monkeypatch.setenv(name, os.environ[name])
+    home = tmp_path_factory.mktemp("home")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+
+
+@pytest.fixture(autouse=True)
+def _no_data_dir_from_an_earlier_test(monkeypatch):
+    """A command's ``--data-dir`` holds for the rest of its process (lakeconfig.use_data_dir: DRISHTI_DATA_DIR and the module's override). The
+    drill's tools lanes run many files per process (pytest-xdist), so each test starts from the caller's data folder, never one an earlier test
+    named: the variable is restored after the test and the override cleared before it."""
+    import sys
+    if os.environ.get("DRISHTI_DATA_DIR") is None:
+        monkeypatch.delenv("DRISHTI_DATA_DIR", raising=False)
+    else:
+        monkeypatch.setenv("DRISHTI_DATA_DIR", os.environ["DRISHTI_DATA_DIR"])
+    lc = sys.modules.get("lakeconfig")
+    if lc is not None and getattr(lc, "_OVERRIDE", ""):
+        monkeypatch.setattr(lc, "_OVERRIDE", "")
+        if hasattr(lc, "_table"):
+            lc._table.cache_clear()

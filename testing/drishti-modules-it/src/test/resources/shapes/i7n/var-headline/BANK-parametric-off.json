@@ -1,0 +1,216 @@
+{
+  "family" : "var-headline",
+  "case" : "BANK-parametric-off",
+  "request" : "GET /api/v1/risk/var/scope?asOf=2026-09-30&scope=NODE%3AMGMT%7EBANK&parametric=false",
+  "status" : 200,
+  "figures" : {
+    "k" : 6,
+    "trades" : 7993,
+    "kind" : "node",
+    "var" : 112041646,
+    "limit" : 150000000,
+    "es" : 160143809,
+    "currency" : "USD",
+    "scenarios" : 509,
+    "canonical" : "NODE:MGMT~BANK",
+    "esConfidence" : 0.975,
+    "confidence" : 0.99,
+    "businessDate" : "2026-09-30",
+    "esCount" : 13
+  },
+  "shape" : {
+    "scope" : "string",
+    "currency" : "string",
+    "intraday" : "null",
+    "canonical" : "string",
+    "kind" : "string",
+    "label" : "string",
+    "node" : "string",
+    "businessDate" : "string",
+    "asOfNotice" : "null",
+    "var" : "number",
+    "es" : "number",
+    "k" : "number",
+    "esCount" : "number",
+    "scenarios" : "number",
+    "confidence" : "number",
+    "esConfidence" : "number",
+    "horizon" : "string",
+    "method" : "null",
+    "set" : "string",
+    "lens" : {
+      "horizon" : "string",
+      "method" : "null",
+      "label" : "string",
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "default" : "boolean",
+      "scenarios" : "number",
+      "windows" : "null",
+      "describe" : "string",
+      "set" : "string"
+    },
+    "trades" : "number",
+    "empty" : "boolean",
+    "children" : "number",
+    "childKind" : "string",
+    "sumStandalone" : "number",
+    "diversification" : "number",
+    "limit" : "number",
+    "limitBasis" : {
+      "horizon" : "string",
+      "confidence" : "number",
+      "label" : "string"
+    },
+    "limitComparable" : "boolean",
+    "limitUse" : "number",
+    "limitStatus" : "string",
+    "limitNear" : "number",
+    "backtest" : {
+      "days" : "number",
+      "exceptions" : "number",
+      "light" : "string",
+      "kupiecLr" : "number",
+      "kupiecPValue" : "number",
+      "christoffersenLr" : "number",
+      "christoffersenPValue" : "number"
+    },
+    "ancestors" : {
+      "[]" : {
+        "label" : "string",
+        "scope" : "string"
+      }
+    },
+    "provenance" : {
+      "scope" : "string",
+      "currency" : "string",
+      "intraday" : "null",
+      "intradayRejections" : {
+        "[]" : "empty"
+      },
+      "scenarioWindow" : {
+        "setting" : "string",
+        "used" : "number",
+        "of" : "number",
+        "from" : "string",
+        "to" : "string",
+        "note" : "string"
+      },
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "horizon" : "string",
+      "tenDayMethod" : "null",
+      "lens" : "string",
+      "inputsBySystem" : {
+        "CALYPSO" : {
+          "form" : "string",
+          "grain" : "string",
+          "rows" : "number",
+          "decidedBy" : "string",
+          "tradesWithoutPv" : "number"
+        },
+        "ENDUR" : {
+          "form" : "string",
+          "grain" : "string",
+          "rows" : "number",
+          "decidedBy" : "string",
+          "tradesWithoutPv" : "number"
+        },
+        "MUREX" : {
+          "form" : "string",
+          "grain" : "string",
+          "rows" : "number",
+          "decidedBy" : "string",
+          "tradesWithoutPv" : "number"
+        }
+      },
+      "fx" : {
+        "reporting" : "string",
+        "crosses" : "string",
+        "rates" : {
+          "CAD" : {
+            "base" : "number",
+            "source" : "string"
+          },
+          "EUR" : {
+            "base" : "number",
+            "source" : "string"
+          },
+          "USD" : {
+            "base" : "number",
+            "source" : "string"
+          }
+        },
+        "scenarioFx" : "string"
+      },
+      "resolved" : {
+        "[]" : "string"
+      },
+      "trades" : "number",
+      "positions" : "number",
+      "failed" : "number",
+      "hidden" : "number",
+      "unknown" : {
+        "[]" : "empty"
+      },
+      "notices" : {
+        "[]" : "empty"
+      },
+      "vectors" : "string",
+      "inputs" : {
+        "scenarioSet" : "string",
+        "var-limit" : "string",
+        "pnl-vector" : "string",
+        "scenario-pv" : "string",
+        "scenario-set" : "string",
+        "fx-scenario" : "string",
+        "batchIds" : {
+          "[]" : "string"
+        },
+        "positionRules" : "string"
+      },
+      "rejected" : "number",
+      "rejections" : {
+        "[]" : "empty"
+      },
+      "scenarioPvTrades" : "number",
+      "excluded" : "number",
+      "positionRules" : "string",
+      "warnings" : {
+        "[]" : "empty"
+      },
+      "scenarioSet" : "string",
+      "method" : "string",
+      "es" : "string",
+      "components" : "string",
+      "engine" : "string",
+      "view" : "string",
+      "tier" : "string",
+      "input" : "string",
+      "membershipHash" : "string",
+      "computedAt" : "string",
+      "computeMs" : "number",
+      "cache" : "string",
+      "loadedMs" : "number",
+      "matured" : {
+        "date" : "string",
+        "inside" : {
+          "status" : "string",
+          "positions" : "number",
+          "trades" : "number",
+          "notNamed" : "number",
+          "positionsNotChecked" : "number",
+          "tradesNotChecked" : "number",
+          "wholeDate" : "boolean",
+          "sentences" : {
+            "[]" : "string"
+          },
+          "rows" : {
+            "[]" : "empty"
+          },
+          "more" : "boolean"
+        }
+      }
+    }
+  }
+}

@@ -27,9 +27,12 @@ public class EnginePreparing extends DrishtiException {
     private final long retryAfterSeconds;
 
     /**
+     * An engine that is still preparing the snapshot asked.
+     *
      * @param title {@code Preparing 2026-09-30}
      * @param because the stage the engine named ({@code reading 62,000 of 100,000 rows}), or what is happening
      * @param retryAfterSeconds when to ask again
+     * @param message the detail of the problem answer
      */
     public EnginePreparing(String title, String because, long retryAfterSeconds, String message) {
         super(ErrorCode.ENGINE_PREPARING, message);
@@ -38,14 +41,17 @@ public class EnginePreparing extends DrishtiException {
         this.retryAfterSeconds = Math.max(1, retryAfterSeconds);
     }
 
+    /** The headline of the busy message, for example {@code Preparing 2026-09-30}. */
     public String title() {
         return title;
     }
 
+    /** What the engine is doing right now, in words a person reads. */
     public String because() {
         return because;
     }
 
+    /** How many seconds the caller waits before asking again (at least one). */
     public long retryAfterSeconds() {
         return retryAfterSeconds;
     }

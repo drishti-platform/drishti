@@ -23,6 +23,7 @@ from __future__ import annotations
 import glob
 import json
 import os
+from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import socket
 import subprocess
 import sys
@@ -179,13 +180,13 @@ class Stack:
             (work / "config" / "bi" / rel).write_text(text)
         from bi_samples import copy_samples
         copy_samples(work / "config" / "bi", ["trades-basic"])           # publishing checks a report can be drawn: the model it names must exist
-        env = dict(os.environ, DRISHTI_PACKS=with_source_packs("trading"), DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
+        env = clean_env(DRISHTI_PACKS=with_source_packs("trading"), DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
                    DRISHTI_BI_DIR=str(work / "config" / "bi"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work,
                                                 env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
-        wait(SERVER + "/actuator/health", proc=self.procs["server"])
+        wait(SERVER + "/actuator/health/readiness", proc=self.procs["server"])
         self.ids = seed()
-        cenv = dict(os.environ, DRISHTI_AUTH_ENABLED="true", DRISHTI_SESSION_SECRET="s" * 40, DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_SECURE_COOKIE="false",
+        cenv = clean_env(DRISHTI_AUTH_ENABLED="true", DRISHTI_SESSION_SECRET="s" * 40, DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_SECURE_COOKIE="false",
                     DRISHTI_SESSION_RECHECK_SECONDS="1")
         self.procs["console"] = subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}", f"--backend.url={SERVER}"], env=cenv,
                                                  stdout=open(self.tmp / "console.log", "ab"), stderr=subprocess.STDOUT)

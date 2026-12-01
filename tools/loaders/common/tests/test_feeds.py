@@ -343,6 +343,8 @@ def test_schedule_entries_for_cron_systemd_and_windows(spec):
     win = S.windows([spec], Path("C:/drishti"), py="C:/Program Files/Python313/python.exe")
     assert 'schtasks /Create /F /TN "Drishti feed sample-mapping" /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 07:15' in win
     assert "C:\\Program Files\\Python313\\python.exe" in win and "C:\\drishti\\tools\\drishti.py" in win
+    if str(ROOT / "tools" / "launch") not in sys.path:   # its own path, not one an earlier test happened to add (tools' lanes: many files per process)
+        sys.path.insert(0, str(ROOT / "tools" / "launch"))
     import procs
     assert S.cron([spec], Path("/opt/drishti")).count(procs.tools_python()[0] + " /opt/drishti/tools/drishti.py") == 1   # the default: the one Python
     assert "feed run sample-mapping --trigger schedule" in win and "powershell" not in win and ".ps1" not in win

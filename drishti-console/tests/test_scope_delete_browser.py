@@ -17,6 +17,7 @@ keeps two baskets (the test console signs in as ash, an administrator): on the V
 and whom it is shared with, Escape keeps it, Delete removes it, the list refreshes and the page says it was deleted; on Admin -> Ad-hoc
 scopes an administrator deletes someone else's with a reason, sent with the version the dialog showed. Skipped without Playwright or
 Chromium."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import threading
 import time
 
@@ -93,7 +94,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed
-            pytest.skip(f"Chromium is not installed: {e}")
+            testenv.missing(f"Chromium is not installed: {e}")
         yield b
         b.close()
 

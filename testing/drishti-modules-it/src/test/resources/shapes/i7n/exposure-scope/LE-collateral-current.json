@@ -1,0 +1,158 @@
+{
+  "family" : "exposure-scope",
+  "case" : "LE-collateral-current",
+  "request" : "GET /api/v1/risk/exposure/scope?asOf=2026-09-30&scope=LE%3ALE-FRA&collateral=current",
+  "status" : 200,
+  "figures" : {
+    "peakEe" : 128801192,
+    "canonical" : "LE:LE-FRA",
+    "eepe" : 123323600,
+    "confidence" : 0.95,
+    "businessDate" : "2026-09-30",
+    "ce" : 24897717,
+    "peakPfe" : 154565838,
+    "kind" : "legal-entity",
+    "epe" : 88847517
+  },
+  "shape" : {
+    "scope" : "string",
+    "canonical" : "string",
+    "kind" : "string",
+    "label" : "string",
+    "businessDate" : "string",
+    "runId" : "string",
+    "paths" : "number",
+    "calibration" : "string",
+    "confidence" : "number",
+    "ce" : "number",
+    "epe" : "number",
+    "eepe" : "number",
+    "peakEe" : "number",
+    "peakPfe" : "number",
+    "peakPfeDate" : "string",
+    "peakPfeTenor" : "string",
+    "peakPfe99" : "number",
+    "eadImm" : "number",
+    "alpha" : "number",
+    "horizonYears" : "number",
+    "mporDays" : "number",
+    "collateralModel" : "string",
+    "profile" : {
+      "[]" : {
+        "tenor" : "string",
+        "date" : "string",
+        "t" : "number",
+        "role" : "string",
+        "ee" : "number",
+        "ene" : "number",
+        "eee" : "number",
+        "pfe" : "number",
+        "pfe95" : "number",
+        "pfe99" : "number",
+        "eeUncoll" : "number"
+      }
+    },
+    "byNettingSet" : {
+      "[]" : {
+        "nettingSet" : "string",
+        "counterparty" : "string",
+        "label" : "string",
+        "partial" : "boolean",
+        "epe" : "number",
+        "peakEe" : "number",
+        "peakPfe" : "number",
+        "pfeContribution" : "number"
+      }
+    },
+    "flags" : {
+      "[]" : "empty"
+    },
+    "provenance" : {
+      "scope" : "string",
+      "resolved" : {
+        "[]" : "empty"
+      },
+      "unknown" : {
+        "[]" : "empty"
+      },
+      "nettingSets" : "number",
+      "wholeSets" : "number",
+      "partialSets" : "number",
+      "trades" : "number",
+      "hiddenSets" : "number",
+      "hiddenTrades" : "number",
+      "runId" : "string",
+      "model" : "string",
+      "modelVersion" : "string",
+      "seed" : "string",
+      "calibration" : "string",
+      "valueBasis" : "string",
+      "precision" : "string",
+      "paths" : "number",
+      "gridDates" : "number",
+      "primaryDates" : "number",
+      "lookbackDays" : "number",
+      "inputs" : {
+        "simulation-run" : "string",
+        "collateral-balance" : "string",
+        "credit-limit" : "string",
+        "trade-valuation" : "string",
+        "runId" : "string",
+        "exposure-path" : "string",
+        "netting-set" : "string",
+        "csa" : "string",
+        "batchId" : "string"
+      },
+      "intake" : {
+        "rows" : "number",
+        "trades" : "number",
+        "sets" : "number",
+        "rejected" : "number",
+        "rejections" : {
+          "[]" : "empty"
+        },
+        "otherRuns" : "number",
+        "failed" : "number",
+        "proxied" : "number",
+        "membershipCorrected" : "number",
+        "incompleteTrades" : "number",
+        "incomplete" : {
+          "[]" : "empty"
+        },
+        "t0Departures" : "number",
+        "t0" : {
+          "[]" : "empty"
+        },
+        "setsWithoutPaths" : "number",
+        "setsWithoutPathsListed" : {
+          "[]" : "string"
+        },
+        "batchIds" : {
+          "[]" : "string"
+        }
+      },
+      "failedTrades" : "number",
+      "proxiedTrades" : "number",
+      "warnings" : {
+        "[]" : "empty"
+      },
+      "method" : "string",
+      "contributions" : "string",
+      "engine" : "string",
+      "view" : "string",
+      "tier" : "string",
+      "membershipHash" : "string",
+      "computedAt" : "string",
+      "computeMs" : "number",
+      "cache" : "string",
+      "loadedMs" : "number"
+    },
+    "ancestors" : {
+      "[]" : {
+        "scope" : "string",
+        "label" : "string",
+        "kind" : "string"
+      }
+    }
+  }
+}

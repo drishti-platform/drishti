@@ -85,6 +85,13 @@
             <drishti.identity.users-file>${project.build.directory}/test-run/fork${surefire.forkNumber}/identity/users.json</drishti.identity.users-file>
             <drishti.identity.audit-file>${project.build.directory}/test-run/fork${surefire.forkNumber}/identity/audit.jsonl</drishti.identity.audit-file>
             <drishti.identity.iterations>1000</drishti.identity.iterations>
+            <!-- the module's own (in-tree) code is what these tests prove; the shipped default asks Drishti Risk's engines, which an
+                 in-process test does not host (the engine path is proven by testing/drishti-modules-it with the engine JARs). A test
+                 that names a route in its own properties wins over these. -->
+            <drishti.module.banking.var.route>in-tree</drishti.module.banking.var.route>
+            <drishti.module.banking.var.consumers.route>in-tree</drishti.module.banking.var.consumers.route>
+            <drishti.module.banking.exposure.route>in-tree</drishti.module.banking.exposure.route>
+            <drishti.module.banking.simm.route>in-tree</drishti.module.banking.simm.route>
             <!-- the tests' scratch may sit on a RAM disk beside other suites: a free-space guard of 1 GB and 1%, not the site's 20 GB and 10% -->
             <drishti.disk.min-free-gb>1</drishti.disk.min-free-gb>
             <drishti.disk.min-free-percent>1</drishti.disk.min-free-percent>

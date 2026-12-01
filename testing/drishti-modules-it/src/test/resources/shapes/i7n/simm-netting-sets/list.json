@@ -1,0 +1,22 @@
+{
+  "family" : "simm-netting-sets",
+  "case" : "list",
+  "request" : "GET /api/v1/risk/simm/netting-sets?asOf=2026-09-30",
+  "status" : 200,
+  "figures" : { },
+  "shape" : {
+    "date" : "string",
+    "defaultVersion" : "string",
+    "installed" : {
+      "[]" : "string"
+    },
+    "counterparty" : "null",
+    "rows" : {
+      "[]" : "empty"
+    },
+    "computed" : "number",
+    "sumCollect" : "number",
+    "sumPost" : "number",
+    "note" : "string"
+  }
+}

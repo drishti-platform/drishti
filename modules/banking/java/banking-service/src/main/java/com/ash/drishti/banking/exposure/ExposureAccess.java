@@ -34,6 +34,9 @@ import java.util.Map;
  * entity. A role with no entry sees everything at {@code trades} when it may open the exposure paths; a role with entries sees nothing
  * else. A scope is computed over the netting sets the viewer sees; the others are left out and counted. The counterparty kind's
  * {@code NAME} mask shows a counterparty's id in place of its name.
+ *
+ * <p>On the engine path (i9a, decision D2) the levels are the person's row rules on the paths kind: the engine counts only the rows the viewer
+ * may see ({@link #engineRows}, handed to the kernel with each ask); the host hides the netting-set rows and trades of the sets at {@code aggregate} ({@link #setLevels}).
  */
 final class ExposureAccess {
 
@@ -143,6 +146,70 @@ final class ExposureAccess {
         };
     }
 
+    private static int levelOf(Map<String, String> levels, Map<String, String> groupOf, String set, String counterparty, String legalEntity) {
+        int l = NONE;
+        for (String key : new String[] {set, counterparty, groupOf.get(counterparty), legalEntity}) {
+            if (key != null && levels.containsKey(key)) {
+                l = Math.max(l, rank(levels.get(key)));
+            }
+        }
+        return l;
+    }
+
+    /**
+     * The level of each netting set of the date the viewer's roles give, by set id, from the date's reference alone (no book, no paths: the engine
+     * path never opens the date in-tree). Empty when the viewer has no levels (every set at {@code trades}).
+     */
+    Map<String, Integer> setLevels(Principal p, ExposureDate d) {
+        Map<String, String> levels = p == null ? Map.of() : levels(p);
+        Map<String, Integer> out = new LinkedHashMap<>();
+        if (levels.isEmpty()) {
+            return out;
+        }
+        Map<String, String> groupOf = new java.util.HashMap<>();
+        d.groups().forEach((g, ms) -> ms.forEach(c -> groupOf.putIfAbsent(c, g)));
+        d.known().forEach((id, k) -> out.put(id, levelOf(levels, groupOf, id, k.counterparty(), k.legalEntity())));
+        return out;
+    }
+
+    /** The rules of {@link #engineRows}, per date, version and levels: bounded, idle an hour. */
+    private final com.github.benmanes.caffeine.cache.Cache<String, String> rules = com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+            .maximumSize(512).expireAfterAccess(java.time.Duration.ofHours(1)).build();
+
+    /**
+     * Decision D2 (i9a): a role's exposure access levels are the person's row rule on the paths kind, supplied by this module to the kernel
+     * with each engine ask ({@code Engines.ask(..., rowRules)}): the kernel combines it with the role's own {@code rows:} (both must pass), the
+     * engine counts only the rows the viewer may see, and another set of visible rows is another session's answers, as for VaR. The rule
+     * passes the rows of every netting set the levels show (aggregate or trades) and no other; the sets are the date's reference's
+     * ({@link #setLevels}), so nothing of the paths is read to build it. Empty when the viewer has no levels (they see every set).
+     */
+    Map<String, String> engineRows(Principal p, ExposureDate d) {
+        Map<String, Integer> lv = setLevels(p, d);
+        if (lv.isEmpty()) {
+            return Map.of();
+        }
+        String key = d.date() + "@" + d.version() + "|" + new java.util.TreeMap<>(levels(p));
+        return Map.of(props.kinds().paths(), rules.get(key, k -> rule(lv)));
+    }
+
+    /** The row rule that passes the rows of the netting sets at {@code aggregate} or {@code trades} and no other. */
+    static String rule(Map<String, Integer> lv) {
+        java.util.StringJoiner in = new java.util.StringJoiner(", ", "NETTING_SET in (", ")");
+        boolean any = false;
+        for (Map.Entry<String, Integer> e : lv.entrySet()) {
+            if (e.getValue() >= AGGREGATE) {
+                String id = e.getKey();
+                if (id.indexOf('\'') >= 0 || id.indexOf('"') >= 0 || id.indexOf('\\') >= 0) {
+                    throw new DrishtiException(ErrorCode.EXPOSURE_BAD_PARAMETER, "the netting set id " + id
+                            + " holds a quote or a backslash: the access levels cannot be handed to the engine as a row rule");
+                }
+                in.add("'" + id + "'");
+                any = true;
+            }
+        }
+        return any ? in.toString() : "NETTING_SET in ('<no netting set>')";      // no set shown: a rule no row passes
+    }
+
     private static View build(Map<String, String> levels, ExposureDate d, String sig) {
         ExposureBook b = d.book();
         int n = b.trades().size();
@@ -159,12 +226,7 @@ final class ExposureAccess {
         OrdinalSet.Builder det = new OrdinalSet.Builder();
         for (int s = 0; s < lv.length; s++) {
             ExposureBook.SetInfo set = b.set(s);
-            int l = NONE;
-            for (String key : new String[] {set.id(), set.counterparty(), groupOf.get(set.counterparty()), set.legalEntity()}) {
-                if (key != null && levels.containsKey(key)) {
-                    l = Math.max(l, rank(levels.get(key)));
-                }
-            }
+            int l = levelOf(levels, groupOf, set.id(), set.counterparty(), set.legalEntity());
             lv[s] = l;
             if (l >= AGGREGATE) {
                 vis.addRange(set.from(), set.to());

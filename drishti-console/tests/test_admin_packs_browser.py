@@ -136,8 +136,9 @@ def test_an_archive_is_checked_previewed_and_deployed(browser, packs_console):
     ask.locator("[data-ask-no]").click()
     assert backend.version == "1.0.0"                                                            # "keep it" deploys nothing
     go.click()
-    ask.locator("[data-ask-yes]").click()
-    page.wait_for_function("() => document.querySelector('[data-history]').innerText.includes('2.0.0')", timeout=15000)   # the page reloads with the new history
+    with page.expect_navigation(timeout=15000):                                                  # the page reloads 700 ms after the deploy
+        ask.locator("[data-ask-yes]").click()
+    page.wait_for_function("() => (document.querySelector('[data-history]')?.innerText || '').includes('2.0.0')", timeout=15000)   # with the new history
     assert backend.sent["confirm"] == {"acceptBreaking": "true"} and backend.version == "2.0.0"
     table = page.locator("[data-history]").inner_text()
     assert "deploy" in table and "lakepack" in table and "1.0.0" in table and "ann" in table

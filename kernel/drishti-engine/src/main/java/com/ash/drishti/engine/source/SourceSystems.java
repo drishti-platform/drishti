@@ -102,6 +102,16 @@ public final class SourceSystems {
         return out;
     }
 
+    /**
+     * What a kind's data version carries of the switches: empty while every system is on (registering the installed systems at start
+     * moves no version, so an engine's session opened before is not stale), else a tag of the systems off (the same set off: the same tag).
+     * A cached read is stale exactly when the rows served changed.
+     */
+    public String versionTag() {
+        Set<String> o = off;
+        return o.isEmpty() ? "" : "~s" + Integer.toUnsignedString(String.join(",", new TreeSet<>(o)).hashCode(), 36);
+    }
+
     /** Moves whenever a system is switched (a cached read of a kind it feeds is stale). */
     public long version() {
         return version;

@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import glob
 import os
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
+from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import subprocess
 import sys
 import time
@@ -54,10 +56,10 @@ def start_server(tmp: Path):
     java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
     jar = find_jar()
     if not jar or not Path(java).exists():
-        pytest.skip("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
+        testenv.missing("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
     work = tmp / "server"
     work.mkdir(exist_ok=True)
-    env = dict(os.environ, DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_PACKS="trading", DRISHTI_SECURITY_ENABLED="false",
+    env = clean_env(DRISHTI_PACKS="trading", DRISHTI_SECURITY_ENABLED="false",
                DRISHTI_DATA_DIR=str(work / "data"))
     p = subprocess.Popen(java_cmd(java, ["-Xmx512m", "-jar", jar, f"--server.port={SERVER_PORT}"], tmp=tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,
                          stdout=open(tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
@@ -88,7 +90,7 @@ def test_banner_appears_recovers_and_returns(tmp_path):
         assert port not in FORBIDDEN
         if listening(port):
             pytest.skip(f"port {port} is in use: stop whatever listens there")
-    cenv = dict(os.environ, DRISHTI_AUTH_ENABLED="false", DRISHTI_CONSOLE_BACKEND_CHECK_SECONDS="1")
+    cenv = clean_env(DRISHTI_AUTH_ENABLED="false", DRISHTI_CONSOLE_BACKEND_CHECK_SECONDS="1")
     console = subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}", f"--backend.url={SERVER}"],
                                env=cenv, stdout=open(tmp_path / "console.log", "ab"), stderr=subprocess.STDOUT)
     server = None
@@ -98,7 +100,7 @@ def test_banner_appears_recovers_and_returns(tmp_path):
             try:
                 b = p.chromium.launch()
             except Exception as e:  # noqa: BLE001
-                pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+                testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
             page = b.new_context(viewport={"width": 390, "height": 800}).new_page()
             page.goto(CONSOLE_URL + "/v/desk/NOPE")                       # no server yet: the page says it cannot reach it
             banner = page.locator("[data-server-watch]")
@@ -109,7 +111,7 @@ def test_banner_appears_recovers_and_returns(tmp_path):
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
             page.evaluate("window.__marker = 1")
             server = start_server(tmp_path)                               # the server starts later
-            wait(SERVER + "/actuator/health", proc=server)
+            wait(SERVER + "/actuator/health/readiness", proc=server)
             end = time.time() + 90
             while marker(page) == 1:                                      # until the page has reloaded by itself
                 assert time.time() < end, "the page did not recover: " + page.locator("[data-server-watch]").inner_text() + " / " + (tmp_path / "console.log").read_text()[-600:]

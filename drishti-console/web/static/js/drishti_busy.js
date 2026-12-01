@@ -20,13 +20,23 @@
  * Retry-After, Try now and Cancel, and it tries again by itself up to three times. Nothing else on the screen changes, and the console keeps
  * no list of waiting requests: the server decides, the page only counts down.
  *
- *   Drishti.Busy.problem(e)          the busy refusal in an error or a problem body, or null
- *   Drishti.Busy.render(host, p, o)  the message in host; o = { retry, cancel, auto (true), tries (3), cli }
+ * An engine still preparing the date asked ("preparing … ask again": DRS-1024 from the server, ENG-5025 from an engine) is the same calm
+ * message with its own words: "Preparing …", asked again by itself with a growing wait (the server's Retry-After, half as long again
+ * each time, at most 15 s apart) up to eight times, then the server's words. Every page that asks risk routes fetches through
+ * Drishti.Busy.fetch, so this is one behaviour, never a copy per page.
+ *
+ *   Drishti.Busy.problem(e)          the busy refusal in an error or a problem body, or null ({ preparing: true } for a preparing answer)
+ *   Drishti.Busy.render(host, p, o)  the message in host; o = { retry, cancel, auto (true), tries (3; 8 preparing), cli }
+ *   Drishti.Busy.fetch(url, init, o) window.fetch with a preparing answer waited for and asked again (a note in o.host, else the page's
+ *                                    one status note); resolves to the last Response, as fetch does
  */
 (function () {
   "use strict";
   var CODE = /^DRS-950[1-5]$/;
+  var PREPARING = /^(DRS-1024|ENG-5025)$/;
   var MAX_TRIES = 3;
+  var PREPARE_TRIES = 8;
+  var PREPARE_MAX_WAIT = 15;
 
   function num(v) { var n = parseInt(v, 10); return isNaN(n) || n < 1 ? 0 : n; }
 
@@ -35,16 +45,30 @@
     if (!e) return null;
     var b = e.body || e.problem || e.extra || e;
     var code = b.code || e.code;
-    if (!(b.busy || e.busy || CODE.test(String(code || "")))) return null;
-    var detail = String(b.detail || e.detail || e.message || "").replace(/^DRS-\d{4}\s*/, "");
+    var detail = String(b.detail || e.detail || e.message || "").replace(/^(DRS|ENG)-\d{4}\s*/, "");
+    var preparing = PREPARING.test(String(code || "")) || b.work === "preparing" || /\bENG-5025\b/.test(String(b.detail || e.message || ""));
+    if (!(b.busy || e.busy || preparing || CODE.test(String(code || "")))) return null;
     return {
-      code: code || "",
-      title: b.title && !/^(busy|service unavailable)$/i.test(b.title) ? b.title : (detail.split(":")[0] || "The server is busy"),
+      code: code || (preparing ? "ENG-5025" : ""),
+      title: b.title && !/^(busy|service unavailable)$/i.test(b.title) ? b.title
+        : preparing ? "Preparing the date" : (detail.split(":")[0] || "The server is busy"),
       because: b.because || "",
       detail: detail,
-      work: b.work || "",
-      retryAfter: num(b.retryAfterSeconds) || num(e.retryAfter) || 30
+      work: b.work || (preparing ? "preparing" : ""),
+      preparing: preparing,
+      retryAfter: num(b.retryAfterSeconds) || num(e.retryAfter) || (preparing ? 2 : 30)
     };
+  }
+
+  /** The wait before try number tries + 1 of a preparing answer: the server's Retry-After, half as long again each time, at most 15 s. */
+  function backoff(p, tries) {
+    if (!p.preparing) return p.retryAfter;
+    return Math.min(PREPARE_MAX_WAIT, Math.max(1, Math.round(p.retryAfter * Math.pow(1.5, tries))));
+  }
+
+  /** How many times a message asks again by itself. */
+  function bound(p, o) {
+    return (o && o.tries) || (p.preparing ? PREPARE_TRIES : MAX_TRIES);
   }
 
   function el(tag, cls, text) {
@@ -69,8 +93,9 @@
     if (Date.now() - (host.__busyAt || 0) > 300000) host.__busyTries = 0;      // a refusal long after the last one starts afresh
     host.__busyAt = Date.now();
     var tries = host.__busyTries || 0;
-    var auto = o.auto !== false && typeof o.retry === "function" && tries < (o.tries || MAX_TRIES);
-    var total = p.retryAfter, left = total;
+    var most = bound(p, o);
+    var auto = o.auto !== false && typeof o.retry === "function" && tries < most;
+    var total = backoff(p, tries), left = total;
     host.textContent = "";
     var card = el("div", "busy-card");
     card.setAttribute("role", "status");
@@ -131,8 +156,9 @@
         text.appendChild(document.createTextNode("You can try again in "));
         text.appendChild(el("b", null, left + " second" + (left === 1 ? "" : "s")));
         text.appendChild(document.createTextNode("."));
-      } else if (tries >= (o.tries || MAX_TRIES) && typeof o.retry === "function") {
-        text.appendChild(document.createTextNode("We tried " + tries + " times and the server is still busy; try again when you are ready."));
+      } else if (tries >= most && typeof o.retry === "function") {
+        text.appendChild(document.createTextNode("We tried " + tries + " times and the server is still " + (p.preparing ? "preparing" : "busy")
+          + "; try again when you are ready."));
       } else {
         text.appendChild(document.createTextNode("You can try again now."));
       }
@@ -181,5 +207,51 @@
     host.__busyTries = 0;
   }
 
-  window.Drishti.Busy = { problem: problem, render: render, done: done };
+  /** The note a waiting fetch shows: in host when given (above what it holds), else the page's one status note. */
+  function note(host, p, wait, tries, most) {
+    var box = host ? host.querySelector(":scope > .busy-note") : document.getElementById("drishti-preparing");
+    if (!box) {
+      box = el("div", "busy-note" + (host ? "" : " busy-note-page"));
+      box.setAttribute("role", "status");
+      box.setAttribute("aria-live", "polite");
+      if (host) host.insertBefore(box, host.firstChild); else { box.id = "drishti-preparing"; document.body.appendChild(box); }
+    }
+    box.setAttribute("data-busy", p.code);
+    box.textContent = "";
+    box.appendChild(el("b", null, p.title));
+    box.appendChild(document.createTextNode(" " + (p.because ? p.because.charAt(0).toUpperCase() + p.because.slice(1) + ". " : "")
+      + "Asking again in " + wait + " second" + (wait === 1 ? "" : "s") + " (" + tries + " of " + most + ")."));
+  }
+
+  function unnote(host) {
+    var box = host ? host.querySelector(":scope > .busy-note") : document.getElementById("drishti-preparing");
+    if (box && box.parentNode) box.parentNode.removeChild(box);
+  }
+
+  /**
+   * window.fetch with the one preparing behaviour: a 503 whose problem is "preparing … ask again" (DRS-1024, ENG-5025) shows a calm note and
+   * is asked again with a growing wait, at most PREPARE_TRIES times; any other answer (and the last preparing one) resolves as fetch's would,
+   * so the page shows its own result or the server's words. A refused ask did no work, so asking again is safe for any method.
+   * o = { host, tries }.
+   */
+  function preparingFetch(url, init, o) {
+    o = o || {};
+    var tries = 0;
+    function once() {
+      return fetch(url, init).then(function (r) {
+        if (r.status !== 503) { unnote(o.host); return r; }
+        return r.clone().json().then(problem, function () { return null; }).then(function (p) {
+          var most = p ? bound(p, o) : 0;
+          if (!p || !p.preparing || tries >= most) { unnote(o.host); return r; }
+          var wait = backoff(p, tries);
+          tries += 1;
+          note(o.host, p, wait, tries, most);
+          return new Promise(function (res) { setTimeout(res, wait * 1000); }).then(once);
+        });
+      });
+    }
+    return once();
+  }
+
+  window.Drishti.Busy = { problem: problem, render: render, done: done, fetch: preparingFetch };
 })();

@@ -118,7 +118,7 @@ final class VarFigures implements ViewAugmenter {
     }
 
     private Map<String, Object> head(Principal p, String scope, LocalDate date, boolean viaEngine, String ccy) {
-        Map<String, Object> h = viaEngine ? engineHeadline(p, scope, date, ccy) : views.headline(p, scope, date);
+        Map<String, Object> h = viaEngine ? engine.headline(p, scope, date, ccy, (String) null) : views.headline(p, scope, date);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("STATUS", "ok");
         m.put("SCOPE", h.get("canonical"));
@@ -131,16 +131,6 @@ final class VarFigures implements ViewAugmenter {
         m.put("LIMIT_USE", h.get("limitUse"));
         m.put("NOTE", "computed by the VaR engine as you opened the page (" + h.get("businessDate") + "); VAR " + h.get("canonical") + " <GO>");
         return m;
-    }
-
-    /** The headline's fields a page shows, from the engine: its figures, Drishti's resolver's canonical scope, the offered lens. */
-    private Map<String, Object> engineHeadline(Principal p, String scope, LocalDate date, String ccy) {
-        Map<String, Object> h = new LinkedHashMap<>(engine.headline(p, scope, date, ccy, (String) null));
-        h.put("canonical", engine.canonical(p, scope, date));
-        h.put("businessDate", h.get("asOf"));
-        h.put("confidence", svc.props().defaultLens().confidence());
-        h.put("esConfidence", svc.props().defaultLens().esConfidence());
-        return h;
     }
 
     private List<Long> pnl(Principal p, String scope, LocalDate date, boolean viaEngine) {

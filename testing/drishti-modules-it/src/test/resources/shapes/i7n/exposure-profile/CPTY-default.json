@@ -1,0 +1,36 @@
+{
+  "family" : "exposure-profile",
+  "case" : "CPTY-default",
+  "request" : "GET /api/v1/risk/exposure/scope/profile?asOf=2026-09-30&scope=CPTY%3ACP-ALDERSHOT",
+  "status" : 200,
+  "figures" : {
+    "canonical" : "CPTY:CP-ALDERSHOT",
+    "confidence" : 0.95,
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "scope" : "string",
+    "canonical" : "string",
+    "businessDate" : "string",
+    "runId" : "string",
+    "confidence" : "number",
+    "profile" : {
+      "[]" : {
+        "tenor" : "string",
+        "date" : "string",
+        "t" : "number",
+        "role" : "string",
+        "ee" : "number",
+        "ene" : "number",
+        "eee" : "number",
+        "pfe" : "number",
+        "pfe95" : "number",
+        "pfe99" : "number",
+        "eeUncoll" : "number"
+      }
+    },
+    "flags" : {
+      "[]" : "string"
+    }
+  }
+}

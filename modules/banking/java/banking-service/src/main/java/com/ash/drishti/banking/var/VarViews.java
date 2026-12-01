@@ -90,6 +90,11 @@ final class VarViews {
         return svc;
     }
 
+    /** The groups of a trade column's values: one cache of the valuations' joins for every route that groups by a column. */
+    VarAttributeGroups attributes() {
+        return attributes;
+    }
+
     /** Parametric VaR beside historical (docs/guides/VAR_GUIDE.md; null or off: no parametric block). */
     private VarParametric parametric;
 
@@ -1573,14 +1578,20 @@ final class VarViews {
     }
 
     /** The tree's word on the switch: the grain it names, whether it is on, the matured items of the date, or why none can be added. */
-    private Map<String, Object> maturedSwitch(VarDate d, boolean on) {
-        Map<String, Object> m = new LinkedHashMap<>();
+    static Map<String, Object> maturedSwitch(VarDate d, boolean on) {
         VarMaturedItems items = d.intake() == null ? null : d.intake().maturedItems();
-        m.put("grain", VarMaturedSwitch.grainWord(d.intake()));
+        return maturedSwitch(VarMaturedSwitch.grainWord(d.intake()), on, items == null ? 0 : items.items().size(),
+                items == null ? null : items.dropped());
+    }
+
+    /** The switch's word from its parts: the one shape for both paths (the engine path names the grain from its index, no date opened). */
+    static Map<String, Object> maturedSwitch(String grain, boolean on, int kept, String why) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("grain", grain);
         m.put("on", on);
-        m.put("kept", items == null ? 0 : items.items().size());
-        if (items != null && items.dropped() != null) {
-            m.put("why", items.dropped());
+        m.put("kept", kept);
+        if (why != null) {
+            m.put("why", why);
         }
         if (on) {
             m.put("note", VarMaturedSwitch.NOT_OFFICIAL);

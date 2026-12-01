@@ -1,0 +1,22 @@
+{
+  "family" : "simm-versions",
+  "case" : "list",
+  "request" : "GET /api/v1/risk/simm/versions?asOf=2026-09-30",
+  "status" : 200,
+  "figures" : { },
+  "shape" : {
+    "parametersDir" : "string",
+    "default" : "string",
+    "versions" : {
+      "[]" : {
+        "version" : "string",
+        "file" : "string",
+        "installed" : "boolean",
+        "effectiveFrom" : "string",
+        "sha256" : "string",
+        "problem" : "null"
+      }
+    },
+    "licence" : "string"
+  }
+}

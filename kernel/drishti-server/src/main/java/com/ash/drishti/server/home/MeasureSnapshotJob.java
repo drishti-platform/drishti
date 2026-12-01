@@ -71,6 +71,9 @@ public final class MeasureSnapshotJob implements AutoCloseable {
     }
 
     void tick() {
+        if (com.ash.drishti.api.StartPreparations.busy()) {
+            return;                                                     // i9a heap A7: after the engines' preparations at start (the next minute's look)
+        }
         try {
             LocalDate day = clock.today();
             for (String cut : cutoffs()) {

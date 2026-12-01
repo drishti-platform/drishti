@@ -1,0 +1,18 @@
+{
+  "family" : "var-unswitched",
+  "case" : "hints_q_DESK",
+  "request" : "GET /api/v1/risk/var/hints?q=DESK",
+  "status" : 200,
+  "figures" : { },
+  "shape" : {
+    "[]" : {
+      "type" : "string",
+      "id" : "string",
+      "name" : "string",
+      "scope" : "string",
+      "currency" : "string",
+      "trades" : "number",
+      "var" : "number"
+    }
+  }
+}

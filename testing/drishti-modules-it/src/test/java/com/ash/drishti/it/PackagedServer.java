@@ -16,6 +16,7 @@
 package com.ash.drishti.it;
 
 import com.ash.lake.tck.TestRoots;
+import com.ash.tools.codec.Hashes;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -31,6 +32,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -61,6 +63,168 @@ final class PackagedServer implements AutoCloseable {
     /** The server's process id (the speed check reads its resident memory). */
     long pid() {
         return process.pid();
+    }
+
+    // ------------------------------------------------------------------------------------------------ heap evidence (i9a heap A0)
+
+    /** The memory budget's warning in server.log when the heap after a collection passed its squeeze line (85% of -Xmx). */
+    static final String SQUEEZE_LINE = "the heap after a collection passed";
+    /** The class histogram's rows kept: the largest holders. */
+    static final int HISTOGRAM_ROWS = 30;
+
+    /** The evidence taken at the first squeeze line in server.log (null: none yet). */
+    private volatile Map<String, Object> pressure;
+
+    /** The evidence taken at the first squeeze line (the heap's 85% line) of this server, or null when the heap never passed it. */
+    Map<String, Object> pressure() {
+        return pressure;
+    }
+
+    /**
+     * Watches server.log from the start: at the first squeeze line the heap's evidence ({@link #evidence}) is taken once, kept for the
+     * speed JSON ({@link #pressure}) and written to {@code heap-evidence.json} in the work folder at once (a run that dies later keeps it).
+     */
+    private void watchHeap() {
+        Path log = work.resolve("server.log");
+        Thread.ofVirtual().name("packaged-server-heap-watch").start(() -> {
+            long at = 0;
+            String carry = "";
+            while (process.isAlive() && pressure == null) {
+                try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(log, java.nio.file.StandardOpenOption.READ)) {
+                    long size = ch.size();
+                    if (size > at) {
+                        java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate((int) Math.min(size - at, 8L << 20));
+                        ch.read(buf, at);
+                        at += buf.position();
+                        String text = carry + new String(buf.array(), 0, buf.position(), java.nio.charset.StandardCharsets.UTF_8);
+                        if (text.contains(SQUEEZE_LINE)) {
+                            Map<String, Object> e = evidence("the first heap squeeze line (85% of -Xmx after a collection)");
+                            pressure = e;
+                            writeEvidence(e);
+                            return;
+                        }
+                        carry = text.substring(Math.max(0, text.length() - SQUEEZE_LINE.length()));
+                    }
+                } catch (IOException e) {
+                    // no log yet
+                }
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        });
+    }
+
+    /**
+     * The heap's evidence now: why, when, the class histogram's top {@value #HISTOGRAM_ROWS} ({@code jcmd <pid> GC.class_histogram}: what
+     * holds the heap, by class) and the Admin caches report ({@code /api/v1/admin/caches}: the budget, its pools and every cache). A part
+     * that cannot be read says why in its place.
+     */
+    Map<String, Object> evidence(String why) {
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("why", why);
+        m.put("at", java.time.Instant.now().toString());
+        m.put("class_histogram_top" + HISTOGRAM_ROWS, histogram());
+        try {
+            HttpResponse<String> r = http.send(request("/api/v1/admin/caches").timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.ofString());
+            m.put("caches", r.statusCode() == 200 ? JSON.readTree(r.body()) : "status " + r.statusCode() + ": " + r.body().substring(0, Math.min(300, r.body().length())));
+        } catch (IOException | RuntimeException e) {
+            m.put("caches", "not read: " + e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            m.put("caches", "not read: interrupted");
+        }
+        return m;
+    }
+
+    /**
+     * The heap in use after a full collection, in MB ({@code jcmd <pid> GC.run}, then {@code GC.heap_info}'s first {@code used}), or the
+     * reason it was not read (i9a: the market-risk engine's two warm dates measured on the heap, never estimated).
+     */
+    Object heapAfterGcMb() {
+        if (!process.isAlive()) {
+            return "not read: the server ended";
+        }
+        Path jcmd = Path.of(System.getProperty("java.home"), "bin", "jcmd");
+        try {
+            String text = "";
+            for (String cmd : List.of("GC.run", "GC.heap_info")) {
+                Process p = new ProcessBuilder(jcmd.toString(), Long.toString(process.pid()), cmd).redirectErrorStream(true).start();
+                text = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                if (!p.waitFor(120, java.util.concurrent.TimeUnit.SECONDS) || p.exitValue() != 0) {
+                    p.destroyForcibly();
+                    return "not read: " + cmd + ": " + text.substring(0, Math.min(300, text.length()));
+                }
+            }
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("used (\\d+)K").matcher(text);
+            return m.find() ? Long.parseLong(m.group(1)) / 1024 : "not read: no used figure in " + text.substring(0, Math.min(300, text.length()));
+        } catch (IOException | NumberFormatException e) {
+            return "not read: " + e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "not read: interrupted";
+        }
+    }
+
+    /** The class histogram's largest rows (instances, bytes, class), or the reason it was not taken. */
+    private Object histogram() {
+        if (!process.isAlive()) {
+            return "not taken: the server ended";
+        }
+        Path jcmd = Path.of(System.getProperty("java.home"), "bin", "jcmd");
+        try {
+            Process p = new ProcessBuilder(jcmd.toString(), Long.toString(process.pid()), "GC.class_histogram").redirectErrorStream(true).start();
+            String text = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            if (!p.waitFor(120, java.util.concurrent.TimeUnit.SECONDS) || p.exitValue() != 0) {
+                p.destroyForcibly();
+                return "not taken: " + text.substring(0, Math.min(300, text.length()));
+            }
+            List<Map<String, Object>> rows = new ArrayList<>();
+            for (String line : text.lines().toList()) {
+                String[] f = line.trim().split("\\s+");
+                if (f.length >= 4 && f[0].endsWith(":") && rows.size() < HISTOGRAM_ROWS) {
+                    Map<String, Object> r = new java.util.LinkedHashMap<>();
+                    r.put("instances", Long.parseLong(f[1]));
+                    r.put("bytes", Long.parseLong(f[2]));
+                    r.put("class", f[3]);
+                    rows.add(r);
+                }
+            }
+            return rows;
+        } catch (IOException | NumberFormatException e) {
+            return "not taken: " + e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "not taken: interrupted";
+        }
+    }
+
+    /** Writes evidence to {@code heap-evidence.json} in the work folder (a failure to write is printed, never thrown). */
+    void writeEvidence(Map<String, Object> e) {
+        try {
+            Files.writeString(work.resolve("heap-evidence.json"), JSON.writeValueAsString(e) + "\n");
+        } catch (IOException x) {
+            System.out.println("heap evidence not written: " + x);
+        }
+    }
+
+    /**
+     * A speed check failed (i9a heap A0): its speed JSON holds the failure, the heap's evidence now and the first squeeze line's, when there
+     * was one. Never throws: the test's own failure is what it reports.
+     */
+    void failed(Path speedJson, Map<String, Object> out, Throwable t) {
+        try {
+            Map<String, Object> m = new java.util.LinkedHashMap<>(out == null ? Map.of() : out);
+            m.put("failed", String.valueOf(t));
+            m.put("heap_at_failure", evidence("the speed check failed: " + t));
+            m.put("heap_first_85", pressure);
+            Files.writeString(speedJson, JSON.writeValueAsString(m) + "\n");
+        } catch (IOException | RuntimeException x) {
+            System.out.println("heap evidence of the failure not written: " + x);
+        }
     }
 
     /** The exec jar of this reactor, as the pom names it. */
@@ -114,14 +278,73 @@ final class PackagedServer implements AutoCloseable {
         if (Files.exists(folder.resolve("BUILT"))) {
             return;
         }
-        // test classes run in parallel JVMs on one lake folder: one builds, the others wait for its stamp
+        // the owner's rule (one built lake per lane): the lake of one --only set is built ONCE per run, in the shared cache
+        // (<g14>/lake-cache/<hash of the set>), and every class gets its own copy of it, because a server writes into its lake (the official
+        // exposure results). The copy links the data files (Delta never changes a parquet file in place) and copies every other file.
+        Path master = sharedLake(only);
+        locked(master, () -> buildLockedLake(master, only));
+        if (!folder.toAbsolutePath().normalize().equals(master)) {
+            locked(folder, () -> copyLake(master, folder));
+        }
+    }
+
+    /** The folder of the shared lake of {@code only}: under {@code drishti.g14.dir}, named by the set's hash. */
+    static Path sharedLake(String only) {
+        String key = Hashes.sha256Hex(only).substring(0, 16);
+        return Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().normalize().resolve("lake-cache").resolve(key).resolve("lake");
+    }
+
+    private interface LakeStep {
+        void run() throws IOException, InterruptedException;
+    }
+
+    /** Runs {@code step} under the folder's lock unless the folder is stamped BUILT: test classes run in parallel JVMs; one builds, the others wait. */
+    private static void locked(Path folder, LakeStep step) throws IOException, InterruptedException {
+        if (Files.exists(folder.resolve("BUILT"))) {
+            return;
+        }
         Files.createDirectories(folder.toAbsolutePath().getParent());
         try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(folder.resolveSibling(folder.getFileName() + ".build.lock"),
                 java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE); java.nio.channels.FileLock lock = ch.lock()) {
             if (!Files.exists(folder.resolve("BUILT"))) {
-                buildLockedLake(folder, only);
+                step.run();
             }
         }
+    }
+
+    /**
+     * A class's own copy of a shared lake: the parquet files hard-linked, every other file copied, the build's scratch ({@code data/tmp},
+     * {@code data/cache}) left out, and the connector files' (and the build record's) absolute lake path turned to the copy's; stamped BUILT last.
+     */
+    static void copyLake(Path master, Path folder) throws IOException {
+        Path from = master.toAbsolutePath().normalize();
+        Path to = folder.toAbsolutePath().normalize();
+        if (Files.exists(to)) {
+            try (Stream<Path> old = Files.walk(to)) {          // a copy cut off half way: start again
+                for (Path p : old.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.delete(p);
+                }
+            }
+        }
+        try (Stream<Path> s = Files.walk(from)) {
+            for (Path p : s.toList()) {
+                String rel = from.relativize(p).toString().replace('\\', '/');
+                if (rel.equals("BUILT") || rel.equals("data/tmp") || rel.startsWith("data/tmp/") || rel.equals("data/cache") || rel.startsWith("data/cache/")) {
+                    continue;
+                }
+                Path t = to.resolve(from.relativize(p).toString());
+                if (Files.isDirectory(p)) {
+                    Files.createDirectories(t);
+                } else if (rel.startsWith("connectors/") || rel.startsWith("delta/_drishti-lake/")) {
+                    Files.writeString(t, Files.readString(p).replace(from.toString(), to.toString()));
+                } else if (rel.endsWith(".parquet")) {
+                    Files.createLink(t, p);
+                } else {
+                    Files.copy(p, t, StandardCopyOption.COPY_ATTRIBUTES);
+                }
+            }
+        }
+        Files.writeString(to.resolve("BUILT"), "copied from " + from + "\n");
     }
 
     private static void buildLockedLake(Path folder, String only) throws IOException, InterruptedException {
@@ -151,10 +374,30 @@ final class PackagedServer implements AutoCloseable {
         Files.writeString(stamp, "built\n");
     }
 
+    /**
+     * What a process the test starts must not inherit from its caller (the owner's stack and shell): every {@code DRISHTI_*} and {@code LAKE_*}
+     * but {@code keep}, and the home folder (so {@code ~/drishti-envs/dev.ini} and {@code ~/.cache} are not read or written). The Python's own
+     * user site stays where it was ({@code PYTHONUSERBASE}), because the lake tools' Python may have its libraries there.
+     */
+    static void isolate(Map<String, String> env, Path home, Set<String> keep) {
+        env.keySet().removeIf(k -> (k.startsWith("DRISHTI_") && !keep.contains(k)) || k.startsWith("LAKE_"));
+        String real = env.getOrDefault("HOME", System.getProperty("user.home"));
+        env.putIfAbsent("PYTHONUSERBASE", Path.of(real, ".local").toString());
+        env.putIfAbsent("UV_CACHE_DIR", Path.of(real, ".cache", "uv").toString());
+        try {
+            Files.createDirectories(home);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        env.put("HOME", home.toString());
+        env.put("USERPROFILE", home.toString());
+    }
+
     private static void runLake(List<String> cmd, Path log) throws IOException, InterruptedException {
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(REPO.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
         // the lake build boots the modules (the resolver): into the lake folder's own data and temp folders, never the checkout's data/
         Path data = log.getParent().resolve("data");
+        isolate(pb.environment(), log.getParent().resolve("home"), Set.of("DRISHTI_PYTHON", "DRISHTI_JAVA_HOME", "DRISHTI_RESOLVED_CACHE", "DRISHTI_LAKE_CACHE"));
         pb.environment().put("DRISHTI_DATA_DIR", data.toString());
         pb.environment().put("DRISHTI_TMP_DIR", log.getParent().resolve("tmp").toString());
         Process p = pb.start();
@@ -229,7 +472,7 @@ final class PackagedServer implements AutoCloseable {
         List<String> cmd = List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx" + System.getProperty("sbs.xmx", "1536m"), "-Djava.io.tmpdir=" + jvmTmp,
                 "-Ddrishti.home=" + work, "-Ddrishti.data.dir=" + work.resolve("data"), "-Ddrishti.modules.home=" + modules, "-jar", execJar().toString());
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(work.toFile()).redirectErrorStream(true).redirectOutput(work.resolve("server.log").toFile());
-        pb.environment().keySet().removeIf(k -> k.startsWith("DRISHTI_"));
+        isolate(pb.environment(), work.resolve("home"), Set.of());
         Map<String, String> env = pb.environment();
         env.put("DRISHTI_PORT", Integer.toString(port));
         env.put("DRISHTI_DELTA_ROOT", lake.resolve("delta").toString());
@@ -242,6 +485,8 @@ final class PackagedServer implements AutoCloseable {
         env.put("DRISHTI_VAR_OFFICIAL_ROOT", work.resolve("var-official").toString());
         env.put("LAKE_VAR_OFFICIAL_ROOT", work.resolve("var-official").toString());     // its reader (var-results: BI, the engine's var-history) reads where it publishes
         env.put("DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT", work.resolve("ccr-official").toString());
+        env.put("LAKE_CCR_OFFICIAL_ROOT", work.resolve("ccr-official").toString());     // the exposure-results reader reads where the cpty table is published
+        env.put("DRISHTI_MARKET_RISK_REQUEST_SECONDS", "300");           // the engine's deadline (30 s by default) is the load's, not the test's: a caller's override below wins
         if (!System.getProperty("sbs.blas", "").isBlank()) {            // -Dsbs.blas=java|auto: the linear algebra of both paths (one setting)
             env.put("DRISHTI_NATIVE_BLAS_MODE", System.getProperty("sbs.blas"));
         }
@@ -253,11 +498,14 @@ final class PackagedServer implements AutoCloseable {
             }
         });
         PackagedServer server = new PackagedServer(work, pb.start(), port);
+        com.ash.drishti.testkit.LiveFailures.registerLog(work.resolve("server.log"));   // a failing test's live block carries its tail
         server.authorization = authorization;
         server.riskAnswers = riskAnswers;
+        server.watchHeap();                                             // i9a heap A0: the evidence at the first squeeze line
         try {
             server.awaitReady(Duration.ofMinutes(10));
         } catch (RuntimeException | InterruptedException e) {
+            server.writeEvidence(server.evidence("the server did not become ready: " + e.getMessage()));
             server.close();
             throw e;
         }
@@ -361,6 +609,61 @@ final class PackagedServer implements AutoCloseable {
             body = JSON.createObjectNode();
         }
         return new Answer(r.statusCode(), body, r.body());
+    }
+
+    /**
+     * Any request, any status, as the answer reads (T13, i9a): the waits a page makes for a date being opened (DRS-9502) or an engine preparing
+     * it (DRS-1024) are made here, then the answer of the last try is returned whatever its status (a refusal is an answer a shape test records).
+     * {@code json} is the body of a POST; null sends none.
+     */
+    Answer exchange(String method, String pathAndQuery, String json) throws IOException, InterruptedException {
+        Answer a = once(method, pathAndQuery, json);
+        for (int i = 0; i < 6 && a.status() == 503 && a.text().contains("DRS-9502"); i++) {
+            Thread.sleep(15_000);
+            a = once(method, pathAndQuery, json);
+        }
+        for (int i = 0; i < 600 && a.status() == 503 && a.text().contains("DRS-1024"); i++) {
+            Thread.sleep(2_000);
+            a = once(method, pathAndQuery, json);
+        }
+        return a;
+    }
+
+    private Answer once(String method, String pathAndQuery, String json) throws IOException, InterruptedException {
+        HttpRequest.Builder b = request(pathAndQuery).timeout(Duration.ofMinutes(5));
+        if (json != null) {
+            b.header("Content-Type", "application/json");
+        }
+        HttpResponse<String> r = http.send(b.method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json)).build(),
+                HttpResponse.BodyHandlers.ofString());
+        JsonNode body;
+        try {
+            body = JSON.readTree(r.body().isBlank() ? "{}" : r.body());
+        } catch (IOException e) {
+            body = JSON.createObjectNode();
+        }
+        return new Answer(r.statusCode(), body, r.body());
+    }
+
+    /**
+     * The route switches of a server (T13, i9a): {@code engine} or {@code in-tree} for each family, as the settings the shipped
+     * {@code config/engines/*.yaml} read ({@code null}: the shipped default stays). For {@link #start(Path, Path, String, Map)}'s overrides.
+     */
+    static Map<String, String> routes(String var, String consumers, String exposure, String simm) {
+        Map<String, String> m = new java.util.LinkedHashMap<>();
+        if (var != null) {
+            m.put("DRISHTI_VAR_ROUTE", var);
+        }
+        if (consumers != null) {
+            m.put("DRISHTI_VAR_CONSUMERS_ROUTE", consumers);
+        }
+        if (exposure != null) {
+            m.put("DRISHTI_EXPOSURE_ROUTE", exposure);
+        }
+        if (simm != null) {
+            m.put("DRISHTI_SIMM_ROUTE", simm);
+        }
+        return m;
     }
 
     /** A status, the body as JSON and as text. */

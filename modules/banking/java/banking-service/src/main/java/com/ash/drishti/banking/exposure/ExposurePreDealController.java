@@ -45,10 +45,12 @@ public class ExposurePreDealController {
 
     private final ExposurePreDeal preDeal;
     private final ExposureEnginePath enginePath;
+    private final double near;
 
     ExposurePreDealController(ExposureService svc, com.ash.drishti.banking.RiskLimits limits, ExposureEnginePath enginePath) {
         this.preDeal = new ExposurePreDeal(svc, new ExposureWhatIf(svc), limits);
         this.enginePath = enginePath;
+        this.near = (limits == null ? com.ash.drishti.banking.RiskLimits.defaults() : limits).limitNear();
     }
 
     @PostMapping
@@ -59,7 +61,7 @@ public class ExposurePreDealController {
             if (!cmd.exact() || cmd.mtm() != null) {                   // a proxy or a supplied MtM: this check over the engine's what-if
                 return preDeal.check(p, body, asOf == null ? null : asOf.businessDate(), (pp, req, d) -> enginePath.whatIf(pp, req, d, false));
             }
-            return enginePath.preDeal(p, body, asOf == null ? null : asOf.businessDate());
+            return enginePath.preDeal(p, body, asOf == null ? null : asOf.businessDate(), near);
         }
         return preDeal.check(p, body, asOf == null ? null : asOf.businessDate());
     }

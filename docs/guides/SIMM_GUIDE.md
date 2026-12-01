@@ -217,7 +217,7 @@ opens the step that produced it.
 
 | Switch | Default | Alternatives | Rule |
 |---|---|---|---|
-| `simm-parameters` | the CSA's version | another installed version (a recalibration's effect) | the CSA |
+| [`simm-parameters`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-simm-parameters) ([contract](../contracts/packs/counterparty-risk.md#simmp-isda-simm-parameter-files-simm-parameters)) (SIMMP) | the CSA's version | another installed version (a recalibration's effect) | the CSA |
 | `concentration` | `on` (the version's thresholds) | `off` (every CR and VCR 1: what concentration adds) | 7(b), 8(b), 10(d), section J |
 | `hvr` | `on` (the version's HVRs) | `off` (every HVR 1) | 10(c), 11(d) |
 | side | `collect` | `post` (every sensitivity negated) | SIMM.md section 6.8 |
@@ -283,13 +283,13 @@ the CSA's terms used, the version and the file's checksum, the choices, what was
 `product-classes`, `default-product-class`, `max-factors` (1,500), `recipes-dir` (under the data folder), `cache-minutes`,
 `playground-template`. The sensitivity and dictionary kinds are FRTB-SA's (`drishti.frtb.sensitivity-kind`, `factor-kind`).
 
-**On Drishti Risk** (`drishti.module.banking.simm.route`, `DRISHTI_SIMM_ROUTE`: `in-tree` as shipped, or `engine`; a request may name its
-own `path=engine`): `GET /api/v1/risk/simm` is answered by the `ccr` engine of Drishti Risk through the host, with the same keys. The engine
+**On Drishti Risk** (`drishti.module.banking.simm.route`, `DRISHTI_SIMM_ROUTE`: `engine` as shipped, or `in-tree`, the rollback; a request may name its
+own `path=in-tree` or `path=engine`): `GET /api/v1/risk/simm` is answered by the `ccr` engine of Drishti Risk through the host, with the same keys. The engine
 reads every SIMM input as a lake table, bound by kind in `config/engines/ccr.yaml`: the elements of `position-sensitivity`, `risk-factor`,
 `fx-spot`, and the licensed parameter files as the `simm-parameters` kind (one row a version: `VERSION`, `EFFECTIVE_FROM`, `TEXT` the file
 as delivered; lake table `collateral.simm-parameters`), never a server folder. Drishti places the records in the netting set and keeps the
-CSA's terms (version, regimes, calculation currency). Answered in-tree only for now, refused in words on the engine path: the hand-built
-examples, overrides, add-on terms and lines.
+CSA's terms (version, regimes, calculation currency). Provenance carries what the method left out, the notes and the scope. The netting-set list and a
+set's run follow one visibility rule: a set is listed when the viewer may see its trades, or its sensitivity records by position or by trade.
 
 ## 10. The hand-built cases
 

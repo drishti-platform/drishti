@@ -1,0 +1,58 @@
+{
+  "family" : "var-captures",
+  "case" : "compare-with-now",
+  "request" : "GET /api/v1/risk/var/compare?a=CAP-20260930-263&b=now",
+  "status" : 200,
+  "figures" : {
+    "currency" : "USD"
+  },
+  "shape" : {
+    "currency" : "string",
+    "a" : {
+      "currency" : "string",
+      "id" : "string",
+      "scope" : "string",
+      "label" : "string",
+      "businessDate" : "string",
+      "capturedAt" : "string",
+      "owner" : "string",
+      "note" : "string",
+      "var" : "number",
+      "es" : "number",
+      "memberCount" : "number",
+      "dataVersion" : "string",
+      "horizon" : "string",
+      "method" : "null",
+      "set" : "string",
+      "confidence" : "number",
+      "esConfidence" : "number"
+    },
+    "b" : {
+      "currency" : "string",
+      "id" : "string",
+      "scope" : "string",
+      "businessDate" : "string",
+      "capturedAt" : "string",
+      "var" : "number",
+      "es" : "number",
+      "memberCount" : "number"
+    },
+    "varChange" : "number",
+    "esChange" : "number",
+    "membersAdded" : {
+      "[]" : "empty"
+    },
+    "membersRemoved" : {
+      "[]" : "empty"
+    },
+    "components" : {
+      "[]" : {
+        "key" : "string",
+        "label" : "string",
+        "a" : "number",
+        "b" : "number",
+        "change" : "number"
+      }
+    }
+  }
+}

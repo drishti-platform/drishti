@@ -19,6 +19,7 @@ their own that the model lets her read, are not cut by it) and for an analyst (t
 trade documents, drilled from year to quarter.
 
 Skipped when Playwright, Chromium, uv (to make the lake; or DRISHTI_BI_DELTA_ROOT) or the built server jar is missing, or a scratch port is in use. Never run with pytest -n."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import json
 import re
 import urllib.parse
@@ -45,7 +46,7 @@ def stack(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("bicross")
     lake = bi_report_stack.make_lake(tmp / "lake")
     if not lake:
-        pytest.skip("needs a Delta lake: DRISHTI_BI_DELTA_ROOT, or uv with deltalake, pyarrow and pyyaml (tools/packgen/banking/make_data.py --lake)")
+        testenv.missing("needs a Delta lake: DRISHTI_BI_DELTA_ROOT, or uv with deltalake, pyarrow and pyyaml (tools/packgen/banking/make_data.py --lake)")
     try:
         s = bi_report_stack.ReportStack(tmp, delta_root=lake).start()
     except FileNotFoundError as e:
@@ -60,7 +61,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
         yield b
         b.close()
 

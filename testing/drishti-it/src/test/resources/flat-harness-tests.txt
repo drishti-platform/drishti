@@ -71,3 +71,4 @@ modules/banking/java/banking-service/src/test/java/com/ash/drishti/server/engine
 modules/banking/java/banking-service/src/test/java/com/ash/drishti/server/metrics/PlatformMetricsApiTest.java
 modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/ExternalDataModuleOffTest.java
 modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/NewsAndEventsModuleOffTest.java
+modules/banking/java/banking-service/src/test/java/com/ash/drishti/banking/var/VarEngineRouteStartTest.java

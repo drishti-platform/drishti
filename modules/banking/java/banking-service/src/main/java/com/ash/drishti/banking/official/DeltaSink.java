@@ -16,14 +16,10 @@
 package com.ash.drishti.banking.official;
 
 import com.ash.drishti.lakehost.LakeRowsLoad;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 
 /**
  * The official results as Delta tables (the default): one Delta commit per append by Drishti Lake's loader, the table created
@@ -33,7 +29,6 @@ import java.util.function.Function;
  */
 final class DeltaSink implements OfficialSink {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
     private final String root;
     private final Map<String, String> settings;
     private final int retentionDays;
@@ -67,19 +62,12 @@ final class DeltaSink implements OfficialSink {
     }
 
     @Override
-    public long append(String table, LocalDate date, Map<String, String> columns, List<Map<String, Object>> rows,
-            Function<Map<String, Object>, String> id) throws IOException {
+    public java.util.SortedMap<LocalDate, Long> appendDates(String table, Map<LocalDate, List<Map<String, Object>>> rows, Map<String, String> columns,
+            java.util.function.BiFunction<LocalDate, Map<String, Object>, String> id) throws IOException {
         sameFormat(table);
-        List<LakeRowsLoad.Row> out = new ArrayList<>();
-        for (Map<String, Object> r : rows) {
-            Map<String, Object> promoted = new LinkedHashMap<>();
-            columns.keySet().forEach(c -> promoted.put(c, r.get(c)));
-            Map<String, Object> doc = new LinkedHashMap<>(promoted);
-            doc.put("BUSINESS_DATE", date.toString());
-            out.add(new LakeRowsLoad.Row(id.apply(r), JSON.writeValueAsString(doc), promoted));
-        }
         String where = where(table);
         String path = OfficialSink.local(where) ? OfficialSink.folder(where).toString() : where;
-        return LakeRowsLoad.load("delta", path, FOLDER, table, date, "append", out, List.copyOf(columns.keySet()), List.of(), OfficialSink.properties(retentionDays), settings);
+        return LakeRowsLoad.loadDates("delta", path, FOLDER, table, OfficialSink.loaderRows(rows, columns, id), "append", List.copyOf(columns.keySet()),
+                List.of(), OfficialSink.properties(retentionDays), settings, Map.of());
     }
 }

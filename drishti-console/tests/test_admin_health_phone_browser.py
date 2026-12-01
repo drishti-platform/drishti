@@ -15,6 +15,7 @@
 """QA2-16: Admin → Health on a phone (375 px wide) had 154 px of horizontal scroll: the external libraries' folder (a long path with no
 space) and its jar list did not wrap. In Chromium, the console in-process against a stand-in server whose health names a long folder
 and many jars; the page must not be wider than the screen, in the light and terminal themes."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import threading
 import time
 
@@ -75,7 +76,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed
-            pytest.skip(f"Chromium is not installed: {e}")
+            testenv.missing(f"Chromium is not installed: {e}")
         yield b
         b.close()
 

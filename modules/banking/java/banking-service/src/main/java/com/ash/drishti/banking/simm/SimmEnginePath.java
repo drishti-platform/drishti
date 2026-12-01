@@ -43,7 +43,7 @@ import org.springframework.stereotype.Component;
  * service, never by a Risk type. The engine reads the SIMM inputs as lake tables bound in {@code config/engines/ccr.yaml} (the position
  * sensitivities' elements, the factor dictionary, the licensed parameter files as the {@code simm-parameters} kind, the FX mids); the host
  * resolves the scope (a netting set's records as its trade master places them, an analytic scope's records, the viewer's rows: the
- * engine's {@code simm-members}) and keeps the CSA's terms (version, regimes, calculation currency). One switch,
+ * engine's {@code simm-rows}, ordinals of its {@code simm-index}) and keeps the CSA's terms (version, regimes, calculation currency). One switch,
  * {@code drishti.module.banking.simm.route}: {@code in-tree} (default) or {@code engine}; a request may name its {@code path}. What the
  * engine answers the hand-built examples (its own copy, no data read), parameter overrides ({@code simm-overrides}) and the CSA's add-ons
  * ({@code simm-addon-*}, the host's terms and lines) as in-tree.
@@ -114,40 +114,27 @@ public class SimmEnginePath {
         List<String> post = List.of("NONE");
         SimmData.Csa csa = null;
         int missing = 0;
+        String canonical = null;
         Map<String, Object> prm = new LinkedHashMap<>();
         if (example) {
             kind = SimmService.EXAMPLE;
             calc = "USD";
             version = asked;
         } else if (ns != null) {
-            Set<String> keep = svc.visible(p, day.date());
-            List<FrtbData.Record> all = day.recordsBySet().getOrDefault(ns.id(), List.of());
-            if (keep != null && ns.trades().stream().noneMatch(keep::contains) && all.stream().noneMatch(r -> SimmService.seen(keep, r))) {
-                throw new DrishtiException(ErrorCode.FORBIDDEN, "your role does not see the trades of " + ns.id());
-            }
-            csa = ns.csa() == null ? null : day.csas().get(ns.csa());
-            if (csa != null && csa.model().equals("SCHEDULE")) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, ns.id() + " is margined by schedule IM under " + csa.id() + ": not a SIMM netting set");
-            }
-            addOns(prm, day, ns, csa);
-            for (FrtbData.Record r : all) {
-                if (SimmService.seen(keep, r)) {
-                    recs.add(r);
-                }
-            }
+            SetTerms t = setTerms(day, ns, asked, svc.visible(p, day.date()));
+            csa = t.csa();
+            prm.putAll(t.prm());
+            recs.addAll(t.recs());
             kind = SimmService.NETTING_SET;
-            calc = csa == null ? "USD" : csa.calculationCurrency();
-            version = asked != null && !asked.isBlank() ? asked : csa == null ? null : csa.version();
-            if (csa != null && !csa.collect().isEmpty()) {
-                collect = csa.collect();
-            }
-            if (csa != null && !csa.post().isEmpty()) {
-                post = csa.post();
-            }
-            Set<String> covered = day.tradesWithRecords().getOrDefault(ns.id(), Set.of());
-            missing = (int) ns.trades().stream().filter(t -> !covered.contains(t)).count();
+            calc = t.calc();
+            version = t.version();
+            collect = t.collect();
+            post = t.post();
+            missing = t.missing();
         } else {
-            recs.addAll(svc.analyticRecords(p, day, s).records());
+            SimmService.Analytic an = svc.analyticRecords(p, day, s);
+            recs.addAll(an.records());
+            canonical = an.canonical();
             kind = SimmService.ANALYTIC;
             calc = "USD";
             version = asked;
@@ -158,24 +145,10 @@ public class SimmEnginePath {
         if (example) {
             prm.put("simm-scope", SimmService.EXAMPLE);
         } else {
-            List<Map<String, Object>> members = new ArrayList<>();
-            for (FrtbData.Record r : recs) {
-                members.add(new LinkedHashMap<>(Map.of("SCOPE", s, "SENSITIVITY_ID", r.id())));
-            }
-            if (members.isEmpty()) {
-                members.add(new LinkedHashMap<>(Map.of("SCOPE", s)));   // the scope with no record: a run of no element, as in-tree
-            }
-            prm.put("simm-members", members);
+            prm.put("simm-rows", simmRows(ordinals(p, day.date()), recs));   // the scope's records as ordinals of the viewer's own simm-index, ended by -1
+            prm.put("simm-row-scopes", List.of(s));
         }
-        if (!ch.overrides().isEmpty()) {                                // what-if parameters, as the in-tree run applies them
-            List<String> o = new ArrayList<>();
-            ch.overrides().forEach((k, v) -> o.add(k + "=" + v));
-            prm.put("simm-overrides", o);
-        }
-        prm.put("calculation-currency", calc);
-        prm.put("simm-version", version == null ? "" : version);
-        prm.put("concentration", ch.concentration());
-        prm.put("hvr", ch.hvr());
+        choices(prm, ch, calc, version);
         List<String> outputs = new ArrayList<>(OUTPUTS);
         outputs.addAll(extra);
         prm.put("direction", "collect");
@@ -185,10 +158,9 @@ public class SimmEnginePath {
         Map<String, Object> tc = one(c, "simm-total", s);
         Map<String, Object> tp = one(po, "simm-total", s);
         Map<String, Object> ver = one(c, "simm-version", s);
-        List<String> regimes = ver.get("REGIMES") == null || ver.get("REGIMES").toString().isBlank() ? List.of()
-                : Arrays.asList(ver.get("REGIMES").toString().split(","));
-        String cr = collect.stream().filter(r -> regimes.isEmpty() || regimes.contains(r)).findFirst().orElse("NONE");
-        String pr = post.stream().filter(r -> regimes.isEmpty() || regimes.contains(r)).findFirst().orElse("NONE");
+        List<String> regimes = regimes(ver);
+        String cr = binding(collect, regimes);
+        String pr = binding(post, regimes);
 
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("SCOPE", s);
@@ -267,15 +239,57 @@ public class SimmEnginePath {
         m.put("refused", ((Number) tc.get("REFUSED")).intValue());
         Map<String, Object> pv = new LinkedHashMap<>();
         pv.put("Business date", String.valueOf(day.date()));
-        pv.put("Records in scope", recs.size());
+        if (!example) {                                                 // the words the in-tree run gives from the day it read (the host's data), in its order
+            pv.put("Known at", "latest");
+            pv.put("Sensitivity batches", new ArrayList<>(new java.util.TreeSet<>(day.sens().batches())));
+            pv.put("Records in scope", recs.size());
+            pv.put("Factor dictionary", day.sens().dictionary().version() + " (" + day.sens().dictionary().size() + " factors)");
+            pv.put("Refused on load (with DRS codes)", day.sens().refusals());
+            if (day.spanning() > 0) {
+                pv.put("Records whose trades span netting sets (DRS-5335, left out of SIMM)", day.spanning() + " " + day.spanningIds());
+            }
+        } else {
+            pv.put("Records in scope", recs.size());
+        }
+        if (ns != null) {
+            pv.put("Netting set", ns.id() + " · counterparty " + ns.counterparty() + " · CSA " + ns.csa() + " · " + ns.trades().size() + " trades");
+            pv.put("Trades without sensitivities", missing + (missing > 0 ? " (incomplete: SIMM of the trades that have them)" : ""));
+            pv.put("CSA terms", csa == null ? "no CSA record: the default version, regime NONE, USD, no add-on"
+                    : "version " + (csa.version() == null ? "(none: the default)" : csa.version()) + ", collect " + collect + ", post " + post
+                    + ", calculation currency " + csa.calculationCurrency() + ", add-ons: fixed " + csa.fixed() + ", multipliers " + csa.multipliers()
+                    + ", notional factors " + csa.factors());
+            pv.put("Regimes", "every regime's trades are the netting set's SIMM trades (no per-regime eligibility on the trade master yet); binding: collect "
+                    + cr + ", post " + pr);
+        }
+        if (!regimes.isEmpty()) {
+            List<String> unknown = new ArrayList<>();
+            for (String r : java.util.stream.Stream.concat(collect.stream(), post.stream()).distinct().toList()) {
+                if (!regimes.contains(r)) {
+                    unknown.add("DRS-5334 regime " + r + " is not recognised by SIMM " + ver.get("VERSION"));
+                }
+            }
+            if (!unknown.isEmpty()) {
+                pv.put("Regimes not recognised (ignored)", unknown);
+            }
+        }
+        if (canonical != null) {                                        // an analytic scope: the words the in-tree run gives
+            pv.put("Scope", s + " (" + canonical + "): " + SimmService.ANALYTIC + ", the default version, no regime");
+        }
         pv.put("SIMM version", ver.get("DESCRIPTION"));
         pv.put("Parameter file", "simm-parameters " + ver.get("VERSION") + " · SHA-256 " + ver.get("PARAMETER_SHA256"));
+        pv.put("Calculation currency", calc);
         pv.put("Choices", ch.asMap());
         if (!overrides.isEmpty()) {
             pv.put("Overrides (not the regulatory figure)", overrides);
         }
         if (example) {
             pv.put("Inputs", "the hand-built examples (SIMM.md section 15, the swaption of the explanation, case 11), no data read");
+        }
+        int left = ((Number) tc.get("REFUSED")).intValue();
+        pv.put("Left out by the method", left + (left == 0 ? "" : " elements the method does not take (their reasons: the explanation's steps)"));
+        List<String> notes = example ? List.of() : notes(svc, day, recs, calc);
+        if (!notes.isEmpty()) {
+            pv.put("Notes", notes);
         }
         pv.put("Engine", ENGINE + " (" + Branding.current().feature("Risk") + "), through the host");
         m.put("PROVENANCE", pv);
@@ -285,13 +299,189 @@ public class SimmEnginePath {
         return new Answer(m, cc, pc, c, po);
     }
 
-    /** {@code GET /simm/netting-sets} with each computed set's figures from the engine (the list, stored figures and calls the host's). */
+    /**
+     * The method's notes on what it did not read, from the scope's records as the method reads them (the host's input, the engine's rule):
+     * the curvature revaluations and gammas (SIMM's curvature comes from the vegas) and the FX sensitivities to the calculation currency
+     * (paragraph 8). An element the method refuses first (no factor, no SIMM risk or product class, no FX rate) is not counted, as in-tree.
+     */
+    private static List<String> notes(SimmService svc, SimmData.Day day, List<FrtbData.Record> recs, String calc) {
+        Map<String, Double> fx = day.sens().usdPer();
+        int curvature = 0;
+        int calcFx = 0;
+        for (FrtbData.Record r : recs) {
+            String pc = svc.props().productClass(r.attributes().get("PRODUCT_GROUP"));
+            for (FrtbData.Element e : r.elements()) {
+                String ccy = e.currency() == null ? calc : e.currency().toUpperCase(Locale.ROOT);
+                if (fx.get(ccy) == null) {
+                    continue;                                           // refused when converted, before the method
+                }
+                String m = e.measure() == null ? "" : e.measure().toUpperCase(Locale.ROOT);
+                if (m.equals("CURVATURE_UP") || m.equals("CURVATURE_DOWN") || m.equals("GAMMA")) {
+                    curvature++;
+                    continue;
+                }
+                com.ash.drishti.banking.compute.simm.SimmInput.Factor f = day.factors().get(e.factor());
+                if (f == null || f.riskClass() == null || !com.ash.drishti.banking.compute.simm.SimmParams.RISK_CLASSES.contains(f.riskClass())
+                        || !com.ash.drishti.banking.compute.simm.SimmParams.PRODUCT_CLASSES.contains(pc)) {
+                    continue;
+                }
+                String type = f.type() == null ? "" : f.type().toUpperCase(Locale.ROOT);
+                boolean toCalc = f.qualifier() != null && f.qualifier().toUpperCase(Locale.ROOT).equals(calc);
+                if (f.riskClass().equals("FX") && toCalc && !m.equals("BASE_CORR") && (m.equals("VEGA") || type.equals("SPOT"))) {
+                    calcFx++;
+                }
+            }
+        }
+        List<String> out = new ArrayList<>();
+        if (curvature > 0) {
+            out.add(curvature + " curvature revaluations or gammas not read: SIMM's curvature comes from the vegas");
+        }
+        if (calcFx > 0) {
+            out.add(calcFx + " FX sensitivities to the calculation currency " + calc + " left out (paragraph 8)");
+        }
+        return out;
+    }
+
+    /**
+     * {@code GET /simm/netting-sets} with each computed set's figures from the engine (the list, stored figures and calls the host's): every
+     * set of the list in ONE {@code simm-total} ask per direction (the host's resolved scopes, one row set a netting set, {@code
+     * simm-row-scopes} their names), never an ask a set (~154 asks for one page). Sets whose CSA terms differ (calculation currency,
+     * version, add-ons) are asked together with the sets of the same terms; each set's figures are those of its own run, as one set asked
+     * alone answers.
+     */
     Map<String, Object> nettingSets(SimmService svc, Principal p, LocalDate date, String counterparty, String asked, SimmChoices ch) {
+        Map<String, Object> figures = new java.util.HashMap<>();
+        boolean[] asked1 = {false};
         return svc.nettingSets(p, date, counterparty, asked, ch, (day, id) -> {
-            Map<String, Object> h = result(svc, p, id, day, asked, ch);
-            return new SimmService.SetFigures(String.valueOf(h.get("SIMM_VERSION")), (Double) h.get("IM_COLLECT"), (Double) h.get("IM_POST"),
-                    (String) h.get("COLLECT_REGIME"), (String) h.get("POST_REGIME"), (Integer) h.get("MISSING_TRADES"), (String) h.get("CALCULATION_CURRENCY"));
+            if (!asked1[0]) {
+                asked1[0] = true;
+                figures.putAll(everySet(svc, p, day, counterparty, asked, ch));
+            }
+            Object f = figures.get(id);
+            if (f instanceof SimmService.SetFigures r) {
+                return r;
+            }
+            if (f instanceof DrishtiException e) {
+                throw e;
+            }
+            throw new DrishtiException(ErrorCode.SIMM_NOT_INSTALLED, "the engine " + ENGINE + " answered no simm-total of " + id);
         });
+    }
+
+    /** Every netting set with records of the date (of {@code counterparty} when named): its figures, or why it has none. */
+    private Map<String, Object> everySet(SimmService svc, Principal p, LocalDate date, String counterparty, String asked, SimmChoices ch) {
+        Map<String, Object> out = new java.util.HashMap<>();
+        SimmData.Day day = svc.data().day(new AsOf(date, null));
+        if (!day.sens().sensitivitiesRead()) {
+            DrishtiException e = new DrishtiException(ErrorCode.NO_SOURCE_FOR_KIND, "no connector serves position-sensitivity: load the position sensitivities first");
+            day.nettingSets().keySet().forEach(id -> out.put(id, e));
+            return out;
+        }
+        Set<String> keep = svc.visible(p, day.date());
+        String dv = null;
+        Map<Map<String, Object>, List<SetTerms>> groups = new LinkedHashMap<>();     // the sets of the same params, asked together
+        for (SimmData.NettingSet ns : day.nettingSets().values()) {
+            if (counterparty != null && !counterparty.isBlank() && !counterparty.strip().equalsIgnoreCase(ns.counterparty())
+                    || day.recordsBySet().getOrDefault(ns.id(), List.of()).isEmpty()) {
+                continue;
+            }
+            try {
+                SetTerms t = setTerms(day, ns, asked, keep);
+                String version = t.version();
+                if (version == null || version.isBlank()) {
+                    version = dv == null ? dv = defaultVersion(svc, p, day.date()) : dv;
+                }
+                Map<String, Object> prm = new LinkedHashMap<>(t.prm());
+                choices(prm, ch, t.calc(), version);
+                groups.computeIfAbsent(prm, k -> new ArrayList<>()).add(t);
+            } catch (DrishtiException e) {
+                out.put(ns.id(), e);
+            }
+        }
+        Map<String, Integer> ordinal = groups.isEmpty() ? Map.of() : ordinals(p, day.date());
+        for (Map.Entry<Map<String, Object>, List<SetTerms>> g : groups.entrySet()) {
+            Map<String, Object> prm = new LinkedHashMap<>(g.getKey());
+            List<Integer> rows = new ArrayList<>();
+            List<String> scopes = new ArrayList<>();
+            for (SetTerms t : g.getValue()) {
+                rows.addAll(simmRows(ordinal, t.recs()));
+                scopes.add(t.id());
+            }
+            prm.put("simm-rows", rows);
+            prm.put("simm-row-scopes", scopes);
+            try {
+                prm.put("direction", "collect");
+                EngineAnswer c = call(p, prm, day.date(), List.of("simm-total", "simm-version"));
+                prm.put("direction", "post");
+                EngineAnswer po = call(p, prm, day.date(), List.of("simm-total"));
+                for (SetTerms t : g.getValue()) {
+                    try {
+                        Map<String, Object> ver = one(c, "simm-version", t.id());
+                        List<String> regimes = regimes(ver);
+                        out.put(t.id(), new SimmService.SetFigures(String.valueOf(ver.get("VERSION")), num(one(c, "simm-total", t.id()), "TOTAL"),
+                                num(one(po, "simm-total", t.id()), "TOTAL"), binding(t.collect(), regimes), binding(t.post(), regimes), t.missing(), t.calc()));
+                    } catch (DrishtiException e) {
+                        out.put(t.id(), e);
+                    }
+                }
+            } catch (DrishtiException e) {
+                g.getValue().forEach(t -> out.put(t.id(), e));
+            }
+        }
+        return out;
+    }
+
+    /** A netting set's terms as the engine's params: the records the viewer sees, the CSA's version, regimes, currency and add-ons. */
+    private record SetTerms(String id, List<FrtbData.Record> recs, SimmData.Csa csa, String calc, String version, List<String> collect,
+            List<String> post, int missing, Map<String, Object> prm) {}
+
+    private static SetTerms setTerms(SimmData.Day day, SimmData.NettingSet ns, String asked, Set<String> keep) {
+        List<FrtbData.Record> all = day.recordsBySet().getOrDefault(ns.id(), List.of());
+        if (keep != null && ns.trades().stream().noneMatch(keep::contains) && all.stream().noneMatch(r -> SimmService.seen(keep, r))) {
+            throw new DrishtiException(ErrorCode.FORBIDDEN, "your role does not see the trades of " + ns.id());
+        }
+        SimmData.Csa csa = ns.csa() == null ? null : day.csas().get(ns.csa());
+        if (csa != null && csa.model().equals("SCHEDULE")) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, ns.id() + " is margined by schedule IM under " + csa.id() + ": not a SIMM netting set");
+        }
+        Map<String, Object> prm = new LinkedHashMap<>();
+        addOns(prm, day, ns, csa);
+        List<FrtbData.Record> recs = new ArrayList<>();
+        for (FrtbData.Record r : all) {
+            if (SimmService.seen(keep, r)) {
+                recs.add(r);
+            }
+        }
+        String calc = csa == null ? "USD" : csa.calculationCurrency();
+        String version = asked != null && !asked.isBlank() ? asked : csa == null ? null : csa.version();
+        List<String> collect = csa != null && !csa.collect().isEmpty() ? csa.collect() : List.of("NONE");
+        List<String> post = csa != null && !csa.post().isEmpty() ? csa.post() : List.of("NONE");
+        Set<String> covered = day.tradesWithRecords().getOrDefault(ns.id(), Set.of());
+        int missing = (int) ns.trades().stream().filter(t -> !covered.contains(t)).count();
+        return new SetTerms(ns.id(), recs, csa, calc, version, collect, post, missing, prm);
+    }
+
+    /** The run's choices as the engine's params: what-if overrides, the calculation currency, the version, concentration and HVR. */
+    private static void choices(Map<String, Object> prm, SimmChoices ch, String calc, String version) {
+        if (!ch.overrides().isEmpty()) {                                // what-if parameters, as the in-tree run applies them
+            List<String> o = new ArrayList<>();
+            ch.overrides().forEach((k, v) -> o.add(k + "=" + v));
+            prm.put("simm-overrides", o);
+        }
+        prm.put("calculation-currency", calc);
+        prm.put("simm-version", version == null ? "" : version);
+        prm.put("concentration", ch.concentration());
+        prm.put("hvr", ch.hvr());
+    }
+
+    /** The regimes the version recognises (its {@code simm-version} row); none named: every regime. */
+    private static List<String> regimes(Map<String, Object> ver) {
+        return ver.get("REGIMES") == null || ver.get("REGIMES").toString().isBlank() ? List.of() : Arrays.asList(ver.get("REGIMES").toString().split(","));
+    }
+
+    /** The binding regime of a side: the first of the CSA's the version recognises, else NONE. */
+    private static String binding(List<String> wanted, List<String> regimes) {
+        return wanted.stream().filter(r -> regimes.isEmpty() || regimes.contains(r)).findFirst().orElse("NONE");
     }
 
     /** {@code GET /simm/against}: the engine's margins against the counterparty's call (the calls and the CSA's tolerance the host's). */
@@ -553,6 +743,33 @@ public class SimmEnginePath {
     private static List<Map<String, Object>> rows(EngineAnswer answer, String name) {
         List<Map<String, Object>> r = com.ash.drishti.banking.exposure.ExposureEnginePath.rows(answer, name);
         return r == null ? List.of() : r;
+    }
+
+    /**
+     * The records of a scope as the engine's row set: the viewer's {@code simm-index} (each sensitivity id the viewer sees, under its ordinal),
+     * then the ordinals of the records in index order, ended by -1; a record the viewer's index does not hold is left out, a scope with
+     * no record is the row set of no ordinal.
+     */
+    private static List<Integer> simmRows(Map<String, Integer> ordinal, List<FrtbData.Record> recs) {
+        java.util.TreeSet<Integer> picked = new java.util.TreeSet<>();
+        for (FrtbData.Record r : recs) {
+            Integer o = ordinal.get(r.id());
+            if (o != null) {
+                picked.add(o);
+            }
+        }
+        List<Integer> out = new ArrayList<>(picked);
+        out.add(-1);
+        return out;
+    }
+
+    /** The viewer's {@code simm-index}: each sensitivity id the viewer sees, under its ordinal. */
+    private Map<String, Integer> ordinals(Principal p, LocalDate date) {
+        Map<String, Integer> ordinal = new java.util.HashMap<>();
+        for (Map<String, Object> r : rows(call(p, Map.of(), date, List.of("simm-index")), "simm-index")) {
+            ordinal.put(String.valueOf(r.get("SENSITIVITY_ID")), ((Number) r.get("SIMM_ROW")).intValue());
+        }
+        return ordinal;
     }
 
     private EngineAnswer call(Principal p, Map<String, Object> params, LocalDate date, List<String> outputs) {

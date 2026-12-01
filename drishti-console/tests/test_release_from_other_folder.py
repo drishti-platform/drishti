@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import os
+from testenv import install_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import re
 import shutil
 import socket
@@ -58,17 +59,14 @@ def _free_port() -> int:
 
 def _env(**more: str) -> dict[str, str]:
     """The caller's environment without any DRISHTI_ setting but the Java home and the lake and resolver caches (nothing leaks in from the drill), plus ``more``."""
-    keep = {"DRISHTI_JAVA_HOME", "DRISHTI_LAKE_CACHE", "DRISHTI_PYTHON", "DRISHTI_RESOLVED_CACHE"}
-    env = {k: v for k, v in os.environ.items() if not k.startswith("DRISHTI_") or k in keep}
-    env.update(more)
-    return env
+    return install_env(**more)
 
 
 class _Scratch:
     """Scratch folders on the disk under data/tmp (the release is a gigabyte: /tmp is memory on a build machine), removed at the end."""
 
     def __init__(self) -> None:
-        base = Path(os.environ.get("DRISHTI_ANYWHERE_TMP") or ROOT / "data" / "tmp")
+        base = Path(os.environ.get("DRISHTI_ANYWHERE_TMP") or os.environ.get("DRISHTI_DRILL_TMP") or ROOT / "data" / "tmp")
         base.mkdir(parents=True, exist_ok=True)
         self.root = Path(tempfile.mkdtemp(prefix="anywhere-", dir=base))
 
@@ -108,13 +106,13 @@ def install(tmp_path_factory) -> Path:
     target = dest / "lib"
     target.mkdir(parents=True, exist_ok=True)
     shutil.copy2(jar, target / jar.name)
-    # the engine JARs the build places in lib/engines (Drishti Risk's market-risk and ccr: bundled; VaR is in-tree by default), as a release ships them
+    # the engine JARs the build places in lib/engines (Drishti Risk's market-risk and ccr), as a release ships them. The shipped default
+    # routes are the engine (config/engines/*.yaml), so an install needs them (without them a risk route answers 503); lib/ is git-ignored and a fresh worktree has none
     engines = sorted((ROOT / "lib" / "engines").glob("*.jar"))
-    if not engines:
-        pytest.fail("no engine JARs in lib/engines (python tools/drishti.py build all places Drishti Risk's; the drill's gate builds them)")
-    (target / "engines").mkdir(exist_ok=True)
-    for e in engines:
-        shutil.copy2(e, target / "engines" / e.name)
+    if engines:
+        (target / "engines").mkdir(exist_ok=True)
+        for e in engines:
+            shutil.copy2(e, target / "engines" / e.name)
     # a module is a package beside the jar, and git holds none: the ones the build made (python tools/drishti.py build all, the drill's
     # gate) go in beside the unpacked sources; the install's start refuses them when its sources differ (the stale rule), so a working
     # tree edited since the commit fails here in words, never passes on old content

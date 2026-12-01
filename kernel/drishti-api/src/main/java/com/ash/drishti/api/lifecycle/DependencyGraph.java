@@ -49,7 +49,12 @@ public final class DependencyGraph {
 
     /** How a dependant depends on a dependency. */
     public enum Edge {
-        USES, EXTENDS, CONTAINS
+        /** The dependant needs the dependency to work (a pack on a connector or an engine). */
+        USES,
+        /** The dependant extends the dependency (a pack on the pack it extends). */
+        EXTENDS,
+        /** The dependant is contained by the dependency (a pack or connector in its module). */
+        CONTAINS
     }
 
     /** One declared dependency: {@code from} needs {@code to}; an optional one never refuses a start nor degrades. */
@@ -79,6 +84,7 @@ public final class DependencyGraph {
         return "engine:" + id;
     }
 
+    /** A new, empty builder. */
     public static Builder builder() {
         return new Builder();
     }
@@ -88,12 +94,17 @@ public final class DependencyGraph {
         private final Set<String> nodes = new LinkedHashSet<>();
         private final List<Dependency> edges = new ArrayList<>();
 
+        /** An empty builder. */
+        public Builder() {
+        }
+
         /** A part that exists (a missing dependency is one that no {@code node} names). */
         public Builder node(String id) {
             nodes.add(id);
             return this;
         }
 
+        /** Adds the dependency of {@code from} on {@code to} by {@code edge}; {@code optional} marks one the dependant can work without. */
         public Builder depends(String from, String to, Edge edge, boolean optional) {
             if (!from.equals(to)) {
                 edges.add(new Dependency(from, to, edge, optional));
@@ -103,15 +114,18 @@ public final class DependencyGraph {
             return this;
         }
 
+        /** The graph of the dependencies added so far. */
         public DependencyGraph build() {
             return new DependencyGraph(nodes, edges);
         }
     }
 
+    /** Every part in the graph, by id. */
     public Set<String> nodes() {
         return nodes;
     }
 
+    /** Every dependency in the graph. */
     public List<Dependency> edges() {
         return edges;
     }

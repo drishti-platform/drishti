@@ -1,0 +1,21 @@
+{
+  "family" : "exposure-contributions",
+  "case" : "BANK-by-none",
+  "request" : "GET /api/v1/risk/exposure/scope/contributions?asOf=2026-09-30&scope=BANK&by=none",
+  "status" : 200,
+  "figures" : {
+    "canonical" : "BANK",
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "scope" : "string",
+    "canonical" : "string",
+    "businessDate" : "string",
+    "by" : "string",
+    "figure" : "string",
+    "rows" : {
+      "[]" : "empty"
+    },
+    "note" : "string"
+  }
+}

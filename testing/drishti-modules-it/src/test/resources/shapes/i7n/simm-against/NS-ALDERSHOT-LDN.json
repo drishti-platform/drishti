@@ -1,0 +1,32 @@
+{
+  "family" : "simm-against",
+  "case" : "NS-ALDERSHOT-LDN",
+  "request" : "GET /api/v1/risk/simm/against?asOf=2026-09-30&nettingSet=NS-ALDERSHOT-LDN",
+  "status" : 200,
+  "figures" : { },
+  "shape" : {
+    "nettingSet" : "string",
+    "version" : "string",
+    "rows" : {
+      "[]" : {
+        "direction" : "string",
+        "drishti" : "number",
+        "theirs" : "null",
+        "source" : "null",
+        "difference" : "null",
+        "status" : "string",
+        "byRiskClass" : {
+          "[]" : {
+            "drishti" : "number",
+            "theirs" : "string",
+            "riskClass" : "string",
+            "difference" : "string"
+          }
+        }
+      }
+    },
+    "tolerance" : "null",
+    "note" : "string",
+    "method" : "string"
+  }
+}

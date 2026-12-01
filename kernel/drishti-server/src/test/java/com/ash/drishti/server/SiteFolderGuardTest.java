@@ -75,8 +75,20 @@ class SiteFolderGuardTest {
     void noRuntimeClassWritesWhatItReadsFromTheReleaseConfigFolder() throws IOException {
         Path root = root();
         List<String> bad = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(root.resolve("kernel"))) {
-            for (Path f : files.filter(x -> x.toString().endsWith(".java") && x.toString().contains("/src/main/java/")).toList()) {
+        // each kernel module's main sources only: build output (target/, where other test forks create and delete folders) is never walked
+        List<Path> sources = new ArrayList<>();
+        try (Stream<Path> modules = Files.list(root.resolve("kernel"))) {
+            for (Path m : modules.filter(Files::isDirectory).sorted().toList()) {
+                Path main = m.resolve("src/main/java");
+                if (Files.isDirectory(main)) {
+                    try (Stream<Path> w = Files.walk(main)) {
+                        sources.addAll(w.filter(x -> x.toString().endsWith(".java")).toList());
+                    }
+                }
+            }
+        }
+        {
+            for (Path f : sources) {
                 String rel = root.relativize(f).toString();
                 if (RELEASE_CONFIG_WRITERS_ALLOWED.stream().anyMatch(rel::startsWith) || rel.endsWith("/Roots.java")) {
                     continue;

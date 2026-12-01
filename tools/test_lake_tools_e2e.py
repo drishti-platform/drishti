@@ -59,11 +59,13 @@ def work(tmp_path):
     for k in ("DRISHTI_DELTA_ROOT", "DRISHTI_ICEBERG_ROOT", "DRISHTI_FILES_ROOT", "DRISHTI_SERVER", "DRISHTI_TOKEN"):
         env.pop(k, None)
     (tmp_path / "data").mkdir()
-    return type("Work", (), {"dir": tmp_path, "env": env})
+    ini = tmp_path / "test.ini"           # the data folder the way the trust rule takes it: a settings file named on purpose (a DRISHTI_DATA_DIR outside the
+    ini.write_text(f"drishti.data.dir={tmp_path / 'data'}\n", encoding="utf-8")   # checkout is ignored unless it is under the temp folder, and the tools then wrote into data/)
+    return type("Work", (), {"dir": tmp_path, "env": env, "ini": ini})
 
 
 def cli(w, *args, ok: bool = True, timeout: int = 600) -> subprocess.CompletedProcess:
-    p = subprocess.run([sys.executable, str(TOOLS / "drishti.py"), *map(str, args)], env=w.env, cwd=str(w.dir), capture_output=True, text=True,
+    p = subprocess.run([sys.executable, str(TOOLS / "drishti.py"), "--settings", str(w.ini), *map(str, args)], env=w.env, cwd=str(w.dir), capture_output=True, text=True,
                        timeout=timeout)
     if ok:
         assert p.returncode == 0, f"drishti.py {' '.join(map(str, args))}\n{p.stdout[-2500:]}\n{p.stderr[-2500:]}"
@@ -392,7 +394,7 @@ def server(work, jar):
            "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true", "DRISHTI_PACKS": "core,trading", "DRISHTI_DATALOAD_ENABLED": "true",
            "DRISHTI_DATALOAD_STABLE_SECONDS": "1", "DRISHTI_SERVER": f"http://127.0.0.1:{port}", "DRISHTI_USER": "admin"}
     log = open(data / "server.log", "w")
-    proc = subprocess.Popen(java_cmd("java", ["-Xmx1g", "-jar", jar], tmp=data / "tmp", cwd=str(work.dir), env=env), env=env, cwd=str(work.dir), stdout=log,
+    proc = subprocess.Popen(java_cmd("java", ["-Xmx1g", f"-Ddrishti.data.dir={data}", "-jar", jar], tmp=data / "tmp", cwd=str(work.dir), env=env), env=env, cwd=str(work.dir), stdout=log,
                             stderr=subprocess.STDOUT)
     try:
         for _ in range(120):
@@ -405,6 +407,7 @@ def server(work, jar):
         else:
             raise AssertionError("the server did not start")
         work.env = env
+        work.ini.write_text(f"drishti.data.dir={data}\n", encoding="utf-8")        # the CLI talks to this server and its data folder
         yield work
     finally:
         proc.terminate()

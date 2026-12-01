@@ -16,7 +16,6 @@
 package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.net.URLEncoder;
@@ -37,6 +36,7 @@ import org.junit.jupiter.api.Test;
  * (var-limit loaded again) makes the date stale, each ask answered (noted) or told "preparing" within 2.5 s, until the successor is ready.
  * The figures go to {@code prepared-<tier>.json}; under {@code -Dspeed.gate=true} the gate's bounds are asserted.
  */
+@org.junit.jupiter.api.Tag("timing")   // runs alone, after the other lanes (the parent pom's timing-budget-tests; drishti.timing.skip=false in this module)
 class PreparedDateTest {
 
     static final String DATE = RiskSpeedCheckTest.DATE;
@@ -45,12 +45,11 @@ class PreparedDateTest {
     @Test
     void aDateIsPreparedAtStartAndAfterALoadAndNoAskWaitsLonger() throws Exception {
         int positions = Integer.getInteger("speed.positions", 0);
-        assumeTrue(positions > 0, "no speed check asked (-Dspeed.positions)");
+        SideBySide.need(positions > 0, "no speed check asked (-Dspeed.positions)");
         String jars = SideBySide.riskJars();
-        assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
+        SideBySide.requireRiskJars(jars);
         Path folder = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("speed-" + positions);
-        Path lake = folder.resolve("lake");
-        assumeTrue(Files.isDirectory(lake.resolve("delta")), "the speed check's lake is built by RiskSpeedCheckTest first: " + lake);
+        Path lake = RiskSpeedCheckTest.buildSpeedLake(folder, folder, positions);   // the one builder, lock and stamp RiskSpeedCheckTest uses
         boolean gate = Boolean.getBoolean("speed.gate");
         String tier = System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier");
         Path work = folder.resolve("server-prepared-" + tier);

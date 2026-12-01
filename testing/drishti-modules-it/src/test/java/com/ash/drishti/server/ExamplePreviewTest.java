@@ -98,8 +98,10 @@ class ExamplePreviewTest {
         return b.toString();
     }
 
+    /** An example's file; its note ({@code .md}) is optional: the notes are the examples README's sections now, so an example may have none of its own. */
     private static String example(String name, String ext) throws IOException {
-        return Files.readString(EXAMPLES.resolve(name + ext));
+        Path f = EXAMPLES.resolve(name + ext);
+        return ext.equals(".md") && !Files.isRegularFile(f) ? "" : Files.readString(f);
     }
 
     @Test
@@ -120,7 +122,7 @@ class ExamplePreviewTest {
             ok(call("POST", "/api/v1/builder/designs/" + id + "/samples", who, samples(name + ".json", example(name, ".json"))));
             JsonNode d = ok(call("GET", "/api/v1/builder/designs/" + id, who, null));
             assertThat(d.path("sutra").asText()).as(name).isEqualTo(example(name, ".sutra.yaml"));
-            assertThat(d.path("notes").asText()).as(name).isEqualTo(example(name, ".md"));
+            assertThat(d.path("notes").asText("")).as(name).isEqualTo(example(name, ".md"));
             JsonNode view = ok(call("GET", "/api/v1/builder/designs/" + id + "/preview", who, null));
             assertThat(view.path("panels").size()).as(name).isGreaterThanOrEqualTo(1);
             for (JsonNode p : view.path("panels")) {

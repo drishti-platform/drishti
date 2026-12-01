@@ -715,6 +715,11 @@
       "module" : "banking",
       "pack" : "market-risk"
     },
+    "VOFS" : {
+      "loaded" : true,
+      "module" : "banking",
+      "pack" : "market-risk"
+    },
     "VRES" : {
       "loaded" : true,
       "module" : "banking",
@@ -811,7 +816,7 @@
         "tagline" : "VaR, exposure and limits from your own pricing data"
       },
       "commands" : {
-        "allow" : [ "VAR", "PVAR", "SMAT", "SWIN", "PREDEAL", "EXP", "FRSA", "SIMM", "MCUBE", "SENS", "RFAC", "PLAY", "CCUBE", "SCN", "STR", "FRTB", "PNL", "TVAL", "POS", "PORT", "PNLV", "SPV", "FXS", "SSET", "VLIM", "DPNL", "PNLH", "VRES", "VOFF", "SSPNL", "AGR", "CSA", "NSET", "LIM", "CVA", "SACCR", "COLL", "MC", "XRUN", "XPATH", "XOFC", "NSMTM", "CPMTM", "MKT", "CRV", "REPO", "FX", "FXF", "FXV", "IRV", "CPV", "EQ", "EQX", "DIV", "EQV", "CDS", "INF", "INFC", "CMD", "CMDC", "CMDV", "FIX", "BND", "CORR", "CORRC", "EQB", "CORE", "CPTY", "GRP", "ISS", "CCP", "LE", "BOOK", "DESK", "TRDR", "CAL", "CLR", "GLEIF", "LEI", "LEIG", "LEIR", "LEIC", "LEIM", "TRD", "CTRD", "PTRD", "LTRD", "ITRD" ],
+        "allow" : [ "VAR", "PVAR", "SMAT", "SWIN", "PREDEAL", "EXP", "FRSA", "SIMM", "MCUBE", "SENS", "RFAC", "PLAY", "CCUBE", "SCN", "STR", "FRTB", "PNL", "TVAL", "POS", "PORT", "PNLV", "SPV", "FXS", "SSET", "VLIM", "DPNL", "PNLH", "VRES", "VOFF", "VOFS", "SSPNL", "AGR", "CSA", "NSET", "LIM", "CVA", "SACCR", "COLL", "MC", "XRUN", "XPATH", "XOFC", "NSMTM", "CPMTM", "MKT", "CRV", "REPO", "FX", "FXF", "FXV", "IRV", "CPV", "EQ", "EQX", "DIV", "EQV", "CDS", "INF", "INFC", "CMD", "CMDC", "CMDV", "FIX", "BND", "CORR", "CORRC", "EQB", "CORE", "CPTY", "GRP", "ISS", "CCP", "LE", "BOOK", "DESK", "TRDR", "CAL", "CLR", "GLEIF", "LEI", "LEIG", "LEIR", "LEIC", "LEIM", "TRD", "CTRD", "PTRD", "LTRD", "ITRD" ],
         "words" : {
           "CBANK" : "off",
           "CBNK" : "off",
@@ -1859,7 +1864,7 @@
     "state" : null,
     "title" : "Risk",
     "version" : null,
-    "words" : [ "VAR", "PVAR", "SMAT", "SWIN", "PREDEAL", "EXP", "FRSA", "SIMM", "MCUBE", "SENS", "RFAC", "PLAY", "CCUBE", "SCN", "STR", "FRTB", "PNL", "TVAL", "POS", "PORT", "PNLV", "SPV", "FXS", "SSET", "VLIM", "DPNL", "PNLH", "VRES", "VOFF", "SSPNL", "AGR", "CSA", "NSET", "LIM", "CVA", "SACCR", "COLL", "MC", "XRUN", "XPATH", "XOFC", "NSMTM", "CPMTM" ]
+    "words" : [ "VAR", "PVAR", "SMAT", "SWIN", "PREDEAL", "EXP", "FRSA", "SIMM", "MCUBE", "SENS", "RFAC", "PLAY", "CCUBE", "SCN", "STR", "FRTB", "PNL", "TVAL", "POS", "PORT", "PNLV", "SPV", "FXS", "SSET", "VLIM", "DPNL", "PNLH", "VRES", "VOFF", "VOFS", "SSPNL", "AGR", "CSA", "NSET", "LIM", "CVA", "SACCR", "COLL", "MC", "XRUN", "XPATH", "XOFC", "NSMTM", "CPMTM" ]
   }, {
     "console-menus" : [ {
       "columns" : [ {

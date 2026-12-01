@@ -48,6 +48,9 @@
     <drishti.risk.recorded></drishti.risk.recorded>
     <drishti.repo>${project.basedir}/../..</drishti.repo>
     <drishti.modules.home>${project.build.directory}/modules-home</drishti.modules.home>
+    <!-- the speed classes (tag timing: ExposureSpeedCheckTest, RiskSpeedCheckTest, PreparedDateTest) assert time: the parent pom's timing-budget-tests runs them here, alone -->
+    <drishti.timing.skip>false</drishti.timing.skip>
+    <drishti.modules-it.forks>4</drishti.modules-it.forks>
   </properties>
   <build>
     <plugins>
@@ -82,6 +85,8 @@
           <!-- a JVM per test class: a module's functions are registered once per JVM (Rachana's function table is the process's), so two servers on the
                same packages in one JVM refuse the second ("provided twice") -->
           <reuseForks>false</reuseForks>
+          <!-- each class starts a real server (often two paths) on its copy of a lake built once per run (PackagedServer.buildLake): four side by side, about 1.5 GB of server heap each -->
+          <forkCount>${drishti.modules-it.forks}</forkCount>
           <systemPropertyVariables>
             <drishti.sdk.archetype>${project.basedir}/../../drishti-sdk/drishti-module-archetype/src/main/resources</drishti.sdk.archetype>
             <!-- the one folder a test fork writes into (TestRun in the tests): every path below and in the tests' properties is
@@ -126,4 +131,20 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <!-- the drill's java-it lane: the parent's profile of this id skips every other module's tests; this module's run -->
+    <profile>
+      <id>only-modules-it</id>
+      <activation><property><name>drishti.only-modules-it</name></property></activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration><skipTests>false</skipTests></configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

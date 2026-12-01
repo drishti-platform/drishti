@@ -21,6 +21,8 @@ tests that need it are skipped, never failed."""
 import atexit
 import json
 import os
+import testenv  # noqa: E402 - the one environment scrub and the drill-aware skip (tools/testenv.py)
+from testenv import clean_env  # noqa: E402
 import re
 from pathlib import Path
 import socket
@@ -283,8 +285,16 @@ def _prepare_work(work: Path) -> None:
 
 def _launch_server(work: Path, port: int, extra_env: dict, heap: str, own_session: bool = False) -> subprocess.Popen:
     env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work), "DRISHTI_PORT": str(port), "DRISHTI_PYTHON": sys.executable,
+           "DRISHTI_MARKET_RISK_REQUEST_SECONDS": "300",   # the engine's deadline (30 s by default) is the load's, not the test's; extra_env below wins
            **{k: os.environ[k] for k in ("DRISHTI_DISK_MINFREEGB", "DRISHTI_DISK_MINFREEPERCENT") if k in os.environ}, **extra_env}  # conftest's guard
+    # a lake folder given relative (var_stack.own_folders(shared=True): "data/var/official") is a place inside this server's own folder; lake uris
+    # must be absolute, so it is resolved against the server's working folder here, one place, before the process starts
+    for k, v in list(env.items()):
+        if k.startswith(("LAKE_", "DRISHTI_")) and k.endswith(("_ROOT", "_HOT_DIR")) and v and not os.path.isabs(v) and "://" not in v:
+            env[k] = str(work / v)
     # the server's heap: 768 MB for a page's worth of data; a file whose server holds a year of VaR history says so (heap="1536m")
+    import live_traces
+    live_traces.register_server_log(work / "server.log")   # the failure hook saves its tail (live_traces.py)
     return subprocess.Popen(java_cmd(str(JAVA), [f"-Xmx{heap}", *launch()], tmp=work / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,
                             stdout=(work / "server.log").open("w"), stderr=subprocess.STDOUT, start_new_session=own_session)
 
@@ -299,7 +309,7 @@ def _wait_server(proc: subprocess.Popen, port: int, work: Path) -> None:
     deadline = time.monotonic() + 600
     while time.monotonic() < deadline:
         if proc.poll() is not None:
-            pytest.skip("the server did not start: " + (work / "server.log").read_text()[-400:])
+            pytest.fail("the server did not start: " + (work / "server.log").read_text()[-400:])
         try:
             urllib.request.urlopen(f"http://127.0.0.1:{port}/actuator/health/readiness", timeout=2).read(10)
             return
@@ -341,7 +351,7 @@ def _console_in_process(backend: str, auth: bool):
 
 def _start_stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m"):
     if jar() is None or not JAVA.exists():
-        pytest.skip("needs the server jar (python tools/drishti.py build jar) and JDK 25")
+        testenv.missing("needs the server jar (python tools/drishti.py build jar) and JDK 25")
     port = free_port("DRISHTI_WB_SERVER_PORT")
     work = work or tmp_path_factory.mktemp("wb-server")
     _prepare_work(work)
@@ -367,7 +377,7 @@ def _start_stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m"
 #: the lane server's heap: one server serves every worker, so it gets room (DRILL_TEST_SERVER_HEAP, default 12g; 16g allowed)
 LANE_HEAP = os.environ.get("DRILL_TEST_SERVER_HEAP") or os.environ.get("DRISHTI_LANE_HEAP", "12g")
 #: the environment as the test run set it, before any file changed it for a console of its own: the lane console's
-_BASE_ENV = dict(os.environ)
+_BASE_ENV = clean_env()
 #: the lane server's room for Designs: with sign-in off every worker's test is the one desk user, so the whole lane's designs count against
 #: ONE person's limits (drishti.builder.designs: 50 named, 10 scratch with the oldest evicted, 250 MB). The lane gives that user the room of
 #: every test of the lane, as its heap is the room of every worker (drill of 2026-11-22: the 51st named design of the lane was refused,
@@ -439,7 +449,7 @@ def lane_stack(tmp_path_factory, extra_env=None, auth=False, heap=None, ready=No
     """The lane's server (and console) of this set-up, started by the first worker that asks, attached to by every other."""
     import lane_servers
     if jar() is None or not JAVA.exists():
-        pytest.skip("needs the server jar (python tools/drishti.py build jar) and JDK 25")
+        testenv.missing("needs the server jar (python tools/drishti.py build jar) and JDK 25")
     extra_env = dict(extra_env or {})
     heap = heap or LANE_HEAP
     key = lane_servers.key_of("wb", sorted(extra_env.items()), auth, heap)

@@ -72,7 +72,7 @@ class TradingSutraNextEquivalenceTest extends PackSutraNextEquivalence {
     Map<String, String> screens() throws Exception {
         ObjectMapper json = new ObjectMapper();
         Map<String, String> first = new HashMap<>();
-        for (String line : Files.readAllLines(Path.of(TestRoots.repo(), "modules", "banking", "packs", "trading", "samples", "trade.jsonl"), StandardCharsets.UTF_8)) {
+        for (String line : Files.readAllLines(com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDir("trading").resolve("samples").resolve("trade.jsonl"), StandardCharsets.UTF_8)) {
             if (!line.isBlank()) {
                 JsonNode t = json.readTree(line);
                 first.putIfAbsent(t.path("SOURCE_SYSTEM").asText() + "|" + t.path("PRODUCT_TYPE").asText(), t.path("TRADE_ID").asText());

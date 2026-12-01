@@ -19,6 +19,7 @@ headlines, the count by source and the steps that chose them. With the connector
 what is missing; over the demo lake with offline mode off, their kinds are read from the snapshot store as in offline mode (Admin: "off (served from the
 snapshot)"). In offline mode (DRISHTI_OFFLINE=true, over a demo lake built from the committed snapshot) the live connectors never start, the fakes get no
 request at all, and the same pages show the captured quotes and headlines with a snapshot note. Skipped when Playwright, Chromium or the built server jar is missing, or a scratch port is in use. Never run with pytest -n (the ports are fixed)."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import pytest
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
@@ -47,7 +48,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
         yield b
         b.close()
 

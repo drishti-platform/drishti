@@ -1,0 +1,64 @@
+{
+  "family" : "var-history",
+  "case" : "BANK-lens-stressed",
+  "request" : "GET /api/v1/risk/var/scope/history?asOf=2026-09-30&set=stressed&scope=NODE%3AMGMT%7EBANK",
+  "status" : 200,
+  "figures" : {
+    "currency" : "USD"
+  },
+  "shape" : {
+    "currency" : "string",
+    "lens" : {
+      "horizon" : "string",
+      "method" : "null",
+      "label" : "string",
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "default" : "boolean",
+      "scenarios" : "number",
+      "windows" : "null",
+      "describe" : "string",
+      "set" : "string",
+      "stressSet" : {
+        "id" : "string",
+        "from" : "string",
+        "to" : "string",
+        "scenarios" : "number",
+        "description" : "string",
+        "synthetic" : "boolean"
+      }
+    },
+    "stressAverage" : {
+      "weeks" : "number",
+      "from" : "string",
+      "to" : "string",
+      "records" : "number",
+      "average" : "number",
+      "dates" : {
+        "[]" : "string"
+      },
+      "withoutStressedVar" : {
+        "[]" : "string"
+      },
+      "note" : "string"
+    },
+    "mode" : "string",
+    "note" : "string",
+    "backtest" : {
+      "applicable" : "boolean",
+      "days" : "number",
+      "exceptions" : "null",
+      "light" : "null",
+      "note" : "string"
+    },
+    "rows" : {
+      "[]" : {
+        "date" : "string",
+        "var" : "number",
+        "es" : "number",
+        "pnl" : "number",
+        "exception" : "boolean"
+      }
+    }
+  }
+}

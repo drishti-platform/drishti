@@ -20,6 +20,7 @@ from __future__ import annotations
 import glob
 import json
 import os
+from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import socket
 import subprocess
 import sys
@@ -131,7 +132,7 @@ class Stack:
         work = self.tmp / "server"
         work.mkdir(parents=True)
         on = "true" if self.connectors_on else "false"
-        env = dict(os.environ, DRISHTI_PACKS="news-and-markets", DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_PACKS_SAMPLES="visible",
+        env = clean_env(DRISHTI_PACKS="news-and-markets", DRISHTI_PACKS_SAMPLES="visible",
                    DRISHTI_NEWS_ENABLED=on, DRISHTI_NEWS_URL=base + "/rss/search", DRISHTI_YFINANCE_ENABLED=on, DRISHTI_YFINANCE_URL=base + "/v8/finance/chart",
                    DRISHTI_CONNECTORS_DIR=str(work / "connectors"), DRISHTI_GRAPH_LINK_BUDGET="3s")
         if self.lake:
@@ -144,8 +145,8 @@ class Stack:
                 env["DRISHTI_OFFLINE"] = "true"
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,
                                                 stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
-        wait(SERVER + "/actuator/health", proc=self.procs["server"])
-        cenv = dict(os.environ)
+        wait(SERVER + "/actuator/health/readiness", proc=self.procs["server"])
+        cenv = clean_env()
         self.procs["console"] = subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}", f"--backend.url={SERVER}"], env=cenv,
                                                  stdout=open(self.tmp / "console.log", "ab"), stderr=subprocess.STDOUT)
         wait(CONSOLE_URL + "/healthz", proc=self.procs["console"])

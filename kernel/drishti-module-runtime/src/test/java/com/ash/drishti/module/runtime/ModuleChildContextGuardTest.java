@@ -76,11 +76,55 @@ class ModuleChildContextGuardTest {
             assertThat(closed[1]).isTrue();
             rt.close();
         }
-        for (int i = 0; i < 30 && alphaContext.get() != null; i++) {
+        for (long end = System.nanoTime() + 30_000_000_000L; System.nanoTime() < end && alphaContext.get() != null;) {   // a collection on a loaded machine: up to 30 s
             System.gc();
             Thread.sleep(50);
         }
         assertThat(alphaContext.get()).as("the unloaded module's context is collectable").isNull();
+    }
+
+    /**
+     * A public bean over a package-private base has visibility bridges; the context's method scan caches them in Spring's bridge-method
+     * cache, which Spring never clears. The unload empties it for the loader, so the loader is collected (a leak otherwise).
+     */
+    @Test
+    void aBeanWithVisibilityBridgesUnloadsLeakFree() throws Exception {
+        TestModule bridged = new TestModule("bridged");
+        bridged.extraJarClasses.put("test/bridged/Base.java", """
+                package test.bridged;
+                abstract class Base {
+                    public String hello(String name) { return "hello " + name; }
+                }
+                """);
+        bridged.extraJarClasses.put("test/bridged/Bridged.java", """
+                package test.bridged;
+                @org.springframework.stereotype.Component
+                public class Bridged extends Base {
+                }
+                """);
+        bridged.spring = "test.bridged.HelloConfig, test.bridged.Bridged";
+        bridged.install(tmp, tmp.resolve("modules"));
+        try (AnnotationConfigApplicationContext kernel = new AnnotationConfigApplicationContext()) {
+            kernel.refresh();
+            ModuleRuntime rt = new ModuleRuntime(KernelFacts.ofKernel(), kernel, ModuleRuntime.class.getClassLoader(), new ModuleHost() {
+                @Override
+                public void event(String name, String module) {
+                }
+            });
+            rt.start(dirs(), id -> true);
+            assertThat(bridgesCachedFrom(rt)).as("the scan cached the module's bridge methods").isPositive();
+            assertThat(rt.unload("bridged", true).leakFree()).as("the bridge-method cache let the loader go").isTrue();
+            rt.close();
+        }
+    }
+
+    /** In a frame of its own: the entries of Spring's bridge-method cache whose methods belong to the loaded module's loader. */
+    private static long bridgesCachedFrom(ModuleRuntime rt) throws Exception {
+        ClassLoader loader = rt.loaded("bridged").orElseThrow().loader();
+        java.lang.reflect.Field f = org.springframework.core.BridgeMethodResolver.class.getDeclaredField("cache");
+        f.setAccessible(true);
+        return ((java.util.Map<?, ?>) f.get(null)).values().stream()
+                .filter(m -> m instanceof java.lang.reflect.Method x && x.getDeclaringClass().getClassLoader() == loader).count();
     }
 
     /** In a frame of its own, so nothing of the modules stays reachable from the test once it returns. */

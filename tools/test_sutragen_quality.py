@@ -39,6 +39,7 @@ import argparse
 import datetime as dt
 import glob
 import json
+import os
 import pathlib
 import random
 import re
@@ -51,7 +52,9 @@ sys.path.insert(0, str(ROOT / "tools" / "packgen"))
 sys.path.insert(0, str(ROOT / "tools"))
 import yaml  # noqa: E402  (PyYAML)
 
-HAND = ROOT / "modules" / "trading-systems" / "packs" / "trading" / "sutras"       # the trade kind's common fragments
+from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer)
+
+HAND = pack_dir("trading") / "sutras"       # the trade kind's common fragments
 
 
 def hand_sutra(hand: str) -> pathlib.Path:
@@ -333,11 +336,12 @@ class GeneratedSutraQuality(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.rc, cls.pack = generate()
+        cls.work = WORK.with_name(f"{WORK.name}-{os.getpid()}")          # W3: one folder per test process, never the name every run shares
+        cls.rc, cls.pack = generate(cls.work)
 
     @classmethod
     def tearDownClass(cls):
-        shutil.rmtree(WORK, ignore_errors=True)
+        shutil.rmtree(cls.work, ignore_errors=True)
 
     def test_lint_and_test_pass(self):
         self.assertEqual(0, self.rc, "sutra lint or sutra test failed on the generated pack")

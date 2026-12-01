@@ -80,7 +80,8 @@ def test_the_homes_feed_kinds_are_kinds_of_the_genomics_pack_routed_to_the_lake_
     """GenomicsHome reads the feeds through the kind router, which knows kinds, not table names: each feed kind is declared, contracted,
     routed to the pack's connector and listed in its lake-tables, and the table it reads is the one the feed writes."""
     import yaml
-    pack_dir = ROOT / "modules" / "genomics" / "packs" / "genomics"
+    from resolved import pack_dir as _pack_dir
+    pack_dir = _pack_dir("genomics")
     pack = yaml.safe_load((pack_dir / "pack.yaml").read_text(encoding="utf-8"))
     lake = yaml.safe_load((ROOT / "config" / "lakes" / "genomicslake.yaml").read_text(encoding="utf-8"))
     tables = lake.get("tables") or lake

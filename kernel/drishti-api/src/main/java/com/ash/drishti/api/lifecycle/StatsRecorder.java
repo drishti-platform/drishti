@@ -50,10 +50,12 @@ public final class StatsRecorder {
     private volatile long lastActivity;
     private volatile java.util.function.LongSupplier queue = () -> 0;
 
+    /** A recorder on the system clock. */
     public StatsRecorder() {
         this(Clock.systemUTC());
     }
 
+    /** A recorder on the given clock. */
     public StatsRecorder(Clock clock) {
         this.clock = clock;
         this.since = clock.instant();
@@ -82,10 +84,12 @@ public final class StatsRecorder {
             this.t0 = t0;
         }
 
+        /** Ends the request as answered, with the rows and bytes it read. */
         public void ok(long rows, long bytes) {
             end(0, rows, bytes);
         }
 
+        /** Ends the request as failed. */
         public void failed() {
             end(1, 0, 0);
         }
@@ -139,11 +143,13 @@ public final class StatsRecorder {
         lastActivity = clock.millis();
     }
 
+    /** Counts {@code rows} written. */
     public void rowsWritten(long rows) {
         add(4, rows);
         lastActivity = clock.millis();
     }
 
+    /** Counts one cache answer: a hit when {@code hit}, a miss otherwise. */
     public void cache(boolean hit) {
         add(hit ? 6 : 7, 1);
     }
@@ -222,6 +228,7 @@ public final class StatsRecorder {
         return nanos / 1_000_000.0;
     }
 
+    /** The requests running now. */
     public long inFlight() {
         return inFlight.get();
     }

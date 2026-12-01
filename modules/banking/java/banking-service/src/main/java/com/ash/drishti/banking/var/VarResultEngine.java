@@ -84,8 +84,8 @@ public final class VarResultEngine implements ComputeEngine {
         }
         Principal p = new Principal(req.viewer().user(), req.viewer().roles());
         LocalDate date = req.asOf() == null ? null : req.asOf().businessDate();
-        Object asked = req.params().get("ccy");
-        String ccy = asked == null || String.valueOf(asked).isBlank() ? null : String.valueOf(asked);
+        Object askedCcy = req.params().get("ccy");
+        String ccy = askedCcy == null || String.valueOf(askedCcy).isBlank() ? null : String.valueOf(askedCcy);
         Map<String, Object> head;
         Map<String, Object> parts;
         Map<String, Object> path;
@@ -96,11 +96,28 @@ public final class VarResultEngine implements ComputeEngine {
         } catch (IllegalArgumentException e) {
             throw new EngineException(e.getMessage());
         }
+        VarEnginePath engine = ENGINE.get();
+        boolean viaEngine = engine != null && engine.consumers() && lens == null && date != null;   // the offered lens, var.consumers.route engine
+        s = null;
         try {
-            head = views.headline(p, scope, date, ccy, lens);
-            parts = views.contributions(p, scope, date, "child", null, ccy, lens);
-            path = views.path(p, scope, date, 0, 1, ccy, lens);
-            s = views.service().scoped(p, scope, date, ccy, lens);
+            if (viaEngine) {                                          // the engine's figures with the one shaper's words: one computation
+                head = engine.headline(p, scope, date, ccy, (String) null);
+                parts = head.get("node") != null ? engine.contributions(p, scope, date, ccy)       // a node's child nodes or positions
+                        : views.contributions(p, scope, date, "child", null, ccy, lens);          // terms and the like stay the host's
+                Map<String, Object> asked;
+                try {
+                    asked = engine.path(p, scope, date, 0, 1, ccy);
+                } catch (DrishtiException e) {                        // the engine's path is a node's or a trade's: the rest the host's
+                    asked = views.path(p, scope, date, 0, 1, ccy, lens);
+                }
+                path = asked;
+                head = withParametric(views, engine, p, scope, date, head, req.params());
+            } else {
+                head = views.headline(p, scope, date, ccy, lens);
+                parts = views.contributions(p, scope, date, "child", null, ccy, lens);
+                path = views.path(p, scope, date, 0, 1, ccy, lens);
+                s = views.service().scoped(p, scope, date, ccy, lens);
+            }
         } catch (DrishtiException e) {
             throw new EngineException(e.getMessage());
         }
@@ -108,7 +125,11 @@ public final class VarResultEngine implements ComputeEngine {
         Map<String, Object> row = new LinkedHashMap<>();
         for (String f : List.of("scope", "canonical", "kind", "label", "node", "businessDate", "currency", "var", "es", "confidence", "esConfidence", "k",
                 "esCount", "scenarios", "horizon", "method", "set", "limit", "limitUse", "sumStandalone", "diversification", "backtest")) {
-            row.put(f.equals("kind") ? "SCOPE_KIND" : snake(f), upper(head.get(f)));
+            Object v = head.get(f);
+            if (v == null && (f.equals("sumStandalone") || f.equals("diversification"))) {
+                v = parts.get(f);                                       // the engine's headline carries them for a node; the parts always do
+            }
+            row.put(f.equals("kind") ? "SCOPE_KIND" : snake(f), upper(v));
         }
         List<Map<String, Object>> children = new ArrayList<>();
         if (parts.get("rows") instanceof List<?> rows) {
@@ -134,8 +155,14 @@ public final class VarResultEngine implements ComputeEngine {
             }
         }
         row.put("WORST", worst);
-        List<Double> pnl = new ArrayList<>(s.vector().length);
-        for (double v : s.vector()) {
+        List<Double> pnl = new ArrayList<>();
+        double[] vector;
+        try {
+            vector = viaEngine ? VarEnginePath.doubles(new VarEngineParts(views.service(), engine).path(p, scope, date, ccy).get("PNL")) : s.vector();
+        } catch (DrishtiException e) {
+            throw new EngineException(e.getMessage());
+        }
+        for (double v : vector) {
             pnl.add(v);
         }
         row.put("PNL", pnl);
@@ -158,67 +185,40 @@ public final class VarResultEngine implements ComputeEngine {
             row.put("PARAMETRIC_OFFICIAL", false);
         }
         row.put("PROVENANCE", upper(head.get("provenance")));
-        VarEnginePath engine = ENGINE.get();
-        if (engine != null && engine.consumers() && lens == null && date != null) {
-            try {
-                engineFigures(row, engine, new VarEngineParts(views.service(), engine), p, scope, date, ccy, String.valueOf(parts.get("by")));
-            } catch (DrishtiException e) {
-                throw new EngineException(e.getMessage());
-            }
-        }
         Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("engine", "var-engine");
-        meta.put("tier", VarViews.tier(s));
+        meta.put("tier", s == null ? "market-risk engine" : VarViews.tier(s));
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> shown = (List<Map<String, Object>>) row.get("CHILDREN");
         return new EngineResult(List.of(row), Map.of("children", shown, "worst", worst), meta);
     }
 
     /**
-     * R2 (var.consumers.route engine, the offered lens): the record's figures from the market-risk engine, its words (kind, label,
-     * confidences, scenarios, horizon, method, set, backtest, provenance, the parametric cross-check) the host's: {@code VAR}, {@code ES},
-     * {@code LIMIT}, {@code LIMIT_USE} (and a node's {@code SUM_STANDALONE}, {@code DIVERSIFICATION}) from the headline, {@code K},
-     * {@code ES_COUNT} and the raw {@code PNL} from {@code scope-path}, the {@code CHILDREN} from {@code scope-contributions} (a node's
-     * child nodes or positions, a position's trades, any other scope's positions; parts of terms stay the host's).
+     * The headline with the parametric cross-check block the in-tree headline carries (VRES 1.3), from the engine's {@code node-pvar} for a
+     * node whole and {@code scope-pvar} for any other scope, as {@link VarController} adds it on the offered lens; unchanged when the
+     * cross-check is off here or the request says {@code parametric=false}.
      */
-    private static void engineFigures(Map<String, Object> row, VarEnginePath engine, VarEngineParts parts, Principal p, String scope,
-            LocalDate date, String ccy, String by) {
-        Map<String, Object> h = engine.headline(p, scope, date, ccy, (String) null);
-        row.put("VAR", h.get("var"));
-        row.put("ES", h.get("es"));
-        row.put("LIMIT", h.get("limit"));
-        row.put("LIMIT_USE", h.get("limitUse"));
-        if (h.get("node") != null) {
-            row.put("SUM_STANDALONE", h.get("sumStandalone"));
-            row.put("DIVERSIFICATION", h.get("diversification"));
+    private static Map<String, Object> withParametric(VarViews views, VarEnginePath engine, Principal p, String scope, LocalDate date,
+            Map<String, Object> head, Map<String, Object> params) {
+        VarParametric par = views.parametric();
+        if (par == null || !par.enabled() || Boolean.FALSE.equals(params.get("parametric"))) {
+            return head;
         }
-        Map<String, Object> x = parts.path(p, scope, date, ccy);
-        row.put("K", ((Number) x.get("K")).intValue());
-        row.put("ES_COUNT", ((Number) x.get("ES_COUNT")).intValue());
-        List<Double> pnl = new ArrayList<>();
-        for (double v : VarEnginePath.doubles(x.get("PNL"))) {
-            pnl.add(v);
+        var lens = views.service().props().defaultLens();
+        String currency = (String) head.get("currency");
+        String node = head.get("node") instanceof String n ? n : null;
+        var settings = par.props().settings();
+        VarEnginePath.Parametric x = node == null
+                ? new VarEngineParts(views.service(), engine).scopeParametric(p, scope, date, currency, null, settings)
+                : engine.parametric(p, date, currency, engine.window(null), lens.confidence(), lens.esConfidence(), settings).get(node);
+        if (x == null) {
+            return head;
         }
-        row.put("PNL", pnl);
-        List<?> rows;
-        if (h.get("node") != null) {
-            rows = (List<?>) engine.contributions(p, scope, date, ccy).get("rows");
-        } else if ("trade".equals(by) || "position".equals(by)) {
-            rows = parts.rows(p, scope, date, by);
-        } else {
-            return;                                                     // terms or no parts: the host's rows
-        }
-        List<Map<String, Object>> children = new ArrayList<>();
-        for (Object r : rows) {
-            if (r instanceof Map<?, ?> m) {
-                Map<String, Object> c = new LinkedHashMap<>();
-                for (String f : List.of("key", "scope", "label", "kind", "standaloneVar", "componentVar", "componentEs", "incrementalVar", "pct")) {
-                    c.put(snake(f), m.get(f));
-                }
-                children.add(c);
-            }
-        }
-        row.put("CHILDREN", children);
+        String label = node != null ? engine.nodeName(p, date, currency, node) : engine.canonical(p, scope, date);
+        Map<String, Object> out = new LinkedHashMap<>(head);
+        out.put("parametric", par.headline(x.figures(), lens, label, x.set(), x.lastDay(), (Double) head.get("varExact"),
+                (Double) head.get("esExact"), x.k()));
+        return out;
     }
 
     /**

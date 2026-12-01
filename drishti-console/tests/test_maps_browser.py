@@ -21,6 +21,7 @@ to Australia and its regions and back, with the cross-filter on the rest of the 
 Skipped when Playwright, Chromium or the built server jar is missing, or a scratch port is in use. Never run with pytest -n (the ports are fixed)."""
 from __future__ import annotations
 
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import datetime
 import glob
 import gzip
@@ -81,7 +82,7 @@ def wait(url: str, seconds: int = 150) -> None:
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
     if wb_live.jar() is None or not Path(wb_live.JAVA).exists():
-        pytest.skip("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
+        testenv.missing("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
     for port in (SERVER_PORT, CONSOLE_PORT):
         if listening(port):
             pytest.skip(f"port {port} is in use")
@@ -137,7 +138,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:                                           # no Chromium installed
-            pytest.skip(f"no Chromium: {e}")
+            testenv.missing(f"no Chromium: {e}")
         yield b
         b.close()
 

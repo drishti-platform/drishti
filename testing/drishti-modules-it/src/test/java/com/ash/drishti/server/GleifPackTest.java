@@ -39,7 +39,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 class GleifPackTest extends PublicPacksOnLakes {
 
-    static final Path PACK = Path.of(TestRoots.repo(), "config", "packs", "core", "gleif");
+    static final Path PACK = com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDir("gleif");
     static final String JPM = "8I5DZWZKVSZI1NUHU748";
     static final String APPLE = "HWUPKR0MPOU8FGXBT394";
 

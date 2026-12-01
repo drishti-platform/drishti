@@ -71,18 +71,36 @@ final class VarReports {
         if (!viaEngine()) {
             return stats.stats(node, measure, p);
         }
-        Map<String, Object> m = new LinkedHashMap<>(engine.statistics(who, node, measure, p, props.averageDays(), stressWeeks));
+        Map<String, Object> m = new LinkedHashMap<>(VarEnginePath.orInTree(() -> engine.statistics(who, node, measure, p, props.averageDays(), stressWeeks),
+                () -> stats.stats(node, measure, p)));   // a shape answered in-tree by design: the in-tree answer, not a 400
         m.remove("path");
         return m;
     }
 
-    /** A node's backtest to a date for a run: in-tree, or the engine's backtest and backtest-days (the backtesting route's own path). */
-    private Map<String, Object> backtest(Principal who, String node, LocalDate upTo) {
-        if (!viaEngine()) {
+    /**
+     * A node's backtest to a date for a run: the series of stored official VaR and desk P&amp;L per date, never a recomputation. On the
+     * consumers' engine path the newest official date is the engine's backtest and backtest-days (the backtesting route's own path, over
+     * the date the engine keeps prepared); a period end before it (a closed period's run of record) is read from the stored records as
+     * in-tree reads them ({@link VarBacktesting#answer}: the official store and the desk P&amp;L), so a report run never opens a past date's
+     * session in the engine (the engine bounds its records by its session's date). The figures are the same either way: the engine's
+     * backtest is proven equal to the stored records' (RiskSideBySideTest, the backtesting route).
+     */
+    Map<String, Object> backtest(Principal who, String node, LocalDate upTo) {
+        if (!viaEngine() || !newestOfficial(upTo)) {
             return backtesting.answer(node, upTo, false);
         }
-        return backtesting.answer(node, upTo, false, last -> engine.backtesting(who, last, backtesting, props.backtesting().confidences(),
-                props.backtesting().window()));
+        return VarEnginePath.orInTree(() -> backtesting.answer(node, upTo, false, last -> engine.backtesting(who, last, backtesting,
+                props.backtesting().confidences(), props.backtesting().window())), () -> backtesting.answer(node, upTo, false));
+    }
+
+    /** True when the official date a backtest to {@code upTo} ends on is the newest official date (null: the newest). */
+    private boolean newestOfficial(LocalDate upTo) {
+        java.util.NavigableSet<LocalDate> dates = store.dates();
+        if (dates.isEmpty() || upTo == null) {
+            return true;
+        }
+        LocalDate last = dates.floor(upTo);
+        return last == null || last.equals(dates.last());
     }
 
     ContentDocs docs() {

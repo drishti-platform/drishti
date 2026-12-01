@@ -51,7 +51,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * ready ones and every currency with FX; a node's VaR in EUR from the totals equals the book converted trade by trade; the "In other
  * currencies" answer; a trade's currency and its base PV in it.
  */
-@SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/var-currency-ahead", "drishti.rachana.hot-reload=false", "drishti.packs.enabled=finance",
+@SpringBootTest(properties = {"drishti.module.banking.var.route=in-tree", "drishti.module.banking.var.consumers.route=in-tree",   // the in-tree build-ahead (the engine route builds none)
+        "drishti.sources.connectors-dir=${drishti.test.dir}/connectors/var-currency-ahead", "drishti.rachana.hot-reload=false", "drishti.packs.enabled=finance",
         "drishti.sources.plugins.demo.enabled=false", "drishti.sources.routes.pnl-vector=risk-lake", "drishti.sources.routes.position=var-positions",
         "drishti.sources.routes.scenario-set=risk-lake", "drishti.sources.routes.var-limit=risk-lake",
         "drishti.var.hierarchies.MGMT.title=Management", "drishti.var.hierarchies.MGMT.levels=DESK > TT_BOOK",

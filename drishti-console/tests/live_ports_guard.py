@@ -12,33 +12,6 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Safety: a test process never connects to the owner's live stack (the nodes 18480, 18791, 18792 and the console 17480)."""
-import socket
-
-LIVE_PORTS = frozenset({18480, 18791, 18792, 17480})
-_LOCAL = {"127.0.0.1", "localhost", "::1", "0.0.0.0"}
-
-
-class LivePortRefused(ConnectionRefusedError):
-    pass
-
-
-def install():
-    if getattr(socket.socket, "_drishti_live_guard", False):
-        return
-    connect, connect_ex = socket.socket.connect, socket.socket.connect_ex
-
-    def check(addr):
-        if isinstance(addr, tuple) and len(addr) >= 2 and addr[1] in LIVE_PORTS and str(addr[0]) in _LOCAL:
-            raise LivePortRefused(f"a test must not contact the owner's live stack: {addr[0]}:{addr[1]}")
-
-    def guarded_connect(self, addr):
-        check(addr)
-        return connect(self, addr)
-
-    def guarded_connect_ex(self, addr):
-        check(addr)
-        return connect_ex(self, addr)
-
-    socket.socket.connect, socket.socket.connect_ex = guarded_connect, guarded_connect_ex
-    socket.socket._drishti_live_guard = True
+"""Safety: a test process never connects to the owner's live stack. The guard itself lives in tools/liveports.py (shared with the tools' tests:
+loopback, host name and LAN address); this module keeps the name the console tests import."""
+from liveports import LIVE_PORTS, LivePortRefused, install, local_names  # noqa: F401

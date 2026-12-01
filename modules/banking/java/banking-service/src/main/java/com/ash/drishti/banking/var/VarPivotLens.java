@@ -60,9 +60,12 @@ final class VarPivotLens {
     private final MrCubeProperties props;
     private final Supplier<FrtbService> frtb;
     private final Map<String, Map<String, Double>> sens = new HashMap<>();
+    /** i9a step 10: the engine's vectors when {@code var.route} is engine (null or off: the in-tree book's sums). */
+    private final EngineVectors engine;
+    private double[] engineOneDay;
 
     private VarPivotLens(VarService svc, Principal p, String scope, String ccy, VarService.Scoped base, VarLens lens, MrCubeProperties props,
-            Supplier<FrtbService> frtb) {
+            Supplier<FrtbService> frtb, EngineVectors engine) {
         this.svc = svc;
         this.p = p;
         this.scope = scope;
@@ -73,6 +76,7 @@ final class VarPivotLens {
         this.book = base.date().book();
         this.props = props;
         this.frtb = frtb == null ? () -> null : frtb;
+        this.engine = engine != null && engine.on() ? engine : null;
     }
 
     /**
@@ -81,6 +85,12 @@ final class VarPivotLens {
      */
     static VarPivotLens open(VarService svc, Principal p, LocalDate date, Map<String, String> options, MrCubeProperties props,
             Supplier<FrtbService> frtb) {
+        return open(svc, p, date, options, props, frtb, null);
+    }
+
+    /** As above; {@code engine} on: every vector of the view is the market-risk engine's (i9a step 10), the arithmetic the same. */
+    static VarPivotLens open(VarService svc, Principal p, LocalDate date, Map<String, String> options, MrCubeProperties props,
+            Supplier<FrtbService> frtb, EngineVectors engine) {
         Map<String, String> o = options == null ? Map.of() : options;
         for (String k : o.keySet()) {
             if (!OPTIONS.contains(k)) {
@@ -100,7 +110,77 @@ final class VarPivotLens {
             throw PivotView.bad(e.getMessage());
         }
         VarService.Scoped base = svc.scoped(p, scope.isEmpty() ? "BANK" : scope, date, ccy, lens);
-        return new VarPivotLens(svc, p, scope.isEmpty() ? "BANK" : scope, ccy, base, lens == null ? svc.props().defaultLens() : lens, props, frtb);
+        return new VarPivotLens(svc, p, scope.isEmpty() ? "BANK" : scope, ccy, base, lens == null ? svc.props().defaultLens() : lens, props, frtb,
+                engine);
+    }
+
+    /** True when the view's vectors are the engine's (i9a step 10, {@code drishti.module.banking.var.route} engine). */
+    boolean onEngine() {
+        return engine != null;
+    }
+
+    /** The view scope's summed 1-day vector: the in-tree scope's, or the engine's (the scope's node whole: its aggregate, as in-tree). */
+    double[] oneDay() {
+        if (engine == null) {
+            return base.oneDay();
+        }
+        if (engineOneDay == null) {
+            engineOneDay = engine.oneDay(p, base);
+        }
+        return engineOneDay;
+    }
+
+    /** The summed 1-day vector of each set of the book's rows, in one batch in-tree (one call per remote shard), one engine ask each. */
+    List<double[]> vectors(List<OrdinalSet> sets) {
+        if (engine == null) {
+            return book.vectors(sets, svc.sums());
+        }
+        return engine.vectors(p, date(), base.date().currency(), book, sets, EngineVectors.stressed(lens));
+    }
+
+    /** One set's summed 1-day vector (the view's whole set: {@link #oneDay()}). */
+    double[] vector(OrdinalSet set) {
+        if (set.equals(base.set())) {
+            return oneDay();
+        }
+        if (engine == null) {
+            return book.vector(set, svc.sums());
+        }
+        return engine.vector(p, date(), base.date().currency(), book, set, null, EngineVectors.stressed(lens));
+    }
+
+    /** The view scope's figures through the lens: the in-tree scope's own, or the same arithmetic on the engine's vector. */
+    VarCalc.Measures measures() {
+        if (engine == null) {
+            return base.measures();
+        }
+        double[] d = oneDay();
+        return measuresOf(d, lensed(d));
+    }
+
+    /** The scenario P&amp;Ls the view's figures are taken over (through the lens: overlapping 10-day sums are fewer). */
+    int scenarios() {
+        return engine == null ? base.vector().length : lensed(oneDay()).length;
+    }
+
+    /** The positions of the view's trades. */
+    int positions() {
+        Set<Integer> positions = new java.util.HashSet<>();
+        base.set().forEach(x -> positions.add(book.positionOf(x)));
+        positions.remove(-1);
+        return positions.size();
+    }
+
+    /** The VaR limit of the view's scope when it is a node with one (null otherwise): the MR lens's headline. */
+    Double scopeLimit() {
+        VarBook.Node n = base.res().node() == null ? null : book.node(base.res().node());
+        return n == null || Double.isNaN(n.limit()) ? null : n.limit();
+    }
+
+    /** True when the view scope's node limit is set for this view's horizon and confidence. */
+    boolean scopeLimitOnBasis() {
+        VarBook.Node n = base.res().node() == null ? null : book.node(base.res().node());
+        return n != null && limitOnBasis(n);
     }
 
     private static Double dbl(String s) {
@@ -345,7 +425,8 @@ final class VarPivotLens {
         m.put("trades", base.set().size());
         m.put("hiddenByRole", base.hidden());
         m.put("shards", base.shards() == null ? "one server: the date is not sharded" : base.shards());
-        m.put("engine", "the VaR engine (drishti-compute VarBook), the same sums as /api/v1/risk/var/scope");
+        m.put("engine", engine != null ? "the market-risk engine's vectors (scope-var over each cell's rows; drishti.module.banking.var.route "
+                + "engine), the same arithmetic as /api/v1/risk/var/scope" : "the VaR engine (drishti-compute VarBook), the same sums as /api/v1/risk/var/scope");
         return m;
     }
 }

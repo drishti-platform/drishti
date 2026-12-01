@@ -66,6 +66,8 @@ KINDS = {
     "var-result": ("VRES", "VaR of a scope (computed)", None, None),
     # the published official results: one row per node, business date and result version (id <NODE_ID>@<date>#v<n>); no pattern
     "var-official": ("VOFF", "VaR official results (published)", None, None),
+    # i9a (D1): the synthetic demo history, published beside the official table on demo servers only (never read as official)
+    "var-official-synthetic": ("VOFS", "VaR synthetic demo history (published; demo servers only)", None, None),
     # 2.9.7: the bank's stress P&L per scenario, the desks' results added (DATA_ARCHITECTURE.md section 12, Q4); its id is the
     # scenario's own (SCN-...), so no pattern claims it
     "stress-scenario-pnl": ("SSPNL", "Stress P&L of a scenario across desks (derived from the stress results)", None, "SCENARIO_ID"),
@@ -74,7 +76,7 @@ KINDS = {
 ID_PATTERNS_FIRST = [{"pattern": "^PNL-.+-HS-[0-9]+$", "kind": "pnl-vector"}]
 #: kinds not served by risk-store: the connector each is routed to
 SERVED_BY = {"position": "var-positions", "system-basket": "var-system-baskets", "var-result": "var-engine", "var-official": "var-results",
-             "stress-scenario-pnl": "mr-derived"}
+             "var-official-synthetic": "var-results", "stress-scenario-pnl": "mr-derived"}
 _INPUTS = ["pnl-vector", "scenario-pv", "fx-scenario", "scenario-set", "var-limit"]
 #: the reporting currency every VaR answer takes (2.9.4): USD unless asked, any currency with scenario FX on the date
 _CCY = {"ccy": {"type": "text", "default": "USD"}}
@@ -110,12 +112,16 @@ CONNECTORS = {
         "plugin": "delta", "enabled": "${DRISHTI_VAR_ENABLED:true}",
         "description": "The official end-of-day VaR results the server publishes (risk-results/var-official), read only: for BI and "
                        "other readers, never an engine's input",
-        "kinds": ["var-official"],
+        "kinds": ["var-official", "var-official-synthetic"],
         "settings": {"root": _OFFICIAL_ROOT, "domain": "risk-results",
                      "layout": {"var-official": {"columns": ["HIERARCHY", "NODE_ID", "NODE_NAME", "PARENT_ID", "LEVEL", "CAPTURE_ID",
                                                              "RESULT_VERSION", "VAR", "ES", "LIMIT", "LIMIT_USE", "DIVERSIFICATION", "HYPO_PNL",
                                                              "EXCEPTIONS_250", "TRAFFIC_LIGHT", "CONFIDENCE", "ES_CONFIDENCE",
-                                                             "BACKTEST_CONFIDENCE", "BACKTEST_VAR"]}}},
+                                                             "BACKTEST_CONFIDENCE", "BACKTEST_VAR"]},
+                                "var-official-synthetic": {"columns": [
+                                    "HIERARCHY", "NODE_ID", "NODE_NAME", "PARENT_ID", "LEVEL", "CAPTURE_ID", "RESULT_VERSION", "VAR", "ES",
+                                    "LIMIT", "LIMIT_USE", "DIVERSIFICATION", "HYPO_PNL", "EXCEPTIONS_250", "TRAFFIC_LIGHT", "CONFIDENCE",
+                                    "ES_CONFIDENCE", "BACKTEST_CONFIDENCE", "BACKTEST_VAR", "SYNTHETIC"]}}},
     },
     "var-positions": {"plugin": "var-positions", "enabled": "${DRISHTI_VAR_ENABLED:true}", "kinds": ["position"]},
     # the system baskets of the basket store (VAR_GUIDE.md section 5.7), served for their page (PORT <id>) and list (PORT <GO>)
@@ -182,6 +188,7 @@ FORM_COLUMNS = {"position": ["DIRECTION", "DESK", "TT_BOOK", "PRODUCT_TYPE", "CU
                 "desk-pnl": ["DESK_ID", "BUSINESS_DATE", "ACTUAL_PNL", "HYPOTHETICAL_PNL"],
                 "pnl-history": ["HIERARCHY", "NODE_ID", "FIRST_DAY", "LAST_DAY"],
                 "var-official": ["NODE_ID", "HIERARCHY", "LEVEL", "NODE_NAME", "RESULT_VERSION", "TRAFFIC_LIGHT"],
+                "var-official-synthetic": ["NODE_ID", "HIERARCHY", "LEVEL", "NODE_NAME", "RESULT_VERSION", "TRAFFIC_LIGHT"],
                 "stress-scenario-pnl": ["SCENARIO_NAME", "PNL", "DESK_COUNT", "BREACHES"],
                 "position-sensitivity": ["POSITION_ID", "DESK", "TT_BOOK", "PRODUCT_TYPE", "SOURCE_SYSTEM"],
                 "risk-factor": ["RISK_CLASS", "FACTOR_TYPE", "QUALIFIER", "FRTB_BUCKET"]}

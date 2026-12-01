@@ -16,7 +16,6 @@
 package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
@@ -45,8 +44,10 @@ import org.junit.jupiter.api.Test;
  * <p>The lake: the exposure inputs are not in the shared 100,000-position VaR lake, and a local run holds at most 10,000 trades; so the
  * check reads the counterparty-risk sample day the SIMM side by side builds (one folder, built once, read only: the same lake both tests
  * read), or {@code -Dspeed.ccr-lake=<folder>}: a built lake (its {@code BUILT} stamp, {@code delta/}, {@code connectors/}) holding the
- * exposure inputs. Gated on {@code -Dspeed.exposure=true}; the tier as the side by side ({@code -Dsbs.tier=heap}; default mapped).
+ * exposure inputs (10,000 trades: {@code python tools/drishti.py lake demo --exposure ten-thousand --only counterparty-risk --lake <folder>/delta
+ * --data-dir <folder>/data --connectors-dir <folder>/connectors --as-of data --no-signal}, then a {@code BUILT} file). Gated on {@code -Dspeed.exposure=true}; the tier as the side by side ({@code -Dsbs.tier=heap}; default mapped).
  */
+@org.junit.jupiter.api.Tag("timing")   // runs alone, after the other lanes (the parent pom's timing-budget-tests; drishti.timing.skip=false in this module)
 class ExposureSpeedCheckTest {
 
     static final String DATE = SimmSideBySideTest.DATE;
@@ -56,9 +57,9 @@ class ExposureSpeedCheckTest {
 
     @BeforeAll
     static void start() throws Exception {
-        assumeTrue(Boolean.getBoolean("speed.exposure"), "no exposure speed check asked (-Dspeed.exposure=true)");
+        SideBySide.need(Boolean.getBoolean("speed.exposure"), "no exposure speed check asked (-Dspeed.exposure=true)");
         String jars = SideBySide.riskJars();
-        assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
+        SideBySide.requireRiskJars(jars);
         folder = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("speed-exposure");
         String given = System.getProperty("speed.ccr-lake", "");
         Path lake;
@@ -67,7 +68,7 @@ class ExposureSpeedCheckTest {
             PackagedServer.buildLake(lake, SimmSideBySideTest.ONLY);
         } else {
             lake = Path.of(given);
-            assumeTrue(Files.exists(lake.resolve("BUILT")), "the lake " + lake + " is not built (no BUILT stamp)");
+            SideBySide.need(Files.exists(lake.resolve("BUILT")), "the lake " + lake + " is not built (no BUILT stamp)");
         }
         String tier = System.getProperty("sbs.tier", "");
         Path work = folder.resolve("server-" + (tier.isBlank() ? "mapped" : tier));
@@ -96,9 +97,25 @@ class ExposureSpeedCheckTest {
         }
     }
 
+    /**
+     * i9a heap A0: a failure of the check (an exception or an assertion) writes the speed JSON with the heap's evidence now (the class
+     * histogram's top 30 and the Admin caches report) and at the first squeeze line, then is thrown on as it was.
+     */
+    @org.junit.jupiter.api.extension.RegisterExtension
+    static final org.junit.jupiter.api.extension.TestExecutionExceptionHandler HEAP_AT_FAILURE = (context, t) -> {
+        if (server != null && folder != null) {
+            server.failed(folder.resolve("speed-exposure-" + (System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier")) + ".json"), ExposureSpeedCheckTest.OUT, t);
+        }
+        throw t;
+    };
+
+    /** What the running check measured so far (the speed JSON of a failure starts from it). */
+    static Map<String, Object> OUT = new LinkedHashMap<>();
+
     @Test
     void theEnginePathAgainstInTreeForTheExposureFamily() throws Exception {
         Map<String, Object> out = new LinkedHashMap<>();
+        OUT = out;
         out.put("tier", System.getProperty("sbs.tier", "").isBlank() ? "mapped" : System.getProperty("sbs.tier"));
         out.put("rss_mb_start", rssMb());
         out.put("engine_card_start", card());
@@ -169,40 +186,61 @@ class ExposureSpeedCheckTest {
             out.put("nset_p50_ms_" + path, pct(nset.get(path), 0.50));
             out.put("nset_p99_ms_" + path, pct(nset.get(path), 0.99));
         }
-        // the SIMM total of every netting set: the first ask of each path apart (SIMM's inputs read), then two rounds
+        // the SIMM total of every netting set: the first ask of each path apart (SIMM's inputs read), then two rounds. Only an answered ask
+        // (status 200 on both paths) is timed: a refusal is not a SIMM figure, and a bar over refusals would be vacuous (C22).
         Map<String, List<Long>> simm = new LinkedHashMap<>();
         int simmAnswered = 0;
+        String simmWhy = null;
         before = answers();
         for (int round = 0; round < 2; round++) {
             for (String s : sets) {
                 String[] text = new String[2];
+                long[] ms = new long[2];
                 int i = 0;
                 for (String path : List.of("in-tree", "engine")) {
                     long t1 = System.nanoTime();
                     PackagedServer.Answer r = server.send("GET", "/api/v1/risk/simm?asOf=" + DATE + "&nettingSet=" + enc(s) + "&path=" + path);
-                    long ms = (System.nanoTime() - t1) / 1_000_000;
+                    ms[i] = (System.nanoTime() - t1) / 1_000_000;
+                    text[i] = r.status() == 200 ? r.json().path("IM_COLLECT").asText() + "/" + r.json().path("IM_POST").asText()
+                            : "status " + r.status() + " " + r.text().substring(0, Math.min(120, r.text().length()));
+                    i++;
+                }
+                boolean answered = !text[0].startsWith("status") && !text[1].startsWith("status");
+                if (!answered && simmWhy == null) {
+                    simmWhy = s + ": in-tree " + text[0] + "; engine " + text[1];
+                }
+                if (!answered) {
+                    continue;
+                }
+                i = 0;
+                for (String path : List.of("in-tree", "engine")) {
                     if (!out.containsKey("simm_first_ms_" + path)) {
-                        out.put("simm_first_ms_" + path, ms);
+                        out.put("simm_first_ms_" + path, ms[i]);
                     } else {
-                        simm.computeIfAbsent(path, x -> new ArrayList<>()).add(ms);
+                        simm.computeIfAbsent(path, x -> new ArrayList<>()).add(ms[i]);
                     }
-                    text[i++] = r.status() == 200 ? r.json().path("IM_COLLECT").asText() + "/" + r.json().path("IM_POST").asText() : "status " + r.status();
+                    i++;
                 }
                 if (round == 0) {
+                    simmAnswered++;
                     if (!text[0].equals(text[1])) {
                         differ.add("SIMM " + s + ": in-tree " + text[0] + ", engine " + text[1]);
-                    } else if (!text[0].startsWith("status")) {
-                        simmAnswered++;
                     }
                 }
             }
         }
         perAsk(out, "simm", before, 2 * Math.max(1, sets.size()));
         out.put("simm_answered", simmAnswered);
+        if (simmWhy != null) {
+            out.put("simm_first_refusal", simmWhy);
+        }
         for (String path : List.of("in-tree", "engine")) {
             out.put("simm_p50_ms_" + path, pct(simm.get(path), 0.50));
             out.put("simm_p99_ms_" + path, pct(simm.get(path), 0.99));
         }
+        List<String> missed = bars(out);
+        out.put("bars_missed", missed);
+        out.put("bars_met", missed.isEmpty());
         out.put("figures_differ", differ.size());
         out.put("rss_mb_end", rssMb());
         out.put("engine_card_end", card());
@@ -210,11 +248,66 @@ class ExposureSpeedCheckTest {
         out.put("engine_answers_hits", all[0]);
         out.put("engine_answers_misses", all[1]);
         out.put("engine_answers_bytes", all[2]);
+        out.put("heap_first_85", server.pressure() == null ? "none: the heap never passed the squeeze line" : server.pressure());   // i9a heap A0
         String line = PackagedServer.JSON.writeValueAsString(out);
         System.out.println("exposure speed check: " + line + "; first differences " + differ.stream().limit(5).toList());
         Files.writeString(folder.resolve("speed-exposure-" + out.get("tier") + ".json"), line + "\n");
         assertThat(sets).as("netting sets with paths").isNotEmpty();
         assertThat(differ).as("figures that differ between the paths").isEmpty();
+        if (Boolean.parseBoolean(System.getProperty("speed.bars", "true"))) {
+            assertThat(missed).as("the D3 bars (owner 2026-11-29; missed: CCR stays in-tree, exposure.route and simm.route are not flipped)").isEmpty();
+        }
+    }
+
+    /** D3 bar: a warm netting set answer's p99 on the engine path, ms ({@code -Dspeed.bar.nset-p99-ms}). */
+    static final long BAR_NSET_P99_MS = Long.getLong("speed.bar.nset-p99-ms", 100);
+    /** D3 bar: a warm tree answer on the engine path, ms (every warm round; {@code -Dspeed.bar.tree-ms}). */
+    static final long BAR_TREE_MS = Long.getLong("speed.bar.tree-ms", 500);
+    /** D3 bar: the first ask of the date after the prepare, ms ({@code -Dspeed.bar.first-ms}). */
+    static final long BAR_FIRST_MS = Long.getLong("speed.bar.first-ms", 1000);
+    /** D3: warm asks (netting set and SIMM, p50) accepted up to this many times in-tree ({@code -Dspeed.bar.ratio}), with a small slack for a 1 ms in-tree. */
+    static final double BAR_RATIO = Double.parseDouble(System.getProperty("speed.bar.ratio", "2.0"));
+
+    /**
+     * The SIMM total p50 the owner accepted on the engine whatever the in-tree time (2026-11-30, i9a: engine 20 ms against in-tree 7 ms at
+     * the 10K lake, "20 ms is ok"; i9b's engine and heap review looks at SIMM speed again). Above it the 2x bar applies as before.
+     */
+    static final long SIMM_ACCEPTED_MS = Long.getLong("speed.simm.accepted-ms", 25);
+    static final long BAR_SLACK_MS = 5;
+
+    /** The bars (plan I9A_ANALYSIS section 4, decision D3) against the numbers the run put in {@code out}; the words of each bar missed. */
+    private static List<String> bars(Map<String, Object> out) {
+        List<String> missed = new ArrayList<>();
+        bar(missed, "first ask after prepare (open_engine_ms)", num(out, "open_engine_ms"), BAR_FIRST_MS);
+        bar(missed, "warm netting set p99 (nset_p99_ms_engine)", num(out, "nset_p99_ms_engine"), BAR_NSET_P99_MS);
+        bar(missed, "tree (tree_p50_ms_engine, the warm rounds' median)", num(out, "tree_p50_ms_engine"), BAR_TREE_MS);
+        ratio(missed, "netting set p50", num(out, "nset_p50_ms_engine"), num(out, "nset_p50_ms_in-tree"));
+        if (num(out, "simm_answered") <= 0) {                           // C22: no SIMM figure was answered, so no SIMM bar was measured: say it
+            missed.add("SIMM total p50 not measured: no netting set answered SIMM on both paths (the lake needs the sensitivities and DRISHTI_SIMM_PARAMETERS; first "
+                    + "refusal " + out.get("simm_first_refusal") + ")");
+        } else {
+            long simm = num(out, "simm_p50_ms_engine");
+            if (simm > SIMM_ACCEPTED_MS) {                              // owner 2026-11-30: a SIMM total of 20 ms on the engine is accepted
+                ratio(missed, "SIMM total p50", simm, num(out, "simm_p50_ms_in-tree"));
+            }
+        }
+        return missed;
+    }
+
+    private static long num(Map<String, Object> out, String k) {
+        return out.get(k) instanceof Number n ? n.longValue() : -1;
+    }
+
+    private static void bar(List<String> missed, String what, long ms, long limit) {
+        if (ms < 0 || ms > limit) {
+            missed.add(what + " " + ms + " ms over " + limit + " ms");
+        }
+    }
+
+    private static void ratio(List<String> missed, String what, long engine, long inTree) {
+        if (engine < 0 || inTree < 0 || engine > BAR_RATIO * inTree + BAR_SLACK_MS) {
+            missed.add(what + ": engine " + engine + " ms against in-tree " + inTree + " ms, over " + BAR_RATIO + "x");
+        }
     }
 
     /** The scope route's figures in whole units and its peak date. */

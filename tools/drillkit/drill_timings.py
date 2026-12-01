@@ -32,6 +32,8 @@ from pathlib import Path
 _seconds: dict[str, float] = defaultdict(float)
 _phases: dict[str, dict] = {}   # the journal: a test's phases until its teardown reports
 _CONFIG = None
+_xfailed: dict[str, str] = {}    # expected-red cases that failed as expected: node id -> reason
+_xpassed: dict[str, str] = {}    # expected-red cases that passed: the cause is closed, the marker comes off
 _PAUSE = 300.0        # seconds a test waits at most for memory: never fails it, and a drill that is really out of memory still shows
 
 
@@ -45,12 +47,28 @@ def _available_gb() -> float:
     return 1e9
 
 
+def _lane_gb() -> float:
+    """The lane's own memory (GB) in the last sample of its monitor (DRILL_LANE_MONITOR: drill_monitor.py's CSV, every 5 s; the *_gb columns
+    but avail_gb summed); 0 without one."""
+    path = os.environ.get("DRILL_LANE_MONITOR")
+    if not path:
+        return 0.0
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+        head, last = lines[0].split(","), lines[-1].split(",")
+        return sum(float(v) for k, v in zip(head, last) if k.endswith("_gb") and k != "avail_gb")
+    except (OSError, ValueError, IndexError):
+        return 0.0
+
+
 def pytest_runtest_setup(item) -> None:
     """The memory floor (DRILL_MIN_FREE_GB): a test does not start while less is free, up to five minutes, so the workers ease off when the
-    Java lane peaks instead of Chromium being killed."""
+    Java lane peaks instead of Chromium being killed. The lane's ceiling (DRILL_LANE_MAX_GB, with DRILL_LANE_MONITOR): a test does not start
+    while the lane's own processes hold more, up to five minutes too (the 50-minute drill: the browser lane at most 16 GB beside the Java lanes)."""
     floor = float(os.environ.get("DRILL_MIN_FREE_GB") or 0)
+    ceiling = float(os.environ.get("DRILL_LANE_MAX_GB") or 0)
     began = time.monotonic()
-    while floor and _available_gb() < floor and time.monotonic() - began < _PAUSE:
+    while time.monotonic() - began < _PAUSE and ((floor and _available_gb() < floor) or (ceiling and _lane_gb() > ceiling)):
         time.sleep(2)
 
 
@@ -111,6 +129,8 @@ def _journal(report) -> None:
 def pytest_runtest_logreport(report) -> None:
     """Adds one phase's duration to its file; the controller (or the one process) journals the finished test."""
     _seconds[report.nodeid.split("::", 1)[0]] += float(getattr(report, "duration", 0.0) or 0.0)
+    if report.when == "call" and hasattr(report, "wasxfail"):     # an expected-red case (tests/risk_engine_stack.expected_red) is never silent
+        (_xpassed if report.outcome == "passed" else _xfailed)[_plain(report.nodeid)] = str(report.wasxfail or "")
     if _CONFIG is not None and not hasattr(_CONFIG, "workerinput"):
         _journal(report)
 
@@ -127,3 +147,16 @@ def pytest_sessionfinish(session, exitstatus) -> None:
         files[str(p if not p.is_absolute() else p.relative_to(root))] = round(secs, 1)
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text(json.dumps({"files": dict(sorted(files.items()))}, indent=1) + "\n", encoding="utf-8")
+
+
+def pytest_terminal_summary(terminalreporter) -> None:
+    """Every expected-red case in this session's log: the ones still red (with their cause) and the ones that now pass (marker to remove).
+    The controller prints it (under pytest-xdist it has every worker's reports), so a lane log always says how many cases it excused."""
+    if not (_xfailed or _xpassed) or (_CONFIG is not None and hasattr(_CONFIG, "workerinput")):
+        return
+    tr = terminalreporter
+    tr.write_sep("-", f"drill: EXPECTED-RED {len(_xfailed)} still red, {len(_xpassed)} now passing")
+    for nodeid, why in sorted(_xfailed.items()):
+        tr.write_line(f"EXPECTED-RED  {nodeid}  {why}"[:300])
+    for nodeid, why in sorted(_xpassed.items()):
+        tr.write_line(f"EXPECTED-RED NOW PASSING (remove the marker)  {nodeid}  {why}"[:300])

@@ -58,21 +58,33 @@ public interface OfficialSink {
     /**
      * The own locations the official lake file {@code lake} ({@code var-official}, {@code ccr-official}) gives its {@code risk-results.<table>}
      * entries: only a table with a {@code uri:} is in the map, so without one nothing moves (the default stays {@code <root>/risk-results/<table>}).
-     * A lake file that cannot be read gives an empty map.
+     * The lake file's {@code uri:} is relative to the lake's own root; when the publisher's {@code root} (drishti.var.official.root,
+     * drishti.ccr.exposure.official.root) is another one, that explicitly set root wins and the map is empty. A lake file that cannot be
+     * read gives an empty map.
      */
-    static Map<String, String> uris(String lake, List<String> tables) {
-        Map<String, String> out = new java.util.LinkedHashMap<>();
+    static Map<String, String> uris(String lake, List<String> tables, String root) {
         try {
             com.ash.lake.config.Lake l = com.ash.lake.config.Lakes.current(DrishtiLake.runtime()).find(lake).orElse(null);
-            if (l != null) {
-                for (String t : tables) {
-                    l.entry(FOLDER + "." + t).filter(e -> e.uri() != null && !e.uri().isBlank()).ifPresent(e -> out.put(t, l.location(e)));
-                }
-            }
+            return l == null ? Map.of() : uris(l, tables, root);
         } catch (RuntimeException e) {
             return Map.of();                                         // no readable lake file: the layout decides
         }
+    }
+
+    /** As {@link #uris(String, List, String)} for a lake already read. */
+    static Map<String, String> uris(com.ash.lake.config.Lake l, List<String> tables, String root) {
+        if (!sameRoot(l.root(), root)) {
+            return Map.of();                                         // an explicitly set root wins over the lake file's uri
+        }
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        for (String t : tables) {
+            l.entry(FOLDER + "." + t).filter(e -> e.uri() != null && !e.uri().isBlank()).ifPresent(e -> out.put(t, l.location(e)));
+        }
         return Map.copyOf(out);
+    }
+
+    private static boolean sameRoot(String a, String b) {
+        return a == null || b == null || a.strip().replaceAll("/+$", "").equals(b.strip().replaceAll("/+$", ""));
     }
 
     /**
@@ -96,8 +108,38 @@ public interface OfficialSink {
      * @param rows the rows, each a map of {@code columns}
      * @param id a row's id in the table
      */
-    long append(String table, LocalDate date, Map<String, String> columns, List<Map<String, Object>> rows,
-            Function<Map<String, Object>, String> id) throws IOException;
+    default long append(String table, LocalDate date, Map<String, String> columns, List<Map<String, Object>> rows,
+            Function<Map<String, Object>, String> id) throws IOException {
+        return appendDates(table, Map.of(date, rows), columns, (d, r) -> id.apply(r)).get(date);
+    }
+
+    /**
+     * Appends several dates' rows to the table in ONE load (a seeded history), creating the table on the first write; Drishti Lake's
+     * loader commits each date as its own commit. Returns each date's version, in date order.
+     *
+     * @param id a row's id in the table, given its date
+     */
+    java.util.SortedMap<LocalDate, Long> appendDates(String table, Map<LocalDate, List<Map<String, Object>>> rows, Map<String, String> columns,
+            java.util.function.BiFunction<LocalDate, Map<String, Object>, String> id) throws IOException;
+
+    /** The loader's rows of each date: the published columns promoted, the document those columns and {@code BUSINESS_DATE}. */
+    static Map<LocalDate, List<com.ash.drishti.lakehost.LakeRowsLoad.Row>> loaderRows(Map<LocalDate, List<Map<String, Object>>> rows,
+            Map<String, String> columns, java.util.function.BiFunction<LocalDate, Map<String, Object>, String> id) throws IOException {
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        Map<LocalDate, List<com.ash.drishti.lakehost.LakeRowsLoad.Row>> out = new java.util.TreeMap<>();
+        for (Map.Entry<LocalDate, List<Map<String, Object>>> e : rows.entrySet()) {
+            List<com.ash.drishti.lakehost.LakeRowsLoad.Row> day = new java.util.ArrayList<>(e.getValue().size());
+            for (Map<String, Object> r : e.getValue()) {
+                Map<String, Object> promoted = new java.util.LinkedHashMap<>();
+                columns.keySet().forEach(c -> promoted.put(c, r.get(c)));
+                Map<String, Object> doc = new java.util.LinkedHashMap<>(promoted);
+                doc.put("BUSINESS_DATE", e.getKey().toString());
+                day.add(new com.ash.drishti.lakehost.LakeRowsLoad.Row(id.apply(e.getKey(), r), json.writeValueAsString(doc), promoted));
+            }
+            out.put(e.getKey(), day);
+        }
+        return out;
+    }
 
     /** The JSON Lines of one commit beside the table: written whole, on the sink's storage. */
     default void writeJsonl(String table, LocalDate date, long version, List<? extends Map<String, ?>> docs) throws IOException {

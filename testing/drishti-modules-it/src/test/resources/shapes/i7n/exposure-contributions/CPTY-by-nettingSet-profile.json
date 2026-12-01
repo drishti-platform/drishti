@@ -1,0 +1,36 @@
+{
+  "family" : "exposure-contributions",
+  "case" : "CPTY-by-nettingSet-profile",
+  "request" : "GET /api/v1/risk/exposure/scope/contributions?asOf=2026-09-30&scope=CPTY%3ACP-ALDERSHOT&by=netting-set&profile=true",
+  "status" : 200,
+  "figures" : {
+    "total" : 401456810,
+    "canonical" : "CPTY:CP-ALDERSHOT",
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "scope" : "string",
+    "canonical" : "string",
+    "businessDate" : "string",
+    "by" : "string",
+    "figure" : "string",
+    "date" : "string",
+    "total" : "number",
+    "rows" : {
+      "[]" : {
+        "key" : "string",
+        "scope" : "string",
+        "label" : "string",
+        "kind" : "string",
+        "value" : "number",
+        "pct" : "number",
+        "incremental" : "number",
+        "profile" : {
+          "[]" : "number"
+        }
+      }
+    },
+    "parts" : "number",
+    "truncated" : "boolean"
+  }
+}

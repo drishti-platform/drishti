@@ -34,10 +34,10 @@
   var $$ = function (sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); };
 
   function get(path) {
-    return fetch(drishti_url(path), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(answer);
+    return window.Drishti.Busy.fetch(drishti_url(path), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(answer);
   }
   function post(path, body) {
-    return fetch(drishti_url(path), { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, credentials: "same-origin",
+    return window.Drishti.Busy.fetch(drishti_url(path), { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, credentials: "same-origin",
       body: JSON.stringify(body) }).then(answer);
   }
   function answer(r) {

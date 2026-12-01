@@ -40,6 +40,14 @@ final class VarMaturedSwitch {
         return grains.size() == 1 && grains.contains("position") ? "positions" : grains.size() == 1 && grains.contains("trade") ? "trades" : "items";
     }
 
+    /**
+     * The same word from the grain of a date's records counted (the engine path's index: its supplied positions and its trades, the date's
+     * intake not opened): positions or trades when only one came, items when both came or none.
+     */
+    static String grainWord(int positions, int trades) {
+        return positions > 0 && trades == 0 ? "positions" : trades > 0 && positions == 0 ? "trades" : "items";
+    }
+
     /** The label of a figure with matured items: {@code includes 14 matured positions}, {@code ... and 3 matured trades}. */
     static String label(int positions, int trades) {
         String p = positions == 0 ? "" : positions + " matured position" + (positions == 1 ? "" : "s");

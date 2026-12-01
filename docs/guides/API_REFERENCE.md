@@ -88,6 +88,8 @@ themselves when an id needs it.
 is asked) for the date the request names with `X-Drishti-As-Of` or `?asOf=`, and `X-Drishti-Known-At` or `?knownAt=`; a weekend or
 holiday rolls back to the previous business day, and a future date or one before the history window is `400 DRS-4003`. Every read
 below follows it; the rules are in [Which day: the business date](INTEGRATION_GUIDE.md#35-which-day-the-business-date).
+BI's tables and layers read the calendar date asked, with no roll-back (each date is its own partition: a holiday or a weekend is read as
+itself); a future date or one before the history window is still refused.
 
 **The API's version.** The routes under `/api/v1` carry one version, `major.minor`, reported by `GET /api/v1/version` (open, so it can be asked before
 any sign-in) and as `api` in `GET /public/about`. A **minor** step only adds (a route, a field, a code); a client written for an earlier minor of the same
@@ -2531,7 +2533,7 @@ parameter file (`drishti.module.banking.simm.parameters-dir`).
 | `GET /api/v1/risk/simm/explain?nettingSet=…&direction=post&class=Equity` | per charge the buckets with K_b, the net, the capped S_b and the factors (s, RW and its key, HVR, CR, WS); the curvature's θ, λ and scale; the concentration factors above 1; the add-ons |
 | `GET /api/v1/risk/simm/against?nettingSet=…` | the margin beside the counterparty's call (`crif-external`) per side and risk class, the difference and the status (agreed, within tolerance, dispute, no call) |
 | `GET /api/v1/risk/simm/versions` | the parameter files found: installed with their SHA-256 and effective date, or refused with the reason; the default version |
-| `GET /api/v1/risk/simm/playground?nettingSet=…&side=post&compare=hvr=off` | the answer with the Choices panel (`simm-parameters`, `concentration`, `hvr`), the grid of the side's WS and CVR rows with their formulas, the Explain steps, and with `compare` both runs and the difference per class with the bucket and the step, in words |
+| `GET /api/v1/risk/simm/playground?nettingSet=…&side=post&compare=hvr=off` | the answer with the Choices panel ([`simm-parameters`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-simm-parameters) ([contract](../contracts/packs/counterparty-risk.md#simmp-isda-simm-parameter-files-simm-parameters)) (SIMMP), `concentration`, `hvr`), the grid of the side's WS and CVR rows with their formulas, the Explain steps, and with `compare` both runs and the difference per class with the bucket and the step, in words |
 | `GET /api/v1/risk/simm/playground.xlsx?nettingSet=…&side=…` | the workbook of live formulas (Main, Config with the switch and side cells, Data, WS, Buckets, Classes, Curvature, Add-ons, Explain, Provenance); saves a recipe (`saveRecipe=false` not to); refused over `drishti.simm.max-factors` |
 | `GET /api/v1/risk/simm/playground/template` | the same workbook on the hand-built examples with every parameter cell empty |
 | `POST /api/v1/risk/simm/playground/recipes?nettingSet=…` | saves the run as a recipe: `{id, knownAt, version, switches, overrides, parametersHash, inputsDigest, figures, command}` |
@@ -3091,7 +3093,7 @@ Errors: DRS-1036 and DRS-1037 (the table below), and the engine host's ENG- code
 
 | Method | Path | Does |
 |---|---|---|
-| `GET` | `/engines/platform` | the platform the host offers an engine JAR: the packages it sees and the API version |
+| `GET` | `/engines/platform` | the platform the host offers an engine JAR: the packages it sees, the API version and the native libraries (`native`: the one OpenBLAS the server bound) |
 | `GET` | `/engines/{id}` | one hosted engine: version, state with its words, inputs and the outputs it answers (what the caller may see) |
 | `GET` | `/engines/{id}/health` | the engine's health: `{state, words, checks[]}` |
 | `GET` | `/engines/{id}/stats` | the engine's counters: asks, time, sessions open, triggers waiting |

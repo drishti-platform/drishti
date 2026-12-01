@@ -108,6 +108,22 @@ final class LakeInputs implements Inputs {
         return refused;
     }
 
+    /** The stage word of a refusal of a read whose input moved past the session's stamp (and the words that say so). */
+    static final String NEW_VERSION = "a new version of ";
+    private static final String SINCE_OPENED = " since the session opened: its new version is being prepared";
+
+    /**
+     * True when {@code e} is this host's refusal of a read whose input moved past the version the session opened on ({@code ENG-5025}):
+     * a session of the new version answers, so the ask may be made once more. A preparation of a snapshot, or any other refusal, is not.
+     */
+    static boolean movedSinceOpened(EngineException e) {
+        if (e == null || !"ENG-5025".equals(e.code())) {
+            return false;
+        }
+        String stage = e.detail() == null ? null : e.detail().get("stage");
+        return stage != null && stage.startsWith(NEW_VERSION) || e.getMessage() != null && e.getMessage().contains(SINCE_OPENED);
+    }
+
     private EngineException refuse(EngineException e) {
         refused = e;
         return e;
@@ -303,7 +319,7 @@ final class LakeInputs implements Inputs {
                 moved.run();
                 throw refuse(new EngineException("ENG-5025", Kind.UNAVAILABLE, name + " moved from " + fixed + " to " + version
                         + " since the session opened: its new version is being prepared; ask again in a few seconds",
-                        Map.of("input", name, "stage", "a new version of " + name, "retry-after-seconds", "2"), null));
+                        Map.of("input", name, "stage", NEW_VERSION + name, "retry-after-seconds", "2"), null));
             }
         }
 
@@ -311,7 +327,7 @@ final class LakeInputs implements Inputs {
             moved.run();
             return refuse(new EngineException("ENG-5025", Kind.UNAVAILABLE, name + " kept changing while it was read (" + before + " to " + after
                     + "): its new version is being prepared; ask again in a few seconds",
-                    Map.of("input", name, "stage", "a new version of " + name, "retry-after-seconds", "2"), null));
+                    Map.of("input", name, "stage", NEW_VERSION + name, "retry-after-seconds", "2"), null));
         }
 
         private Loaded readOnce(List<String> contractColumns, String version) throws EngineException {

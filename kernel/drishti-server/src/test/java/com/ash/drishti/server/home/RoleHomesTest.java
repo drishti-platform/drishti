@@ -181,6 +181,8 @@ class RoleHomesTest {
     static class FakeVar implements MeasureSource {
         boolean on = true;
         Double yesterday;                                   // the KPI's figure of 2026-11-19, none when null
+        java.util.Set<LocalDate> held;                      // the dates its inputs hold; null: every date
+        final java.util.List<LocalDate> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
 
         public String engine() {
             return "var";
@@ -194,7 +196,12 @@ class RoleHomesTest {
             return on;
         }
 
+        public boolean holds(LocalDate d) {
+            return held == null || held.contains(d);
+        }
+
         public OptionalDouble kpi(Principal p, String m, Map<String, Object> a, LocalDate d) {
+            asked.add(d);
             if (!m.equals("VAR")) {
                 return OptionalDouble.empty();
             }
@@ -330,6 +337,10 @@ class RoleHomesTest {
             return true;
         }
 
+        public boolean holds(LocalDate d) {
+            return true;
+        }
+
         public List<LimitTable> limitTables() {
             return List.of(new LimitTable("home_desk_limits", "VAR", "desk", "DESK"));
         }
@@ -361,6 +372,30 @@ class RoleHomesTest {
      * Session isolation (pre-gate B1): a restricted trader and a full-access person open Homes with the same KPIs; the firm snapshot has been
      * taken. Each gets their own figures, deltas and history, and the restricted person never a firm figure (no 4M or 5M, no desk B).
      */
+    /**
+     * A Home asks its engine only the dates the engine's inputs hold (i9a product defect 3: the history asked every calendar day, each
+     * empty day opening an engine session): a day nobody holds is never asked and answers no point; held days answer as before.
+     */
+    @Test
+    void aHomeAsksOnlyTheDatesTheEngineHolds() {
+        HomeStore store = new HomeStore(data, 30);
+        FakeVar var = new FakeVar();
+        var.yesterday = 4_000_000.0;
+        LocalDate today = LocalDate.parse("2026-11-20");
+        var.held = java.util.Set.of(today, today.minusDays(2));
+        HomeTables t = tables(var, store);
+        HomeDefinition d = catalogue().find("risk-manager").orElseThrow();
+        Principal p = new Principal("u", List.of("risk-manager"));
+        List<Map<String, Object>> hist = t.rows("home_kpi_history", p, d).orElseThrow();
+        assertFalse(var.asked.isEmpty(), "the held earlier day is asked");
+        assertTrue(var.held.containsAll(var.asked), "only held dates asked: " + var.asked);
+        assertTrue(hist.stream().allMatch(r -> r.get("DATE").equals(today.minusDays(2).toString())), "a point only for the held day: " + hist);
+        var.asked.clear();
+        List<Map<String, Object>> kpis = t.rows("home_kpis", p, d).orElseThrow();
+        assertTrue(var.held.containsAll(var.asked), "the KPI's earlier day not held is not asked: " + var.asked);
+        assertTrue(kpis.stream().filter(k -> k.get("VALUE").equals(5_000_000.0)).allMatch(k -> k.get("DELTA") == null), "no earlier figure: " + kpis);
+    }
+
     @Test
     void eachPersonGetsTheirOwnEarlierFiguresNeverTheFirms() {
         HomeStore store = new HomeStore(data, 30);
@@ -423,6 +458,10 @@ class RoleHomesTest {
         }
 
         public boolean on() {
+            return true;
+        }
+
+        public boolean holds(LocalDate d) {
             return true;
         }
 

@@ -31,7 +31,7 @@
   var $$ = function (sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); };
 
   function get(path) {
-    return fetch(drishti_url(path), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(function (r) {
+    return window.Drishti.Busy.fetch(drishti_url(path), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (b) {
         if (!r.ok) { var e = new Error((b && b.detail) || ("HTTP " + r.status)); e.code = b && b.code; throw e; }
         return b;

@@ -16,7 +16,6 @@
 package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
@@ -85,7 +84,7 @@ class RiskSideBySideTest {
     @BeforeAll
     static void start() throws Exception {
         String jars = SideBySide.riskJars();
-        assumeTrue(!jars.isBlank() && Files.isDirectory(Path.of(jars)), "no folder of Drishti Risk JARs given (-Ddrishti.risk.jars)");
+        SideBySide.requireRiskJars(jars);
         try (InputStream in = new GZIPInputStream(Files.newInputStream(PackagedServer.REPO.resolve(PackagedVarGoldenTest.GOLDEN)))) {
             golden = PackagedServer.JSON.readTree(in);
         }
@@ -527,8 +526,31 @@ class RiskSideBySideTest {
         return c;
     }
 
-    /** One parametric block on both paths: numbers within relative 1e-12, whole-unit figures and words equal. */
+    /**
+     * One parametric block on both paths: numbers within relative 1e-12, whole-unit figures and words equal. The rule for the elements of a
+     * matrix ({@code covariance}, {@code correlation}): an element is within 1e-12 of the larger of the two values and of the matrix's scale
+     * (its largest absolute element). The in-tree matrix is one {@code dgemm} in the java order and the engine's is OpenBLAS's blocked
+     * order, so an element that is the near-cancelling sum of large products (about 1e-5 in a correlation matrix whose diagonal is 1, 2e6
+     * in a covariance whose diagonal is 1e9 to 1e12) differs from the other by rounding of the large terms, about 1e-18 of the matrix scale;
+     * a relative test on such an element alone would read that as 1e-12. Every other number keeps the relative rule, and the figures and
+     * headlines stay bit-equal.
+     */
     private static void parametricSame(SideBySide sbs, int[] numbers, String what, JsonNode inTree, JsonNode engine) {
+        parametricSame(sbs, numbers, what, inTree, engine, 0);
+    }
+
+    private static double scaleOf(JsonNode n) {
+        double m = 0;
+        if (n.isNumber()) {
+            return Math.abs(n.asDouble());
+        }
+        for (JsonNode x : n) {
+            m = Math.max(m, scaleOf(x));
+        }
+        return m;
+    }
+
+    private static void parametricSame(SideBySide sbs, int[] numbers, String what, JsonNode inTree, JsonNode engine, double scale) {
         if (inTree.isMissingNode() || engine.isMissingNode() || inTree.isNull() != engine.isNull()) {
             if (inTree.isMissingNode() != engine.isMissingNode()) {
                 sbs.differences.add(what + ": in-tree " + (inTree.isMissingNode() ? "none" : "a block") + ", engine "
@@ -545,7 +567,8 @@ class RiskSideBySideTest {
                 sbs.differences.add(what + " fields: in-tree " + names + ", engine " + theirs);
             }
             for (String f : names) {
-                parametricSame(sbs, numbers, what + "." + f, inTree.get(f), engine.path(f));
+                boolean element = what.contains("matrix") && (f.equals("covariance") || f.equals("correlation"));
+                parametricSame(sbs, numbers, what + "." + f, inTree.get(f), engine.path(f), element ? scaleOf(inTree.get(f)) : scale);
             }
         } else if (inTree.isArray()) {
             if (inTree.size() != engine.size()) {
@@ -553,17 +576,21 @@ class RiskSideBySideTest {
                 return;
             }
             for (int i = 0; i < inTree.size(); i++) {
-                parametricSame(sbs, numbers, what + "[" + i + "]", inTree.get(i), engine.get(i));
+                parametricSame(sbs, numbers, what + "[" + i + "]", inTree.get(i), engine.get(i), scale);
             }
         } else if (inTree.isFloatingPointNumber() && engine.isNumber()) {
             numbers[0]++;
             double a = inTree.asDouble();
             double b = engine.asDouble();
-            if (a == b || Math.abs(a - b) <= 1e-12 * Math.max(Math.abs(a), Math.abs(b))) {
+            if (a == b || Math.abs(a - b) <= 1e-12 * Math.max(Math.max(Math.abs(a), Math.abs(b)), scale)) {
                 numbers[1]++;
             } else {
                 sbs.differences.add(what + ": in-tree " + a + ", engine " + b + " (relative " + Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b)) + ")");
             }
+        } else if (what.endsWith(".engine") && inTree.isTextual() && engine.isTextual()) {
+            // the matrix block names the linear-algebra library that made it ("java" in-tree, "openblas" in the engine): provenance of the
+            // arithmetic, not a figure; the figures themselves are compared above, each within relative 1e-12
+            return;
         } else if (!inTree.equals(engine)) {
             if (inTree.isNumber()) {
                 numbers[0]++;

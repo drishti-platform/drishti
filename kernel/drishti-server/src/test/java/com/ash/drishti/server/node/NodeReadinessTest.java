@@ -218,4 +218,46 @@ class NodeReadinessTest {
         NewestDate refused = new NewestDate("var", NewestDate.engine(() -> true, () -> DAY, d -> false, d -> true, d -> "v", d -> { }));
         assertThat(refused.waitingFor()).as("refused: the date before answers").isEmpty();
     }
+
+    /**
+     * i9a heap A1: on the engine route the gate waits for the hosted engine's preparation and never opens the in-tree date; on the in-tree
+     * route (the rollback) it is the in-tree gate exactly, opening the date as before.
+     */
+    @Test
+    void onTheEngineRouteReadinessWaitsForTheEngineAndNeverOpensTheInTreeDate() throws Exception {
+        AtomicInteger opened = new AtomicInteger();
+        AtomicBoolean open = new AtomicBoolean();
+        AtomicBoolean onEngine = new AtomicBoolean(true);
+        AtomicReference<String> preparing = new AtomicReference<>("market-risk waits its turn to prepare at start (one engine at a time)");
+        NewestDate inTree = new NewestDate("var", NewestDate.engine(() -> true, () -> DAY, d -> open.get(), d -> false, d -> "v1", d -> {
+            opened.incrementAndGet();
+            open.set(true);
+        }));
+        ReadinessGate g = NewestDate.routed(onEngine::get, preparing::get, inTree);
+        assertThat(g.name()).isEqualTo("var");
+        assertThat(g.kind()).isEqualTo("engines");
+        assertThat(g.waitingFor()).containsExactly("var: market-risk waits its turn to prepare at start (one engine at a time)");
+        preparing.set("market-risk prepares date=2026-09-30: reading the vectors");
+        assertThat(g.waitingFor()).hasSize(1);
+        preparing.set(null);                                            // the engine's date is ready
+        assertThat(g.waitingFor()).isEmpty();
+        Thread.sleep(50);
+        assertThat(opened.get()).as("no in-tree date opened on the engine route").isZero();
+
+        onEngine.set(false);                                            // the rollback: the in-tree gate as it was
+        assertThat(g.waitingFor()).containsExactly("var: the newest business date 2026-09-30 is opening");
+        long end = System.currentTimeMillis() + 5_000;
+        while (!g.waitingFor().isEmpty() && System.currentTimeMillis() < end) {
+            Thread.sleep(10);
+        }
+        assertThat(opened.get()).isEqualTo(1);
+
+        ReadinessGate off = NewestDate.routed(() -> true, () -> "x prepares", new NewestDate("exposure",
+                NewestDate.engine(() -> false, () -> DAY, d -> false, d -> false, d -> "v", d -> { })));
+        assertThat(off.waitingFor()).as("the family off: nothing waited for").isEmpty();
+        ReadinessGate unreadable = NewestDate.routed(() -> {
+            throw new IllegalArgumentException("path is engine or in-tree, not x");
+        }, () -> "x prepares", new NewestDate("exposure", NewestDate.engine(() -> true, () -> null, d -> false, d -> false, d -> "v", d -> { })));
+        assertThat(unreadable.waitingFor()).as("an unreadable route: the in-tree gate").isEmpty();
+    }
 }

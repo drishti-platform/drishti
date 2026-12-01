@@ -37,11 +37,13 @@ FINANCE = ("/var", "/exposure", "/predeal", "/frtb", "/simm", "/mcube", "/play",
 
 @pytest.fixture(scope="module")
 def genomics(tmp_path_factory):
+    import testenv
     import wb_live
 
-    dmod = ROOT / "modules" / "genomics-0.1.0.dmod"
-    if wb_live.jar() is None or not dmod.is_file():
-        pytest.skip("needs the server jar and the genomics package (python tools/drishti.py build all)")
+    built = sorted((ROOT / "modules").glob("genomics-*.dmod"))      # whatever version the build made
+    dmod = built[-1] if built else ROOT / "modules" / "genomics-<version>.dmod"
+    if wb_live.jar() is None or not built:
+        testenv.missing("needs the server jar and the genomics package (python tools/drishti.py build all)")
     work = tmp_path_factory.mktemp("genomics-server")
     modules = work / "genomics-modules"
     modules.mkdir()

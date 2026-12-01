@@ -40,6 +40,7 @@ kinds:
 - risk-factor
 - var-result
 - var-official
+- var-official-synthetic
 - stress-scenario-pnl
 commands:
   SCN: stress-scenario
@@ -60,6 +61,7 @@ commands:
   RFAC: risk-factor
   VRES: var-result
   VOFF: var-official
+  VOFS: var-official-synthetic
   SSPNL: stress-scenario-pnl
   MRSK: pack overview
 depends-on:
@@ -611,6 +613,16 @@ About: VaR official result.
 
 No samples ship: documents are read live from its connector `var-results` (plugin `delta`).
 
+### `var-official-synthetic`
+
+**VaR synthetic demo history (published; demo servers only)** · mnemonic `VOFS` · read through connector `var-results`.
+
+About: VaR synthetic demo history.
+
+**Id:** set by its connector (no samples ship).
+
+No samples ship: documents are read live from its connector `var-results` (plugin `delta`).
+
 ### `stress-scenario-pnl`
 
 **Stress P&L of a scenario across desks (derived from the stress results)** · mnemonic `SSPNL` · read through connector `mr-derived`.
@@ -643,6 +655,7 @@ No samples ship: documents are read live from its connector `mr-derived` (plugin
 | `RFAC` | `risk-factor` | Risk factor (the factor dictionary: FRTB and SIMM mapping, source names) |
 | `VRES` | `var-result` | VaR of a scope (computed) |
 | `VOFF` | `var-official` | VaR official results (published) |
+| `VOFS` | `var-official-synthetic` | VaR synthetic demo history (published; demo servers only) |
 | `SSPNL` | `stress-scenario-pnl` | Stress P&L of a scenario across desks (derived from the stress results) |
 | `MRSK` | — | The pack's overview: its kinds, how many each holds, an example of each |
 
@@ -691,7 +704,7 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 |---|---|---|---|
 | `risk-store` | `delta` | `stress-scenario`, `stress-result`, `frtb-sensitivity`, `pnl-explain`, `trade-valuation`, `pnl-vector`, `scenario-pv`, `fx-scenario`, `scenario-set`, `var-limit`, `desk-pnl`, `pnl-history`, `position-sensitivity`, `risk-factor` | `${DRISHTI_LAKE_ENABLED:true}` |
 | `mr-derived` | `derived` | `stress-scenario-pnl` | `${DRISHTI_MR_DERIVED_ENABLED:true}` |
-| `var-results` | `delta` | `var-official` | `${DRISHTI_VAR_ENABLED:true}` |
+| `var-results` | `delta` | `var-official`, `var-official-synthetic` | `${DRISHTI_VAR_ENABLED:true}` |
 | `var-positions` | `var-positions` | `position` | `${DRISHTI_VAR_ENABLED:true}` |
 | `var-system-baskets` | `var-system-baskets` | `system-basket` | `${DRISHTI_VAR_ENABLED:true}` |
 | `pv-updates` | `var-pv-stream` | `pv-update` | `${DRISHTI_VAR_PV_STREAM:false}` |
@@ -727,6 +740,7 @@ Every kind of the pack has a data contract: a YAML file beside the pack (`module
 | `RFAC` | `risk-factor` | fundamental | `RISK_FACTOR` | One row per risk factor and business date (a slowly changing table; a date without a delivery keeps the last), keyed by RISK_FACTOR. | [RFAC: Risk factor dictionary](../../../../docs/contracts/packs/market-risk.md#rfac-risk-factor-dictionary-risk-factor) (`contracts/risk-factor.contract.yaml`) | [example](../../../../docs/contracts/packs/market-risk.md#example-market-risk-risk-factor) |
 | `VRES` | `var-result` | computed | — | One answer per question (the scope asked for and the business date), computed when asked. | [VRES: VaR of a scope (computed)](../../../../docs/contracts/packs/market-risk.md#vres-var-of-a-scope-computed-var-result) (`contracts/var-result.contract.yaml`) | — (computed when asked) |
 | `VOFF` | `var-official` | computed | `NODE_ID`, `RESULT_VERSION` | One row per hierarchy node per BUSINESS_DATE and RESULT_VERSION, keyed by NODE_ID and RESULT_VERSION; the latest version of a date is the date's figure. | [VOFF: VaR official results (published)](../../../../docs/contracts/packs/market-risk.md#voff-var-official-results-published-var-official) (`contracts/var-official.contract.yaml`) | — (computed when asked) |
+| `VOFS` | `var-official-synthetic` | computed | `NODE_ID`, `RESULT_VERSION` | One row per hierarchy node per BUSINESS_DATE and RESULT_VERSION, keyed by NODE_ID and RESULT_VERSION; the latest version of a date is the date's figure. | [VOFS: VaR official results, synthetic demo history (published)](../../../../docs/contracts/packs/market-risk.md#vofs-var-official-results-synthetic-demo-history-published-var-official-synthetic) (`contracts/var-official-synthetic.contract.yaml`) | — (computed when asked) |
 | `SSPNL` | `stress-scenario-pnl` | computed | `SCENARIO_ID` | One record per SCENARIO_ID of the stress-result records, computed when asked. | [SSPNL: Stress P&L of a scenario across desks (derived from the stress results)](../../../../docs/contracts/packs/market-risk.md#sspnl-stress-pl-of-a-scenario-across-desks-derived-from-the-stress-results-stress-scenario-pnl) (`contracts/stress-scenario-pnl.contract.yaml`) | — (computed when asked) |
 
 *Class*: **fundamental** data is delivered by a source system and stored; **input** is stored data an engine reads; **computed** is worked out by Drishti when asked and never stored by a source; **drishti-owned** is kept by Drishti itself.
@@ -755,6 +769,7 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 | `RFAC` | `risk-factor` | synthetic: `python3 tools/testdata/make_testdata.py` (and `python3 tools/packgen/banking/make_data.py` for samples/) | `data/testdata/market-risk/risk-factor/` → `lake demo` → connector `risk-store` |
 | `VRES` | `var-result` | computed by Drishti: the reactive connector var-engine (java engine com.ash.drishti.banking.var.VarResultEngine); see the [VaR guide](../../../../docs/guides/VAR_GUIDE.md) | nothing to load: computed from its inputs when asked |
 | `VOFF` | `var-official` | computed by Drishti: the official end-of-day capture (VarOfficial), appended by VarPublisher to risk-results/var-official; see the [VaR guide](../../../../docs/guides/VAR_GUIDE.md) (official results) | published by the server to `<data>/delta/risk-results/var-official/` |
+| `VOFS` | `var-official-synthetic` | computed by Drishti: the synthetic demo history (VarSyntheticHistory), appended by VarPublisher to risk-results/var-official-synthetic; see the [VaR guide](../../../../docs/guides/VAR_GUIDE.md) (official results) | published by the server to `<data>/delta/risk-results/var-official-synthetic/` |
 | `SSPNL` | `stress-scenario-pnl` | computed by Drishti: the derived connector mr-derived over the kind stress-result | nothing to load: computed from its inputs when asked |
 
 ### Generators

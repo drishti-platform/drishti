@@ -31,7 +31,14 @@ public record ComponentHealth(Status status, List<String> reasons, Instant check
 
     /** The four statuses; {@link #worst} of several is the most serious one. */
     public enum Status {
-        UP, DEGRADED, SUSPENDED, DOWN;
+        /** Serving, and everything it needs is serving. */
+        UP,
+        /** Serving, but something it needs is suspended, down or missing. */
+        DEGRADED,
+        /** Suspended by an administrator: answers no new request. */
+        SUSPENDED,
+        /** Not serving: not started, failed or shut down. */
+        DOWN;
 
         /** The more serious of two: DOWN over SUSPENDED over DEGRADED over UP. */
         public Status worst(Status other) {
@@ -43,10 +50,12 @@ public record ComponentHealth(Status status, List<String> reasons, Instant check
         reasons = List.copyOf(reasons);
     }
 
+    /** A healthy part, checked at {@code at}. */
     public static ComponentHealth up(Instant at) {
         return new ComponentHealth(Status.UP, List.of(), at);
     }
 
+    /** A health with the given status and one reason (none when {@code reason} is null or blank), checked at {@code at}. */
     public static ComponentHealth of(Status s, String reason, Instant at) {
         return new ComponentHealth(s, reason == null || reason.isBlank() ? List.of() : List.of(reason), at);
     }

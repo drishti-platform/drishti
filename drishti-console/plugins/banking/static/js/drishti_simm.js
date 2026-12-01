@@ -45,7 +45,7 @@
     return q;
   }
   function getJson(url, opts) {
-    return fetch(drishti_url(url), Object.assign({ headers: { Accept: "application/json" }, credentials: "same-origin" }, opts || {})).then(function (r) {
+    return window.Drishti.Busy.fetch(drishti_url(url), Object.assign({ headers: { Accept: "application/json" }, credentials: "same-origin" }, opts || {})).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (b) {
         if (!r.ok) { throw new Error((b.code ? b.code + " " : "") + (b.detail || r.status)); }
         return b;

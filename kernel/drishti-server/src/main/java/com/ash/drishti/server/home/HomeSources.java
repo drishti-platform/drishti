@@ -35,11 +35,11 @@ final class HomeSources {
     static MeasureSource find(Map<String, MeasureSource> own, String engine) {
         MeasureSource s = own.get(engine);
         if (s != null) {
-            return s;
+            return new Held(s);
         }
         for (MeasureSource m : Extensions.of(MeasureSource.class)) {
             if (m.engine().equals(engine)) {
-                return m;
+                return new Held(m);
             }
         }
         return null;
@@ -47,9 +47,61 @@ final class HomeSources {
 
     /** Every source there is now. */
     static List<MeasureSource> all(Map<String, MeasureSource> own) {
-        List<MeasureSource> out = new ArrayList<>(own.values());
-        Extensions.of(MeasureSource.class).stream().filter(m -> !own.containsKey(m.engine())).forEach(out::add);
+        List<MeasureSource> out = new ArrayList<>();
+        own.values().forEach(m -> out.add(new Held(m)));
+        Extensions.of(MeasureSource.class).stream().filter(m -> !own.containsKey(m.engine())).forEach(m -> out.add(new Held(m)));
         return out;
+    }
+
+    /**
+     * The one way a Home asks a source (VaR, exposure, any module's): only dates its engine's inputs hold ({@link MeasureSource#holds});
+     * a date nobody holds answers nothing without asking the engine (no session opened for an empty day).
+     */
+    record Held(MeasureSource source) implements MeasureSource {
+
+        @Override
+        public String engine() {
+            return source.engine();
+        }
+
+        @Override
+        public boolean on() {
+            return source.on();
+        }
+
+        @Override
+        public boolean holds(java.time.LocalDate date) {
+            return date == null || source.holds(date);
+        }
+
+        @Override
+        public java.util.OptionalDouble kpi(com.ash.drishti.kernel.api.security.Principal p, String measure, Map<String, Object> args,
+                java.time.LocalDate date) {
+            return holds(date) ? source.kpi(p, measure, args, date) : java.util.OptionalDouble.empty();
+        }
+
+        @Override
+        public List<com.ash.drishti.kernel.api.home.HomeData.MeasureValue> values(com.ash.drishti.kernel.api.security.Principal p, String measure,
+                String subjectKind, java.time.LocalDate date) {
+            return holds(date) ? source.values(p, measure, subjectKind, date) : List.of();
+        }
+
+        @Override
+        public List<LimitTable> limitTables() {
+            return source.limitTables();
+        }
+
+        @Override
+        public List<com.ash.drishti.kernel.api.home.HomeData.LimitRow> limits(com.ash.drishti.kernel.api.security.Principal p, String measure,
+                String subjectKind, java.time.LocalDate date) {
+            return holds(date) ? source.limits(p, measure, subjectKind, date) : List.of();
+        }
+
+        @Override
+        public List<com.ash.drishti.kernel.api.home.HomeData.Driver> drivers(com.ash.drishti.kernel.api.security.Principal p, String measure,
+                String subjectKind, String subject, java.time.LocalDate then, java.time.LocalDate now, List<String> groups) {
+            return holds(then) && holds(now) ? source.drivers(p, measure, subjectKind, subject, then, now, groups) : List.of();
+        }
     }
 
     /** The table of a name: the server's own beans first, then a loaded module's. */

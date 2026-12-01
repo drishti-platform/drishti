@@ -37,19 +37,37 @@ public final class ExposureCaches implements com.ash.drishti.server.caches.Cache
     static final String REFERENCE = "exposure.reference";
 
     private final ExposureService svc;
+    private final java.util.function.BooleanSupplier onEngine;
 
     public ExposureCaches(ExposureService svc) {
+        this(svc, () -> false);
+    }
+
+    /** {@code onEngine}: true when {@code exposure.route} is engine (i9a heap A3: the in-tree answers and paths then join no pool). */
+    public ExposureCaches(ExposureService svc, java.util.function.BooleanSupplier onEngine) {
         this.svc = svc;
+        this.onEngine = onEngine == null ? () -> false : onEngine;
         // the dates open here are never dropped from the connectors' id-map folders by their TTL (2.9.7); held weakly, no cycle
         com.ash.drishti.api.DatesInUse.register(svc, ExposureService::openDates);
     }
 
-    /** Joins the answers and trade paths to {@code engine.answers}, the views to {@code small} (D3). */
+    /**
+     * Joins the answers and trade paths to {@code engine.answers}, the views and the engine path's references to {@code small} (D3; i9a
+     * heap A5: the references were outside the budget, never squeezed). On {@code exposure.route} engine the in-tree answers and paths stay
+     * out of the pool (i9a heap A3: nobody fills them there, and each took an even part of the pool from the host's answer cache); they keep
+     * their own limits.
+     */
     @Override
     public void join(com.ash.drishti.server.caches.MemoryBudget b) {
-        b.join("engine.answers", com.ash.drishti.server.caches.MemoryBudget.of("exposure.answers", svc.answers(), 64L << 20));
-        b.join("engine.answers", com.ash.drishti.server.caches.MemoryBudget.of("exposure.trade-paths", svc.pathsCache(), 256L << 20));
-        b.join("small", com.ash.drishti.server.caches.MemoryBudget.of("exposure.views", svc.access().cache(), (long) svc.props().viewCacheMb() << 20));
+        if (onEngine.getAsBoolean()) {
+            b.leave(ANSWERS);
+            b.leave(PATHS);
+        } else {
+            b.join("engine.answers", com.ash.drishti.server.caches.MemoryBudget.of(ANSWERS, svc.answers(), 64L << 20));
+            b.join("engine.answers", com.ash.drishti.server.caches.MemoryBudget.of(PATHS, svc.pathsCache(), 256L << 20));
+        }
+        b.join("small", com.ash.drishti.server.caches.MemoryBudget.of(VIEWS, svc.access().cache(), (long) svc.props().viewCacheMb() << 20));
+        b.join("small", com.ash.drishti.server.caches.MemoryBudget.of(REFERENCE, svc.loader().referenceCache(), ExposureLoader.REFERENCE_BYTES));
     }
 
     @Override
@@ -75,7 +93,8 @@ public final class ExposureCaches implements com.ash.drishti.server.caches.Cache
         out.add(CacheReport.of(VIEWS, "exposure", "Viewers' views per date, version and role set", "heap", svc.access().cache(),
                 (long) svc.props().viewCacheMb() << 20, null, 3600L, "data-version", true));
         out.add(CacheReport.of(REFERENCE, "exposure", "A date's reference without its paths (the engine path's tree and pages): netting sets, CSA terms, "
-                + "flags, names, groups, limits, per date and data version of every kind read", "heap", svc.loader().referenceCache(), null, 16L, null,
+                + "flags, names, groups, limits, per date and data version of every kind read", "heap", svc.loader().referenceCache(),
+                svc.loader().referenceCache().policy().eviction().map(e -> e.getMaximum()).orElse(ExposureLoader.REFERENCE_BYTES), null, null,
                 "data-version (every kind the reference reads)", true));
         return out;
     }

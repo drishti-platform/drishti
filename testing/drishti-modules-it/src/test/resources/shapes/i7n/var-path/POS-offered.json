@@ -1,0 +1,77 @@
+{
+  "family" : "var-path",
+  "case" : "POS-offered",
+  "request" : "GET /api/v1/risk/var/scope/path?asOf=2026-09-30&parametric=false&size=20&scope=POS%3APOS-BOOK-RATES-1%7EMX-20000081",
+  "status" : 200,
+  "figures" : {
+    "k" : 6,
+    "total" : 509,
+    "var" : 2197630,
+    "es" : 2954756,
+    "currency" : "USD",
+    "canonical" : "POS:POS-BOOK-RATES-1~MX-20000081",
+    "esCount" : 13
+  },
+  "shape" : {
+    "canonical" : "string",
+    "currency" : "string",
+    "intraday" : "null",
+    "var" : "number",
+    "es" : "number",
+    "k" : "number",
+    "esCount" : "number",
+    "lens" : {
+      "horizon" : "string",
+      "method" : "null",
+      "label" : "string",
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "default" : "boolean",
+      "scenarios" : "number",
+      "windows" : "null",
+      "describe" : "string",
+      "set" : "string"
+    },
+    "histogram" : {
+      "edges" : {
+        "[]" : "number"
+      },
+      "counts" : {
+        "[]" : "number"
+      }
+    },
+    "worst" : {
+      "[]" : {
+        "rank" : "number",
+        "index" : "number",
+        "date" : "string",
+        "pnl" : "number"
+      }
+    },
+    "series" : {
+      "[]" : "number"
+    },
+    "dates" : {
+      "[]" : "string"
+    },
+    "scenarioDates" : {
+      "[]" : "string"
+    },
+    "page" : "number",
+    "pageSize" : "number",
+    "total" : "number",
+    "rows" : {
+      "[]" : {
+        "rank" : "number",
+        "index" : "number",
+        "date" : "string",
+        "pnl" : "number",
+        "fromCurrency" : "string",
+        "from" : "string",
+        "fromScope" : "string",
+        "fromPnl" : "number"
+      }
+    },
+    "computeMs" : "number"
+  }
+}

@@ -71,6 +71,12 @@ final class ExposureHomeMeasures implements MeasureSource {
         return ExposureService.Ask.of(svc.props(), q == null ? null : String.valueOf(q), null, null, null);
     }
 
+    /** True when the loader holds {@code date}'s exposure paths: a Home asks only these (an empty day opened a ccr session, ~1.4 s each). */
+    @Override
+    public boolean holds(LocalDate date) {
+        return svc.loader().holds(date);
+    }
+
     @Override
     public OptionalDouble kpi(Principal p, String measure, Map<String, Object> args, LocalDate date) {
         if (!"PFE".equals(measure)) {

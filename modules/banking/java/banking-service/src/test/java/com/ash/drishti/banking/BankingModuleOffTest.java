@@ -47,7 +47,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @AutoConfigureMockMvc
 class BankingModuleOffTest {
 
-    static final List<String> BANKING_PACKS = List.of("trading", "market-risk", "counterparty-risk");   // market-data: a module of its own
+    static final List<String> BANKING_PACKS = List.of("market-risk", "counterparty-risk");   // market-data and trading: modules of their own
 
     @Autowired ApplicationContext ctx;
     @Autowired AccessRegistry registry;

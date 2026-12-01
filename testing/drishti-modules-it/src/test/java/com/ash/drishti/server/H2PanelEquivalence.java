@@ -47,7 +47,7 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 abstract class H2PanelEquivalence {
 
-    static final Set<String> VOLATILE = Set.of("fingerprint", "layout", "fetchedAt", "generation", "builtAt", "tookMs", "elapsedMs", "servedBy", "timings", "phone");
+    static final Set<String> VOLATILE = Set.of("fingerprint", "layout", "fetchedAt", "generation", "builtAt", "tookMs", "elapsedMs", "servedBy", "timings", "phone", "requestId");   // requestId: a compute panel's per-call correlation id
     static final ObjectMapper JSON = new ObjectMapper();
     /** Old Sutras of kinds with no committed sample to draw, each with why (i9: draw a derived kind from an id its source names). */
     static final Map<String, String> UNDRAWN = Map.of(

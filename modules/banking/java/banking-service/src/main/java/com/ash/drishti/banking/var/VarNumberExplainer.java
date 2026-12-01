@@ -59,6 +59,36 @@ final class VarNumberExplainer implements Explainer {
         this.why = why;
     }
 
+    /** i9a step 10: the market-risk engine's path; on {@code drishti.module.banking.var.route} engine the figures explained are its. */
+    private VarEnginePath engine;
+    private EngineVectors vectors;
+    /** The engine path's parametric block: the same builder the VaR routes use (VarController). */
+    private VarParametricBlock block;
+
+    VarNumberExplainer engine(VarEnginePath e) {
+        this.engine = e;
+        this.vectors = new EngineVectors(e);
+        this.block = e == null ? null : new VarParametricBlock(svc, views, e, new VarEngineParts(svc, e, views.attributes()));
+        return this;
+    }
+
+    private boolean onEngine() {
+        return vectors != null && vectors.on();
+    }
+
+    /**
+     * The headline explained: the in-tree route's, or on the engine path the engine's headline (one shaper, lane B: the same keys as
+     * in-tree), on the newest business date when none is named.
+     */
+    private Map<String, Object> headline(Principal p, String scope, LocalDate date, String ccy, VarLens lens) {
+        if (!onEngine()) {
+            return lens == null ? views.headline(p, scope, date, ccy) : views.headline(p, scope, date, ccy, lens);
+        }
+        LocalDate d = date != null ? date : svc.loader().latest();
+        Map<String, Object> h = lens == null ? engine.headline(p, scope, d, ccy, (String) null) : engine.headline(p, scope, d, ccy, lens);
+        return block.headline(p, scope, d, h, lens, () -> h);           // the parametric block, as the VaR routes add it
+    }
+
     @Override
     public String kind() {
         return "var";
@@ -102,7 +132,7 @@ final class VarNumberExplainer implements Explainer {
         LocalDate date = r.date("date");
         String ccy = r.text("ccy");
         VarLens lens = lens(r);
-        Map<String, Object> h = lens == null ? views.headline(p, scope, date, ccy) : views.headline(p, scope, date, ccy, lens);
+        Map<String, Object> h = headline(p, scope, date, ccy, lens);
         Map<String, Object> prov = map(h.get("provenance"));
         Map<String, Object> pm = map(h.get("parametric"));
         boolean parametric = measure.startsWith("p");
@@ -208,10 +238,15 @@ final class VarNumberExplainer implements Explainer {
         if (lens == null || lens.method() == VarLens.Method.NONE) {
             VarService.Scoped s = lens == null ? svc.scoped(p, scope, date, ccy) : svc.scoped(p, scope, date, ccy, lens);
             List<LocalDate> dates = s.date().book().scenarioDates();
+            double[] v = s.vector();
             int at = s.measures().varScenario();
-            if (at >= 0 && at < s.vector().length && s.vector().length == dates.size()) {
+            if (onEngine()) {                                         // the engine's vector, the same rank rule (a 1-day lens: no method)
+                v = vectors.oneDay(p, s);
+                at = (lens == null ? svc.calc() : lens.calc(svc.calc())).measures(v).varScenario();
+            }
+            if (at >= 0 && at < v.length && v.length == dates.size()) {
                 scen = dates.get(at).toString();
-                scenPnl = s.vector()[at];
+                scenPnl = v[at];
             }
         }
         if ("es".equals(measure)) {

@@ -17,11 +17,11 @@
 
 # The command catalog
 
-Every command of the command line: its own words and forms, the 18 packs' codes, and the 128 mnemonics the packs define, each with what it does and an example. A pack's mnemonics work when the pack is switched on ([BUILD_GUIDE.md](BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which)); how to type them is in [USER_GUIDE.md](USER_GUIDE.md).
+Every command of the command line: its own words and forms, the 18 packs' codes, and the 129 mnemonics the packs define, each with what it does and an example. A pack's mnemonics work when the pack is switched on ([BUILD_GUIDE.md](BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which)); how to type them is in [USER_GUIDE.md](USER_GUIDE.md).
 
 **Data** says what kind of data a command shows ([the data contracts](../contracts/README.md#3-four-kinds-of-data)): *fundamental* (masters, terms, market and public data, kept as delivered), *engine input* (what upstream engines deliver for the computed measures), *Drishti's own* (made by Drishti) and *computed* (worked out when asked). **Change** says when a command moves to the compute model, or when the figures on a record start to be computed instead of stored. Each mnemonic's fields are in its data contract ([every command's contract](../contracts/packs/README.md)).
 
-In numbers: 98 fundamental, 11 engine input, 2 Drishti's own and 17 computed; 0 move to the compute model and 0 keep their record while its figures become computed.
+In numbers: 98 fundamental, 11 engine input, 2 Drishti's own and 18 computed; 0 move to the compute model and 0 keep their record while its figures become computed.
 
 ## Contents
 
@@ -245,6 +245,7 @@ Value at risk, stress testing, FRTB sensitivities and P&L explain.
 | `RFAC` | Risk factor (the factor dictionary: FRTB and SIMM mapping, source names) | Every risk factor the bank's sensitivities use, named by the factor naming standard, with its parts (class, qualifier, curve, underlying, tenor), its FRTB standardised mapping (risk class and bucket, Basel MAR21), its ISDA SIMM mapping (risk class, bucket and labels), its liquidity horizon (MAR33.12) and the names the source systems give it. A sensitivity whose factor is not here, or whose source name maps to no factor, is refused. Read by the server's FRTB-SA engine with the sensitivities (docs/guides/FRTB_SA_GUIDE.md). | `RFAC IR/CURVE/USD/SOFR/10Y` | fundamental |  |
 | `VRES` | VaR of a scope (computed) | The VaR, ES, decomposition, worst scenarios and P&L vector of any scope (the scope grammar of VAR_GUIDE.md section 5), computed when asked by the server's VaR engine as the person asking; never stored. | `VRES DESK:RATES` | computed |  |
 | `VOFF` | VaR official results (published) | The official end-of-day VaR and ES of every node of the MGMT and LEGAL hierarchies, as the server captured and published them (one row per node, business date and result version); read only, for BI and other readers, never an engine's input. | `VOFF MGMT~DESK-RATES` | computed |  |
+| `VOFS` | VaR synthetic demo history (published; demo servers only) | The synthetic demo history a demo server seeds before its oldest official record (drishti.regulatory.synthetic-history), published beside the official results in their own table, one row per node, business date and result version, every row SYNTHETIC true; read by BI and, on a demo server only, by the market-risk engine's var-history input as its second kind. A bank's server never has it. | `VOFS MGMT~DESK-RATES` | computed |  |
 | `SSPNL` | Stress P&L of a scenario across desks (derived from the stress results) | The bank's stress P&L under one scenario: the desks' stored stress results added (additive), with each desk's limit use and breach, once per business date (docs/architecture/DATA_ARCHITECTURE.md section 12, until the stress engine STR). |  | computed |  |
 
 ## National statistics (`national-statistics`)

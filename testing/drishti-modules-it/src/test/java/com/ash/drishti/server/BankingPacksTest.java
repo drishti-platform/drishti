@@ -30,8 +30,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** The banking packs: enabling two risk packs brings the packs they require, their Sutras and their data-domain connectors. */
-@SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market-risk,counterparty-risk"})
+/** The banking packs: enabling two risk packs and the trading systems brings the packs they require, their Sutras (a deal screen per product, in its source system's pack) and their data-domain connectors. */
+@SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=trading,endur,calypso,murex,ici,swapone,wss,market-risk,counterparty-risk"})
 @AutoConfigureMockMvc
 class BankingPacksTest {
 
@@ -40,7 +40,7 @@ class BankingPacksTest {
     @Test
     void requiredPacksConnectorsAndSutrasAreLoaded() throws Exception {
         mvc.perform(get("/api/v1/packs")).andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].name").value(containsInAnyOrder("core", "market-data", "trading", "market-risk", "counterparty-risk")));
+                .andExpect(jsonPath("$[*].name").value(containsInAnyOrder("core", "market-data", "trading", "market-risk", "counterparty-risk", "endur", "calypso", "murex", "ici", "swapone", "wss")));
         mvc.perform(get("/api/v1/sources"))
                 .andExpect(jsonPath("$.sources[*].name").value(hasItems("reference-store", "market-store", "trade-pages", "risk-store",
                         "legal-store", "credit-store", "collateral-store")));

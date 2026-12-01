@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import html
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -43,7 +44,8 @@ _BOX = {"tip": "tip", "warning": "warn", "danger": "warn", "note": "concept", "i
 _TAG = re.compile(r"<[^>]+>")
 # Rendered pages by file, shared by every library (each pack set has its own library, the same core guides): rendering all of them takes
 # seconds, and the global search reads every page's text, so warm() fills it once in a worker thread when the console starts.
-_RENDERED: dict[tuple[Path, str], tuple[float, dict]] = {}
+_RENDERED: dict[tuple[Path, str], tuple[tuple[int, int], dict]] = {}
+_RENDER_LOCKS: dict[tuple[Path, str], threading.Lock] = {}
 _MARKUP = re.compile(r"</?(?:code|em|strong|b|i|a|span|kbd|del|sub|sup)\b[^>]*>")   # inline markup only: "<kind>" in a heading is text
 # A screenshot in a guide: fitted to its column by drishti_help.css and wrapped in a link that opens it full size (UX-03).
 _RELATIVE_SRC = re.compile(r'(<img\b[^>]*?\b)src="((?![a-z][a-z0-9+.-]*:|/|#|data:)[^"]+)"', re.I)
@@ -254,18 +256,23 @@ class Library:
 
     def render(self, slug: str) -> dict:
         g = self.guides[slug]
-        mtime = g.path.stat().st_mtime
+        st = g.path.stat()
+        stamp = (st.st_mtime_ns, st.st_size)                  # the source's version: a page renders once per version, never per request
         key = (g.path, g.section)
         hit = _RENDERED.get(key)
-        if hit and hit[0] == mtime:
+        if hit and hit[0] == stamp:
             return hit[1]
-        body, md = self._html(g.path, section=g.section)
-        toc = [{"id": t["id"], "name": t["name"], "children": [{"id": c["id"], "name": c["name"]} for c in t.get("children", [])]}
-               for t in md.toc_tokens]
-        text = html.unescape(_TAG.sub(" ", body))
-        out = {"html": body, "toc": toc, "text": re.sub(r"\s+", " ", text)}
-        _RENDERED[key] = (mtime, out)
-        return out
+        with _RENDER_LOCKS.setdefault(key, threading.Lock()):   # requests (and the warm-up) that ask together for one big page wait for one render
+            hit = _RENDERED.get(key)
+            if hit and hit[0] == stamp:
+                return hit[1]
+            body, md = self._html(g.path, section=g.section)
+            toc = [{"id": t["id"], "name": t["name"], "children": [{"id": c["id"], "name": c["name"]} for c in t.get("children", [])]}
+                   for t in md.toc_tokens]
+            text = html.unescape(_TAG.sub(" ", body))
+            out = {"html": body, "toc": toc, "text": re.sub(r"\s+", " ", text)}
+            _RENDERED[key] = (stamp, out)
+            return out
 
     def warm(self) -> int:
         """Renders every page not rendered yet (in a worker thread: the first global search then reads cached text); the count."""

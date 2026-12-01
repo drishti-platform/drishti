@@ -44,9 +44,22 @@ import org.springframework.context.ConfigurableApplicationContext;
 public final class NetNodes implements AutoCloseable {
 
     public static final String KEY = "a-test-cluster-key-of-at-least-32-bytes";
-    public static final int[] PORTS = ports(System.getProperty("drishti.net.it.ports", System.getenv().getOrDefault("DRISHTI_NET_IT_PORTS", "18783,18784,18785")));
+    public static final int[] PORTS = perFork(ports(System.getProperty("drishti.net.it.ports", System.getenv().getOrDefault("DRISHTI_NET_IT_PORTS", "18783,18784,18785"))));
     /** This machine's real address: members never advertise a loopback one, so nodes on one machine call each other by it too. */
     public static final String HOST = com.ash.drishti.net.config.HostAddress.primary().orElse(null);
+
+    /**
+     * With {@code -Ddrishti.net.it.per-fork=true} (the drill) each test fork has its own three ports, the named ones moved up by three per fork
+     * ({@code drishti.test.fork}, surefire's fork number), and its own lock: the forks' clusters run side by side instead of one at a time.
+     */
+    static int[] perFork(int[] base) {
+        if (!Boolean.getBoolean("drishti.net.it.per-fork")) {
+            return base;
+        }
+        String n = System.getProperty("drishti.test.fork", "1").replaceAll("\\D", "");
+        int fork = n.isEmpty() ? 1 : Math.max(1, Integer.parseInt(n));
+        return java.util.Arrays.stream(base).map(p -> p + 3 * (fork - 1)).toArray();
+    }
 
     private static int[] ports(String list) {
         int[] p = java.util.Arrays.stream(list.split(",")).map(String::trim).filter(x -> !x.isEmpty()).mapToInt(Integer::parseInt).toArray();
@@ -81,7 +94,8 @@ public final class NetNodes implements AutoCloseable {
 
     public NetNodes(Path root) throws IOException {
         this.root = root;
-        Path lockPath = Path.of(TestRoots.module(), "target", "net-it.lock").toAbsolutePath();
+        Path lockPath = Path.of(TestRoots.module(), "target", (Boolean.getBoolean("drishti.net.it.per-fork") ? "net-it-" + PORTS[0] : "net-it") + ".lock")
+                .toAbsolutePath();   // one cluster at a time on these ports (net-it.lock: the console's net_stack.py takes it too)
         Files.createDirectories(lockPath.getParent());
         this.lockFile = java.nio.channels.FileChannel.open(lockPath, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE);
         this.lock = lockFile.lock();

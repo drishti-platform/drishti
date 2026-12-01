@@ -105,6 +105,15 @@ final class VarLoader {
     }
 
     /**
+     * True when a connector holds {@code date}'s vectors or scenario PVs (the dates the engine path can answer: one it does not hold is
+     * refused, DRS-1001). Never true for not knowing: a source that cannot say from the dates it keeps is found out once per data version
+     * ({@link com.ash.drishti.engine.source.SourceRouter#holds}).
+     */
+    boolean holds(LocalDate date) {
+        return router.holds(props.kinds().vector(), date) || router.holds(props.kinds().scenarioPv(), date);
+    }
+
+    /**
      * The nearest business date on or before {@code date} that has P&amp;L (vectors or scenario PVs) <b>and</b> a normal scenario set, or null
      * (a compare date such as "1 week" ago may fall on a day with P&amp;L but no set: the answer is the nearest earlier date that has both).
      */

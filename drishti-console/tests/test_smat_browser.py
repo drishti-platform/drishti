@@ -161,7 +161,9 @@ ROW_JS = """(i) => {
 }"""
 #: the matrix's rows: how many, their keys in order, the selected one's index (-1: none)
 ROWS_JS = """() => {
-  const g = document.querySelector('[data-sm-scroll] drishti-grid').grid, m = g.model, keys = [];
+  const el = document.querySelector('[data-sm-scroll] drishti-grid');
+  if (!el || !el.grid) { return { n: -1, keys: [], sel: -1 }; }                                      // not mounted yet: not ready
+  const g = el.grid, m = g.model, keys = [];
   let sel = -1;
   for (let i = 0; i < m.rowCount(); i++) { const x = m.rowAt(i); keys.push(g.o.getRowData(x.row).key); if (g.o.getRowClass(x.row)) { sel = i; } }
   return { n: keys.length, keys: keys, sel: sel };

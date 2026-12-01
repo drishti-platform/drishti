@@ -537,7 +537,7 @@ counts.
 **Implementation:** `drishti.ccr.exposure.access.<role>[<counterparty, group or legal entity>]` is `trades`, `aggregate` or `none`; a
 netting set takes the widest level of its counterparty, the counterparty's group and its legal entity; a role with no entry sees all at
 `trades` when it may open `exposure-path`. A scope naming trades (`TRD:`, `DESK:`, `BOOK:`, `WHERE:`) needs `trades` on every set it
-touches (`403`). The `counterparty` kind's `NAME` mask shows the id in labels. The restricted (wall-crossed) list is not built. Audited:
+touches (`403`). On the engine path (`exposure.route: engine` or `path=engine`) the levels are the person's row rules on the `exposure-path` kind: the engine counts only the rows the viewer may see, so a role's figures are those of its own sets, and a set at `aggregate` shows no netting-set row and no trade. The module hands the levels to the kernel as that row rule (`NETTING_SET in (the sets the levels show)`) with every engine ask, so nothing is written on the role: if the role has its own `rows:` for `exposure-path`, both must pass. The headline, tree, contributions, captures and what-if of a level-limited viewer are the figures of the visible rows only, as the in-tree route answers them. The `counterparty` kind's `NAME` mask shows the id in labels. The restricted (wall-crossed) list is not built. Audited:
 `ccr-view`, `ccr-export`, `ccr-capture`, `ccr-whatif`, `ccr-official`, `ccr-reload`.
 
 | Action | Console (a person) | Token |
@@ -1234,6 +1234,8 @@ The JSON Lines go beside the tables on the same storage; `<n>` is the version of
 names the format and the table in `publishError`. A table keeps the format it was created in (another format needs another root), and
 BI's `exposure-results` connector follows the format by itself (generated as `plugin: iceberg` over the official root; a file never
 edited follows a change, an edited one is kept and listed; `lake demo` leaves the file to the server).
+The root is two settings: `drishti.ccr.exposure.official.root` (the publisher) and `lake.ccr.official.root` (BI's reader); set both to the same value
+(`DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT` and `LAKE_CCR_OFFICIAL_ROOT`), or the publisher and the reader part.
 
 **Exposure from an Iceberg CCR lake.** `simulation-run` and `exposure-path` may live in Iceberg (`lake demo-all --store
 risk=iceberg` switches `exposure-store.yaml` with the market-risk pack's `risk-store.yaml`): the same day on Delta and on Iceberg gives

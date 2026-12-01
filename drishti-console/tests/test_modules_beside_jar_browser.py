@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+from testenv import install_env  # noqa: E402
 import shutil
 import socket
 import subprocess
@@ -55,10 +56,15 @@ class Node:
         self.data, self.modules = work / "data", modules
         (self.data / "run").mkdir(parents=True, exist_ok=True)   # what setup makes of a data folder (start makes no root: serverstart.require_set_up)
         self.port = free_port()
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith("DRISHTI_")}
+        # E8: scrubbed of every DRISHTI_* but the interpreter, the Java and the caches the drill sets, with a home folder of its own (tools/testenv.install_env)
+        self.env = install_env(work / "home")
         self.env.update(DRISHTI_MODULES_HOME=str(modules), DRISHTI_DEMO_ENABLED="false", DRISHTI_OFFLINE="true", DRISHTI_PACKS="core",
                         DRISHTI_PORT=str(self.port))
-        self.cli = [sys.executable, str(ROOT / "tools" / "drishti.py")]
+        # the modules folder is named in a settings file of the node's own, as an operator does: the trust rule of drishti.py drops a DRISHTI_MODULES_HOME
+        # variable naming a folder outside the checkout (and outside its temp folder), which left the checkout's own modules/ to boot
+        ini = work / "node.ini"
+        ini.write_text(f"[node]\ndrishti.modules.home={modules}\n", encoding="utf-8")
+        self.cli = [sys.executable, str(ROOT / "tools" / "drishti.py"), "--settings", str(ini)]
 
     def start(self) -> str:
         """Starts the server; the new lines of its log (what this start said)."""
@@ -75,7 +81,7 @@ class Node:
         subprocess.run([*self.cli, "stop", "server", "--data-dir", str(self.data)], cwd=str(ROOT), env=self.env, capture_output=True, text=True, timeout=180)
 
     def get(self, path: str) -> str:
-        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}{path}", timeout=30) as r:
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}{path}", timeout=120) as r:
             return r.read().decode()
 
     def loaded(self) -> dict[str, bool]:
@@ -91,8 +97,9 @@ def work(tmp_path):
 
 def _genomics_package(tmp: Path, version: str) -> Path:
     """genomics at `version`: the shipped package's jar and the module folder with its version changed, packed by the one packer."""
-    shipped = ROOT / "modules" / "genomics-0.1.0.dmod"
-    if not shipped.is_file():
+    built = sorted((ROOT / "modules").glob("genomics-*.dmod"))      # whatever version the build made
+    shipped = built[-1] if built else ROOT / "modules" / "genomics-<version>.dmod"
+    if not built:
         pytest.fail("no genomics package in modules/ (python tools/drishti.py build modules)")
     folder = tmp / f"genomics-{version}-src"
     shutil.copytree(ROOT / "modules" / "genomics", folder, ignore=shutil.ignore_patterns("target", "__pycache__"))

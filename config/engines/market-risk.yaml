@@ -27,11 +27,18 @@ drishti:
         scenario-set: { kinds: [ scenario-set ] }   # the kind the scenario sets are read from
         fx-scenario: { kinds: [ fx-scenario ] }   # the kind the FX scenarios are read from
         var-limit: { kinds: [ var-limit ] }   # the kind the VaR limits are read from
-        var-history: { kinds: [ var-official ] }   # the kind the official VaR history is read from
+        # the kinds the official VaR history is read from: var-official; on a demo server (drishti.regulatory.synthetic-history true) also
+        # var-official-synthetic, the seeded demo history in its own table (i9a D1), the line made from the setting by
+        # drishti.regulatory.history-kinds.<true|false> (engines/var.yaml); the production profile refuses the setting
+        var-history: { kinds: [ "${drishti.regulatory.history-kinds.${drishti.regulatory.synthetic-history:false}:var-official}" ] }
         desk-pnl: { kinds: [ desk-pnl ] }   # the kind the desk P&L is read from
         pnl-history: { kinds: [ pnl-history ] }   # the kind the P&L history is read from
         risk-factor: { kinds: [ risk-factor ] }   # the kind the risk factors are read from
       options:
+        # the parametric cross-check's settings, the host's own (engines/var.yaml, drishti.var.parametric.*): the engine's scope-pvar and node-pvar apply them
+        pvar-horizon-rule: ${drishti.var.parametric.horizon-rule:lens}   # lens or square-root-of-time
+        pvar-weighting: ${drishti.var.parametric.weighting:equal}   # equal or ewma
+        pvar-lambda: ${drishti.var.parametric.lambda:0.94}   # EWMA's decay, read only with ewma
         hierarchies:   # the hierarchies a VaR is cut by: id, title, levels (promoted columns), root and id rule
           - { id: MGMT, title: Management, levels: "DIVISION > DESK > TT_BOOK", level-names: "division > desk > book", ids: leaf,
               root-id: BANK, root-name: Drishti Bank }
@@ -75,6 +82,7 @@ drishti:
       snapshot: { hot: 1, viewers: 8 }   # one business date kept open, every viewer's session of it (at most 8, the least recently used leaving first); another date's answers stay in the host's cache
       limits:
         memory-mb: ${DRISHTI_MARKET_RISK_MEMORY_MB:768}   # the books of one date: every window and currency asked of it (the speed check sets more)
+        request-seconds: ${DRISHTI_MARKET_RISK_REQUEST_SECONDS:30}   # the longest one request may take (the engine library's default; ccr allows 300)
         open-wait-seconds: 2               # an interactive ask waits at most this for an opening date, then "preparing" (ENG-5025)
         disk-gb: ${DRISHTI_MARKET_RISK_KEPT_GB:20}   # the kept images of its books (<data>/engines/market-risk/kept), least recently used beyond leave; 0 keeps no limit
       access:

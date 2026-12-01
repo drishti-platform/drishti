@@ -36,6 +36,14 @@ public interface Engines {
     EngineAnswer ask(Person p, String engine, List<String> outputs, Map<String, Object> params, Map<String, String> snapshot);
 
     /**
+     * What readiness waits for of the engine (i9a heap A1), in words: its preparation at start queued or running, or a new date being
+     * prepared; null when it waits for nothing (or the engine is not here).
+     */
+    default String preparing(String engine) {
+        return null;
+    }
+
+    /**
      * Data of {@code kind} was just written by this server (an official capture published), after its connectors were told
      * ({@code SourceRegistry.written}): every engine that reads the kind looks at its inputs' data versions now instead of at its next
      * poll, so a session that read the kind before the write is stale (it answers, noted, until its successor is ready) and the answers
@@ -48,4 +56,16 @@ public interface Engines {
     /** As {@link #ask(Person, String, List, Map, Map)}, for a module's request in hand (its {@code Principal}). */
     EngineAnswer ask(com.ash.drishti.kernel.api.security.Principal p, String engine, List<String> outputs, Map<String, Object> params,
             Map<String, String> snapshot);
+
+    /**
+     * As {@link #ask(com.ash.drishti.kernel.api.security.Principal, String, List, Map, Map)}, with row rules the module supplies for this ask:
+     * {@code rowRules} maps a kind to a rule as a role's {@code rows:} writes it ({@code NETTING_SET in ('NS-1', 'NS-2')}). The engine reads the
+     * kind's rows the person's role rule and this rule both pass: the one mechanism roles use, with the module as one more author. A module
+     * whose own access levels decide what a person sees (the exposure access levels) hands them here instead of asking the operator to
+     * write the same rule on the role; the answer is the figures of the visible rows, and another rule is another session's answers.
+     *
+     * @throws IllegalArgumentException a rule is not a row predicate
+     */
+    EngineAnswer ask(com.ash.drishti.kernel.api.security.Principal p, String engine, List<String> outputs, Map<String, Object> params,
+            Map<String, String> snapshot, Map<String, String> rowRules);
 }

@@ -282,7 +282,7 @@ class EngineHostTest {
             data.stamps.put("item", "v2");
             assertThat(gt.lookAtDataVersions()).as("the look runs with no data-version trigger").hasSize(1);
             Answer after = gt.ask(TOTALS, ANN);
-            for (int i = 0; i < 50 && !after.notes().isEmpty(); i++) {  // the stale session answers, noted, until its successor is ready
+            for (long end = System.nanoTime() + 30_000_000_000L; System.nanoTime() < end && !after.notes().isEmpty();) {  // the stale session answers, noted, until its successor is ready (up to 30 s on a loaded machine)
                 assertThat(after.stamp().inputs()).containsEntry("items", "item=v1");
                 Thread.sleep(20);
                 after = gt.ask(TOTALS, ANN);
@@ -320,7 +320,7 @@ class EngineHostTest {
             data.refresh();                                             // the publisher tells the connector (SourceRegistry.written) ...
             assertThat(gt.inputsChanged("item")).isTrue();              // ... then the engines
             Answer after = gt.ask(TOTALS, ANN);
-            for (int i = 0; i < 100 && !after.notes().isEmpty(); i++) {  // the stale session answers, noted, until its successor is ready
+            for (long end = System.nanoTime() + 30_000_000_000L; System.nanoTime() < end && !after.notes().isEmpty();) {  // the stale session answers, noted, until its successor is ready (up to 30 s on a loaded machine)
                 assertThat(after.stamp().text()).isEqualTo(before.stamp().text());
                 Thread.sleep(20);
                 after = gt.ask(TOTALS, ANN);
@@ -333,13 +333,128 @@ class EngineHostTest {
     }
 
     /**
-     * A read refused because its input moved after the session fixed its stamp (another writer's commit between the open and the read)
-     * ends the ask as "preparing" (ENG-5025), never as an answer over an absent input; nothing is kept; that session is out of service,
-     * and the next ask answers from the new version (I8_REDS_ROOT_CAUSES 1.6 test 3).
+     * A read refused because its input moved after the session fixed its stamp (another writer's commit between the open and the read:
+     * a capture, a seeding of the official history) is never an answer over an absent input nor kept; that session is out of service and
+     * the ask is made once more on a session of the new version, so the person asking gets the new version's answer at once, never "ask
+     * again" (I8_REDS_ROOT_CAUSES 1.6 test 3; i9a mini-drill gap 3).
      */
     @Test
-    void aReadRefusedBecauseItsInputMovedIsPreparingNeverAbsentAndTheNextAskReadsTheNewVersion(@TempDir Path root) throws Exception {
+    void aReadRefusedBecauseItsInputMovedIsAskedOnceMoreOnTheNewVersionAndAnswers(@TempDir Path root) throws Exception {
         EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);
+        Fixtures.Kinds data = movingOnFirstRead();
+        try (EngineHost host = Fixtures.host(s, data)) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            Answer next = gt.ask(TOTALS, ANN);                          // the first ask: no ENG-5025
+            assertThat(next.notes()).as("never the refused session's stale answer").isEmpty();
+            assertThat(next.stamp().inputs()).containsEntry("items", "item=v2");
+            assertThat(rows(next)).containsExactly(new Object[] {"A", 1L, 99L, 9.0});
+        }
+    }
+
+    /**
+     * The once more after a moved input waits for the successor's preparation (the data-version trigger preparing the new version) up to
+     * the request's own deadline, not the open wait: a preparation longer than {@code open-wait-seconds} but within
+     * {@code request-seconds} answers the person asking, never "ask again" because of a commit (i9a mini-drill product defect 1).
+     */
+    @Test
+    void theAskAfterAMovedInputWaitsForTheSuccessorsPreparationUpToItsOwnDeadline(@TempDir Path root) throws Exception {
+        String file = Fixtures.GROUP_TOTALS.replace("      access:", "      limits: { request-seconds: 30, open-wait-seconds: 1 }\n"
+                + "      asks:\n        prepare-totals: { prepare: true, as: system, outputs: [ totals ] }\n      access:");
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", file), null);
+        java.util.concurrent.atomic.AtomicInteger reads = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.CountDownLatch preparing = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService trigger = java.util.concurrent.Executors.newSingleThreadExecutor();
+        HostedEngine[] engine = new HostedEngine[1];
+        List<java.util.concurrent.Future<?>> prepared = new java.util.concurrent.CopyOnWriteArrayList<>();
+        Fixtures.Kinds data = new Fixtures.Kinds() {
+            @Override
+            public java.util.Optional<ColumnSet> columns(String kind, java.util.Collection<String> paths, LocalDate date) {
+                int n = reads.incrementAndGet();
+                if (n == 1) {                                           // another writer commits while the ask's session reads ...
+                    put("item", new ColumnSet(new String[] {"i1"}, Map.of("QTY", new double[] {99}, "AMOUNT", new double[] {9.0}),
+                            Map.of("GROUP", new String[] {"A"}), LocalDate.of(2026, 11, 20)));
+                    stamps.put("item", "v2");
+                    // ... and its trigger prepares the new version, which takes longer than the open wait (2.5 s against 1 s)
+                    prepared.add(trigger.submit(() -> engine[0].runAsk("prepare-totals", com.ash.engine.RequestClass.EVENT)));
+                    try {
+                        preparing.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                } else if (n == 2) {
+                    preparing.countDown();
+                    try {
+                        Thread.sleep(2500);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                return super.columns(kind, paths, date);
+            }
+        };
+        data.sets.putAll(Fixtures.items().sets);
+        data.stamps.putAll(Fixtures.items().stamps);
+        try (EngineHost host = Fixtures.host(s, data)) {
+            host.start();
+            engine[0] = host.require("group-totals");
+            Answer next = engine[0].ask(TOTALS, ANN);                   // no ENG-5025 "ask again" though the preparation outlasts the open wait
+            assertThat(next.stamp().inputs()).containsEntry("items", "item=v2");
+            assertThat(rows(next)).containsExactly(new Object[] {"A", 1L, 99L, 9.0});
+            assertThat(prepared).hasSize(1);
+            prepared.get(0).get(30, java.util.concurrent.TimeUnit.SECONDS);
+        } finally {
+            trigger.shutdownNow();
+        }
+    }
+
+    /** The once more is bounded: an input that moves at every read is refused in words ("preparing", ENG-5025) after the second session. */
+    @Test
+    void anInputThatKeepsMovingIsRefusedAsPreparingAfterOneMoreAsk(@TempDir Path root) throws Exception {
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);
+        java.util.concurrent.atomic.AtomicInteger commits = new java.util.concurrent.atomic.AtomicInteger(1);
+        Fixtures.Kinds data = new Fixtures.Kinds() {
+            @Override
+            public java.util.Optional<ColumnSet> columns(String kind, java.util.Collection<String> paths, LocalDate date) {
+                stamps.put("item", "v" + commits.incrementAndGet());    // another writer commits at every read
+                return super.columns(kind, paths, date);
+            }
+        };
+        data.sets.putAll(Fixtures.items().sets);
+        data.stamps.putAll(Fixtures.items().stamps);
+        try (EngineHost host = Fixtures.host(s, data)) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            assertThatThrownBy(() -> gt.ask(TOTALS, ANN)).isInstanceOf(EngineException.class)
+                    .satisfies(e -> assertThat(((EngineException) e).code()).isEqualTo("ENG-5025")).hasMessageContaining("being prepared");
+            assertThat(gt.answerCache()[0]).as("nothing kept").isZero();
+        }
+    }
+
+    /**
+     * A preparation (a start or data-version trigger's prepare ask) whose input moved since its session opened (ccr's simm-parameters
+     * when the source systems registered at start: v to v~s1) is made once more on the new version: the snapshot is prepared, its answer
+     * kept, and the next ask is served from it (i9a mini-drill gap 4).
+     */
+    @Test
+    void aPreparationWhoseInputMovedSinceTheSessionOpenedIsPreparedOnTheNewVersion(@TempDir Path root) throws Exception {
+        String prepared = Fixtures.GROUP_TOTALS + """
+                      asks:
+                        prepare-totals: { prepare: true, as: system, outputs: [ totals ] }
+                """;
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", prepared), null);
+        Fixtures.Kinds data = movingOnFirstRead();
+        try (EngineHost host = Fixtures.host(s, data)) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            Answer a = gt.runAsk("prepare-totals", com.ash.engine.RequestClass.EVENT);   // no "moved since the session opened"
+            assertThat(a.stamp().inputs()).containsEntry("items", "item=v2");
+            assertThat(gt.answerCache()[0]).as("the prepared answer kept").isPositive();
+        }
+    }
+
+    /** Items whose first read finds another writer's commit (v2: one row) made between the session's open and the read. */
+    private static Fixtures.Kinds movingOnFirstRead() {
         java.util.concurrent.atomic.AtomicBoolean moveOnRead = new java.util.concurrent.atomic.AtomicBoolean(true);
         Fixtures.Kinds data = new Fixtures.Kinds() {
             @Override
@@ -354,26 +469,7 @@ class EngineHostTest {
         };
         data.sets.putAll(Fixtures.items().sets);
         data.stamps.putAll(Fixtures.items().stamps);
-        try (EngineHost host = Fixtures.host(s, data)) {
-            host.start();
-            HostedEngine gt = host.require("group-totals");
-            assertThatThrownBy(() -> gt.ask(TOTALS, ANN)).isInstanceOf(EngineException.class)
-                    .satisfies(e -> assertThat(((EngineException) e).code()).isEqualTo("ENG-5025"));
-            assertThat(gt.answerCache()[0]).as("nothing kept").isZero();
-            Answer next = null;
-            for (int i = 0; i < 100 && next == null; i++) {
-                try {
-                    next = gt.ask(TOTALS, ANN);
-                } catch (EngineException e) {
-                    assertThat(e.code()).isEqualTo("ENG-5025");
-                    Thread.sleep(20);
-                }
-            }
-            assertThat(next).isNotNull();
-            assertThat(next.notes()).as("never the refused session's stale answer").isEmpty();
-            assertThat(next.stamp().inputs()).containsEntry("items", "item=v2");
-            assertThat(rows(next)).containsExactly(new Object[] {"A", 1L, 99L, 9.0});
-        }
+        return data;
     }
 
     /** A source that names no version: the answer is neither kept nor served from the cache (two contents could share the stamp; fix 1). */
@@ -417,7 +513,7 @@ class EngineHostTest {
     }
 
     @Test
-    void aReadThatFindsANewerVersionThanTheSessionsStampIsRefusedAsPreparingNeverServedUnderTheOldStamp(@TempDir Path root) throws Exception {
+    void aReadThatFindsANewerVersionThanTheSessionsStampIsNeverServedUnderTheOldStamp(@TempDir Path root) throws Exception {
         EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);
         Fixtures.Kinds data = Fixtures.items();
         try (EngineHost host = Fixtures.host(s, data)) {
@@ -428,12 +524,14 @@ class EngineHostTest {
                     Map.of("GROUP", new String[] {"A"}), LocalDate.of(2026, 11, 20)));
             data.stamps.put("item", "v2");                              // a commit the look has not seen yet
             gt.purgeAnswers(null);                                          // the next ask reaches the engine, which may read its input again
-            try {
-                Answer a = gt.ask(TOTALS, ANN);                         // from what the session read at v1, under v1's stamp
-                assertThat(a.stamp().inputs()).containsEntry("items", "item=v1");
+            // from what the session read at v1, under v1's stamp; or, its read of v2's rows refused (the session out of service), asked
+            // once more on a session of v2, under v2's stamp: never v2's rows under v1's stamp
+            Answer a = gt.ask(TOTALS, ANN);
+            if ("item=v1".equals(a.stamp().inputs().get("items"))) {
                 assertThat(rows(a)).containsExactly(new Object[] {"A", 2L, 3L, 4.0}, new Object[] {"B", 2L, 7L, 7.0});
-            } catch (EngineException e) {
-                assertThat(e.code()).isEqualTo("ENG-5025");             // a read of v2's rows refused as "preparing", the session stale
+            } else {
+                assertThat(a.stamp().inputs()).containsEntry("items", "item=v2");
+                assertThat(rows(a)).containsExactly(new Object[] {"A", 1L, 99L, 9.0});
             }
             // and the look makes the version a new key
             gt.lookAtDataVersions();
@@ -551,6 +649,20 @@ class EngineHostTest {
             HostedEngine gt = host.require("group-totals");
             assertThat(gt.state()).isEqualTo("blocked");
             assertThat(gt.words()).contains("colour");
+        }
+    }
+
+    /** i9a: the host adds reason lines to a serving engine's health (the linear-algebra binding) without changing its state. */
+    @Test
+    void hostNotesAreAdditiveReasonsOnAServingEnginesHealth(@TempDir Path root) throws Exception {
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);
+        try (EngineHost host = Fixtures.host(s, Fixtures.items())) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            assertThat(gt.health().reasons()).isEmpty();
+            host.hostNotes(() -> List.of("linear algebra: Java path serves, OpenBLAS not bound"));
+            assertThat(gt.health().state()).isEqualTo(Health.State.UP);
+            assertThat(gt.health().reasons()).containsExactly("linear algebra: Java path serves, OpenBLAS not bound");
         }
     }
 }

@@ -16,7 +16,7 @@ bank's external lake needs only its path and schema in its lake file; no folder 
 each table's resolved location and whether it was configured or a fallback. The locations below are the reference installation's
 (`<data>` is the data folder); a table is not owned by a pack or a module, which only declare the names they read.
 
-184 tables in 10 lakes: 184 configured (an explicit `uri:`), 0 fallback (the lake's layout puts them).
+185 tables in 10 lakes: 185 configured (an explicit `uri:`), 0 fallback (the lake's layout puts them).
 
 ## Binding a bank's external lake
 
@@ -276,7 +276,8 @@ File `config/lakes/banking/var-official.yaml`; default format delta; root `<data
 
 | Symbolic name | What it holds | Key and grain | Main columns | Reference location | Format | Used by |
 |---|---|---|---|---|---|---|
-| `risk-results.var-official` | VaR official results (published): The official end-of-day VaR and ES of every node of the MGMT and LEGAL hierarchies, as the server captured and published them (one row ... | `NODE_ID, RESULT_VERSION`; One row per hierarchy node per BUSINESS_DATE and RESULT_VERSION, keyed by NODE_ID and RESULT_VERSION; the latest ... | `BUSINESS_DATE`, `HIERARCHY`, `NODE_ID`, `NODE_NAME`, `PARENT_ID`, `LEVEL` (+27) | `<data>/delta/risk-results/var-official` (configured) | delta | packs: market-risk; modules: banking; engines: market-risk |
+| `risk-results.var-official` | VaR official results (published): The official end-of-day VaR and ES of every node of the MGMT and LEGAL hierarchies, as the server captured and published them (one row ... | `NODE_ID, RESULT_VERSION`; One row per hierarchy node per BUSINESS_DATE and RESULT_VERSION, keyed by NODE_ID and RESULT_VERSION; the latest ... | `BUSINESS_DATE`, `HIERARCHY`, `NODE_ID`, `NODE_NAME`, `PARENT_ID`, `LEVEL` (+27) | `<data>/delta/risk-results/var-official` (configured) | delta | packs: market-risk; modules: banking |
+| `risk-results.var-official-synthetic` | VaR official results, synthetic demo history (published): The synthetic demo history a demo server seeds before its oldest official record ... | `NODE_ID, RESULT_VERSION`; One row per hierarchy node per BUSINESS_DATE and RESULT_VERSION, keyed by NODE_ID and RESULT_VERSION; the latest ... | `BUSINESS_DATE`, `HIERARCHY`, `NODE_ID`, `NODE_NAME`, `PARENT_ID`, `LEVEL` (+28) | `<data>/delta/risk-results/var-official-synthetic` (configured) | delta | packs: market-risk; modules: banking |
 
 ## Lake `worldlake`
 

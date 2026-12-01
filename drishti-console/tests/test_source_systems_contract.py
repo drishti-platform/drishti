@@ -28,11 +28,16 @@ import yaml
 pytestmark = pytest.mark.static
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTRACT = ROOT / "modules" / "trading-systems" / "packs" / "trading" / "contracts" / "trade.contract.yaml"
+from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, not a literal module path)
+
+
+
+def _trading() -> Path:
+    return pack_dir("trading")      # asked when a test runs, so collecting this file never needs the server jar
 
 
 def _allowed() -> list[str]:
-    c = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+    c = yaml.safe_load((_trading() / "contracts" / "trade.contract.yaml").read_text(encoding="utf-8"))
     field = next(f for f in c["fields"] if f.get("name") == "SOURCE_SYSTEM")
     return list(field["enum"])
 
@@ -40,7 +45,7 @@ def _allowed() -> list[str]:
 def _systems() -> dict[str, set[str]]:
     """Source module -> the SOURCE_SYSTEM values its connectors set or filter on."""
     out: dict[str, set[str]] = {}
-    for f in sorted((ROOT / "modules" / "trading-systems" / "packs").glob("*/pack.yaml")):
+    for f in sorted(_trading().parent.glob("*/pack.yaml")):
         m = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
         if "trading" not in (m.get("extends") or []):            # a source system's pack extends the trading pack and carries its connectors inline
             continue
@@ -61,7 +66,7 @@ def test_every_source_modules_system_is_allowed_by_the_trade_contract():
     assert len(systems) >= 6, f"the shipped source modules: {sorted(systems)}"
     for module, vals in systems.items():
         assert vals, f"{module}: no connector sets SOURCE_SYSTEM"
-        assert vals <= allowed, f"{module} sets {sorted(vals - allowed)}, which the trade contract ({CONTRACT.relative_to(ROOT)}) does not allow"
+        assert vals <= allowed, f"{module} sets {sorted(vals - allowed)}, which the trade contract (the pack trading's contracts/trade.contract.yaml) does not allow"
 
 
 def test_every_trade_grain_contract_allows_every_source_system():

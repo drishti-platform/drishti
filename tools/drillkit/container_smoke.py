@@ -120,6 +120,7 @@ def cmd_full_needed(a) -> int:
 def lake() -> Path:
     """The page walk's lake (its fixed business date), from the cache the browser lane shares: built once per hash of the sources."""
     sys.path.insert(0, str(ROOT / "drishti-console" / "tests"))
+    sys.path.append(str(ROOT / "tools"))                               # last: the test modules import tools/testenv.py (their conftest stays the console one)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import lake_cache
     from test_page_walk_browser import SNAPSHOT_DATE, WALK_DATA

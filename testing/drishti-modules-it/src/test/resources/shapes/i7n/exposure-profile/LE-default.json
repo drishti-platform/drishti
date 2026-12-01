@@ -1,0 +1,36 @@
+{
+  "family" : "exposure-profile",
+  "case" : "LE-default",
+  "request" : "GET /api/v1/risk/exposure/scope/profile?asOf=2026-09-30&scope=LE%3ALE-FRA",
+  "status" : 200,
+  "figures" : {
+    "canonical" : "LE:LE-FRA",
+    "confidence" : 0.95,
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "scope" : "string",
+    "canonical" : "string",
+    "businessDate" : "string",
+    "runId" : "string",
+    "confidence" : "number",
+    "profile" : {
+      "[]" : {
+        "tenor" : "string",
+        "date" : "string",
+        "t" : "number",
+        "role" : "string",
+        "ee" : "number",
+        "ene" : "number",
+        "eee" : "number",
+        "pfe" : "number",
+        "pfe95" : "number",
+        "pfe99" : "number",
+        "eeUncoll" : "number"
+      }
+    },
+    "flags" : {
+      "[]" : "empty"
+    }
+  }
+}

@@ -199,6 +199,21 @@ final class EngineScopeBook implements ScopeResolver.Book, EngineAnswer.Sized {
         return trades.length;
     }
 
+    /** The trade id of a row of the index. */
+    String tradeId(int ordinal) {
+        return trades[ordinal];
+    }
+
+    /** The position (index) a trade's row belongs to. */
+    int positionOfTrade(int ordinal) {
+        return positionOf[ordinal];
+    }
+
+    /** The id of a position by its index. */
+    String positionId(int position) {
+        return positionIds[position];
+    }
+
     /** A node's limit (USD), NaN when it has none. */
     double nodeLimit(String node) {
         return nodeLimits.getOrDefault(node, Double.NaN);
@@ -243,6 +258,15 @@ final class EngineScopeBook implements ScopeResolver.Book, EngineAnswer.Sized {
             o = tradeUpper.get(id.toUpperCase(Locale.ROOT));
         }
         return o == null ? -1 : o;
+    }
+
+    /** The grain of the date's records as the matured switch names it: positions, trades, or items when both came. */
+    String grainWord() {
+        int positions = 0;
+        for (boolean s : supplied) {
+            positions += s ? 1 : 0;
+        }
+        return VarMaturedSwitch.grainWord(positions, supplied.length - positions);
     }
 
     @Override

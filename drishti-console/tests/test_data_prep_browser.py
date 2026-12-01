@@ -23,6 +23,7 @@ and prep-store, a file lake of two business days of 60 synthetic trades in the t
 
 Skipped when Playwright, Chromium, the built server jar, pandas or pyarrow are missing, or a scratch
 port is in use. Never run with pytest -n (the ports are fixed). DRISHTI_DOC_SHOTS=<folder> also saves the documentation pictures there."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import os
 import re
 from collections import defaultdict
@@ -133,7 +134,7 @@ def browser(stack):
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"needs Playwright's Chromium: {str(e)[:100]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e)[:100]}")
         yield b
         b.close()
 

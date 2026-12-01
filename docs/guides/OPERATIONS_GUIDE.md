@@ -934,11 +934,37 @@ Drishti Risk's two engines (`market-risk` and `ccr`) are two JARs in the release
 (`<home>/lib/engines` on a single machine; `drishti.engine-lib.path`). A release carries the pair it was tested with, so installing a release
 installs its engines. **Upgrade**: the release switch of [section 11](#11-upgrade-and-rollback) of the production guide moves the engine JARs with
 the release; an engine JAR is read at start only, so a node picks up a new one at its next start. **Rollback**: switch the release link back (the
-previous release's JARs come with it). VaR runs in the module's code as shipped; `DRISHTI_VAR_ROUTE=engine` and `DRISHTI_VAR_CONSUMERS_ROUTE=engine`
-put it on the engine without touching a JAR. A JAR copied into `lib/ext` is not loaded; Admin → Health says where it belongs. Check an
+previous release's JARs come with it). VaR, exposure and SIMM are answered by the engines (the routes below). A JAR copied into `lib/ext` is not loaded; Admin → Health says where it belongs. Check an
 installation: Admin → Engines shows each engine's JAR, state and card (sessions, prepared dates, the linear algebra in use and why).
-The routes, the answers cache, prepared dates, kept images and the retired settings are described once, in
+The answers cache, prepared dates, kept images and the retired settings are described once, in
 [ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host).
+
+#### Engine routes: which code answers VaR, exposure and SIMM
+
+Four settings choose who answers; each is `engine` as shipped (Drishti Risk's `market-risk` for VaR, `ccr` for exposure and SIMM):
+
+| Family | Setting | Environment variable (rollback value `in-tree`) |
+|---|---|---|
+| every `/api/v1/risk/var/*` route | `drishti.module.banking.var.route` | `DRISHTI_VAR_ROUTE` |
+| what reads VaR inside Drishti (role Homes, regulatory report runs, desk, legal-entity and position pages) | `drishti.module.banking.var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` |
+| `/api/v1/risk/exposure/*`, exposure Home panels | `drishti.module.banking.exposure.route` | `DRISHTI_EXPOSURE_ROUTE` |
+| `/api/v1/risk/simm` | `drishti.module.banking.simm.route` | `DRISHTI_SIMM_ROUTE` |
+
+- **Rollback is per family and needs a restart, no JAR change:** set the variable to `in-tree` in the unit's environment file
+  and restart the node; unset it to return to the engine. Both paths give the same figure to the last bit.
+- **One call on the other path:** `?path=in-tree` or `?path=engine` on a risk route (VaR, exposure, SIMM routes; not the consumers setting, which has no per-request path).
+  Use it to compare the two on one server; `GET /api/v1/risk/var/status` states the route in force.
+- **Answered in-tree on either route, by design:** the few shapes the engine cannot read because the host's own store holds them (no official
+  VaR record yet, a synthetic demo history, records published before contract 1.6, official records of a currency other than USD); the
+  response is the same as on any other call.
+- **"Not read on the engine path":** the engine reads the date's prepared inputs, not the loader's intake. Exposure provenance on the
+  engine path therefore carries the run (`RUN_ID`, `BATCH_ID`), the resolved and unknown parts of the scope and the input versions of the
+  date's reference, and states the **intake** (the files and counts the loader read) as not read, each such key `null`. A `null` there means "the engine
+  did not read this", never "zero". Ask the same call with `path=in-tree` for the intake.
+- **Access levels are row rules.** On the engine path a role's exposure access levels are the person's row rules on [`exposure-path`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-exposure-path) ([contract](../contracts/packs/counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path)) (XPATH)
+  ([EXPOSURE_GUIDE.md](EXPOSURE_GUIDE.md)): the answers hold only the rows the viewer may see.
+- **Without the JARs** every route of an engine family answers one sentence naming the missing engine; switch the family to `in-tree`
+  to keep answering from the module's code.
 
 ### 6.6 Connectors: where a pack reads its data
 

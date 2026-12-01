@@ -24,6 +24,9 @@ import tmpguard  # noqa: E402
 from tmpguard import pytest_sessionfinish  # noqa: E402,F401 - the session end: its temp folder removed (tools/tmpguard.py)
 
 tmpguard.install()      # first: every temp path of this session, its workers and its children is inside one folder removed at the end
+import testenv  # noqa: E402
+
+testenv.scrub()         # E6: the caller's DRISHTI_* (the owner's stack) never reach a test, a server or a console it starts (tools/testenv.py)
 
 import pytest
 from fastapi.testclient import TestClient
@@ -45,11 +48,11 @@ live_ports_guard.install()
 os.environ.setdefault("DRISHTI_PACKS_EXTRA_DIRS", str(CONSOLE.parent / "examples" / "packs"))
 # the servers the tests start keep their scratch in /tmp, a RAM disk: a free-space guard of 1 GB and 1%, not the site's 20 GB and 10%
 # (drishti.disk.min-free-gb, min-free-percent), so a busy run's scratch never refuses a date; a test of the guard sets its own
-os.environ.setdefault("DRISHTI_DISK_MINFREEGB", "1")
-os.environ.setdefault("DRISHTI_DISK_MINFREEPERCENT", "1")
+os.environ["DRISHTI_DISK_MINFREEGB"] = "1"
+os.environ["DRISHTI_DISK_MINFREEPERCENT"] = "1"
 # their servers run with -Xmx768m, where the heap after a collection sits past busy protection's 85% in its steady state: busy
 # protection is off for them (drishti.admission.enabled); its own tests use a stand-in server or set it themselves
-os.environ.setdefault("DRISHTI_ADMISSION_ENABLED", "false")
+os.environ["DRISHTI_ADMISSION_ENABLED"] = "false"
 #: the pytest process that made the console data folder below. pytest-xdist starts its workers after the controller has read this file,
 #: so they inherit its environment: without this each worker would use the controller's folder, and one worker's stamp for everyone
 #: (an admin test switching a pack) would make another worker's cached session check stale (test_sessions counts those asks)
@@ -102,6 +105,8 @@ if os.environ.get(_DATA_OWNER2) != str(os.getpid()):   # a caller's DRISHTI_DATA
 from harness_plugin import pytest_collection_modifyitems, pytest_configure  # noqa: E402,F401 - the hooks: distribution by test (TEST_HARNESS.md)
 from worker_fixtures import browsers, pack_views, render_site  # noqa: E402,F401 - the per-worker fixtures (TEST_HARNESS.md)
 import pageload_log  # noqa: E402
+import live_traces  # noqa: E402
+from live_traces import pytest_runtest_logstart, pytest_runtest_makereport  # noqa: E402,F401 - failure details the moment a test fails (live_traces.py)
 import select_helpers  # noqa: E402
 
 import browser_engine  # noqa: E402
@@ -1470,6 +1475,8 @@ def _show_everything_in_browsers():
     def wrapped_context(self, *a, **k):
         ctx = new_context(self, *a, **k)
         cookies(ctx)
+        live_traces.register_context(ctx)
+        ctx.on("page", live_traces.register_page)
         if os.environ.get("DRISHTI_PAGELOAD_LOG"):          # each page's load time (pageload_log.py)
             ctx.on("page", pageload_log.watch)
         return ctx
@@ -1477,11 +1484,13 @@ def _show_everything_in_browsers():
     def wrapped_page(self, *a, **k):
         page = new_page(self, *a, **k)
         cookies(page.context)
+        live_traces.register_page(page)
         pageload_log.watch(page)
         return page
 
     Browser.new_context, Browser.new_page = wrapped_context, wrapped_page
     Browser._drishti_show_everything = True
+    live_traces.install_sync_close()
     _sign_in_waits_like_a_navigation()
 
 

@@ -86,7 +86,7 @@ def split(text: str) -> tuple[dict | None, str]:
     if end < 0:
         return None, rest
     try:
-        meta = yaml.safe_load(rest[4:end])
+        meta = GD._load(rest[4:end])
     except yaml.YAMLError:
         return None, rest[end + 5:]
     return (meta if isinstance(meta, dict) else None), rest[end + 5:]
@@ -169,7 +169,7 @@ def pack_feeds(pack: str) -> list[dict]:
     snapshot}]."""
     out = []
     for f in sorted((ROOT / "config" / "feeds").glob("*.yaml")):
-        doc = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        doc = GD._load(f.read_text(encoding="utf-8")) or {}
         if any((d or {}).get("pack") == pack for d in (doc.get("datasets") or {}).values()):
             lic = doc.get("licence") or {}
             kinds = [d.get("kind") for d in (doc.get("datasets") or {}).values() if (d or {}).get("pack") == pack]
@@ -328,7 +328,7 @@ def _sutras(files: _Files) -> list[dict]:
     out = []
     for name in files.glob("sutras/**/*.sutra.yaml") + files.glob("sutras/*.sutra.yaml"):
         try:
-            y = yaml.safe_load(files.text(name)) or {}
+            y = GD._load(files.text(name)) or {}
         except yaml.YAMLError:
             continue
         if isinstance(y, dict) and isinstance(y.get("match"), dict):
@@ -393,7 +393,7 @@ def _ancestors(packs_dir: Path, manifest: dict, seen: set | None = None) -> list
         if name in seen or not f.is_file():
             continue
         seen.add(name)
-        parent = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        parent = GD._load(f.read_text(encoding="utf-8")) or {}
         out += _ancestors(packs_dir, parent, seen) + [parent]
     return out
 
@@ -424,9 +424,9 @@ def render_pack(pack_dir: Path, generator: str | None = None, files: dict | None
     """A pack's README.md. ``files``: {path: text} a generator is about to write (pack.yaml, samples), read before the disk."""
     pack_dir = Path(pack_dir)
     F = _Files(pack_dir, files)
-    m = yaml.safe_load(F.text("pack.yaml")) or {}
+    m = GD._load(F.text("pack.yaml")) or {}
     name = m.get("pack") or pack_dir.name
-    about = yaml.safe_load(F.text(m.get("about") or "config/about.yaml") or "{}") or {}
+    about = GD._load(F.text(m.get("about") or "config/about.yaml") or "{}") or {}
     imeta, isec = split_intro({"intro": intro} if intro is not None else about)
     generator = generator or imeta.get("generator") or f"tools/packgen/readme.py {name}"
     kinds = list(m.get("kinds") or [])

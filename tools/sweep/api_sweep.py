@@ -54,6 +54,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BUDGET = 10.0
+#: GETs that are legitimately long, each with its reason; every other GET keeps BUDGET. The VaR explain workbook builds the date before
+#: the newest on its first ask (the engine route keeps one date warm; keeping the previous date warm is i9b's engine state-policy work,
+#: owner 2026-11-30): a download of a few seconds to a minute, never a page's answer.
+LONG = {re.compile(r"/var/explain\.xlsx"): 60.0}
+
+
+def budget(path: str) -> float:
+    """The seconds a GET of ``path`` may take: BUDGET, or its entry in LONG."""
+    return next((b for rx, b in LONG.items() if rx.search(path)), BUDGET)
 SKIP_DIRS = {"node_modules", "target", "__pycache__", "vendor"}        # and the repository's own top-level data/
 #: a GET that changes the session or the node is never called
 NO_CALL = re.compile(r"logout|signout|sign-out|shutdown|/restart|/drain|/stop$|/oidc|/callback", re.I)
@@ -321,7 +330,7 @@ class Target:
         t0 = time.monotonic()
         body, status, ctype = b"", 0, ""
         try:
-            with self.op.open(urllib.request.Request(self.base + path, headers=self.headers), timeout=4 if STREAM.search(path) else BUDGET + 5) as r:
+            with self.op.open(urllib.request.Request(self.base + path, headers=self.headers), timeout=4 if STREAM.search(path) else budget(path) + 5) as r:
                 status, ctype = r.status, r.headers.get("Content-Type", "")
                 if "event-stream" in ctype:                      # a stream is read for two seconds: its status and first bytes
                     t1 = time.monotonic()
@@ -445,8 +454,8 @@ def check(t: Target, e: dict, res: Resolver) -> dict:
            "message": "", "bytes": len(body), "source": e["source"]}
 
     def done(result: str, msg: str = "") -> dict:
-        if result != "FAIL" and secs > BUDGET:
-            result, msg = "FAIL", f"slow: {secs:.1f} s over the {BUDGET:.0f} s budget"
+        if result != "FAIL" and secs > budget(url):
+            result, msg = "FAIL", f"slow: {secs:.1f} s over the {budget(url):.0f} s budget"
         row["result"], row["message"] = result, msg[:220].replace("\n", " ")
         return row
     if status == 0:

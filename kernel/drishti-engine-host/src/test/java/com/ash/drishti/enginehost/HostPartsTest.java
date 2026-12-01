@@ -252,4 +252,22 @@ class HostPartsTest {
         assertThat(EngineHost.duration("5m").toMinutes()).isEqualTo(5);
         assertThat(EngineHost.duration("PT2H").toHours()).isEqualTo(2);
     }
+
+    /**
+     * A data-version trigger re-prepares only when an input it watches moved (i9a product defect 5: a var-history commit, an input the
+     * market-risk trigger does not list, rebuilt the book); a trigger without {@code inputs:} watches every input.
+     */
+    @Test
+    void aTriggerPreparesOnlyWhenAnInputItWatchesMoved() {
+        java.util.SortedMap<String, String> was = new java.util.TreeMap<>(Map.of("pnl-vector", "v1", "var-history", "h1", "var-history:synthetic", "s1"));
+        java.util.SortedMap<String, String> now = new java.util.TreeMap<>(Map.of("pnl-vector", "v1", "var-history", "h1", "var-history:synthetic", "s2"));
+        assertThat(HostedEngine.moved(was, now)).containsExactly("var-history");
+        com.ash.engine.host.EngineFile.Trigger watching = new com.ash.engine.host.EngineFile.Trigger("data-version", null, null, null, null,
+                List.of("pnl-vector", "scenario-pv"), null, null, null, null, null, null, List.of("prepare-nodes"));
+        com.ash.engine.host.EngineFile.Trigger every = new com.ash.engine.host.EngineFile.Trigger("data-version", null, null, null, null,
+                null, null, null, null, null, null, null, List.of("prepare-nodes"));
+        assertThat(HostedEngine.watches(watching, HostedEngine.moved(was, now))).as("var-history is not watched").isFalse();
+        assertThat(HostedEngine.watches(watching, Set.of("var-history", "pnl-vector"))).isTrue();
+        assertThat(HostedEngine.watches(every, Set.of("var-history"))).as("no inputs: every input").isTrue();
+    }
 }

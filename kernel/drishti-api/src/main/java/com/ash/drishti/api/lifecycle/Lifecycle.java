@@ -34,28 +34,41 @@ public interface Lifecycle {
 
     /** What sort of part this is. */
     enum Type {
-        MODULE, PACK, CONNECTOR;
+        /** A module. */
+        MODULE,
+        /** A pack of a module. */
+        PACK,
+        /** A connector of a module. */
+        CONNECTOR;
 
+        /** The lower-case word for the type ({@code module}, {@code pack}, {@code connector}). */
         public String word() {
             return name().toLowerCase(java.util.Locale.ROOT);
         }
     }
 
+    /** The sort of part this is. */
     Type type();
 
     /** The part's name: the module id, the pack name, the connector name. */
     String name();
 
+    /** Where the part stands now. */
     LifecycleState state();
 
+    /** Reads and validates the part: nothing is served and no I/O is done. {@code actor} is who asked. */
     void init(String actor);
 
+    /** Starts the part serving. {@code actor} is who asked. */
     void start(String actor);
 
+    /** Stops new requests, keeping state and caches. {@code actor} is who asked. */
     void suspend(String actor);
 
+    /** Serves again after a suspend. {@code actor} is who asked. */
     void resume(String actor);
 
+    /** Ends the part and releases what it registered. {@code actor} is who asked. */
     void shutdown(String actor);
 
     /** Runs {@code t} (the REST and Admin entry). */

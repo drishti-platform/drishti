@@ -32,7 +32,7 @@ def settled_selection(page, kind):
 def test_a_studio_address_opens_with_the_canvas_and_yaml_and_the_header_button_adds_a_draggable_panel(live_console, page):
     page.goto(live_console + "/studio?example=pnl-explain")
     page.locator("[data-start-go]").click()                                  # a GET only asks; the button starts the design
-    wait(page, "window.Drishti.workbench && window.Drishti.workbench.store.state.id")
+    wait(page, "window.Drishti && window.Drishti.workbench && window.Drishti.workbench.store.state.id")
     page.locator("[data-preview] [data-panel]").first.wait_for()
     assert "tab=split" in page.url
     assert page.locator("[data-preview]").is_visible() and page.locator("#wbPaneYaml .CodeMirror").is_visible()          # the canvas is in sight
@@ -99,7 +99,7 @@ def test_an_empty_design_offers_to_add_the_first_panel(live_console, page):
     made = post(page, live_console + "/build/designs", {"name": "blank", "kind": "trade"})
     post(page, f"{live_console}/build/designs/{made['id']}/files", {"files": [{"name": "t.json", "text": SAMPLE}]})
     page.goto(f"{live_console}/build/d/{made['id']}")
-    wait(page, "window.Drishti.workbench && window.Drishti.workbench.store.state.id")
+    wait(page, "window.Drishti && window.Drishti.workbench && window.Drishti.workbench.store.state.id")
     button = page.locator("[data-first-panel]")
     button.wait_for()
     rev = state(page, "rev")

@@ -1,0 +1,50 @@
+{
+  "family" : "exposure-what-if",
+  "case" : "BANK-addon",
+  "request" : "POST /api/v1/risk/exposure/what-if?asOf=2026-09-30",
+  "status" : 200,
+  "figures" : {
+    "canonical" : "BANK",
+    "confidence" : 0.95,
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "scope" : "string",
+    "canonical" : "string",
+    "businessDate" : "string",
+    "runId" : "string",
+    "confidence" : "number",
+    "method" : "string",
+    "base" : {
+      "epe" : "number",
+      "peakPfe" : "number",
+      "peakEe" : "number"
+    },
+    "with" : {
+      "epe" : "number",
+      "peakPfe" : "number",
+      "peakEe" : "number"
+    },
+    "incremental" : {
+      "epe" : "number",
+      "peakPfe" : "number",
+      "profile" : {
+        "[]" : {
+          "tenor" : "string",
+          "date" : "string",
+          "t" : "number",
+          "eeBase" : "number",
+          "ee" : "number",
+          "pfeBase" : "number",
+          "pfe" : "number",
+          "incrementalPfe" : "number"
+        }
+      }
+    },
+    "candidates" : "number",
+    "flags" : {
+      "[]" : "string"
+    },
+    "note" : "string"
+  }
+}

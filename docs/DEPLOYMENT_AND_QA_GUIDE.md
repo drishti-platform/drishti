@@ -44,7 +44,7 @@ and, where a file decides it, **in YAML**. The pictures show a server and consol
 1. [Prepare your environment](#1-prepare-your-environment) (Java, Python, the folders, the environment variables, `drishti.py setup`)
 2. [Deploy and run Drishti: the short way](#2-deploy-and-run-drishti-the-short-way)
 3. [Manual installation, step by step](#3-manual-installation-step-by-step) (no `setup`: a locked-down machine)
-4. [Get the release](#4-get-the-release) (and [upgrading an older install](#41-upgrading-an-older-install-start-from-clean-state))
+4. [Get the release](#4-get-the-release) (and [upgrading an older install](#41-upgrading-an-older-install-start-from-clean-state); [Windows, from the bundle](#42-windows-from-the-release-bundle-to-a-running-server))
 5. [Configure](#5-configure) (and [the settings file](#51-the-settings-file))
 6. [Build the demo lake](#6-build-the-demo-lake)
 7. [Start the server and the console](#7-start-the-server-and-the-console) (and [from IntelliJ IDEA or PyCharm](#78-from-intellij-idea-pycharm-or-vs-code))
@@ -116,13 +116,15 @@ sizing planner (`drishti.py admin capacity-workbook`, and **Admin → Capacity**
 | the browser tests say Chromium is missing | Playwright's browsers are installed once per user | check first: `py -3.13 -c "import playwright; print(playwright.__version__)"`; then you install it yourself: `py -3.13 -m playwright install chromium` (into your profile, no administrator rights; Drishti installs nothing) |
 | setup says `[FAIL] libraries ...` with a pip command, or `start` refuses with *the console's Python ... lacks libraries* | the Python you run Drishti with lacks a library; Drishti installs nothing (not setup, not start, not the server's compute environments) | unzip the wheel pack into `C:\Users\you\drishti-wheels` and run the two pip commands setup printed (1.6: `requirements.txt`, then `..\config\compute\locks\python.lock`, both `--no-index --find-links "C:\Users\you\drishti-wheels"` from `drishti-console`); then `py -3.13 tools\drishti.py setup` again (it says "Drishti is ready."); Linux and macOS the same with `python3.13` and `/` |
 | your pip fails with `401 Credentials not correct` (or 403, "could not be reached", "No matching distribution"), or a certificate error | you left out `--no-index --find-links`, so pip asked the company package index in `pip.ini`, which refuses it; the proxy re-signs HTTPS | use the wheel-pack command above (no index). On Windows pip uses the Windows certificate store itself |
+| `VAR` answers `404` (or a page is missing) after an upgrade | a `.dmod` of an older release is still in `modules\` and is read beside the release's own | stop, remove every `.dmod` the release does not ship ([4.1](#41-upgrading-an-older-install-start-from-clean-state)), start |
 | the company will not allow an `.exe` | nothing here needs one | Java (the Temurin ZIP), Python and Maven's wrapper only; every Drishti command is `py -3.13 tools\drishti.py ...`; the products install from their release tags with `mvnw.cmd` |
 
 The platform's source is in `C:\Users\<you>\IdeaProjects\drishti-platform\` (one folder per repository,
 [QUICKSTART_DEVELOPERS.md section 1.2](QUICKSTART_DEVELOPERS.md#12-the-code-a-bundle-or-clone_allpy)); the products install into `%USERPROFILE%\.m2`
 from their tags, in the order tools, Rachana, Lake, the engine API, Drishti ([section 2](QUICKSTART_DEVELOPERS.md#2-build)). Drishti Risk's two engine JARs are Java
-files in `lib\engines` of the release: nothing to register or install on Windows. The engine's OpenBLAS (a DLL that `java.exe` loads, never a program) may not load
-there; the engine then computes with Java and gets the same figures. That is normal on Windows, and the engine's card says `java` and why ([9.6a](#96a-var-on-the-engine)).
+files in `lib\engines` of the release: nothing to register or install on Windows. The linear algebra is OpenBLAS where the **server** provides it (one copy for the JVM); with no
+OpenBLAS on the machine, which is the usual case on Windows, the engines compute with Java and the figures are bit-identical. No `.exe` or DLL has to be placed for that; the engine's card says `java` and why ([9.6a](#96a-var-on-the-engine)).
+Getting the release onto a Windows machine and running it: [4.2](#42-windows-from-the-release-bundle-to-a-running-server).
 
 ### 1.3 The folders
 
@@ -404,7 +406,7 @@ or the scheduled task's env-file.
 ([5.1](#51-the-settings-file)). The secrets go into an env-file only the service account can read (`chmod 600`; on Windows the folder's
 permissions), or a second settings file (`secrets.ini`) given last: never into `config/` or git ([7.4](#74-the-secrets-in-an-env-file)).
 
-**6 · The libraries**, which you install into the Python Drishti runs with (a dedicated Python 3.13, or a virtual environment you made yourself). `requirements.txt` installs Drishti Lake's Python wheel from `/opt/drishti/lib/wheels` (Windows `C:\drishti\lib\wheels`): the exact
+**6 · The libraries**, which you install into the Python Drishti runs with (a dedicated Python 3.13, never a virtual environment). `requirements.txt` installs Drishti Lake's Python wheel from `/opt/drishti/lib/wheels` (Windows `C:\drishti\lib\wheels`): the exact
 wheel `lib/lake-wheel.pin` names (Lake ref, version, SHA-256). The source zip and the wheel pack carry that wheel (no build step for you); `python tools/lake/lakewheel.py` checks it (exit 0 and `(ok)`). Only a git clone builds it, with uv ([QUICKSTART_DEVELOPERS.md section 2](QUICKSTART_DEVELOPERS.md#2-build)). Install the two pip commands of [1.6](#16-the-settings-file-and-drishtipy-setup) from the wheel pack unzipped into `~/drishti-wheels`, and let setup check them:
 
 ```bash
@@ -463,7 +465,7 @@ the jar into `<drishti>/lib` (removing an older server jar there) and the packag
 | Path | What |
 |---|---|
 | `lib/drishti-server-<version>-exec.jar` | the server, every library inside; `lib/ext/` is for your site's jars ([1.4](#14-drishtis-jars-and-your-jars)) |
-| `lib/engines/` | Drishti Risk's two engine JARs, `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar` (files, read at start; VaR runs on them: [9.6a](#96a-var-on-the-engine)) |
+| `lib/engines/` | Drishti Risk's two engine JARs, `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar` (files, read at start; VaR, exposure and SIMM are answered by them: [9.6a](#96a-var-on-the-engine)) |
 | `deploy/jvm/server-service.args` | the service unit's JVM options (generated from the function `start server` runs), copied to `<drishti>/lib/server.args` |
 | `modules/` | the modules (banking, capital markets, economy, market data, trading and one per trading system): their packs, connector templates, Sutras and help. The server refuses to start without this folder |
 | `config/` | the kernel's packs, the lakes, the module switches, lenses, engines, tables, BI files and the example settings files (`config/settings.examples/`): the site's configuration |
@@ -514,6 +516,7 @@ machine that ran an older one, **stop both processes and move these aside** (mov
 | `<drishti>/config/connectors/` | connector files an older release generated. Keep only a file you wrote yourself as an override of a template (it names `template:`) |
 | `<drishti>/config/bindings.yaml` | bindings an older `lake demo` or server wrote; the trade kinds now read what the modules that are on declare |
 | the demo lake, `<data>/delta/demo/` | when it was built by an older release: build it again ([section 6](#6-build-the-demo-lake)) |
+| every `.dmod` in `<drishti>/modules/` that the new release does not ship | a module package of an older release is read beside the release's own; a stale one is what answers a VaR route `404`. The i9a release ships `banking`, `external-data`, `genomics`, `market-data`, `news-and-events`, `reference-data` and `trading-systems` (the one `.dmod` each); every other `.dmod` (for example `economy`, `capital-markets`, `trading`, `source-*`) is moved aside |
 
 ```bash
 # Linux and macOS (both stopped: python3 tools/drishti.py stop all)
@@ -533,9 +536,52 @@ foreach ($d in 'data\modules\installed','data\identity','data\net','data\compute
 }
 ```
 
+```bash
+# Linux and macOS: list what is in modules/ and move aside what the release does not ship (the release's own .dmods stay)
+ls modules/*.dmod
+mkdir -p "$aside/modules" && mv modules/<stale>-<version>.dmod "$aside/modules/"
+```
+
+```powershell
+# Windows
+Get-ChildItem modules\*.dmod | Select-Object Name
+New-Item -ItemType Directory -Force "$aside\modules" | Out-Null; Move-Item modules\<stale>-<version>.dmod "$aside\modules\"
+```
+
 When the data folder is not `<drishti>/data` (the settings file's `drishti.data.dir`), use that folder for `data` above. **You should
 see** the first start make a new identity database and the development administrator again, and **Admin → Connectors** list every
 connector with origin `pack` (a module's template), and nothing written to `config/connectors/`.
+
+### 4.2 Windows: from the release bundle to a running server
+
+For the machine that has Java 21 and Python 3.13 ([1.2](#12-what-to-install-per-operating-system)) and no source tree. Nothing is built, installed by Drishti or placed as an `.exe`. Commands are PowerShell; `<drishti>` is the folder you unpack into (`C:\drishti`).
+
+1. **Unpack the release bundle** into `<drishti>` (a new folder for a new release; on an upgrade keep the old one beside it until the new one passes). It holds
+   `lib\drishti-server-<version>-exec.jar`, `lib\engines\` (Drishti Risk's two engine JARs, `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar`, the version 0.2.0 for this release),
+   `lib\wheels\` (Drishti Lake's Python wheel, 0.9.2, named by `lib\lake-wheel.pin`), `modules\` (the `.dmod` packages), `config\`, `tools\`, `drishti-console\` and `docs\`.
+2. **Check the files** against the checksum list that comes with the bundle (SHA-256), with PowerShell or with Python:
+
+   ```powershell
+   Get-FileHash -Algorithm SHA256 lib\drishti-server-<version>-exec.jar, lib\engines\*.jar | Format-Table Hash, Path
+   py -3.13 -c "import hashlib,sys; [print(hashlib.sha256(open(f,'rb').read()).hexdigest(), f) for f in sys.argv[1:]]" lib\engines\drishti-risk-market-0.2.0.jar lib\engines\drishti-risk-ccr-0.2.0.jar
+   py -3.13 tools\lake\lakewheel.py          # the Lake wheel against its pin: exit 0 and (ok)
+   ```
+
+   Each line must equal the list's. One JAR per engine in `lib\engines` (the server blocks two for one engine, `ENG-1006`).
+3. **Your own Python 3.13**, no virtual environment: `py -3.13 --version`. Unzip the offline wheel pack into `%USERPROFILE%\drishti-wheels` and run the two pip commands that `setup` prints (they are in [1.6](#16-the-settings-file-and-drishtipy-setup); `--no-index --find-links`, from `drishti-console`). Drishti installs nothing itself.
+4. **Setup, start, stop**, all through the one command:
+
+   ```powershell
+   cd C:\drishti
+   py -3.13 tools\drishti.py setup          # checks Java, the jar, the libraries, the folders; prints the pip command if one is missing; ends "Drishti is ready."
+   py -3.13 tools\drishti.py start all --demo   # the server (18480) and the console (17480) on the demo profile; without --demo, your settings file
+   py -3.13 tools\drishti.py doctor --acceptance   # demo stack: VaR BANK 167,372,692 and ES 210,131,972 through the console
+   py -3.13 tools\drishti.py stop all
+   ```
+
+   **You should see** `doctor --acceptance` exit 0 with those two figures (the demo lake first: [section 6](#6-build-the-demo-lake)). The server's own check of the engines is [9.6a](#96a-var-on-the-engine).
+5. **Upgrading from i8:** stop both (`py -3.13 tools\drishti.py stop all`), then do the steps of [4.1](#41-upgrading-an-older-install-start-from-clean-state): unpack the new bundle (or replace `lib\drishti-server-*-exec.jar` and the two JARs in `lib\engines` as a pair), keep the Lake wheel in `lib\wheels` (0.9.2, unchanged), **move aside every `.dmod` in `modules\` that the release does not ship**, run `setup`, start, `doctor --acceptance`. Your site files (`application.local.yaml`, the settings file, the site folder) stay.
+6. **No OpenBLAS on Windows is normal:** the engines then use Java for the linear algebra and give the same figures to the last bit; no DLL or `.exe` is needed. **Admin → Engines** says `java` and why.
 
 ## 5. Configure
 
@@ -716,7 +762,7 @@ line per table as it is written, then:
   lake writer: java (asked for); 4 datasets at a time
   reference/legal-entity: 240 rows over 60 days
   …
-Demo lake ready: /home/you/IdeaProjects/drishti-platform/drishti/data/delta/demo: 116 tables, 60 business days 2026-08-19 to 2026-11-13 (the test data's 2026-07-08 to 2026-09-30, moved to end on 2026-11-13), built in <s> s
+Demo lake ready: /home/you/IdeaProjects/drishti-platform/drishti/data/delta/demo: 117 tables, 60 business days 2026-08-19 to 2026-11-13 (the test data's 2026-07-08 to 2026-09-30, moved to end on 2026-11-13), built in <s> s
 Feeds: /home/you/IdeaProjects/drishti-platform/drishti/data/feeds/fixing.jsonl (the file connector's sample feed)
 Connector files:
   reference-store: already reads /home/you/IdeaProjects/drishti-platform/drishti/data/delta/demo (its template)
@@ -1286,30 +1332,29 @@ The figures and how they are computed: [VAR_GUIDE.md](guides/VAR_GUIDE.md).
 
 ### 9.6a VaR on the engine
 
-VaR runs in the module as shipped (`var.route` and `var.consumers.route` are `in-tree`), as do exposure and SIMM; `DRISHTI_VAR_ROUTE=engine`,
-`DRISHTI_VAR_CONSUMERS_ROUTE=engine` (or `?path=engine` on one call) ask Drishti Risk's `market-risk` engine. This is how QA proves it, on the demo lake, in four checks. The design and every setting: [ENGINES_IN_DRISHTI.md section 9](architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host).
+VaR, the readers of VaR inside Drishti, exposure and SIMM are answered by Drishti Risk's engines as shipped (`var.route`, `var.consumers.route`, `exposure.route` and `simm.route` are `engine`); `DRISHTI_*_ROUTE=in-tree` puts a family back on the module's own code, and `?path=in-tree` or `?path=engine` on one call asks the other path. This is how QA proves it, on the demo lake, in four checks. The design and every setting: [ENGINES_IN_DRISHTI.md section 9](architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host); the routes for operators: [OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md#engine-routes-which-code-answers-var-exposure-and-simm).
 
 **1. The engine card.** In the UI: **Admin → Engines**: `market-risk` and `ccr` each show *running*, the JAR (file name and SHA-384), the date prepared ("ready", or "preparing"
-for a moment after a start or a load), and the linear algebra in use. On Linux and macOS with the engine's OpenBLAS loaded it says `native`; where it did not load (always possible
-on Windows) it says `java` with the reason, and that is a pass, not a fail. From the command line:
+for a moment after a start or a load), and the linear algebra in use. Where the server's OpenBLAS loaded it says `native`; where it did not (the usual case on Windows) it says `java` with the reason,
+and that is a pass, not a fail: the figures are bit-identical. From the command line:
 
 ```text
 $ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://<host>:18480/api/v1/admin/engines/host      # the folder, every JAR, every engine's card
-$ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://<host>:18480/api/v1/risk/var/status        # the VaR settings, among them the two routes
+$ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://<host>:18480/api/v1/risk/var/status        # the VaR settings, among them the routes
 ```
 
-**You should see** both engines `running`, and the two routes `in-tree` (as shipped).
+**You should see** both engines `running`, and the routes `engine`.
 
 **2. The figures.** `VAR BANK` and `VAR DESK RATES` give exactly the figures of [section 9.6](#96-a-var-answer-the-bank-then-a-desk): BANK VaR 167,372,692, ES
 210,131,972; DESK RATES 74,633,680 and 79,246,576, to the last digit. The engine and the module's own code give the same bits; a QA run that shows one figure different is a failure to report with both answers. **Admin → Caches**
 lists `engines.answers`: after the first look at a page, a second look raises its hits and not its misses, and the first ask after a load is "preparing" for a moment (a calm busy sentence, never an error).
 
-**3. The engine switch.** Stop the server, set `DRISHTI_VAR_ROUTE=engine` and `DRISHTI_VAR_CONSUMERS_ROUTE=engine` (in the env-file of [7.4](#74-the-secrets-in-an-env-file) or the
-settings file), start, and repeat check 2: the same figures; `…/risk/var/status` says `engine`. Take the two variables out again and restart: back on `in-tree`. A request can also name one
+**3. The rollback switch.** Stop the server, set `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree` (in the env-file of [7.4](#74-the-secrets-in-an-env-file) or the
+settings file), start, and repeat check 2: the same figures; `…/risk/var/status` says `in-tree`. Take the two variables out again and restart: back on `engine`. A request can also name one
 path for one call (`?path=in-tree`). A server that still has a retired setting (`drishti.var.*`, `drishti.module.banking.var.path`) does not start and names the new key: pass.
 
-**4. Risk off.** Stop the server, move the two JARs out of `lib/engines` (to a folder outside the install), start: the server starts and is `UP`; **Admin → Engines** shows both engines *not installed*; every
-VaR page, Home and route still answers (they run in the module as shipped); with `DRISHTI_VAR_ROUTE=engine` a VaR route answers one sentence naming the missing engine instead of a figure. Put the JARs back and restart: check 2 passes again.
+**4. Risk off.** Stop the server, move the two JARs out of `lib/engines` (to a folder outside the install), start: the server starts and is `UP`; **Admin → Engines** shows both engines *not installed*; a risk route answers one sentence naming the missing
+engine instead of a figure, and the same route with `DRISHTI_*_ROUTE=in-tree` still answers. Put the JARs back and restart: check 2 passes again.
 
 ### 9.7 Exposure and the pre-deal check
 
@@ -1531,9 +1576,9 @@ Tick one column per operating system tested. *Expected* is what section 9 shows.
 | 9 | Home through Risk and through World | each lens's Home with its cards | ☐ | ☐ | ☐ |
 | 10 | Admin → Lakes | the demo lake's tables with rows and dates | ☐ | ☐ | ☐ |
 | 11 | `VAR BANK`, `VAR DESK RATES`; Explain ›, Why it moved | the bank's VaR 167,372,692 and ES 210,131,972 on 2026-11-06 (`VAR DESK RATES` 74,633,680 and 79,246,576), the scope tree; one desk; the change in steps that add up | ☐ | ☐ | ☐ |
-| 11a | Admin → Engines; `GET /api/v1/admin/engines/host` (9.6a) | `market-risk` and `ccr` running with their JARs; the linear algebra `native`, or `java` with its reason (normal on Windows); `var.route` and `var.consumers.route` `in-tree` | ☐ | ☐ | ☐ |
-| 11b | Admin → Engines shows the switch of `market-risk` on; `DRISHTI_VAR_ROUTE=engine` (and `DRISHTI_VAR_CONSUMERS_ROUTE=engine`), restart, `VAR BANK`; then unset, restart | the same figures to the digit on both paths (`engine` may refuse a shape and says so) | ☐ | ☐ | ☐ |
-| 11c | the two JARs moved out of `lib/engines`, restart | the server `UP`, both engines *not installed*, VaR pages answer one sentence naming the engine; BI and exposure work; JARs back, VaR again | ☐ | ☐ | ☐ |
+| 11a | Admin → Engines; `GET /api/v1/admin/engines/host` (9.6a) | `market-risk` and `ccr` running with their JARs; the linear algebra `native`, or `java` with its reason (normal on Windows); the four routes `engine` | ☐ | ☐ | ☐ |
+| 11b | Admin → Engines shows the switch of `market-risk` on; `DRISHTI_VAR_ROUTE=in-tree` (and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`), restart, `VAR BANK`; then unset, restart | the same figures to the digit on both paths | ☐ | ☐ | ☐ |
+| 11c | the two JARs moved out of `lib/engines`, restart | the server `UP`, both engines *not installed*, VaR, exposure and SIMM routes answer one sentence naming the engine; BI works; JARs back, the figures again | ☐ | ☐ | ☐ |
 | 12 | `EXP BANK`, Pre-deal check | the exposure explorer; the check's form | ☐ | ☐ | ☐ |
 | 13 | BI Trades overview; `MCUBE` | the report with live slicers; VaR by desk | ☐ | ☐ | ☐ |
 | 14 | Create → Elements gallery, a Playground page | every component drawn; an edited cell redraws the visual | ☐ | ☐ | ☐ |
@@ -2286,7 +2331,7 @@ You should see the story of section 14.2, filtered to the development administra
 2. **Back up** (14.5) and keep the old jar: `cp drishti-server.jar drishti-server-$(date +%F).jar`.
 3. **Build or fetch** the new release: `./mvnw -q clean package -DskipTests`.
 4. **Stop** the console and the server: `sudo systemctl stop drishti-console drishti-server`.
-5. **Replace** the jar, the two engine JARs in `lib/engines` (as a pair; the server blocks two JARs for one engine), `config/packs/`, `drishti-console/` and `docs/`; keep your `application.local.yaml`. Re-run the two pip commands with the new release's wheel pack in case the libraries changed ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](#16-the-settings-file-and-drishtipy-setup)), then `python3 tools/drishti.py setup`, which only checks.
+5. **Replace** the jar, the two engine JARs in `lib/engines` (as a pair; the server blocks two JARs for one engine), remove every `.dmod` in `modules/` that the release does not ship, `config/packs/`, `drishti-console/` and `docs/`; keep your `application.local.yaml`. Re-run the two pip commands with the new release's wheel pack in case the libraries changed ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](#16-the-settings-file-and-drishtipy-setup)), then `python3 tools/drishti.py setup`, which only checks.
 6. **Start** the server, then the console. (Upgrade them **together**: a new console cannot sign anyone in to an older server.)
 7. **Verify** the version and readiness, and open **Admin → Health**:
 

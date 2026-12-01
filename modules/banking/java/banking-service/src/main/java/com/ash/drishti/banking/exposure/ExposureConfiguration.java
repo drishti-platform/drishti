@@ -70,17 +70,28 @@ public class ExposureConfiguration {
         return eng;
     }
 
-    /** Readiness waits for the exposure engine's newest date (CD1, drishti.node.readiness.engines). */
+    /**
+     * Readiness waits for the exposure engine's newest date (CD1, drishti.node.readiness.engines): on {@code exposure.route} engine the ccr
+     * engine's prepared date, never the in-tree date (i9a heap A1); on in-tree (the rollback) the in-tree newest date opened as before.
+     */
     @Bean
-    com.ash.drishti.server.node.ReadinessGate exposureNewestDateReady(ExposureService svc) {
-        return new com.ash.drishti.server.node.NewestDate("exposure", com.ash.drishti.server.node.NewestDate.engine(svc::running,
-                () -> svc.loader().latest(), svc::open, svc::refusedNow, d -> svc.loader().version(d), d -> svc.date(d)));
+    com.ash.drishti.server.node.ReadinessGate exposureNewestDateReady(ExposureService svc, ObjectProvider<ExposureEnginePath> enginePath) {
+        com.ash.drishti.server.node.NewestDate inTree = new com.ash.drishti.server.node.NewestDate("exposure",
+                com.ash.drishti.server.node.NewestDate.engine(svc::running, () -> svc.loader().latest(), svc::open, svc::refusedNow,
+                        d -> svc.loader().version(d), d -> svc.date(d)));
+        return com.ash.drishti.server.node.NewestDate.routed(() -> {
+            ExposureEnginePath p = enginePath.getIfAvailable();
+            return p != null && p.engine(null);
+        }, () -> {
+            ExposureEnginePath p = enginePath.getIfAvailable();
+            return p == null ? null : p.preparing();
+        }, inTree);
     }
 
     /** The exposure engine's caches in Admin, Caches (2.9.7). */
     @Bean
-    public ExposureCaches exposureCaches(ExposureService svc) {
-        return new ExposureCaches(svc);
+    public ExposureCaches exposureCaches(ExposureService svc, org.springframework.core.env.Environment env) {
+        return new ExposureCaches(svc, () -> "engine".equalsIgnoreCase(env.getProperty(ExposureEnginePath.SETTING, "in-tree").trim()));
     }
 
     /** Explain an exposure figure (kind exposure, the one Explain of THIN_CONSOLE_DESIGN.md section 8.3). */
@@ -109,11 +120,15 @@ public class ExposureConfiguration {
         var off = props.official();                                      // a folder or s3://, Delta (the default) or Iceberg (2.9.5)
         ExposureOfficial o = new ExposureOfficial(svc, new ExposurePublisher(com.ash.drishti.banking.official.OfficialSink.of(off.format(),
                 off.root(), off.storage(), off.retentionYears(),
-                com.ash.drishti.banking.official.OfficialSink.uris("ccr-official", java.util.List.of(ExposurePublisher.NODES, ExposurePublisher.CPTY))), off.jsonl()));
+                com.ash.drishti.banking.official.OfficialSink.uris("ccr-official", java.util.List.of(ExposurePublisher.NODES, ExposurePublisher.CPTY), off.root())), off.jsonl()));
         LoadService l = loads.getIfAvailable();
         if (l != null) {
             l.onReady(r -> o.onLoad(r.kind(), r.businessDate()));          // the data-load signal reloads the date, then captures it
             l.onDeleted(r -> o.onDeleted(r.kind(), r.businessDate()));     // a date deleted from the lake: dropped, never captured
+            // the load signal tells the engines at once (the connectors were refreshed by the load before its listeners run): the ones that read the
+            // kind look at its data version now, not at their next poll (up to 10 s), so a load is seen within the bar (ENGINE_SPEC 9.3 rule 5)
+            l.onReady(r -> engines.ifAvailable(e -> e.inputsChanged(r.kind())));
+            l.onDeleted(r -> engines.ifAvailable(e -> e.inputsChanged(r.kind())));
         }
         o.onPublished(() -> {                                           // the exposure-results connector serves the new commit from now on
             sources.ifAvailable(r -> r.written(ExposurePublisher.CPTY));

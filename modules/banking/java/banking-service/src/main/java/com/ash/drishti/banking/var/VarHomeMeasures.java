@@ -104,13 +104,55 @@ final class VarHomeMeasures implements MeasureSource {
      */
     private OptionalDouble engineKpi(Principal p, String measure, String scope, LocalDate date) {
         return switch (measure) {
-            case "VAR" -> number(engine.headline(p, scope, date, null, (String) null).get("var"));
-            case "ES" -> number(engine.headline(p, scope, date, null, (String) null).get("es"));
-            case "LIM_USE" -> number(engine.headline(p, scope, date, null, (String) null).get("limitUse"));
-            case "PNL_DAY" -> lastPnl(engineHistory(p, scope, date));
-            case "BREACHES" -> breaches(engineHistory(p, scope, date));
+            case "VAR" -> number(engineHeadline(p, scope, date).get("var"));
+            case "ES" -> number(engineHeadline(p, scope, date).get("es"));
+            case "LIM_USE" -> number(engineHeadline(p, scope, date).get("limitUse"));
+            case "PNL_DAY" -> lastPnl(once("history", p, scope, date, () -> engineHistory(p, scope, date)));
+            case "BREACHES" -> breaches(once("history", p, scope, date, () -> engineHistory(p, scope, date)));
             default -> OptionalDouble.empty();
         };
+    }
+
+    /** A scope's headline on the engine path, asked once per request for VAR, ES and LIM_USE alike. */
+    private Map<String, Object> engineHeadline(Principal p, String scope, LocalDate date) {
+        return once("headline", p, scope, date, () -> engine.headline(p, scope, date, null, (String) null));
+    }
+
+    /** What a refused ask threw, kept for the request so the next measure of the same answer is refused without asking again. */
+    private record Refused(RuntimeException e) {}
+
+    /**
+     * One answer of the engine path per request, person, scope and date (i9a: a Home asked the same BANK headline for VAR, ES and LIM_USE
+     * and the same backtest for PNL_DAY and BREACHES, five engine asks of one day where two answer it, and the node tree for every followed
+     * measure and limit table: /homes/view took over 15 s while the engine was busy). Kept on the request only, never beyond it and never
+     * another person's (session isolation); a refusal is kept too. Without a request (a scheduled job) every call asks.
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T once(String what, Principal p, String scope, LocalDate date, java.util.function.Supplier<T> ask) {
+        org.springframework.web.context.request.RequestAttributes request = org.springframework.web.context.request.RequestContextHolder
+                .getRequestAttributes();
+        if (request == null) {
+            return ask.get();
+        }
+        String key = "drishti.var.home|" + what + "|" + (p == null ? "" : p.user() + "|" + p.roles()) + "|" + scope + "|" + date;
+        Object held = request.getAttribute(key, org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+        if (held instanceof Refused r) {
+            throw r.e();
+        }
+        if (held != null) {
+            return (T) held;
+        }
+        T v;
+        try {
+            v = ask.get();
+        } catch (RuntimeException e) {
+            request.setAttribute(key, new Refused(e), org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+            throw e;
+        }
+        if (v != null) {
+            request.setAttribute(key, v, org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+        }
+        return v;
     }
 
     /** A scope's history on the engine path, on the offered lens (what the in-tree {@code views.history(p, scope, date)} reads). */
@@ -157,7 +199,7 @@ final class VarHomeMeasures implements MeasureSource {
     private List<Map<String, Object>> nodes(Principal p, LocalDate date) {
         try {
             if (engine.consumers()) {
-                return engine.nodes(p, date);
+                return once("nodes", p, "", date, () -> engine.nodes(p, date));
             }
             Object rows = views.tree(p, null, date).get("nodes");
             return rows instanceof List<?> l ? (List<Map<String, Object>>) l : List.of();
@@ -165,6 +207,15 @@ final class VarHomeMeasures implements MeasureSource {
             fault(e);
             return List.of();
         }
+    }
+
+    /**
+     * True when the loader holds {@code date}'s vectors or scenario PVs (the dates the engine can answer; one it does not hold is refused,
+     * DRS-1001): a Home asks only these ({@code HomeSources}), its panels saying "no data" for the others.
+     */
+    @Override
+    public boolean holds(LocalDate date) {
+        return svc.loader().holds(date);
     }
 
     private void fault(RuntimeException e) {

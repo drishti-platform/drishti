@@ -81,6 +81,7 @@ public class VarConfiguration {
         svc.shards(new VarShards(props, sharding, shardSettings, loader, new com.ash.drishti.server.shard.ShardPeers(VarSharding.MEASURE.service(), net::getIfAvailable, digests::getIfAvailable), access,
                 sums).start());
         VarPositions.install(new VarPositions(svc));
+        svc.onEngineRoute(() -> VarService.engineRoute(env));          // i9a heap A2: no in-tree currency books built ahead on the engine route
         seedSystemBaskets(svc, packs, env);
         return svc;
     }
@@ -171,8 +172,8 @@ public class VarConfiguration {
 
     /** Readiness waits for the VaR engine's newest date (CD1, drishti.node.readiness.engines). */
     @Bean
-    com.ash.drishti.server.node.ReadinessGate varNewestDateReady(VarService svc) {
-        return VarNodeParts.newestDate(svc);
+    com.ash.drishti.server.node.ReadinessGate varNewestDateReady(VarService svc, ObjectProvider<VarEnginePath> enginePath) {
+        return VarNodeParts.newestDate(svc, enginePath::getIfAvailable);
     }
 
     /** Readiness waits for the VaR shards this member owns (CD1, drishti.node.readiness.shards). */
@@ -225,14 +226,15 @@ public class VarConfiguration {
 
     /** Why VaR moved (VAR_GUIDE.md section 3.11, RO1): the explanation of a VaR change between two business dates. */
     @Bean
-    VarExplain varExplain(VarService svc, VarExplainProperties props) {
-        return new VarExplain(svc, props);
+    VarExplain varExplain(VarService svc, VarExplainProperties props, ObjectProvider<VarEnginePath> engine) {
+        return new VarExplain(svc, props, new EngineVectors(engine.getIfAvailable()));   // i9a step 10: the engine's vectors on var.route=engine
     }
 
     /** Explain a VaR figure (kind var, the one Explain of THIN_CONSOLE_DESIGN.md section 8.3): formula, inputs and lineage, why it moved, workbook. */
     @Bean
-    com.ash.drishti.kernel.api.explain.Explainer varNumberExplainer(VarService svc, VarViews views, VarExplain explain) {
-        return new VarNumberExplainer(svc, views, explain);
+    com.ash.drishti.kernel.api.explain.Explainer varNumberExplainer(VarService svc, VarViews views, VarExplain explain,
+            ObjectProvider<VarEnginePath> engine) {
+        return new VarNumberExplainer(svc, views, explain).engine(engine.getIfAvailable());   // i9a step 10: the engine's on var.route=engine
     }
 
     @Bean
@@ -244,29 +246,32 @@ public class VarConfiguration {
 
     /** VaR's vectors for Arrow Flight ({@code form: measure}, docs/guides/INTEGRATION_GUIDE.md): the engine's figures, read as the person. */
     @Bean
-    com.ash.drishti.server.flight.FlightForm varFlightForm(VarService svc, VarViews views) {
-        return new VarFlightForm(svc, views);
+    com.ash.drishti.server.flight.FlightForm varFlightForm(VarService svc, VarViews views, ObjectProvider<VarEnginePath> engine) {
+        return new VarFlightForm(svc, views, new EngineVectors(engine.getIfAvailable()));   // i9a step 10: the engine's on var.route=engine
     }
 
     @Bean(destroyMethod = "close")
     VarOfficial varOfficial(VarService svc, VarViews views, VarProperties props, ObjectProvider<LoadService> loads,
             ObjectProvider<com.ash.drishti.engine.source.SourceRegistry> sources,
-            ObjectProvider<com.ash.drishti.kernel.api.services.Engines> engines) {
+            ObjectProvider<com.ash.drishti.kernel.api.services.Engines> engines, ObjectProvider<VarEnginePath> enginePath) {
         var off = props.official();                                      // a folder or s3://, Delta (the default) or Iceberg (2.9.5)
         VarOfficial o = new VarOfficial(svc, views, new VarPublisher(com.ash.drishti.banking.official.OfficialSink.of(off.format(), off.root(),
                 off.storage(), off.retentionYears(),
-                com.ash.drishti.banking.official.OfficialSink.uris("var-official", java.util.List.of(VarPublisher.TABLE))), off.jsonl()));
+                com.ash.drishti.banking.official.OfficialSink.uris("var-official", java.util.List.of(VarPublisher.TABLE,
+                        VarPublisher.SYNTHETIC_TABLE), off.root())), off.jsonl()));
+        o.engine(enginePath.getIfAvailable());                         // i9a step 10: the record's figures the engine's on var.route=engine
         LoadService l = loads.getIfAvailable();
         if (l != null) {
             l.onReady(r -> o.onLoad(r.kind(), r.businessDate()));          // the data-load signal reloads the date, then captures it
             l.onDeleted(r -> o.onDeleted(r.kind(), r.businessDate()));     // a date deleted from the lake: dropped, never captured
         }
-        o.onPublished(() -> {
+        o.onPublished(kind -> {
             // the var-results connector serves the new commit from now on (its cached layout dropped; a failing one tried), then the
-            // engines that read var-official (market-risk's var-history) look at its data version: a session that read the records before
-            // this capture is stale by the one staleness path, so backtests, statistics and reports read the published records
-            sources.ifAvailable(r -> r.written("var-official"));
-            engines.ifAvailable(e -> e.inputsChanged("var-official"));
+            // engines that read the kind (market-risk's var-history: var-official, and var-official-synthetic on a demo server) look at its
+            // data version: a session that read the records before this commit is stale by the one staleness path, so backtests,
+            // statistics and reports read the published records
+            sources.ifAvailable(r -> r.written(kind));
+            engines.ifAvailable(e -> e.inputsChanged(kind));
         });
         return o;
     }
@@ -373,8 +378,14 @@ public class VarConfiguration {
             return;
         }
         // drishti.var.preload-previous-date (config/engines/var.yaml): the business date before the newest opened too, after the newest,
-        // so the first "Why it moved" after a start compares two open dates; a date the busy protection refuses is left for the first ask
-        boolean previous = e.getApplicationContext().getEnvironment().getProperty("drishti.var.preload-previous-date", Boolean.class, true);
+        // so the first "Why it moved" after a start compares two open dates; a date the busy protection refuses is left for the first ask.
+        // i9a heap A2: on var.route engine the date before is not opened (only the in-tree "Why it moved" reads it); the newest is still
+        // captured at start on both routes: the official record is what the engine reads (var-history) and the pages ask for
+        boolean engine = VarService.engineRoute(e.getApplicationContext().getEnvironment());
+        boolean previous = !engine && e.getApplicationContext().getEnvironment().getProperty("drishti.var.preload-previous-date", Boolean.class, true);
+        if (engine) {
+            org.slf4j.LoggerFactory.getLogger(VarConfiguration.class).info("VaR: var.route engine: the date before is not opened at start");
+        }
         if (props.official().enabled() && props.official().onStart()) {
             VarOfficial official = e.getApplicationContext().getBean(VarOfficial.class);
             official.later(() -> svc.loader().latest());

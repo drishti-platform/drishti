@@ -1,0 +1,47 @@
+{
+  "family" : "exposure-distribution",
+  "case" : "LE-bands",
+  "request" : "GET /api/v1/risk/exposure/scope/distribution?asOf=2026-09-30&scope=LE%3ALE-FRA&bands=true&bins=10",
+  "status" : 200,
+  "figures" : {
+    "canonical" : "LE:LE-FRA",
+    "businessDate" : "2026-09-30"
+  },
+  "shape" : {
+    "scope" : "string",
+    "canonical" : "string",
+    "businessDate" : "string",
+    "date" : "string",
+    "tenor" : "string",
+    "histogram" : {
+      "edges" : {
+        "[]" : "number"
+      },
+      "counts" : {
+        "[]" : "number"
+      }
+    },
+    "quantiles" : {
+      "0.5" : "number",
+      "0.9" : "number",
+      "0.95" : "number",
+      "0.975" : "number",
+      "0.99" : "number"
+    },
+    "mean" : "number",
+    "zeroShare" : "number",
+    "paths" : "number",
+    "bands" : {
+      "[]" : {
+        "tenor" : "string",
+        "date" : "string",
+        "t" : "number",
+        "q5" : "number",
+        "q25" : "number",
+        "q50" : "number",
+        "q75" : "number",
+        "q95" : "number"
+      }
+    }
+  }
+}

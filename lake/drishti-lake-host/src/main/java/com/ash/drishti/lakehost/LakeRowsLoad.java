@@ -81,20 +81,47 @@ public final class LakeRowsLoad {
     /** As {@link #load(String, String, String, String, LocalDate, String, List, List, List, Map, Map)} with the loader's {@code target.layout} settings (a row group size, say). */
     public static long load(String format, String table, String domain, String kind, LocalDate date, String mode, List<Row> rows, List<String> promote,
             List<String> vectors, Map<String, String> properties, Map<String, String> storage, Map<String, Object> layout) throws IOException {
+        return loadDates(format, table, domain, kind, Map.of(date, rows), mode, promote, vectors, properties, storage, layout).get(date);
+    }
+
+    /**
+     * Loads several business dates' rows into the table in ONE loader run (a seeded history: one load, one notice to its readers, never a
+     * run a date); Drishti Lake's loader commits each date as its own commit. Returns each date's version, in date order.
+     */
+    public static java.util.SortedMap<LocalDate, Long> loadDates(String format, String table, String domain, String kind,
+            Map<LocalDate, List<Row>> byDate, String mode, List<String> promote, List<String> vectors, Map<String, String> properties,
+            Map<String, String> storage, Map<String, Object> layout) throws IOException {
+        if (byDate.isEmpty()) {
+            return new java.util.TreeMap<>();
+        }
+        java.util.SortedMap<LocalDate, List<Row>> dates = new java.util.TreeMap<>(byDate);
         Path dir = TempFiles.createDir("lake-rows-");
         try {
-            StringBuilder lines = new StringBuilder();
-            for (Row r : rows) {
-                ObjectNode n = JSON.createObjectNode().put("domain", domain).put("kind", kind).put("id", r.id()).put("date", date.toString());
-                n.put("doc", r.doc());
-                n.set("columns", JSON.valueToTree(r.columns() == null ? Map.of() : r.columns()));
-                lines.append(n).append('\n');
+            com.fasterxml.jackson.databind.node.ArrayNode files = JSON.createArrayNode();
+            int count = 0;
+            for (Map.Entry<LocalDate, List<Row>> d : dates.entrySet()) {      // a file a date, named by its date as a one-date load's
+                StringBuilder lines = new StringBuilder();
+                for (Row r : d.getValue()) {
+                    ObjectNode n = JSON.createObjectNode().put("domain", domain).put("kind", kind).put("id", r.id()).put("date", d.getKey().toString());
+                    n.put("doc", r.doc());
+                    n.set("columns", JSON.valueToTree(r.columns() == null ? Map.of() : r.columns()));
+                    lines.append(n).append('\n');
+                    count++;
+                }
+                Path file = dir.resolve(kind + "." + d.getKey() + ".jsonl");
+                Files.writeString(file, lines.toString(), StandardCharsets.UTF_8);
+                files.add(file.toString());
             }
-            Files.writeString(dir.resolve(kind + "." + date + ".jsonl"), lines.toString(), StandardCharsets.UTF_8);
+            String what = dates.size() == 1 ? dates.firstKey().toString() : dates.firstKey() + ".." + dates.lastKey();
             Path summary = dir.resolve("summary.json");
             ObjectNode cfg = JSON.createObjectNode();
             ObjectNode source = cfg.putObject("source");
-            source.put("files", dir.resolve(kind + "." + date + ".jsonl").toString()).put("format", "loader-rows");
+            if (files.size() == 1) {
+                source.put("files", files.get(0).asText());
+            } else {
+                source.set("files", files);
+            }
+            source.put("format", "loader-rows");
             source.set("promote", JSON.valueToTree(promote));
             if (!vectors.isEmpty()) {
                 source.set("vectors", JSON.valueToTree(vectors));
@@ -144,14 +171,19 @@ public final class LakeRowsLoad {
                 }
             }
             if (code != 0) {
-                throw new IOException("loading " + rows.size() + " row(s) of " + kind + " " + date + " into " + table + " failed (" + code + "): "
+                throw new IOException("loading " + count + " row(s) of " + kind + " " + what + " into " + table + " failed (" + code + "): "
                         + said.toString(StandardCharsets.UTF_8).strip());
             }
-            JsonNode v = JSON.readTree(java.nio.file.Files.readAllBytes(summary)).path("commit").path("dates").path(date.toString()).path("version");
-            if (!v.isNumber()) {
-                throw new IOException("the loader's summary names no version for " + kind + " " + date + " (" + table + ")");
+            JsonNode commits = JSON.readTree(java.nio.file.Files.readAllBytes(summary)).path("commit").path("dates");
+            java.util.SortedMap<LocalDate, Long> out = new java.util.TreeMap<>();
+            for (LocalDate date : dates.keySet()) {
+                JsonNode v = commits.path(date.toString()).path("version");
+                if (!v.isNumber()) {
+                    throw new IOException("the loader's summary names no version for " + kind + " " + date + " (" + table + ")");
+                }
+                out.put(date, v.asLong());
             }
-            return v.asLong();
+            return out;
         } finally {
             try (var w = Files.walk(dir)) {
                 w.sorted(java.util.Comparator.reverseOrder()).forEach(f -> f.toFile().delete());

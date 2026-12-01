@@ -152,11 +152,17 @@ class PackLifecycleServerTest {
     @Test
     void aPackSwitchFromAnotherNodeAndAcrossARestartIsAppliedHere() {
         assertThat(packs.state("alpha")).isEqualTo(LifecycleState.RUNNING);
+        java.util.concurrent.atomic.AtomicInteger heard = new java.util.concurrent.atomic.AtomicInteger();
+        access.onSwitch(heard::incrementAndGet);
         long stamp = (System.currentTimeMillis() + 60_000) << 16;
         ledger.merge(java.util.List.of(new com.ash.drishti.identity.SwitchLedger.Entry(com.ash.drishti.identity.SwitchLedger.PACK, "alpha", "*", false,
                 "test", "peer-admin", stamp, "node-b", java.time.Instant.now())));
         assertThat(access.isEnabled("alpha")).isFalse();
         assertThat(packs.state("alpha")).as("the peer's off switch suspends it here").isEqualTo(LifecycleState.SUSPENDED);
+        assertThat(heard.get()).as("and the switch listeners (source systems) hear a switch that came from a peer").isGreaterThan(0);
+        int before = heard.get();
+        access.reconcile(java.util.List.of("alpha"), "switch-sync");   // the lifecycle already follows the switch: nothing changes, the listeners still run
+        assertThat(heard.get()).as("a peer's switch the lifecycle already follows still reaches the listeners").isGreaterThan(before);
         ledger.merge(java.util.List.of(new com.ash.drishti.identity.SwitchLedger.Entry(com.ash.drishti.identity.SwitchLedger.PACK, "alpha", "*", true,
                 "test", "peer-admin", stamp + 1, "node-b", java.time.Instant.now())));
         assertThat(packs.state("alpha")).as("and its on switch resumes it").isEqualTo(LifecycleState.RUNNING);

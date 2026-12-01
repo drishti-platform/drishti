@@ -1,0 +1,18 @@
+{
+  "family" : "exposure-profile",
+  "case" : "LE-jsonl",
+  "request" : "GET /api/v1/risk/exposure/scope/profile?asOf=2026-09-30&scope=LE%3ALE-FRA&format=jsonl",
+  "status" : 200,
+  "figures" : { },
+  "shape" : {
+    "tenor" : "string",
+    "date" : "string",
+    "t" : "number",
+    "ee" : "number",
+    "ene" : "number",
+    "eee" : "number",
+    "pfe" : "number",
+    "pfe_99" : "number",
+    "ee_uncoll" : "number"
+  }
+}

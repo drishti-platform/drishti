@@ -16,6 +16,7 @@
 document link opens the JSON on the same page, not in a new tab: a tree with the metric's path highlighted, search, copy, a download
 named <kind>-<id>-<date>.json, masked values as the server sent them, Escape back to the link, every theme's tokens, and a phone at full
 screen. F9's drawer draws the same tree. The console runs in-process against a stand-in server; skipped without Playwright's Chromium."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import json
 import os
 import threading
@@ -78,7 +79,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed
-            pytest.skip(f"Chromium is not installed: {e}")
+            testenv.missing(f"Chromium is not installed: {e}")
         yield b
         b.close()
 

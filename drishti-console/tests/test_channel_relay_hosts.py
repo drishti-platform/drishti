@@ -18,6 +18,7 @@ change on a channel to each other, so the load balancer needs no stickiness."""
 import asyncio
 import json
 import os
+from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import socket
 import subprocess
 import sys
@@ -186,7 +187,7 @@ uvicorn.run(app, host='127.0.0.1', port=int(sys.argv[2]), log_level='warning')
 
 
 def _console(tmp: Path, name: str, http_port: int, relay_port: int, ip: str) -> subprocess.Popen:
-    env = {**os.environ, "DRISHTI_CONSOLE_RELAY_KEY": "two-consoles-shared-key", "DRISHTI_CONSOLE_RELAY_ACROSS_HOSTS": "true",
+    env = {**clean_env(), "DRISHTI_CONSOLE_RELAY_KEY": "two-consoles-shared-key", "DRISHTI_CONSOLE_RELAY_ACROSS_HOSTS": "true",
            "DRISHTI_CONSOLE_RELAY_ADVERTISE": ip, "DRISHTI_CONSOLE_RELAY_PORT": str(relay_port), "DRISHTI_CONSOLE_WORKERS": "1",
            "DRISHTI_CONSOLE_DATA_DIR": str(tmp / name / "data"), "DRISHTI_CONSOLE_TMP_DIR": str(tmp / name / "tmp")}
     env.pop("DRISHTI_CONSOLE_RELAY_KEY_MADE", None)

@@ -14,6 +14,7 @@
 
 """Every shipped example opens in the workbench as a copy with no problems: the Problems tab is empty and its count is blank.
 Runs against ``wb_live.py``'s real server; skipped when Playwright, its Chromium, the server jar or JDK 25 is missing."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import pytest
 
 from conftest import CONSOLE
@@ -33,7 +34,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed: skip
-            pytest.skip(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
+            testenv.missing(f"needs Playwright's Chromium: {str(e).splitlines()[0]}")
         yield b
         b.close()
 

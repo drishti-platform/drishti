@@ -541,12 +541,33 @@ public final class VarService implements AutoCloseable {
 
     // ---------------------------------------------------------------------------------------------------------------- currencies
 
+    /** True when {@code var.route} is engine (i9a heap A2): the in-tree currency books are not built ahead. */
+    private volatile java.util.function.BooleanSupplier onEngineRoute = () -> false;
+
+    /** Sets what says the family's route is the engine (the configuration's; tests leave it in-tree). */
+    void onEngineRoute(java.util.function.BooleanSupplier onEngine) {
+        this.onEngineRoute = onEngine == null ? () -> false : onEngine;
+    }
+
+    /** True when the family's route is the engine now (i9a heap A2, A3). */
+    boolean engineRouteNow() {
+        return onEngineRoute.getAsBoolean();
+    }
+
+    /** True when {@code drishti.module.banking.var.route} is engine; a value that is neither is taken as in-tree here (asks refuse it). */
+    static boolean engineRoute(org.springframework.core.env.Environment env) {
+        return "engine".equalsIgnoreCase(env.getProperty(VarEnginePath.SETTING, "in-tree").trim());
+    }
+
     /**
      * Queues the listed currencies of a date just loaded (once per date and version), when the date is among the newest
      * {@code currency-retention-dates} and the tiered memory is on (a heap date would hold every currency's vectors on the heap: there
      * they stay on first ask). Then the retention: listed-currency files of older dates are deleted.
      */
     private void buildAhead(VarDate usd) {
+        if (onEngineRoute.getAsBoolean()) {
+            return;                                                     // i9a heap A2: on var.route engine nobody reads the in-tree currency books
+        }
         if (!loader.tier().mapped() || props.currencies().size() <= 1 || !aheadQueued.add(usd.date() + "|" + usd.version())) {
             return;
         }
@@ -690,6 +711,53 @@ public final class VarService implements AutoCloseable {
             }
         }
         return out;
+    }
+
+    /**
+     * The matured records of a scope, counted and named but not measured (the engine path asks the market-risk engine for their figures):
+     * {@code positions} and {@code trades} by the grain they came in, {@code tradeIds} their ids in the matured book, {@code grain} the
+     * word the date's inputs came in, {@code why} in words when none can be added (null otherwise).
+     */
+    record MaturedOf(int positions, int trades, List<String> tradeIds, String grain, String why) {
+        int items() {
+            return positions + trades;
+        }
+    }
+
+    /**
+     * The matured records {@code scope} (a canonical scope text) holds on a date, resolved on the matured records' own book as
+     * {@link #withMatured} resolves them, as the person sees them. None when the date kept none or the scope names nothing matured.
+     */
+    MaturedOf maturedOf(Principal p, String scope, LocalDate asked) {
+        VarDate usd = load(date(asked).date(), 0);
+        String grain = VarMaturedSwitch.grainWord(usd.intake());
+        VarMaturedItems items = usd.intake() == null ? null : usd.intake().maturedItems();
+        if (items != null && items.dropped() != null) {
+            return new MaturedOf(0, 0, List.of(), grain, items.dropped());
+        }
+        if (usd.book().morning().sharded()) {
+            return new MaturedOf(0, 0, List.of(), grain, "a sharded date does not keep its matured items");
+        }
+        java.util.Optional<VarDate> md = items == null ? java.util.Optional.empty() : maturedDate(usd);
+        if (md.isEmpty()) {
+            return new MaturedOf(0, 0, List.of(), grain, null);
+        }
+        VarDate m = md.get();
+        OrdinalSet set;
+        try {
+            ScopeResolver.Resolution res = new ScopeResolver(m.book(), definitions(p, m), words()).resolve(scope);
+            VarAccess.View view = access.view(p, m);
+            set = view.full() ? res.set() : res.set().and(view.visible());
+        } catch (IllegalArgumentException | DrishtiException e) {
+            return new MaturedOf(0, 0, List.of(), grain, null);         // the scope names nothing matured
+        }
+        int[] n = new int[2];
+        List<String> ids = new ArrayList<>(set.size());
+        set.forEach(o -> {
+            n[m.book().supplied(o) ? 0 : 1]++;                          // a supplied position, or a trade
+            ids.add(m.book().tradeId(o));
+        });
+        return new MaturedOf(n[0], n[1], ids, grain, null);
     }
 
     /**

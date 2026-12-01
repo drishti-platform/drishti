@@ -28,6 +28,7 @@ import fcntl
 import glob
 import json
 import os
+from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import signal
 import subprocess
 import sys
@@ -111,8 +112,8 @@ class NetStack:
         jar, java = self._jar()
         work = self.prepare(name)
         port = SERVER_PORTS[NAMES.index(name)]
-        env = dict(os.environ, DRISHTI_NET_SECRET=KEY, DRISHTI_TOKEN_SECRET=TOKEN_SECRET, DRISHTI_SECURITY_ENABLED="false",
-                   DRISHTI_DATA_DIR=str(work / "data"), DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_PACKS="finance",
+        env = clean_env(DRISHTI_NET_SECRET=KEY, DRISHTI_TOKEN_SECRET=TOKEN_SECRET, DRISHTI_SECURITY_ENABLED="false",
+                   DRISHTI_DATA_DIR=str(work / "data"), DRISHTI_PACKS="finance",
                    DRISHTI_PACKS_EXTRA_DIRS=str(ROOT / "examples" / "packs"), DRISHTI_NET_DIR=str(work / "net"))
         (work / "connectors").mkdir(parents=True, exist_ok=True)
         (work / "connectors" / "finance-lake.yaml").write_text("enabled: false\n", encoding="utf-8")      # the template's switch, as a connector file
@@ -123,10 +124,10 @@ class NetStack:
             args.append("--drishti.sources.plugins.demo.enabled=false")       # the demo's trades (and their ticks) are on b only
         cmd = java_cmd(java, args, tmp=work / "jtmp", cwd=work, env=env)                     # its native libraries unpack in its own folder, not /tmp
         self.procs[name] = subprocess.Popen(cmd, cwd=work, env=env, stdout=open(self.tmp / f"server-{name}.log", "ab"), stderr=subprocess.STDOUT)
-        wait(url(name) + "/actuator/health", proc=self.procs[name])
+        wait(url(name) + "/actuator/health/readiness", proc=self.procs[name])
 
     def start_console(self, urls: str | None = None) -> None:
-        cenv = dict(os.environ, DRISHTI_AUTH_ENABLED="false", DRISHTI_BACKEND_URLS=urls or url("a"), DRISHTI_BACKEND_URL=url("a"),
+        cenv = clean_env(DRISHTI_AUTH_ENABLED="false", DRISHTI_BACKEND_URLS=urls or url("a"), DRISHTI_BACKEND_URL=url("a"),
                     DRISHTI_CONSOLE_DATA_DIR=str(self.tmp / "console"), DRISHTI_DATA_DIR=str(self.tmp / "console-data"))
         self.procs["console"] = subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}",
                                                   "--backend.discover_every=5s", "--backend.check_every=1s"], env=cenv,

@@ -691,10 +691,10 @@ once; by default the first failure stops the rest), `--gate` (the gate only, sta
 branch; a check of a few minutes before a drill), `--affected [--base REF] [--dry-run]` (only the Maven modules and test files the diff can reach, for a builder's
 iterations: [TEST_HARNESS.md](../architecture/TEST_HARNESS.md) section 3.16; `tools/docs/shots_affected.py` does the same for screenshots), `--fix` (a fix drill: the gate,
 then only the lanes that have not passed at an ancestor of HEAD or that the commits since their last pass can reach; below), `--lanes a,b` (the gate and
-these lanes only, to verify: `browser`, `other`, `tools-a`, `tools-b`, `java21`, `java25`, `containers`). The VaR proof of a patch is the
+these lanes only, to verify: `browser`, `other`, `tools-a`, `tools-b`, `java21` (or `java-core` and `java-it`), `java25`, `containers`, `anywhere`, `dropin`; a gate that already passed at this exact commit with a clean tree is not run again, one line says so, and `--regate` runs it anyway), `--staged` (the browser lane alone, then the other lanes at once, tracked files reset between the stages, no push; by default every lane starts at once, the browser lane at normal priority and the rest niced), `--plan` (print the lanes, their workers, priorities and wall budgets, and run nothing). The VaR proof of a patch is the
 in-process `VarGoldenMatrixTest`; the server-against-server API comparison runs for releases only. `DRILL_MVN_ARGS="..."` adds Maven arguments to every Maven run (for example
 `-Ddrishti.test.forks=1` to run the test classes serially). `DRILL_BROWSER_WORKERS` and `DRILL_OTHER_WORKERS` set the console
-lanes' workers (the browser lane's default comes from the memory available), `DRILL_BROWSER_RERUNS` the browser-lane files re-run at a time (default 2), `DRILL_CONTAINERS` the containers lane (`full`: every
+lanes' workers and `DRILL_TOOLS_WORKERS` each tools lane's (by the machine: browser max(2, CPUs/3), other max(2, CPUs/4), tools max(2, CPUs/6); 24 CPUs give 8, 6 and 4), `DRILL_BUDGET_<LANE>` a lane's wall budget in seconds, `DRILL_JAVA_CORE_ARGS` and `DRILL_JAVA_IT_ARGS` the Java 21 verify as two concurrent lanes, `DRILL_BROWSER_RERUNS` the browser-lane files re-run at a time (default 2), `DRILL_CONTAINERS` the containers lane (`full`: every
 Testcontainers test too; `smoke`: never; default: when the diff since `origin/main` needs them), `DRILL_LANE_LIMIT` a console lane's
 time limit in seconds (default three hours), `DRILL_GATE_THREADS` the gate build's Maven threads (default `1C`, one per CPU). The
 script prints
@@ -1832,7 +1832,7 @@ engine JARs: the ones the Drishti build placed in `<repo>/lib/engines` (linked i
 |---|---|
 | `RiskSideBySideTest`, `RiskSideBySideCadTest`, `RiskMaxPartsSideBySideTest` | one packaged server asked each VaR route twice, `path=in-tree` and `path=engine` (tree, contributions, scope kinds, lenses, what-ifs, history, statistics, backtesting, captures, another reporting currency, the largest-parts cut): the named fields are equal, VaR and ES to the last bit. Any difference is listed with its words and fails the test |
 | `ConsumersSideBySideTest`, `HomesSideBySideTest` | the same for what reads VaR inside Drishti: the role Homes' tables and the reports' records |
-| `ExposureSideBySideTest`, `ExposureHomesSideBySideTest`, `SimmSideBySideTest` | the same for exposure and SIMM (their default stays in-tree; these keep the engine path proven) |
+| `ExposureSideBySideTest`, `ExposureHomesSideBySideTest`, `SimmSideBySideTest` | the same for exposure and SIMM (the engine is their default; these keep it equal to the in-tree path) |
 | `PackagedVarGoldenTest` | the headline figures of the committed sample lake, asserted by name |
 | `RiskSpeedCheckTest` (`-Dspeed.gate=true -Dspeed.pages=true`) | a lake of 100,000 positions: the engine's figures equal in-tree's, the page families' timings (bank, desk, book, tree, positions, role Homes) against the page bar, two viewers of one date in turn, a warm repeat with no cache miss. Figures and method: [BENCHMARK.md](../admin/BENCHMARK.md) |
 | `PreparedDateTest` | an ask at start is told "preparing", the date is ready shortly after, a load committed while people ask never produces an error or a stale figure, and the first ask after it is answered from the cache |

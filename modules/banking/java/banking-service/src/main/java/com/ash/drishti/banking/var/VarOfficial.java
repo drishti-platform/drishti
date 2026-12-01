@@ -18,6 +18,7 @@ package com.ash.drishti.banking.var;
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.banking.compute.var.Backtest;
 import com.ash.drishti.banking.compute.var.VarBook;
+import com.ash.drishti.banking.compute.var.VarCalc;
 import com.ash.drishti.identity.content.ContentDocs;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -73,17 +74,50 @@ final class VarOfficial implements AutoCloseable {
 
     /** Run after each commit to the published tables: the results connectors that read them are tried at once (a fresh lake has no tables
      * until the first capture, and a connector that found none waits for its back-off). */
-    private volatile Runnable published = () -> { };
+    private volatile java.util.function.Consumer<String> published = kind -> { };
 
-    /** See {@link #published}. */
-    void onPublished(Runnable r) {
-        this.published = r == null ? () -> { } : r;
+    /** See {@link #published}: told the kind (the table's name) a commit went to, {@code var-official} or {@code var-official-synthetic}. */
+    void onPublished(java.util.function.Consumer<String> r) {
+        this.published = r == null ? kind -> { } : r;
     }
 
     VarOfficial(VarService svc, VarViews views, VarPublisher publisher) {
         this.svc = svc;
         this.views = views;
         this.publisher = publisher;
+    }
+
+    /**
+     * i9a step 10 (V13, F2): the market-risk engine's path. On {@code drishti.module.banking.var.route} engine every figure of a node's
+     * official record is the engine's, asked as the server ({@link EngineVectors#SYSTEM}, every row): VaR and ES, limit use, the sum of
+     * the parts and the diversification (its headline), the 1-day vector with its rank and ES count (the same rank rule), the hypothetical
+     * P&amp;L, the VaR at the backtest's other confidences, the components and the worst scenarios (its contributions and path); the words
+     * (confidences, horizon, limit, provenance) are the host's, read as in-tree. The stressed figures stay in-tree until the engine takes
+     * lens parameters (E1). So the published record is the engine's and the engine's history reads back what it answered.
+     */
+    private VarEnginePath engine;
+    private EngineVectors vectors;
+
+    VarOfficial engine(VarEnginePath e) {
+        this.engine = e;
+        this.vectors = new EngineVectors(e);
+        return this;
+    }
+
+    private boolean onEngine() {
+        return vectors != null && vectors.on();
+    }
+
+    /** A node's figures from the engine for its official record (see {@link #engine}). */
+    private record EngineCapture(Map<String, Object> head, Map<String, Object> path, Map<String, Object> contributions, double[] vector,
+            double var, VarCalc.Measures measures) {}
+
+    private EngineCapture engineCapture(VarService.Scoped s, String scope, LocalDate date, String ccy) {
+        EngineVectors.Figures f = vectors.figures(EngineVectors.SYSTEM, s);
+        Map<String, Object> head = engine.headline(EngineVectors.SYSTEM, scope, date, ccy, (String) null);
+        Map<String, Object> path = engine.path(EngineVectors.SYSTEM, scope, date, 0, 25, ccy);
+        Map<String, Object> contrib = engine.contributions(EngineVectors.SYSTEM, scope, date, ccy);
+        return new EngineCapture(head, path, contrib, f.pnl(), f.var(), svc.calc().measures(f.pnl()));
     }
 
     /** How long the capture at start waits for the lake's connectors to come up (they start a moment after the server). */
@@ -301,7 +335,7 @@ final class VarOfficial implements AutoCloseable {
             try {
                 long v = publisher.publish(date, rows);
                 index.put("published", com.ash.drishti.banking.official.OfficialSink.FOLDER + "/" + VarPublisher.TABLE + " (" + publisher.describe(v) + ")");   // never the server's own folder
-                published.run();
+                published.accept(VarPublisher.TABLE);
             } catch (java.io.IOException | RuntimeException e) {
                 String fmt = publisher.sink().format();
                 index.put("publishError", fmt + " table " + publisher.where() + ": " + e.getMessage());
@@ -338,6 +372,90 @@ final class VarOfficial implements AutoCloseable {
         return x.equals(y);
     }
 
+    /**
+     * Publishes the synthetic demo records of a seed (i9a D1, {@link VarSyntheticHistory}) to their own table, {@code var-official-synthetic},
+     * never to {@code var-official}, in ONE load: one row per node of each date, as {@link #row} writes an official one, from the record's
+     * node figures; then the readers of the kind are told ONCE (the results connector and the market-risk engine's {@code var-history},
+     * bound to it on a demo server only): a seed of 259 dates re-prepares its readers once, never 259 times. Returns, per date, where it
+     * went, or why it was not published (the records are kept in the store either way).
+     */
+    Map<LocalDate, String> publishSynthetic(Map<LocalDate, Map<String, Object>> indexes) {
+        Map<LocalDate, String> out = new java.util.TreeMap<>();
+        if (indexes.isEmpty()) {
+            return out;
+        }
+        if (!svc.props().official().publish() || publisher.where() == null) {
+            indexes.keySet().forEach(d -> out.put(d, "not published: drishti.var.official.publish is off or has no root"));
+            return out;
+        }
+        Map<LocalDate, List<Map<String, Object>>> rows = new java.util.TreeMap<>();
+        indexes.forEach((d, index) -> rows.put(d, syntheticRows(index)));
+        try {
+            java.util.SortedMap<LocalDate, Long> versions = publisher.publishSynthetic(rows);
+            published.accept(VarPublisher.SYNTHETIC_TABLE);
+            versions.forEach((d, v) -> out.put(d, publisher.describeSynthetic(v)));
+        } catch (java.io.IOException | RuntimeException x) {
+            LOG.warn("the synthetic demo records of {} date(s) could not be published to {}: {}", indexes.size(), VarPublisher.SYNTHETIC_TABLE,
+                    x.getMessage());
+            indexes.keySet().forEach(d -> out.put(d, "not published: " + x.getMessage()));
+        }
+        return out;
+    }
+
+    /** One synthetic record's rows: a node each. */
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> syntheticRows(Map<String, Object> index) {
+        Map<String, Map<String, Object>> nodes = (Map<String, Map<String, Object>>) index.get("nodes");
+        Map<String, Object> inputs = index.get("inputs") instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
+        long version = ((Number) index.getOrDefault("resultVersion", 1)).longValue();
+        String computedAt = String.valueOf(index.get("computedAt"));
+        String set = index.get("scenarioSet") == null ? null : String.valueOf(index.get("scenarioSet"));
+        long window = index.get("scenarioWindow") instanceof Number w ? w.longValue() : VarSyntheticHistory.WINDOW;
+        List<Map<String, Object>> rows = new ArrayList<>(nodes.size());
+        for (Map.Entry<String, Map<String, Object>> e : nodes.entrySet()) {
+            Map<String, Object> f = e.getValue();
+            Map<String, Object> r = new LinkedHashMap<>();
+            r.put("HIERARCHY", f.get("hierarchy"));
+            r.put("NODE_ID", e.getKey());
+            r.put("NODE_NAME", f.get("name"));
+            r.put("PARENT_ID", f.get("parent"));
+            r.put("LEVEL", f.get("level"));
+            r.put("CAPTURE_ID", null);                                  // a synthetic record has no capture
+            r.put("RESULT_VERSION", version);
+            try {
+                r.put("INPUT_VERSIONS", ContentDocs.JSON.writeValueAsString(inputs));
+            } catch (com.fasterxml.jackson.core.JsonProcessingException x) {
+                r.put("INPUT_VERSIONS", String.valueOf(inputs));
+            }
+            r.put("COMPUTED_AT", computedAt);
+            r.put("VAR", f.get("var"));
+            r.put("ES", f.get("es"));
+            r.put("CONFIDENCE", index.get("confidence"));
+            r.put("ES_CONFIDENCE", index.get("esConfidence"));
+            r.put("HORIZON", "1D");
+            r.put("METHOD", null);
+            r.put("SVAR", f.get("svar"));
+            r.put("SES", f.get("ses"));
+            r.put("STRESS_SET_ID", f.get("svar") == null ? null : index.get("stressSet"));
+            Map.Entry<?, ?> other = f.get("varAt") instanceof Map<?, ?> va && !va.isEmpty() ? va.entrySet().iterator().next() : null;
+            r.put("BACKTEST_CONFIDENCE", other == null ? null : Double.valueOf(String.valueOf(other.getKey())));
+            r.put("BACKTEST_VAR", other == null ? null : other.getValue());
+            r.put("SCENARIO_SET_ID", set);
+            r.put("SCENARIO_WINDOW", window);
+            r.put("STANDALONE_SUM", null);
+            r.put("DIVERSIFICATION", null);
+            r.put("HYPO_PNL", f.get("hypoPnl"));
+            r.put("LIMIT", f.get("limit"));
+            r.put("LIMIT_USE", f.get("limitUse"));
+            r.put("TRADE_COUNT", f.get("trades"));
+            r.put("POSITION_COUNT", f.get("positions"));
+            r.put("EXCEPTIONS_250", null);
+            r.put("TRAFFIC_LIGHT", null);
+            rows.add(r);
+        }
+        return rows;
+    }
+
     /** Every node, hierarchy by hierarchy, parents before children. */
     private static List<VarBook.Node> ordered(VarBook b) {
         List<VarBook.Node> out = new ArrayList<>();
@@ -363,16 +481,27 @@ final class VarOfficial implements AutoCloseable {
         String ccy = d.currency();
         String scope = "NODE:" + n.id();
         VarService.Scoped s = svc.scoped(null, scope, date, ccy);
-        Map<String, Object> head = views.headline(null, scope, date, ccy);
-        Map<String, Object> contrib = views.contributions(null, scope, date, "child", null, ccy);
-        Map<String, Object> path = views.path(null, scope, date, 0, 25, ccy);
-        double hypo = s.vector().length == 0 ? 0 : s.vector()[s.vector().length - 1];
+        Map<String, Object> head = views.headline(null, scope, date, ccy);      // the words (and, in-tree, the figures)
+        EngineCapture ec = onEngine() ? engineCapture(s, scope, date, ccy) : null;
+        Map<String, Object> figures = head;
+        if (ec != null) {                                              // the record's figures the engine's (i9a step 10)
+            figures = new LinkedHashMap<>(head);
+            for (String k : List.of("var", "es", "limitUse", "sumStandalone", "diversification")) {
+                figures.put(k, ec.head().get(k));
+            }
+            figures.put("k", ec.measures().k());
+            figures.put("esCount", ec.measures().esCount());
+        }
+        Map<String, Object> contrib = ec != null ? ec.contributions() : views.contributions(null, scope, date, "child", null, ccy);
+        Map<String, Object> path = ec != null ? ec.path() : views.path(null, scope, date, 0, 25, ccy);
+        double[] oneDay = ec != null ? ec.vector() : s.vector();
+        double hypo = oneDay.length == 0 ? 0 : oneDay[oneDay.length - 1];
         // the backtest over the official history up to the day before, and today
         VarOfficialStore.NodeHistory h = svc.official().history(n.id(), date.minusDays(1), svc.props().historyDays() - 1, ccy);
         int k = h.dates().length;
         double[] var = java.util.Arrays.copyOf(h.var(), k + 1);
         double[] pnl = java.util.Arrays.copyOf(h.hypo(), k + 1);
-        var[k] = s.measures().var();
+        var[k] = ec != null ? ec.var() : s.measures().var();
         pnl[k] = hypo;
         Backtest bt = Backtest.of(pnl, var, svc.props().confidence());
         String id = "CAP-" + date.toString().replace("-", "") + "-" + ContentDocs.next(svc.official().docs().store(), "var/captures-seq");
@@ -395,7 +524,7 @@ final class VarOfficial implements AutoCloseable {
         c.put("note", "official end of day");
         for (String f : List.of("var", "es", "k", "esCount", "confidence", "esConfidence", "horizon", "method", "limit", "sumStandalone",
                 "diversification")) {
-            c.put(f, head.get(f));
+            c.put(f, figures.get(f));
         }
         c.put("hypoPnl", Math.round(hypo));
         VarService.Scoped st = stressLens == null ? null : svc.scoped(null, scope, date, ccy, stressLens);
@@ -408,9 +537,9 @@ final class VarOfficial implements AutoCloseable {
         c.put("componentsBy", contrib.get("by"));
         c.put("componentCount", rows.size());
         c.put("worst", path.get("worst"));
-        long[] vector = new long[s.vector().length];
+        long[] vector = new long[oneDay.length];
         for (int j = 0; j < vector.length; j++) {
-            vector[j] = Math.round(s.vector()[j]);
+            vector[j] = Math.round(oneDay[j]);
         }
         c.put("vector", vector);
         c.put("scenarioSet", d.book().scenarioSet());
@@ -430,13 +559,13 @@ final class VarOfficial implements AutoCloseable {
         f.put("level", n.level());
         f.put("name", n.name());
         f.put("parent", n.parent());
-        f.put("var", head.get("var"));
-        f.put("es", head.get("es"));
+        f.put("var", figures.get("var"));
+        f.put("es", figures.get("es"));
         f.put("hypoPnl", Math.round(hypo));
         f.put("limit", head.get("limit"));
-        f.put("limitUse", head.get("limitUse"));
-        f.put("sumStandalone", head.get("sumStandalone"));
-        f.put("diversification", head.get("diversification"));
+        f.put("limitUse", figures.get("limitUse"));
+        f.put("sumStandalone", figures.get("sumStandalone"));
+        f.put("diversification", figures.get("diversification"));
         f.put("trades", s.set().size());
         f.put("positions", ((Map<?, ?>) head.get("provenance")).get("positions"));
         f.put("exceptions250", bt.exceptions());
@@ -444,8 +573,9 @@ final class VarOfficial implements AutoCloseable {
         Map<String, Object> varAt = new LinkedHashMap<>();                // the backtest's other confidences, from the same vector
         for (double q : backtestConfidences) {
             if (Math.abs(q - svc.props().confidence()) > 1e-9) {
-                varAt.put(String.valueOf(q), svc.scoped(null, scope, date, ccy, com.ash.drishti.banking.compute.var.VarLens.oneDay(q,
-                        svc.props().esConfidence())).measures().var());
+                com.ash.drishti.banking.compute.var.VarLens at = com.ash.drishti.banking.compute.var.VarLens.oneDay(q, svc.props().esConfidence());
+                varAt.put(String.valueOf(q), ec != null ? at.measures(svc.calc(), oneDay, at.apply(oneDay)).var()   // the engine's vector
+                        : svc.scoped(null, scope, date, ccy, at).measures().var());
             }
         }
         if (!varAt.isEmpty()) {

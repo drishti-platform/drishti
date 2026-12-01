@@ -44,7 +44,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * the provenance's warnings, in Admin → Health (the hierarchy warnings) and in the log: the pack's layout names the column, so it is not a
  * typo, only a connector file written before the column was added.
  */
-@SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.packs.enabled=market-risk,counterparty-risk",
+@SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.packs.enabled=trading,market-risk,counterparty-risk",
         "drishti.sources.plugins.demo.enabled=false",
         "drishti.sources.connectors-dir=target/hierarchy-upgrade/connectors", "drishti.data.dir=${lake.module.root}/target/hierarchy-upgrade/data",
         "DRISHTI_DELTA_ROOT=target/hierarchy-upgrade/data/delta/demo",      // the older files' root and the demo lake's: one folder

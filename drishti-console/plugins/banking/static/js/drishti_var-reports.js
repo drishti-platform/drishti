@@ -31,7 +31,7 @@
     return e;
   }
   async function getJson(url, opts) {
-    const r = await fetch(drishti_url(url), Object.assign({ credentials: "same-origin" }, opts || {}));
+    const r = await window.Drishti.Busy.fetch(drishti_url(url), Object.assign({ credentials: "same-origin" }, opts || {}));
     let j = {};
     try { j = await r.json(); } catch (e) { j = { detail: "the server answered " + r.status }; }
     return { ok: r.ok, j };

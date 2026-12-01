@@ -15,7 +15,6 @@
  */
 package com.ash.drishti.server;
 
-import com.ash.lake.tck.TestRoots;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -26,16 +25,17 @@ import java.util.List;
 import org.springframework.test.context.DynamicPropertyRegistry;
 
 /**
- * INTERNAL TEST DATA, never shipped: the IMF World Economic Outlook samples of the world-economy pack (economy, macro-indicator,
- * economic-forecast, fiscal-position). The economy module's package leaves them out (content.yaml {@code restricted:}, a licence: internal
- * demos only), and the servers of this project run on the packages, so a test that draws what only those samples hold reads them from
- * here: the files of the checkout's module source, wrapped as a file connector's records in a folder of the test run and routed to their
- * kinds. The package itself is untouched (OnPackagesOnlyTest); nothing is copied anywhere but the run's own target/test-data folder.
+ * INTERNAL TEST DATA, never shipped: the world-economy pack's whole snapshot ({@link WorldTestData}, data/testdata), the IMF World Economic
+ * Outlook kinds among it (economy, macro-indicator, economic-forecast, fiscal-position: the economy module's package leaves them out,
+ * content.yaml {@code restricted:}, a licence: internal demos only) and the public kinds the pack's samples keep only two documents of. The
+ * servers of this project run on the packages, so a test that draws what only the full data holds reads it from here: the documents wrapped
+ * as a file connector's records in a folder of the test run and routed to their kinds. The package itself is untouched (OnPackagesOnlyTest);
+ * nothing is copied anywhere but the run's own target/test-data folder.
  */
 final class InternalImfFixture {
 
-    /** The kinds whose samples are IMF-derived (the economy module's restricted list). */
-    static final List<String> KINDS = List.of("economy", "macro-indicator", "economic-forecast", "fiscal-position");
+    /** The kinds the fixture serves: every kind of the world-economy pack. */
+    static final List<String> KINDS = WorldTestData.KINDS;
 
     private static final String CONNECTOR = "internal-imf-fixture";
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -43,27 +43,17 @@ final class InternalImfFixture {
     private InternalImfFixture() {
     }
 
-    /** Gives the server a file connector holding (its file: {@code testing/connectors/internal-imf-fixture}; the tests name that folder as their connectors-dir) the IMF samples, routed for {@link #KINDS}. */
+    /** Gives the server a file connector holding (its file: {@code testing/connectors/internal-imf-fixture}; the tests name that folder as their connectors-dir) the world's documents, routed for {@link #KINDS}. */
     static void register(DynamicPropertyRegistry r) throws IOException {
-        Path samples = Path.of(TestRoots.repo(), "modules", "external-data", "packs", "world-economy", "samples");
         Path day = TestRun.root().resolve(CONNECTOR);
         Files.createDirectories(day);
-        List<String> catalogue = Files.readAllLines(samples.resolve("catalog.jsonl"), StandardCharsets.UTF_8);
         r.add("test-connectors." + CONNECTOR + ".root", day::toString);
         for (String kind : KINDS) {
-            List<String> ids = new ArrayList<>();
-            for (String line : catalogue) {
-                if (!line.isBlank() && kind.equals(JSON.readTree(line).path("kind").asText())) {
-                    ids.add(JSON.readTree(line).path("id").asText());
-                }
-            }
-            List<String> lines = Files.readAllLines(samples.resolve(kind + ".jsonl"), StandardCharsets.UTF_8).stream().filter(l -> !l.isBlank()).toList();
-            if (lines.size() != ids.size()) {
-                throw new IllegalStateException(kind + ": " + lines.size() + " samples, " + ids.size() + " catalogue entries");
-            }
+            String idField = WorldTestData.idField(kind);
             List<String> out = new ArrayList<>();
-            for (int n = 0; n < lines.size(); n++) {
-                out.add("{\"kind\":" + JSON.writeValueAsString(kind) + ",\"id\":" + JSON.writeValueAsString(ids.get(n)) + ",\"doc\":" + lines.get(n) + "}");
+            for (String line : WorldTestData.lines(kind)) {
+                out.add("{\"kind\":" + JSON.writeValueAsString(kind) + ",\"id\":" + JSON.writeValueAsString(JSON.readTree(line).path(idField).asText())
+                        + ",\"doc\":" + line + "}");
             }
             Files.write(day.resolve(kind + ".jsonl"), out, StandardCharsets.UTF_8);
             r.add("drishti.sources.routes." + kind, () -> CONNECTOR);

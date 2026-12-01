@@ -95,6 +95,49 @@ public final class NewestDate implements ReadinessGate {
         };
     }
 
+    /**
+     * The gate of an engine family with two routes (i9a heap A1). On the engine route ({@code onEngine} true) it waits for the hosted
+     * engine's preparation ({@code enginePreparing}: its words, null when it waits for nothing) and never opens the in-tree date, which
+     * nobody reads there (after a switch back to in-tree the first ask opens it cold); on the in-tree route it is {@code inTree}, unchanged.
+     * A route setting that cannot be read is taken as in-tree (the gate as it was).
+     */
+    public static ReadinessGate routed(java.util.function.BooleanSupplier onEngine, Supplier<String> enginePreparing, NewestDate inTree) {
+        return new ReadinessGate() {
+            @Override
+            public String name() {
+                return inTree.name();
+            }
+
+            @Override
+            public String kind() {
+                return inTree.kind();
+            }
+
+            @Override
+            public List<String> waitingFor() {
+                boolean engine;
+                try {
+                    engine = onEngine.getAsBoolean();
+                } catch (RuntimeException e) {
+                    engine = false;
+                }
+                if (!engine) {
+                    return inTree.waitingFor();
+                }
+                if (!inTree.engine.enabled()) {
+                    return List.of();                                   // the family is off here
+                }
+                String words;
+                try {
+                    words = enginePreparing.get();
+                } catch (RuntimeException e) {
+                    return List.of();                                   // the engine's own errors say why
+                }
+                return words == null || words.isBlank() ? List.of() : List.of(inTree.name() + ": " + words);
+            }
+        };
+    }
+
     @Override
     public String name() {
         return name;

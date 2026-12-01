@@ -57,7 +57,7 @@
     opts = opts || {};
     var url = drishti_url("/api/exposure/") + path + "?" + query(q, opts.plain);
     if (!opts.fresh && cache.has(url)) return cache.get(url);
-    var pr = fetch(drishti_url(url), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(function (r) {
+    var pr = window.Drishti.Busy.fetch(drishti_url(url), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (b) {
         if (!r.ok) { var e = new Error(b.detail || ("HTTP " + r.status)); e.status = r.status; e.code = b.code; e.body = b; throw e; }
         return b;
@@ -68,7 +68,7 @@
     return pr;
   }
   function send(path, body) {
-    return fetch(drishti_url("/api/exposure/" + path + (S.asOf ? "?asOf=" + encodeURIComponent(S.asOf) : "")), {
+    return window.Drishti.Busy.fetch(drishti_url("/api/exposure/" + path + (S.asOf ? "?asOf=" + encodeURIComponent(S.asOf) : "")), {
       method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body)
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (b) {

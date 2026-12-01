@@ -17,6 +17,7 @@ trade's history; the header names the dates; ↓ moves the selection; C hides th
 Enter opens the day pinned; Esc goes back to today's view. EQ EQ-CSCA 3M draws the chart and the headline numbers, and 1 switches to one
 month with the address following. In the light and terminal themes. The console runs in-process against a stand-in server answering
 the contract's fixtures; every wait is on the page's own marker (data-history-ready) or the address, never a fixed sleep."""
+import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import threading
 import time
 
@@ -70,7 +71,7 @@ def browser():
         try:
             b = p.chromium.launch()
         except Exception as e:  # noqa: BLE001 - no browser installed
-            pytest.skip(f"Chromium is not installed: {e}")
+            testenv.missing(f"Chromium is not installed: {e}")
         yield b
         b.close()
 

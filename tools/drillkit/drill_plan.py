@@ -22,6 +22,15 @@
       The browser lane's worker count: the memory available (MemAvailable unless given) less what the drill's other jobs need,
       divided by one browser worker's measured budget, capped at the CPU threads less two and at the scratch ports' limit
       (docs/architecture/TEST_HARNESS.md, "Worker sizing").
+  drill_plan.py sized [--threads N]
+      The drill's default workers by the machine, "browser other tools": max(2, threads / 3), max(2, threads / 4) and max(2, threads / 6)
+      (24 threads: 8, 6 and 4; the 50-minute drill of 2026-11-30: the browser lane on the shared lane servers, the rest niced).
+  drill_plan.py order --durations FILE [--default SECONDS] FILE...
+      The files given, longest first by the recorded seconds (a file never measured counts --default): the tools' lanes hand them to
+      pytest-xdist in this order (--dist loadfile), so the long files start first.
+  drill_plan.py budgets [--lanes a,b,...]
+      Each lane's wall budget in seconds and memory share in GB ("lane seconds gb when" per line, then "memory <at once> <budget>"; DRILL_BUDGET_<LANE> overrides, e.g. DRILL_BUDGET_TOOLS_A=900): the drill
+      prints them at the start of its lanes and names every lane over its budget at the end.
   drill_plan.py wait-memory [--gb GB] [--limit SECONDS]
       Blocks until that much memory is free (the memory budget of the drill's heavy Java jobs).
   drill_plan.py budget --timings FILE [--budget SECONDS] [--exceptions FILE] [--out FILE]
@@ -253,6 +262,64 @@ def browser_workers(mem_gb: float, threads: int, per_worker_gb: float = PER_WORK
     return max(1, min(by_mem, max(1, threads - 2), cap))
 
 
+def sized_workers(cpus: int) -> tuple[int, int, int]:
+    """The drill's default workers by the machine: browser max(2, cpus / 3), other max(2, cpus / 4), each tools lane max(2, cpus / 6)
+    (24 CPUs: 8, 6 and 4; the browser lane at most the scratch ports' 12). The browser workers share the lane servers (one server per set-up for the lane), so a worker is its Chromium
+    and the files that keep a server of their own; the memory floor (DRILL_MIN_FREE_GB) holds a test back while memory is short."""
+    return min(MAX_WORKERS, max(2, cpus // 3)), max(2, cpus // 4), max(2, cpus // 6)
+
+
+def cmd_sized(a) -> int:
+    print(" ".join(str(n) for n in sized_workers(a.threads or os.cpu_count() or 4)))
+    return 0
+
+
+#: each lane's wall budget in seconds (the 50-minute drill: the gate in 7 minutes, every lane at once in the 43 after it); the drill prints
+#: them at the start and names a lane over its budget at the end. java-core and java-it: the Java 21 verify split in two concurrent lanes.
+LANE_BUDGETS = {"gate": 420, "browser": 2100, "other": 600, "tools-a": 600, "tools-b": 600, "java21": 2400, "java-core": 2400,
+                "java-it": 2400, "java25": 2700, "containers": 2700, "anywhere": 1200, "dropin": 900, "total": 3000}
+
+
+#: each lane's memory share in GB: ONE budget for the drill (DRILL_MEMORY_GB, default 48 of the 61 GB machine): the lanes that start at once must
+#: fit it; java25 and the Testcontainers run start after the browser lane (they are not counted against it). browser: its ceiling (DRILL_BROWSER_MAX_GB).
+LANE_GB = {"browser": 16, "other": 3, "tools-a": 3, "tools-b": 3, "java21": 14, "java-core": 8, "java-it": 10, "java25": 5, "containers": 2,
+           "anywhere": 2, "dropin": 1}
+AFTER_BROWSER = ("java25",)   # started once the browser lane has finished (memory), when it runs
+
+
+def lane_gb(lane: str) -> int:
+    """The lane's memory share: DRILL_GB_<LANE> or the default (the browser lane: DRILL_BROWSER_MAX_GB)."""
+    env = os.environ.get("DRILL_GB_" + lane.upper().replace("-", "_"), "") or (os.environ.get("DRILL_BROWSER_MAX_GB", "") if lane == "browser" else "")
+    return int(env) if env.isdigit() else LANE_GB.get(lane, 2)
+
+
+def lane_budget(lane: str) -> int:
+    """The lane's budget: DRILL_BUDGET_<LANE> (upper case, - as _) or the default (2400 s for a lane not listed)."""
+    env = os.environ.get("DRILL_BUDGET_" + lane.upper().replace("-", "_"), "")
+    return int(env) if env.isdigit() else LANE_BUDGETS.get(lane, 2400)
+
+
+def cmd_budgets(a) -> int:
+    """"lane seconds gb when" per lane (when: "start" or "after-browser"); the last line "memory <at once> <budget>" for the lanes given."""
+    lanes = [l for l in (a.lanes or ",".join(LANE_BUDGETS)).split(",") if l]
+    at_once = 0
+    for lane in lanes:
+        when = "after-browser" if lane in AFTER_BROWSER and "browser" in lanes else "start"
+        gb = lane_gb(lane) if lane in LANE_GB else 0
+        at_once += gb if when == "start" else 0
+        print(f"{lane} {lane_budget(lane)} {gb} {when}")
+    if a.lanes:
+        print(f"memory {at_once} {int(os.environ.get('DRILL_MEMORY_GB') or 48)}")
+    return 0
+
+
+def cmd_order(a) -> int:
+    known = _read_files(Path(a.durations))
+    for f in sorted(a.files, key=lambda f: -known.get(f, a.default)):
+        print(f)
+    return 0
+
+
 def cmd_wait_memory(a) -> int:
     """Blocks until ``--gb`` are free: the memory budget (two heavy jobs when 20 GB are free). Exit 0 either way after ``--limit`` seconds, saying so."""
     began = time.monotonic()
@@ -465,6 +532,17 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--reserve-gb", type=float, default=RESERVE_GB)
     s.add_argument("--max", type=int, default=MAX_WORKERS)
     s.set_defaults(run=cmd_workers)
+    s = sub.add_parser("sized", help="the default browser and other workers by the CPU threads: 'browser other'")
+    s.add_argument("--threads", type=int)
+    s.set_defaults(run=cmd_sized)
+    s = sub.add_parser("order", help="the files given, longest first by the recorded seconds")
+    s.add_argument("--durations", required=True)
+    s.add_argument("--default", type=float, default=60.0)
+    s.add_argument("files", nargs="*")
+    s.set_defaults(run=cmd_order)
+    s = sub.add_parser("budgets", help="each lane's wall budget in seconds")
+    s.add_argument("--lanes")
+    s.set_defaults(run=cmd_budgets)
     s = sub.add_parser("wait-memory", help="block until this much memory is free")
     s.add_argument("--gb", type=float, default=20.0)
     s.add_argument("--limit", type=int, default=3600)

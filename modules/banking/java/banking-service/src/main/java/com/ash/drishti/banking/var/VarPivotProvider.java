@@ -92,6 +92,15 @@ public final class VarPivotProvider implements PivotProvider {
     /** Parametric VaR's settings (pvar()); the defaults until the server hands its own. */
     private VarParametricProperties parametric = VarParametricProperties.defaults();
 
+    /** i9a step 10: the market-risk engine's vectors, asked when {@code drishti.module.banking.var.route} is engine (null: in-tree). */
+    private EngineVectors engine;
+
+    /** The engine's vectors for the views (i9a step 10): every cell's and total's vector the engine's on {@code var.route=engine}. */
+    public VarPivotProvider engine(EngineVectors e) {
+        this.engine = e;
+        return this;
+    }
+
     /** The server's parametric settings: pvar() follows them, and answers in words while the measure is off. */
     public VarPivotProvider parametric(VarParametricProperties p) {
         this.parametric = p == null ? VarParametricProperties.defaults() : p;
@@ -292,7 +301,7 @@ public final class VarPivotProvider implements PivotProvider {
             throw PivotView.bad("the VaR source's options (" + String.join(", ", options.keySet()) + ") are the MR cube's (engine mr-cube), which is "
                     + "not running on this server");
         }
-        return VarPivotLens.open(svc, principal(v), day(date), options, props, frtb);
+        return VarPivotLens.open(svc, principal(v), day(date), options, props, frtb, engine);
     }
 
     /** The dimensions a person may pivot the view by, in the field list's order, with their types. */
@@ -679,15 +688,16 @@ public final class VarPivotProvider implements PivotProvider {
                 ask.add(kept);
             }
             asked = ask.size();
-            List<double[]> sums = ask.isEmpty() ? List.of() : o.book.vectors(ask, svc.sums());   // one batch: one call per remote shard
+            // in-tree: one batch, one call per remote shard; engine (var.route): one scope-var ask a set, the same vectors
+            List<double[]> sums = ask.isEmpty() ? List.of() : o.vectors(ask);
             List<double[]> mapped = new ArrayList<>(cells.size());
             int k = 0;
             for (Cell c : cells) {
-                mapped.add(c.members().equals(members) ? o.base.oneDay() : sums.get(k++));
+                mapped.add(c.members().equals(members) ? o.oneDay() : sums.get(k++));
             }
             got = mapped;
             if (total) {
-                totalOneDay = kept.equals(members) ? o.base.oneDay() : sums.get(k);
+                totalOneDay = kept.equals(members) ? o.oneDay() : sums.get(k);
             }
         }
         double[] totalLensed = totalOneDay == null ? null : o.lensed(totalOneDay);
@@ -717,8 +727,9 @@ public final class VarPivotProvider implements PivotProvider {
             out.add(new Partials.SetResult(plan.sets().get(si), bySet.get(si)));
         }
         List<String> stmts = new ArrayList<>();
-        stmts.add(cells.size() + " cell(s) of " + plan.sets().size() + " set(s) from the trades' dimension codes; " + (vectors ? asked
-                + " vector sum(s) in one batch (VarBook.vectors" + (o.book.sharded() ? ": one call per remote shard" : "") + ")" : "no vector read"));
+        stmts.add(cells.size() + " cell(s) of " + plan.sets().size() + " set(s) from the trades' dimension codes; " + (!vectors ? "no vector read"
+                : o.onEngine() ? asked + " vector(s) from the market-risk engine (scope-var, one ask a set; drishti.module.banking.var.route engine)"
+                : asked + " vector sum(s) in one batch (VarBook.vectors" + (o.book.sharded() ? ": one call per remote shard" : "") + ")"));
         cells.stream().map(Cell::scope).filter(s -> s != null).limit(10).forEach(stmts::add);
         return new Partials(out, new Partials.Stats(1, stmts, (System.nanoTime() - t0) / 1_000_000, kept.size()));
     }
@@ -829,7 +840,7 @@ public final class VarPivotProvider implements PivotProvider {
         for (VarPivotCodes.Runs r : group(o, set, filtered(o, plan)).values()) {
             cell = cell.or(r.build());
         }
-        double[] oneDay = cell.equals(o.base.set()) ? o.base.oneDay() : o.book.vector(cell, svc.sums());
+        double[] oneDay = o.vector(cell);                                 // the view's whole set: its own 1-day vector
         return new CellVector(o, cell, oneDay, scope(o, plan, set, coords));
     }
 }

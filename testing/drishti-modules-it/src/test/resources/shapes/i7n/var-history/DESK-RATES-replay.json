@@ -1,0 +1,44 @@
+{
+  "family" : "var-history",
+  "case" : "DESK-RATES-replay",
+  "request" : "GET /api/v1/risk/var/scope/history?asOf=2026-09-30&scope=DESK%3ARATES",
+  "status" : 200,
+  "figures" : {
+    "currency" : "USD"
+  },
+  "shape" : {
+    "currency" : "string",
+    "lens" : {
+      "horizon" : "string",
+      "method" : "null",
+      "label" : "string",
+      "confidence" : "number",
+      "esConfidence" : "number",
+      "default" : "boolean",
+      "scenarios" : "number",
+      "windows" : "null",
+      "describe" : "string",
+      "set" : "string"
+    },
+    "mode" : "string",
+    "note" : "string",
+    "backtest" : {
+      "days" : "number",
+      "exceptions" : "number",
+      "light" : "string",
+      "kupiecLr" : "number",
+      "kupiecPValue" : "number",
+      "christoffersenLr" : "number",
+      "christoffersenPValue" : "number"
+    },
+    "rows" : {
+      "[]" : {
+        "date" : "string",
+        "var" : "number",
+        "es" : "number",
+        "pnl" : "number",
+        "exception" : "boolean"
+      }
+    }
+  }
+}

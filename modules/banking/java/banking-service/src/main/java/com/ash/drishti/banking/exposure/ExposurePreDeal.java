@@ -360,7 +360,7 @@ final class ExposurePreDeal {
         return t;
     }
 
-    private static Map<String, Object> method(String id, Map<String, Object> w) {
+    static Map<String, Object> method(String id, Map<String, Object> w) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", id);
         m.put("exact", id.equals("paths"));
@@ -475,7 +475,7 @@ final class ExposurePreDeal {
         return l;
     }
 
-    private static Map<String, Object> saCcr() {
+    static Map<String, Object> saCcr() {
         Map<String, Object> s = new LinkedHashMap<>();
         s.put("status", "under-construction");
         s.put("release", "2.9.11.k");

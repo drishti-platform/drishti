@@ -347,7 +347,7 @@ class SutraCliTest {
     void lintOverThePacksRootResolvesPackQualifiedFragments() throws IOException {
         Run all = run("lint", com.ash.drishti.api.resolution.ConfigResolution.repository(ROOT).packDir("trading").getParent().toString());
         assertThat(all.code()).as(all.err()).isZero();
-        assertThat(all.out()).contains("murex/infl-linked-bond.v1.sutra.yaml").doesNotContain("PROBLEM ");
+        assertThat(all.out()).contains("murex/sutras/infl-linked-bond.v1.sutra.yaml").doesNotContain("PROBLEM ");
         assertThat(all.out()).doesNotContain("/tests/");
 
         Path root = Files.createDirectories(tmp.resolve("packs-" + System.nanoTime()));

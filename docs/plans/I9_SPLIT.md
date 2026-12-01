@@ -48,7 +48,8 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 30. Operator files (2026-12-01, 5a22a1ec61): uninstall/archive/bindings/placement no longer write operator files; guards
    OperatorFilesGuardTest + test_no_operator_writes.py (shrink-only). OPEN for the owner: SettingProposals and the console's
    config_editor.py still write application.local.yaml (recommendation: settings edits become drishti_override rows, scope
-   'setting', like connectors). To run: test_admin_artifacts_browser.py; regenerate CONFIGURATION.md (rows were added by hand).
+   'setting', like connectors) -> OWNER 2026-12-01: KEEP application.local.yaml writes in i9b (the two baseline entries stay, with
+   reasons); settings edits as database rows go to i9c (item 10 there). To run: test_admin_artifacts_browser.py; regenerate CONFIGURATION.md (rows were added by hand).
 31. Heap review (Fable, ~/drishti-bench-scratch/plans/i9b-heap-review.md, 2026-12-01): B3 lane takes its nine items (S1 JARs,
    host-granted position cache, trim order, refuse only after trimming other dates, no raise-heap texts, squeeze detector, lower
    memory-mb, per-engine answers share, evidence acceptance). Lanes: D1 search index off the heap (a+b running; c needs a Fable
@@ -131,6 +132,8 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    (~/drishti-bench-scratch/plans/i9b-microkernel-review.md).
 7. Lake 0.9.4 (stacked on 0.9.3).
 8. Rachana 1.3.1 (RCH-011 budgets, Opus) if not in 1.3.0; the Elements half of bulk selection if the homes lane was not closed in time.
+10. (owner 2026-12-01) Settings edits as drishti_override rows (scope 'setting'), like connector edits: SettingProposals and the
+   console's config_editor.py stop writing application.local.yaml; the operator-files guards' baselines go to zero.
 9. Homes phase 2 (nine roles) if Elements 3.5.0 is not released before i9b's freeze; with it the whole Homes rework.
 
 

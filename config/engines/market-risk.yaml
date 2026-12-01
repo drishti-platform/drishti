@@ -86,7 +86,7 @@ drishti:
         pinned: { date: [ latest, previous ] }
       limits:
         memory-share: 0.10   # its floor: a tenth of the heap, always its own; beyond it, a loan from the engines pool while it has room
-        memory-mb: ${DRISHTI_MARKET_RISK_MEMORY_MB:768}   # the ceiling: the most its books may hold with the loan
+        memory-mb: ${DRISHTI_MARKET_RISK_MEMORY_MB:256}   # the ceiling with the loan: three dates' book skeletons (~6 MB a book at 10,000 positions) and one build's transient (~98 MB), measured
         request-seconds: ${DRISHTI_MARKET_RISK_REQUEST_SECONDS:30}   # the longest one request may take (the engine library's default; ccr allows 300)
         open-wait-seconds: 2               # an interactive ask waits at most this for an opening date, then "preparing" (ENG-5025)
         disk-gb: ${DRISHTI_MARKET_RISK_KEPT_GB:20}   # the kept images of its books (<data>/engines/market-risk/kept), least recently used beyond leave; 0 keeps no limit

@@ -493,6 +493,9 @@ public final class HostedEngine implements AutoCloseable {
         m.put("yields", b == null ? 0L : b.yields());
         m.put("lastYield", b == null ? "" : b.lastYield());
         m.put("refusals", b == null ? 0L : b.refusals());
+        m.put("memoryBytes", live ? memoryBytes() : 0L);                // what the sessions weigh (heap), beside what is reserved
+        KeptImages k = kept;
+        m.put("mappedBytes", live && k != null ? k.bytes() : 0L);       // the kept images mapped: node RAM outside the heap, never in the slice
         Sessions s = sessions;
         m.put("pinned", s == null || !live ? List.of() : s.pinned().stream().map(Snapshot::text).toList());
         return m;

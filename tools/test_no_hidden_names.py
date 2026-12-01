@@ -104,7 +104,13 @@ class NoLitterInTheRepoRoot(unittest.TestCase):
             self.assertTrue((data / "build" / "tidy-1.0.0" / "pack" / "tidy" / "pack.yaml").is_file())
             self.assertTrue((data / "build" / "tidy-1.0.0" / "pack" / "tidy" / "generated").is_dir())       # the baseline is visible
             self.assertFalse((data / "build" / "tidy-1.0.0" / "pack" / "tidy" / ".generated").exists())
-        self.assertEqual(status(), before)                                               # nothing new in the repository
+        # nothing new in the repository from pack make. Parallel-safe (the tools lanes run under pytest-xdist): another test may write the
+        # repository's own data folder (data/) or byte-code caches meanwhile, so the check is what pack make could write: nothing named after
+        # its pack anywhere, and nothing new outside data/ and __pycache__
+        new = sorted(set(status().splitlines()) - set(before.splitlines()))
+        self.assertEqual([line for line in new if "tidy" in line], [], "pack make wrote into the repository")
+        self.assertEqual([line for line in new if not line[3:].startswith("data/") and "__pycache__" not in line], [],
+                         "new files outside the repository's data folder")
 
 
 class NoSecretTracked(unittest.TestCase):

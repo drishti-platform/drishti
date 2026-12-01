@@ -922,9 +922,7 @@ changes the VaR numbers), `test_upgrade_counts` (two starts, fresh and upgraded 
 | `test_detached_console_browser.py` | private: _stack | a console process detached from the server folder (process-level test) | **own** |
 | `test_discussion_browser.py` | private: _stack (auth) | SECURITY on; discussion threads | **common** |
 | `test_dist_browser.py` | private: DistStack (ReportStack) | row rules + masked MTM on the shared table; fake SMTP mail host | **own** |
-| `test_edition_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
 | `test_edition_market_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
-| `test_edition_trading_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
 | `test_edition_world_browser.py` | none | stand-in backend in the test process (conftest / *_backend.py) or a static page: no Drishti server | **none** |
 | `test_editors_browser.py` | private: _stack (auth) | SECURITY on, TABLES_ROOT=own scratch, OFFLINE, COMPUTE on; edits table YAML under its root (unique names) | **common** |
 | `test_embed_controls_browser.py` | private: embed_stack + host | EMBED_ENABLED, embed app registration, a host process | **own** |

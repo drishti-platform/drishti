@@ -32,7 +32,7 @@ def test_the_home_is_drawn_with_its_buttons(browser, stack):
     pg.goto(f"{stack}/home")
     drawn(pg)
     assert pg.locator("[data-role-home] .dv-btn").count() > 0, "each panel has its own buttons"
-    assert pg.evaluate("document.querySelector('[data-role-home]').getAttribute('data-layout')") in ("calm", "cockpit")
+    assert pg.evaluate("document.querySelector('[data-role-home]').getAttribute('data-layout')") in ("calm", "cockpit", "dense")
     pg.close()
 
 
@@ -47,7 +47,7 @@ def test_the_picker_the_choice_view_as_hide_and_arrange(browser, stack):
     drawn(pg)
     assert pg.locator("[data-role-home]").get_attribute("data-role-home") == "trader", "the start Home follows the choice"
     assert pg.locator("[data-home-viewas]:not([hidden])").count() == 1, "an administrator may view as another Home"
-    first = pg.locator("[data-role-home] .dv-panel").first
+    first = pg.locator("[data-role-home] .dv-panel").filter(has=pg.locator("button:has-text('Hide')")).first
     count = pg.locator("[data-role-home] .dv-panel").count()
     first.locator("button:has-text('Hide')").first.click()
     wait(pg, f"document.querySelectorAll('[data-role-home] .dv-panel').length < {count}")

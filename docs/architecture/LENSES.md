@@ -605,7 +605,7 @@ code change. The administrator's view of the same mechanism (the two uses, the s
 | `test_edition.py` (console) | the full product unchanged; every surface under each lens; the landings and the remembered choice; the role hooks; "my" scoping; the lens for one person and not another; no lens with an instance lens; logo, favicon, manifest |
 | `test_market_landing.py`, `test_trading_landing.py` | Market's figures and quality checks; Trading's mapping, figures, scoping and the new-trade check |
 | `test_lens_menus.py` | the subject menus each lens names, drawn from the menus file and gated by the lens's words |
-| `test_edition_browser.py`, `test_edition_world_browser.py`, `test_edition_market_browser.py`, `test_edition_trading_browser.py`, `test_lens_menus_browser.py`, `test_public_sector_browser.py` | the landings and menus in a browser, at phone and desktop widths, in every theme |
+| `test_edition_world_browser.py`, `test_edition_market_browser.py`, `test_lens_menus_browser.py`, `test_public_sector_browser.py` | the landings and menus in a browser, at phone and desktop widths, in every theme |
 | `test_modules_off.py` | a lens without a module gets none of its files, functions, cards or chips |
 
 ---

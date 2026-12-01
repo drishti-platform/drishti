@@ -141,6 +141,15 @@ RESTRICTED = """() => {
 }"""
 
 
+def restricted_values(node) -> int:
+    """How many restricted values (``{"$masked": true}``) a document holds."""
+    if isinstance(node, dict):
+        return (1 if node.get("$masked") is True else 0) + sum(restricted_values(v) for v in node.values())
+    if isinstance(node, list):
+        return sum(restricted_values(v) for v in node)
+    return 0
+
+
 def test_a_restricted_person_sees_every_masked_cell_of_a_home_as_the_one_restricted_chip(browser, live_console):  # noqa: F811
     """The risk manager role with no raw access (``rik``): the masked columns of the Home's tables reach the page as drishti-core's mask chip
     (Restricted for the eye, an accessible label), never as bare dots, in every panel that has one."""
@@ -155,11 +164,12 @@ def test_a_restricted_person_sees_every_masked_cell_of_a_home_as_the_one_restric
     wait(pg, "document.querySelectorAll('[data-role-home] .dv-panel').length > 3")
     pg.wait_for_timeout(1500)   # wait-ok: the painter's lazy libraries settle before the cells are read
     view = json.loads(pg.evaluate("() => fetch('/api/home/view', {credentials: 'same-origin'}).then(r => r.text())"))
-    wire = json.dumps(view)
+    (shots() / "restricted-home-view.json").write_text(json.dumps(view, indent=1))
     got = pg.evaluate(RESTRICTED)
     assert not got["bare"], f"a restricted value drawn as bare dots, not the chip, in {got['bare']}"
-    if '"$masked"' in wire or '"masked":' in wire:
-        assert got["chips"] >= 1, f"the server sent restricted values, none is a chip: {got}"
+    sent = restricted_values(view)
+    assert sent >= 1, "the restricted person's Home carries restricted values (a masked column of a table the Home reads)"
+    assert got["chips"] >= sent, f"the server sent {sent} restricted values, the page draws {got['chips']} chips: {got}"
     assert all(label and label.startswith("Restricted") for label in got["labels"]), got
     (shots() / "restricted-home.json").write_text(json.dumps(got, indent=1))
     pg.close()

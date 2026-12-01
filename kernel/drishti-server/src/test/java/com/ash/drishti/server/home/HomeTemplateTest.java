@@ -82,6 +82,30 @@ class HomeTemplateTest {
         }
     }
 
+    /**
+     * The fold budget's static half (the browser half is test_home_template_browser.py): 6 to 10 KPIs, every layout between 6 and 16 panels with
+     * its data (not sparse, not cluttered), the large picture wider than the main one, and no area holding more than four panels.
+     */
+    @ParameterizedTest
+    @CsvSource({"risk-manager", "trader", "operations"})
+    void theFoldBudgetHoldsInBothDirections(String home) {
+        HomeCatalogue c = catalogue();
+        HomeDefinition d = c.find(home).orElseThrow();
+        int kpis = d.measures().kpis().size();
+        assertTrue(kpis >= 6 && kpis <= 10, home + " has " + kpis + " KPIs: 6 to 10");
+        for (String layout : d.layouts().keySet()) {
+            HomeTemplate.Built b = HomeTemplate.build(d, layout, c.panels(), t -> true, m -> true);
+            assertTrue(b.panels().size() >= 6 && b.panels().size() <= 16, home + " " + layout + ": " + b.panels());
+            @SuppressWarnings("unchecked")
+            Map<String, Object> large = (Map<String, Object>) b.hints().get("large");
+            assertTrue(large != null && ((List<?>) large.get("columns")).size() > ((List<?>) d.layouts().get(layout).get("columns")).size(),
+                    home + " " + layout + " spreads wider from 1600 px");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> byArea = (Map<String, Object>) d.layouts().get(layout).get("panels");
+            byArea.forEach((a, ps) -> assertTrue(((List<?>) ps).size() <= 4, home + " " + layout + " area " + a + " stacks too much"));
+        }
+    }
+
     @Test
     void anAbsentPanelGivesItsAreaToItsNeighbourAndTheLargePictureFollows() {
         HomeCatalogue c = catalogue();

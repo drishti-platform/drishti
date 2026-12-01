@@ -45,10 +45,9 @@ layouts:
       - "work work"
       - "attention side"
     large:
-      columns: [10, 6]
+      columns: [7, 5, 4]
       areas:
-        - "work side"
-        - "attention side"
+        - "work attention side"
     panels:
       work: [ book-limits ]
       attention: [ exceptions, changes ]

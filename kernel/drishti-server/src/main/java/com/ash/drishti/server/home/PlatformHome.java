@@ -326,7 +326,7 @@ public final class PlatformHome implements MeasureSource {
     List<Map<String, Object>> tableDays(HomeTable.Context c) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Kind k : kinds(c.person())) {
-            out.add(row("KIND", k.kind(), "SOURCE", k.source(), "DAYS", k.days(), "LATEST", k.latest().toString(),
+            out.add(row("KIND", k.kind(), "SOURCE", k.source(), "DAYS", k.days(), "LATEST", HomeClock.day(k.latest()).substring(4, HomeClock.day(k.latest()).length() - 5),
                     "BEHIND", k.behind(), "AGE", k.behind() == 0 ? "current" : k.behind() + "d behind", "TONE", k.tone(), "COMMAND", "LOADS " + k.kind()));
         }
         return out;

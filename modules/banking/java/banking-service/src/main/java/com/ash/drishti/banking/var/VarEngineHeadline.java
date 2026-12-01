@@ -60,7 +60,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", r.get("NODE_ID"));
             m.put("level", r.get("LEVEL"));
-            m.put("parent", r.get("PARENT"));                    // the node above it (what a Home names as the largest moves beneath a subject)
+            m.put("parent", r.get("PARENT") != null ? r.get("PARENT") : r.get("PARENT_ID"));                    // the node above it (what a Home names as the largest moves beneath a subject)
             m.put("var", VarViews.round(((Number) r.get("VAR")).doubleValue()));
             m.put("es", VarViews.round(((Number) r.get("ES")).doubleValue()));
             m.put("limit", r.get("LIMIT") == null ? null : VarViews.round(((Number) r.get("LIMIT")).doubleValue()));

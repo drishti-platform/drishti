@@ -526,7 +526,8 @@ public final class HomeTables {
             double diff = v.value() - was;
             if (Math.abs(diff) > 0 && Math.abs(diff) >= f.minAbs() && (was == 0 || Math.abs(diff / was) >= f.minRel())) {
                 out.add(row("AT", clock.now().toString(), "KIND", "move", "SUBJECT", v.subject(), "TEXT",
-                        v.subject() + " " + v.measure() + " " + compact(was) + " to " + compact(v.value()) + " (" + (diff > 0 ? "+" : "") + compact(diff) + ")"));
+                        v.subject() + " " + v.measure() + " " + HomeFigures.text(was, f.fmt()) + " to " + HomeFigures.text(v.value(), f.fmt()) + " ("
+                        + HomeFigures.delta(diff, f.fmt()) + ")"));
             }
         }
         out.sort(Comparator.comparing((Map<String, Object> m) -> String.valueOf(m.get("AT"))).reversed());

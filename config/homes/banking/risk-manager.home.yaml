@@ -29,12 +29,12 @@ layouts:
     areas:
       - "attention changed rail"
       - "desks counterparties side"
-      - "visit visit visit"
-    large:
+      - "visit days days"
+    large:                                 # a fourth column; no area spans rows (a spanning area would stretch the rows it crosses)
       columns: [4, 5, 3, 4]
       areas:
         - "attention changed rail visit"
-        - "desks counterparties side visit"
+        - "desks counterparties side days"
     panels:
       attention: [ exceptions ]
       changed: [ changes ]
@@ -42,7 +42,8 @@ layouts:
       desks: [ desk-limits ]
       counterparties: [ exposure ]
       side: [ backtest, health ]
-      visit: [ activity, table-days ]
+      visit: [ activity ]
+      days: [ table-days ]
   wall:                                    # B: columns of monitors, no chart panels
     columns: [5, 4, 3]
     areas:

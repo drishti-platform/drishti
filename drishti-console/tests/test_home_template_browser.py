@@ -81,6 +81,8 @@ def test_each_home_is_dense_and_not_cluttered_at_both_sizes(browser, live_consol
             m = pg.evaluate(MEASURE)
             pg.screenshot(path=str(shots() / f"{home}-{size['width']}-{theme}.png"))
             (shots() / f"{home}-{size['width']}-{theme}.json").write_text(json.dumps(m, indent=1))
+            if i == 0 and theme == "dark":                   # the document the page drew, kept beside the pictures for review
+                (shots() / f"{home}-view.json").write_text(pg.evaluate("() => fetch('/api/home/view', {credentials: 'same-origin'}).then(r => r.text())"))
             want_panels, want_figures = FOLD[home][i]
             assert m["layout"] == "dense", m
             assert m["above"] >= want_panels, f"{home} at {size}: {m['above']} panels above the fold, at least {want_panels}: {m}"

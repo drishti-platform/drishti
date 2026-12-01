@@ -53,8 +53,8 @@ final class HomeChanges {
             }
             Map<String, Double> now = byName(s.values(c.person(), f.measure(), f.subjects(), c.today()));
             Map<String, Double> then = byName(s.values(c.person(), f.measure(), f.subjects(), c.previous()));
-            if (now.isEmpty() && then.isEmpty()) {
-                continue;
+            if (now.isEmpty() || then.isEmpty()) {
+                continue;                                       // a day the engine holds nothing for is not a day of moves: no "new" for every subject
             }
             Set<String> subjects = new LinkedHashSet<>(now.keySet());
             subjects.addAll(then.keySet());

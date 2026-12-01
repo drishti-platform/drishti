@@ -13,14 +13,14 @@
 -- See the LICENSE file in the root of this repository for the full terms.
 -- Drishti identity schema for SQLite (the default: one file, nothing to install). Applied at start-up; every statement
 -- is idempotent (IF NOT EXISTS), so this file is the whole schema, not a migration. Its twin is schema-postgres.sql.
--- SQLite keeps booleans as 0/1 and times as text or numbers; foreign keys are switched on per connection.
+-- Flags are INTEGER 0/1 in both databases (never BOOLEAN or BIT) and times as text or numbers; foreign keys are switched on per connection.
 
 CREATE TABLE IF NOT EXISTS drishti_user (
     username             TEXT    PRIMARY KEY,
     display_name         TEXT    NOT NULL,
     email                TEXT    NOT NULL DEFAULT '',
     desk                 TEXT    NOT NULL DEFAULT '',
-    enabled              INTEGER NOT NULL,
+    enabled INTEGER NOT NULL,
     must_change_password INTEGER NOT NULL,
     password_hash        TEXT    NOT NULL,
     failed_attempts      INTEGER NOT NULL DEFAULT 0,
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS drishti_user (
     updated_at           TIMESTAMP NOT NULL,
     last_login_at        TIMESTAMP,
     password_changed_at  TIMESTAMP,
-    packs_assigned       INTEGER NOT NULL DEFAULT 0
+    packs_assigned INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS drishti_user_role (
@@ -47,10 +47,10 @@ CREATE TABLE IF NOT EXISTS drishti_user_pack (
 CREATE TABLE IF NOT EXISTS drishti_role (
     name        TEXT    PRIMARY KEY,
     description TEXT    NOT NULL DEFAULT '',
-    raw_json    INTEGER NOT NULL DEFAULT 0,
-    author      INTEGER NOT NULL DEFAULT 0,
-    approve     INTEGER NOT NULL DEFAULT 0,
-    admin       INTEGER NOT NULL DEFAULT 0,
+    raw_json INTEGER NOT NULL DEFAULT 0,
+    author INTEGER NOT NULL DEFAULT 0,
+    approve INTEGER NOT NULL DEFAULT 0,
+    admin INTEGER NOT NULL DEFAULT 0,
     created_at  TIMESTAMP NOT NULL,
     updated_at  TIMESTAMP NOT NULL,
     updated_by  TEXT    NOT NULL DEFAULT ''
@@ -114,7 +114,7 @@ CREATE TABLE IF NOT EXISTS drishti_switch (
     scope      TEXT    NOT NULL,
     name       TEXT    NOT NULL,
     grantee    TEXT    NOT NULL DEFAULT '*',
-    enabled    INTEGER NOT NULL,
+    enabled INTEGER NOT NULL,
     reason     TEXT    NOT NULL DEFAULT '',
     actor      TEXT    NOT NULL DEFAULT '',
     stamp      INTEGER NOT NULL,
@@ -126,7 +126,7 @@ CREATE TABLE IF NOT EXISTS drishti_switch_log (
     scope      TEXT    NOT NULL,
     name       TEXT    NOT NULL,
     grantee    TEXT    NOT NULL DEFAULT '*',
-    enabled    INTEGER NOT NULL,
+    enabled INTEGER NOT NULL,
     reason     TEXT    NOT NULL DEFAULT '',
     actor      TEXT    NOT NULL DEFAULT '',
     stamp      INTEGER NOT NULL,
@@ -347,7 +347,7 @@ CREATE TABLE IF NOT EXISTS drishti_embed_app (
     token_seconds         INTEGER NOT NULL,
     calls_per_minute      INTEGER NOT NULL,
     user_calls_per_minute INTEGER NOT NULL,
-    enabled               INTEGER NOT NULL,
+    enabled INTEGER NOT NULL,
     created_at            TIMESTAMP NOT NULL,
     created_by            TEXT    NOT NULL DEFAULT '',
     updated_at            TIMESTAMP NOT NULL,

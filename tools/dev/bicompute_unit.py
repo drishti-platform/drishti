@@ -193,6 +193,7 @@ def register(groups) -> None:
 
 
 if __name__ == "__main__":
+    __import__("sys").path.append(str(__import__("pathlib").Path(__file__).resolve().parents[1])); import javacmd; javacmd.use_drishti_tmp()   # the temp folder is Drishti's, never /tmp
     ap = argparse.ArgumentParser(prog="bicompute_unit.py", description=__doc__.split("\n\n")[0])
     add_arguments(ap)
     a = ap.parse_args()

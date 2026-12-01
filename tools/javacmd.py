@@ -74,6 +74,29 @@ def server_tmp(cwd=None, env=None) -> Path:
     return (p if p.is_absolute() else base / p).resolve()
 
 
+def drishti_tmp(cwd=None, env=None) -> Path:
+    """The one temp folder of everything Drishti runs from Python: ``DRISHTI_TMP_DIR`` when set, else ``<data dir>/tmp`` (``DRISHTI_DATA_DIR`` or
+    ``data``; the server's own part of it is ``tmp/server``). Created. Never the machine's /tmp."""
+    env = os.environ if env is None else env
+    p = server_tmp(cwd, env)
+    if not (env.get("DRISHTI_TMP_DIR") or "").strip():
+        p = p.parent
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def use_drishti_tmp(cwd=None, env=None) -> Path:
+    """The entry hook of a tool's own command line (``if __name__ == "__main__"``): ``tempfile`` and ``TMPDIR`` point at :func:`drishti_tmp`, so every
+    ``mkdtemp`` / ``TemporaryDirectory`` of the process and its children lands there. A temp folder already chosen (a test session's, ``drishti.py``'s)
+    stays."""
+    if tempfile.tempdir:
+        return Path(tempfile.tempdir)
+    folder = drishti_tmp(cwd, env)
+    tempfile.tempdir = str(folder)
+    os.environ["TMPDIR"] = str(folder)
+    return folder
+
+
 def tmp_flag(tmp=None, cwd=None, env=None) -> str:
     """``-Djava.io.tmpdir=<folder>``, the folder made."""
     folder = Path(tmp) if tmp else server_tmp(cwd, env)

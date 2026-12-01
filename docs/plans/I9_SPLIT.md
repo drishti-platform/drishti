@@ -29,6 +29,8 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    its own PackagedServer or builds its own lake fails unless allow-listed with a reason (server-wide state changers only).
    The SAME guard for Python/browser tests (owner 2026-12-01): the i9a drill's browser lane ran 1 shared server + 5 per-file servers
    (pybi, bilive, bimulti, bireports, analyse fixtures, ~7.8 GB); convert them to the lane server or allow-list with the state they change.
+10. i9a carry-in (owner 2026-12-01): relook at the SIMM page snapshots (4.1-6.5% pixel difference at 1366/1920, light+dark); i9a accepted
+   and re-recorded them on the owner's OK; the owner reviews the pages again in i9b.
 9. i9a carry-in: a module switched back ON at runtime reloads its source-system packs (PackReloader.desired() + ModuleWiring); un-@Disable ModuleSwitchFollowsTest.
 7. (owner 2026-11-30) Portable column types: no BOOLEAN or BIT in any schema (flags as numbers; BLOB stays allowed).
    Convert both complete schema files together (today ~12 BOOLEAN in schema-postgres.sql), the identity mappings, and a guard

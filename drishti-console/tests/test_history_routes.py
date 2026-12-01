@@ -308,3 +308,20 @@ def test_a_series_row_reads_its_parts_as_not_read(client, backend, monkeypatch):
     assert len(not_read) == 3 and all(c[1] == "—" and "embedded series" in c[0] for c in not_read), not_read
     assert all(c[1].startswith("60 ") for c in cells if "data-not-read" not in c[0])
 
+
+
+def test_an_entity_not_yet_known_at_the_chosen_time_is_said_in_words_not_a_404(client, backend, monkeypatch):
+    """i9b item 21: the as-of bar's "known at" time before the data was loaded: the view says so (200), and names how to see it."""
+    seen = []
+
+    async def view(kind, id_, ident=None, **more):
+        from core import asof
+        seen.append(asof.known_at())
+        if asof.known_at():
+            raise BackendError(404, "DRS-1001", f"no source holds {kind}/{id_}")
+        return {"ref": {"kind": kind, "id": id_}, "panels": []}
+    monkeypatch.setattr(backend, "view", view)
+    r = client.get("/v/trade/1000001", cookies={"drishti_asof": "2026-11-05", "drishti_knownat": "2026-11-05T15:00:00Z"})
+    assert r.status_code == 200 and "data-not-known-yet" in r.text
+    assert "No source held this trade as known at" in r.text and "2026-11-05 10:00" in r.text
+    assert seen[0] and seen[1] is None                   # asked as known, then for the date alone

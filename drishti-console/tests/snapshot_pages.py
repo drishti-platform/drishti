@@ -75,7 +75,8 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
     "admin-connectors": ("/admin/connectors", {"tolerance": 0.02}),   # live connector states settle at their own pace
     "admin-loads": ("/admin/loads", {}),
     "admin-upload": ("/admin/loads/upload", {}),
-    "admin-bindings": ("/admin/bindings", {}),
+    # steady: the page is drawn again until this is true (a required need is momentarily unbound while an engine or connector blinks under load)
+    "admin-bindings": ("/admin/bindings", {"steady": "!document.querySelector('[data-bindings-banner]')"}),
     "admin-cluster-modules": ("/admin/net?tab=modules", {}),
     "admin-modules": ("/admin/modules", {}),
     "admin-white-label": ("/admin/white-label", {}),
@@ -183,6 +184,11 @@ def run_group(group: str, stack, browser, request, tmp_path) -> None:
                             _until(pg, opts["wait"], failed=opts.get("failed"))
                         except AssertionError as e:
                             raise AssertionError(f"{name} at {width} {theme}: {e}; requests that failed: {lost[-6:]}") from None
+                    if opts.get("steady"):
+                        steady_until = time.monotonic() + 120
+                        while not pg.evaluate(opts["steady"]) and time.monotonic() < steady_until:
+                            pg.wait_for_timeout(3000)   # wait-ok: the page's state is momentary; it is drawn again until it is the steady one
+                            pg.reload(wait_until="load")
                     faults += [f"{name}: {f}" for f in r["faults"]]
                     pg.evaluate("(t) => document.documentElement.setAttribute('data-theme', t)", THEMES[theme])
                     png = still(pg, opts, stats)

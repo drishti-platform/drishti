@@ -16,7 +16,6 @@
 # title: FRTB GIRR delta charge from the book's trades (simplified SBM)
 # description: The sensitivities-based method for interest-rate delta, built bottom-up: every trade of the book read, DV01 by tenor bucket summed by currency (a GIRR bucket is a currency), weighted by the Basel tenor risk weights, aggregated within each currency with the tenor correlation max(exp(-3% |Tk - Tl| / min(Tk, Tl)), 40%) and across currencies at 50%, under the low, medium and high correlation scenarios. Simplified: one curve per currency, no basis or inflation risk factors, no reduced weights for major currencies.
 # kinds: frtb-sensitivity, book
-# example: FRTB FRTB-RATES-1
 
 import numpy as np
 import pandas as pd

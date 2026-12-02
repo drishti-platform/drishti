@@ -16,7 +16,6 @@
 # title: Drawdown, worst days and the return histogram
 # description: From the closes the view holds (daily bars, or the price history): cumulative return, the running drawdown from the high, the largest peak-to-trough fall and whether it has recovered, the five worst and best days, and a histogram of daily returns with the normal density of the same mean and volatility (matplotlib).
 # kinds: equity, equity-index, commodity, bond, fx-spot
-# example: EQX EQX-SPX
 
 import numpy as np
 import pandas as pd

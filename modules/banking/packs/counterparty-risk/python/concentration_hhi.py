@@ -16,7 +16,6 @@
 # title: Exposure concentration: HHI by name, sector, rating and country
 # description: Every counterparty's peak PFE 95% (the exposure engine's exposure-result at CPTY:<id>, computed from the paths; counterparties the run does not cover are left out) as the exposure measure: the Herfindahl-Hirschman index by counterparty, sector, rating and country (and the equivalent number of equal names, 1/HHI), the top five names' share, expected loss as PD x LGD 60% x peak PFE from each counterparty's one-year PD, and exposure by rating grade. Peak PFE overstates expected exposure; it is the limit measure.
 # kinds: credit-limit, counterparty-group, counterparty
-# example: LIM LIM-SUMMIT
 
 import pandas as pd
 

@@ -16,7 +16,6 @@
 # title: Collateral: haircuts, concentration and a haircut stress
 # description: The collateral balance's positions: market value, haircut and value after haircut (checked against the booked value), concentration of the collateral by asset (HHI), collateral issued by the counterparty itself (wrong-way collateral), and the collateral value when haircuts double and triple and market values fall 5%, against what the netting set's CSA requires (net MTM less the counterparty's threshold): the shortfall a stress would leave.
 # kinds: collateral-balance
-# example: COLL COLL-HALCYON-NY
 
 import pandas as pd
 

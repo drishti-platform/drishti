@@ -109,7 +109,7 @@ def sources(folder: Path) -> list[str]:
 
 def run(tests: list[str], server: bool = False, java: str | None = None, m2: Path | None = None, env=None, say=print) -> int:
     env = os.environ if env is None else env
-    m2 = m2 or Path.home() / ".m2" / "repository"
+    m2 = m2 or (Path(env["DRISHTI_LOCAL_MAVEN_REPO"]).expanduser() if env.get("DRISHTI_LOCAL_MAVEN_REPO") else Path.home() / ".m2" / "repository")
     try:
         ver = (env.get("DRISHTI_M2_VERSION") or "").strip() or newest(m2 / "com/ash/drishti/drishti-common")
         cp, tcp = classpaths(m2, ver)

@@ -84,14 +84,17 @@ LEVEL_1_2_KINDS = {"bullet", "chart", "form", "grid", "live", "tree", "treemap",
 
 def _grammar() -> dict:
     """The pinned Rachana release's published catalogue (``spec/1/rachana.lang.json`` in ``rachana-conformance-cases``), read from the local Maven
-    repository the way the SDK build finds the products: ``DRISHTI_LOCAL_MAVEN_REPO``, else the ``-Dmaven.repo.local`` of ``MAVEN_ARGS``, else ``~/.m2``."""
+    repository the SDK build and the drill use (``sdkbuild.configured_maven_repository``: ``DRISHTI_LOCAL_MAVEN_REPO``, else the ``-Dmaven.repo.local`` of
+    ``MAVEN_ARGS`` / ``MAVEN_OPTS``). ``~/.m2`` is never read: with none configured the test fails and says so."""
     import json
     import zipfile
     import sys
     sys.path.insert(0, str(ROOT / "tools" / "launch"))          # sdkbuild imports its neighbours by name, as drishti.py does
     import sdkbuild
     version = sdkbuild.pinned_versions(ROOT)["com.ash.rachana"]
-    jar = sdkbuild.local_maven_repository() / "com/ash/rachana/rachana-conformance-cases" / version / f"rachana-conformance-cases-{version}.jar"
+    repo = sdkbuild.configured_maven_repository()
+    assert repo is not None, "no local Maven repository is configured: set DRISHTI_LOCAL_MAVEN_REPO (or -Dmaven.repo.local in MAVEN_OPTS); ~/.m2 is never read"
+    jar = repo / "com/ash/rachana/rachana-conformance-cases" / version / f"rachana-conformance-cases-{version}.jar"
     assert jar.is_file(), f"{jar} is not there: install the pinned Rachana release in the local Maven repository (or set DRISHTI_LOCAL_MAVEN_REPO)"
     with zipfile.ZipFile(jar) as z:
         return json.loads(z.read("spec/1/rachana.lang.json"))

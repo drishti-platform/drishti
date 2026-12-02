@@ -602,12 +602,29 @@ public final class PackReloader implements AutoCloseable {
                 return without;
             }
         }
-        List<Pack> all = revert(candidate, current, new LinkedHashSet<>(suspects));
+        Set<String> out = new LinkedHashSet<>(suspects);
+        List<Pack> all = revert(candidate, current, out);
         String again = problem(loader, all);
-        suspects.forEach(n -> problems.put(n, (current.containsKey(n) ? error + " (the last good version keeps running)" : notLoaded(error))));
+        if (again == null) {
+            // several packs clash with what runs (a site's pack against every pack of a module): one at a time none fits, all together none is
+            // kept. An innocent pack (genomics beside a clashing core) must not pay for them: each is put back in turn when the rest still fits
+            for (String n : suspects) {
+                Set<String> without = new LinkedHashSet<>(out);
+                without.remove(n);
+                List<Pack> trial = revert(candidate, current, without);
+                if (problem(loader, trial) == null && trial.stream().anyMatch(q -> q.name().equals(n))) {
+                    out = without;
+                    all = trial;
+                }
+            }
+        }
+        for (String n : out) {
+            problems.put(n, (current.containsKey(n) ? error + " (the last good version keeps running)" : notLoaded(error)));
+        }
         if (again == null) {
             return all;
         }
+        suspects.forEach(n -> problems.putIfAbsent(n, (current.containsKey(n) ? error + " (the last good version keeps running)" : notLoaded(error))));
         problems.put("(all)", "the packs on disk do not fit together: " + again + "; nothing was changed");
         return new ArrayList<>(current.values());
     }

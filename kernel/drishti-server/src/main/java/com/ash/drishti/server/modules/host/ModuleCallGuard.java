@@ -357,6 +357,9 @@ public final class ModuleCallGuard implements AutoCloseable {
         long now = nanos.getAsLong();
         s.faults.increment();
         s.lastWords = words(error);
+        // every fault is told once with its stack (the trip below only names the last): a class that failed to initialise answers the same
+        // NoClassDefFoundError afterwards, and only the first fault shows why
+        LOG.warn("module {}: fault in a call of its {} ({}): {}", k.module(), surfaceWords(k.surface()), what, s.lastWords, error);
         boolean vm = error instanceof VirtualMachineError && !(error instanceof StackOverflowError);
         if (error instanceof OutOfMemoryError) {
             s.outOfMemory = true;

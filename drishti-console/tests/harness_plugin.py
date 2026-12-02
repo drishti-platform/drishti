@@ -90,3 +90,13 @@ def pytest_collection_modifyitems(config, items):
 
 def pytest_configure(config):
     configure(config)
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """The session's end (the controller and every xdist worker): the lane servers this process holds are let go of, the last one out stops
+    them (tools/lane_servers.py; item 24: no server outlives its run)."""
+    try:
+        import lane_servers
+        lane_servers.pytest_sessionfinish(session, exitstatus)
+    except Exception:  # noqa: BLE001 - a cleanup never fails the run
+        pass

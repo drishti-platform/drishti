@@ -20,7 +20,7 @@ test_command_sweep_browser.py own: runs every command, the administrators' among
 test_connector_designer_browser.py own: deploys connector files into the server's config (work=, sign-in)
 test_detached_console_browser.py own: a console process detached from the server folder (a process-level test)
 test_dist_browser.py own (group own-mail, one server with test_wave_d): the SMTP host, webhook and text gateway fixed at start; row rules and a masked MTM on its sample table
-test_editors_browser.py not yet converted (group 3): its own tables root at start (DRISHTI_TABLES_ROOT) and counts of that root's objects: to the profile's config/tables with its objects under names of its own and the counts of those
+test_editors_browser.py own: it counts, lists, copies, saves and deletes objects of the WHOLE tables root (two tables and one model are its fixture; the profile's config/tables holds the shipped banking tables) and checks their impact: a root of its own (DRISHTI_TABLES_ROOT)
 test_embed_frameworks_browser.py own: a LiveStack with embedding, the public and console URLs fixed at start, an embed app and a host process (no other file shares that set-up)
 test_engines_browser.py own: its own engines folder (DRISHTI_ENGINES_DIR), switched live
 test_exposure_explorer_engine_browser.py not yet converted (group 5): engine_stack (the risk engine's own process)

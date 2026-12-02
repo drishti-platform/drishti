@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -96,6 +97,21 @@ def test_the_watchdog_stops_the_server_of_a_killed_lane(tmp_path):
     while state.exists() and time.monotonic() < deadline:
         time.sleep(0.2)   # wait-ok: the watchdog removes the state after the kill
     assert not state.exists(), "the watchdog left the lane's state behind"
+
+
+def test_the_watchdog_stops_the_server_when_the_registry_folder_is_gone(tmp_path, monkeypatch):
+    monkeypatch.setenv(lane_servers.ENV_HOLDER, str(os.getpid()))   # a live holder: only the vanished folder can end it
+    reg = tmp_path / "reg"
+    pid = lane_servers.attach(reg, "k", _start)["pids"][0]
+    shutil.rmtree(reg)                                              # a lane's clean-up took the registry (item 24: the server outlived it by hours)
+    assert _gone(pid), "the watchdog left the server of a deleted registry running"
+
+
+def test_the_session_end_lets_go_of_the_servers_it_holds(tmp_path, monkeypatch):
+    monkeypatch.delenv(lane_servers.ENV_HOLDER, raising=False)
+    pid = lane_servers.attach(tmp_path, "k", _start)["pids"][0]
+    lane_servers.pytest_sessionfinish()
+    assert _gone(pid) and not (tmp_path / "k" / "state.json").exists()
 
 
 def test_a_dead_server_is_replaced(tmp_path, monkeypatch):

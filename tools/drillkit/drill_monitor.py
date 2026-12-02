@@ -39,6 +39,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import signal
 import sys
 import time
@@ -223,6 +224,34 @@ def drill_jvms(procs: dict, roots: list[str], exclude: set[int]) -> list[int]:
     return sorted(out, key=lambda p: procs[p][5])
 
 
+def orphan_lane_servers(procs: dict) -> list[int]:
+    """Lane servers whose registry folder is gone (item 24): a process whose working folder is a deleted ``work-N`` (tools/lane_servers.py
+    starts each server in ``<registry>/<key>/work-N``), and a watchdog (``lane_servers.py watch <dir>``) whose folder no longer exists.
+    Each runs in a session of its own, so the pid is its group."""
+    out = []
+    for pid, v in procs.items():
+        try:
+            cwd = os.readlink(f"/proc/{pid}/cwd")
+        except OSError:
+            cwd = ""
+        deleted = cwd.endswith(" (deleted)") and re.fullmatch(r"work-\d+", Path(cwd[:-len(" (deleted)")]).name) is not None
+        watch = re.search(r"lane_servers\.py watch (\S.*)$", v[1])
+        if deleted or (watch and not Path(watch.group(1)).is_dir()):
+            out.append(pid)
+    return sorted(out)
+
+
+def reap_orphans(procs: dict, kill=None) -> list[int]:
+    """Stops what :func:`orphan_lane_servers` finds, by exact process group (SIGTERM; they are session leaders); returns the pids."""
+    found = [p for p in orphan_lane_servers(procs) if procs[p][3] == p]
+    for pid in found:
+        try:
+            (kill or os.killpg)(pid, signal.SIGTERM)
+        except OSError:
+            pass
+    return found
+
+
 def owning_part(procs: dict, pid: int, groups: dict[int, str]) -> str | None:
     """The part (``groups``: process group -> part) whose process group holds ``pid`` or one of its ancestors."""
     seen = set()
@@ -268,6 +297,7 @@ def cmd_guard(a) -> int:
     history: list[tuple[float, float, float]] = []
     ticks: dict = {}
     reported: set[int] = set()
+    orphans_at = 0.0
     out = Path(a.out)
     with out.open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=FIELDS + ["drill_jvms"])
@@ -281,6 +311,10 @@ def cmd_guard(a) -> int:
             row["drill_jvms"] = len(jvms)
             w.writerow(row)
             fh.flush()
+            if time.time() - orphans_at > 30:        # lane servers whose registry folder is gone (item 24)
+                orphans_at = time.time()
+                for pid in reap_orphans(procs):
+                    print(f"drill_monitor: reaped orphan lane server process group {pid}", file=sys.stderr)
             history.append((row["t"], row["load1"], row["avail_gb"]))
             history = [h for h in history if h[0] >= row["t"] - SHED_SECS - 30]
             rules = stop_rules(history)

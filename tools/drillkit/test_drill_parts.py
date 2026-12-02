@@ -82,6 +82,9 @@ class Parts(unittest.TestCase):
         v = D.BY_NAME["V-console"]
         self.assertEqual(set(v.after), {p.name for p in D.PARTS if "S2" in p.servers and p.name != "V-console"})
         self.assertIn("E-pristine", D.BY_NAME["E-console"].after)
+        for p in D.PARTS:   # the shipped-config window: no S1 client but the pristine part starts before it ends (S1 holds nothing a test saved)
+            if "S1" in p.servers and p.name != "E-pristine":
+                self.assertIn("E-pristine", p.after, p.name)
         for p in D.PARTS:   # fillers never E/P/O
             if p.filler:
                 self.assertNotIn(p.letter, ("E", "E-pristine", "P", "X", "V"), p.name)
@@ -301,6 +304,29 @@ class Monitor(unittest.TestCase):
         row = M.sample(os.getpid(), ticks=ticks)
         self.assertIn("load1", row)
         self.assertIn("pytest_cpu", row)
+
+
+class OrphanLaneServers(unittest.TestCase):
+    """Item 24: the drill monitor reaps a lane server whose registry folder is gone."""
+
+    def test_reaped_when_the_registry_folder_is_gone(self):
+        import shutil
+        import time
+        root = Path(tempfile.mkdtemp(prefix="orphan-lane-"))
+        self.addCleanup(lambda: shutil.rmtree(root, ignore_errors=True))
+        work, other = root / "servers" / "k" / "work-0", root / "kept" / "work-0"
+        work.mkdir(parents=True)
+        other.mkdir(parents=True)
+        gone = subprocess.Popen(["sleep", "300"], cwd=work, start_new_session=True)
+        kept = subprocess.Popen(["sleep", "300"], cwd=other, start_new_session=True)
+        self.addCleanup(lambda: [p.kill() for p in (gone, kept)])
+        shutil.rmtree(root / "servers")
+        procs = M.processes_full()
+        self.assertEqual([p for p in M.orphan_lane_servers(procs) if p in (gone.pid, kept.pid)], [gone.pid])
+        self.assertEqual([p for p in M.reap_orphans(procs) if p in (gone.pid, kept.pid)], [gone.pid])
+        self.assertIsNotNone(gone.wait(timeout=10))
+        time.sleep(0.2)   # wait-ok: a beat for the kept one to show it was not touched
+        self.assertIsNone(kept.poll())
 
 
 class SetupStreak(unittest.TestCase):

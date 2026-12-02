@@ -271,6 +271,7 @@ def attach(base: Path, key: str, start: Callable[[Path], dict], healthy: Callabl
             state.update(work=str(work), holder=int(os.environ.get(ENV_HOLDER) or 0), started_by=os.getpid(), key=key)
             _write(d, state)
             wd = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "watch", str(d)], stdin=subprocess.DEVNULL,
+                                  env={**os.environ, "DRISHTI_WATCH_PIDS": ",".join(str(p) for p in state.get("pids", []) if p)},
                                   stdout=subprocess.DEVNULL, stderr=(d / "watchdog.log").open("a"), start_new_session=True)
             state["watchdog"] = wd.pid
             _write(d, state)
@@ -279,6 +280,7 @@ def attach(base: Path, key: str, start: Callable[[Path], dict], healthy: Callabl
             (d / "attached" / str(pid)).touch()
     if pids is None:
         _HELD.add(d)
+        _install_signals()
     return state
 
 
@@ -296,21 +298,48 @@ def release(d: Path) -> None:
 
 @atexit.register
 def _release_all() -> None:
+    """This process lets go of every lane server it holds (exit, pytest's session end, a signal)."""
     for d in list(_HELD):
         with contextlib.suppress(Exception):
             release(d)
+
+
+def _on_signal(signum, _frame) -> None:
+    """SIGTERM / SIGINT / SIGHUP: let go of the held servers, then die of the signal as it would have (no orphan after a killed run)."""
+    _release_all()
+    signal.signal(signum, signal.SIG_DFL)
+    os.kill(os.getpid(), signum)
+
+
+def _install_signals() -> None:
+    """Once, in the main thread, for the signals still at their default (a handler a test run set stays)."""
+    for name in ("SIGTERM", "SIGINT", "SIGHUP"):
+        sig = getattr(signal, name, None)
+        with contextlib.suppress(ValueError, OSError):       # not the main thread
+            if sig is not None and signal.getsignal(sig) in (signal.SIG_DFL, signal.default_int_handler):
+                signal.signal(sig, _on_signal)
+
+
+def pytest_sessionfinish(session=None, exitstatus=None) -> None:
+    """The pytest hook (re-exported by the test harness plugin): the session's end lets go of the servers it holds."""
+    _release_all()
 
 
 def watch(d: Path) -> None:
     """The reaper: stops the server once nothing attached is alive and the holder is gone, or cleans up once the server died."""
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     idle = 0
+    known: list[int] = [int(p) for p in os.environ.get("DRISHTI_WATCH_PIDS", "").split(",") if p.isdigit()]   # the server's processes, remembered: the state goes with its folder
     while True:
         time.sleep(POLL_SECONDS)   # wait-ok: the reaper's poll
+        if not d.is_dir():                                   # the registry folder is gone (a lane or run cleaned up): nothing left to find the server by
+            _kill([p for p in known if p])
+            return
         with _locked(d):
             state = _read(d)
             if not state or state.get("watchdog") not in (None, os.getpid()):
                 return                                       # stopped, or replaced by a newer server with its own watchdog
+            known = [p for p in state.get("pids", []) if p]
             if not all(alive(p) for p in state.get("pids", [])):
                 _stop_locked(d, state)                       # the server or console died: the rest stopped, the next asker starts anew
                 return

@@ -193,6 +193,8 @@ production too, so the lane also tests that one person's session never leaks int
 - **No orphans.** A watchdog per server (`lane_servers.py watch`) stops the server and the console once no attached process is alive and
   the lane's holder (`DRISHTI_LANE_HOLDER_PID`, the drill's lane shell) is gone; a worker killed outright is pruned by its pid. The last
   worker out stops them at once; the drill stops every lane server at the lane's end (`lane_servers.py stop <dir>`).
+- **The shipped-config window (the pristine phase).** S1 shows what a customer sees only until a test saves something on it, so the window is ordering, not a second server and not a product hook: the gate warms S1 (nothing saved), `E-pristine` (`-m pristine`: the walk and the snapshots) runs first, and every other S1 client (E-console, E-java, P-console, P-java, X-console) is `after=("E-pristine",)` in `drill_parts.py` (a test guards it); the own-slot parts use servers of their own. A pristine test that differs only because of state a test saved is a part-order bug, never a golden to re-record.
+- **Item 24, no server outlives its run.** The process that attaches lets go at exit, at pytest's session end (the harness plugin) and on SIGTERM, SIGINT or SIGHUP; the watchdog is given the server's pids and stops them when the registry folder is deleted (it had returned and left them running); the drill monitor (`drill_monitor.py guard`, every 30 s) stops, by process group, a `work-N` server whose folder is deleted and a watchdog whose registry is gone.
 - **The serial group.** A test that changes server-wide state on the lane's server (module or mnemonic switches, admin settings, users and
   roles, lake data others read, the signed-out user's page customizations, edition, connectors) is marked `serial`. The drill runs the lane
   with `-m "not serial"` on its workers, then `-n 0 -m serial` on the same server (`DRISHTI_LANE_DIR` is the lane's folder for both runs);
@@ -1126,7 +1128,7 @@ build's CPU budget.
 |---|---|---|---|
 | G (the gate) | - | tests marked `static`; the docs and help console files; `testing/drishti-it` and the rule classes the gate's build runs | G |
 | E-pristine | S1 | marked `pristine`, or importing `snapshot_pages` / `snapshots` or the walk (`page_walk.sitemap_addresses`): shipped content only | W1 |
-| P-console, P-java | S1 + S2 | `lane_stack(profile="in-tree")`; modules-it classes on `PackagedServer.shared(Profile.IN_TREE)` (through their helpers) | W1-W2 |
+| P-console, P-java | S1 + S2 | `lane_stack(profile="in-tree")`; modules-it classes on `PackagedServer.shared(Profile.IN_TREE)` (through their helpers); after E-pristine | W1-W2 |
 | O-console, O-java, O-tools, O-anywhere, O-dropin | own slots | `own-browser-servers.txt`; `own-test-servers.txt` (every reason but timing); `test_own_tool_servers.py` OWN; the release from another folder; the drop-in test | W1-W3 |
 | N-java | - | every other Java class (the gate's, the timing tag and Testcontainers left out); modules-it classes with no server | W1 |
 | E-console, E-java | S1 | every other browser file (`drill_plan.classify`); modules-it classes on `Profile.OPEN` only | W2 |

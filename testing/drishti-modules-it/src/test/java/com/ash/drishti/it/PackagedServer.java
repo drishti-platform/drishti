@@ -41,7 +41,7 @@ import java.util.stream.Stream;
  * the site's {@code config/} linked in, a Delta lake of the committed test data, its own data folder. Nothing of the kernel's or of a module's
  * class path is shared with the test: the answers come over HTTP, as a client reads them.
  *
- * <p>Two kinds (docs/plans/TEST_SERVERS_REPLAN.md, section (c)): the lane's server of a {@link Profile} ({@link #shared}), one per profile for
+ * <p>Two kinds (docs/architecture/TEST_HARNESS.md section 3.32): the lane's server of a {@link Profile} ({@link #shared}), one per profile for
  * every test JVM of the lane, over the ONE shared lake the browser lanes read, started and reaped by {@code tools/lane_servers.py ensure}; and
  * a class's own ({@link #start}), only for a class listed with its reason in {@code own-test-servers.txt}, stopped by the process this class
  * started, never by a name.
@@ -302,7 +302,7 @@ final class PackagedServer implements AutoCloseable {
         return py;
     }
 
-    // ------------------------------------------------------------------------------------------------ lakes (TEST_SERVERS_REPLAN (a), (c))
+    // ------------------------------------------------------------------------------------------------ lakes (TEST_HARNESS 3.32)
 
     /** The committed test data's last business date: the golden's dates (2026-09-28 to 2026-09-30) end on it. */
     static final String DATA_AS_OF = "2026-09-30";
@@ -489,7 +489,7 @@ final class PackagedServer implements AutoCloseable {
         env.put("USERPROFILE", home.toString());
     }
 
-    // ------------------------------------------------------------------------------------------------ lane servers (TEST_SERVERS_REPLAN (c))
+    // ------------------------------------------------------------------------------------------------ lane servers (TEST_HARNESS 3.32)
 
     /**
      * A lane server's configuration: a name and the settings beside the common ones (the shared lake, demo off, offline, the lake's

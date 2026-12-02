@@ -14,7 +14,7 @@
 
 """Lane servers (tools/lane_servers.py; TEST_HARNESS.md, "Lane servers"): one server per lane for every process that asks, stopped by
 the last one out, and by the watchdog when the processes attached to it were killed outright (no orphan servers); ``ensure`` does the same for
-the Java test JVMs (TEST_SERVERS_REPLAN (c)). A ``sleep`` (or Python's http.server) stands in
+the Java test JVMs (TEST_HARNESS 3.32). A ``sleep`` (or Python's http.server) stands in
 for the server."""
 from __future__ import annotations
 
@@ -144,7 +144,7 @@ def _http_spec(tmp_path) -> dict:
 
 
 def test_ensure_starts_once_for_every_jvm_and_the_watchdog_reaps_it_when_they_are_gone(tmp_path):
-    """TEST_SERVERS_REPLAN (c), proof P6 in small: two test JVMs (stand-ins) ask; one start, both attached; both killed: no orphan."""
+    """TEST_HARNESS 3.32, proof P6 in small: two test JVMs (stand-ins) ask; one start, both attached; both killed: no orphan."""
     jvms = [subprocess.Popen(["sleep", "300"], start_new_session=True) for _ in range(2)]
     spec = _http_spec(tmp_path)
     first = _ensure(tmp_path, [jvms[0].pid], spec)

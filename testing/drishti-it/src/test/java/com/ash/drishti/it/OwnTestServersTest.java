@@ -28,7 +28,7 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 /**
- * One built lake and one server per lane (the owner's rule, shared-test-servers; docs/plans/TEST_SERVERS_REPLAN.md, sections (c) and (e)): a
+ * One built lake and one server per lane (the owner's rule, shared-test-servers; docs/architecture/TEST_HARNESS.md section 3.32): a
  * test class under {@code testing/} or {@code kernel/} that starts its own packaged server ({@code PackagedServer.start}) fails the build
  * unless it is listed in {@code own-test-servers.txt} with a reason of {@link #REASONS}; every other class asks the lane's server of a
  * profile ({@code PackagedServer.shared}). The list never grows past {@link #CEILING}, which only goes down. No test builds a lake

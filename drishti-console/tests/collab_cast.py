@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The collaboration files' people and trade on the lane's common server (TEST_SERVERS_REPLAN: isolation of saves, assertions on own items).
+"""The collaboration files' people and trade on the lane's common server (TEST_HARNESS 3.32: isolation of saves, assertions on own items).
 
 The collaboration browser files (comments, shares, discussions, pictures, view states) used a server each, with the people ann, ravi, rng and
 cmp and the demo's trade 1000001. On the lane's common server S1 every worker of every file runs at once, so each file and worker gets:

@@ -84,7 +84,7 @@ class PackagedVarGoldenTest {
     }
 
     /**
-     * The golden's cases of one date (two windows x two currencies), each class a date (each under 300 s, TEST_SERVERS_REPLAN (c)):
+     * The golden's cases of one date (two windows x two currencies), each class a date (each under 300 s, TEST_HARNESS 3.32):
      * this class 2026-09-28, {@link PackagedVarGoldenSept29Test} and {@link PackagedVarGoldenSept30Test} the others. The three dates together
      * ask more than 1,500 scopes, as the one class did: each date more than a third of them.
      */

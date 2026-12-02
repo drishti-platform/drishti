@@ -12,8 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The lane profile: the ONE configuration of the drill's shared test servers (docs/plans/TEST_SERVERS_REPLAN.md, section (a), its revision
-of 2026-12-01 00:40 and revision 3). Every query and view test runs on a server started from one of the profiles below; a test never adds
+"""The lane profile: the ONE configuration of the drill's shared test servers (docs/architecture/TEST_HARNESS.md section 3.32). Every query and view test runs on a server started from one of the profiles below; a test never adds
 settings of its own (wb_live.lane_stack refuses them), so no settings key ever starts another server. The profiles differ only where a
 setting cannot be asked per request:
 

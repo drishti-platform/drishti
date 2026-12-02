@@ -1,4 +1,4 @@
-# Test files that start a Drishti server of their own (docs/plans/TEST_SERVERS_REPLAN.md, section (e); guard: test_own_servers.py).
+# Test files that start a Drishti server of their own (docs/architecture/TEST_HARNESS.md section 3.32; guard: test_own_servers.py).
 # One line a file: the file, then why. "own:" = a setting fixed at start or a server-wide change that forces a server of its own (stays,
 # allow-listed); "not yet converted:" = a file still to move onto the lane's common server (the replan's group in brackets). The guard fails
 # a file that starts its own server and is not here, a stale entry, and more entries than the ceiling; the ceiling only goes down.

@@ -29,7 +29,7 @@ import java.util.Map;
  * source's order). The tier is the default (mapped) unless {@code -Dsbs.tier=heap} (Profile.onTier). Skipped when no folder of Risk JARs is
  * given (-Ddrishti.risk.jars).
  *
- * <p>Two classes (each under 300 s, TEST_SERVERS_REPLAN (c)): {@link ExposureHomesTablesSideBySideTest} (the Home tables and the pages) and
+ * <p>Two classes (each under 300 s, TEST_HARNESS 3.32): {@link ExposureHomesTablesSideBySideTest} (the Home tables and the pages) and
  * {@link ExposureHomesOfficialSideBySideTest} (the official record); this class holds what both do.
  */
 final class ExposureHomesSideBySide {

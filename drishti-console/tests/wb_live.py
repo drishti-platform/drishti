@@ -220,7 +220,7 @@ def _stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", shar
         from pack_views import with_source_packs
         extra_env = {**extra_env, "DRISHTI_PACKS": with_source_packs(extra_env["DRISHTI_PACKS"])}
     if lane_servers.enabled() and work is None and (shared or lane or (not extra_env and not auth)):
-        # the lane's common server (TEST_SERVERS_REPLAN.md): the default set-up, and a shared one whose settings are the profile's own
+        # the lane's common server (TEST_HARNESS 3.32): the default set-up, and a shared one whose settings are the profile's own
         # (var_stack.var_server's); the file keeps its own names on it. Any other setting is refused: the file starts its own server.
         profile = lane_profile.profile_of(extra_env)
         if profile is None:
@@ -271,7 +271,7 @@ def _stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m", shar
             next(gen, None)
 
 
-#: the drill's own-server slots (tools/lane_servers.py slot("own", OWN_SLOTS); TEST_SERVERS_REPLAN, the drill design of 2026-12-01 08:46): a
+#: the drill's own-server slots (tools/lane_servers.py slot("own", OWN_SLOTS); TEST_HARNESS 3.32): a
 #: server a file must have to itself waits for one, so the drill never runs more than its profiles' servers plus these
 OWN_SLOTS = 3
 
@@ -460,7 +460,7 @@ def _start_stack(tmp_path_factory, extra_env, work=None, auth=False, heap="768m"
             proc.wait(10)
 
 
-# ---- the lane's common server (docs/plans/TEST_SERVERS_REPLAN.md, its revision of 2026-12-01 00:40) --------------------------------------
+# ---- the lane's common server (docs/architecture/TEST_HARNESS.md section 3.32) --------------------------------------
 # ONE server and one console per lane for every worker, started from the lane profile (tools/lane_profile.py), sign-in on. A test never
 # adds settings: lane_stack takes a profile name and nothing else. Each worker signs in once as its own user (t-<lane>-<n>, an
 # administrator): its browser contexts carry that session (worker_cookies, added by conftest and browser_harness to every context), and
@@ -645,7 +645,7 @@ def lane_stack(tmp_path_factory, profile: str = "auth", **refused) -> "Stack":
     server of its own and is listed in own-browser-servers.txt."""
     import lane_servers
     if refused:
-        raise TypeError(f"lane_stack takes a profile, never settings of a file's own: {sorted(refused)} (TEST_SERVERS_REPLAN.md)")
+        raise TypeError(f"lane_stack takes a profile, never settings of a file's own: {sorted(refused)} (TEST_HARNESS 3.32)")
     if profile not in lane_profile.PROFILES:
         raise ValueError(f"no lane profile {profile!r}: one of {lane_profile.PROFILES}")
     if jar() is None or not JAVA.exists():

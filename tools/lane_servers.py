@@ -21,7 +21,7 @@ it exits. The processes run in sessions of their own (a worker that crashes neve
 (``python lane_servers.py watch <dir>``, one per server) reaps them: once no attached process is alive and the lane's holder (the drill's
 lane shell, ``DRISHTI_LANE_HOLDER_PID``) is gone, it stops the server and the console and removes the state. No orphan servers.
 
-``DRISHTI_SERVERS_DIR``: the drill's ONE registry of servers (docs/plans/TEST_SERVERS_REPLAN.md, revision 3: lanes share servers and lakes,
+``DRISHTI_SERVERS_DIR``: the drill's ONE registry of servers (docs/architecture/TEST_HARNESS.md section 3.32: lanes share servers and lakes,
 as in production; drill.sh exports ``$DRILL_TMP/servers`` once and sets ``DRISHTI_LANE_HOLDER_PID`` to its own pid), so every lane, pytest and
 Java alike, asks the same server of a profile. Else ``DRISHTI_LANE_DIR``: the lane's folder (the lane's serial group, a second pytest run,
 attaches to the very server the parallel run used); unset, the caller's default (the test run's shared folder). A server of a profile is
@@ -36,7 +36,7 @@ count against the same slots. ``DRISHTI_LANE_SERVERS=0`` turns lane servers off 
 server of one key (the drill's S2 in-tree, before S2 starts as var-all).
 
 ``python tools/lane_servers.py ensure [--dir <registry>] --key <profile> --attach-pid <pid> [--attach-pid <pid>...] --cmd-file <json>``:
-the same machinery for a process that is not Python (the Java ITs, TEST_SERVERS_REPLAN (c)): under the registry's lock, the server of the
+the same machinery for a process that is not Python (the Java ITs, TEST_HARNESS 3.32): under the registry's lock, the server of the
 profile (keyed by :func:`profile_key` when the command file runs a ``-jar`` over ``DRISHTI_DELTA_ROOT``) is started from the command file
 when none runs (or the one there is dead or unhealthy), its health asked until it answers, the given processes attached (a Java test fork
 and the Maven run that forked it: the server outlives the fork, never the run), and the state printed as one JSON line. The

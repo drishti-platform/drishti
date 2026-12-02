@@ -23,7 +23,7 @@
   taller than its content, the main content using the width; a drishti-inputs Form on the page by tests/form_layout.py's measure.
 
 The walk and the visual snapshots (test_snapshots_<group>_browser.py, four files: snapshot_pages.py GROUPS) are the PRISTINE phase
-(TEST_SERVERS_REPLAN revision 2026-12-01 00:40, 3): marked ``pristine``, they run first, on the lane's common server S1 (tools/lane_profile.py
+(TEST_HARNESS 3.32): marked ``pristine``, they run first, on the lane's common server S1 (tools/lane_profile.py
 ``auth``: the data inbox on, the Markets lens beside the default ones) before any other test has saved anything there, so every page shows
 shipped content only. The sitemap walk is four shards (SHARDS) and every test here is ``spread``: the lane's workers walk side by side.
 

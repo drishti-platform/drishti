@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The Home template in a real browser, on the lane's shared server (docs/architecture/ROLE_HOME_SUTRAS.md 7; TEST_SERVERS_REPLAN rev 3):
+"""The Home template in a real browser, on the lane's shared server (docs/architecture/ROLE_HOME_SUTRAS.md 7; TEST_HARNESS 3.32):
 all twelve Homes (risk manager, trader, operations, risk officer, credit officer, desk head, risk controller, quant, market data, economist,
 administrator, genomicist), each drawn dense by the Drishti Elements painter, and the density guard in both
 directions at 1366x768 and 1920x1080: at least the Home's minimum of panels and figures above the fold (not sparse), no panel taller than the

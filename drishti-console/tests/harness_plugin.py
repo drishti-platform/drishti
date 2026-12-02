@@ -31,7 +31,7 @@ MARKERS = (
     "spread: a small independent test; under --dist loadgroup it is a work unit of its own (TEST_HARNESS.md)",
     "browser: drives a browser (informational)",
     "xdist_group(name): run with the other tests of that group on one worker",
-    "pristine: reads the lane's common server before any other test saved anything there (the page walk, the visual snapshots: shipped content only); the drill runs -m pristine first (TEST_SERVERS_REPLAN revision 2026-12-01 00:40, 3)",
+    "pristine: reads the lane's common server before any other test saved anything there (the page walk, the visual snapshots: shipped content only); the drill runs -m pristine first (TEST_HARNESS 3.32)",
     "serial: changes server-wide state on the lane's server (TEST_HARNESS.md, \"Lane servers\"): the drill runs it after the parallel run, -n 0, and it restores what it changed",
 )
 

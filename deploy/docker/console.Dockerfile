@@ -7,7 +7,7 @@
 # build works too.
 FROM python:3.13-slim AS pyodide
 WORKDIR /src
-COPY tools/calcruntime.py tools/calcruntime.py
+COPY tools/calcruntime.py tools/javacmd.py tools/
 COPY drishti-console/web/static/vendor/ drishti-console/web/static/vendor/
 RUN python tools/calcruntime.py && rm -rf /root/.cache/drishti
 

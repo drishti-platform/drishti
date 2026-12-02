@@ -328,7 +328,7 @@ def test_a_big_page_renders_once_per_source_version_and_answers_fast(tmp_path):
     lib.guides = {"big": g}
     renders = []
     real = guides.Library._html
-    lib._html = lambda path, text=None, section="", split=None: (renders.append(1), real(lib, path, text, section, split))[1]
+    lib._html = lambda *a, **k: (renders.append(1), real(lib, *a, **k))[1]
     out = []
     threads = [threading.Thread(target=lambda: out.append(lib.render("big"))) for _ in range(4)]
     [t.start() for t in threads]
@@ -346,9 +346,8 @@ def test_a_big_page_renders_once_per_source_version_and_answers_fast(tmp_path):
 #: ``section:``), never raised.
 HELP_PAGE_BUDGET = 350 * 1024
 #: Pages already above the budget when it was set (KB, rounded up): a ratchet, they may not grow, and each leaves this list when it is split.
-OVER_BUDGET = {"changelog": 1900, "configuration": 1300, "docs-guides-var-guide": 900, "docs-tutorials-02-var-from-the-bank-to-a-trade": 900,
-               "rachana-reference": 900, "api": 720, "cli-guide": 560, "operations": 550, "build-guide": 540, "docs-architecture-kernel-and-modules": 490,
-               "docs-plans-lenses-proposals": 470, "docs-architecture-data-architecture": 460, "developer-guide": 440, "docs-architecture-architecture": 400}
+OVER_BUDGET = {"configuration": 1300, "docs-guides-var-guide": 900, "docs-tutorials-02-var-from-the-bank-to-a-trade": 900,
+               "rachana-reference": 900, "api": 720, "cli-guide": 560, "operations": 550, "build-guide": 540, "developer-guide": 440}
 
 
 def test_no_help_page_is_above_the_size_budget():
@@ -384,3 +383,87 @@ def test_the_elements_api_reference_is_one_page_per_library_under_an_index():
     symbols = re.findall(r"^#### `([A-Za-z_][\w]*)", doc, re.M)
     covered = " ".join(lib.render(c.slug)["text"] for c in kids.values())
     assert all(sym in covered for sym in symbols), "every public symbol is on a library page (and so in the Help search)"
+
+
+def _split_library(tmp_path, body: str, rows: str, pack: int | None = None):
+    """A library over one document written to ``tmp_path``, listed by ``rows`` (help.yaml guide rows)."""
+    import core.guides as guides
+    from core.guides import Library
+    docs = tmp_path / "docs"
+    docs.mkdir(exist_ok=True)
+    (docs / "D.md").write_text(body, encoding="utf-8")
+    cat = tmp_path / "help.yaml"
+    cat.write_text("sections:\n  - id: build\n    groups:\n      - title: G\n        guides:\n" + rows, encoding="utf-8")
+    sections = [{"id": "build", "name": "Build"}]
+    if pack is not None:
+        guides.AUTO_PACK = pack
+    return Library(tmp_path, cat, docs, [], sections)
+
+
+DOC = ("# Doc\n\nIntro words. [one](#one) [two](#two-deep) [three](#three)\n\n## Contents\n\nIndex.\n\n## One\n\nBody one.\n\n### Same\n\nx\n\n"
+       "## Two\n\n#### Two deep\n\n````\n```\n## Fenced\n```\n## Not a heading\n````\n\n### Same\n\ny [back](#one)\n\n## Three\n\nBody three.\n")
+ROWS = ("          - { slug: d, doc: D.md, title: D, children: [\n"
+        "              { slug: d-one, doc: D.md, title: One, section: One, until: Two },\n"
+        "              { slug: d-two, doc: D.md, title: Two, section: Two, until: \"@end\" } ], section: \"@intro\" }\n")
+
+
+def test_a_page_runs_from_its_heading_until_another_and_a_fence_keeps_its_own_marker(tmp_path):
+    lib = _split_library(tmp_path, DOC, ROWS)
+    one, two = lib.render("d-one")["text"], lib.render("d-two")["text"]
+    assert "Body one" in one and "Body three" not in one and "Two deep" not in one
+    assert "Body three" in two and "Not a heading" in two, "until @end runs to the end; the four-backtick block is code, not headings"
+    assert "Fenced" in two and "Intro words" in lib.render("d")["text"] and "Body one" not in lib.render("d")["text"]
+
+
+def test_anchors_follow_the_split_in_links_contextual_targets_and_repeats(tmp_path):
+    lib = _split_library(tmp_path, DOC, ROWS)
+    assert lib.address("d#two-deep") == "d-two#two-deep" and lib.address("d#same-1") == "d-two#same-1" and lib.address("d#same") == "d-one#same"
+    assert lib.address("d#two") == "d-two" and lib.address("d#contents") == "d#contents" and lib.address("elsewhere#x") == "elsewhere#x"
+    parent = lib.render("d")["html"]
+    assert 'href="/help/d-one"' in parent and 'href="/help/d-two#two-deep"' in parent
+    two = lib.render("d-two")["html"]
+    assert 'href="/help/d-one"' in two and 'id="same-1"' in two and 'id="two-deep"' in two, "a repeated heading keeps its document-wide anchor on its page"
+
+
+def test_split_auto_packs_the_sections_of_a_big_document_into_pages_that_cover_it_once(tmp_path):
+    import core.guides as guides
+    saved = guides.AUTO_PACK
+    try:
+        lib = _split_library(tmp_path, DOC, "          - { slug: d, doc: D.md, title: D, split: auto }\n", pack=60)
+        kids = [g for g in lib.guides.values() if g.parent == "d"]
+        assert [k.slug for k in kids][:1] == ["d-2"] and all(k.title.startswith("D: ") and " to " in k.title for k in kids)
+        pages = [lib.render(s)["text"] for s in ("d", *[k.slug for k in kids])]
+        for word in ("Intro words", "Body one", "Body three", "Not a heading"):
+            assert sum(word in t for t in pages) == 1, word
+        assert 'href="/help/d-2"' in lib.render("d")["html"], "the first page lists the others"
+    finally:
+        guides.AUTO_PACK = saved
+
+
+def test_every_split_document_is_on_its_pages_once_and_its_targets_resolve():
+    from pathlib import Path as _P
+    import yaml
+    from core.guides import INTRO, Library, _scan, _span
+    console = _P(__file__).resolve().parents[1]
+    lib = Library(console, console / "config" / "help.yaml", console.parent / "docs", [])
+    for slug, g in lib.guides.items():
+        if g.section != INTRO or not g.children:
+            continue
+        lines = g.path.read_text(encoding="utf-8").splitlines()
+        heads = _scan(lines)
+        covered = []
+        for page in (g, *g.children):
+            span = _span(lines, heads, page.section, page.until)
+            assert span, f"{page.slug}: heading not found: {page.section!r} until {page.until!r}"
+            covered += list(range(span[2], span[3]))
+        h2 = [k for k, h in enumerate(heads) if h[1] == 2]
+        assert not [k for k in h2 if covered.count(k) != 1], f"{slug}: every ## section is on exactly one page"
+    data = yaml.safe_load((console / "config" / "help.yaml").read_text(encoding="utf-8"))
+    for table in ("contextual", "knowledge"):
+        for key, target in (data.get(table) or {}).items():
+            where = lib.address(str(target))
+            page, _, anchor = where.partition("#")
+            assert page in lib.guides, f"{table}.{key}: {target} -> {where}: no such page"
+            if anchor and lib.guides[page].kind != "document" or anchor and "#" in where:
+                ids = lib.render(page)["html"]
+                assert f'id="{anchor}"' in ids, f"{table}.{key}: {target} -> {where}: the page has no such anchor"

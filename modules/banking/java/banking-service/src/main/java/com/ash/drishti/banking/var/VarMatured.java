@@ -193,9 +193,46 @@ record VarMatured(Map<String, Map<String, Integer>> records, String check, Strin
         int read(Set<String> wanted, java.util.function.BiConsumer<String, String> sink);
     }
 
-    /** The feed through the router: the maturity column when the source keeps it, else the named trades' documents. */
+    /** Documents fetched in one batch when the feed has to read trades one by one. */
+    static final int FETCH_BATCH = 256;
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(VarMatured.class);
+
+    /** What the feed needs of the router: a seam, so the read order can be tested. */
+    interface Reader {
+        Optional<ColumnSet> columns(String kind, List<String> paths, AsOf asOf, Duration budget);
+
+        /** Every document of the kind in one pass per source; false, having given nothing, when it cannot. */
+        boolean documents(String kind, AsOf asOf, java.util.function.Consumer<EntityDocument> sink);
+
+        Map<EntityRef, EntityDocument> fetchAll(List<EntityRef> refs, Duration budget, AsOf asOf);
+    }
+
     static Feed feed(SourceRouter router, AsOf asOf) {
+        return feed(new Reader() {
+            @Override
+            public Optional<ColumnSet> columns(String kind, List<String> paths, AsOf a, Duration budget) {
+                return router.columns(kind, paths, a, budget);
+            }
+
+            @Override
+            public boolean documents(String kind, AsOf a, java.util.function.Consumer<EntityDocument> sink) {
+                return router.documents(kind, a, sink);
+            }
+
+            @Override
+            public Map<EntityRef, EntityDocument> fetchAll(List<EntityRef> refs, Duration budget, AsOf a) {
+                return router.fetchAll(refs, budget, a);
+            }
+        }, asOf);
+    }
+
+    /**
+     * The maturity column when the source keeps it; else one pass over the trade documents (never one read per trade: each opens
+     * a scan, the storm of the start); else the named trades in batches of {@link #FETCH_BATCH}, one batch after the other.
+     */
+    static Feed feed(Reader router, AsOf asOf) {
         return (wanted, sink) -> {
+            long deadline = System.nanoTime() + BUDGET.toNanos();
             Optional<ColumnSet> columns = router.columns(TRADE_KIND, List.of(MATURITY), asOf, BUDGET);
             if (columns.isPresent()) {
                 ColumnSet c = columns.get();
@@ -208,19 +245,40 @@ record VarMatured(Map<String, Map<String, Integer>> records, String check, Strin
                 }
                 return found;
             }
+            LOG.info("The trade feed gave no {} column for {}: reading the trade documents in one pass", MATURITY, asOf);
+            int[] found = {0};
+            boolean passed;
+            try {
+                passed = router.documents(TRADE_KIND, asOf, d -> {
+                    if (wanted.contains(d.ref().id()) && d.data() instanceof DataNode.Obj o && !o.get(MATURITY).isNull()) {
+                        sink.accept(d.ref().id(), o.get(MATURITY).asText());
+                        found[0]++;
+                    }
+                });
+            } catch (IllegalStateException partial) {
+                passed = false;
+                found[0] = 0;
+                LOG.info("The trade documents could not be read in one pass ({}): reading the named trades in batches", partial.getMessage());
+            }
+            if (passed) {
+                return found[0];
+            }
             if (wanted.size() > FETCHED_TRADES) {
                 return -1;
             }
             List<EntityRef> refs = new ArrayList<>();
             wanted.forEach(t -> refs.add(new EntityRef(TRADE_KIND, t)));
-            int found = 0;
-            for (Map.Entry<EntityRef, EntityDocument> e : router.fetchAll(refs, BUDGET, asOf).entrySet()) {
-                if (e.getValue() != null && e.getValue().data() instanceof DataNode.Obj o && !o.get(MATURITY).isNull()) {
-                    sink.accept(e.getKey().id(), o.get(MATURITY).asText());
-                    found++;
+            for (int from = 0; from < refs.size(); from += FETCH_BATCH) {
+                Duration left = Duration.ofNanos(Math.max(1, deadline - System.nanoTime()));
+                List<EntityRef> batch = refs.subList(from, Math.min(refs.size(), from + FETCH_BATCH));
+                for (Map.Entry<EntityRef, EntityDocument> e : router.fetchAll(batch, left, asOf).entrySet()) {
+                    if (e.getValue() != null && e.getValue().data() instanceof DataNode.Obj o && !o.get(MATURITY).isNull()) {
+                        sink.accept(e.getKey().id(), o.get(MATURITY).asText());
+                        found[0]++;
+                    }
                 }
             }
-            return found;
+            return found[0];
         };
     }
 }

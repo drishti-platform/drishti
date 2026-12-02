@@ -339,6 +339,8 @@ def audit_one(page: dict, s: Scan | None = None) -> list[str]:
     """What in the contract no longer matches ALL the kind's committed rows (contracts.py check reads a sample of them)."""
     if not page["files"]:
         return []
+    if page["pack"] not in {m["pack"] for m in C.mnemonics(PACKS)}:
+        return []        # a module's own pack (genomics) has no commands: its contracts are the module's light format (conformance checks them)
     c = contract(page["pack"], page["kind"])
     if not c:
         return [f"{page['name']}: no contract"]

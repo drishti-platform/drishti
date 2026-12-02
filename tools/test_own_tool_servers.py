@@ -94,7 +94,7 @@ def scan() -> dict[str, list[str]]:
     found = {}
     for p in sorted(TOOLS.rglob("test_*.py")):
         rel = p.relative_to(TOOLS).as_posix()
-        if p.name == Path(__file__).name or any(part in (".venv", "cache", "node_modules") for part in p.parts):
+        if p.name == Path(__file__).name or any(part in (".venv", "cache", "node_modules") for part in p.parts):   # IGNORE pattern: a user's own environment is skipped
             continue
         hits = findings(p)
         if hits:

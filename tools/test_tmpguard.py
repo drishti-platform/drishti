@@ -105,7 +105,7 @@ def test_every_tool_command_line_points_tempfile_at_the_drishti_folder():
     for p in TOOLS.rglob("*.py"):
         rel = p.relative_to(root).as_posix()
         name = p.name
-        if (any(part in (".venv", "node_modules", "__pycache__", "tests") for part in p.parts) or name.startswith("test_") or name == "conftest.py"
+        if (any(part in (".venv", "node_modules", "__pycache__", "tests") for part in p.parts) or name.startswith("test_") or name == "conftest.py"   # IGNORE pattern: a user's own environment is skipped
                 or name in ("tmpguard.py", "javacmd.py") or rel in TEMPFILE_ENTRY_OK):
             continue
         text = p.read_text(encoding="utf-8")

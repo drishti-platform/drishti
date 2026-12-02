@@ -279,7 +279,7 @@ def console_units(root: Path = ROOT) -> list[Unit]:
 
 def tools_units(root: Path = ROOT) -> list[Unit]:
     """Every tools test file and tests folder (the units tools/drill.sh's tools parts run), and the TOOLS_EXTRA folders."""
-    skip = {".venv", "cache", "node_modules"}
+    skip = {".venv", "cache", "node_modules"}   # IGNORE pattern: a user's own environment in the tree is never scanned
     tools = root / "tools"
     files = sorted(p for p in tools.rglob("test_*.py")
                    if not skip & set(p.relative_to(tools).parts[:-1]) and "tests" not in p.relative_to(tools).parts[:-1])

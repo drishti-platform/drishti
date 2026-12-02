@@ -160,7 +160,7 @@ class Membership(unittest.TestCase):
         _write(self.root, "tools/lake/test_build.py")
         _write(self.root, "tools/loaders/tests/test_feeds.py")
         _write(self.root, "tools/test_cli.py")
-        _write(self.root, "tools/.venv/lib/test_vendored.py")
+        _write(self.root, "tools/.venv/lib/test_vendored.py")   # IGNORE pattern: a user's own environment is skipped
         _write(self.root, "compute/drishti-compute/src/test/python/test_sdk.py")
         got = {u.path: u.segments for u in D.tools_units(self.root)}
         self.assertEqual(got["tools/test_own_tool_servers.py"], {"main": "N-tools"})
@@ -170,7 +170,7 @@ class Membership(unittest.TestCase):
         self.assertEqual(got["tools/test_cli.py"], {"main": "N-tools"})
         self.assertEqual(got["compute/drishti-compute/src/test/python"], {"main": "N-tools"})
         self.assertNotIn("tools/loaders/tests/test_feeds.py", got)
-        self.assertFalse(any(".venv" in p for p in got))
+        self.assertFalse(any(".venv" in p for p in got))   # IGNORE pattern check
         _write(self.root, "tools/drillkit/lake-writers.txt", "tools/gone/test_x.py stale\n")
         self.assertTrue(any("stale" in b for b in D.problems(D.tools_units(self.root), self.root, tracked=[])))
 

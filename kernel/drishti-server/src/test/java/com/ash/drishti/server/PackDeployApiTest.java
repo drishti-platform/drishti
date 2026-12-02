@@ -54,7 +54,6 @@ import org.springframework.test.web.servlet.ResultActions;
  */
 @SpringBootTest(properties = {"drishti.packs.dir=${drishti.test.dir}/pack-deploy/packs",
         "drishti.packs.installed-dir=${drishti.test.dir}/pack-deploy/installed", "drishti.packs.overlay=${drishti.test.dir}/pack-deploy/added.yaml",
-        "drishti.packs.settings-dir=${drishti.test.dir}/pack-deploy/settings",
         "drishti.packs.deploy.history-file=${drishti.test.dir}/pack-deploy/history.jsonl",
         "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.sources.connectors-dir=${drishti.test.dir}/pack-deploy/connectors",

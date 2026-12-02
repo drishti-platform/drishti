@@ -1210,8 +1210,6 @@ drishti:
       trusted-keys: {}                       # publisher -> Ed25519 public key (tools/packreg keygen prints it)
       max-archive-mb: 50  # largest pack archive the registry accepts
       max-unpacked-mb: 200  # largest an archive may unpack to
-    # The administrator's data-source overrides, one file per pack (Admin → Packs → Data source); redeploying a pack keeps them.
-    settings-dir: ${DRISHTI_PACKS_SETTINGS:${drishti.data.dir}/packs/settings}
     deploy:                                # Admin → Packs → Deploy archive (the archive carries the pack only, never data)
       max-archive-mb: 50                   # larger uploads are refused with 413
       max-unpacked-mb: 200  # largest a deployed archive may unpack to (a zip bomb stops here)

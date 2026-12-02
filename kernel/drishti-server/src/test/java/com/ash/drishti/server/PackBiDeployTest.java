@@ -45,7 +45,6 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties = {"drishti.packs.dir=${drishti.test.dir}/pack-bi-deploy/packs",
         "drishti.packs.installed-dir=${drishti.test.dir}/pack-bi-deploy/installed",
         "drishti.packs.overlay=${drishti.test.dir}/pack-bi-deploy/added.yaml",
-        "drishti.packs.settings-dir=${drishti.test.dir}/pack-bi-deploy/settings",
         "drishti.sources.connectors-dir=${drishti.test.dir}/pack-bi-deploy/connectors",
         "drishti.packs.deploy.history-file=${drishti.test.dir}/pack-bi-deploy/history.jsonl",
         "drishti.bi.governance.imports-dir=${drishti.test.dir}/pack-bi-deploy/imports",

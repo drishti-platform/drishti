@@ -173,10 +173,6 @@ public final class PackPaths {
         return env.getProperty("drishti.packs.overlay", dataDir(env) + "/packs/added.yaml");
     }
 
-    public static String settingsDir(Environment env) {
-        return env.getProperty("drishti.packs.settings-dir", dataDir(env) + "/packs/settings");
-    }
-
     public static String samplesFile(Environment env) {
         return env.getProperty("drishti.packs.samples-file", dataDir(env) + "/packs/samples-mode");
     }

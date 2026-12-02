@@ -35,7 +35,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  */
 @SpringBootTest(properties = {"drishti.packs.dir=${drishti.test.dir}/pack-nowhere/packs",
         "drishti.packs.installed-dir=${drishti.test.dir}/pack-nowhere/installed",
-        "drishti.packs.overlay=${drishti.test.dir}/pack-nowhere/added.yaml", "drishti.packs.settings-dir=${drishti.test.dir}/pack-nowhere/settings",
+        "drishti.packs.overlay=${drishti.test.dir}/pack-nowhere/added.yaml",
         "drishti.sources.connectors-dir=${drishti.test.dir}/pack-nowhere/connectors",
         "drishti.packs.samples-file=${drishti.test.dir}/pack-nowhere/samples-mode",
         "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=alpha,zz-nowhere",

@@ -99,7 +99,7 @@ public final class CliLauncher {
     private static final String[][] READ_FROM_SITE = {
         {com.ash.lake.config.Lakes.DEMO_ROOT_ENV, "delta/demo"}, {"DRISHTI_ICEBERG_ROOT", "iceberg"}, {"DRISHTI_FILES_ROOT", "files"}, {"DRISHTI_FEEDS", "feeds"},
         {"DRISHTI_PACKS_OVERLAY", "packs/added.yaml"}, {"DRISHTI_PACKS_INSTALLED", "packs/installed"},
-        {"DRISHTI_PACKS_SETTINGS", "packs/settings"}, {"DRISHTI_PACKS_SAMPLES_FILE", "packs/samples-mode"}};
+        {"DRISHTI_PACKS_SAMPLES_FILE", "packs/samples-mode"}};
 
     /** Every folder, file or database a server writes, pointed into the scratch folder whatever the environment names. */
     private static final String[][] WRITTEN_TO_SCRATCH = {

@@ -48,7 +48,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  */
 @SpringBootTest(properties = {"drishti.packs.dir=${drishti.test.dir}/pack-reloader/packs",
         "drishti.packs.installed-dir=${drishti.test.dir}/pack-reloader/installed",
-        "drishti.packs.overlay=${drishti.test.dir}/pack-reloader/added.yaml", "drishti.packs.settings-dir=${drishti.test.dir}/pack-reloader/settings",
+        "drishti.packs.overlay=${drishti.test.dir}/pack-reloader/added.yaml",
         "drishti.sources.connectors-dir=${drishti.test.dir}/pack-reloader/connectors",
         "drishti.packs.samples-file=${drishti.test.dir}/pack-reloader/samples-mode",
         "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=alpha",

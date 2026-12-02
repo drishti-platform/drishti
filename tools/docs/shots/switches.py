@@ -31,7 +31,9 @@ def engine_off(c: Ctx):
 @shot("02-connectors.jpg")
 def connectors(c: Ctx):
     login(c)
-    go(c, "/admin/connectors", wait="main", settle=3000)
+    go(c, "/admin/connectors", wait="main", settle=3000, height=1300)
+    c.page.wait_for_selector("table tbody tr td .status, table tbody tr td [class*=status], table tbody tr:nth-child(5)", timeout=30000)
+    c.page.wait_for_timeout(3000)
     c.save("02-connectors.jpg")
 
 

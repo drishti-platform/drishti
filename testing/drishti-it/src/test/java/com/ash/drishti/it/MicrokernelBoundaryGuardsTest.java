@@ -138,9 +138,9 @@ class MicrokernelBoundaryGuardsTest {
         GuardBaseline.check("mk-g6", "health is answered only through the Health contract: no health() answering String or Map, no DEGRADED or DOWN literal outside Health and HealthView", found);
     }
 
-    /** The containment codes the design adds or uses (docs/architecture/ENGINES_IN_DRISHTI.md and the fault drill) and the file that gives each its sentence. */
-    private static final List<String> CONTAINMENT_CODES = List.of("ENG-1015", "ENG-1016", "ENG-5002", "ENG-5010", "ENG-5011", "ENG-5023",
-            "ENG-5026", "ENG-5027", "ENG-7003", "ENG-7004", "ENG-9000");
+    /** The containment codes the design adds or uses and the code raises (ENG-1015, ENG-5026 and ENG-7003 were listed before; nothing raises or specifies them, so they left) (docs/architecture/ENGINES_IN_DRISHTI.md and the fault drill) and the file that gives each its sentence. */
+    private static final List<String> CONTAINMENT_CODES = List.of("ENG-1016", "ENG-5002", "ENG-5010", "ENG-5011", "ENG-5023",
+            "ENG-5027", "ENG-7004", "ENG-9000");
     private static final String CODES_FILE = "docs/architecture/ENGINES_IN_DRISHTI.md";
 
     /** MK-G13: every containment state has words: each code is in the codes file on a line that says what it means (more than the code alone). */

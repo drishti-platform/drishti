@@ -719,7 +719,10 @@ class FakeBackend:
         if path == "/status":
             return {"defaultAdminPasswordInUse": True, "users": 1, "forceChangeOnCreate": False}
         if path == "/caches":
-            return {"memory": {"budgetBytes": 2147483648, "usedBytes": 104857600, "heapMaxBytes": 4294967296, "heapUsedBytes": 1073741824},
+            return {"memory": {"budgetBytes": 2147483648, "usedBytes": 104857600, "heapMaxBytes": 4294967296, "heapUsedBytes": 1073741824,
+                               "pools": [{"pool": "engine.answers", "weight": 20, "limitBytes": 429496729, "usedBytes": 52428800, "members": ["var.answers"]},
+                                         {"pool": "small", "weight": 20, "limitBytes": 429496729, "usedBytes": 1048576, "members": ["a", "b"]}],
+                               "offHeap": [{"pool": "arrow.mapped", "limitBytes": 1073741824, "usedBytes": 536870912}]},
                     "disk": {"freeBytes": 412316860416, "guardBytes": 21474836480, "state": "ok",
                              "folders": [{"name": "var/hot", "usedBytes": 12025908428, "limitBytes": 42949672960, "state": "ok", "oldest": ""}]},
                     "caches": [{"name": "engine", "type": "Layouts and shape fingerprints", "where": "heap", "stats": {"layouts": 12, "fingerprints": 40}},

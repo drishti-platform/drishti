@@ -29,6 +29,7 @@ def test_the_caches_page_shows_totals_sizes_dates_and_purges_a_date(client, back
     assert 'data-cache-row="var.hot-files"' in page and "11.2 GB / 40.0 GB (28%)" in page and "33 entries / 60" in page
     assert "94%" in page and "ops-admin" in page and 'data-purge-date="var.hot-files"' in page and 'data-cache-dates="var.hot-files"' in page
     assert "data-purge-cluster" in page
+    assert 'data-cache-pool="engine.answers"' in page and ">engines<" in page and "50.0 MB / 409.6 MB (12%)" in page and 'data-cache-pool="arrow.mapped"' in page
     calls = []
     real = backend.admin
 

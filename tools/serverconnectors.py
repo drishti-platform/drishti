@@ -34,22 +34,10 @@ from __future__ import annotations
 import json
 import pathlib
 import re
-import urllib.parse
+
+from clitable import q, ruled_table as _table
 
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
-
-
-def q(s: str) -> str:
-    return urllib.parse.quote(s, safe="")
-
-
-def _table(rows: list[list], headers: list[str], say=print) -> None:
-    cells = [[str(c if c is not None else "") for c in r] for r in rows]
-    w = [max([len(h)] + [len(r[i]) for r in cells]) for i, h in enumerate(headers)]
-    say("  " + "  ".join(h.ljust(w[i]) for i, h in enumerate(headers)).rstrip())
-    say("  " + "  ".join("-" * x for x in w))
-    for r in cells:
-        say("  " + "  ".join(r[i].ljust(w[i]) for i in range(len(headers))).rstrip())
 
 
 def _name(cli, name: str) -> str:

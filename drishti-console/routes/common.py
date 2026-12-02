@@ -134,6 +134,20 @@ def problem(e) -> JSONResponse:
     return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.page_status, headers=headers)
 
 
+def issues_problem(e) -> JSONResponse:
+    """A server problem as ``code``, ``detail`` and the server's ``issues`` and ``warnings`` lists when it sent them."""
+    body = {"code": e.code, "detail": e.detail}
+    for k in ("issues", "warnings"):
+        if isinstance(e.extra.get(k), list):
+            body[k] = e.extra[k]
+    return JSONResponse(body, status_code=e.status if 400 <= e.status < 600 else 502)
+
+
+def bad_request(detail: str, status: int = 400) -> JSONResponse:
+    """A refusal of the browser's own request (DRS-5001), before any server call."""
+    return JSONResponse({"code": "DRS-5001", "detail": detail}, status_code=status)
+
+
 def localise(value: Any, zone: str, label: str) -> Any:
     """Adds ``<name>Local`` beside every ISO instant stored under a name ending ``At`` (``createdAt``, ``hiddenAt``) in the JSON the
     collaboration pages draw, in place: the page never works a time zone out for itself."""

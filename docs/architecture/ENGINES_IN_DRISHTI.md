@@ -217,7 +217,7 @@ licence:
 An engine whose descriptor's `product` is not listed is blocked (`ENG-1014`). The words name the engine, its version, its JAR and the
 missing product. Without the file every product is granted (the development licence), as for modules. The file is unsigned.
 
-## 7. Lifecycle, health and containment
+## 7. Lifecycle, health, stats, metrics
 
 | Route | Does |
 |---|---|

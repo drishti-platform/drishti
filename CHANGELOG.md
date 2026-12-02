@@ -17,6 +17,12 @@
 
 ## i9b (unreleased)
 
+### The engines' answers: a cold engine is no longer starved
+
+- The answers' total is always split in full among the engines on (the remainder was dropped when every engine was cold), and an answer refused as
+  too heavy for its engine's share counts as demand with an immediate rebalance, so the date index is kept after its first refusal instead of being
+  rebuilt on every request. No setting or budget changes.
+
 ### Lane servers no longer outlive a pytest run
 
 - The console's conftest now registers the session-end hook that lets go of the lane servers (it was shadowed by the temp-folder hook); a lane shell's holder pid no longer keeps servers up (drill only); `lane_servers.py reap` and the drill monitor stop idle servers.

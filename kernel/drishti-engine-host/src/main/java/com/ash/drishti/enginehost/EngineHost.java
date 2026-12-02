@@ -282,6 +282,7 @@ public final class EngineHost implements AutoCloseable {
                 HostedEngine h = new HostedEngine(e.id(), e, files.get(e.id()), fileProblems.get(e.id()), settings, ports.data(), ports.contracts(),
                         ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers);
                 h.onInstance(i -> board.register(h.id(), i));
+                h.onRefused(this::answerRefused);
                 h.hostNotes(hostNotes);            // every new instance on the board from its creation ("starting")
                 all.put(e.id(), h);
             }
@@ -506,24 +507,24 @@ public final class EngineHost implements AutoCloseable {
     }
 
     /**
-     * Sets the most the answers may hold together and gives each engine its share (i9b M1, demand-aware): in proportion to its memory
-     * floor among the engines running or switched on; an engine that uses under half of its part takes {@code max(total / (8 x engines
-     * on), 2 x what it holds)} and the rest goes to the others by floor (an engine off: the smallest share, one byte, until it starts and
-     * the shares are set again).
+     * Sets the most the answers may hold together and gives each engine its share (i9b M1, M1b): see {@link #answerShares}. An engine
+     * off keeps one byte until it starts and the shares are set again.
      */
     public void answersMaximum(long bytes) {
         answersMaximum = Math.max(0, bytes);
         Map<String, HostedEngine> all = engines;
+        List<String> ids = new ArrayList<>(answerCaches.keySet());
+        long[] weight = new long[ids.size()];
+        long[] held = new long[ids.size()];
+        long[] unmet = new long[ids.size()];
         long sum = 0;
-        int on = 0;
-        Map<String, Long> weight = new TreeMap<>();
-        for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
-            HostedEngine h = all.get(c.getKey());
-            long w = h == null || h.slice() == null || !h.startable() || !(h.enabled() || h.lifecycle() == com.ash.engine.LifecycleState.RUNNING)
+        for (int i = 0; i < ids.size(); i++) {
+            HostedEngine h = all.get(ids.get(i));
+            weight[i] = h == null || h.slice() == null || !h.startable() || !(h.enabled() || h.lifecycle() == com.ash.engine.LifecycleState.RUNNING)
                     ? 0 : Math.max(1, h.slice().floor());
-            weight.put(c.getKey(), w);
-            sum += w;
-            on += w > 0 ? 1 : 0;
+            held[i] = Math.max(0, answerCaches.get(ids.get(i)).bytes());
+            unmet[i] = h == null ? 0 : h.unmet();
+            sum += weight[i];
         }
         if (sum == 0) {
             for (AnswerCache c : answerCaches.values()) {
@@ -531,27 +532,103 @@ public final class EngineHost implements AutoCloseable {
             }
             return;
         }
-        Map<String, Long> given = new TreeMap<>();
-        long left = answersMaximum;
-        long leftWeight = sum;
-        for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
-            long w = weight.get(c.getKey());
-            if (w > 0) {
-                long part = (long) ((double) answersMaximum * w / sum);
-                long use = 2 * Math.max(0, c.getValue().bytes());
-                if (use < part) {
-                    long take = Math.min(part, Math.max(answersMaximum / (8L * on), use));
-                    given.put(c.getKey(), take);
-                    left -= take;
-                    leftWeight -= w;
-                }
+        long[] share = answerShares(answersMaximum, weight, held, unmet);
+        for (int i = 0; i < ids.size(); i++) {
+            AnswerCache c = answerCaches.get(ids.get(i));
+            if (c != null) {
+                c.maximum(share[i]);
             }
         }
-        for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
-            long w = weight.get(c.getKey());
-            Long g = given.get(c.getKey());
-            c.getValue().maximum(w == 0 ? 1 : Math.max(1, g != null ? g : leftWeight <= 0 ? 1 : (long) ((double) left * w / leftWeight)));
+    }
+
+    /**
+     * The split of the answers' total among the engines (pure). An engine with weight 0 is off and takes one byte. Of the others, each one
+     * whose demand {@code 2 x (bytes + unmet)} is under its part (the total by weight) takes {@code max(total / (8 x on), demand)}; the rest of the
+     * total goes by weight to the engines over their part, and when none is over, to every engine on: the shares always add up to the total
+     * (less one byte for each engine off). An answer refused is demand ({@code unmet}): the share grows to take it at once.
+     */
+    public static long[] answerShares(long total, long[] weight, long[] bytes, long[] unmet) {
+        int n = weight.length;
+        long[] out = new long[n];
+        long sum = 0;
+        int on = 0;
+        for (long w : weight) {
+            sum += Math.max(0, w);
+            on += w > 0 ? 1 : 0;
         }
+        long left = Math.max(0, total) - (n - on);
+        if (on == 0) {
+            java.util.Arrays.fill(out, 1);
+            return out;
+        }
+        boolean[] over = new boolean[n];
+        long overWeight = 0;
+        for (int i = 0; i < n; i++) {
+            if (weight[i] <= 0) {
+                out[i] = 1;
+                continue;
+            }
+            long part = (long) ((double) Math.max(0, total) * weight[i] / sum);
+            long demand = 2 * (Math.max(0, bytes[i]) + Math.max(0, unmet[i]));
+            if (demand < part) {
+                out[i] = Math.min(part, Math.max(Math.max(0, total) / (8L * on), demand));
+                left -= out[i];
+            } else {
+                over[i] = true;
+                overWeight += weight[i];
+            }
+        }
+        boolean anyOver = overWeight > 0;
+        long denominator = anyOver ? overWeight : sum;
+        long handed = 0;
+        int last = -1;
+        for (int i = 0; i < n; i++) {
+            if (weight[i] > 0 && (!anyOver || over[i])) {
+                long give = Math.max(0, (long) ((double) left * weight[i] / denominator));
+                out[i] += give;
+                handed += give;
+                last = i;
+            }
+        }
+        if (last >= 0 && left > handed) {
+            out[last] += left - handed;                                 // the rounding stays with an engine on
+        }
+        for (int i = 0; i < n; i++) {
+            out[i] = Math.max(1, out[i]);
+        }
+        return out;
+    }
+
+    private volatile Runnable pressure;
+    private final java.util.concurrent.atomic.AtomicLong pressureAt = new java.util.concurrent.atomic.AtomicLong();
+
+    /** What runs when an answer was refused (the memory budget's rebalance); none: the host splits its own total again. */
+    public void onPressure(Runnable r) {
+        pressure = r;
+    }
+
+    /**
+     * An engine's answer was too heavy for its share (M1b): the shares are set again at once, at most once a second, on its own thread and
+     * never under a cache lock.
+     */
+    public void answerRefused() {
+        long now = System.currentTimeMillis();
+        long was = pressureAt.get();
+        if (now - was < 1000 || !pressureAt.compareAndSet(was, now)) {
+            return;
+        }
+        Thread.ofVirtual().name("drishti-answers-pressure").start(() -> {
+            try {
+                Runnable r = pressure;
+                if (r != null) {
+                    r.run();
+                } else {
+                    answersMaximum(answersMaximum);
+                }
+            } catch (RuntimeException e) {
+                LOG.warn("engines: the answers' shares could not be set again: {}", e.toString());
+            }
+        });
     }
 
     public EngineHostSettings settings() {

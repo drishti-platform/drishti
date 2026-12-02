@@ -59,6 +59,10 @@ Within its floor an engine is always given what it reserves. Above it the engine
 the floor are warm by definition and are the first to be asked back. The shipped files: market-risk has a share of 0.10 and a ceiling of 256 MB
 (a floor of 153 MB at a heap of 1536 MB), ccr a share of 0.12 and a ceiling of 768 MB.
 
+**The engines' answers.** The answer cache's total (the `engine.answers` pool's share) is split among the engines on by their floors, and the split
+always adds up to the total: an engine that holds little takes twice what it holds, and the rest goes to the others by floor, or to every engine on
+when none needs it. An answer the cache refused as too heavy counts as demand: the share grows to take it at once, not by doubling each 15 seconds.
+
 **When the shares do not fit.** The floors of the engines that are switched on are added up. Shares that sum over the pool are scaled down in
 proportion, and the start log writes the figures. An explicit `memory-mb` that does not fit beside the explicit ones before it (in id order)
 leaves its engine off with `ENG-1016`, in words that name the size asked and the room left; lower it or name `limits.memory-share` instead

@@ -418,14 +418,14 @@ final class PackagedServer implements AutoCloseable {
     }
 
     /**
-     * A class's own writable copy of {@link #lake(String) lake(only)} in {@code folder}, for a class that writes into its lake (the speed
+     * A class's own writable copy of the {@link #sharedLake() shared lake} in {@code folder}, for a class that writes into its lake (the speed
      * checks load more into theirs); a copy already there is kept (a stamp file says it is whole). Every other class reads the cached lake.
      */
-    static void buildLake(Path folder, String only) throws IOException, InterruptedException {
+    static void buildLake(Path folder) throws IOException, InterruptedException {
         if (Files.exists(folder.resolve("BUILT"))) {
             return;
         }
-        Path master = lake(only);
+        Path master = sharedLake();                        // the ONE shared lake (never a second build): copied, parquet hard-linked
         Files.createDirectories(folder.toAbsolutePath().getParent());
         try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(folder.resolveSibling(folder.getFileName() + ".build.lock"),
                 java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE); java.nio.channels.FileLock lock = ch.lock()) {

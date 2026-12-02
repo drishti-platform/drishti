@@ -876,6 +876,8 @@ embed. What remains:
 - **Admin → Modules**: the same with the full reason, the check that failed, and what to do.
 - **Words for people**: a typed function of a refused module answers *VAR is not available: the banking module is not running (signature
   does not verify). Ask your administrator.* (administrators see the reason; others see *not available*).
+- **A loaded module that faults at run time** is `FAILED` (Health, Admin → Modules): the module call guard took a surface out after repeated
+  errors of the Java runtime, and the surface comes back by itself after its cool-down ([MICROKERNEL.md](MICROKERNEL.md) section 3).
 - **Kernel keeps running**; a refused module never stops the kernel. A refused *required-by-distribution* module (section 6.2, `required:
   true`) makes Health `DEGRADED` for the whole instance.
 

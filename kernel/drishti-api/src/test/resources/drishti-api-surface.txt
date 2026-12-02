@@ -348,9 +348,13 @@
   HitIndex public com.ash.drishti.api.HitIndex()
   HitIndex public int com.ash.drishti.api.HitIndex.size()
   HitIndex public java.util.List<com.ash.drishti.api.EntityHit> com.ash.drishti.api.HitIndex.search(java.lang.String,java.lang.String,int)
+  HitIndex public long com.ash.drishti.api.HitIndex.heapBytes()
   HitIndex public void com.ash.drishti.api.HitIndex.add(com.ash.drishti.api.EntityHit)
   HitIndex public void com.ash.drishti.api.HitIndex.remove(com.ash.drishti.api.EntityRef)
+  HitIndex public void com.ash.drishti.api.HitIndex.removeKind(java.lang.String)
   HitIndex public void com.ash.drishti.api.HitIndex.replaceAll(java.util.List<com.ash.drishti.api.EntityHit>)
+  HitIndex public void com.ash.drishti.api.HitIndex.replaceKind(java.lang.String,java.lang.String,java.lang.String[],java.lang.String[])
+  HitIndex public void com.ash.drishti.api.HitIndex.retainKinds(java.util.Set<java.lang.String>)
   IdMapFolder public com.ash.drishti.api.IdMapFolder(java.lang.String,java.nio.file.Path,long,java.time.Duration,java.time.Clock)
   IdMapFolder public com.ash.drishti.api.IdMapFolder(java.lang.String,java.nio.file.Path,long,java.time.Duration,java.time.Duration,java.time.Clock)
   IdMapFolder public int com.ash.drishti.api.IdMapFolder.expire()
@@ -567,6 +571,10 @@
   ScanRequest$Op public static final com.ash.drishti.api.ScanRequest$Op com.ash.drishti.api.ScanRequest$Op.LE
   ScanRequest$Op public static final com.ash.drishti.api.ScanRequest$Op com.ash.drishti.api.ScanRequest$Op.LT
   ScanRequest$Op public static final com.ash.drishti.api.ScanRequest$Op com.ash.drishti.api.ScanRequest$Op.NE
+  SearchScope public boolean com.ash.drishti.api.SearchScope.indexed(java.lang.String)
+  SearchScope public com.ash.drishti.api.SearchScope(java.util.Map<java.lang.String, java.lang.String>)
+  SearchScope public java.util.List<java.lang.String> com.ash.drishti.api.SearchScope.typeAhead(java.lang.String)
+  SearchScope public static final java.util.Set<java.lang.String> com.ash.drishti.api.SearchScope.BULK_KINDS
   SourceCapabilities public boolean com.ash.drishti.api.SourceCapabilities.dated()
   SourceCapabilities public boolean com.ash.drishti.api.SourceCapabilities.live()
   SourceCapabilities public boolean com.ash.drishti.api.SourceCapabilities.reverseLookup()
@@ -942,6 +950,8 @@
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MAIL_UNAVAILABLE
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MASK_MATCHES_NOTHING
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MEMORY_ONLY
+  error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MODULE_FAILED
+  error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MODULE_FAULT
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MODULE_OFF
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MODULE_PART_UNAVAILABLE
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.MQ_CALC_GROUP
@@ -1721,6 +1731,7 @@ RowEstimate
 ScanRequest
 ScanRequest$Filter
 ScanRequest$Op
+SearchScope
 SourceCapabilities
 SourceContext
 SourcePlugin

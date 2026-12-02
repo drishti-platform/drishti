@@ -163,6 +163,31 @@ class ModuleRuntimeTest {
     }
 
     @Test
+    void theGuardFailsAndRecoversALoadedModuleOnly() {
+        new TestModule("hello").install(tmp, modules());
+        ModuleRuntime rt = runtime(KernelFacts.ofKernel(), new ArrayList<>());
+        rt.start(dirs(), id -> true);
+        List<String> notes = only(rt, "hello").notes();
+        rt.failed("hello", "w");
+        ModuleHealth h = only(rt, "hello");
+        assertThat(h.state()).isEqualTo(ModuleHealth.State.FAILED);
+        assertThat(h.check()).isEqualTo("GUARD");
+        assertThat(h.reason()).isEqualTo("w");
+        assertThat(h.notes()).isEqualTo(notes);
+        rt.failed("hello", "w2");
+        assertThat(only(rt, "hello").reason()).isEqualTo("w2");
+        rt.recovered("hello");
+        assertThat(only(rt, "hello").state()).isEqualTo(ModuleHealth.State.LOADED);
+        assertThat(only(rt, "hello").reason()).isNull();
+        rt.failed("unknown", "w");
+        assertThat(rt.health("unknown")).isEmpty();
+        rt.unload("hello", true);
+        rt.failed("hello", "w");
+        assertThat(only(rt, "hello").state()).isEqualTo(ModuleHealth.State.OFF);
+        rt.close();
+    }
+
+    @Test
     void loadAndUnloadManyTimesWithoutLeaking() {
         new TestModule("hello").install(tmp, modules());
         ModuleRuntime rt = runtime(KernelFacts.ofKernel(), new ArrayList<>());

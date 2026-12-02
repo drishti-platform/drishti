@@ -81,3 +81,30 @@ def test_the_page_says_when_the_server_does_not_answer(client, backend, monkeypa
     monkeypatch.setattr(backend, "admin", admin)
     page = client.get("/admin/modules").text
     assert "data-modules-error" in page and "data-modules-tiles" not in page
+
+
+def test_a_module_the_run_time_guard_failed_is_a_red_cell_with_its_problem(client, backend, monkeypatch):
+    """A cell whose state is ``failed`` (the module call guard took a surface out: MICROKERNEL.md section 3) is drawn red like a refused one,
+and the module's detail lists the problem of kind ``failed``."""
+    import server_answers
+    answer = server_answers.admin_modules()
+    row = next(m for m in answer["modules"] if m["id"] == "banking")
+    cell = row["cells"][0]
+    cell["state"] = "failed"
+    problem = {"module": "banking", "node": cell["node"], "kind": "failed", "severity": "problem",
+               "text": "banking: routes failed: 3 faults in 60 s, the last java.lang.NoClassDefFoundError: x/Missing; calls are refused until 12:05:00, then one call is tried"}
+    row["problems"].append(problem)
+    real = backend.admin
+
+    async def admin(method, path, ident, body=None, **params):
+        return answer if path == "/modules" and method == "GET" else await real(method, path, ident, body, **params)
+    monkeypatch.setattr(backend, "admin", admin)
+    page = client.get("/admin/modules").text
+    banking = page[page.index('<tr data-module="banking"'):]
+    banking = banking[:banking.index("</tr>")]
+    cell_html = banking[banking.index(f'data-cell="{cell["node"]}"'):]
+    cell_html = cell_html[:cell_html.index("</td>")]
+    assert "mod-bd" in cell_html
+    detail = page[page.index('data-module-detail="banking"'):]
+    detail = detail[:detail.index("</section>")]
+    assert 'data-problem-kind="failed"' in detail and "routes failed" in detail

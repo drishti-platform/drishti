@@ -18,7 +18,8 @@
 
 The kernel hosts modules and engines and keeps its own boundary: a module or an engine reaches the kernel only through a published
 surface, a fault in one is contained by the kernel, and the rules that keep this true are enforced by tests that run on every build.
-This page is the home of those tests (section 1) and of the statement of what a module may rely on in `drishti-api` (section 2).
+This page is the home of those tests (section 1), of the statement of what a module may rely on in `drishti-api` (section 2) and of the
+guard that contains a module's faults at run time (section 3).
 
 ## 1. Guards
 
@@ -62,7 +63,7 @@ The table is generated from the `# reason:` line of each baseline, `ceilings.txt
 | G8 | Sources of modules and the engine host only. |
 | G9 | A ratchet, not proof: a source pattern that cannot tell a host-map lock from a wait on engine code and does not see `synchronized`. A byte-code rule would replace it. |
 | G10 | Two rules: only Admin controllers call `SwitchLedger.set`, and `SwitchSync` alone calls `merge` (gossip); and every `SwitchLedger.Change` names one of the ledger's scope constants, so a run-time state never enters the ledger. |
-| G11 | Errors are caught in three places across the family: `EngineInstance` and `Supervisor` (guarded in `drishti-engine`) and, here, only `ModuleCallGuard` (`kernel/drishti-server/.../server/modules/host/`). Until that class exists the allowance matches no file and every catch is in the baseline. |
+| G11 | Errors are caught in three places across the family: `EngineInstance` and `Supervisor` (guarded in `drishti-engine`) and, here, only `ModuleCallGuard` (`kernel/drishti-server/.../server/modules/host/`), the module call guard of section 3. The baseline lists the older catches still to remove. |
 | G12 | The literal `module.yaml` appears only in `DmodManifest` (`DmodManifest.FILE` is the one constant); an engine is found and loaded only in `EngineJar`. |
 | G13 | Each containment code (`ENG-xxxx`) has a sentence in `docs/architecture/ENGINES_IN_DRISHTI.md`. |
 
@@ -92,3 +93,40 @@ Pinned does not mean promised. What `drishti-api` offers a module:
 | `com.ash.drishti.api.lifecycle`, `.error`, `.resolution`, `.write` | **Contract.** Modules may rely on these; a change is versioned. |
 | `com.ash.drishti.api.compute` (the compute engine SPI) and the SPI interfaces of the root package (`SourcePlugin`, `SourceContext`, `PluginManifest`, and the request and result types they carry) | **Contract.** |
 | Implementation classes of the root package (`FileMaps`, `VectorReads`, `StartPreparations`, `DatedHitIndex`, `IdMapFolder`, `MappedIdFile`, `ChannelIo`, ...) and `com.ash.drishti.api.pool` (`ResourcePool`, `SitePool`) | **Kernel implementation, visible to first-party modules; not promised.** A third-party module does not use them. Pinned so that a change is seen; narrowing the surface to the contract parts is later work. |
+
+## 3. The module call guard
+
+`ModuleCallGuard` (`kernel/drishti-server/.../server/modules/host/`) is the one place a call from the kernel into a module's code is
+bounded for errors. What a module contributes reaches the kernel through a guarded view (a JDK proxy over the module's own object):
+
+| What a module contributes | Where it is guarded | Surface |
+|---|---|---|
+| every extension object of the bridge (`HealthFigures`, `Explainer`, `ReadinessGate`, `Drainable`, `ApprovalSource`, `ViewAugmenter`, `PivotSourceProvider`, `OfficialResults`, `HomeTable`, `MeasureSource`, `CapacityFigures`, `FlightForm`, `ReadyRule`, `CacheReport.Owner`, `DomainVocabulary`, `AiToolProvider`) | `ModuleBridge`: `Extensions` holds the view | extensions, vocabulary, AI tools |
+| the functions of a `FunctionProvider` | `RachanaFunctions`: the provider and every function body | functions |
+| a computed kind (`KindProvider`) | `ComputedKindSource`: every call goes through the view | kinds |
+| REST routes and typed operations of the module | `ModuleGateFilter` and `KernelOperations` | routes |
+
+**What is a fault.** An exception (a refusal, bad input, the module's own error) is never one: it is rethrown unchanged and counts for
+nothing. A `LinkageError`, a `StackOverflowError` or any other `Error` that is not a `VirtualMachineError` is a fault: that call answers
+`500 DRS-1039` and the guard counts it. A `VirtualMachineError` (out of memory, internal error) takes the surface out at once and answers
+`503 DRS-1040`. A slow call is only counted on the module's card; no call is interrupted, abandoned or moved to another thread.
+
+**The rule.** `drishti.modules.guard.faults` faults of one surface of one module within `drishti.modules.guard.window` take that surface
+out (`FAILED`): its calls are refused with `503 DRS-1040` before the module's code runs, and its extension objects are absent from the
+kernel's collection points. Other surfaces of the module and every other module are untouched. After `drishti.modules.guard.cool-down` the
+next call is the one trial: if it ends without a fault the surface answers again, if it faults the cool-down starts afresh. The settings
+(`faults`, `window`, `cool-down`, `slow-call`) are listed in [CONFIGURATION.md](../admin/CONFIGURATION.md).
+
+**What people see.** A route of a failed module answers `503 application/problem+json` with `DRS-1040` and the time of the next trial; the
+faulting calls before it answer `500` with `DRS-1039`. The module's health is DEGRADED while some surface is out and DOWN when every
+surface is, with a reason per surface; Admin, Health lists the guard's counters per module (`deployedModules`), and Admin, Modules shows a red cell
+and a problem of kind `failed`. The state is the node's own, in memory: the switch ledger is never read or written by the guard, a switch-off
+works as always, and the module's lifecycle shutdown and start (or a restart) bring a failed module back at once.
+
+**Limits.**
+
+- No time-out: a slow call is counted, never stopped.
+- Contributions of the kinds `SourcePlugin`, `ComputeEngine` and `CacheGroup`, the module entry (`DrishtiModule.start/stop/health`) and a
+  module's Python compute are not behind the guard.
+- An object a provider hands back is guarded only when its declared type is a kernel API interface.
+- The state is per node and in memory.

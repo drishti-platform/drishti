@@ -17,6 +17,8 @@ package com.ash.drishti.server.modules.host;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ash.drishti.kernel.api.function.FunctionProvider;
+import com.ash.drishti.kernel.api.health.HealthFigures;
 import com.ash.drishti.module.runtime.LoadedModule;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -66,6 +68,66 @@ class ModuleBridgeTest {
             assertThat(ModuleBridge.found(new LoadedModule(null, null, b, java.util.List.of(), java.util.List.of()), ApiAlias.class))
                     .singleElement().extracting(ApiAlias::to).isEqualTo("/api/v1/b");
             assertThat(kernel.getBeansOfType(ApiAlias.class)).isEmpty();
+        }
+    }
+
+    @Test
+    void whatTheBridgeConnectsIsAGuardedViewThatDropsOutAfterRepeatedFaults() {
+        ModuleCallGuard guard = new ModuleCallGuard(ModuleCallGuard.Settings.defaults());
+        java.util.List<Runnable> withdrawals = new java.util.ArrayList<>();
+        try (AnnotationConfigApplicationContext kernel = new AnnotationConfigApplicationContext();
+                AnnotationConfigApplicationContext child = new AnnotationConfigApplicationContext()) {
+            kernel.refresh();
+            child.setParent(kernel);
+            HealthFigures figures = new HealthFigures() {
+                @Override
+                public String key() {
+                    return "guarded-figure";
+                }
+
+                @Override
+                public Object value() {
+                    throw new NoClassDefFoundError("x/Missing");
+                }
+            };
+            FunctionProvider functions = new FunctionProvider() {
+                @Override
+                public String source() {
+                    return "the bridge test";
+                }
+
+                @Override
+                public java.util.List<Provided> functions() {
+                    return java.util.List.of();
+                }
+            };
+            child.registerBean("figures", HealthFigures.class, () -> figures);
+            child.registerBean("functions", FunctionProvider.class, () -> functions);
+            child.refresh();
+            ModuleBridge bridge = new ModuleBridge(() -> null, () -> null, (m, p) -> java.util.Map.of(), () -> null, guard);
+            com.ash.drishti.module.runtime.Contributions contributions = new com.ash.drishti.module.runtime.Contributions();
+            LoadedModule m = org.mockito.Mockito.mock(LoadedModule.class);
+            org.mockito.Mockito.when(m.id()).thenReturn("bridged");
+            org.mockito.Mockito.when(m.context()).thenReturn(child);
+            assertThat(bridge.connect(m, contributions)).isEqualTo(2);
+            contributions.of("bridged").forEach(c -> withdrawals.add(c.withdraw()));
+            assertThat(contributions.of("bridged")).extracting(com.ash.drishti.module.runtime.Contributions.Entry::name)
+                    .anyMatch(n -> n.startsWith("HealthFigures ") && n.contains("ModuleBridgeTest"));
+            java.util.List<HealthFigures> live = com.ash.drishti.common.Extensions.of(HealthFigures.class);
+            assertThat(live).hasSize(1);
+            assertThat(ModuleCallGuard.unwrap(live.get(0))).isSameAs(figures);
+            for (int i = 0; i < 3; i++) {
+                assertThat(com.ash.drishti.common.Extensions.of(HealthFigures.class)).hasSize(1);
+                try {
+                    live.get(0).value();
+                } catch (ModuleCallGuard.Refused expected) {
+                    // counted
+                }
+            }
+            assertThat(com.ash.drishti.common.Extensions.of(HealthFigures.class)).isEmpty();
+        } finally {
+            withdrawals.forEach(Runnable::run);
+            guard.close();
         }
     }
 }

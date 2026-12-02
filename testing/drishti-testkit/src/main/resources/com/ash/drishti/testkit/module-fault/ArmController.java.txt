@@ -1,0 +1,19 @@
+package test.@ID@;
+
+import com.ash.drishti.kernel.api.module.ModuleApi;
+import java.util.Map;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Arms or disarms the fault of the health figure (test only). */
+@RestController
+@ModuleApi("@ID@")
+public class ArmController {
+
+    @GetMapping("/arm")
+    public Map<String, Object> arm(@RequestParam(name = "spi", defaultValue = "false") boolean spi) {
+        Armed.spi = spi;
+        return Map.of("spi", spi);
+    }
+}

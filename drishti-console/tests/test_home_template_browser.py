@@ -171,19 +171,18 @@ def test_a_restricted_person_sees_every_masked_cell_of_a_home_as_the_one_restric
     if sent == 0:
         # the lane's data masks nothing in this person's Home: restrict the first cell of each table row of the Home's own view and paint it again
         # with the painter the Home uses, so a restricted row is drawn and read back
-        got = pg.evaluate("""async ([url, view]) => {
-          const m = await import(url);
+        got = pg.evaluate("""async (view) => {
           const mark = (n) => { if (Array.isArray(n)) { n.forEach(mark); } else if (n && typeof n === 'object') {
             if (Array.isArray(n.cells) && n.cells.length) { n.cells.forEach((c, i) => { if (i > 0 && c && typeof c === 'object') { c.masked = { $masked: true }; } }); }
             Object.keys(n).forEach((k) => mark(n[k])); } };
           mark(view.view);
-          const host = document.createElement('div'); host.id = 'restricted-probe'; document.body.appendChild(host);
-          m.paint(host, view.view, {});
-          await new Promise((r) => setTimeout(r, 1500));
-          const chips = [...host.querySelectorAll('.drishti-mask[data-masked="true"]')];
-          const bare = [...host.querySelectorAll('td, .dv-cell')].filter((c) => !c.closest('.drishti-mask') && !c.querySelector('.drishti-mask') && c.textContent.trim() === '\\u2022\\u2022\\u2022').length;
+          await window.Drishti.roleHome.paint(view.view);        // the Home's own painter call, over the same view with restricted cells
+          await new Promise((r) => setTimeout(r, 2000));
+          const root = document.querySelector('[data-role-home]');
+          const chips = [...root.querySelectorAll('.drishti-mask[data-masked="true"]')];
+          const bare = [...root.querySelectorAll('td, .dv-cell')].filter((c) => !c.closest('.drishti-mask') && !c.querySelector('.drishti-mask') && c.textContent.trim() === '\\u2022\\u2022\\u2022').length;
           return { chips: chips.length, bare: bare ? ['probe'] : [], labels: chips.map((c) => c.getAttribute('aria-label')), panels: [] };
-        }""", [f"/static/vendor/drishti-elements/{ELEMENTS}/elements/drishti-views/src/drishti_index.js", view])
+        }""", view)
         assert got["chips"] >= 1, f"a restricted cell is not drawn as the chip: {got}"
     else:
         assert got["chips"] >= sent, f"the server sent {sent} restricted values, the page draws {got['chips']} chips: {got}"

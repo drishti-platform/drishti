@@ -179,6 +179,7 @@
          of the machine (about 15 GB a fork here, four forks a module). A module needing more sets its own, at most 4g, with its reason
          (JvmStartsBoundedTest holds both) -->
     <drishti.test.heap>2g</drishti.test.heap>
+        <drishti.test.dumps>${project.build.directory}/tmp</drishti.test.dumps>
     <!-- LLM provider layer (drishti-ai): Spring AI 1.0.x targets Spring Boot 3.4/3.5 and Java 17+ bytecode -->
     <spring-ai.version>1.0.3</spring-ai.version>
     <!-- the API reference (profile api-docs): a module documents itself by setting skip to false and naming its packages -->
@@ -349,7 +350,7 @@
                go in the same folder, which is how it exists before the first fork starts. Keep @{argLine} first: a module or a
                coverage agent may add its own. -->
           <tempDir>tmp</tempDir>
-          <argLine>@{argLine} -Xmx${drishti.test.heap} -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=${project.build.directory}/tmp -Djava.io.tmpdir=${project.build.directory}/tmp</argLine>
+          <argLine>@{argLine} -Xmx${drishti.test.heap} -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=${drishti.test.dumps} -Djava.io.tmpdir=${project.build.directory}/tmp</argLine>
           <systemPropertyVariables>
             <!-- as the server does at start (ProxySettings.allowBasicThroughTunnels): the JDK reads this once, at its first
                  HTTP client, so a test that makes a client before a proxy test would otherwise fix the default (Basic refused) -->

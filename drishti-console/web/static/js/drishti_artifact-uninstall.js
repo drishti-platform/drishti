@@ -188,7 +188,7 @@
       impact = res.body;
       drawImpact(host, impact);
       (impact.notes || []).forEach(function (n) { notes.appendChild(el('li', '', n)); });
-      var archiveNote = 'Your own files are never moved or deleted: it is switched off and hidden, and you are told which file to remove. What Drishti keeps itself (a pack deployed from an archive, a file uploaded here) is moved to the archive and can be restored from Uninstalled.';
+      var archiveNote = 'Your own files are never moved or deleted: it is switched off and hidden, and you are told which file to remove. What was deployed from an archive or uploaded here is moved to the archive and can be restored from Uninstalled.';
       if (mode === 'disable') {
         text.textContent = impact.blocked
           ? 'Disabling keeps ' + name + ' on disk and switches it off. These depend on it and stop working while it is off.'

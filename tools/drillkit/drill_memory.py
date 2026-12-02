@@ -146,7 +146,7 @@ class _Sampler:
 
 _S: _Sampler | None = None
 _file: str | None = None
-_rootdir: Path = Path.cwd()
+_rootdir: Path = Path(__file__).resolve().parents[2]   # the repository (pytest_configure sets the run's own root)
 
 
 def _rel(item) -> str:

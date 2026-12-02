@@ -165,7 +165,7 @@ class VarMaturedTest {
     }
 
     /** A router double: no maturity column; documents in one pass when {@code pass}. */
-    private static final class Router implements VarMatured.Reader {
+    private static class Router implements VarMatured.Reader {
         final boolean pass;
         final Map<String, String> data;
         int fetchAllCalls;
@@ -239,5 +239,51 @@ class VarMaturedTest {
         assertThat(got).hasSize(1000);
         assertThat(r.fetchAllCalls).isEqualTo(4);
         assertThat(r.inFlightMax).isEqualTo(256);
+    }
+
+    /** A router double that keeps the maturity as a column over the same trades the documents hold. */
+    private static final class ColumnRouter extends Router {
+        int documentPasses;
+
+        ColumnRouter(Map<String, String> data) {
+            super(true, data);
+        }
+
+        @Override
+        public Optional<ColumnSet> columns(String kind, List<String> paths, AsOf asOf, Duration budget) {
+            List<String> ids = new ArrayList<>(data.keySet());
+            String[] m = ids.stream().map(data::get).toArray(String[]::new);
+            return Optional.of(new ColumnSet(ids.toArray(String[]::new), Map.of(), Map.of("MATURITY_DATE", m), null));
+        }
+
+        @Override
+        public boolean documents(String kind, AsOf asOf, Consumer<EntityDocument> sink) {
+            documentPasses++;
+            return super.documents(kind, asOf, sink);
+        }
+    }
+
+    @Test
+    void theMaturityColumnGivesTheSameMaturedSetAsTheDocumentsAndReadsNoDocument() {
+        Map<String, String> data = new HashMap<>();
+        for (int i = 0; i < 100; i++) {
+            data.put("T" + i, i % 3 == 0 ? "2020-01-01" : "2040-01-01");
+        }
+        Set<String> wanted = new HashSet<>(data.keySet());
+        ColumnRouter withColumn = new ColumnRouter(data);
+        Router documentsOnly = new Router(true, data);
+        Map<String, String> viaColumn = new HashMap<>();
+        Map<String, String> viaDocuments = new HashMap<>();
+        int a = VarMatured.feed(withColumn, AsOf.LATEST).read(wanted, viaColumn::put);
+        int b = VarMatured.feed(documentsOnly, AsOf.LATEST).read(wanted, viaDocuments::put);
+        assertThat(a).isEqualTo(b).isEqualTo(100);
+        assertThat(viaColumn).isEqualTo(viaDocuments);
+        assertThat(withColumn.documentPasses).as("the column path reads no trade document").isZero();
+        LocalDate day = LocalDate.of(2026, 6, 1);
+        Map<String, List<String>> named = Map.of("P1", List.copyOf(data.keySet()));
+        VarMatured x = NONE.checked(named, day, VarMatured.feed(withColumn, AsOf.LATEST));
+        VarMatured y = NONE.checked(named, day, VarMatured.feed(documentsOnly, AsOf.LATEST));
+        assertThat(x).isEqualTo(y);
+        assertThat(x.trades()).isEqualTo(34);
     }
 }

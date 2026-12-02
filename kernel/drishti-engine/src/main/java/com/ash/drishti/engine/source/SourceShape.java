@@ -88,6 +88,14 @@ public final class SourceShape {
         public boolean simple() {
             return from.size() <= 1 && scale == null && as == null && from.stream().noneMatch(f -> f.indexOf('.') >= 0);
         }
+
+        /**
+         * True when a column store can answer the value: one stored path (nested or not, kept as a promoted column) read as it is or
+         * as a date or time ({@code as}); no alternatives and no scale. {@link #simple()} targets are among them.
+         */
+        public boolean columnReadable() {
+            return from.size() <= 1 && scale == null;
+        }
     }
 
     private final RowPredicate where;
@@ -356,16 +364,26 @@ public final class SourceShape {
         return canonical;
     }
 
-    /** True when a canonical field is built from nested paths, alternatives, a scale or a reading: only the documents (not columns) can give it. */
+    /** True when a canonical field is built from nested paths, alternatives, a scale or a reading: only the documents (not columns) can give it (a nested path kept as a column, read as it is or as a date or time, is not one of them). */
     public boolean needsDocuments(String canonical) {
         int dot = canonical.indexOf('.');
         String top = dot < 0 ? canonical : canonical.substring(0, dot);
         String n = reverse.get(top);
+        return n != null && !map.get(n).columnReadable();
+    }
+
+    /** True when the canonical field is read from a column but not as it is stored (a nested path, or a date or time {@code as} reading). */
+    boolean convertedColumn(String canonical) {
+        String n = reverse.get(canonical);
         return n != null && !map.get(n).simple();
     }
 
     /** The canonical name of a stored field (the map's; else its own, or null when {@code keep: false} drops it). */
     public String canonicalName(String stored) {
+        Target exact = map.get(stored);
+        if (exact != null && exact.columnReadable()) {
+            return exact.to();                                 // a nested path kept as a promoted column (DATES.END) is its canonical field
+        }
         int dot = stored.indexOf('.');
         String top = dot < 0 ? stored : stored.substring(0, dot);
         Target t = map.get(top);

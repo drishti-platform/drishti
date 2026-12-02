@@ -79,7 +79,7 @@ def test_the_catalogue_lists_all_twenty_two_kinds_each_with_its_own_anchor():
 
 # The kinds the grammar added at Level 1.2, which the twenty-two-kind catalogue of this reference does not describe as panel kinds; a kind the
 # pinned Rachana adds that is in neither list fails the test below.
-LEVEL_1_2_KINDS = {"bullet", "chart", "form", "grid", "live", "tree", "treemap"}
+LEVEL_1_2_KINDS = {"bullet", "chart", "form", "grid", "live", "tree", "treemap", "board", "sequence", "thread", "spans"}   # Rachana 1.3.0 adds board, sequence, thread and spans (Elements 3.5)
 
 
 def _grammar() -> dict:
@@ -183,7 +183,7 @@ def test_the_developer_guide_walks_through_metric_with_the_real_code():
 
 def test_the_help_centre_serves_the_catalogue_with_an_anchor_per_kind_and_its_pictures(client):
     """The help.yaml entry ``rachana-reference`` (doc: guides/RACHANA_REFERENCE.md); the retired ``panels``, ``panel-kinds`` and ``panel-developer-guide`` are gone (no aliases)."""
-    page = client.get("/help/rachana-reference")
+    page = client.get("/help/rachana-reference-kinds")        # the Help split: the catalogue is the page of its own (help.yaml)
     assert page.status_code == 200 and "twenty-two kinds" in page.text and "data-unavailable" not in page.text
     for kind in KINDS:
         assert f'id="{kind}"' in page.text, kind

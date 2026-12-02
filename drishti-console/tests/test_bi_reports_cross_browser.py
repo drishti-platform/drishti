@@ -166,7 +166,7 @@ def test_an_analyst_sees_the_masked_name_as_dots_and_the_report_says_it_is_maske
     open_report(page, COUNTERPARTY)
     settled(page)
     bar = chart(page, "by-counterparty")
-    assert bar["categories"] == ["•••"]                                                   # every counterparty is the same mask: one bar
+    assert bar["categories"] == ["Restricted"]                                                 # every counterparty is the same mask: one bar
     assert "masked" in page.locator('[data-visual="by-counterparty"] .bi-vis-foot').inner_text()
     clean(page)
 

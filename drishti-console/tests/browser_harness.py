@@ -175,7 +175,7 @@ def unique(request, name: str) -> str:
     saves). Every design, report, dataset, basket, upload, workspace and pack a test makes on the common server is named with it, and the
     test asserts on its own items, never on totals."""
     import hashlib
-    worker = (os.environ.get("DRILL_LANE") or "browser") + (os.environ.get("PYTEST_XDIST_WORKER") or "gw0").removeprefix("gw")
+    worker = ((os.environ.get("DRILL_LANE") or "browser") + (os.environ.get("PYTEST_XDIST_WORKER") or "gw0").removeprefix("gw")).lower()   # lower-case: a basket keeps its id lower-cased (lane O-console)
     # request None: the running test (a helper without the request at hand; pytest names it in PYTEST_CURRENT_TEST, "<id> (<phase>)")
     nodeid = request.node.nodeid if request is not None else os.environ.get("PYTEST_CURRENT_TEST", "").rsplit(" (", 1)[0]
     return f"t{worker}-{hashlib.sha1(nodeid.encode()).hexdigest()[:8]}-{name}"

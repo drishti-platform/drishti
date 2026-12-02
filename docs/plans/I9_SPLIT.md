@@ -147,27 +147,30 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    Drishti's needs, tests to write), then lanes on Sonnet (Opus only where the plan says). No Drishti file; Drishti keeps its pins
    until i9c adopts (pages, data_client.js → rdpSource, Home panels, beside P11 and one snapshot re-record).
 
-## i9c — GenAI, UI, Lake and outward
-0. Lake 0.9.3 (one-way rows, from i9b): one Python loader instead of two, one Delta writer instead of three, VectorBatches exposed;
-   Drishti pins it.
-1. GenAI: one sajha plugin, two backends; GenUI kit follow-ups.
-2. Drishti UI on the new products: Rachana 1.1.3 (5 Home panels back to the design), data_client.js retired for rdpSource,
-   Elements 3.4 features adopted in pages.
-3. Vyuha requests wave 2: Drishti's adoption only (the product work moved to i9b's timeframe, owner 2026-11-30).
-4. Windows CI remaining steps.
-5. The 12 risky production items (PRODUCTION_RISKY_TRIAGE.md).
-6. (owner 2026-12-01, microkernel review O1-A/O2) Microkernel part 2: ask pool + watchdog (MK-2), governor (MK-3), probe child (MK-7),
-   module executors (MK-6); the python engine fold (W2/W3) and wiring the five platform engines; the review's 9 "later" items
-   (~/drishti-bench-scratch/plans/i9b-microkernel-review.md).
-7. Lake 0.9.4 (stacked on 0.9.3).
-8. Rachana 1.3.1 (RCH-011 budgets, Opus) if not in 1.3.0; the Elements half of bulk selection if the homes lane was not closed in time.
-11. (lead 2026-12-02) Maturity as a union column: SourceRouter.unionColumns needs MATURITY_DATE on every source; WSS and SwapOne
-   promote only SOURCE_SYSTEM (promote MATURITY_DATE / TERMINATION_DT), ICI reads nested DATES.END with `as: yyyymmdd` so
-   SourceShape.needsDocuments forces documents — extend ShapedColumns to read nested promoted columns with `as` conversion, then one
-   lake rebuild. i9b keeps the batched document pass (M3: 0 full GCs before ready, ready 26 s); VaR results identical on both paths.
-10. (owner 2026-12-01) Settings edits as drishti_override rows (scope 'setting'), like connector edits: SettingProposals and the
-   console's config_editor.py stop writing application.local.yaml; the operator-files guards' baselines go to zero.
-9. Homes phase 2 (nine roles) if Elements 3.5.0 is not released before i9b's freeze; with it the whole Homes rework.
+## i9c — GenAI, UI, Lake and outward (list as of 2026-12-02 03:00; done-in-i9b items removed)
+Microkernel part 2
+1. Deferred microkernel pieces (owner O1-A): ask pool + watchdog (MK-2), governor (MK-3), probe child (MK-7), module executors (MK-6).
+2. Python engine fold (W2/W3) and wiring the five platform engines into Drishti (owner O2).
+3. Engine 0.1.2: answer tables off the heap (mapped/Arrow) — heap-fixes-2 plan; B3 counts them in i9b.
+4. The microkernel review's 9 "later" items (~/drishti-bench-scratch/plans/i9b-microkernel-review.md).
+5. Small heap leftovers: audit log rewrites its 512 KB segment per event (X1); macro-groupings derived pages stay on heap.
+Data and lake
+6. Lake 0.9.4 (stacked on 0.9.3, branch i9c/lake-094).
+7. Maturity as a union column: WSS/SwapOne promote MATURITY_DATE/TERMINATION_DT; ShapedColumns reads ICI's nested DATES.END with
+   `as: yyyymmdd`; one lake rebuild (i9b keeps the batched document pass; VaR identical either way).
+8. Settings edits as drishti_override rows (owner 2026-12-01); operator-files guards' baselines to zero.
+9. The demo exposure set back as its own single-server lane once its heap cost is < 100 MB.
+UI and products
+10. Drishti adopts Rachana level 1.3 (sequence, threads, board, spans in Drishti pages) and the rest of Vyuha wave 2 adoption.
+11. Rachana 1.3.1: RCH-011 budgets (Opus) + LibraryExports version compare, PanelView.load/select typing, nested-panel level gate.
+12. Elements 3.6: views split under 300,000 bytes; test_live_flash + inputs live-reconnect load races; layout worker transferables.
+13. Tables the Homes wait for: indicators, calendar, news (economist Home), stress, margin calls, model runs.
+14. Pixel-compare the nine phase-2 Home images (today review pictures only).
+Platform and outward
+15. GenAI: one sajha plugin, two backends; GenUI kit follow-ups.
+16. Windows CI remaining steps.
+17. The 12 risky production items (PRODUCTION_RISKY_TRIAGE.md).
+Not in i9c: console on Spring Boot (eventually; docs/plans/CONSOLE_ON_SPRING_BOOT.md), Drishti Analytics engine (i10).
 
 
 ## How i9 is built: no fix–build–fix loops (owner 2026-11-29)

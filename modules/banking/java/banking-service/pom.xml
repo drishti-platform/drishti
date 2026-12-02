@@ -95,7 +95,7 @@
             <!-- the tests' scratch may sit on a RAM disk beside other suites: a free-space guard of 1 GB and 1%, not the site's 20 GB and 10% -->
             <drishti.disk.min-free-gb>1</drishti.disk.min-free-gb>
             <drishti.disk.min-free-percent>1</drishti.disk.min-free-percent>
-            <spring.test.context.cache.maxSize>8</spring.test.context.cache.maxSize>
+            <spring.test.context.cache.maxSize>4</spring.test.context.cache.maxSize>
             <drishti.packs.dir>${project.basedir}/../../../../config/packs</drishti.packs.dir>
             <drishti.modules.home>${project.basedir}/../../../../modules</drishti.modules.home>
             <!-- the tests serve the module SOURCES of this folder, whether or not a build left packages there (E1): source mode, read and not loaded -->

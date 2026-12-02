@@ -231,6 +231,38 @@ class MemoryBudgetTest {
     }
 
     @Test
+    void aMemberWithRoomLendsIt() {
+        Map<String, Integer> w = new java.util.HashMap<>();
+        MemoryBudget.DEFAULT_WEIGHTS.keySet().forEach(n -> w.put(n, 0));
+        w.put("engine.answers", 1);
+        MemoryBudget b = new MemoryBudget(0.5, w, 0.85, 215 * MB);
+        long pool = b.poolBytes("engine.answers");
+        Fake a = new Fake("a", 0, 0);
+        Fake c = new Fake("b", 0, 0);
+        Fake d = new Fake("c", 0, 0);
+        Fake e = new Fake("d", 0, 0);
+        for (Fake f : List.of(a, c, d, e)) {
+            b.join("engine.answers", f);
+        }
+        d.size = 29_500_000L;
+        e.size = 50_100_000L;
+        b.rebalance();                                                  // as before: even parts for the two that use theirs
+        long minPart = pool / 32;
+        assertThat(a.max).isEqualTo(minPart);
+        long even = (pool - 2 * minPart) / 2;
+        assertThat(d.max).isEqualTo(even);
+        assertThat(e.max).isEqualTo(even);
+        b.rebalance();                                                  // the third has room under its maximum: it lends the rest
+        long lent = 29_500_000L + Math.max(minPart, 29_500_000L / 4);
+        assertThat(d.max).isEqualTo(lent);
+        assertThat(e.max).isEqualTo(pool - 2 * minPart - lent);
+        d.size = 36_000_000L;                                           // it fills its lent part: back to an even split
+        b.rebalance();
+        assertThat(d.max).isEqualTo(even);
+        assertThat(e.max).isEqualTo(even);
+    }
+
+    @Test
     void rebalanceFollowsUse() {
         MemoryBudget b = pool100();
         Fake idle = new Fake("idle", 0, 0);

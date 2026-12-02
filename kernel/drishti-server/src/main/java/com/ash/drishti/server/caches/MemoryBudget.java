@@ -210,12 +210,16 @@ public final class MemoryBudget implements AutoCloseable {
     }
 
     /**
-     * Sets each member's maximum, demand-aware (i9b M1): {@code want(m) = max(pool / (8 x members), 2 x (weightedSize + unmet))}, held to the
+     * Sets each member's maximum, demand-aware (i9b M1): {@code want(m) = max(pool / (8 x members), 2 x (weightedSize + unmet))} (a member under 7/8 of its last maximum asks for its size and a quarter more), held to the
      * member's own limit; members whose want is at most the even part of what is left take it, the others share the rest evenly, and
      * what is still left is spread evenly over all members up to their own limits (a pool with one member, or with all members idle, is
      * assigned whole). A member that holds nothing lends its part; one that fills is given more within a few {@link #rebalance} rounds.
      */
     void apply(Pool p) {
+        apply(p, false);
+    }
+
+    private void apply(Pool p, boolean remember) {
         List<Member> ms = p.members();
         if (ms.isEmpty()) {
             return;
@@ -224,7 +228,11 @@ public final class MemoryBudget implements AutoCloseable {
         long minPart = pool / (8L * ms.size());
         Map<Member, Long> want = new java.util.IdentityHashMap<>();
         for (Member m : ms) {
-            long w = Math.max(minPart, 2 * (Math.max(0, m.weightedSize()) + Math.max(0, m.unmet())));
+            long size = Math.max(0, m.weightedSize());
+            Long last = lastMax.get(m.name());
+            long w = last != null && size * 8 < last * 7                // it has room under its last maximum: it lends the rest (i9b M1b)
+                    ? size + Math.max(minPart, size / 4) + 2 * Math.max(0, m.unmet())
+                    : Math.max(minPart, 2 * (size + Math.max(0, m.unmet())));
             want.put(m, m.ownLimit() > 0 ? Math.min(w, m.ownLimit()) : w);
         }
         long left = pool;
@@ -274,13 +282,19 @@ public final class MemoryBudget implements AutoCloseable {
         }
         for (Member m : ms) {
             m.maximum(set.get(m));
+            if (remember) {
+                lastMax.put(m.name(), set.get(m));
+            }
         }
     }
+
+    /** Each member's maximum at the last rebalance: one with room under it (under 7/8 full) asks for its size and a quarter more, not twice (the idle part is lent). */
+    private final Map<String, Long> lastMax = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Shares every pool again by what its members hold now (the server calls it every 15 s; an idle member that fills is given more). */
     public void rebalance() {
         governor.tick(System.currentTimeMillis());
-        pools.values().forEach(this::apply);
+        pools.values().forEach(p -> apply(p, true));
     }
 
     /**

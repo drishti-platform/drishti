@@ -57,7 +57,10 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
     "mr-cube": ("/pivot?preset=mr", {"tolerance": 0.02, "wait": "!/Computing the grid/i.test(document.querySelector('#main').innerText)"}),
     "pivot": ("/pivot", {}),
     # a live board: its trend's time axis moves with the clock (1%)
-    "bi-report": ("/bi/r/file:report:desk-wall", {"tolerance": 0.01, "wait": "/Net MTM/.test(document.querySelector('#main').innerText)"}),
+    # the lane has no live feed (demo off: a live table follows its kind's change stream), so the tiles show their empty live state ("Listening");
+    # the capture waits until every tile has been answered once (each sets data-updated when it draws), never for a title that shows before any data
+    "bi-report": ("/bi/r/file:report:desk-wall", {"tolerance": 0.01,
+                  "wait": "(() => { const t = [...document.querySelectorAll('#main [data-tile]')]; return t.length > 0 && t.every(x => !!x.getAttribute('data-updated')); })()"}),
     "frtb": (go("FRSA BANK"), {"wait": "!/loading/i.test(document.querySelector('#main').innerText)"}),
     "simm": (go("SIMM"), {"wait": "!/Loading/i.test(document.querySelector('#main').innerText)"}),
     "exposure": (go("EXP"), {}),

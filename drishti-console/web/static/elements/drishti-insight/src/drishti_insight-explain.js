@@ -390,10 +390,25 @@ export function installExplain(win) {
                   strip: [], panels: panels, keys: [], provenance: { source: "the server's Explain, GET /api/v1/explain?kind=" + a.kind } };
     lib = lib || import(drishtiUrl("/static/render/" + ELEMENTS_VERSION + "/drishti-render.js"));
     return lib.then(function (R) {
-      var v = R.render(host, model, { theme: document.documentElement.getAttribute("data-theme") || "terminal", header: "none", help: false,
+      var v = R.render(host, model, { theme: pageTheme(), header: "none", help: false,
                                       tables: true, live: false, navigation: "host", device: window.innerWidth <= 640 ? "phone" : "desk" });
+      painted.push({ host: host, handle: v });
+      followTheme();
       return v.ready;
     });
+  }
+
+  // the renderer takes the theme once, when it paints: a theme chosen later (the console's theme buttons, a saved setting applied after the
+  // first paint) is handed to every panel set drawn and still on the page, so no panel keeps the theme the page had when it was drawn
+  var painted = [], themeWatch = null;
+  function pageTheme() { return document.documentElement.getAttribute("data-theme") || "terminal"; }
+  function followTheme() {
+    if (themeWatch || typeof MutationObserver === "undefined") return;
+    themeWatch = new MutationObserver(function () {
+      painted = painted.filter(function (p) { return p.host.isConnected; });
+      painted.forEach(function (p) { if (p.handle && p.handle.setTheme) p.handle.setTheme(pageTheme()); });
+    });
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   }
 
   function checks(host, a) {

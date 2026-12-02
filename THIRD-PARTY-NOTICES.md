@@ -63,6 +63,25 @@ dataset, retrieval date and licence in its *Data source and licence* panel. Deta
 | Data | Licence and attribution |
 |---|---|
 | World Bank, World Development Indicators and Worldwide Governance Indicators (API source 2 and 3) | CC BY 4.0. "The World Bank: World Development Indicators / Worldwide Governance Indicators (CC BY 4.0)." |
-| IMF, World Economic Outlook (DataMapper API), April 2026 edition | IMF Copyright and Terms of Use (https://www.imf.org/en/About/copyright-and-terms): reuse with attribution, changes stated; commercial reuse needs the IMF's permission. "Source: International Monetary Fund, World Economic Outlook database." |
+| IMF, World Economic Outlook (DataMapper API), October 2026 edition | IMF Copyright and Terms of Use (https://www.imf.org/en/About/copyright-and-terms): reuse with attribution, changes stated; commercial reuse needs the IMF's permission. "Source: International Monetary Fund, World Economic Outlook database." |
 | UNDP, Human Development Report 2025, Human Development Index time series | CC BY 3.0 IGO. "UNDP, Human Development Report 2025 data (CC BY 3.0 IGO)." |
 | CIA, The World Factbook, through the factbook.json mirror (github.com/factbook/factbook.json) | Public domain (U.S. Government work); the mirror is CC0 1.0. "Central Intelligence Agency, The World Factbook (public domain)." |
+
+## Sample and test data from public sources
+
+The repository carries three captured data sets from third-party sources. They are sample and test data for demonstrations and automated tests, not a data product. They are snapshots: they are not updated by the running system. The terms of use of each source apply to its data, and anyone who uses a data set is responsible for meeting them.
+
+| Data set | What it is | Where it sits | Source | Snapshot date |
+|---|---|---|---|---|
+| IMF World Economic Outlook | Forecasts for 192 economies (2015 to 2031) and the IMF-derived columns of the economy, fiscal-position and macro-indicator kinds | `data/testdata/world-economy/` (kinds `economic-forecast`, `economy`, `fiscal-position`, `macro-indicator`); a two-record sample of each kind in `modules/external-data/packs/world-economy/samples/` | International Monetary Fund, World Economic Outlook, October 2026 edition (DataMapper). Terms: https://www.imf.org/en/About/copyright-and-terms | 2026-11-27 |
+| Yahoo Finance quotes | Quotes and one year of daily price bars for 20 US tickers | `data/testdata/news-and-markets/quote/` | Yahoo Finance | 2026-11-27 |
+| Google News headlines | 71 headline sets (title, source, link) | `data/testdata/news-and-markets/news/` | Google News. The headlines belong to their publishers | 2026-11-27 |
+
+The data is changed from the source: columns are renamed, units normalised and values rounded; the values are not corrected or complemented. Each document in the console shows its source in its *Data source and licence* panel. The data sets are listed with their capture time in `data/testdata/testdata.yaml`.
+
+### Refreshing or removing
+
+- IMF World Economic Outlook: `python3 tools/drishti.py feed run world-economy --snapshot --internal-ok` refreshes the snapshot (the feed is `config/feeds/world-economy.yaml`). `python3 tools/drishti.py feed run world-economy -- --no-imf` builds the pack without any IMF data. To remove it, delete the four IMF-bearing kind folders named above and the `economic-forecast` sample, and drop their entries from `data/testdata/testdata.yaml`.
+- Yahoo Finance quotes and Google News headlines: `python3 tools/drishti.py feed run news-and-markets --snapshot` refreshes the snapshot (the feed is `config/feeds/news-and-markets.yaml`). To remove them, delete `data/testdata/news-and-markets/quote/` and `data/testdata/news-and-markets/news/` and their entries in `data/testdata/testdata.yaml`.
+
+The live connectors for these sources are switched off as shipped. Details per pack: [docs/guides/WORLD_DATA_GUIDE.md](docs/guides/WORLD_DATA_GUIDE.md).

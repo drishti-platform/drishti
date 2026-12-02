@@ -205,4 +205,4 @@ Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 
 This software is **proprietary and confidential**. Copying, use, modification, distribution or
 disclosure without the express prior written permission of the copyright holder is prohibited.
-See [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+See [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which also lists the third-party sample data (IMF, Yahoo Finance, Google News) and how to refresh or remove it.

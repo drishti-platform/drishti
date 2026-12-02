@@ -53,11 +53,11 @@ banking-3.0.0.dmod                                         a zip; module.yaml st
 ├── console/
 │   ├── plugin.yaml                                        routers, registers, words, paths, assets, screens   <- drishti-console/plugins/banking
 │   ├── help.yaml                                          Help's "Risk measures" section
-│   ├── __init__.py  build_types.py  risk_api.py  trading_landing.py  market_landing.py
+│   ├── __init__.py  build_types.py  risk_api.py
 │   ├── routes/      var_routes.py var_regulatory_routes.py exposure_routes.py frtb_routes.py simm_routes.py smat_routes.py
 │   │                play_routes.py mcube_routes.py trading_routes.py
 │   ├── templates/   terminal/var.html var_backtesting.html exposure.html frtb.html simm.html smat.html play.html …
-│   │                home/risk_landing.html trading_landing.html market_landing.html  admin/scopes.html
+│   │                admin/scopes.html
 │   └── static/      js/drishti_var-*.js drishti_exposure-*.js drishti_frtb-sa.js drishti_simm.js …  css/drishti_var*.css …
 ├── elements/
 │   └── drishti-risk/                                      the banking Elements library     <- drishti-console/web/static/elements/drishti-risk

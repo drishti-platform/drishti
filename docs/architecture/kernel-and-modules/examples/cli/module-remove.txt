@@ -1,5 +1,5 @@
 EXAMPLE (design, not built): removing the genomics module from a 3-node cluster, four eyes, and what disappears
-(docs/architecture/KERNEL_AND_MODULES.md section 12). P2 behaviour: every surface disappears at once on approval (hot); the module's
+(docs/architecture/KERNEL_AND_MODULES.md section 12). Every surface disappears at once on approval (hot); the module's
 code leaves the processes at the next rolling restart; its files stay until `module prune`; data and saved work stay.
 
 # Administrator 1 (alice) proposes
@@ -35,7 +35,7 @@ Approved. Cluster config v318 -> v319 (genomics: REMOVED)
 [10:42:08.094] console   static /m/genomics/static/0.1.0/ withdrawn (410); Elements manifest: drishti-genomics removed; hooks: 0 left
 [10:42:08.102] console   settings page and designer palette entries (2 panel types) removed
 [10:42:08.140] server    GenomicsModule.stop() ok · child context closed (7 endpoints unmapped) · Python path entry removed
-[10:42:08.141] server    class loader: kept until the rolling restart (P2); unreachable from every registry (checked: 0 references)
+[10:42:08.141] server    class loader: kept until the rolling restart; unreachable from every registry (checked: 0 references)
 [10:42:08.388] saved     29 artefacts marked "needs module genomics" (none changed, none deleted); 2 exports and 1 alert paused;
                          owners notified (7 people)
 [10:42:08.402] record    audit AUD-2026-1108-88412 · metrics genomics.* series ended · Health: genomics REMOVED (by alice, approved by bob)
@@ -46,7 +46,7 @@ until `module prune`; tombstones kept 365 days (reinstall restores everything ma
 $ python3 tools/drishti.py module list
 ID              VERSION  STATE      PUBLISHER         LICENCE   NEEDS          TAINT
 banking         3.0.0    LOADED     drishti           ok        37/41 bound    -
-capitalmarkets  1.3.0    LOADED     drishti           ok        12/12 bound    -
+market-data  1.3.0    LOADED     drishti           ok        12/12 bound    -
 economy         1.4.0    LOADED     drishti           ok        9/9 bound      -
 genomics        0.1.0    REMOVED    example-labs      -         -              -     (2026-11-08 10:42, CHG-2026-1108-0057; restart to unload code)
 

@@ -38,14 +38,14 @@ theme:
 
 modules:
   - { id: genomics, version: ">=0.1 <1", required: true, enabled: true }   # the SDK's genomics-sample module
-  # no banking, capitalmarkets or economy: their packs, functions, lenses, Help and files do not exist here
+  # no banking, market-data or economy: their packs, functions, lenses, Help and files do not exist here
 
 lenses:
   offered: [cohorts, variants, lab, cio]
   default: cohorts
 
 home:
-  cohorts:  { landing: home/cohorts_landing.html, cards: [COHORT BRCA-2026, "VARIANT chr17:43044295", SAMPLE S-00042, QC RUN-118] }
+  cohorts:  { cards: [COHORT BRCA-2026, "VARIANT chr17:43044295", SAMPLE S-00042, QC RUN-118] }
   welcome: "Cohorts, variant calls and sample QC for your studies."
 
 menus:

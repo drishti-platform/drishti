@@ -40,7 +40,7 @@ theme:
 
 modules:
   - { id: banking,        version: ">=3.0 <4", required: true,  enabled: true }
-  - { id: capitalmarkets, version: ">=1.2 <2", required: false, enabled: true }
+  - { id: market-data, version: ">=1.2 <2", required: false, enabled: true }
   - { id: economy,        version: ">=1.4 <2", required: false, enabled: true }
 
 lenses:
@@ -49,9 +49,7 @@ lenses:
   titles: { risk: "Risk", world: "World & economy" }
 
 home:
-  risk:    { landing: home/risk_landing.html, cards: [VAR BANK, VAR DESK RATES, "VRES DESK:RATES", "EXP CPTY:CP-ALDERSHOT"] }
-  trading: { landing: home/trading_landing.html }
-  world:   { landing: home/world_landing.html }
+  risk:    { cards: [VAR BANK, VAR DESK RATES, "VRES DESK:RATES", "EXP CPTY:CP-ALDERSHOT"] }
   welcome: "Good morning. VaR, exposure and limits for today's business date."
 
 menus:

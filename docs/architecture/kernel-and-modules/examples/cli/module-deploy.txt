@@ -23,7 +23,7 @@ PLAN dpl-2026-1108-0012  banking 3.0.0 -> 3.0.1 (upgrade)
             drishti-main: 512 MB needed, 9,100 MB free ... ok
   Replaces  3.0.0 on 2 nodes (kept for rollback until `module prune`)
   Rolling   window 30 min: sessions pinned to 3.0.0 until reload; then converge on 3.0.1
-  Restart   code changed: rolling restart of drishti-b, then drishti-main (P2)
+  Restart   code changed: rolling restart of drishti-b, then drishti-main
   Warnings  none (heavy parts on 1 of 3 nodes; max-nodes 1)
 Plan written to banking-3.0.1.plan.json (fingerprint 9b1e…, config v318). Nothing changed.
 

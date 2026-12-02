@@ -69,6 +69,9 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    (g) MicrokernelBoundaryGuardsTest G6 red on develop: PlatformHome/HomeTables use DEGRADED/DOWN literals (Homes) — use Health words;
    (h) settings_catalogue --check: 3 old problems (help.yaml, DRISHTI_JVM_DEFAULT_HEAP, lens home.titles) + CONFIGURATION lens drift;
    (i) drishti-api-surface.txt / kernel-api-surface.txt drift (HitIndex/SearchScope) — regenerate and review.
+34. Item 24 is NOT fixed (2026-12-01 23:00): lane servers started by pytest runs stay up after the run (15 found, ~38 GB, folders
+   present, parent systemd) — the session-end stop does not fire and the reaper only looks for deleted folders. Fix: stop on session end for
+   real (test it with a real pytest run), and reap a lane server whose owning pytest process is gone and that no live run attached to.
 25. DONE 2026-12-01 (kit ccf2039 names by key + optional inputs; risk 7c4cfb6 no law skips). Kit absence law vs optional inputs (Risk step 6, 2026-12-01): a TCK case cannot carry an optional input that changes the answer
    (binding CSA, DRC/RRAO rows, FX conversion, limit rows) because the absence law fails when an undeclared optional input moves
    the answer; those inputs are therefore only covered where they have no effect. Fable to decide in the kit spec (declare optional

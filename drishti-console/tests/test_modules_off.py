@@ -73,7 +73,7 @@ def test_banking_off_is_gone_from_every_door(backend, monkeypatch):
     links = _menu_links(t)
     assert "/var" not in links and "/exposure" not in links      # Risk (the engines' pages): banking's menu gone
     assert "/admin/scopes" not in t                                                                   # the Admin strip's Saved VaR baskets
-    assert 'name="drishti-modules" content=""' in t                                                                # no module with console files is on: the Elements loader refuses drishti-risk
+    assert '<meta name="drishti-modules" content="external-data">' in t                                                                # only the hosted module that is on (external-data: its console part): the Elements loader refuses drishti-risk
     for page in ("/var", "/var/reports", "/exposure", "/predeal", "/frtb", "/simm", "/smat", "/play", "/mcube", "/admin/scopes"):
         assert c.get(page, follow_redirects=False).status_code == 404, page
     for api in ("/api/var/scope?scope=BANK", "/api/exposure/scope?scope=BANK", "/api/frtb/sa", "/api/simm/versions", "/api/pivot/mr/versions",
@@ -115,7 +115,7 @@ def test_banking_on_draws_every_door_again(backend, monkeypatch):
     c = _client(app)
     t = c.get("/t").text
     assert "/var" in _menu_links(t)
-    assert 'content="banking"' in t
+    assert 'content="banking external-data"' in t
     assert c.get("/help/docs-guides-var-guide").status_code == 200
     assert 'data-kind="var-baskets"' in c.get("/build").text
     for asset in BANKING_ASSETS:

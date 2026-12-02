@@ -211,7 +211,6 @@ help-sections:
 in-context:
   /: "the brand at the left of the top bar (Home)"
   /home: "the brand at the left of the top bar (Home): the person's Home, by role (the picker beside its title chooses another Home; an administrator may view as any)"
-  /home/trading/view-as: "the Trading landing (the View as picker beside its title; keeps the choice, then returns Home)"
   /help/configuration: "Admin → Configuration (the reference) and Help → Operate"
   /help/developer: "Help centre"
   /help/examples: "Help centre and the terminal's examples"

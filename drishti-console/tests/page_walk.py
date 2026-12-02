@@ -34,7 +34,7 @@ PARAMETERISED = ["/var?scope=BANK", "/var?scope=DESK:DESK-RATES", "/go?q=" + quo
 #: addresses never opened: they leave the session or the lens, or are downloads
 SKIP_PREFIX = ("/logout", "/lens/leave", "/auth/", "/login", "/static/", "/api/")
 #: in-context pages opened with what the page they open from gives them; None: only reached inside a lens (the lens walk opens it there)
-IN_CONTEXT = {"/w/new": "/w/new?name=page-walk", "/home/trading/view-as": None}
+IN_CONTEXT = {"/w/new": "/w/new?name=page-walk"}
 #: pages allowed over the budget, each with its reason (a page leaves the list when it is made fast)
 SLOW_ALLOWED: dict[str, str] = {}
 #: known faults not yet fixed, each with its reason: reported on every walk, not failed (a page leaves the list when it is fixed)

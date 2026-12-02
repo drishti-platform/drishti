@@ -183,7 +183,7 @@ def test_the_developer_guide_walks_through_metric_with_the_real_code():
 
 def test_the_help_centre_serves_the_catalogue_with_an_anchor_per_kind_and_its_pictures(client):
     """The help.yaml entry ``rachana-reference`` (doc: guides/RACHANA_REFERENCE.md); the retired ``panels``, ``panel-kinds`` and ``panel-developer-guide`` are gone (no aliases)."""
-    page = client.get("/help/rachana-reference-kinds")        # the Help split: the catalogue is the page of its own (help.yaml)
+    page = client.get("/help/rachana-reference-panels")       # the Help split (help.yaml): the catalogue (an anchor per kind, the pictures) is in Panels; developing a kind is the kinds page
     assert page.status_code == 200 and "twenty-two kinds" in page.text and "data-unavailable" not in page.text
     for kind in KINDS:
         assert f'id="{kind}"' in page.text, kind
@@ -193,4 +193,5 @@ def test_the_help_centre_serves_the_catalogue_with_an_anchor_per_kind_and_its_pi
         assert client.get(f"/help/{retired}", follow_redirects=False).status_code == 404, retired
     for s in srcs[:5]:
         assert client.get(s).status_code == 200, s
-    assert "metric" in page.text and "Developing a panel kind" in page.text
+    dev = client.get("/help/rachana-reference-kinds")
+    assert dev.status_code == 200 and "metric" in page.text and "Developing a panel kind" in dev.text

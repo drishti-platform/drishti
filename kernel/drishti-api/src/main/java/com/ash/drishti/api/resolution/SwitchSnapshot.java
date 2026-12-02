@@ -37,15 +37,20 @@ import java.util.TreeMap;
  */
 public record SwitchSnapshot(String node, String where, List<Entry> entries, List<Document> overrides) {
 
+    /** The scope of a module's switch. */
     public static final String MODULE = "module";
+    /** The scope of an engine's switch (per node). */
     public static final String ENGINE = "engine";
+    /** The scope of a connector's switch. */
     public static final String CONNECTOR = "connector";
+    /** The grantee of an entry that applies to every node. */
     public static final String EVERYONE = "*";
     /** The name of the property source the server's start publishes the snapshot as (below the launch settings, above every file). */
     public static final String PROPERTY_SOURCE = "switch ledger";
 
     /** What carries the snapshot read at start (the {@value #PROPERTY_SOURCE} property source): the one way a reader gets it. */
     public interface Carrier {
+        /** The snapshot this carrier holds: the one read at start, or {@link #EMPTY} when no ledger was found. */
         SwitchSnapshot switchSnapshot();
     }
 
@@ -74,6 +79,7 @@ public record SwitchSnapshot(String node, String where, List<Entry> entries, Lis
             origin = origin == null ? "" : origin;
         }
 
+        /** The entry's identity in the ledger: {@code scope:name:grantee}; also the sort order of the snapshot's entries. */
         public String key() {
             return scope + ":" + name + ":" + grantee;
         }
@@ -112,6 +118,13 @@ public record SwitchSnapshot(String node, String where, List<Entry> entries, Lis
     /** The scope of a connector's override. */
     public static final String CONNECTOR_OVERRIDE = "connector";
 
+    /**
+     * A snapshot with no Admin-edited documents.
+     *
+     * @param node    the node key the snapshot was read for, empty when unknown
+     * @param where   where it was read from, for messages
+     * @param entries every ledger entry
+     */
     public SwitchSnapshot(String node, String where, List<Entry> entries) {
         this(node, where, entries, List.of());
     }

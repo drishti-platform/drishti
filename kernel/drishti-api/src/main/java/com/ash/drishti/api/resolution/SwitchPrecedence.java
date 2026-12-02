@@ -35,7 +35,17 @@ public final class SwitchPrecedence {
 
     /** Which level decided. */
     public enum Source {
-        SETTING("setting"), LEDGER_NODE("ledger: this node"), LEDGER_ALL("ledger: all nodes"), SITE_FILE("site file"), RELEASE_FILE("release file"),
+        /** A launch setting (command line or environment) decided; Admin cannot change it. */
+        SETTING("setting"),
+        /** This node's own ledger entry decided (engines only). */
+        LEDGER_NODE("ledger: this node"),
+        /** The ledger's {@code *} entry (every node) decided. */
+        LEDGER_ALL("ledger: all nodes"),
+        /** The site's file ({@code config/modules}, {@code config/engines} or the connector file) decided. */
+        SITE_FILE("site file"),
+        /** The release's file decided. */
+        RELEASE_FILE("release file"),
+        /** Nothing else said, so the shipped default (the manifest's or the catalogue's) decided. */
         SHIPPED("shipped");
 
         private final String words;
@@ -49,6 +59,7 @@ public final class SwitchPrecedence {
             return words;
         }
 
+        /** True when a ledger entry (this node's or the {@code *} entry) decided, that is, Admin changed it. */
         public boolean ledger() {
             return this == LEDGER_NODE || this == LEDGER_ALL;
         }
@@ -82,6 +93,13 @@ public final class SwitchPrecedence {
     public record Effective(boolean on, Source source, SwitchSnapshot.Entry ledger, Boolean file, boolean differs, String overriddenBy) {
     }
 
+    /**
+     * Applies the precedence to one switch's levels: the launch setting, else this node's ledger entry, else the {@code *} entry,
+     * else the site file, the release file and the shipped default (on when it says nothing). Reset entries are skipped.
+     *
+     * @param l what each level says
+     * @return the effective value and the level that decided it
+     */
     public static Effective decide(Levels l) {
         Boolean file = l.siteFile() != null ? l.siteFile() : l.releaseFile();
         SwitchSnapshot.Entry node = said(l.node());

@@ -16,7 +16,7 @@
 
 # The console on Spring Boot (plan)
 
-This is a plan, not a description of the product. The console is today a Python (FastAPI) tier in front of one or many kernels
+This is a plan: nothing here is built, and it is not a description of the product. The console is today a Python (FastAPI) tier in front of one or many kernels
 (ARCHITECTURE section 17); the owner has decided that it will move to a Spring Boot web application eventually, not now. The kernel and
 modules document links here from its section  Where the text below says "today's console" it means the Python console.
 
@@ -356,7 +356,7 @@ these rules and moves the browser side into Spring Security.
 
 | Who | How |
 |---|---|
-| People on the command line (`drishti.py`, deploy, `.ready` loaders run by hand) | **OAuth 2.0 device code**: `drishti.py login` prints a code and a URL, the person signs in at the IdP (MFA included), and the CLI keeps a short-lived token in the OS keyring |
+| People on the command line (`drishti.py`, deploy, `.ready` loaders run by hand) | **OAuth 2.0 device code**: a login command of the CLI would print a code and a URL, the person signs in at the IdP (MFA included), and the CLI keeps a short-lived token in the OS keyring |
 | Schedulers, CI, ETL jobs, deploy pipelines | **OAuth 2.0 client credentials** (a service principal per job, mapped to a service account in `identity-map.yaml`), or today's **API tokens with scopes** for service accounts ([ADMIN_GUIDE.md section 6](../guides/ADMIN_GUIDE.md#6-api-tokens), a module's `tokens/token-scopes.yaml`) |
 | Everyone | **no passwords on command lines** or in scripts: tokens from the environment (`DRISHTI_TOKEN`) or the keyring only |
 

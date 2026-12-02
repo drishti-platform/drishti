@@ -35,7 +35,7 @@ def sign_in(c: Ctx):
 @shot("02-home.jpg", also=("03-typeahead.jpg",))
 def home(c: Ctx):
     login(c)
-    go(c, "/t", wait=".cmd-input")
+    go(c, "/home", wait=".cmd-input", settle=3000)
     c.save("02-home.jpg")
     c.page.locator("#cmdInput").click()
     c.page.keyboard.type("TRD MX-200000", delay=30)

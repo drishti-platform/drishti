@@ -135,16 +135,16 @@ Open <http://localhost:17480>. You are sent to the sign-in page. On the very fir
 
 ![The sign-in page with the user name and password filled in](img/t01/01-sign-in.jpg)
 
-You should see the page above, then, after **Sign in**, the terminal's home page with your name at the top right. (The page tells you to change the development password: do that
+You should see the page above, then, after **Sign in**, your Home with your name at the top right. (The page tells you to change the development password: do that
 under **My account** before you ever put real data in; tutorials here leave it so that the screenshots match.)
 
-## Step 4 · Find your way around the home page
+## Step 4 · Find your way around your Home
 
-![The home page: the command line, the date box, the menus and a list of commands to try](img/t01/02-home.jpg)
+![Your Home: the command line and the menus in the top bar, the key figures of your role and the panels below them](img/t01/02-home.jpg)
 
 You should see, from left to right in the top bar: the **command line** (the rounded box, `> TRD MX-20000001, CPTY ...` is its hint), the **business date** box, the menu icons
 (**Views**, then Risk, BI, Build, Admin, Help; **Risk** holds the pages of the risk engines your roles open, VaR, exposure, FRTB-SA and SIMM among them), the bell for your inbox, the packs icon with a count, the theme button, the round **Live** button and your name.
-Below it is a list of commands you can click.
+Signed in, you land on **your Home**, the page made for your role: a status line, the key figures of your role, then the panels, with the launch bar of your commands at the bottom (the tutorial [Your Home](26-your-home.md) goes through it).
 
 The command line is the heart of Drishti. A command is a **mnemonic** (a short code for a kind of thing: `TRD` is a trade) and an **identifier**:
 

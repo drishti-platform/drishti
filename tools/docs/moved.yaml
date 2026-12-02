@@ -281,7 +281,7 @@ moved:
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#5-embedded-now-a-service-later', to: 'docs/architecture/KERNEL_AND_MODULES.md#195-embedded-now-a-service-later', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#6-guarantees-as-tests', to: 'docs/architecture/KERNEL_AND_MODULES.md#196-guarantees-as-tests', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#7-what-is-built-when', to: 'docs/architecture/KERNEL_AND_MODULES.md#197-what-is-built-when', how: redirect, note: 'renumbered'}
-  - {from: 'docs/architecture/KERNEL_AND_MODULES.md#8-as-built-the-backend-phase-1-of-the-split', to: 'docs/architecture/KERNEL_AND_MODULES.md#198-as-built-the-backend-phase-1-of-the-split', how: redirect, note: 'renumbered'}
+  - {from: 'docs/architecture/KERNEL_AND_MODULES.md#8-as-built-the-backend-phase-1-of-the-split', to: 'docs/architecture/KERNEL_AND_MODULES.md#198-the-backend', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#9-related', to: 'docs/architecture/KERNEL_AND_MODULES.md#199-related', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#10-row-rules', to: 'docs/architecture/KERNEL_AND_MODULES.md#1910-row-rules', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#drishti-distributions-drishti-risk-drishti-finance-drishti-genomics-drishti-all', to: 'docs/architecture/KERNEL_AND_MODULES.md#20-drishti-distributions-drishti-risk-drishti-finance-drishti-genomics-drishti-all', how: redirect, note: 'renumbered'}
@@ -294,7 +294,7 @@ moved:
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#7-starting-a-particular-distribution', to: 'docs/architecture/KERNEL_AND_MODULES.md#207-starting-a-particular-distribution', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#8-build-plan-inside-2911i2--i3', to: 'docs/architecture/KERNEL_AND_MODULES.md#208-build-plan-inside-2911i2--i3', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#9-decisions-product-owner-2026-11-10', to: 'docs/architecture/KERNEL_AND_MODULES.md#209-decisions-product-owner-2026-11-10', how: redirect, note: 'renumbered'}
-  - {from: 'docs/architecture/KERNEL_AND_MODULES.md#10-how-it-works-as-built', to: 'docs/architecture/KERNEL_AND_MODULES.md#2010-how-it-works-as-built', how: redirect, note: 'renumbered'}
+  - {from: 'docs/architecture/KERNEL_AND_MODULES.md#10-how-it-works-as-built', to: 'docs/architecture/KERNEL_AND_MODULES.md#2010-how-it-works', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#domain-modules-the-boundary-between-the-core-and-banking', to: 'docs/architecture/KERNEL_AND_MODULES.md#21-domain-modules-the-boundary-between-the-core-and-banking', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#1-the-two-sides', to: 'docs/architecture/KERNEL_AND_MODULES.md#211-the-two-sides', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#2-the-boundary-list', to: 'docs/architecture/KERNEL_AND_MODULES.md#212-the-boundary-list', how: redirect, note: 'renumbered'}
@@ -1002,3 +1002,6 @@ moved:
   - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-12--read-the-history-and-what-is-due', to: 'docs/guides/DATA_LAKE_GUIDE.md#183-read-the-history-and-what-is-due', how: redirect, note: 'tutorial 16 shortened: the reference steps moved to the guide (i8)'}
   - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-13--an-alert-for-a-missing-day', to: 'docs/guides/DATA_LAKE_GUIDE.md#184-an-alert-for-a-missing-day', how: redirect, note: 'tutorial 16 shortened: the reference steps moved to the guide (i8)'}
   - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-14--take-a-day-back-out', to: 'docs/guides/DATA_LAKE_GUIDE.md#185-take-a-day-back-out', how: redirect, note: 'tutorial 16 shortened: the reference steps moved to the guide (i8)'}
+  - {from: 'docs/plans/TEST_SERVERS_REPLAN.md', to: 'docs/architecture/TEST_HARNESS.md', how: merge, note: 'what is built is TEST_HARNESS 3.32 and 3.36'}
+  - {from: 'docs/architecture/KERNEL_AND_MODULES.md#2010-how-it-works-as-built', to: 'docs/architecture/KERNEL_AND_MODULES.md#2010-how-it-works', how: redirect, note: 'section renamed'}
+  - {from: 'docs/architecture/KERNEL_AND_MODULES.md#198-as-built-the-backend-phase-1-of-the-split', to: 'docs/architecture/KERNEL_AND_MODULES.md#198-the-backend', how: redirect, note: 'section renamed'}

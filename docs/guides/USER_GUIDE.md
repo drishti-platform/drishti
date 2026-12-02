@@ -104,7 +104,7 @@ line (business date, the cut-off, sources, loads, engines), a strip of key figur
 is counted against), then columns of small tables, exceptions and what needs you top left, and a launch bar of your mnemonics at the bottom. Every
 row opens its function. A panel whose data your server does not have is not shown at all; a panel with nothing to say is one line ("No exceptions:
 every rule of this Home was checked"). From 1600 pixels wide the Home spreads over 16 columns instead of growing its charts. **Layout** in the page
-head switches between the layouts your Home offers (for example the risk manager's **Cockpit** and **Wall**, the trader's **Cockpit** and **Books**, the market-data analyst's **Wall** and **Quality**,
+head (kept for you on the server) switches between the layouts your Home offers (for example the risk manager's **Cockpit** and **Wall**, the trader's **Cockpit** and **Books**, the market-data analyst's **Wall** and **Quality**,
 the risk controller's **Checklist** and **Wall**); your choice is kept on the server.
 
 **Your role's Home, in one line each.**
@@ -171,15 +171,13 @@ Homes of your roles, and only while the module that owns a Home is on. With one 
 moves: every figure is still read as *you*, under your row rules and masks, so an administrator who may not read a desk's rows sees that Home with those
 rows left out. The server refuses **View as** to anyone who is not an administrator; everyone else chooses a start Home with the picker.
 
-**A lens opens its Home.** The Risk lens opens the risk manager's Home and the Trading lens the trader's (for a person who has not chosen a start Home
-of their own). The Market and World lenses still show their own landings until their Homes are rebuilt the same way.
+**A lens opens its Home.** The Risk lens opens the risk manager's Home and the Trading lens the trader's (for a person who has not chosen a start Home of their own).
 
-**Two layouts.** Most roles get the calm layout: panels in three columns, room to read. Risk-manager roles get the cockpit: the figures in one row
-first, denser. On a phone the panels stack, in the order of your Home.
+On a phone the panels of your Home stack in the order of your Home ([On a phone](#on-a-phone)).
 
 ## Home: the fact of the day
 
-Signed in, the landing page (Home) puts **Did you know** beside the headline *See what your data hasn't told you yet.*: one
+The product's page, what a signed-out visitor sees (and what `/?home=none` opens), puts **Did you know** beside the headline *See what your data hasn't told you yet.*: one
 surprising fact about your data on the business date you are on, worked out from the data itself. The tile shows:
 
 - the domain and the date (**Fact of the day · Counterparty credit**, 2026-10-27);
@@ -1823,7 +1821,7 @@ What the banners mean:
 
 With a date picked, the clock field beside it (**Known at**) asks *as known when?*. Enter a time
 (New York time) to see that business date as the system knew it at that moment: corrections made later
-are left out. The **×** clears it and returns to the latest knowledge.
+are left out. The **×** clears it and returns to the latest knowledge. A thing that did not yet exist at that time is said in words, with a link to the day as it stands.
 
 Use it to answer "what did we report at 6 pm, before the restatement?". Sources that keep versions
 (Delta Lake, Iceberg) honour it. A dated store that keeps no versions (files, a database, Redis …) says so
@@ -2939,9 +2937,9 @@ connectors, artifacts and health are in [The Admin pages at a glance](ADMIN_GUID
 - *Help → Developer* (`/help/developer`) gathers the programming references: the server's REST API (OpenAPI), the renderer's TypeScript API, and the Java and Python API references generated from the code (the plugin and connector SPI, the shard machinery, the compute worker SDK, BI Python items, `drishti.py` and its client library, the pack and test-data generator helpers). When the console has none built, the page says how to build them.
 - **About** (`/about`) is the product page (features, measured performance, competitive analysis, licence); loaded Sutras and source health are in *Admin → Health* (`/admin/health`).
 
-## On a phone
+## Put Drishti on a phone's home screen
 
-Drishti works in Safari on iPhone and Chrome on Android, with no app to install. To put it on your home
+The pages' phone tiers are in [On a phone](#on-a-phone). Drishti works in Safari on iPhone and Chrome on Android, with no app to install. To put it on your home
 screen, use *Share → Add to Home Screen* (iPhone) or *⋮ → Add to Home screen* (Android). It then opens
 full-screen at the terminal.
 

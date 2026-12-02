@@ -41,6 +41,7 @@ For everyone: sign in, find anything, share it, see an entity over time. Begin h
 | 3 | [Query by form](03-query-by-form.md) | a search by filling in boxes, the search the form wrote, a regular expression, a saved search and a monitor | 20 min | written |
 | 4 | [Share and collaborate](04-share-and-collaborate.md) | a second user, a filtered view shared, the recipient's access, a discussion with a mention, a reply | 25 min | written |
 | 5 | [An entity over time](05-an-entity-over-time.md) | a range after an id, the history table, changes only and DIFF, a day as it was, an equity's chart, the `history:` block, export and a link, limits | 30 min | written |
+| 26 | [Your Home](26-your-home.md) | open your Home, pick a layout, arrange and hide a panel, read the Home's YAML, add a layout of your own, a panel with `requires`, the Home on a phone | 20 min | written |
 
 ### Risk engines
 
@@ -94,6 +95,7 @@ Several servers as one, with health and a rolling upgrade. The single-server pro
 | # | Tutorial | You will | Time | Status |
 |---|---|---|---|---|
 | 22 | [A cluster of three (Drishti\*net)](22-a-cluster-of-three.md) | `config/net/` with the CLI and the UI, three servers from one seed, a trade only one holds, a console with several servers, who may reach which node, drain and stop a node | 40 min | written |
+| 27 | [Switches and connector edits](27-switches-and-connector-edits.md) | switch an engine off and on and read its History, the layer that decides, edit a connector, reset and restore, delete one a file defines, restart | 25 min | written |
 
 ### Trader: your first 10 minutes
 

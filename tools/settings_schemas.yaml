@@ -138,6 +138,8 @@ schemas:
       - { key: "sections[].groups[].guides[].engine", type: string, default: none, meaning: "The compute engine it is about: left out while it runs on no server (an administrator sees it greyed); open to anyone who can open Help otherwise" }
       - { key: "sections[].groups[].guides[].pair", type: string, default: none, meaning: "The tutorial drawn beside this guide on its row (a page of the same group)" }
       - { key: "sections[].groups[].guides[].section", type: string, default: none, meaning: "With doc: the page is only this section of the document (the words of its heading), not the whole document: the Developer page is one section of the API reference" }
+      - { key: "sections[].groups[].guides[].until", type: string, default: none, meaning: "With section: the page runs down to this heading (any level; @end = the document's end); with section @intro, the opening runs down to it" }
+      - { key: "sections[].groups[].guides[].split", type: string, default: none, meaning: "auto: a page above the size budget with no hand-made children is packed into pages of consecutive ## sections" }
       - { key: "sections[].groups[].guides[].children", type: list, default: "[]", meaning: "Pages that sit under this one in the Help list: each a page of its own with a slug, doc, title, icon and summary (the Business intelligence section)" }
       - { key: "sections[].groups[].guides[].children[].title", type: string, meaning: "Its title" }
       - { key: "sections[].groups[].guides[].children[].slug", type: string, meaning: "The child page's address, /help/<slug>" }
@@ -145,6 +147,7 @@ schemas:
       - { key: "sections[].groups[].guides[].children[].section", type: string, default: none, meaning: "With doc: the child page is only this section of the document (the words of its heading), not the whole document" }
       - { key: "sections[].groups[].guides[].children[].icon", type: string, meaning: "Its icon" }
       - { key: "sections[].groups[].guides[].children[].summary", type: string, meaning: "The row's summary, also searched" }
+      - { key: "sections[].groups[].guides[].children[].until", type: string, default: none, meaning: "The page runs down to this heading (any level; @end = the document's end), else to the next heading of its level" }
       - { key: "sections[].groups[].guides[].domain", type: string, default: core, meaning: "The domain module the page belongs to (core, banking, external-data, news-and-events, reference-data): while it is off for the person the page is not listed, searched or served" }
       - { key: "sections[].groups[].guides[].lenses", type: list, default: none, meaning: "The lenses that show the page (none: every lens; the full product shows every page)" }
       - { key: knowledge, type: map, default: shipped, meaning: "\"What does this mean?\" beside a data page: screen or kind -> the Knowledge page or glossary entry that explains it" }
@@ -558,6 +561,8 @@ env:
   - { name: DRISHTI_REDIS_CLUSTER, by: packs, default: "false", sets: "redis connector file", meaning: "Redis Cluster rather than one server" }
   - { name: SPRING_PROFILES_ACTIVE, by: server, default: ~, sets: spring.profiles.active, meaning: "A profile of your own (application-<profile>.yaml); the stores are chosen by connector files, not by a profile" }
   # read by the code
+  - { name: DRISHTI_JVM_DEFAULT_HEAP, by: tools, default: "the launch heap default", sets: "the -Xmx the tools give a JVM that names none", meaning: "The heap (for example 2g) of a JVM the tools start when no launch heap is set (tools/javacmd.py)" }
+  - { name: DRISHTI_WATCH_PIDS, by: tools, default: "(none)", sets: "the processes a lane server watches", meaning: "Process ids, comma-separated, that a lane server remembers and stops with its folder (tools/lane_servers.py); set by the tool, not by hand" }
   - { name: DRISHTI_TMP_DIR, by: "server, console, tools", default: "<data dir>/tmp", sets: "java.io.tmpdir, the console's tmp_dir", meaning: "The base of every temporary folder Drishti makes" }
   - { name: DRISHTI_TMP_STRICT, by: tools, default: "(off)", sets: "the tools' temp guard", meaning: "1: a Python or browser session that leaves a path of its own in the machine's temp folder fails (tools/tmpguard.py)" }
   - { name: DRISHTI_WEBKIT_LIBS, by: tools, default: "~/.cache/drishti-lanes/webkit-libs", sets: "the browser tests' WebKit libraries", meaning: "The folder under which tools/browser/webkit_env.py unpacks the few system libraries Playwright's WebKit needs on a machine that lacks them (a download, no root)" }

@@ -62,7 +62,7 @@ platform and the risk data behind the numbers: the CRO's "safe to quote" is the 
 ## 1. Risk lens
 
 **Built**, the first lens: "a one-stop shop to manage risk. VaR and Exposure first; liquidity, climate and more join as more lines
-here" ([`config/lenses/banking/risk.yaml`](../../config/lenses/banking/risk.yaml)). What it shows and its three landings are in
+here" ([`config/lenses/banking/risk.yaml`](../../config/lenses/banking/risk.yaml)). What it shows is in
 [ADMIN_GUIDE.md section 16.1](../guides/ADMIN_GUIDE.md#161-drishti-risk); the engines behind it in [VAR_GUIDE.md](../guides/VAR_GUIDE.md) and
 [EXPOSURE_GUIDE.md](../guides/EXPOSURE_GUIDE.md). Risk is the engines' lens (read, compute, what-if, capture); governance (approve,
 escalate, sign off) is the Oversight lens ([section 5](#5-oversight-lens)).
@@ -74,8 +74,8 @@ escalate, sign off) is the Oversight lens ([section 5](#5-oversight-lens)).
 | The bank's and each desk's VaR and ES, within limits? | **Built**: the Risk desk's tiles and VaR by desk with limit use; the Risk map's hierarchy and limit-use heat map; official `LIMIT` and `LIMIT_USE` | [ADMIN_GUIDE.md section 16.1](../guides/ADMIN_GUIDE.md#161-drishti-risk); [VAR_GUIDE section 19](../guides/VAR_GUIDE.md#19-official-end-of-day-results) |
 | VaR and ES of any scope; component, incremental, marginal VaR; any window and confidence | **Built** | [VAR_GUIDE section 18](../guides/VAR_GUIDE.md#18-the-computation) |
 | 10-day VaR (√10 and the 10-day sum), the confidence pickers, limit use only when comparable | **Built** | [VAR_GUIDE section 18.6](../guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen) |
-| Stressed VaR and its 12-week average; the stress window review (`SWIN`) | **Built** in the engine; not yet on the landings (RL1) | [VAR_GUIDE sections 18.8](../guides/VAR_GUIDE.md#188-stressed-var), [18.9](../guides/VAR_GUIDE.md#189-choosing-the-stress-window) |
-| Why did VaR move? | **Built** as the VaR figure's Explain (*Why it moved*, causes that add up exactly); not yet a card on the landings (RL4) | [VAR_GUIDE section 3.11](../guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained) |
+| Stressed VaR and its 12-week average; the stress window review (`SWIN`) | **Built** in the engine; not yet on the Home (RL1) | [VAR_GUIDE sections 18.8](../guides/VAR_GUIDE.md#188-stressed-var), [18.9](../guides/VAR_GUIDE.md#189-choosing-the-stress-window) |
+| Why did VaR move? | **Built** as the VaR figure's Explain (*Why it moved*, causes that add up exactly); not yet a panel of the Home (RL4) | [VAR_GUIDE section 3.11](../guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained) |
 | Which scenario drives it and who loses on it; the scenario matrix (`SMAT`) | **Built** | [VAR_GUIDE sections 3.4](../guides/VAR_GUIDE.md#34-the-tabs), [3.9](../guides/VAR_GUIDE.md#39-the-scenario-matrix-smat) |
 | Several hierarchies (MGMT, LEGAL, limit letters `LL`, any configured) | **Built** | [VAR_GUIDE section 15.14](../guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns) |
 | Captures, compare, history, backtest on Drishti's derived hypothetical P&L | **Built**; the bank's actual and hypothetical P&L not yet (RL3) | [VAR_GUIDE sections 6](../guides/VAR_GUIDE.md#6-captures-and-compare), [7](../guides/VAR_GUIDE.md#7-history-and-backtesting) |
@@ -97,8 +97,7 @@ escalate, sign off) is the Oversight lens ([section 5](#5-oversight-lens)).
 ## 2. Trading lens
 
 **Built.** The first line of defence's lens: "for traders and desk heads: my books, my P&L, my VaR and limits, my counterparties, and
-'does this new trade fit?'" ([`config/lenses/banking/trading.yaml`](../../config/lenses/banking/trading.yaml)). Three landings (Trader
-desk, Desk head, Explorer) on a green accent; how to set it up and run it: [ADMIN_GUIDE.md section 16.2](../guides/ADMIN_GUIDE.md#162-drishti-trading).
+'does this new trade fit?'" ([`config/lenses/banking/trading.yaml`](../../config/lenses/banking/trading.yaml)). The lens opens the trader's Home; how to set it up and run it: [ADMIN_GUIDE.md section 16.2](../guides/ADMIN_GUIDE.md#162-drishti-trading).
 The proposals below (TL1 to TL14) are candidates in the plan's
 Lens product candidates.
 
@@ -108,7 +107,7 @@ Lens product candidates.
 |---|---|---|
 | P&L today: MtM change of every trade valued on both the business date and the day before, by book, by trader, overnight movers | **Built** (MtM change only; the bank's struck P&L is not received; the pricing system's `PNL_1D` is not used) | [ADMIN_GUIDE.md, How the figures are made](../guides/ADMIN_GUIDE.md#162-drishti-trading) |
 | My VaR, Desk VaR (any union of books), top positions and VaR by trader from the server's contributions; labelled intraday after updates | **Built** | [VAR_GUIDE section 5](../guides/VAR_GUIDE.md#5-scopes-system-baskets-and-baskets), [section 11.3](../guides/VAR_GUIDE.md#113-path-and-contributions), [section 8.4](../guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes) |
-| 10-day VaR and the confidence chosen | **Built** on the VaR page; on the landings: TL5 | [VAR_GUIDE section 18.6](../guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen) |
+| 10-day VaR and the confidence chosen | **Built** on the VaR page; on the Home: TL5 | [VAR_GUIDE section 18.6](../guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen) |
 | The scenario matrix (`SMAT`, "is this tail scenario new?") | **Built**, on in the lens (`SMAT BOOK BOOK-RATES-1 20`) | [VAR_GUIDE section 3.9](../guides/VAR_GUIDE.md#39-the-scenario-matrix-smat) |
 | VaR limit use per book and desk; limit use by book over 5 official dates; breaches and near limit | **Built** (`var-limit`; the server's `limitStatus` with `drishti.risk.limit-near` 0.8) | [VAR_GUIDE section 15.15](../guides/VAR_GUIDE.md#1515-var-limit-the-nodes-var-limits) |
 | P&L against VaR: hypothetical P&L against the VaR before it, 60 days, exceptions circled | **Partly built**: Drishti's derived hypothetical P&L only (TL3); left out without official history | [VAR_GUIDE section 7](../guides/VAR_GUIDE.md#7-history-and-backtesting) |
@@ -118,20 +117,15 @@ Lens product candidates.
 | The desk's largest counterparty | **Partly built**: by share of positive MtM, not exposure (TL2) | [EXPOSURE_GUIDE section 4](../guides/EXPOSURE_GUIDE.md#4-scopes) |
 | Alerts on numbers and monitors | **Built**, each person sets their own (one-click watch: TL10) | [USER_GUIDE.md, Alerts on numbers](../guides/USER_GUIDE.md#alerts-on-numbers) |
 | The bank's market data a trader reads (`CRV`, `FX`, `FXV`, `EQ`, `EQX`, `CMD`, `CMDC`, `BND`, `CDS`, `FXF`, `IRV`, `CPV`, `FIX`, `REPO`) | **Built**, in one Markets menu | [section 2.2.3](#223-the-lens-is-configuration) |
-| "My": user → trader or desk (lens file, console, a matching trader record, then View as); landing by trading role; never widening access (tested) | **Built**; from the directory: TL13; `lens.roles` not wired | [ADMIN_GUIDE.md, "My": who a person is, configured](../guides/ADMIN_GUIDE.md#162-drishti-trading) |
+| "My": user → trader or desk (lens file, console, a matching trader record, then View as); Home by trading role; never widening access (tested) | **Built**; from the directory: TL13; `lens.roles` not wired | [ADMIN_GUIDE.md, "My": who a person is, configured](../guides/ADMIN_GUIDE.md#162-drishti-trading) |
 | P&L explain (`PNL`) | **Partly built**: the stored explain is shown, its waterfall *under construction* (a generator's steps disagree with the bars); the engine is TL4 | [the release notes](../../RELEASE_NOTES.md), [PNL.md](../plans/contracts/PNL.md) |
 | Actual P&L, month-to-date and year-to-date, intraday P&L, stop-loss, sensitivity and notional limits, breach records | **Not built**: TL3, TL9, TL11, TL7, TL6 | section 2.3 |
 
 What the data does not give is left out or labelled, never invented: [ADMIN_GUIDE.md, What the data does not give](../guides/ADMIN_GUIDE.md#162-drishti-trading).
 
-#### 2.2.1 The landings
+#### 2.2.1 The Home
 
-One template (`home/trading_landing.html`), figures worked out on the server by the trading module (`TradingLanding`, `/api/v1/trading/landing/*`) and passed on read-only by `trading_routes.py`
-(`/api/home/trading/{me,valuations,blotter,risk,limits,pnl-var,traders}`, `POST /api/home/trading/check`; `404 DRS-4023` unless the
-person's lens shows `TRD`), cached two minutes per person, date and scope. **A Trader desk** (the default): P&L today, My VaR, Limit use,
-DV01, Trades today, Check a new trade, Today's blotter, Top positions, Quick commands. **B Desk head**: Desk P&L today, Desk VaR and limit
-use, Breaches, Near limit, Largest counterparty, Limit use by book, By trader, P&L against VaR, Overnight movers. **C Explorer**: a big
-command line, the `home.chips`, the commands grouped, Recently opened. Panel by panel in [section 2.4.1](../plans/LENSES_PROPOSALS.md#241-the-trading-landings-trading-landinghtml).
+The lens opens the trader's Home (`/home`, [ROLE_HOME_SUTRAS.md](ROLE_HOME_SUTRAS.md)) for a person who has not chosen a start Home of their own; the trading module serves its tables (`TradingHome`), read as the person and scoped to their books, or the desk for the desk head.
 
 #### 2.2.2 The new-trade check
 
@@ -162,8 +156,7 @@ What a trader sees is the lens file [`trading.yaml`](../../config/lenses/banking
 
 **Built.** "The bank's own market data in one product: curves, fixings, FX, volatility surfaces and cubes, credit curves, equities,
 inflation, commodities, bonds and correlations, the inputs that feed risk and valuations. No trades and no VaR"
-([`config/lenses/banking/market.yaml`](../../config/lenses/banking/market.yaml)). Three landings (Market desk, Explorer, Quality) on a
-violet accent; set-up and running: [ADMIN_GUIDE.md section 16.3](../guides/ADMIN_GUIDE.md#163-drishti-market); every kind and field: the
+([`config/lenses/banking/market.yaml`](../../config/lenses/banking/market.yaml)). The lens opens the market-data analyst's Home; set-up and running: [ADMIN_GUIDE.md section 16.3](../guides/ADMIN_GUIDE.md#163-drishti-market); every kind and field: the
 [market-data pack README](../../modules/market-data/packs/market-data/README.md). Proposals ML1 to ML11 are candidates in the plan's
 Lens product candidates.
 
@@ -183,23 +176,9 @@ Lens product candidates.
 | Two sources and IPV; kept quality records; market-data BI | **Not built** (ML3, ML7, ML6); the lens keeps BI to `market-data-*` names so it never offers VaR or exposure | — |
 | The market-data line of a data-trust card | **Proposed** as RO13 ([section 5.3](../plans/LENSES_PROPOSALS.md#53-gaps-and-proposals)), reusing the Quality checks | — |
 
-#### 3.2.1 The landings
+#### 3.2.1 The Home
 
-One template (`home/market_landing.html`); figures worked out on the server by the market-data module (`MarketLanding`, `/api/v1/market-data/landing/*`) from the pack's own answers (search, raw documents,
-the business date, one field's history through `/api/v1/history/{kind}/{id}/series`), read as the person, cached two minutes, served by
-`/api/home/market/desk`, `/moves` and `/quality` (`404 DRS-4023` unless the lens shows `CRV`).
-
-- **A Market desk** (the default): tiles USD OIS 10Y (`TEN_Y`), USD 2s10s (`SLOPE_2S_10S`), EUR/USD 1M ATM vol (`ATM_1M`), CDS 5Y median
-  (every credit curve's `SPREAD_5Y`), Data exceptions (opens C); a change only when the latest day and the day before both hold real data.
-  **USD curves** (OIS today against five business days before when held). **Biggest moves** over 21 business days: each curve's `TEN_Y`,
-  credit's `SPREAD_5Y`, FX's `MID`, commodity's `FRONT`, index's `LEVEL`, in σ when ten or more moves are held ("jump" at 3σ); fewer: the
-  move against the day before; none: says so.
-- **B Explorer**: command line and `home.chips`, counts by asset class, the commands grouped with their counts, Recently opened, Knowledge,
-  Data map, Learn.
-- **C Quality**: the checks worst first, tiles Critical, Warnings, Clean; the VaR at stake tile reads *Impact on VaR and valuations comes
-  in a later release*; a Checks run card.
-
-Panel by panel in [section 3.4.1](../plans/LENSES_PROPOSALS.md#341-the-market-landings-market-landinghtml).
+The lens opens the market-data analyst's Home (`/home`, [ROLE_HOME_SUTRAS.md](ROLE_HOME_SUTRAS.md)): the desk's tiles, the biggest moves, the USD curve and the data checks, each the pack's own answer through the home tables.
 
 #### 3.2.2 The quality checks
 
@@ -214,13 +193,13 @@ Panel by panel in [section 3.4.1](../plans/LENSES_PROPOSALS.md#341-the-market-la
 | Calendar and smile checks on commodity, cap and swaption grids | — | **Not built** (ML4) |
 | Completeness against an expected list | — | **Not built** (ML8) |
 
-On the committed demo every check is clean; the checks are proved on crafted bad data in `test_market_landing.py`.
+On the committed demo every check is clean; the checks are proved on crafted bad data.
 
 ## 4. World lens
 
 **Built.** "The public-data packs in one product: economies and regions, news and quotes, US companies and filings, legal entities
 (GLEIF), funds and ETFs" ([`config/lenses/external-data/world.yaml`](../../config/lenses/external-data/world.yaml)). It is **context**, not the bank's
-book: none of its packs links into the bank's own data. Three landings (World desk, Explorer, World map) on a teal accent; set-up:
+book: none of its packs links into the bank's own data. The lens opens the economist's Home; set-up:
 [ADMIN_GUIDE.md section 16.4](../guides/ADMIN_GUIDE.md#164-drishti-world). **Licensing first:** the IMF figures, Yahoo prices and Google News headlines
 are **internal only**, shown inside the bank; any showing outside needs a decision first
 ([WORLD_DATA_GUIDE.md section 19.9](../guides/WORLD_DATA_GUIDE.md#199-licences-and-internal-only-data)). Proposals WL1 to WL12 are candidates in
@@ -232,7 +211,7 @@ the plan's Lens product candidates.
 |---|---|---|
 | About 200 economies (output, growth, prices, jobs, debt, external balance); governments, parties, office holders, elections; social and governance indicators (`ECON`, `MACRO`, `FCST`, `LABR`, `FISC`, `SOCI`, `JUR`, `PARTY`, `OFFC`, `ELEC`) | **Built** (World Bank, IMF, CIA World Factbook, UNDP, WGI); elections' next date is free text (WL3) | [world-economy README](../../modules/external-data/packs/world-economy/README.md) |
 | IMF forecasts with their vintage (`FCST`, `VINTAGE`) | **Built**, internal only; revisions between vintages: WL6 | same |
-| Country groups (World Bank regions, income groups, the World), GDP-weighted (`ECG`, `macro-groupings`) | **Built**; G7 and G20 are member lists in the landing's script (WL2) | same |
+| Country groups (World Bank regions, income groups, the World), GDP-weighted (`ECG`, `macro-groupings`) | **Built**; G7 and G20 are member lists in the Home's script (WL2) | same |
 | Regional economies (`REGE`) | **Built**, illustrative ("not for reporting") | same |
 | Fifteen news topics and twenty companies with headlines; live quotes (offline: a captured snapshot) | **Built**, Google News and Yahoo, internal only, quotes off until enabled; index levels and FX not in the snapshot (WL1) | [news-and-markets README](../../modules/news-and-events/packs/news-and-markets/README.md) |
 | S&P 500, Nasdaq-100, Dow 30 and the US, Canadian and UK banks filing with the SEC: filings, ten years of XBRL financials, LEI, SIC, index membership (`USEQ`, `FACT`, `FILING`, `EDGAR`) | **Built**; index weights, levels and GICS not shipped; prices live only (`PXH`, off by default, internal only) | [us-equities README](../../modules/external-data/packs/us-equities/README.md) |
@@ -243,25 +222,9 @@ the plan's Lens product candidates.
 | A lens beside the others on a full instance (`drishti.lenses: default`) | **Built** | [ADMIN_GUIDE.md section 14](../guides/ADMIN_GUIDE.md#14-offer-lenses-to-people) |
 | A change feed ("since yesterday"); news relevance; a coverage list; hiding internal-only sources | **Not built** (WL4, WL5, WL9, WL10, WL12) | section 4.3 |
 
-#### 4.2.1 The landings
+#### 4.2.1 The Home
 
-One template (`home/world_landing.html`); every figure is the packs' own answer through one thin read-only route, `/api/home/search`
-([`edition_routes.py`](../../drishti-console/routes/edition_routes.py): the server's search grammar, refused with `404 DRS-4023` for a
-command the lens does not show), and `/api/raw` for entities; each panel paints when its answer arrives.
-
-- **A World desk** (the default): World GDP growth (`ECG-WLD`); **Quotes up and down** and **Biggest mover** from the snapshot (in place of
-  the S&P 500 level and USD/CAD: the snapshot holds twenty equity quotes, no index and no FX); New SEC filings (the feed's latest day);
-  **Funds and ETFs** (in place of elections in the next 90 days: the next date is free text); Economies that moved (the twelve largest,
-  this year's growth against last); Today's news (`home.topics`: rates, inflation, oil, Fed, ECB, AI); quick cards `ECON`, `USEQ`, `LEIG`,
-  `FUND`.
-- **B Explorer**: command line and `home.chips`, a counts strip (economies, US companies, legal entities, funds, filings, news topics),
-  Recently opened, Knowledge, Data map, Learn.
-- **C World map**: the world by region, income group, G7 or G20 and by growth, inflation or debt to GDP, each group GDP-weighted from its
-  economies (the EU and the African Union are not economies of the pack; income groups stand in for emerging markets); US sectors (revenue
-  by SIC division); Largest funds; What changed (each source's latest: the IMF vintage, the filings, the latest annual report, the
-  snapshot, GLEIF on file; counts of changes need WL4).
-
-Panel by panel in [section 4.4.1](../plans/LENSES_PROPOSALS.md#441-the-world-landings-world-landinghtml).
+The lens opens the economist's Home (`/home`, [ROLE_HOME_SUTRAS.md](ROLE_HOME_SUTRAS.md)): the freshness of the public sources and, where the economy tables are served, the indicators, the calendar and the headlines.
 
 #### 4.2.2 Sources and licensing
 
@@ -469,7 +432,7 @@ hardest families from trade-grain data (VaR at any scope; PFE by counterparty an
 | Worst stress loss | **Partly**: stored per desk and scenario, the bank's P&L derived; not computed from trades (RO9, [section 5.3](../plans/LENSES_PROPOSALS.md#53-gaps-and-proposals)) | [VAR_GUIDE 21.4](../guides/VAR_GUIDE.md#214-the-banks-stress-pl-by-scenario-derived) |
 | Peak PFE by counterparty, connected group, legal entity against the credit limit | **Built**; group and tenor limits are CC4 ([section 7.3](../plans/LENSES_PROPOSALS.md#73-gaps-and-proposals)) | [EXPOSURE_GUIDE 4](../guides/EXPOSURE_GUIDE.md#4-scopes), [20](../guides/EXPOSURE_GUIDE.md#20-official-end-of-day-results) |
 | Top-10 concentration (share of bank EPE) | **Partly**: EPE per counterparty served; the share and its limit are not a measure | [EXPOSURE_GUIDE](../guides/EXPOSURE_GUIDE.md) |
-| Within / near / breach against a limit | **Built**: one server rule (`drishti.risk.limit-near`, 0.8) on every limit the banking module holds; shown on the Risk and Trading landings | [ADMIN_GUIDE 16.1](../guides/ADMIN_GUIDE.md#161-drishti-risk) |
+| Within / near / breach against a limit | **Built**: one server rule (`drishti.risk.limit-near`, 0.8) on every limit the banking module holds; shown on the Risk and Trading Homes | [ADMIN_GUIDE 16.1](../guides/ADMIN_GUIDE.md#161-drishti-risk) |
 | Compare with an earlier capture; component VaR | **Built** | [VAR_GUIDE 6](../guides/VAR_GUIDE.md#6-captures-and-compare) |
 | VaR change explanation by cause (RO1) | **Built** for VaR; exposure, liquidity and capital reasons not built | [VAR_GUIDE 3.11](../guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained) |
 | A breach as a record; one limit catalogue (RO2, RO3) | **Not built**, designed ([section 5.3](../plans/LENSES_PROPOSALS.md#53-gaps-and-proposals)) | — |
@@ -546,7 +509,7 @@ code change. The administrator's view of the same mechanism (the two uses, the s
 | **Commands** | a command allow-list, separate from kind access (`EditionCommands`): hidden from the command line, `FUNC`, the type-ahead, the packs' examples, the entity page and search (`404 DRS-4023`); the engines still read every kind. The reserved and console words switch on and off, with their pages |
 | **Menus** | `drishti-console/config/sitemap.yaml`: every menu item and footer link with an id and `requires:` (`admin`, `bi`, `designer`, `edition`, `feature:<name>`, `word:<WORD>`, `admin-page:<id>`, `pack:<name>`, `cmd:<WORD>`, `route:<path>`, `module:<id>`, `engine:<id>`); the lens lists what it shows per menu; with more than six menus the labels fold to icons on narrow screens |
 | **Features** | `config/distributions/kernel.yaml `features:`` maps each feature a lens names to the flags of each side (console `features.build`, `forms`, `datamap`, `workspaces`, `monitors`, `alerts`, `lakes`, `reports`, `collaboration`, ...; the engine switches `drishti.engines.<id>.enabled`) |
-| **Home** | `home.sections` switches the product's sections off; the landings; the registry's cards and chips, each shown while its function is on |
+| **Home** | `home.sections` switches the product's sections off; the Home the lens opens; the registry's cards and chips, each shown while its function is on |
 | **Help and Knowledge** | sections and Knowledge pages follow the lens (Knowledge pages tagged by pack in `help.yaml`), pack guides follow its packs, unlisted slugs refused (`help.unlisted-slugs: refuse`) |
 | **Admin** | tabs, menu items and routes follow `admin.pages`; a hidden one answers 404 |
 | **BI** | reduced to the lens's datasets and models (`EditionBi`, applied in `BiService`): a report or board follows its dataset or model, in the catalogue and by id |
@@ -571,9 +534,7 @@ code change. The administrator's view of the same mechanism (the two uses, the s
   and on every check of `core/backend_watch.py`; it reads the same file and puts its presets as a settings layer between `application.yaml`
   and the site's own; the site's `edition:` block overrides the file key by key. `core/edition.py` answers every "is this shown?" question
   (with `core/modules.py` for modules and functions, and `core/engines.py` for compute engines); `core/edition_gate.py` answers 404 for a
-  hidden page; `routes/edition_routes.py` draws the landings and opens, switches and leaves a person's lens. Each landing's code is its
-  module's console plugin (`drishti-console/plugins/banking/`: `trading_landing.py`, `market_landing.py`, `routes/trading_routes.py`;
-  `drishti-console/plugins/economy/`), each with its `home/<lens>_landing.html`, `drishti_<lens>-landing.js` and `.css`.
+  hidden page; `routes/edition_routes.py` opens, switches and leaves a person's lens.
 - **Who sees a lens.** `lens.roles` in the console's configuration is read and is the hook for role-based access; grants and denials of
   lenses per role belong to the access model ([the access model](KERNEL_AND_MODULES.md#19-the-access-model-licence-module-lens-function-permission), [the domain modules part](KERNEL_AND_MODULES.md#21-domain-modules-the-boundary-between-the-core-and-banking) section 8).
 - **A lens file extending another** (`extends: risk`, so shared command lists do not drift) is decided for the Oversight lens
@@ -586,7 +547,7 @@ code change. The administrator's view of the same mechanism (the two uses, the s
 3. BI is reduced to the lens's datasets and models.
 4. Commands are hidden, never renamed.
 5. Fully clustered: one value on the servers; the console learns it from the about answer.
-6. Each shipped lens has three Home landings, drawn from the engines' and packs' own answers; a figure the data cannot give is left out or
+6. Each shipped lens opens a Home, drawn from the engines' and packs' own answers; a figure the data cannot give is left out or
    labelled, never invented.
 7. With no instance lens Drishti is the full product of the modules that are on.
 8. A person's lens hides and does not secure; who may open a lens is the access model's.
@@ -602,10 +563,9 @@ code change. The administrator's view of the same mechanism (the two uses, the s
 | `EditionNoneAndLensServerTest`, `EditionTwoLensesServerTest`, `SettingsTest` | no instance lens: the full product; a lens header focuses one request only; several lenses offered, set and read back through `/api/v1/me/settings`, switching, others unaffected; `tradingView` validated |
 | `*RiskEditionTest` (seven classes), `EditionShardClusterTest` | the VaR and exposure suites again under `risk`; two Drishti*net members with `risk`: no Admin → Cluster warning, sharded VaR equal to one server's |
 | `PublicSectorLensTest`, `EconomyModuleOffTest`, `BankingModuleOffTest`, `CapitalMarketsModuleOffTest` | lenses offered or not with their modules; functions, packs and cards gone with a module |
-| `test_edition.py` (console) | the full product unchanged; every surface under each lens; the landings and the remembered choice; the role hooks; "my" scoping; the lens for one person and not another; no lens with an instance lens; logo, favicon, manifest |
-| `test_market_landing.py`, `test_trading_landing.py` | Market's figures and quality checks; Trading's mapping, figures, scoping and the new-trade check |
+| `test_edition.py` (console) | the full product unchanged; every surface under each lens; the Home each lens opens and the remembered choice; the role hooks; "my" scoping; the lens for one person and not another; no lens with an instance lens; logo, favicon, manifest |
 | `test_lens_menus.py` | the subject menus each lens names, drawn from the menus file and gated by the lens's words |
-| `test_edition_world_browser.py`, `test_edition_market_browser.py`, `test_lens_menus_browser.py`, `test_public_sector_browser.py` | the landings and menus in a browser, at phone and desktop widths, in every theme |
+| `test_lens_menus_browser.py`, `test_public_sector_browser.py` | the menus in a browser, at phone and desktop widths, in every theme |
 | `test_modules_off.py` | a lens without a module gets none of its files, functions, cards or chips |
 
 ---
@@ -621,7 +581,7 @@ Shared content (all three): every module with id, title, version, origin, conten
 problems (stale package, refused verify, need not met, library duplicate), each node's fingerprint and whether the nodes agree, "Download .dmod" and the
 install/upgrade commands (the install command, `verify`, `restart`; nothing deploys from the browser), and a "module not installed" list for saved work.
 Admin-only. Built later from Drishti Elements only (grid, chips, cards, inputs, tabs); these files use the vendored 2.4.0 tokens and chip CSS.
-Sample data: 10 modules, 3 nodes (drishti-main, b, c); capitalmarkets stale, source-swapone refused, market-data/economy warnings, trading differs on drishti-c.
+Sample data: 10 modules, 3 nodes (drishti-main, b, c); one module stale, source-swapone refused, market-data/economy warnings, trading differs on drishti-c.
 
 | | Layout | Strong | Weak |
 |---|---|---|---|

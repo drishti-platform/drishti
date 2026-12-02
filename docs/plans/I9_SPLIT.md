@@ -174,6 +174,7 @@ Platform and outward
 15. GenAI: one sajha plugin, two backends; GenUI kit follow-ups.
 16. Windows CI remaining steps.
 17. The 12 risky production items (PRODUCTION_RISKY_TRIAGE.md).
+After i9c (owner 2026-12-02): adversarial soak; i10 = RBAC & controls + Drishti Analytics + query engine with BI live tables; i11 = market-risk expansion; i12 = CCR expansion.
 Not in i9c: console on Spring Boot (eventually; docs/plans/CONSOLE_ON_SPRING_BOOT.md), Drishti Analytics engine (i10).
 
 

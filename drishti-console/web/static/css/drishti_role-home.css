@@ -23,6 +23,12 @@
 /* a panel's own arrange buttons (Pin, Up, Down, Hide) show while the person arranges their Home; Snooze stays */
 .role-home:not(.is-arranging) .dv-btn[data-action$="-pin"], .role-home:not(.is-arranging) .dv-btn[data-action$="-up"],
 .role-home:not(.is-arranging) .dv-btn[data-action$="-down"], .role-home:not(.is-arranging) .dv-btn[data-action$="-hide"] { display: none; }
+/* while arranging, every panel's buttons are reachable by a real pointer (Elements 3.5.1 clips the head of a bare panel, the status line and the KPI strip,
+   to 1px, and its buttons are 22px high): the bare heads are shown as a bar of their own, and every arrange button has a 44px hit area */
+.role-home.is-arranging .dv-panel.dv-bare > .dv-panel-h { position: static; width: auto; height: auto; min-height: 44px; margin: 0; padding: 4px 8px; overflow: visible; clip: auto; white-space: normal; border-bottom: 1px solid var(--d-border); }
+.role-home.is-arranging .dv-panel-h { position: relative; z-index: 1; }
+.role-home.is-arranging .dv-panel-acts .dv-btn { min-height: 44px; min-width: 44px; }
+.role-home.is-arranging .dv-panel { scroll-margin-top: 72px; }
 .home-layouts { display: flex; align-items: center; gap: 8px; }
 .home-layouts[hidden] { display: none; }
 .role-home-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 0 12px; }

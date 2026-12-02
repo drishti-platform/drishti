@@ -190,3 +190,20 @@ def test_a_restricted_person_sees_every_masked_cell_of_a_home_as_the_one_restric
     assert all(label and label.startswith("Restricted") for label in got["labels"]), got
     pg.close()
     context.close()
+
+
+@pytest.mark.parametrize("size", [{"width": 1366, "height": 768}, {"width": 390, "height": 800}], ids=["1366", "phone"])
+@pytest.mark.parametrize("home", sorted(FOLD))
+def test_while_arranging_every_panels_hide_button_takes_a_real_click(browser, live_console, home, size):  # noqa: F811
+    """A person arranging a dense Home hides any panel with the pointer: the button is the top element at its centre (nothing sits over it, not the
+    sticky bar, not a neighbour, not the line or the tiles of a panel without a visible head) and at least 44 px high and wide."""
+    pg = open_home(browser, str(live_console), home, size)
+    pg.locator("[data-role-home-arrange]").click()
+    buttons = pg.locator("[data-role-home] .dv-panel button[data-action$='-hide']:visible")
+    assert buttons.count() >= 6, "every panel has its Hide while arranging"
+    for i in range(buttons.count()):
+        b = buttons.nth(i)
+        b.click(trial=True, timeout=5000)             # Playwright's own hit-target check: it fails when another element would take the click
+        box = b.bounding_box()
+        assert box["height"] >= 43.5 and box["width"] >= 43.5, (home, b.get_attribute("data-action"), box)
+    pg.close()

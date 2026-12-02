@@ -25,6 +25,24 @@ from core.facts import FactsService, Fetcher, compute, links, load_pack, parse, 
 from core.facts_expr import Expr, ExprError, Template, fmt
 from resolved import pack_dir, pack_dirs
 import engine_fakes  # noqa: E402
+import server_answers  # noqa: E402
+from core import engines  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _the_servers_engine_catalogue(request):
+    """A fact's step kinds are the compute engines with an API (core.facts.kinds), which the console learns from the server's installation
+    answer when an app is made. The file's first tests make no app: give the current state the recorded catalogue, as the server says it,
+    so each test passes alone as in a full run (and put back what it found)."""
+    states = [engines.state()]
+    if "client" in request.fixturenames:                       # the session's console keeps the catalogue of its own app
+        states.append(request.getfixturevalue("client").app.state.editions.engines)
+    before = [s.catalogue for s in states]
+    for s in states:
+        engines.take(server_answers.bootstrap("all")["engines"], s)
+    yield
+    for s, b in zip(states, before):
+        s.catalogue = b
 
 
 

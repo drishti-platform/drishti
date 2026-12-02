@@ -51,9 +51,9 @@ def test_the_picker_the_choice_view_as_hide_and_arrange(browser, stack):
     assert arrange.count() == 1 and arrange.get_attribute("aria-pressed") == "false"
     arrange.click()                      # a panel's pin, move and hide buttons are shown while the person arranges their Home
     assert arrange.get_attribute("aria-pressed") == "true" and pg.evaluate("document.querySelector('[data-role-home]').classList.contains('is-arranging')")
-    hide = pg.locator("[data-role-home] .dv-panel button[data-action$='-hide']:not([data-action='status-hide']):visible").first   # the status line's own button sits under its line
+    hide = pg.locator("[data-role-home] .dv-panel button[data-action$='-hide']:visible").first
     count = pg.locator("[data-role-home] .dv-panel").count()
-    hide.dispatch_event("click")          # the panel buttons of the dense Home sit under neighbouring content or the sticky bar at this size: the event, not the pointer
+    hide.click()                         # a real click: the button is on top, 44px, whatever the panel
     wait(pg, f"document.querySelectorAll('[data-role-home] .dv-panel').length < {count}")
     assert pg.locator("[data-home-hidden]:not([hidden])").count() == 1, "a hidden panel can be brought back"
     pg.locator("[data-home-hidden] button").first.click()

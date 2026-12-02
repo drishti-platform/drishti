@@ -109,15 +109,15 @@ bounded for errors. What a module contributes reaches the kernel through a guard
 **What is a fault.** An exception (a refusal, bad input, the module's own error) is never one: it is rethrown unchanged and counts for
 nothing. A `LinkageError`, a `StackOverflowError` or any other `Error` that is not a `VirtualMachineError` is a fault: that call answers
 `500 DRS-1039` and the guard counts it. A `VirtualMachineError` (out of memory, internal error) takes the surface out at once and answers
-`503 DRS-1040`. A slow call is only counted on the module's card; no call is interrupted, abandoned or moved to another thread.
+`503 DRS-1050`. A slow call is only counted on the module's card; no call is interrupted, abandoned or moved to another thread.
 
 **The rule.** `drishti.modules.guard.faults` faults of one surface of one module within `drishti.modules.guard.window` take that surface
-out (`FAILED`): its calls are refused with `503 DRS-1040` before the module's code runs, and its extension objects are absent from the
+out (`FAILED`): its calls are refused with `503 DRS-1050` before the module's code runs, and its extension objects are absent from the
 kernel's collection points. Other surfaces of the module and every other module are untouched. After `drishti.modules.guard.cool-down` the
 next call is the one trial: if it ends without a fault the surface answers again, if it faults the cool-down starts afresh. The settings
 (`faults`, `window`, `cool-down`, `slow-call`) are listed in [CONFIGURATION.md](../admin/CONFIGURATION.md).
 
-**What people see.** A route of a failed module answers `503 application/problem+json` with `DRS-1040` and the time of the next trial; the
+**What people see.** A route of a failed module answers `503 application/problem+json` with `DRS-1050` and the time of the next trial; the
 faulting calls before it answer `500` with `DRS-1039`. The module's health is DEGRADED while some surface is out and DOWN when every
 surface is, with a reason per surface; Admin, Health lists the guard's counters per module (`deployedModules`), and Admin, Modules shows a red cell
 and a problem of kind `failed`. The state is the node's own, in memory: the switch ledger is never read or written by the guard, a switch-off

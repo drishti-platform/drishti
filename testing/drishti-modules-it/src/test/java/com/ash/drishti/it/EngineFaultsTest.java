@@ -194,7 +194,7 @@ class EngineFaultsTest {
         // 4. the routes are out
         Quick out = Quick.of(server, "GET", call(f, "ok"), null);
         assertThat(out.status()).as(out.text()).isEqualTo(503);
-        assertThat(out.json().path("code").asText()).isEqualTo("DRS-1040");
+        assertThat(out.json().path("code").asText()).isEqualTo("DRS-1050");
         assertThat(out.json().path("detail").asText()).contains("the module 'fault' is failed: its routes are out since");
         // 5. the neighbour and readiness answer
         assertThat(Quick.of(server, "GET", call(ok, "ok"), null).status()).isEqualTo(200);
@@ -235,7 +235,7 @@ class EngineFaultsTest {
         // 8. an out-of-memory error takes the routes out at once, the neighbour is untouched
         Quick oom = Quick.of(server, "GET", call(f, "oom"), null);
         assertThat(oom.status()).as(oom.text()).isEqualTo(503);
-        assertThat(oom.json().path("code").asText()).isEqualTo("DRS-1040");
+        assertThat(oom.json().path("code").asText()).isEqualTo("DRS-1050");
         assertThat(oom.json().path("detail").asText()).contains("out of memory in a call");
         assertThat(Quick.of(server, "GET", call(ok, "ok"), null).status()).isEqualTo(200);
     }

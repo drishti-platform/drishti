@@ -109,7 +109,7 @@ public enum ErrorCode {
      * A surface of a loaded module was taken out by the module call guard after repeated faults or an error of the virtual machine: its calls
      * are refused until the cool-down has passed, then one call is tried.
      */
-    MODULE_FAILED("DRS-1040", 503),
+    MODULE_FAILED("DRS-1050", 503),
     /** The Sutra text could not be parsed. */
     SUTRA_PARSE("DRS-2001", 422),
     /** The Sutra parsed but is not valid (a rule of its kind is broken). */

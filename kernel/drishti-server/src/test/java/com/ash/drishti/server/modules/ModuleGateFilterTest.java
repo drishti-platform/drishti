@@ -74,9 +74,9 @@ class ModuleGateFilterTest {
             }
             MockHttpServletResponse out = run(f, "/api/v1/m/call", faulty);
             assertThat(out.getStatus()).isEqualTo(503);
-            assertThat(out.getContentAsString()).contains("\"code\":\"DRS-1040\"", "the module 'm' is failed: its routes are out since");
+            assertThat(out.getContentAsString()).contains("\"code\":\"DRS-1050\"", "the module 'm' is failed: its routes are out since");
             assertThat(calls[0]).as("the chain was not called again").isEqualTo(3);
-            assertThat(f.verdictOfModule("m")).isPresent().get().extracting(ModuleGateFilter.Refusal::code).isEqualTo("DRS-1040");
+            assertThat(f.verdictOfModule("m")).isPresent().get().extracting(ModuleGateFilter.Refusal::code).isEqualTo("DRS-1050");
             assertThat(f.verdict("/api/v1/m/call", null)).isPresent();
 
             MockHttpServletResponse other = run(f, "/api/v1/elsewhere/x", (rq, rs) -> ((MockHttpServletResponse) rs).setStatus(204));

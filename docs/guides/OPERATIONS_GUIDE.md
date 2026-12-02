@@ -927,7 +927,7 @@ and secrets and embedded applications declared in configuration; Python and Java
 - **A module that fails at run time.** The server watches the calls it makes into a module's code (its routes, kinds, functions, extensions,
   vocabulary and AI tools). An exception is the module's own business and never counts; an error of the Java runtime does (a class that does
   not link, a stack overflow, out of memory). `drishti.modules.guard.faults` of them (default 3) within `drishti.modules.guard.window`
-  (60 s) take that surface of the module out: its routes answer `503 DRS-1040` with the time of the next trial, **Health** shows the module
+  (60 s) take that surface of the module out: its routes answer `503 DRS-1050` with the time of the next trial, **Health** shows the module
   DEGRADED (some surface out) or DOWN (every surface), and **Admin → Modules** shows a red cell and a problem of kind `failed`. Every other
   module and the server's readiness are untouched. The module comes back by itself: after `drishti.modules.guard.cool-down` (5 min) one
   call is tried, and if it ends without an error the surface answers again. To bring it back at once, shut the module down and start it

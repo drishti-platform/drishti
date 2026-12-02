@@ -206,7 +206,7 @@ class ModuleCallGuardTest {
         assertThat(told.get(0)).startsWith("m=functions failed: 3 faults in 60 s, the last java.lang.NoClassDefFoundError: x/Missing");
         int before = t.calls;
         Refused r = refused(v::say);
-        assertThat(r.fault().code()).isEqualTo("DRS-1040");
+        assertThat(r.fault().code()).isEqualTo("DRS-1050");
         assertThat(r.fault().status()).isEqualTo(503);
         assertThat(r.fault().words()).contains("the module 'm' is failed: its functions are out since 12:00:00").contains("one call is tried again at 12:05:00");
         assertThat(t.calls).isEqualTo(before);
@@ -231,7 +231,7 @@ class ModuleCallGuardTest {
         Thing v = view(t);
         t.toThrow = new OutOfMemoryError("thrown by the test");
         Refused r = refused(v::say);
-        assertThat(r.fault().code()).isEqualTo("DRS-1040");
+        assertThat(r.fault().code()).isEqualTo("DRS-1050");
         assertThat(r.fault().words()).contains("out of memory in a call");
         assertThat(guard.refused("m", Surface.FUNCTION)).isPresent();
         Health h = guard.health("m", Instant.EPOCH);
@@ -313,7 +313,7 @@ class ModuleCallGuardTest {
         assertThat(inside.await(10, TimeUnit.SECONDS)).isTrue();
         int before = t.calls;
         Refused r = refused(v::say);
-        assertThat(r.fault().code()).isEqualTo("DRS-1040");
+        assertThat(r.fault().code()).isEqualTo("DRS-1050");
         assertThat(t.calls).isEqualTo(before);
         release.countDown();
         trial.join(10_000);

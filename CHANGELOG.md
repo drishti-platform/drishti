@@ -38,7 +38,7 @@
 - **A module's error no longer reaches the kernel (microkernel review O4, fault F10).** `ModuleCallGuard` bounds every call the kernel makes into a
   module's code: its extension objects, functions, computed kinds, REST routes and typed operations are seen through a guarded view. An error of the
   Java runtime (a class that does not link, a stack overflow, out of memory) is counted per module and surface (`DRS-1039`); after
-  `drishti.modules.guard.faults` of them within the window, or at once for out of memory, the surface is out (`DRS-1040`, `FAILED` in the module's
+  `drishti.modules.guard.faults` of them within the window, or at once for out of memory, the surface is out (`DRS-1050`, `FAILED` in the module's
   Health and in Admin → Modules), its extension objects are absent from the kernel's collection points, and one call is tried again after the cool-down. No
   thread, lock or time-out was added; a slow call is counted only. Four new settings (`drishti.modules.guard.*`), two new error codes.
 

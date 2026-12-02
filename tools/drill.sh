@@ -744,7 +744,8 @@ release_anywhere() {
   local rc=0
   DRILL_LANE=O-anywhere DRILL_RESUME_FILE="$LOGS/resume-O-anywhere.jsonl" PYTHONPATH="$PWD/tools/drillkit${PYTHONPATH:+:$PYTHONPATH}" \
     timeout --kill-after=60 2400 "$PY" -m pytest -q -rfE -p no:cacheprovider -p drill_timings "$ANYWHERE_TEST" || rc=$?
-  (( rc == 5 && RESUME )) && rc=0; return $rc   # three server starts of 100-140 s each beside the other lanes, the checks and a lake load
+  (( rc == 5 )) && { (( RESUME )) || [[ -s "$LOGS/resume-O-anywhere.jsonl" ]]; } && rc=0   # exit 5 = every test passed earlier (a resume, or a part shed and started again: part_resume wrote the journal snapshot)
+  return $rc   # three server starts of 100-140 s each beside the other lanes, the checks and a lake load
 }
 
 # The dropin lane (TEST_HARNESS.md, "The drop-in test"): plug-and-play proven every release against the server jar as built. The sample engine

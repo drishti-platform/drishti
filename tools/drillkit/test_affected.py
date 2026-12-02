@@ -100,6 +100,7 @@ def _repo(tmp_path: Path) -> Path:
 
 def test_the_cache_builds_once_per_hash(tmp_path, monkeypatch):
     r = _repo(tmp_path)
+    monkeypatch.delenv("DRISHTI_LAKE_HASH", raising=False)
     monkeypatch.setenv("DRISHTI_LAKE_CACHE", str(tmp_path / "cache"))
     built = []
 
@@ -164,6 +165,7 @@ def test_the_key_changes_with_the_loader(tmp_path, monkeypatch):
     import zipfile
     r = _repo(tmp_path)
     monkeypatch.delenv("LAKE_CLASSPATH", raising=False)
+    monkeypatch.delenv("DRISHTI_LAKE_HASH", raising=False)       # the drill exports it (a copy has no .git): these tests compute the hash
     (r / "pom.xml").write_text("<p><drishti.lake.version>0.9.0</drishti.lake.version></p>")
     (r / "lib" / "wheels").mkdir(parents=True)
     (r / "lib" / "lake-wheel.pin").write_text("ref=v0.9.0\nversion=0.9.0\nsha256=x\n")

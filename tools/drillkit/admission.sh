@@ -131,10 +131,15 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     esac
   done
   (( dry )) || { echo "admission.sh: run directly only with --dry (tools/drill.sh sources it)" >&2; exit 2; }
-  dir=${dir:-data/drill/dry-admission}; rm -rf "$dir"; mkdir -p "$dir"
+  # a dry run never touches the live drill's folder (data/drill: part logs, .rc, .pid): its own scratch folder, logs inside it
+  own=0; [[ -n "$dir" ]] || { dir=$(mktemp -d "${TMPDIR:-/tmp}/drill-dry-XXXXXX") || exit 2; own=1; }
+  case "$(cd "$dir" 2>/dev/null && pwd -P || echo "$dir")" in
+    "$(pwd -P)/data/drill"|"$(pwd -P)/data/drill"/part-*) echo "admission.sh: --dir must not be the live drill's folder (data/drill)" >&2; exit 2 ;;
+  esac
+  rm -rf "$dir"; mkdir -p "$dir"; export ADMIT_LOGS="$dir"
   python3 tools/drillkit/drill_lanes.py parts ${parts//,/ } > "$dir/selected.txt" || exit 2
   python3 tools/drillkit/drill_monitor.py guard --dir "$dir" --out "$dir/monitor.csv" --drill-pid $$ --roots "$dir" & mon=$!
-  trap 'kill "$mon" 2>/dev/null' EXIT
+  trap 'kill "$mon" 2>/dev/null; (( own )) && rm -rf "$dir"' EXIT
   run_part() { local s; s=$(( $(python3 "$ADMIT_PARTS_PY" field "$1" budget) / scale )); echo "dry: $1 sleeps ${s}s"; sleep "$s"; }
   admit_log "dry run of $(paste -sd, "$dir/selected.txt") (each part its budget / $scale seconds)"
   t=$SECONDS; admit_parts "$dir"; rc=$?

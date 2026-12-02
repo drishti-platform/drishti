@@ -53,6 +53,18 @@ class EngineHostTest {
     }
 
     @Test
+    void theBoardSaysUpAtOnceAfterTheStartNeverTheStaleVerdictOfNew(@TempDir Path root) throws Exception {
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);
+        try (EngineHost host = Fixtures.host(s, Fixtures.items())) {
+            host.start();
+            assertThat(host.require("group-totals").lifecycle()).isEqualTo(LifecycleState.RUNNING);
+            // no host.poll(): the board's own rounds are seconds apart, the first poll was made at NEW ("not initialised")
+            assertThat(host.report().engines()).filteredOn(e -> e.engineId().equals("group-totals"))
+                    .singleElement().satisfies(e -> assertThat(e.health().state()).isEqualTo(Health.State.UP));
+        }
+    }
+
+    @Test
     void aDroppedJarRunsHealthyAnswersThroughTheHostAndIsCounted(@TempDir Path root) throws Exception {
         EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);
         Fixtures.Kinds data = Fixtures.items();

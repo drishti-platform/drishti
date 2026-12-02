@@ -713,6 +713,8 @@ public final class HostedEngine implements AutoCloseable {
         } catch (EngineException e) {
             late(e, gate);
             throw e;
+        } finally {
+            onInstance.accept(i);                                       // the board polls again at once: RUNNING is never answered with the stale verdict of NEW
         }
         pinNewest();                                                    // the newest dates' shared sessions yield last (design S2)
         prepareOn("start", null);                                       // 9.3: after RUNNING, the newest snapshot prepared before any user asks
@@ -808,6 +810,8 @@ public final class HostedEngine implements AutoCloseable {
         } catch (EngineException e) {
             late(e, life);
             throw e;
+        } finally {
+            onInstance.accept(inst);                                    // the board polls again at once: never "not initialised" from the poll made at NEW
         }
     }
 

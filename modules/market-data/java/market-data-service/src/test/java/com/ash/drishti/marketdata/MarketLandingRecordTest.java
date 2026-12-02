@@ -72,7 +72,7 @@ class MarketLandingRecordTest {
     @Test
     void theDeskTilesAndCurvesComeFromTheData() {
         MarketStandIn kernel = new MarketStandIn(REPO, true);
-        Map<String, Object> d = part(kernel, new MarketLandingController(new MarketLanding(kernel)), RECORDED.get(0), "desk");
+        Map<String, Object> d = part(kernel, new MarketLandingController(new MarketLanding(kernel, new TestExecutors())), RECORDED.get(0), "desk");
         Map<String, Object> tiles = byId(d.get("tiles"));
         assertThat(d).containsEntry("businessDate", "2026-09-30").containsEntry("dataDate", "2026-09-30").containsEntry("curves", 28)
                 .containsEntry("kinds", 20);
@@ -98,7 +98,7 @@ class MarketLandingRecordTest {
     @Test
     void withoutHistoryNoChangeNoWeekAgoAndNoMoves() {
         MarketStandIn kernel = new MarketStandIn(REPO, false);
-        MarketLandingController api = new MarketLandingController(new MarketLanding(kernel));
+        MarketLandingController api = new MarketLandingController(new MarketLanding(kernel, new TestExecutors()));
         Map<String, Object> d = part(kernel, api, RECORDED.get(0), "desk");
         byId(d.get("tiles")).values().forEach(t -> assertThat((Object) at(t, "change")).isNull());
         assertThat((Object) at(d, "curve", "weekAgo")).isNull();
@@ -111,7 +111,7 @@ class MarketLandingRecordTest {
     @Test
     void theBiggestMovesAreInSigmaOfTheirOwnHistory() {
         MarketStandIn kernel = new MarketStandIn(REPO, true);
-        Map<String, Object> m = part(kernel, new MarketLandingController(new MarketLanding(kernel)), RECORDED.get(0), "moves");
+        Map<String, Object> m = part(kernel, new MarketLandingController(new MarketLanding(kernel, new TestExecutors())), RECORDED.get(0), "moves");
         assertThat(m).containsEntry("mode", "sigma");
         List<Map<String, Object>> items = at(m, "items");
         Map<String, Object> top = items.get(0);
@@ -126,7 +126,7 @@ class MarketLandingRecordTest {
     @Test
     void theQualityChecksFindEachKnownProblemAtTheLenssThreshold() {
         MarketStandIn kernel = new MarketStandIn(REPO, true);
-        MarketLanding landing = new MarketLanding(kernel);
+        MarketLanding landing = new MarketLanding(kernel, new TestExecutors());
         Map<String, Object> q = part(kernel, new MarketLandingController(landing), RECORDED.get(0), "quality");
         assertThat(q).containsEntry("businessDate", "2026-09-30").containsEntry("staleDays", 2)    // config/lenses/banking/market.yaml
                 .containsEntry("checked", 14).containsEntry("clean", 8);
@@ -159,7 +159,7 @@ class MarketLandingRecordTest {
     @Test
     void twoPeopleAtOnceEachReadAsThemselves() {
         MarketStandIn kernel = new MarketStandIn(REPO, true);
-        MarketLandingController api = new MarketLandingController(new MarketLanding(kernel));
+        MarketLandingController api = new MarketLandingController(new MarketLanding(kernel, new TestExecutors()));
         List<CompletableFuture<Map<String, Object>>> runs = new ArrayList<>();
         for (Person p : RECORDED) {
             runs.add(CompletableFuture.supplyAsync(() -> part(kernel, api, p, "desk")));
@@ -175,7 +175,7 @@ class MarketLandingRecordTest {
     void theRecordedAnswersAreTheModulesOwn() throws Exception {
         ObjectMapper json = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT).enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
         MarketStandIn kernel = new MarketStandIn(REPO, true);
-        MarketLandingController api = new MarketLandingController(new MarketLanding(kernel));
+        MarketLandingController api = new MarketLandingController(new MarketLanding(kernel, new TestExecutors()));
         List<Map<String, Object>> people = new ArrayList<>();
         for (Person p : RECORDED) {
             Map<String, Object> answers = new LinkedHashMap<>();

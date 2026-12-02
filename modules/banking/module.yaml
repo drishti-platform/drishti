@@ -26,7 +26,7 @@ publisher:
   name: Ashutosh Sinha
 licence:
   feature: banking
-kernel: '>=0.2 <1.0'
+kernel: '>=0.7 <1.0'
 rachana: '>=1.0'
 contracts: '>=1.0'
 plugin-api: '>=2.0'

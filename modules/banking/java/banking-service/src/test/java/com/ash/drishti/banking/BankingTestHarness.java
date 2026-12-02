@@ -28,4 +28,10 @@ import org.springframework.context.annotation.Import;
 @ConditionalOnModule("banking")
 @Import(BankingAutoConfiguration.class)
 public class BankingTestHarness {
+
+    /** The module's executors, which the module host puts in its child context (the module's names are the production ones). */
+    @org.springframework.context.annotation.Bean(destroyMethod = "close")
+    com.ash.drishti.server.modules.host.ModuleExecutorsImpl bankingTestExecutors() {
+        return new com.ash.drishti.server.modules.host.ModuleExecutorsImpl("banking");
+    }
 }

@@ -76,11 +76,11 @@ final class VarShardBooks {
     /** Shard books load on a pool of their own ({@code drishti.var.load-threads} workers, 2.9.7): never the common pool. */
     private final java.util.concurrent.ForkJoinPool loads;
 
-    VarShardBooks(VarLoader loader, VarProperties props, ParallelSums sums) {
+    VarShardBooks(VarLoader loader, VarProperties props, ParallelSums sums, com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
         this.loader = loader;
         this.props = props;
         this.sums = sums;
-        this.loads = com.ash.drishti.server.compute.LoadPools.named("drishti-var-shard-load", props.loadThreads());
+        this.loads = executors.forkJoin("var-shard-load", props.loadThreads());
     }
 
     /**
@@ -90,7 +90,7 @@ final class VarShardBooks {
     VarBook book(VarShardScope scope, String ccy, String digest) {
         Key k = new Key(scope.map().date(), ccy, scope.map().digest(), scope.index(), digest);
         used.put(k, System.currentTimeMillis());
-        CompletableFuture<VarBook> f = books.computeIfAbsent(k, x -> CompletableFuture.supplyAsync(() -> VarDate.USD.equals(ccy)
+        CompletableFuture<VarBook> f = books.computeIfAbsent(k, x -> new CompletableFuture<VarBook>().completeAsync(() -> VarDate.USD.equals(ccy)
                 ? loader.loadShard(scope.map().date(), scope).book() : convert(book(scope, VarDate.USD, digest), ccy, scope), loads));
         try {
             VarBook b = f.join();

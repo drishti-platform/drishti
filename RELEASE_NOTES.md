@@ -27,6 +27,7 @@ serves twelve roles, and Help pages load on a phone.
 
 ## What changes for operators
 
+- **A module's threads are the kernel's.** Each module's threads are named `drishti-m-<module>-<name>-N`, bounded, and stopped when the module stops; a third-party module that makes a thread of its own is refused by conformance check C15.
 - **Switches are ledger entries.** A hand edit of an engine or module file under an entry is listed "not applied". **An engine switched off in Admin stays off after a restart.**
 - **Admin connector edits live in the database.** Nothing is moved or imported; `<data>/connectors/history/` and `generated/` are no longer read and may be deleted; a `config/connectors/<name>.yaml` an earlier release wrote is the site file from now on. `drishti.py connector export NAME [--effective]` writes one.
 - **Uninstall and delete of an operator's file mean "switched off and hidden: remove the file yourself".** Admin's bindings and placement copies are under the data folder.

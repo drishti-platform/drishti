@@ -129,6 +129,7 @@ public final class ModuleWiring {
      * the module's context sees the same. Taken out again when it stops.
      */
     public void preparing(com.ash.drishti.module.runtime.ModuleCandidate c, org.springframework.context.support.GenericApplicationContext ctx) {
+        ctx.getBeanFactory().registerSingleton("drishtiModuleExecutors", bridge.executors(c.id()));   // its named, bounded threads (kernel API 0.7)
         ClassLoader loader = ctx.getClassLoader();
         if (env == null || !(loader instanceof com.ash.drishti.module.runtime.ModuleClassLoader ml)) {
             return;
@@ -276,6 +277,12 @@ public final class ModuleWiring {
             names.forEach(env.getPropertySources()::remove);
         }
         guard.forget(module.id());
+        bridge.disconnect(module.id());
+    }
+
+    /** The figures of the module's executors (name, kind, threads, active, queued, completed): what its card shows; none for a module not loaded. */
+    public List<ModuleExecutorsImpl.Figures> executors(String id) {
+        return bridge.figures(id);
     }
 
     /** A site's content module brings its packs: loaded now if not yet (at start the pack loader enabled them already). */

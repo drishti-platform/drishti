@@ -219,10 +219,10 @@ class GenomicsDistributionServerTest {
     }
 
     @Test
-    void itsPackagePassesTheFourteenChecks() {
+    void itsPackagePassesTheFifteenChecks() {
         List<ModuleConformance.Check> checks = ModuleConformance.run(dmod, Path.of(TestRoots.repo(), "modules", "genomics").toAbsolutePath().normalize(),
                 work.resolve("conformance"));
-        assertThat(checks).hasSize(14);
+        assertThat(checks).hasSize(15);
         assertThat(checks).allSatisfy(c -> assertThat(c.status()).as(c.line()).isEqualTo(ModuleConformance.Status.PASS));
     }
 }

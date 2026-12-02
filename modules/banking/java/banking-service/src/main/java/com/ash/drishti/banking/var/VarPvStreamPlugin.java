@@ -82,7 +82,7 @@ public final class VarPvStreamPlugin implements SourcePlugin {
     private volatile Map<String, String> settings = Map.of();
     private final AtomicBoolean flushNow = new AtomicBoolean();
     private final AtomicBoolean stop = new AtomicBoolean();
-    private volatile Thread loop;
+    private volatile java.util.concurrent.Future<?> loop;
     private volatile String state = "starting";
     /** The stream's verdict, set with {@link #state}: DOWN while it starts, live updates paused while its broker is away, UP while it reads. */
     private volatile com.ash.engine.Health health = com.ash.engine.Health.down(Instant.now(), "starting");
@@ -96,6 +96,14 @@ public final class VarPvStreamPlugin implements SourcePlugin {
     /** The window's settings, drishti.var.intraday.kafka (installed by the server with the sink; the defaults until then). */
     @com.ash.drishti.kernel.api.module.EngineWide("the engine's window settings, drishti.var.intraday.kafka")
     private static volatile VarProperties.Kafka kafka = new VarProperties.Kafka(null, null);
+
+    /** The module's executors, installed with the sink: a plugin is made by the connector registry, so it has no caller to give it them. */
+    @com.ash.drishti.kernel.api.module.EngineWide("the banking module's executors, which the PV streams run on")
+    private static volatile com.ash.drishti.kernel.api.services.ModuleExecutors executors;
+
+    static void executors(com.ash.drishti.kernel.api.services.ModuleExecutors e) {
+        executors = e;
+    }
 
     static void install(java.util.function.Function<Map<String, String>, VarPvStream> s, VarProperties.Kafka k) {
         sinks = s;
@@ -123,6 +131,10 @@ public final class VarPvStreamPlugin implements SourcePlugin {
             // only as a connector (the market-risk pack's pv-updates, off by default), never as a bare plugin reaching a default broker
             throw new com.ash.drishti.api.PluginNotConfigured("var-pv-stream needs settings.topic and settings.bootstrap-servers");
         }
+        com.ash.drishti.kernel.api.services.ModuleExecutors run = executors;
+        if (run == null) {
+            throw new com.ash.drishti.api.PluginNotConfigured("var-pv-stream starts once the banking module's executors are in place");
+        }
         source = ctx.setting("source-name", NAME);
         topic = ctx.setting("topic", "drishti.risk.pv-updates");
         settings = Map.copyOf(ctx.settings());
@@ -133,7 +145,7 @@ public final class VarPvStreamPlugin implements SourcePlugin {
         watch = new com.ash.drishti.api.BrokerWaiting.Watch(source, LOG::info);
         health = com.ash.drishti.api.BrokerWaiting.waiting(Instant.now(), bootstrap);   // until the first look
         state = HealthView.line(health);
-        loop = Thread.ofVirtual().name("drishti-var-pv-" + source).start(() -> run(p, pollMs));
+        loop = run.perTask("var-pv").submit(() -> run(p, pollMs));
     }
 
     static double seconds(String text) {
@@ -338,7 +350,7 @@ public final class VarPvStreamPlugin implements SourcePlugin {
         stop.set(true);
         RUNNING.remove(source, this);
         if (loop != null) {
-            loop.interrupt();
+            loop.cancel(true);
         }
     }
 }

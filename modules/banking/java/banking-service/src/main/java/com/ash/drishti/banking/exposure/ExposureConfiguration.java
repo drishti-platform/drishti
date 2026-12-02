@@ -45,14 +45,14 @@ public class ExposureConfiguration {
     ExposureService exposureService(ExposureProperties props, SourceRouter router, Entitlements entitlements, ContentStore store,
             ObjectProvider<AuditLog> audit, ObjectProvider<com.ash.drishti.banking.var.VarProperties> varProps,
             ObjectProvider<com.ash.drishti.packs.PackRegistry> packs, ObjectProvider<com.ash.drishti.server.disk.DiskBudget> disk,
-            ObjectProvider<com.ash.drishti.engine.time.BusinessDates> businessDates) {
-        ExposureLoader loader = new ExposureLoader(router, props, new ExposureTier(props).start().budget(disk.getIfAvailable()));
+            ObjectProvider<com.ash.drishti.engine.time.BusinessDates> businessDates, com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
+        ExposureLoader loader = new ExposureLoader(router, props, new ExposureTier(props, executors).start().budget(disk.getIfAvailable()));
         com.ash.drishti.banking.var.VarProperties vp = varProps.getIfAvailable();
         if (vp != null) {                                               // the hierarchies VaR builds (2.9.5): the same nodes here
             loader.hierarchies(com.ash.drishti.banking.var.Hierarchies.of(vp, packs::getIfAvailable));
         }
         ExposureService svc = new ExposureService(props, loader, new ExposureAccess(props, entitlements), new ExposureOfficialStore(store),
-                audit.getIfAvailable());
+                audit.getIfAvailable(), executors);
         com.ash.drishti.engine.time.BusinessDates bd = businessDates.getIfAvailable();
         svc.calendar(bd == null ? null : bd.calendar());                 // the pinned dates' calendars (VAR_GUIDE.md section 26.8)
         return svc;
@@ -65,7 +65,7 @@ public class ExposureConfiguration {
                 .onStop(() -> caches.purge("all", null))
                 .memory(svc::openHeapBytesUsed)
                 .dates(() -> svc.loaded().size())
-                .threads("drishti-exposure-");
+                .threads("drishti-m-banking-exposure-");
         svc.running(() -> eng.on(() -> svc.props().enabled()));
         return eng;
     }
@@ -116,11 +116,11 @@ public class ExposureConfiguration {
     @Bean(destroyMethod = "close")
     ExposureOfficial exposureOfficial(ExposureService svc, ExposureProperties props, ObjectProvider<LoadService> loads,
             ObjectProvider<com.ash.drishti.engine.source.SourceRegistry> sources, ObjectProvider<ExposureEnginePath> enginePath,
-            ObjectProvider<com.ash.drishti.kernel.api.services.Engines> engines) {
+            ObjectProvider<com.ash.drishti.kernel.api.services.Engines> engines, com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
         var off = props.official();                                      // a folder or s3://, Delta (the default) or Iceberg (2.9.5)
         ExposureOfficial o = new ExposureOfficial(svc, new ExposurePublisher(com.ash.drishti.banking.official.OfficialSink.of(off.format(),
                 off.root(), off.storage(), off.retentionYears(),
-                com.ash.drishti.banking.official.OfficialSink.uris("ccr-official", java.util.List.of(ExposurePublisher.NODES, ExposurePublisher.CPTY), off.root())), off.jsonl()));
+                com.ash.drishti.banking.official.OfficialSink.uris("ccr-official", java.util.List.of(ExposurePublisher.NODES, ExposurePublisher.CPTY), off.root())), off.jsonl()), executors);
         LoadService l = loads.getIfAvailable();
         if (l != null) {
             l.onReady(r -> o.onLoad(r.kind(), r.businessDate()));          // the data-load signal reloads the date, then captures it

@@ -46,7 +46,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -88,10 +87,11 @@ public class MarketLanding {
 
     private final Kernel kernel;
     private final PersonCache<Map<String, Object>> cache;
-    private final ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService pool;
 
-    public MarketLanding(Kernel kernel) {
+    public MarketLanding(Kernel kernel, com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
         this.kernel = kernel;
+        this.pool = executors.perTask("market-landing");
         this.cache = kernel.cache(200, 120_000);
     }
 
@@ -207,7 +207,7 @@ public class MarketLanding {
         }
 
         CompletableFuture<Map<String, Object>> later(String what, Supplier<Map<String, Object>> s) {
-            return CompletableFuture.supplyAsync(() -> call(what, s), pool);
+            return new CompletableFuture<Map<String, Object>>().completeAsync(() -> call(what, s), pool);
         }
 
         CompletableFuture<Map<String, Object>> raw(String kind, String id) {
@@ -807,8 +807,8 @@ public class MarketLanding {
         List<String> whole = new ArrayList<>(CURVES);
         whole.addAll(SURFACES.keySet());
         List<String> rest = COMMANDS.keySet().stream().filter(k -> !whole.contains(k)).toList();
-        List<CompletableFuture<List<String>>> wholeIds = whole.stream().map(k -> CompletableFuture.supplyAsync(() -> r.ids(k, 500), pool)).toList();
-        List<CompletableFuture<List<String>>> restIds = rest.stream().map(k -> CompletableFuture.supplyAsync(() -> r.ids(k, 1), pool)).toList();
+        List<CompletableFuture<List<String>>> wholeIds = whole.stream().map(k -> new CompletableFuture<List<String>>().completeAsync(() -> r.ids(k, 500), pool)).toList();
+        List<CompletableFuture<List<String>>> restIds = rest.stream().map(k -> new CompletableFuture<List<String>>().completeAsync(() -> r.ids(k, 1), pool)).toList();
         List<String[]> wanted = new ArrayList<>();
         for (int n = 0; n < whole.size(); n++) {
             List<String> ids = join(wholeIds.get(n));

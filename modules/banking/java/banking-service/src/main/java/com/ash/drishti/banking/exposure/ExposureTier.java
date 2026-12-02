@@ -28,7 +28,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
@@ -57,14 +56,11 @@ final class ExposureTier implements AutoCloseable {
     private final Map<Path, Long> used = new LinkedHashMap<>();
     private final java.util.concurrent.atomic.AtomicLong built = new java.util.concurrent.atomic.AtomicLong();
     private final java.util.concurrent.atomic.AtomicLong reopened = new java.util.concurrent.atomic.AtomicLong();
-    private final ScheduledExecutorService later = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "drishti-exposure-tier");
-        t.setDaemon(true);
-        return t;
-    });
+    private final ScheduledExecutorService later;
 
-    ExposureTier(ExposureProperties props) {
+    ExposureTier(ExposureProperties props, com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
         this.props = props;
+        this.later = executors.scheduler("exposure-tier");
         this.root = Path.of(props.hotFolder()).toAbsolutePath().normalize();
     }
 

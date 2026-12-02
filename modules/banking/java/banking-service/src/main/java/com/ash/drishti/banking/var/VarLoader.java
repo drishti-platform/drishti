@@ -54,14 +54,6 @@ final class VarLoader {
     private final Supplier<Hierarchies> hierarchies;
     private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
 
-    VarLoader(SourceRouter router, VarProperties props, ParallelSums sums, Supplier<PositionRules> rules) {
-        this(router, props, sums, rules, new VarTier(props.tier()));
-    }
-
-    VarLoader(SourceRouter router, VarProperties props, ParallelSums sums, Supplier<PositionRules> rules, VarTier tier) {
-        this(router, props, sums, rules, tier, Hierarchies.of(props, null));
-    }
-
     VarLoader(SourceRouter router, VarProperties props, ParallelSums sums, Supplier<PositionRules> rules, VarTier tier,
             Supplier<Hierarchies> hierarchies) {
         this.router = router;

@@ -29,7 +29,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
@@ -62,14 +61,11 @@ final class VarTier implements AutoCloseable {
     private final Map<Path, Long> used = new LinkedHashMap<>();
     private final java.util.concurrent.atomic.AtomicLong built = new java.util.concurrent.atomic.AtomicLong();
     private final java.util.concurrent.atomic.AtomicLong reopened = new java.util.concurrent.atomic.AtomicLong();
-    private final ScheduledExecutorService later = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "drishti-var-tier");
-        t.setDaemon(true);
-        return t;
-    });
+    private final ScheduledExecutorService later;
 
-    VarTier(VarProperties.Tier settings) {
+    VarTier(VarProperties.Tier settings, com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
         this.settings = settings;
+        this.later = executors.scheduler("var-tier");
         this.root = Path.of(settings.dir()).toAbsolutePath().normalize();
     }
 

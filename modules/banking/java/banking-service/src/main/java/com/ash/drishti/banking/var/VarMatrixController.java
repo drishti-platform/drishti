@@ -43,8 +43,9 @@ public class VarMatrixController {
 
     private final VarMatrix matrix;
 
-    VarMatrixController(VarService svc, VarViews views, Entitlements entitlements, @Value("${drishti.var.smat.max-days:60}") int maxDays) {
-        this.matrix = new VarMatrix(svc, views, new VarMatrixLake(svc.loader(), entitlements), maxDays);
+    VarMatrixController(VarService svc, VarViews views, Entitlements entitlements, @Value("${drishti.var.smat.max-days:60}") int maxDays,
+            com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
+        this.matrix = new VarMatrix(svc, views, new VarMatrixLake(svc.loader(), entitlements), maxDays, executors);
     }
 
     @GetMapping("/matrix")

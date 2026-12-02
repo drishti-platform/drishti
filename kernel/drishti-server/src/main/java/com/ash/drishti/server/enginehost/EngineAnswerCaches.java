@@ -66,10 +66,16 @@ public class EngineAnswerCaches implements CacheReport.Owner, com.ash.drishti.se
             }
 
             @Override
+            public long unmet() {
+                return h.engines().stream().mapToLong(HostedEngine::unmet).sum();
+            }
+
+            @Override
             public void maximum(long bytes) {
                 h.answersMaximum(bytes);                                // split among the engines by their floors (heap review item 8)
             }
         });
+        h.onPressure(budget::rebalance);                                // a refused answer is demand: the pool is shared again at once (M1b)
     }
 
     @Override
@@ -89,7 +95,7 @@ public class EngineAnswerCaches implements CacheReport.Owner, com.ash.drishti.se
             com.ash.engine.host.AnswerCache c = caches.get(e.id());
             each.put(e.id(), c == null ? Map.of("entries", a[0], "bytes", a[1], "hits", a[2], "misses", a[3])
                     : Map.of("entries", a[0], "bytes", a[1], "hits", a[2], "misses", a[3], "maximum", c.maximum(), "evictions", c.evictions(),
-                            "oversized", c.oversized()));       // oversized: answers larger than its share
+                            "oversized", c.oversized(), "unmet", e.unmet()));       // oversized: answers larger than its share
         }
         long evictions = caches.values().stream().mapToLong(com.ash.engine.host.AnswerCache::evictions).sum();
         each.put("evictions", evictions);

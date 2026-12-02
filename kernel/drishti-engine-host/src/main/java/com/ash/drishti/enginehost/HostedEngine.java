@@ -176,6 +176,10 @@ public final class HostedEngine implements AutoCloseable {
     private final AnswerCache answers;
     private final AtomicLong cacheHits = new AtomicLong();
     private final AtomicLong cacheMisses = new AtomicLong();
+    /** The heaviest answer the cache refused lately (M1b: refused bytes are demand), and when; the hook tells the host to share again. */
+    private final AtomicLong unmetBytes = new AtomicLong();
+    private volatile long unmetAt;
+    private volatile Runnable refused;
     /** The session key of the request on this thread: the input stamps a stamp names are that session's own (never another viewer's). */
     private static final ThreadLocal<Sessions.Key> ASKING = new ThreadLocal<>();
     /** A snapshot being prepared (a {@code prepare} ask running): since when, its control (the engine's stage words) and its end. */
@@ -601,6 +605,30 @@ public final class HostedEngine implements AutoCloseable {
                 LOG.info("engine {}: {}", id, lines.get(i));
             }
         }
+    }
+
+    /** The host's hook for a refused answer (it shares the answers' total again at once). */
+    void onRefused(Runnable r) {
+        refused = r;
+    }
+
+    /** An answer of {@code bytes} did not fit this engine's share: counted as demand for a minute, and the host is told. */
+    void unmet(long bytes) {
+        unmetBytes.accumulateAndGet(bytes, Math::max);
+        unmetAt = System.currentTimeMillis();
+        Runnable r = refused;
+        if (r != null) {
+            r.run();
+        }
+    }
+
+    /** The heaviest answer refused in the last minute, in bytes (0 after it: no state to clear). */
+    public long unmet() {
+        if (System.currentTimeMillis() - unmetAt > 60_000) {
+            unmetBytes.set(0);
+            return 0;
+        }
+        return unmetBytes.get();
     }
 
     /** This engine's part of the answer cache for Admin, Caches: entries, bytes, hits and misses since the start (zeros when off). */
@@ -1161,7 +1189,7 @@ public final class HostedEngine implements AutoCloseable {
      * cache off, a published ask, an interim answer): what a reader derives from the answer is kept there ({@link Answered#keep}), so it
      * is reachable only through the same stamp (the same question, rows and data) and leaves with the answer.
      */
-    public record Answered(Answer answer, AnswerCache.Kept kept, AnswerCache cache, String gate) {
+    public record Answered(Answer answer, AnswerCache.Kept kept, AnswerCache cache, String gate, HostedEngine engine) {
 
         /**
          * Keeps a value derived from the answer under {@code name} and the output gate's masks ({@code gate}: a shape made through one
@@ -1176,6 +1204,9 @@ public final class HostedEngine implements AutoCloseable {
                 return had;
             }
             cache.grow(kept, bytes);
+            if (engine != null && kept.bytes() > cache.maximum()) {     // the book made the entry heavier than the share: demand
+                engine.unmet(kept.bytes());
+            }
             return value;
         }
 
@@ -1322,7 +1353,7 @@ public final class HostedEngine implements AutoCloseable {
             audit.record(viewer.actor(), "engine-ask", "engine/" + id, ask.outputs() + " " + auditParams(params) + " " + snapshot.text() + " -> "
                     + gated.status() + (gated.stamp() == null ? "" : " stamp " + gated.stamp().request()));
         }
-        return new Answered(gated, entry, answers, OutputGate.key(gated));
+        return new Answered(gated, entry, answers, OutputGate.key(gated), this);
     }
 
     /** An answer one caller computed for a stamp, handed to the callers that asked the same stamp meanwhile (with its cache entry, if kept). */
@@ -1546,6 +1577,9 @@ public final class HostedEngine implements AutoCloseable {
                 forwardLog();
                 cacheMisses.incrementAndGet();
                 AnswerCache.Kept kept = cache.put(a, id, snapshot.text());   // under its own stamp; an interim answer is never kept
+                if (kept == null && a.stamp() != null && a.status() != com.ash.engine.Status.INTERIM && AnswerCache.weigh(a) > cache.maximum()) {
+                    unmet(AnswerCache.weigh(a));                        // refused as too heavy for the share: it is demand (M1b)
+                }
                 Flight f = new Flight(a, kept);
                 flight.complete(f);                                     // an interim answer too: the same question, the same answer
                 return f;

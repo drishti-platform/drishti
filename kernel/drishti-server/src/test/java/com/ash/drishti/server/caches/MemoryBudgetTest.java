@@ -146,6 +146,11 @@ class MemoryBudgetTest {
         final long own;
         volatile long size;
         volatile long max;
+        volatile long unmet;
+
+        public long unmet() {
+            return unmet;
+        }
 
         Fake(String name, long own, long size) {
             this.name = name;
@@ -207,6 +212,22 @@ class MemoryBudgetTest {
         MemoryBudget one = pool100();
         one.join("engine.answers", only);
         assertThat(only.max).as("one member gets the whole pool").isEqualTo(100 * MB);
+    }
+
+    @Test
+    void unmetCountsAsDemand() {
+        MemoryBudget b = pool100();
+        Fake a = new Fake("a", 0, 0);
+        Fake c = new Fake("b", 0, 0);
+        Fake d = new Fake("c", 0, 6 * MB);
+        Fake e = new Fake("d", 0, 1 * MB);
+        e.unmet = 20 * MB;
+        for (Fake f : List.of(a, c, d, e)) {
+            b.join("engine.answers", f);
+        }
+        b.rebalance();
+        assertThat(e.max).isGreaterThanOrEqualTo(42 * MB);
+        assertThat(a.max + c.max + d.max + e.max).isEqualTo(100 * MB);
     }
 
     @Test

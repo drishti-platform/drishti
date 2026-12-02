@@ -64,6 +64,12 @@
 - The `derived` connector's `store` now defaults to `disk` (was `heap`): the grouped pages of the gleif, us-equities, world-economy, counterparty-risk and market-risk packs no longer sit in the heap as `DataNode` trees; each group's totals stay in the heap and its members' rows go to a sorted store under `<data dir>/derived/<connector>`. A connector may still say `store: heap`. Search on `store: disk` reads the group's totals and builds no page. A row decimal is kept as the double it is on disk, so a page is the same on either store. The Caches page shows `nodes` for a connector that holds its pages in the heap.
 - Derived pages a previous run left on disk are served again at start only once their data's version is found current; pages of other data (or of a source that cannot say its version) are rebuilt first, so a restart never answers from old pages for new data.
 
+### The engines' answers: a cold engine is no longer starved
+
+- The answers' total is always split in full among the engines on (the remainder was dropped when every engine was cold), and an answer refused as
+  too heavy for its engine's share counts as demand with an immediate rebalance, so the date index is kept after its first refusal instead of being
+  rebuilt on every request. No setting or budget changes.
+
 ### Lane servers no longer outlive a pytest run
 
 - The console's conftest now registers the session-end hook that lets go of the lane servers (it was shadowed by the temp-folder hook); a lane shell's holder pid no longer keeps servers up (drill only); `lane_servers.py reap` and the drill monitor stop idle servers.

@@ -52,6 +52,11 @@ public final class MemoryBudget implements AutoCloseable {
         long ownLimit();
 
         void maximum(long bytes);
+
+        /** The heaviest answer this member refused lately, in bytes: demand it could not keep (0: none). */
+        default long unmet() {
+            return 0;
+        }
     }
 
     /** The proposed pools and weights (section 5.2): name, weight, squeeze order. */
@@ -205,7 +210,7 @@ public final class MemoryBudget implements AutoCloseable {
     }
 
     /**
-     * Sets each member's maximum, demand-aware (i9b M1): {@code want(m) = max(pool / (8 x members), 2 x weightedSize)}, held to the
+     * Sets each member's maximum, demand-aware (i9b M1): {@code want(m) = max(pool / (8 x members), 2 x (weightedSize + unmet))}, held to the
      * member's own limit; members whose want is at most the even part of what is left take it, the others share the rest evenly, and
      * what is still left is spread evenly over all members up to their own limits (a pool with one member, or with all members idle, is
      * assigned whole). A member that holds nothing lends its part; one that fills is given more within a few {@link #rebalance} rounds.
@@ -219,7 +224,7 @@ public final class MemoryBudget implements AutoCloseable {
         long minPart = pool / (8L * ms.size());
         Map<Member, Long> want = new java.util.IdentityHashMap<>();
         for (Member m : ms) {
-            long w = Math.max(minPart, 2 * Math.max(0, m.weightedSize()));
+            long w = Math.max(minPart, 2 * (Math.max(0, m.weightedSize()) + Math.max(0, m.unmet())));
             want.put(m, m.ownLimit() > 0 ? Math.min(w, m.ownLimit()) : w);
         }
         long left = pool;

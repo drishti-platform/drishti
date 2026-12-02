@@ -1800,7 +1800,7 @@ Habits that keep the suite fast and reliable:
 
 ### 6.1 Testing the engine path
 
-VaR runs on Drishti Risk's `market-risk` engine ([ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host)), and the
+VaR runs on Drishti Risk's `market-risk` engine ([OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions)), and the
 module's own code stays as the other path, so every test of it asks both. They live in `testing/drishti-modules-it` and need the folder of Risk's
 engine JARs: the ones the Drishti build placed in `<repo>/lib/engines` (linked into the test server's `lib/engines`), or the folder `-Ddrishti.risk.jars=<folder>` names; with neither they skip with that reason. Run them with
 `./mvnw -o verify -pl testing/drishti-modules-it -Dtest=<names>` (one Maven run, every name in it) after the products are installed ([QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md) section 2).

@@ -775,7 +775,7 @@ Paths are the Windows form of the layout above; no `.exe` is needed for any of i
 the Maven runner needs `-Djavax.net.ssl.trustStoreType=Windows-ROOT` (section 1.4). Playwright's browsers for the browser tests install into the
 user's profile with `py -3.13 -m playwright install chromium`. The engine JARs are Java files like any other: **no `.exe` and no native tool is added**. Windows runs
 VaR on the engine like Linux; only the engine's OpenBLAS may not load there, and it then computes the same figures with Java (the card of the engine in Admin → Engines says
-so; this is normal, not a fault: [ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host)). Maven for the two repositories needs the same
+so; this is normal, not a fault: [OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions)). Maven for the two repositories needs the same
 `-Djavax.net.ssl.trustStoreType=Windows-ROOT` behind a company network, and the same `mvnw.cmd`.
 
 ### 9.5 From the release zip: build and run with no hand editing

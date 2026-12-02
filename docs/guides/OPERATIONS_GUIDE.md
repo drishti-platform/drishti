@@ -948,8 +948,20 @@ installs its engines. **Upgrade**: the release switch of [section 11](#11-upgrad
 the release; an engine JAR is read at start only, so a node picks up a new one at its next start. **Rollback**: switch the release link back (the
 previous release's JARs come with it). VaR, exposure and SIMM are answered by the engines (the routes below). A JAR copied into `lib/ext` is not loaded; Admin → Health says where it belongs. Check an
 installation: Admin → Engines shows each engine's JAR, state and card (sessions, prepared dates, the linear algebra in use and why).
-The answers cache, prepared dates, kept images and the retired settings are described once, in
-[ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host).
+
+- **Answers cache.** The host keeps one answer cache for every engine: Admin → Caches, `engines.answers`, sized by
+  `drishti.engine-lib.answers-mb` (default 256). An answer is kept under the stamp of the data it read, so a load makes the next ask compute
+  again and nothing stale is served; its hits, misses and bytes are on that page ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
+- **Prepared dates.** `market-risk.yaml` opens the newest date and caches its headline answers at start and after every load; `ccr.yaml`
+  does the same for the exposure tree, the counterparty summary, the bank scope and every netting set's SIMM total. While a date is being
+  prepared an ask is told "preparing" (HTTP 503, `DRS-1024`) and the previous version answers until the new one is ready.
+- **Kept images.** The engine keeps each date's books as files under `<data>/engines/<engine>/kept`; `limits.disk-gb` (default 20; 0 is no
+  limit) bounds them, least recently used first.
+- **Linear algebra.** `linear-algebra: auto|java` in `config/engines/market-risk.yaml` (set from `drishti.native.blas.mode`) is bound once
+  per engine instance at start: `auto` uses the server's OpenBLAS and falls back to Java when it does not load (reason on the engine's
+  card); `java` never loads it. The two give the same figures.
+- **A disagreement is a fault.** When what the engine reads and what the host's store holds differ (a record count, a figure, a row the host
+  shows and the engine hides), the answer is `ENGINE_BLOCKED` in words; it is never one of the in-tree shapes below.
 
 #### Engine routes: which code answers VaR, exposure and SIMM
 
@@ -2486,7 +2498,7 @@ warning; `java`: Java, chosen, silent, and the switch cannot turn it on), `drish
 `max-bytes-mb`, `blas.max-call-mb` and `blas.canary-interval` (the self-test against Java, `6h`) ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
 
 The risk engines bind their own linear algebra (`linear-algebra: auto|java` in `config/engines/market-risk.yaml`), once at start, and fall back to
-Java with the reason on the engine's card: [ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host). Java is the
+Java with the reason on the engine's card: [ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md) and [section 6.5](#65-engines-modules-and-editions). Java is the
 same figures to the bit.
 
 **How to verify**: the start-up log says `BLAS: mode auto, native (bundled OpenBLAS 0.3.26), 1 thread per call` (or `BLAS: mode java, …`); Admin →

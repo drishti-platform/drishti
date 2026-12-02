@@ -100,6 +100,22 @@ public final class TempFiles {
         }
     }
 
+    /**
+     * Sets, once at start and before any engine loads, the JavaCPP native-library cache folder ({@code org.bytedeco.javacpp.cachedir} =
+     * {@code <temp base>/javacpp}) and switches off its physical-memory cap ({@code org.bytedeco.javacpp.maxPhysicalBytes=0}); engines read no system properties.
+     * Values already set by the operator are kept. Returns the cache folder.
+     */
+    public static Path configureJavacpp(Path processFolder) {
+        Path cache = processFolder.toAbsolutePath().getParent().resolve("javacpp");
+        if (System.getProperty("org.bytedeco.javacpp.cachedir") == null) {
+            System.setProperty("org.bytedeco.javacpp.cachedir", cache.toString());
+        }
+        if (System.getProperty("org.bytedeco.javacpp.maxPhysicalBytes") == null) {
+            System.setProperty("org.bytedeco.javacpp.maxPhysicalBytes", "0");
+        }
+        return Path.of(System.getProperty("org.bytedeco.javacpp.cachedir"));
+    }
+
     /** The warning {@link #start} logged when {@code -Djava.io.tmpdir=} was not passed to Java, or null (for the server's log once logging is set up). */
     public static String startWarning() {
         return startWarning;

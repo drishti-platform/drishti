@@ -58,7 +58,7 @@ public class DrishtiApplication {
         if (base == null && data != null && !data.isBlank() && System.getProperty("drishti.tmp-dir") == null && System.getenv("DRISHTI_TMP_DIR") == null) {
             base = java.nio.file.Path.of(data, "tmp", "server").toString();
         }
-        com.ash.drishti.common.TempFiles.start(base);
+        com.ash.drishti.common.TempFiles.configureJavacpp(com.ash.drishti.common.TempFiles.start(base));
     }
 
     /**

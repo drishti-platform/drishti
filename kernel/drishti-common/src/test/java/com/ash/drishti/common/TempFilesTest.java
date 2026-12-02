@@ -62,4 +62,29 @@ class TempFilesTest {
             TempFiles.cleanUp();
         }
     }
+
+    @Test
+    void javacppCacheSitsInTheTempBaseAndTheCapIsOff() {
+        String c = System.getProperty("org.bytedeco.javacpp.cachedir");
+        String m = System.getProperty("org.bytedeco.javacpp.maxPhysicalBytes");
+        try {
+            System.clearProperty("org.bytedeco.javacpp.cachedir");
+            System.clearProperty("org.bytedeco.javacpp.maxPhysicalBytes");
+            Path cache = TempFiles.configureJavacpp(base.resolve("drishti-1"));
+            assertThat(cache).isEqualTo(base.toAbsolutePath().resolve("javacpp"));
+            assertThat(System.getProperty("org.bytedeco.javacpp.cachedir")).isEqualTo(cache.toString());
+            assertThat(System.getProperty("org.bytedeco.javacpp.maxPhysicalBytes")).isEqualTo("0");
+        } finally {
+            restore("org.bytedeco.javacpp.cachedir", c);
+            restore("org.bytedeco.javacpp.maxPhysicalBytes", m);
+        }
+    }
+
+    private static void restore(String k, String v) {
+        if (v == null) {
+            System.clearProperty(k);
+        } else {
+            System.setProperty(k, v);
+        }
+    }
 }

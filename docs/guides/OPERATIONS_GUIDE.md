@@ -2248,7 +2248,7 @@ The server's temporary files (DuckDB spill, native libraries, atomic-save scratc
 leaves it alone and Health lists it for you to delete (the console removes its own leftovers at start). Put the base on a disk with room when DuckDB
 spills big queries (`DRISHTI_TMP_DIR=/var/tmp/drishti`), and **start Java with `-Djava.io.tmpdir=<that base>`** (every start command here does):
 only the command line moves the folder where DuckDB, RocksDB and CatBoost unpack their native libraries, so without it every unclean stop leaves them
-in `/tmp`, whose quota fills. Health lists both folders with their size ([CONFIGURATION.md](../admin/CONFIGURATION.md#temporary-folders-drishtitmp-dir-and-the-consoles-tmp_dir)).
+in `/tmp`, whose quota fills. The server also points the JavaCPP library cache at `<base>/javacpp` (`org.bytedeco.javacpp.cachedir`) and turns off its physical-memory cap (`maxPhysicalBytes=0`), once at start. Health lists both folders with their size ([CONFIGURATION.md](../admin/CONFIGURATION.md#temporary-folders-drishtitmp-dir-and-the-consoles-tmp_dir)).
 
 ### 14.3 Direct memory, and the diagnostics of a long run
 

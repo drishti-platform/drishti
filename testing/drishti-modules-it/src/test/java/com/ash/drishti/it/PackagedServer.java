@@ -399,7 +399,8 @@ final class PackagedServer implements AutoCloseable {
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(REPO.toFile()).redirectError(log.toFile());
         // the lake build boots the modules (the resolver): into the lane's own scratch folders, never the checkout's data/ or the home folder
         isolate(pb.environment(), lane.resolve("lake-home"), Set.of("DRISHTI_PYTHON", "DRISHTI_JAVA_HOME", "DRISHTI_RESOLVED_CACHE", "DRISHTI_LAKE_CACHE",
-                "DRISHTI_LAKE_BUILD_THREADS"));   // the build's CPU budget (a drill's, a lane's) holds for a build this JVM asks for too
+                "DRISHTI_LAKE_BUILD_THREADS",
+                "DRISHTI_LAKE_HASH", "DRISHTI_LAKE_NO_BUILD"));   // the build's CPU budget (a drill's, a lane's) holds for a build this JVM asks for too
         pb.environment().put("DRISHTI_DATA_DIR", lane.resolve("lake-data").toString());
         pb.environment().put("DRISHTI_TMP_DIR", lane.resolve("lake-tmp").toString());
         Process p = pb.start();

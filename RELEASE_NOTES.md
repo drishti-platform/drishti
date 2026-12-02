@@ -32,12 +32,13 @@ serves twelve roles, and Help pages load on a phone.
 - **Uninstall and delete of an operator's file mean "switched off and hidden: remove the file yourself".** Admin's bindings and placement copies are under the data folder.
 - **Health words:** `UP`, not `OK` (a script that greps `OK` must change); a waiting broker is DEGRADED, "live updates paused".
 - **Engines:** `limits.start-timeout` (60 s) bounds a start; `ENG-1017` is a start that did not return; a quarantined engine (`ENG-5027`) frees its sessions and budget and can be started again; an engine is switched off under load.
+- **The engines share one memory pool.** `drishti.memory.cache-share` is 0.35 (was 0.5) and the new `drishti.memory.in-flight-share` is 0.25; the engines pool is what `squeeze-at` leaves (0.25 of the heap). Each engine has a floor (`limits.memory-share`) and borrows up to its ceiling (`limits.memory-mb`); market-risk is 0.10 with 256 MB. An engine file whose `memory-mb` alone does not fit the pool is off with `ENG-1016`: name `limits.memory-share` instead. Check Admin → Caches for the slices. [MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md) section 3.1.
 - **The temp folder is `drishti.tmp-dir` (`DRISHTI_TMP_DIR`).**
 - **Retired settings:** `DRS-1023` and the engine files' `changed:` key are gone.
 
 ## What changes for developers
 
-- **Engine API 0.1.1 and the kit laws:** inputs are named by key; optional inputs are declared `optional`; notes travel with a result. To migrate an engine, add the `KEY_` names, declare what is optional and wrap with `withoutOptional`.
+- **Drishti Engine 0.1.1 and the kit laws** (the host's memory slices are in the engine host, `Session.trim` is how an engine gives memory back): inputs are named by key; optional inputs are declared `optional`; notes travel with a result. To migrate an engine, add the `KEY_` names, declare what is optional and wrap with `withoutOptional`.
 - **Flags are INTEGER 0 and 1.** The microkernel guards and the `drishti-api` surface pin hold the boundary ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)).
 
 ## Upgrade steps from i9a
@@ -48,7 +49,7 @@ Both operating systems; the same order.
 2. **Back up the Drishti database:** it now holds the switches and the connector edits.
 3. **Replace the release:** the server jar `lib/drishti-server-2.9.11.i9b-exec.jar` (remove the i9a jar: one server jar only) and the modules.
 4. **Products:** the Lake wheel 0.9.3 in `lib/wheels` (`python tools/lake/lakewheel.py` says `(ok)`); Elements 3.5.1 and Rachana 1.3.0 are in the release.
-5. **Engine JARs:** the Drishti Risk 0.2.0 pair in `lib/engines`, replaced as a pair.
+5. **Engine JARs:** the Drishti Risk 0.2.1 pair (`drishti-risk-market-0.2.1.jar`, `drishti-risk-ccr-0.2.1.jar`) in `lib/engines`, replaced as a pair (two JARs for one engine block it, `ENG-1006`).
 6. **Start:** `python tools/drishti.py start all`.
 7. **Check:** Admin → Health reads `UP`, and Admin → Engines lists the engines and their sources. Optional: delete `<data>/connectors/history/` and `<data>/connectors/generated/`.
 

@@ -135,14 +135,11 @@ someone asks:
   then. A session whose inputs' versions moved since it opened is stale. An input's stamp is fixed when the session opens and every
   read is of the version it names: a read that finds a newer version (a commit the look has not seen yet) marks the session stale and
   is answered "preparing", never with the new rows under the old stamp.
-- Memory by bytes: every hosted engine's budget is a slice of the node's one engines pool (heap x (`squeeze-at` - `cache-share` -
-  `in-flight-share`), 0.25 of the heap as shipped). `limits.memory-share` x heap is the engine's floor, always its own; beyond it the
-  engine borrows the pool's room up to `limits.memory-mb` (its ceiling). A reservation that does not fit first closes this engine's warm
-  sessions no call holds, then asks its sessions to `trim` warm state, then takes back what other engines borrowed over their floors,
-  then closes pinned dates (previous before newest); only then `ENG-5002`. When the heap stays over `squeeze-at` for two collections in a
-  row, the engines give back every byte borrowed before the caches are halved. Admin shows each engine's floor, ceiling, use, loan and
-  yields; Admin, Caches the pool. Shares that sum over the pool are scaled at the start and the log says so; explicit `memory-mb` that
-  does not fit turns that engine off in words (`ENG-1016`).
+- Memory by bytes: every hosted engine's budget is a slice of the node's one engines pool. The engine file names it with
+  `limits.memory-share` (the floor, a fraction of the heap) and `limits.memory-mb` (the ceiling, or floor and ceiling alone);
+  `snapshot.hot` is an upper bound on open dates, `snapshot.grace-seconds` (default 120) keeps a date just used from being closed for `hot` alone (memory wins) and `snapshot.pinned` names the dates kept longest. An explicit `memory-mb` that does not fit
+  the pool leaves the engine off with `ENG-1016`. The pool, the order in which room is made and what Admin shows are in
+  [MEMORY_AND_STATE.md](MEMORY_AND_STATE.md) section 3.1.
 - Sessions kept open (`snapshot.hot`, set by `DRISHTI_MARKET_RISK_HOT_DATES` for the market-risk engine, default 10: an upper bound; below it the engine's memory slice decides, the newest and previous dates pinned, the least recently used others closed first when room is needed) count business dates, not viewers: every viewer's session of a hot date stays open, at most
   `snapshot.viewers` (8) per date, the least recently used viewer's leaving first. A preparation (start, data version) prepares the
   date as its `as` identity and then as each viewer with a session open, so a viewer reading before a load finds the new version ready;
@@ -291,7 +288,7 @@ An engine's refusals and failures carry a code of the engine specification (sect
 | `ENG-1016` | REFUSED | an explicit `limits.memory-mb` does not fit the engines' memory pool: the engine is switched off, the words name the size asked and the size left |
 | `ENG-1017` | UNAVAILABLE | a lifecycle call did not return within `limits.start-timeout`: the step and the bound are in the words and the instance is `FAILED` |
 | `ENG-1018` | REFUSED | a class of the JAR references `System.exit`, `Runtime.exit` or `Runtime.halt`: found at discovery, the JAR is blocked and the classes are named |
-| `ENG-5002` | LIMIT | the memory budget cannot give what the session or request needs: how much, and of how much, are in the words |
+| `ENG-5002` | LIMIT | the engine's slice of the engines pool cannot give what the session or request needs, even after the room that can be made was made ([MEMORY_AND_STATE.md](MEMORY_AND_STATE.md) section 3.1): how much was asked, what was given back and what running calls hold are in the words |
 | `ENG-5010` | CANCELLED | the request was cancelled before the engine answered, through its call's control |
 | `ENG-5011` | TIMED_OUT | the deadline of the request passed before the engine answered |
 | `ENG-5020` | REFUSED | a call in a state that does not allow it, for example a second lifecycle transition while one runs |

@@ -118,6 +118,7 @@
 - **Engine code never runs on the server's start thread, nor under a host lock.** Each engine has its own lifecycle thread; `limits.start-timeout` (60 s) bounds a start, a
   start that does not return is `ENG-1017` and counted in `stuckStarts`; one scheduler thread no longer couples engines. A quarantined engine frees its sessions and its budget (`ENG-5027`).
   An engine's `shutdown()` runs after the last call. An engine the ledger says is off does not start at the next start.
+- **The engines share one memory pool.** The heap is divided into the caches (`drishti.memory.cache-share`, now 0.35), the requests in flight (new `drishti.memory.in-flight-share`, 0.25) and the engines pool (`squeeze-at` less the two: 0.25 of the heap, 384 MB at 1536m). Each engine's budget is a slice, `Budget(floor, ceiling, pool)`: `limits.memory-share` is its floor, `limits.memory-mb` its ceiling (or floor and ceiling alone), 0.02 of the heap when neither. A request that does not fit closes the engine's warm sessions, trims, takes back what other engines borrowed and closes pinned sessions before `ENG-5002`; under a squeeze (two collections in a row over `squeeze-at`) the engines give back what they borrowed before the caches are halved; shares over the pool are scaled; an explicit `memory-mb` that does not fit leaves the engine off (`ENG-1016`); a quarantined engine's budget leaves the pool. `snapshot.grace-seconds` (120) keeps a date just used; memory wins. Market-risk: floor 0.10, ceiling 256 MB. Admin → Engines draws each engine's budget pill and Admin → Caches the slices table (MEMORY_AND_STATE.md 3.1, ADR-030).
 - **Engine API 0.1.1 is the drop-in's pin**; the kit laws name inputs by key, make inputs optional and carry notes (ENGINE_DEVELOPER_GUIDE.md).
 
 ### Health
@@ -154,7 +155,7 @@
   the page that holds the heading.
 
 ### Products
-- Elements 3.5.1, Rachana 1.3.0, Lake 0.9.3 and engine API 0.1.1.
+- Elements 3.5.1, Rachana 1.3.0, Lake 0.9.3, Drishti Engine 0.1.1 (engine API and host) and Drishti Risk 0.2.1, released and pinned.
 
 ### Tests and the drill
 - One shared lake as a gate step, lane servers per profile with own-server ratchets, parts and admission; lane servers stop at the end of their session and when their registry is

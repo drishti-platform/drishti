@@ -1355,6 +1355,9 @@ entries: [SWITCHES.md](../architecture/SWITCHES.md).
 (`starting` and `failed` among them), the `code` of a failure, `stuckStarts` (start or stop calls past their bound whose threads still run), and
 `pinnedCalls` and `pinnedBytes` (calls still running from before a switch-off, and what they keep mapped until they end). After a failure or a
 quarantine, start the engine again with the `start` transition (`POST /api/v1/admin/engines/{id}/lifecycle/start`).
+The **budget pill** on the card reads "used of floor" and adds "+ borrowed" in amber when the engine holds more than its floor; its tooltip
+gives the ceiling, how the floor was set, the yields and refusals so far and the dates pinned. The engines pool and every engine's slice are
+also on Admin → Caches. What they mean and how the pool is divided: [MEMORY_AND_STATE.md](../architecture/MEMORY_AND_STATE.md) section 3.1.
 
 ![Admin → Engines: restart needed after turning on the in-memory lake](../img/engines/restart.png)
 

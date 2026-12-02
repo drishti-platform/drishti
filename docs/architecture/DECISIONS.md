@@ -45,6 +45,7 @@
 | [027](#adr-027-connector-edits-are-override-rows) | Connector edits are override rows |
 | [028](#adr-028-the-engine-artefact-version-is-the-engine-api-version) | The engine artefact version is the engine API version |
 | [029](#adr-029-kernel-and-modules-standing-decisions) | Kernel and modules: standing decisions |
+| [030](#adr-030-the-engines-share-one-memory-pool-each-has-a-floor-and-a-ceiling) | The engines share one memory pool; each has a floor and a ceiling |
 
 ADRs are amended, never rewritten. Each decision below keeps its number; `DECISIONS.md#adr-NNN-...` is the address.
 
@@ -827,3 +828,18 @@ Drishti is a domain-free kernel that hosts modules; these are the decisions that
 
 ### Consequences
 The console's move to Spring Boot is a plan, not a decision of this record: [CONSOLE_ON_SPRING_BOOT.md](../plans/CONSOLE_ON_SPRING_BOOT.md).
+
+## ADR-030: The engines share one memory pool; each has a floor and a ceiling
+
+| Status | Date | Decider |
+|---|---|---|
+| Accepted (built) | 2026-12-02 | Ashutosh Sinha |
+
+### Context
+An engine's `limits.memory-mb` was a hard limit of its own: a busy engine was refused while its neighbours held room they did not use, and the sum of the limits had no bound.
+
+### Decision
+The heap is divided in three: the caches (`drishti.memory.cache-share`), the requests in flight (`drishti.memory.in-flight-share`) and the engines pool, which is `squeeze-at` less the two (heap × 0.25 as shipped). Each engine's budget is a slice with a floor that is always its own and a ceiling it may borrow up to while the pool has room. A request that does not fit first closes the engine's warm sessions, trims, takes back what other engines borrowed and closes its pinned sessions, and is refused (`ENG-5002`) last. Under heap pressure the engines give back what they borrowed before the caches are halved. Shares that sum over the pool are scaled down; an explicit `memory-mb` that does not fit leaves its engine off (`ENG-1016`). A quarantined engine's budget leaves the pool when its last call ends.
+
+### Consequences
+Admin shows each engine's slice on Admin → Engines and Admin → Caches. An engine reserves through the budget its context gives it and implements `Session.trim`. [MEMORY_AND_STATE.md](MEMORY_AND_STATE.md) section 3.1.

@@ -121,6 +121,12 @@ descriptor may throw `XYZ-nnnn` codes for refusals particular to it, each listed
   the descriptor's `cancel-latency` (SPEC 5.3).
 - **An error of the virtual machine quarantines the engine.** An out-of-memory in one of its calls quarantines that instance (`ENG-5027`): every later
   request is refused and its sessions are abandoned, never closed under a running call; the administrator starts it again (SPEC 7.3).
+- **Your memory is a slice, and you see only it.** The context gives you your budget (`context.memory()`): reserve before you allocate more than
+  1 MB and release when the call or session ends. A reservation within your floor is always given; above it you borrow while the pool has
+  room, and the host asks the engine's sessions to give back first (`Session.trim`), so implement it for any warm state you can rebuild. A
+  reservation the host cannot make room for is `ENG-5002`: the engine stays usable, so catch it and answer in words. Never read
+  `Runtime.maxMemory()` to size anything; the floor and the ceiling are the operator's, in the engine file
+  ([MEMORY_AND_STATE.md](../architecture/MEMORY_AND_STATE.md) section 3.1).
 - **Suspend keeps your state.** A suspended engine refuses asks with `ENG-5023` before they reach you; after `resume` the same request must
   give the same answer bit for bit (SPEC 7.1 rules 4 and 6).
 - **Switch-off drains.** Asks in flight finish before the engine's sessions unmap; the lifecycle, the bound, the quarantine and the switch

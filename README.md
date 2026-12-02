@@ -52,7 +52,7 @@ It is built from four parts:
 |---|---|
 | **Kernel** | the server (Java 21, Spring Boot), domain-free: connectors and lakes, Rachana (screens written as short YAML Sutras in one grammar), the pivot and BI engines, Explain, the cluster, audit; it keeps every other part running ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)) |
 | **Console** | the web tier (Python, FastAPI) in front of one kernel or a cluster; it draws what the server decides |
-| **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel |
+| **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel; each has a memory slice of one engines pool ([MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md)) |
 | **Modules** | signed `.dmod` packages that bring an industry (banking, trading systems, reference, external and news data, market data, genomics); a module declares the data it needs and never brings connectors or credentials |
 
 One build makes several products, the **distributions**: Drishti Risk, Drishti Finance, Drishti Genomics (a sample) and Drishti All.

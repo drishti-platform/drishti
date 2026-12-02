@@ -614,7 +614,7 @@ final class PackagedServer implements AutoCloseable {
             for (Path c : s.sorted().toList()) {
                 String n = c.getFileName().toString();
                 if (!n.equals("connectors") && !n.equals("net")) {
-                    links.add(List.of("config/" + n, c.toString()));                 // each committed part linked; the site's own parts never
+                    copies.add(List.of("config/" + n, c.toString()));                // each committed part copied (never linked into a part's build copy that the drill removes); the site's own parts never
                 }
             }
         }
@@ -632,7 +632,7 @@ final class PackagedServer implements AutoCloseable {
         if (Files.isDirectory(engines)) {
             try (Stream<Path> s = Files.list(engines)) {
                 for (Path j : s.filter(x -> x.getFileName().toString().endsWith(".jar")).sorted().toList()) {
-                    links.add(List.of("lib/engines/" + j.getFileName(), j.toAbsolutePath().toString()));
+                    copies.add(List.of("lib/engines/" + j.getFileName(), j.toAbsolutePath().toString()));   // copied: the server never reads a part's build copy
                 }
             }
         }

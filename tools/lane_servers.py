@@ -228,7 +228,7 @@ EVIDENCE = Path.home() / "drishti-bench-scratch" / "i9b-evidence"   # where a st
 
 def _save_evidence(d: Path, state: dict) -> None:
     """Copies the stopped server's ``heap-evidence.json`` and ``server.log`` out of its work folder (which the lane's folder removal or a
-    worktree's removal takes) to ``EVIDENCE/<server>/`` (``~/drishti-bench-scratch/i9b-evidence``); never raises."""
+    worktree's removal takes) to ``EVIDENCE/<server>/<work folder>.<file>`` (``~/drishti-bench-scratch/i9b-evidence``); never raises."""
     with contextlib.suppress(Exception):
         log = state.get("log")
         if not log:
@@ -238,7 +238,7 @@ def _save_evidence(d: Path, state: dict) -> None:
         out.mkdir(parents=True, exist_ok=True)
         for f in [Path(log), *work.glob("heap-evidence*.json")]:
             if f.is_file():
-                shutil.copy2(f, out / f.name)
+                shutil.copy2(f, out / f"{work.name}.{f.name}")   # per work folder: work-1's log never overwrites work-0's
 
 
 def _stop_locked(d: Path, state: dict | None) -> None:
@@ -472,10 +472,14 @@ def start_from(spec: dict) -> Callable[[Path], dict]:
             (work / rel).symlink_to(target)
         for rel, source in s.get("copies", []):
             (work / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, work / rel)
+            if Path(source).is_dir():
+                shutil.copytree(source, work / rel, dirs_exist_ok=True)
+            else:
+                shutil.copy2(source, work / rel)
+        argv = own_jar(s["argv"], work)
         log = work / s.get("log", "server.log")
         with open(log, "ab") as out:
-            p = subprocess.Popen(s["argv"], cwd=work, env=s["env"], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
+            p = subprocess.Popen(argv, cwd=work, env=s["env"], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
                                  start_new_session=True)
         url = f"http://127.0.0.1:{port}"
         deadline = time.monotonic() + float(s.get("ready_seconds", 600))
@@ -496,14 +500,35 @@ def start_from(spec: dict) -> Callable[[Path], dict]:
             _kill([p.pid])
             raise RuntimeError(f"the lane server's setup failed: {e}: {tail(log)}") from e
         wait(s.get("ready", []))
-        return {"pids": [p.pid], "url": url, "port": port, "log": str(log)}
+        return {"pids": [p.pid], "url": url, "port": port, "log": str(log), "jar": _jar_of(argv)}
     return start
+
+
+def _jar_of(argv: list[str]) -> str | None:
+    return argv[argv.index("-jar") + 1] if "-jar" in argv and argv.index("-jar") + 1 < len(argv) else None
+
+
+def own_jar(argv: list[str], work: Path) -> list[str]:
+    """``argv`` with the ``-jar`` file copied into the server's own work folder and run from there: a server never runs from the build copy
+    of the part that asked for it (the drill removes that copy when the part ends while the shared server lives on, and a JVM that
+    re-reads its deleted jar faults for good)."""
+    jar = _jar_of(argv)
+    if jar is None:
+        return list(argv)
+    own = work / "server-exec.jar"
+    if not own.exists():
+        shutil.copy2(jar, own)
+    out = list(argv)
+    out[out.index("-jar") + 1] = str(own)
+    return out
 
 
 def ensure(base: Path, key: str, pids: list[int], spec: dict) -> dict:
     """The lane's server ``key`` for processes that are not this one (see the module's text): started from ``spec`` unless a live, healthy
     one runs; ``pids`` attached. Returns the state."""
     def healthy(state: dict) -> bool:   # a busy server answers slowly: only one that does not answer in two minutes is replaced
+        if state.get("jar") and not Path(state["jar"]).is_file():
+            return False                # its jar is gone: it can fault at any first touch, so it is replaced
         return answers(state.get("url", ""), spec.get("health", []), spec.get("authorization"), timeout=120)
     return attach(base, key, start_from(spec), healthy, pids=pids)
 

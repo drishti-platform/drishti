@@ -40,7 +40,7 @@ import java.util.stream.Stream;
  */
 public final class ImportLog {
 
-    private static final ObjectMapper JSON = new ObjectMapper().findAndRegisterModules();
+    private static final ObjectMapper JSON = com.ash.drishti.common.KernelJson.plainMapper();
 
     private final Path dir;
     private final int keep;

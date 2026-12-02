@@ -325,3 +325,58 @@ def test_a_second_run_attaches_to_the_running_server(tmp_path, monkeypatch):
         assert len(list(tmp_path.glob("k/work-*"))) == 1
     finally:
         lane_servers.stop_all(tmp_path)
+
+
+def test_a_lane_server_runs_from_a_jar_in_its_own_folder_so_removing_the_askers_copy_never_hurts_it(tmp_path):
+    """The i9b drill's fault: the part's build copy (and the exec jar the shared server ran from) was deleted when the part ended."""
+    copy = tmp_path / "N-java-drill-copies" / "copy"
+    copy.mkdir(parents=True)
+    jar = copy / "server-exec.jar"
+    jar.write_bytes(b"jar")
+    jvm = subprocess.Popen(["sleep", "300"], start_new_session=True)
+    try:
+        spec = _http_spec(tmp_path)
+        spec["argv"] = ["python3", "-c", "import sys,http.server as h;h.HTTPServer(('127.0.0.1',int(sys.argv[1])),h.SimpleHTTPRequestHandler).serve_forever()", "{port}", "-jar", str(jar)]
+        r = _ensure(tmp_path, [jvm.pid], spec)
+        assert r.returncode == 0, r.stderr
+        st = json.loads(r.stdout.strip().splitlines()[-1])
+        own = Path(st["jar"])
+        assert own.parent == Path(st["work"]) and own.read_bytes() == b"jar", "the server must run from a jar under its own work folder"
+        shutil.rmtree(copy.parent)                                    # the part ends: its copy goes
+        assert own.is_file() and lane_servers.answers(st["url"], ["/"], timeout=10)
+        again = json.loads(_ensure(tmp_path, [jvm.pid], spec).stdout.strip().splitlines()[-1])
+        assert again["pids"] == st["pids"], "the still-good server is attached, not replaced"
+    finally:
+        lane_servers.stop_all(tmp_path / "lane")
+        jvm.kill()
+        jvm.wait()
+
+
+def test_a_server_whose_jar_is_gone_is_not_healthy_and_is_replaced(tmp_path):
+    jar = tmp_path / "x.jar"
+    jar.write_bytes(b"j")
+    jvm = subprocess.Popen(["sleep", "300"], start_new_session=True)
+    try:
+        spec = _http_spec(tmp_path)
+        first = json.loads(_ensure(tmp_path, [jvm.pid], spec).stdout.strip().splitlines()[-1])
+        state = json.loads((tmp_path / "lane" / "java" / "state.json").read_text())
+        state["jar"] = str(tmp_path / "vanished.jar")
+        (tmp_path / "lane" / "java" / "state.json").write_text(json.dumps(state))
+        second = json.loads(_ensure(tmp_path, [jvm.pid], spec).stdout.strip().splitlines()[-1])
+        assert second["pids"] != first["pids"] and second["work"].endswith("work-1")
+    finally:
+        lane_servers.stop_all(tmp_path / "lane")
+        jvm.kill()
+        jvm.wait()
+
+
+def test_evidence_logs_are_named_by_work_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(lane_servers, "EVIDENCE", tmp_path / "evidence")
+    d = tmp_path / "reg" / "key"
+    for n in (0, 1):
+        w = d / f"work-{n}"
+        w.mkdir(parents=True)
+        (w / "server.log").write_text(f"log {n}")
+        lane_servers._save_evidence(d, {"log": str(w / "server.log")})
+    assert (tmp_path / "evidence" / "key" / "work-0.server.log").read_text() == "log 0"
+    assert (tmp_path / "evidence" / "key" / "work-1.server.log").read_text() == "log 1"

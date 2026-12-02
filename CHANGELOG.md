@@ -17,6 +17,10 @@
 
 ## i9b (unreleased)
 
+### Memory governor (levels 1 to 4)
+
+- Each further reading over `squeeze-at` climbs a ladder (squeeze; idle sessions closed; new session opens refused for a minute with `ENG-5002`; the heaviest request cancelled), and each minute without one falls a level. The Caches page shows `governor: level, since, last`. An out-of-memory quarantine closes idle sessions once.
+
 ### Derived pages on disk by default
 
 - The `derived` connector's `store` now defaults to `disk` (was `heap`): the grouped pages of the gleif, us-equities, world-economy, counterparty-risk and market-risk packs no longer sit in the heap as `DataNode` trees; each group's totals stay in the heap and its members' rows go to a sorted store under `<data dir>/derived/<connector>`. A connector may still say `store: heap`. Search on `store: disk` reads the group's totals and builds no page. A row decimal is kept as the double it is on disk, so a page is the same on either store. The Caches page shows `nodes` for a connector that holds its pages in the heap.

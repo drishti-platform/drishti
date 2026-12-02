@@ -107,6 +107,7 @@ public class EngineHostConfiguration {
      */
     static void enginesPool(EngineHost host, com.ash.drishti.server.caches.MemoryBudget m) {
         host.memory(m.heapMaxBytes(), m.enginesPoolBytes());
+        host.onCulprit(() -> m.governor().culprit(m.engines(), System.currentTimeMillis()));
         m.engines(new com.ash.drishti.server.caches.MemoryBudget.Engines() {
             @Override
             public long usedBytes() {
@@ -131,6 +132,16 @@ public class EngineHostConfiguration {
             @Override
             public long yieldWarm(long bytes) {
                 return host.yieldWarm(bytes);
+            }
+
+            @Override
+            public long yieldIdle(long bytes) {
+                return host.yieldIdle(bytes);
+            }
+
+            @Override
+            public void refuseOpens(java.time.Duration howLong) {
+                host.refuseOpens(howLong);
             }
         });
     }

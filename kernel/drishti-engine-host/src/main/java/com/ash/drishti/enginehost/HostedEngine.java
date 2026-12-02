@@ -914,6 +914,57 @@ public final class HostedEngine implements AutoCloseable {
         outputs.forget(id);
     }
 
+    /** The host's hook for an out-of-memory quarantine (the memory governor's level 2 runs once). */
+    private volatile Runnable culprit;
+
+    public void onCulprit(Runnable hook) {
+        culprit = hook;
+    }
+
+    /** No new session opens until this time (epoch ms; 0: none): the governor's level 3. */
+    private volatile long refuseOpensUntil;
+
+    /** Level 3: new session opens are refused for {@code howLong}; open sessions are served. */
+    public void refuseOpens(Duration howLong) {
+        refuseOpensUntil = System.currentTimeMillis() + howLong.toMillis();
+    }
+
+    /** {@code ENG-5002} when opens are refused now and no session of {@code key} is open or opening (those are served). */
+    private void refuseNewOpen(Sessions.Key key) throws EngineException {
+        if (System.currentTimeMillis() >= refuseOpensUntil) {
+            return;
+        }
+        Sessions s = sessions;
+        if (s != null && s.states().stream().anyMatch(x -> x.key().equals(key))) {
+            return;
+        }
+        throw new EngineException("ENG-5002", Kind.LIMIT, id + ": memory is short: no further date is opened now; ask again");
+    }
+
+    /** How far over its floor this engine is now, in bytes (the governor's order of engines); 0 when it has no slice. */
+    public long overFloor() {
+        return budgetView().get("borrowedBytes") instanceof Number n ? n.longValue() : 0;
+    }
+
+    /**
+     * Level 2 of the memory governor: closes the sessions no call leases, least recently used first, then asks the rest for their warm
+     * state, then closes the pinned ones no call holds; answers the bytes given back. A session a call holds is never taken.
+     */
+    public long yieldIdle(long bytes) {
+        Sessions s = sessions;
+        if (s == null) {
+            return 0;
+        }
+        long gave = s.yieldWarm(bytes);
+        if (gave < bytes) {
+            gave += s.trim(bytes - gave);
+        }
+        if (gave < bytes) {
+            gave += s.yieldPinned(bytes - gave);
+        }
+        return gave;
+    }
+
     /**
      * An error of the virtual machine in a call quarantined {@code inst} (review D4, {@code ENG-5027}): on the thread that met it, its
      * sessions are abandoned (each closes when the call that holds it ends, never under it), new asks are refused, and the generation's
@@ -923,6 +974,12 @@ public final class HostedEngine implements AutoCloseable {
     private void quarantined(EngineInstance inst) {
         if (instance != inst) {
             return;
+        }
+        if (inst.failure() != null && inst.failure().startsWith("out of memory")) {
+            Runnable hook = culprit;
+            if (hook != null) {
+                hook.run();                                             // the governor's level 2, once (MK-3, K D4)
+            }
         }
         CallsInFlight held = calls;
         Sessions s = sessions;
@@ -1136,6 +1193,9 @@ public final class HostedEngine implements AutoCloseable {
             entered = true;
         }
         try {
+            if (answer == null) {
+                refuseNewOpen(key);                                     // the governor's level 3: no further date is opened while memory is short
+            }
             for (int attempt = 0; answer == null && attempt < 2; attempt++) {   // none kept: asked of a session (once more when its input moved)
                 // the first try waits (briefly) the open wait; the once more after a moved input waits for the successor's preparation up
                 // to the request's own deadline: a commit is never a reason to say "ask again" (a real timeout still is, in words)

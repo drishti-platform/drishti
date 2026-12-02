@@ -129,6 +129,36 @@ public final class EngineHost implements AutoCloseable {
         }
     }
 
+    /** Level 2 of the memory governor over every engine, the one furthest over its floor first; answers the bytes given back. */
+    public long yieldIdle(long bytes) {
+        long gave = 0;
+        List<HostedEngine> order = new java.util.ArrayList<>(engines.values());
+        order.sort(java.util.Comparator.comparingLong(HostedEngine::overFloor).reversed());
+        for (HostedEngine e : order) {
+            if (gave >= bytes) {
+                break;
+            }
+            gave += e.yieldIdle(bytes - gave);
+        }
+        if (gave > 0) {
+            LOG.info("engines: memory governor: {} MB of idle sessions closed", gave >> 20);
+        }
+        return gave;
+    }
+
+    /** Level 3: no engine opens a further session for {@code howLong}. */
+    public void refuseOpens(java.time.Duration howLong) {
+        engines.values().forEach(e -> e.refuseOpens(howLong));
+    }
+
+    /** The hook run when an engine is quarantined by an out-of-memory error (the server wires the governor's culprit rule). */
+    public void onCulprit(Runnable hook) {
+        culpritHook = hook;
+        engines.values().forEach(e -> e.onCulprit(hook));
+    }
+
+    private volatile Runnable culpritHook;
+
     /** The host's reason lines, given to each engine as it is made at the start (the server sets them before it). */
     private volatile java.util.function.Supplier<List<String>> hostNotes;
 
@@ -282,6 +312,7 @@ public final class EngineHost implements AutoCloseable {
                 HostedEngine h = new HostedEngine(e.id(), e, files.get(e.id()), fileProblems.get(e.id()), settings, ports.data(), ports.contracts(),
                         ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers);
                 h.onInstance(i -> board.register(h.id(), i));
+                h.onCulprit(culpritHook);
                 h.hostNotes(hostNotes);            // every new instance on the board from its creation ("starting")
                 all.put(e.id(), h);
             }

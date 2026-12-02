@@ -73,6 +73,10 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    images (tests/snapshots/homes/) are review pictures, not pixel-compared goldens — decide in i9c whether to compare them.
    (l) after the B3 docs fill-in 29a14f079a: `docs generate --check`, tools/test_docs_generated.py, test_docs_consolidation.py and
    settings_catalogue --check not re-run (need a server jar) — run in the mini-drill gate.
+35. Heap fixes 2 (Fable ~/drishti-bench-scratch/plans/i9b-heap-fixes-2.md, 2026-12-02 02:02, from the D4 measurement): BEFORE THE DRILL
+   M3 VarMatured single-trade fetches (73 full GCs before ready), M2 squeeze detector counts young pauses, M1 engine answer caches not
+   joined to the budget (start order), D2 derived pages on disk if proof + parity pass. i9c: off-heap answer tables (Engine 0.1.2),
+   X1 audit log rewrites its 512 KB segment per event, the rest of the plan. Expected at rest ~535 MB with D2 (624 today).
 34. Item 24 is NOT fixed (2026-12-01 23:00): lane servers started by pytest runs stay up after the run (15 found, ~38 GB, folders
    present, parent systemd) — the session-end stop does not fire and the reaper only looks for deleted folders. Fix: stop on session end for
    real (test it with a real pytest run), and reap a lane server whose owning pytest process is gone and that no live run attached to.

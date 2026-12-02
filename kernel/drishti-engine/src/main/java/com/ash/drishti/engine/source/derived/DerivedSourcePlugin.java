@@ -59,12 +59,17 @@ public final class DerivedSourcePlugin implements SourcePlugin {
 
     /**
      * One computation: every group of every derived kind, for one business date; {@code version} the version of the data it
-     * was built from (null when a source cannot say), {@code at} when it was built or its version last found unchanged.
+     * was built from (null when a source cannot say), {@code at} when it was built or its version last found unchanged; {@code restored}:
+     * left by a previous run and not yet found to be of the data's current version (it is not served until it is: never old pages for new data).
      */
     private record Snapshot(Pages pages, Map<String, Integer> scanned, LocalDate dataDate, long generation,
-            Instant at, String version) {
+            Instant at, String version, boolean restored) {
+        Snapshot(Pages pages, Map<String, Integer> scanned, LocalDate dataDate, long generation, Instant at, String version) {
+            this(pages, scanned, dataDate, generation, at, version, false);
+        }
+
         Snapshot checked(Instant now) {
-            return new Snapshot(pages, scanned, dataDate, generation, now, version);
+            return new Snapshot(pages, scanned, dataDate, generation, now, version, false);
         }
     }
 
@@ -508,7 +513,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             CompletableFuture<Snapshot> f0 = cache.get(key);
             if (f0 != null && f0.isDone() && !f0.isCompletedExceptionally()) {
                 Snapshot s0 = f0.join();
-                if (s0.version() != null && s0.at().plus(versionCheck).isBefore(Instant.now())) {
+                if (s0.version() != null && (s0.restored() || s0.at().plus(versionCheck).isBefore(Instant.now()))) {
                     asked = true;                               // asked below, outside the lock
                 }
             }
@@ -524,6 +529,9 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             // done before the last purge: built again (once: the new computation is cached at once and shared); while its version refresh
             // runs, the last pages are served until it ends
             boolean purged = f != null && f.isDone() && startedAt.getOrDefault(key, 0L) < purges;
+            // pages a previous run left are served only once their data's version is found current (or cannot be said and the build is awaited)
+            boolean unverified = f != null && f.isDone() && !f.isCompletedExceptionally() && f.join().restored() && !Boolean.FALSE.equals(changed);
+            purged = purged || unverified;
             if (purged && refreshing.contains(key) && !f.isCompletedExceptionally()) {
                 return f.join();
             }
@@ -830,7 +838,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             });
             Manifest man = manifests.get(e.getKey());
             Snapshot s = new Snapshot(new DiskPages(store, byName, frozen, man.rowKeys()), man.scanned(), man.dataDate() == null ? null : LocalDate.parse(man.dataDate()), generation.incrementAndGet(),
-                    Instant.now(), man.version());
+                    Instant.now(), man.version(), true);
             synchronized (cache) {
                 cache.put(e.getKey(), CompletableFuture.completedFuture(s));
             }

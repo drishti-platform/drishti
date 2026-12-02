@@ -399,6 +399,22 @@ class DerivedSourcePluginTest {
     }
 
     @Test
+    void pagesAPreviousRunLeftAreNeverServedForOtherData(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        Map<String, String> s = settings();
+        s.put("store", "disk");
+        s.put("store-dir", tmp.resolve("pages").toString());
+        DerivedSourcePlugin running = started(s, new Stream());
+        assertThat(running.fetch(EntityRef.of("book-pnl", "RATES-1")).orElseThrow().data().get("mtm").asDouble()).isEqualTo(60);
+        running.close();
+        Stream other = new Stream();                       // a restart on other data (another version), asked at once: the first answer is of it
+        other.version = "v2";
+        other.extra = 5;
+        DerivedSourcePlugin restarted = started(s, other);
+        assertThat(restarted.fetch(EntityRef.of("book-pnl", "RATES-1")).orElseThrow().data().get("mtm").asDouble()).isEqualTo(65);
+        assertThat(other.passes.get()).isEqualTo(1);
+    }
+
+    @Test
     void aNewDataVersionRebuildsAndAnUnchangedOneNeverDoes() throws Exception {
         Stream trades = new Stream();
         Map<String, String> s = settings();

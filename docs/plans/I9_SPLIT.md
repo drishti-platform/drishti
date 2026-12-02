@@ -170,6 +170,7 @@ UI and products
 12. Elements 3.6: views split under 300,000 bytes; test_live_flash + inputs live-reconnect load races; layout worker transferables.
 13. Tables the Homes wait for: indicators, calendar, news (economist Home), stress, margin calls, model runs.
 14. Pixel-compare the nine phase-2 Home images (today review pictures only).
+14b. Live pages in snapshots: a deterministic replay feed for the shipped live samples (BI Desk wall shows its empty "Listening" state in i9b goldens).
 Platform and outward
 15. GenAI: one sajha plugin, two backends; GenUI kit follow-ups.
 16. Windows CI remaining steps.

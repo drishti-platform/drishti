@@ -46,7 +46,7 @@ About 20 minutes.
 modules up, each toned), the **key figures** (each with its change, a 30-day line and its limit or what it is counted against), then the panels in columns, exceptions
 and what needs you first, and the **launch bar** of your commands at the bottom. Click any row: it opens its function.
 
-![Your Home as the administrator sees it: status line, key figures, panels and the launch bar](img/home/01-home.jpg)
+![Your Home as the administrator sees it: status line, key figures, panels and the launch bar](img/yourhome/01-home.jpg)
 
 **From the API.** The Homes you are offered, the one to open first marked, and the Home built for you:
 
@@ -95,7 +95,7 @@ layouts:
 **In the UI.** Press **Arrange my Home**. Each panel shows its own buttons in its header: **Pin**, **Up**, **Down**, **Hide** and, on a panel that needs attention, **Snooze for 4 hours**.
 Press **Hide** on the backtest panel: it leaves the page, and **Hidden: Show backtest** above the page brings it back. **Reset layout** puts the Home's own layout back.
 
-![Arrange my Home: the buttons in each panel's header](img/home/03-arrange.jpg)
+![Arrange my Home: the buttons in each panel's header](img/yourhome/03-arrange.jpg)
 
 **From the API.**
 
@@ -151,7 +151,7 @@ export DRISHTI_HOMES_DIR=$HOME/drishti-site/homes      # then start the server a
 curl -s -X POST -H "Authorization: Bearer $TOKEN" http://localhost:18480/api/v1/homes/admin/reload
 ```
 
-**In the UI.** Reload the page: **Layout** now lists **focus**. Pick it. A mistake in the file (a layout that names a panel no library has) is refused in words when the file is read, and the shipped Home stays.
+**In the UI.** Reload the page: **Layout** now lists **focus**. Pick it. **You should see** your four panels in two columns. A mistake in the file (a layout that names a panel no library has) is refused in words when the file is read, and the shipped Home stays.
 
 ## Step 6 · A panel from the library, with `requires`
 
@@ -170,7 +170,9 @@ and see **desks** go; switch it on again and it returns.
 
 **In the UI.** Open your Home on a phone, or narrow the window under 640 pixels. The panels stack in the order the layout lists them, the buttons are 44 pixels tall, and nothing scrolls sideways.
 
-![Your Home on a phone: the status line, the key figures and the first panels in one column](img/home/07-phone.jpg)
+![Your Home on a phone: the status line, the key figures and the first panels in one column](img/yourhome/07-phone.jpg)
+
+**You should see** one column of panels, no sideways scroll, and the same status line and figures as on the desktop.
 
 ## Next steps
 

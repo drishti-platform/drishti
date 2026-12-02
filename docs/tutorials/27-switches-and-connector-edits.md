@@ -74,10 +74,14 @@ java -Ddrishti.engines.pivot.enabled=true -jar lib/drishti-server-*-exec.jar
 
 Switch the engine off in Admin again.
 
+![Admin → Modules: a module's switch, set the same way and kept in the same ledger](img/switches/03-modules.jpg)
+
 **You should see** the card say the switch is **recorded** and the source `setting`: the launch setting still decides; the ledger entry is kept and takes effect when the setting is gone.
 The order is the launch setting, the ledger entry for this node, the ledger entry for every node, your site file, the release's file, the shipped default.
 
 ## Step 3 · Edit a connector in Admin
+
+![Admin → Connectors: every connector, where it is defined and how it is doing](img/switches/02-connectors.jpg)
 
 **In the UI.** Admin → Connectors, pick the `trade-endur` connector, **Edit**, change the `description:` line, **Save**. The page shows the layers it is built from: the pack's template,
 your site file (read only), your Admin override, and the secrets layer. **Save** stores only what differs from the layers below.
@@ -86,7 +90,7 @@ your site file (read only), your Admin override, and the secrets layer. **Save**
 
 ```bash
 python3 tools/drishti.py connector get trade-endur
-python3 tools/drishti.py connector export trade-endur --effective --out /tmp/trade-endur.effective.yaml
+python3 tools/drishti.py connector export trade-endur --effective --out trade-endur.effective.yaml
 python3 tools/drishti.py connector history trade-endur
 ```
 

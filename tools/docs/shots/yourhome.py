@@ -12,13 +12,13 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Pictures of tutorial 26, Your Home (docs/tutorials/26-your-home.md), written to docs/tutorials/img/home/."""
+"""Pictures of tutorial 26, Your Home (docs/tutorials/26-your-home.md), written to docs/tutorials/img/yourhome/."""
 from __future__ import annotations
 
 from _tut import ADMIN, ADMIN_PASSWORD, OUT, SERVER_ENV, go, login  # noqa: F401
 from shotlib import Ctx, register
 
-shot = register("home", OUT / "home")
+shot = register("yourhome", OUT / "yourhome")
 
 
 @shot("01-home.jpg")

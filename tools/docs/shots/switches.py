@@ -26,3 +26,17 @@ def engine_off(c: Ctx):
     login(c)
     go(c, "/admin/engines", wait="main", settle=3000)
     c.save("01-engine-off.jpg")
+
+
+@shot("02-connectors.jpg")
+def connectors(c: Ctx):
+    login(c)
+    go(c, "/admin/connectors", wait="main", settle=3000)
+    c.save("02-connectors.jpg")
+
+
+@shot("03-modules.jpg")
+def modules(c: Ctx):
+    login(c)
+    go(c, "/admin/modules", wait="main", settle=3000)
+    c.save("03-modules.jpg")

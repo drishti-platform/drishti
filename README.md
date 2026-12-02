@@ -163,39 +163,39 @@ The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA
 
 <!-- code-volume:begin -->
 
-*Measured 2026-11-28 from the files the repository tracks (`python3 tools/docs/code_volume.py`; sample data and vendored libraries not counted).*
+*Measured 2026-12-01 from the files the repository tracks (`python3 tools/docs/code_volume.py`; sample data and vendored libraries not counted).*
 
 | Language | Lines | Files |
 |---|---|---|
-| Java, product | 415k | 2,108 |
-| Java, tests | 173k | 1,062 |
-| Python, product (console, tools, loaders, feeds) | 162k | 814 |
-| Python, tests | 119k | 720 |
-| JavaScript, product (console and its own Elements libraries) | 57k | 269 |
+| Java, product | 433k | 2,161 |
+| Java, tests | 188k | 1,176 |
+| Python, product (console, tools, loaders, feeds) | 164k | 825 |
+| Python, tests | 122k | 751 |
+| JavaScript, product (console and its own Elements libraries) | 56k | 262 |
 | JavaScript, tests | 1.0k | 7 |
-| CSS | 10k | 101 |
-| HTML (templates and pages) | 42k | 379 |
-| YAML: configuration, Sutras, data contracts | 130k | 1,764 |
-| Markdown: guides, tutorials, design | 223k | 274 |
+| CSS | 10k | 97 |
+| HTML (templates and pages) | 42k | 375 |
+| YAML: configuration, Sutras, data contracts | 139k | 1,809 |
+| Markdown: guides, tutorials, design | 230k | 282 |
 
-About **687k lines of product code** and **293k lines of tests** (43% of the product code), with **223k lines of documentation**.
+About **705k lines of product code** and **312k lines of tests** (44% of the product code), with **230k lines of documentation**.
 
 | What | Count |
 |---|---|
 | Maven modules | 47 in 10 subject folders: `compute/`, `drishti-sdk/`, `examples/`, `kernel/`, `lake/`, `modules/`, `net/`, `packaging/`, `plugins/`, `testing/` |
 | Modules (`.dmod`) | 7: banking, external-data, genomics, market-data, news-and-events, reference-data, trading-systems |
 | Lenses | 12: world, markets, publicsector, research, cio, oversight, risk, trading, market, cro, mr-cube, ccr-cube |
-| Functions a module declares | 124 (48 banking, 12 capitalmarkets, 35 economy, 6 genomics, 23 market-data); every other command word is the kernel's |
-| Console routes | 654 |
-| Server REST handlers | 854 |
+| Functions a module declares | 142 (44 banking, 37 external-data, 6 genomics, 23 market-data, 10 news-and-events, 17 reference-data, 5 trading-systems); every other command word is the kernel's |
+| Console routes | 646 |
+| Server REST handlers | 860 |
 | Drishti's own Elements libraries (Drishti Elements itself: vendored) | 2 libraries, 18 ES modules |
-| Domain packs | 25 in modules: banking 2, external-data 7, genomics 3, market-data 1, news-and-events 3, reference-data 2, trading-systems 7 |
-| Sutras in the shipped packs | 265 |
+| Domain packs | 25: banking 2, external-data 7, genomics 3, market-data 1, news-and-events 3, reference-data 2, trading-systems 7 |
+| Sutras in the shipped packs | 270 |
 | Connectors | 13 plugins (a driver or native library each) and 9 built-in types |
 | Feeds | 15 |
 | Lake files | 10 |
-| Test files | 1,630: Java 974, console 286, browser 183, tools 180, JavaScript 7 |
-| Documents under docs/ | 180 (22 guides, 19 tutorials) |
+| Test files | 1,759: Java 1075, console 300, browser 185, tools 192, JavaScript 7 |
+| Documents under docs/ | 186 (23 guides, 21 tutorials) |
 
 <!-- code-volume:end -->
 

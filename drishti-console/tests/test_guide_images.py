@@ -151,7 +151,7 @@ def test_the_guide_covers_the_whole_workbench_and_has_a_worked_example_per_famil
 
 
 def test_the_help_centre_serves_the_guide_with_its_pictures(client):
-    page = client.get("/help/rachana-reference")
+    page = client.get("/help/rachana-reference-designer")
     assert page.status_code == 200 and "Screen designer" in page.text and "data-unavailable" not in page.text
     srcs = re.findall(r'<img[^>]*\bsrc="([^"]+)"', page.text)
     srcs = [s for s in srcs if "/img/designer/" in s]      # the reference's page holds the other parts' pictures too (panels, form, controls)

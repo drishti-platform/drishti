@@ -134,7 +134,7 @@ A Delta connector never writes per edit: write-back keeps corrections as overlay
 | `domain` | string |  | The data-domain folder under the root; may not contain `..` or start with `/` |
 | `kinds` | list |  | Kinds to serve (comma list); not set: every table found under the domain |
 | `mode.*` | string |  | Per-kind read mode |
-| `layout.*` | string |  | Per-kind layout: layout.<kind>.columns (promoted document paths), layout.<kind>.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id) |
+| `layout.*` | string |  | Per-kind layout: layout.<kind>.columns (promoted document paths), layout.<kind>.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index only when it has a type-ahead or layout.<kind>.search: true (bulk kinds are not) |
 | `table.*` | string |  | Per-kind table folder under the domain when it is not the kind's name (table.trade: trade_endur) |
 | `date-column` | string | `business_date` | Business date column |
 | `id-column` | string | `id` | Entity id column |

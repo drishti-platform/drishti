@@ -903,21 +903,13 @@
           "description" : "Curves, surfaces, fixings and prices, the market data that feeds risk and valuations, in one place",
           "edition" : "market",
           "home" : {
-            "landing" : "desk",
-            "landing-by-role" : { },
-            "landings" : [ "desk", "explorer", "quality" ],
+            "home" : "market-data",
             "sections" : {
               "capabilities" : false,
               "grammar" : false,
               "pipeline" : false,
               "stats" : false,
               "views" : false
-            },
-            "template" : "home/market_landing.html",
-            "titles" : {
-              "desk" : "Market desk",
-              "explorer" : "Explorer",
-              "quality" : "Quality"
             }
           },
           "menus" : {
@@ -1028,23 +1020,14 @@
           "description" : "Economies, markets, companies, legal entities and funds, from public data, in one place",
           "edition" : "world",
           "home" : {
-            "landing" : "desk",
-            "landing-by-role" : { },
-            "landings" : [ "desk", "explorer", "map" ],
+            "home" : "economist",
             "sections" : {
               "capabilities" : false,
               "grammar" : false,
               "pipeline" : false,
               "stats" : false,
               "views" : false
-            },
-            "template" : "external-data:world_landing.html",
-            "titles" : {
-              "desk" : "World desk",
-              "explorer" : "Explorer",
-              "map" : "World map"
-            },
-            "topics" : [ "TOPIC-RATES", "TOPIC-INFLATION", "TOPIC-OIL", "TOPIC-FED", "TOPIC-ECB", "TOPIC-AI" ]
+            }
           },
           "menus" : {
             "footer" : [ "help", "about", "release-notes" ],

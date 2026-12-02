@@ -63,7 +63,6 @@ ALLOWED = {
     "static/js/drishti_busy.js": {"visual": VISUALS},
     "static/js/drishti_dyk.js": {"visual": VISUALS},
     "static/js/drishti_landing.js": {"visual": VISUALS},
-    "plugins/banking/static/js/drishti_market-landing.js": {"visual": VISUALS},
     "static/js/drishti_bi-transform-view.js": {"numbers": BI, "visual": VISUALS},
     # BI and the Pivot (wip/e-migrate-bi)
     "static/js/drishti_bi-layer-ops.js": {"numbers": BI},

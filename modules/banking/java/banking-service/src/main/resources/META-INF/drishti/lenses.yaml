@@ -41,7 +41,6 @@ lenses:
   - id: market
     title: Market
     modules: [external-data, banking]   # capital markets' functions over the market-data pack (the banking module's while its engines read it)
-    home: home/market_landing.html
     functions: [CRV, REPO, IRV, CPV, FIX, INF, INFC, FX, FXF, FXV, CDS, BND, EQ, EQX, DIV, EQV, CMD, CMDC, CMDV, CORR, CORRC, EQB, USEQ, IDX, SIC, EDGAR, FILING, FACT, PXH, FUND, HELD, TRACK]
     cards:                               # Home's quick cards: each opens its command; one whose function is off is not shown
       - { title: "A curve: points, zero rates, discount factors, forwards, history", cmd: CRV CRV-USD-OIS, icon: graph-up }

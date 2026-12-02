@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Specification licence: ../../LICENSE-SPEC.md. -->
 # The Rachana specification, `rachana: 1`
 
-**Normative.** This is the specification of `rachana: 1`, the language of Sutra files, at levels 1.0 to 1.2: the document model, Rachana-EL, the Core function catalogue, the error model, versions and what conformance pins. The conformance suite (`conformance/1/`) is its executable form; where a case and this text disagree, the case wins until the defect is fixed in one of them.
+**Normative.** This is the specification of `rachana: 1`, the language of Sutra files, at levels 1.0 to 1.3: the document model, Rachana-EL, the Core function catalogue, the error model, versions and what conformance pins. The conformance suite (`conformance/1/`) is its executable form; where a case and this text disagree, the case wins until the defect is fixed in one of them.
 
 Companion files in this folder (the end of this text, "Files of this folder", says which is generated and which is written):
 
@@ -47,7 +47,7 @@ problem codes). A profile MUST NOT change the meaning of anything in Core and MU
    string are the usual way to write Rachana text: `value: "sum($.sales, 'revenue')"`.
 4. **The level.** The first key, `rachana:`, declares the language level the Sutra is written for: `MAJOR.MINOR`, the minor
    optional. `rachana: 1` (or `rachana: 1.0`) is level 1.0, so every Sutra written before levels existed keeps its meaning;
-   `rachana: 1.2` (or `"1.2"`) is level 1.2; the minor is read as written (`1.10` is ten). A host reads each Sutra at the level it
+   `rachana: 1.3` (or `"1.3"`) is level 1.3; the minor is read as written (`1.10` is ten). A host reads each Sutra at the level it
    declares, never at its own when that is higher: the same text means the same on every host that reads it. A level above the host's
    is `RCH-2008` ("this Sutra is written for Rachana 1.2; this host runs 1.1 (raise the host's language level)"); a minor no level
    has is `RCH-2009` ("'rachana: 1.7' is a language level this host does not read; the newest it reads is 1.2 (rachana: 1 is 1.0)");
@@ -194,7 +194,34 @@ contract 1.1, [the ViewModel contract](#the-viewmodel-contract-1x)) as raw value
   bar in the cell. `edit` (`none`, the default, `cells` or `beside`) offers the table's guarded edit path (PROTOCOL 16 Writes) in
   the grid's cells or in a record panel beside it: the columns offered are those the table's schema lists under `write` for the
   reader (none: the panel stays read only), each change is sent as a protocol `write`; a change shows when the host's table sends it.
-- At language level 1.0 these kinds are not offered (the `expected` list of `RCH-2021` is the twenty-two of 1.0) and
+- - **Since 1.3: four flow kinds, `load: visible` and bulk selection.** The kinds below are dataset kinds like `grid` (they require `rows`, put
+  their rows into the view's `datasets`, and accept `dataset`, `limit`, `empty` and `where` as `grid` does); every other option is a **field
+  name** of the dataset (`RCH-2029` at bind when the rows do not have it, `RCH-2029` at load when it is not a name) unless said. A Sutra's panel
+  keys `id`, `kind`, `title`, `columns` and `body` are taken, so the option that fills the data record's `id`, `kind`, `title`, `columns` and
+  `body` is written `rowKey`, `category`, `card`, `stages` and `message`. A row click fires the panel's row event exactly as `grid` does.
+  Level 1.2 is `RCH-2008`.
+
+  | Kind | Requires | Accepts |
+  |---|---|---|
+  | `spans` | `rows`, `rowKey`, `start`, `label` | `end`, `parent`, `status`, `category`, `after` (field names), `mode` (`tree`, `gantt`, `timeline`; default `tree`), `measures` (a list of 1 to 8 `{field, label?, fmt?, additive?}`), `tones` (`{<status word>: tone}`) |
+  | `sequence` | `rows`, `rowKey`, `from`, `at`, `label` | `to`, `category`, `status`, `critical` (a boolean field), `axis` (`time`, `ordinal`; default `time`), `participants` (`{rows: $.<entry>, id, label, group?}`: a second `data:` entry), `statuses` (`{<word>: {label, tone?, line?, end?}}`) |
+  | `thread` | `rows`, `rowKey`, `author`, `at`, `message` | `thread` (the field messages group by), `role`, `state`, `labels` (a list field), `markup` (`plain`, `basic`; default `plain`), `states` (`{<word>: {label, tone?}}`) |
+  | `board` | `rows`, `rowKey`, `column`, `card`, `stages` | `stages` is a literal list of `{value, label}` in order; `lane`, `chips` (a field or a list of fields; list fields allowed), `measure`, `fmt`, `counts` (`{rows: $.<entry>, column, count, lane?}`: a second `data:` entry holding the host's column counts when not every card is sent) |
+
+  A tone is a word of 2.6; `line` (a sequence status) is `solid`, `dashed` or `dotted`; `end` is `arrow`, `bar` or `none`. A word that is not
+  in `tones`, `statuses` or `states` is shown as the word itself in the muted tone. A field named by `labels` or `chips` may hold a list of text
+  (the only lists a dataset keeps). The kinds draw what the data holds: they never fetch, order or compute rows beyond what the dataset's
+  `limit` and `where` say (SPEC 2.4).
+
+  `load: visible` on a panel (any kind) says the panel's data is read only when the panel is first on screen: a build that names no panels
+  writes the panel with `load: "visible"` and **without data**, and a bind request that names the panel (`panels=<id>`) fills it. A panel
+  without the key is read with the screen. `select: multi` on a `table`, `grid` or `live` panel lets the reader select several rows (the
+  painter reports the set as the panel's selection, the keys in the order shown). `bulk: true` on an action of such a panel (2.8 item 6)
+  makes the action act on the selection: its request carries `keys` (the selected row keys); `requires` and `confirm` are unchanged (a
+  `confirm` is asked once for the set). A `bulk` action on a panel without `select: multi` is `RCH-2023` with the words "a bulk action
+  needs 'select: multi' on its panel". All of these are `RCH-2008` below 1.3.
+
+At language level 1.0 these kinds are not offered (the `expected` list of `RCH-2021` is the twenty-two of 1.0) and
   using one is `RCH-2008` (section 7.2). Which options hold an expression, a template, a field name or a
 plain word is fixed per kind in `rachana.lang.json` [CS]; the translation rules, section 3 states each one's effect.
 
@@ -1858,7 +1885,7 @@ To settle with the conformance suite (each is a defect in the reference or a rul
 
 ## The ViewModel, contract 1.x
 
-The machine form is [viewmodel.schema.json](viewmodel.schema.json) (JSON Schema draft 2020-12, 80 definitions; contract 1.3), checked against the reference's own `ViewModelSchema.build()` by `tools/conformance/compare_viewmodel_schema.py`. Where this text and the schema disagree, the schema is the one to correct against the records.
+The machine form is [viewmodel.schema.json](viewmodel.schema.json) (JSON Schema draft 2020-12, contract 1.4), checked against the reference's own `ViewModelSchema.build()` by `tools/conformance/compare_viewmodel_schema.py`. Where this text and the schema disagree, the schema is the one to correct against the records.
 
 ### What the contract is
 
@@ -1989,6 +2016,28 @@ older contract (`Request.forPainter("1.2")`) leaves out the reasons and the poin
 A painter of 1.2 or older draws a masked cell's `text` and ignores the rest. Masks and the as-of point degrade safely that way; a
 notice does not, since it tells the reader something about what they see, so a compiler building for a painter below 1.3 refuses
 a view that would carry `notices` rather than drop them.
+
+### Contract 1.4
+
+Appended to 1.3 by the same rules (optional, after the fields of its record, left out when unused; new definitions carry
+`x-since: "1.4"`). `contract` is `"1.4"` only when the document has a panel of kind `spans`, `sequence`, `thread` or `board`, a panel
+with `load: "visible"` or `select: "multi"`, or an action with `bulk: true`; otherwise as for 1.3.
+
+| Addition | Where | What |
+|---|---|---|
+| kinds `spans`, `sequence`, `thread`, `board` | `PanelView.kind`, `PanelView.data` | the data records `SpansData`, `SequenceData`, `ThreadData`, `BoardData` below: each names a dataset and its fields (field names, never rows) |
+| `PanelView.load` | after `notices` | `"visible"`: the panel carries no data until a bind request names it |
+| `PanelView.select` | after `load` | `"multi"`: the reader may select several rows |
+| `ActionView.bulk` | after `confirm` | `true`: the action acts on the panel's selection and its request carries `keys` |
+
+`SpansData` is `{dataset, id, start, end?, parent?, label, status?, kind?, after?, mode?, measures?: [{field, label?, fmt?, additive?}], tones?}`;
+`SequenceData` `{dataset, id, from, to?, at, label, kind?, status?, critical?, axis?, participants?: {dataset, id, label, group?}, statuses?}`;
+`ThreadData` `{dataset, id, author, at, body, thread?, role?, state?, labels?, markup?, states?}`; `BoardData` `{dataset, id, column, title,
+columns: [{value, label}], lane?, chips?, measure?, fmt?, counts?: {dataset, column, count, lane?}}`. Every value is the name of a field of the
+named dataset except `mode`, `axis`, `markup`, `columns` (literal), `measures`' `label`, `fmt` and `additive`, and the word maps.
+
+A build for a painter that speaks 1.3 (`Request.forPainter("1.3")`) refuses (`RachanaException`, `RCH-5004`) a view with one of the four
+kinds or a bulk action, and leaves `load` out (a lazy panel painted eagerly is safe); `select` is left out (a single selection is safe).
 
 ### Differences found (for N3)
 

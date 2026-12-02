@@ -93,13 +93,12 @@ overlays:
 **State, flows, interaction.** A `flow:` state machine for wizards (flat, at most 32 states, reachability checked); a canonical
 view-state document (controls, state, selections, column filters) that a host saves as a bookmark or link and every runtime writes with
 the same bytes; undo and redo; the rest of the action model (`on:` triggers beyond `row-click` and `bar-click`, button `actions:`,
-`when`); selections shared between panels (`selections:`, `brush`, `filter-by`, `highlight-by`); `select: multi` with `bulk:` actions;
+`when`); selections shared between panels (`selections:`, `brush`, `filter-by`, `highlight-by`);
 `drill:` on charts and pivots; context menus; key chords; optimistic host actions that the painter marks pending and restores with the
 host's words; tips and hover cards; alerts; drag and drop.
 
 **Data.** Declared, typed screen arguments (`args:`) so a missing one is a state with words, not a crash; windowed tables (sort, filter and
-group go to the provider, the painter asks for `{panel, offset, size}`); derived tables in a fixed order of steps; lazy panels
-(`load: visible`); cache hints; streaming detail (`tail`, `flash: changes`, `throttle`). A `topic` source type for live feeds is proposed;
+group go to the provider, the painter asks for `{panel, offset, size}`); derived tables in a fixed order of steps; cache hints; streaming detail (`tail`, `flash: changes`, `throttle`). A `topic` source type for live feeds is proposed;
 today a host exposes a topic as a named live table.
 
 **Forms.** Host validation answers in one fixed shape; dependent fields and `checks:` written in Rachana-EL and evaluated by the same
@@ -108,7 +107,7 @@ compiled runtime in the browser and on the server; repeating and conditional sec
 
 **Visuals.** A `chart` kind with a closed mark grammar (`bar`, `line`, `area`, `point`, `rule`, `band`, `text`, `tick`; layers; stacking);
 cell rules and in-cell visuals (tone, icon, bar, colour scale, sparkline); grid depth (column groups, pinning, group-by with subtotals,
-multi-sort); more kinds in batches (`treemap`, `sunburst`, `sankey`, `funnel`, `box`, `bullet`, `radar`, `calendar`, `gantt`, `image`);
+multi-sort); more kinds in batches (`sunburst`, `sankey`, `funnel`, `box`, `radar`, `calendar`, `image`);
 map layers (points, bubbles, lines, shaded regions, no tile servers); 3D `view`; rich text that is still never HTML.
 
 **Accessibility, languages, budgets, permissions.** `a11y:` on view and panel (label, summary template, live politeness, heading level;
@@ -197,7 +196,7 @@ panels:
 
 ## 6. Other planned items
 
-- Libraries `genomics`, `economy`, `geo`, `ops` and `ai` beside `core` and `finance` ([README](../README.md#rachana-fragment-libraries)).
+- Libraries `genomics`, `economy` and `geo` beside `core`, `finance`, `ops` and `ai` ([README](../README.md#rachana-fragment-libraries)); the rest of the catalogued `ops` and `ai` fragments after the first cut of twelve.
 - The `profiles:` top-level key (SPEC 2.2), so a file says which profile it needs.
 - Library gates LG6 (every runtime agrees on `rachana lib test`), LG7 (every example paints) and LG9 (a model composes screens from the
   library's fragments); `rachana lib` commands beyond the ten that exist (`new`, `add`, `update`, `test`, `doc`, a gallery).

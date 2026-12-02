@@ -969,6 +969,44 @@ One implementation, the Java `LibraryTool`, reached from every launcher: `node j
 
 Exit status: 0 done, 1 the library does not verify (or a host column breaks a fragment), 2 usage.
 
+#### A private library of your own
+
+A library of your own is a folder (or an `.rlib`) with its own publisher key; the host that uses it lists that key as trusted and keeps the file in a
+folder with `rachana.lock`:
+
+```bash
+rachana lib keygen                                   # ed25519:9f3c...  and a private seed
+rachana lib build rachana_libs/acme
+rachana lib sign rachana_libs/acme ed25519:9f3c... <seed>
+rachana lib pack rachana_libs/acme --out dist --require-signed --publisher ed25519:9f3c...
+rachana lib lock dist/acme-1.0.0.rlib --lock rachana.lock --require-signed --publisher ed25519:9f3c...
+```
+
+```yaml
+rachana: 1.2
+sutra: notes
+version: 1
+libraries: [acme@1]
+panels:
+  - { use: acme/note@1, with: { text: Hello } }
+```
+
+Nothing is fetched: the library resolves from the folder and the lock. A host that does not list `ed25519:9f3c...` refuses it with `RCH-2113`
+(see the design's "Private libraries").
+
+The standalone JVM server (`rachana-server`; the only host that reads these settings) takes them in its configuration file:
+
+```yaml
+libraries:
+  paths: [/opt/rachana/libs, /opt/rachana/acme-1.0.0.rlib]   # more folders or .rlib files, beside the project's rachana_libs/
+  trusted-publishers: [ed25519:9f3c...]                      # whom the host trusts to sign a library
+  require-signed: true                                       # an unsigned library is refused (RCH-2113)
+```
+
+The bundled libraries (`core`, `finance`, `ops`, `ai`) are part of the product and are never checked against this list. With `require-signed: true`
+and no `trusted-publishers`, every private library is refused ("require-signed is on but no trusted publishers are configured"): list the
+publishers you trust.
+
 ### 5. Building the bundled libraries
 
 ```bash

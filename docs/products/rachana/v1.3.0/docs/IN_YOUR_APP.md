@@ -6,7 +6,7 @@ How to run what you wrote: embed Rachana and Elements in your own Flask or FastA
 ## Rachana and Elements in your own Flask or FastAPI application
 
 You have a Python web application and you want Rachana screens in it: a Sutra file for the layout, a Python function for each table, and
-the painter ([Drishti Elements](../js/vendor/drishti-elements/3.4.0/) through `<rachana-view>`) in the browser. This guide shows
+the painter ([Drishti Elements](../js/vendor/drishti-elements/3.5.1/) through `<rachana-view>`) in the browser. This guide shows
 the few lines for FastAPI and for Flask, live tables, the choice between a static site and a data server, and how to run the
 `live-orders` example both ways. Everything below was run against this repository unless a line says it was not.
 
@@ -63,7 +63,7 @@ On Windows use `py -3.13 -m pip install -e "python[flask,fastapi]" uvicorn`. (Fo
 `pip install -r examples/live-orders/requirements.txt` does the same.)
 
 An editable install reads the assets from the checkout's `js/` folder. For a wheel (a deployment that is not a checkout): build the
-bundle first, then `python -m build python/`; the wheel then carries the element, Elements 3.4, Arrow JS and the bundle as package
+bundle first, then `python -m build python/`; the wheel then carries the element, Elements 3.5, Arrow JS and the bundle as package
 data (`pyproject.toml`: `force-include`). *The wheel build was not run for this guide.*
 
 You can also run without installing: `PYTHONPATH=python/src python -m uvicorn ...` (this is what the checked-in IDE launchers do).
@@ -138,7 +138,7 @@ That is the whole backend. `uvicorn app:app` now serves `/dash/` (the list of Su
 ```python
 @app.get("/", response_class=HTMLResponse)
 def home():
-    el = "/dash/static/vendor/drishti-elements/3.4.0"
+    el = "/dash/static/vendor/drishti-elements/3.5.1"
     return f"""<!doctype html><meta charset=utf-8><title>My app</title>
 <link rel=stylesheet href="{el}/drishti-elements.css"><script src="{el}/drishti-elements.js"></script>
 <script type=module>import "/dash/static/rachana/src/rachana_view.js";</script>
@@ -545,7 +545,7 @@ masked value travels as a marker, never as the value (3.2), with a reason word w
 | a static site with no server | `static_files_host.js`, written by `rachana build`: answers schema, filter, sort, columns and cursor paging from the site's files (no change stream) |
 | a JVM host of your own | `java/rachana-data` (`TableProvider`, `ReferenceServer`, `TableClient`) and `java/rachana-live` for live tables |
 | a desktop web view | the bridge messages of section 12, answered by the host application |
-| the reader in a page | `DataClient` in `js/packages/rachana` (used by `<rachana-view>`) |
+| the reader in a page | `rdpSource` of the vendored Drishti Elements (`drishti-data`; `<rachana-view>` reads every table through it, `js/packages/rachana/src/rdp.js`) |
 
 A JVM host of your own gives a table's answers through a `TableProvider`: `maskReasons()` lists its reason words and `notices(table,
 caller)` the facts about the caller's scope that every rows and query answer carries (PROTOCOL 11), both derived from the caller's
@@ -648,15 +648,15 @@ JSON.parse(rachana.check(JSON.stringify({ sutra: yamlText })));                 
 `rachana.runtime.js` compiles, binds and diffs; `rachana.tools.js` adds the editing tools (Studio uses it). In a page:
 
 ```html
-<script src="/vendor/drishti-elements/3.4.0/drishti-elements.js"></script>
+<script src="/vendor/drishti-elements/3.5.1/drishti-elements.js"></script>
 <script type="module" src="/rachana/src/rachana_view.js"></script>
 <rachana-view src="/sutras/sales.sutra.yaml" data="/data/v1" runtime="/rachana/dist/rachana.runtime.js" live></rachana-view>
 ```
 
-Attributes: `src`, `data` (the Data Protocol base), `runtime`, `formats`, `today`, `allow` (other data origins), `live`, `form`
+Attributes: `src`, `data` (the Data Protocol base), `elements` (the address of `drishti-elements.js`; a `worker` view imports the pack there to read tables with `rdpSource`; default the page's script tag for it), `runtime`, `formats`, `today`, `allow` (other data origins), `live`, `form`
 (`json`, `arrow` or `ndjson` rows), `libraries`. Properties: `sutra` (text instead of `src`), `record`, `controls`, `host` (the page's
 handling of `notify` and `host` effects), `linkResolver`, `fetch`, `files`. Events: `rachana-view:ready`, `rachana-view:change`,
-`rachana-view:error`, `rachana-view:write`. Three more things: the `worker` attribute binds the Sutra in a Web Worker (the page's main thread then only paints; the same ViewModel comes either way, and the view falls back to the main thread by itself when Workers are unavailable, `fetch` was given or wrapped, or `form="arrow"`); `as-of="2026-11-27"` (or an ISO instant, or the host's own position text) reads every table as of that point, the view is `historical` (no write, no live follow); `registerKind(name, def)` (exported by `rachana_view.js`, also `RachanaView.registerKind`) adds a panel kind of the host's own to the painter. The painter is Drishti Elements, vendored under `js/vendor/drishti-elements/3.4.0/`.
+`rachana-view:error`, `rachana-view:write`. Three more things: the `worker` attribute binds the Sutra in a Web Worker (the page's main thread then only paints; the same ViewModel comes either way, and the view falls back to the main thread by itself when Workers are unavailable, `fetch` was given or wrapped, or `form="arrow"`); `as-of="2026-11-27"` (or an ISO instant, or the host's own position text) reads every table as of that point, the view is `historical` (no write, no live follow); `registerKind(name, def)` (exported by `rachana_view.js`, also `RachanaView.registerKind`) adds a panel kind of the host's own to the painter. The painter is Drishti Elements, vendored under `js/vendor/drishti-elements/3.5.1/`; it is also the one Data Protocol client (`rdpSource` of `drishti-data`: HTTP, Arrow, NDJSON, the bridge, the change stream), so a page loads `drishti-elements.js` with `drishti-data` before `rachana_view.js`.
 The full list is the header of [rachana_view.js](../js/packages/rachana/src/rachana_view.js).
 
 ### Python

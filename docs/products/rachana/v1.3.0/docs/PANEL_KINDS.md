@@ -542,6 +542,26 @@ The world with a country highlighted, or, with `region`, one country's regions.
 `highlight`, `region`, `shade.field` and `shade.by` are expressions compiled when the Sutra loads (`RCH-2101`); a `link` or `shade` that is
 not a mapping of the shape above, a link template with no code, and a `highlight` that is a list are `RCH-2029`.
 
+## Language 1.3: spans, sequence, thread and board
+
+Four kinds of language 1.3 (ViewModel contract 1.4) read a dataset the way `grid` does and name the dataset's **fields**: they never carry rows
+in their own data. A Sutra that uses one declares `rachana: 1.3`. Each requires `rows` and `rowKey` (the field that identifies a row) and takes
+`dataset`, `limit`, `empty` and `where` as `grid` does. Three keys of a panel are taken (`kind`, `title`, `columns`, `body`, `id`), so the
+option that fills a record's `kind`, `title`, `columns` and `body` is written `category`, `card`, `stages` and `message`.
+
+| Kind | Draws | Requires (besides `rows`, `rowKey`) | Accepts |
+|---|---|---|---|
+| `spans` | spans of work as a tree, a Gantt chart or a timeline | `start`, `label` | `end`, `parent`, `status`, `category`, `after`, `mode` (`tree`, `gantt`, `timeline`), `measures` (`{field, label?, fmt?, additive?}`), `tones` (status word to tone) |
+| `sequence` | messages between participants along time or order | `from`, `at`, `label` | `to`, `category`, `status`, `critical`, `axis` (`time`, `ordinal`), `participants` (`{rows, id, label, group?}`), `statuses` (`{label, tone?, line?, end?}` per word) |
+| `thread` | messages in conversations | `author`, `at`, `message` | `thread`, `role`, `state`, `labels` (a list field), `markup` (`plain`, `basic`), `states` (`{label, tone?}` per word) |
+| `board` | cards in columns and lanes | `column`, `card`, `stages` | `lane`, `chips` (list fields allowed), `measure`, `fmt`, `counts` (`{rows, column, count, lane?}`) |
+
+A field a Sutra names that the rows do not have is `RCH-2029` for that panel at bind. `participants` and `counts` name a second `data:` entry.
+
+Three keys of any panel arrive with the same level: `load: visible` (the panel is written without data until a bind request names it),
+`select: multi` (on `table`, `grid` and `live`: several rows can be selected) and, on an action of such a panel, `bulk: true` (the action acts on
+the selection and its request carries the selected row keys as `keys`).
+
 ## How a panel behaves
 
 These hold for every kind; SPEC 4 ("Panel states") is the normative text.

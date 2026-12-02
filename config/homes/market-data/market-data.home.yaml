@@ -12,13 +12,54 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# A Home (docs/architecture/ROLE_HOME_SUTRAS.md, 1): market data's. The person who looks after curves, FX, prices and the freshness of the data
-# lands on the Calm Home with the market cards: the desk tiles (rates, slope, FX vol, credit), the USD curve, the biggest moves and the data checks.
-# The tables are the market-data module's own (market_*), served to this Home only.
+# The market-data analyst's Home, made from the generic Home template (docs/architecture/ROLE_HOME_SUTRAS.md 7): catch a bad tick before risk consumes it.
 home: market-data
 title: Market data
-description: "Curves, FX and prices at a glance, the biggest moves, and how fresh and whole the data is"
-modules: [ market-data ]                  # offered only while the market-data module is on
-sutra: market-data.sutra.yaml
+description: "The biggest moves in standard deviations, by asset class, the USD curve, the data checks, freshness by table"
+modules: [ market-data ]
+template: home@1
 arrange: allow
 measures: market-data.measures.yaml
+layout: wall
+layouts:
+  wall:                                  # B: a market monitor, the moves the full height, the classes and curve beside it, freshness below
+    columns: [5, 4, 3]
+    areas:
+      - "moves groups attention"
+      - "moves curve freshness"
+      - "days days visit"
+    large:
+      columns: [5, 4, 3, 4]
+      areas:
+        - "moves groups attention visit"
+        - "moves curve freshness visit"
+        - "days days days days"
+    panels:
+      moves: [ market-moves ]
+      groups: [ market-groups ]
+      curve: [ market-curve ]
+      attention: [ exceptions, needs ]
+      freshness: [ market-freshness, health ]
+      days: [ table-days ]
+      visit: [ activity, watchlist ]
+  quality:                                  # C: data quality leads: freshness and the day strips, the moves and classes beside them
+    columns: [4, 5, 3]
+    areas:
+      - "attention moves groups"
+      - "freshness moves curve"
+      - "needs days visit"
+    large:
+      columns: [4, 5, 3, 4]
+      areas:
+        - "attention moves groups visit"
+        - "freshness moves curve visit"
+        - "needs days days days"
+    panels:
+      attention: [ exceptions ]
+      moves: [ market-moves ]
+      groups: [ market-groups ]
+      freshness: [ market-freshness, health ]
+      curve: [ market-curve ]
+      needs: [ needs, watchlist ]
+      days: [ table-days ]
+      visit: [ activity ]

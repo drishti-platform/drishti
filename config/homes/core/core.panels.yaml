@@ -180,6 +180,66 @@ panels:
         - { label: When, bind: "@.WHEN" }
         - { label: What, bind: "@.TEXT" }
 
+  checks:                                  # the checks the data is certified on, in the order it travels (home_checks)
+    tables: [ home_checks ]
+    place: { draw: { State: chip }, rows: 9, open: "{COMMAND}" }
+    sutra:
+      kind: table
+      title: "Sign-off checks · ${size($.home_checks[?@.TONE != 'ok'])} to look at of ${size($.home_checks)}"
+      search: false
+      rows: "$.home_checks"
+      highlight: "@.TONE == 'bad'"
+      empty: "No check can be made here"
+      columns:
+        - { label: Step, bind: "@.STEP" }
+        - { label: State, bind: "@.STATE" }
+        - { label: Detail, bind: "@.DETAIL" }
+
+  nodes:                                   # the cluster's members: state, role, version, uptime (home_nodes)
+    tables: [ home_nodes ]
+    place: { draw: { State: chip }, rows: 8, open: "{COMMAND}" }
+    sutra:
+      kind: table
+      title: "Nodes · ${size($.home_nodes[?@.TONE == 'ok'])} of ${size($.home_nodes)} up"
+      search: false
+      rows: "$.home_nodes"
+      empty: "This server runs alone: no cluster"
+      columns:
+        - { label: Node, bind: "@.NODE" }
+        - { label: State, bind: "@.STATE" }
+        - { label: Role, bind: "@.ROLE" }
+        - { label: Version, bind: "@.VERSION" }
+        - { label: Up, bind: "@.UP" }
+
+  calendar:                                # what is due today and next: releases, cut-offs, scheduled loads (home_calendar; absent until a module serves it)
+    tables: [ home_calendar ]
+    place: { rows: 10, open: "{COMMAND}" }
+    sutra:
+      kind: table
+      title: "Today and next · ${size($.home_calendar)}"
+      search: false
+      rows: "$.home_calendar"
+      empty: "Nothing is due"
+      columns:
+        - { label: Date, bind: "@.DATE" }
+        - { label: Time, bind: "@.TIME" }
+        - { label: What, bind: "@.TITLE" }
+        - { label: Kind, bind: "@.KIND" }
+
+  news:                                    # the headlines of the feeds the person follows (home_news; absent until a module serves it)
+    tables: [ home_news ]
+    place: { rows: 10, open: "{LINK}" }
+    sutra:
+      kind: table
+      title: "Headlines · ${size($.home_news)}"
+      search: false
+      rows: "$.home_news"
+      empty: "No headline since the cut-off"
+      columns:
+        - { label: At, bind: "@.AT" }
+        - { label: Headline, bind: "@.HEADLINE" }
+        - { label: Source, bind: "@.SOURCE" }
+
   launch:                                  # the launch bar: this Home's mnemonics, one click each (home_mnemonics)
     tables: [ home_mnemonics ]
     place: { present: chips, open: "{MNEMONIC}" }

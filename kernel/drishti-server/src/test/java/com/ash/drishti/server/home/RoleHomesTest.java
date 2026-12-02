@@ -55,11 +55,8 @@ class RoleHomesTest {
     static final Map<String, List<String>> ROLES = Map.ofEntries(Map.entry("risk-manager", List.of("risk-manager")), Map.entry("trader", List.of("trader")),
             Map.entry("risk-officer", List.of("risk-officer")), Map.entry("credit-officer", List.of("credit-officer")),
             Map.entry("operations", List.of("operations")), Map.entry("quant", List.of("quant")), Map.entry("economist", List.of("economist")), Map.entry("genomicist", List.of("genomicist")),
-            Map.entry("market-data-reader", List.of("market-data")));
-
-    /** The tables the modules serve to their own Homes (genomics: GenomicsHome.tables; market-data: MarketHome). */
-    static final Set<String> MODULE_TABLES = Set.of("genomics_gwas_top", "genomics_manhattan", "genomics_clinvar", "genomics_loads", "genomics_needs",
-            "market_tiles", "market_curve", "market_moves", "market_freshness");
+            Map.entry("market-data-reader", List.of("market-data")), Map.entry("desk-head", List.of("desk-head")),
+            Map.entry("risk-controller", List.of("risk-controller")), Map.entry("platform-admin", List.of("administrator")));
 
     @TempDir Path data;
 
@@ -75,13 +72,15 @@ class RoleHomesTest {
     void everyHomeFileLoads() {
         HomeCatalogue c = catalogue();
         assertEquals(Map.of(), c.faults());
-        assertEquals(Set.of("risk-manager", "trader", "risk-officer", "credit-officer", "operations", "quant", "economist", "genomicist", "market-data"),
+        assertEquals(Set.of("risk-manager", "trader", "risk-officer", "credit-officer", "operations", "quant", "economist", "genomicist", "market-data", "desk-head",
+                "risk-controller", "administrator"),
                 c.all().stream().map(HomeDefinition::name).collect(java.util.stream.Collectors.toSet()));
     }
 
     @ParameterizedTest
     @CsvSource({"risk-manager,risk-manager", "trader,trader", "risk-officer,risk-officer", "credit-officer,credit-officer", "operations,operations",
-            "quant,quant", "economist,economist", "genomicist,genomicist", "market-data-reader,market-data"})
+            "quant,quant", "economist,economist", "genomicist,genomicist", "market-data-reader,market-data", "desk-head,desk-head",
+            "risk-controller,risk-controller", "platform-admin,administrator"})
     void aRoleOpensItsHomeAndOnlyItsHome(String role, String home) {
         HomeCatalogue c = catalogue();
         List<HomeDefinition> offered = c.offered(new Principal("u", List.of(role)), false, m -> true, m -> true);
@@ -93,7 +92,7 @@ class RoleHomesTest {
     @Test
     void anAdministratorOpensEveryHomeAndAnUnknownRoleNone() {
         HomeCatalogue c = catalogue();
-        assertEquals(9, c.offered(new Principal("a", List.of("admin")), true, m -> true, m -> true).size());
+        assertEquals(12, c.offered(new Principal("a", List.of("admin")), true, m -> true, m -> true).size());
         assertTrue(c.offered(new Principal("x", List.of("viewer")), false, m -> true, m -> true).isEmpty());
     }
 
@@ -102,56 +101,6 @@ class RoleHomesTest {
         HomeCatalogue c = catalogue();
         assertTrue(c.offered(new Principal("r", List.of("risk-manager")), false, m -> !m.equals("banking"), m -> true).isEmpty());
         assertEquals(1, c.offered(new Principal("e", List.of("economist")), false, m -> m.equals("external-data"), m -> true).size());
-    }
-
-    /** The hand-written Homes (the templated ones, risk-manager, trader and operations, are HomeTemplateTest's). */
-    @ParameterizedTest
-    @CsvSource({"risk-officer", "credit-officer", "quant", "economist", "genomicist", "market-data"})
-    void theSutraIsFragmentsOnlyAndReadsServedTables(String home) {
-        HomeDefinition d = catalogue().find(home).orElseThrow();
-        String text = d.sutraText();
-        assertFalse(Pattern.compile("(?m)^\\s*-?\\s*kind:").matcher(text).find(), "no panel is written in a Home: " + home);
-        Matcher use = Pattern.compile("use:\\s*([a-z-]+)/").matcher(text);
-        int n = 0;
-        while (use.find()) {
-            n++;
-            assertTrue(Set.of("core", "finance", "economy").contains(use.group(1)), "library " + use.group(1));
-        }
-        assertTrue(n >= 3, "a Home is built of fragments");
-        Matcher table = Pattern.compile("table:\\s*(home_[a-z_]+)").matcher(text);   // the server's tables; a module's own (genomics_*, market_*) are checked below
-        while (table.find()) {
-            String name = table.group(1);
-            assertTrue(HomeTables.BUILT_IN.contains(name), home + " reads " + name + ", which no server table serves");
-        }
-        Matcher own = Pattern.compile("table:\\s*((?:genomics|market)_[a-z_]+)").matcher(text);
-        while (own.find()) {
-            assertTrue(MODULE_TABLES.contains(own.group(1)), home + " reads " + own.group(1) + ", which no module serves");
-        }
-        assertTrue(text.contains("user-can-arrange: true"));
-        assertEquals("home-" + home, d.sutraName());
-    }
-
-    /**
-     * Every Home Sutra compiles with the real registry (the text the composer hands it: data block taken off, panel requires answered), with
-     * every mnemonic on and with every mnemonic off: a Home that does not compile fails here, not as a refused page in a browser lane.
-     */
-    @ParameterizedTest
-    @CsvSource({"risk-officer", "credit-officer", "quant", "economist", "genomicist", "market-data"})
-    void theSutraCompiles(String home) throws IOException {
-        HomeCatalogue c = catalogue();
-        HomeDefinition d = c.find(home).orElseThrow();
-        Path empty = Files.createDirectories(data.resolve("no-sutras"));
-        try (com.ash.drishti.rachana.SutraRegistry r = new com.ash.drishti.rachana.SutraRegistry(new com.ash.drishti.rachana.RachanaProperties(
-                List.of(empty.toString()), false, null, null, null, null, null, null, null, null), com.ash.drishti.rachana.LiveCompiler.current())) {
-            assertEquals("home-" + home, r.check(HomeComposer.compilable(c.sutraFor(d), m -> true)).name());
-            r.check(HomeComposer.compilable(c.sutraFor(d), m -> false));
-        }
-        String off = HomeComposer.compilable(d.sutraText(), m -> false);
-        assertFalse(off.contains("requires:"), "a panel's requires is answered by the composer, not handed to Rachana");
-        if (!c.mnemonicsOf(d).isEmpty()) {
-            long uses = HomeComposer.compilable(d.sutraText(), m -> true).lines().filter(l -> l.startsWith("  - use:")).count();
-            assertTrue(off.lines().filter(l -> l.startsWith("  - use:")).count() < uses, "a panel whose mnemonic is off is left out");
-        }
     }
 
     @Test
@@ -311,7 +260,7 @@ class RoleHomesTest {
         Files.createSymbolicLink(link, homes());
         HomeCatalogue c = new HomeCatalogue(new HomeProperties(true, link.toString(), data.toString(), ROLES, "17:00", 30));
         assertEquals(Map.of(), c.faults());
-        assertEquals(9, c.all().size());
+        assertEquals(12, c.all().size());
     }
 
     @Test
@@ -554,18 +503,6 @@ class RoleHomesTest {
         }
     }
 
-    /** One way: every Home shows "Since you were here" and its data loads as panels of its own Sutra, and no Home is drawn any other way. */
-    @ParameterizedTest
-    @CsvSource({"risk-officer", "credit-officer", "quant", "economist", "genomicist", "market-data"})       // the templated ones: HomeTemplateTest
-    void everyHomeCarriesTheVisitAndLoadsPanels(String home) {
-        String text = catalogue().find(home).orElseThrow().sutraText();
-        assertTrue(text.contains("table: home_digest") && text.contains("as: visit"), home + " has no \"Since you were here\" panel");
-        assertTrue(text.contains("table: home_loads"), home + " has no data-loads panel");
-        Map<String, String> aliases = HomeComposer.aliases(text);
-        assertTrue(aliases.containsKey("digest") && aliases.containsKey("loads"), aliases.toString());
-        assertFalse(HomeComposer.stripData(text).contains("table:"), "the data: block is read by the server and left out of the Sutra it binds");
-    }
-
     /** A fake of what is the person's own: alerts and pins by user, one approval each way. */
     static HomePersonal personal() {
         return new HomePersonal() {
@@ -617,16 +554,5 @@ class RoleHomesTest {
 
         assertEquals(List.of(Map.of("KIND", "trade", "ID", "T-1"), Map.of("KIND", "desk", "ID", "DESK-A")), t.rows("home_pinned", ann, d).orElseThrow());
         assertEquals(List.of(), t.rows("home_pinned", bob, d).orElseThrow());
-    }
-
-    @ParameterizedTest
-    @CsvSource({"risk-officer", "quant", "credit-officer", "economist", "market-data", "genomicist"})       // the templated ones: HomeTemplateTest
-    void everyHomeBindsPinnedAndTheNonModuleOnesBindNeedsYou(String home) {
-        String text = catalogue().find(home).orElseThrow().sutraText();
-        Map<String, String> aliases = HomeComposer.aliases(text);
-        assertEquals("home_pinned", aliases.get("pinned"), home);
-        if (!home.equals("genomicist")) {
-            assertEquals("home_needs", aliases.get("needs"), home);
-        }
     }
 }

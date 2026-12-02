@@ -91,11 +91,12 @@ public class HomeConfiguration {
     @Bean
     public PlatformHome platformHome(ObjectProvider<com.ash.drishti.engine.source.SourceRegistry> registry,
             ObjectProvider<com.ash.drishti.server.lifecycle.LifecycleService> board, ObjectProvider<LoadService> loads, ObjectProvider<ExpectationService> expectations,
-            HomeClock clock, com.ash.drishti.server.security.Entitlements entitlements, ObjectProvider<HomePersonal> personal) {
+            HomeClock clock, com.ash.drishti.server.security.Entitlements entitlements, ObjectProvider<HomePersonal> personal,
+            ObjectProvider<com.ash.drishti.server.net.NetService> net) {
         return new PlatformHome(registry::getIfAvailable, board::getIfAvailable, loads::getIfAvailable, () -> {
             ExpectationService e = expectations.getIfAvailable();
             return e == null ? List.<ExpectationService.State>of() : List.copyOf(e.attention(Clock.systemUTC().instant()));
-        }, clock, entitlements::mayOpen, personal.getIfAvailable(() -> HomePersonal.NONE));
+        }, clock, entitlements::mayOpen, personal.getIfAvailable(() -> HomePersonal.NONE), net::getIfAvailable);
     }
 
     /** One kernel home table served from the platform's picture. */
@@ -130,6 +131,16 @@ public class HomeConfiguration {
     @Bean
     public HomeTable homeComponentsTable(PlatformHome platform) {
         return new PlatformTable("home_components", c -> platform.componentRows());
+    }
+
+    @Bean
+    public HomeTable homeChecksTable(PlatformHome platform) {
+        return new PlatformTable("home_checks", platform::checks);
+    }
+
+    @Bean
+    public HomeTable homeNodesTable(PlatformHome platform) {
+        return new PlatformTable("home_nodes", c -> platform.nodeRows());
     }
 
     @Bean

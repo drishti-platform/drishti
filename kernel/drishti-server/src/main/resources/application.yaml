@@ -1002,6 +1002,10 @@ drishti:
       cro: [risk-officer]   # the CRO opens the risk officer's Home
       credit-officer: [credit-officer]   # the credit officer's Home
       operations: [operations]   # the operations Home
+      desk-head: [desk-head]   # the desk head's Home (the trading module resolves the desk)
+      risk-controller: [risk-controller]   # the risk controller's (middle office) Home
+      middle-office: [risk-controller]   # middle office opens the risk controller's Home
+      platform-admin: [administrator]   # the platform administrator's Home
       quant: [quant]   # the quant's Home
       analyst: [quant]   # an analyst opens the quant's Home
       risk-trading: [risk-manager, trader]   # the demo user drishti-dev-risk (demo profile): the risk manager's Home first, the trader's second

@@ -203,63 +203,6 @@ def test_each_lens_arranges_and_hides_nothing(backend, monkeypatch, lens):
     assert edition.lens and said in mine and said not in theirs
 
 
-def _world_searches(backend, monkeypatch, sent: list):
-    async def search(q, ident=None):
-        from core import edition
-        sent.append((q, edition.headers()))
-        return {"kind": "economy", "matched": 213, "rows": [{"ref": {"kind": "economy", "id": "ECON-CAN"}, "values": {"$.NAME": "Canada"}}]}
-
-    monkeypatch.setattr(backend, "search", search, raising=False)
-
-
-def test_world_home_offers_its_three_landings_and_remembers_the_choice(backend, monkeypatch):
-    app = _app(backend, monkeypatch)
-    _workspace(app, "world", "alice", "bob")
-
-    async def history(ident=None):
-        return ["ECON CAN", "TRD MX-20000001", "VAR BANK", "FUND SPY", "ECON CAN"]
-
-    monkeypatch.setattr(backend, "command_history", history, raising=False)
-    c = _client(app)
-    home = c.get("/").text
-    assert 'data-world-landing="desk"' in home and "data-risk-landing" not in home        # A, the default
-    assert "/m/external-data/static/1.0.0/js/drishti_world-landing.js" in home and "/m/external-data/static/1.0.0/css/drishti_world-landing.css" in home
-    assert 'data-home-card="ECON CAN"' in home and 'data-home-card="FUND SPY"' in home
-    assert ">World desk<" in home and ">Explorer<" in home and ">World map<" in home
-    assert 'href="/home/landing/explorer"' in home and 'href="/home/landing/map"' in home
-    assert c.post("/home/landing/explorer", follow_redirects=False).status_code == 303
-    assert app.state.store["alice"]["homeLanding"] == "explorer"
-    explorer = c.get("/").text                                                          # remembered (the person's settings)
-    assert 'data-world-landing="explorer"' in explorer and 'id="wlCmd"' in explorer
-    assert "ECG ECG-WLD" in explorer and "DATAMAP" in explorer                         # the chips
-    at = explorer.index("data-wl-recents")
-    recents = explorer[at:explorer.index("</ul>", at)]
-    assert "ECON CAN" in recents and "FUND SPY" in recents and recents.count(">ECON CAN<") == 1   # once each; a lens hides none
-    assert 'data-world-landing="map"' in c.post("/home/landing/map").text
-    c.post("/home/landing/command")                                                     # a Risk landing is not World's: not kept
-    assert app.state.store["alice"]["homeLanding"] == "map"
-    assert 'data-world-landing="desk"' in _client(app, "bob").get("/").text             # another person keeps the default
-
-
-def test_the_landings_read_through_the_search_inside_a_workspace(backend, monkeypatch):
-    app = _app(backend, monkeypatch)
-    server_answers.follow(app, {"product": "Drishti", "edition": None, "lenses": ["risk", "world"]})
-    sent: list = []
-    _world_searches(backend, monkeypatch, sent)
-    c = _client(app)
-    assert c.get("/api/home/search", params={"q": "ECON limit 1"}).status_code == 404     # no lens: no landing read
-    c.post("/lens/world")
-    r = c.get("/api/home/search", params={"q": "ECON where GDP_USD_BN > 0 order by GDP_USD_BN desc limit 12"})
-    assert r.status_code == 200 and r.json()["matched"] == 213
-    assert sent[-1][0] == "ECON where GDP_USD_BN > 0 order by GDP_USD_BN desc limit 12"
-    assert c.get("/api/home/search", params={"q": "VRES limit 1"}).status_code == 200    # a lens hides no command
-    for word in ("FORM", "DATAMAP"):                                                     # a word is not a landing's read
-        r = c.get("/api/home/search", params={"q": word})
-        assert r.status_code == 404 and r.json()["code"] == "DRS-4023", word
-    c.post("/lens/risk")
-    assert c.get("/api/home/search", params={"q": "ECON limit 1"}).status_code == 200
-
-
 def test_two_lenses_each_person_opens_either_and_switches_between_them(backend, monkeypatch):
     app = _app(backend, monkeypatch)
     server_answers.follow(app, {"product": "Drishti", "edition": None, "lenses": ["risk", "world"]})
@@ -277,15 +220,13 @@ def test_two_lenses_each_person_opens_either_and_switches_between_them(backend, 
     assert "Leave Drishti Risk" in page and "Switch to Drishti World" in page and "Open Drishti Risk" not in page
     assert _menu_links(page).index("/lens/leave") < _menu_links(page).index("/lens/world")
     assert _opens_home(alice)                                                           # the Risk lens opens the risk manager's Home
-    alice.post("/home/landing/map")                                                      # Risk offers no landing now: nothing is kept
     alice.post("/lens/world")                                                            # ... switching: no need to leave first
     assert app.state.store["alice"]["lens"] == "world"
     page = alice.get("/t").text
     assert "/var" in _menu_links(page) and "/forms" in _menu_links(page)                  # World hides nothing
     assert "Leave Drishti World" in page and "Switch to Drishti Risk" in page
-    assert 'data-world-landing="desk"' in alice.get("/").text                           # World's default (Risk has no landings to choose from now)
+    assert _opens_home(alice)                                                           # World's landing is retired too: signed in, / opens the Home
     assert alice.get("/var").status_code == 200
-    alice.post("/home/landing/explorer")
     alice.post("/lens/risk")
     assert _opens_home(alice)                                                           # back in Risk: its Home
     # bob, at the same time, sees the full product with both links
@@ -297,14 +238,6 @@ def test_two_lenses_each_person_opens_either_and_switches_between_them(backend, 
     assert "/lens/risk" in _menu_links(back) and "/lens/world" in _menu_links(back) and 'data-product="Drishti"' in back
 
 
-def test_a_landing_template_must_be_a_home_landing_page():
-    from core.edition import Edition
-    assert Edition("x", {"home": {"template": "../base.html"}}).landing_template == "landing.html"
-    assert Edition("x", {"home": {"template": "external-data:world_landing.html"}}).landing_template == "external-data:world_landing.html"
-    assert Edition("x", {"home": {"landings": ["desk", "explorer"], "titles": {"explorer": "Look up"}}}).landing_titles() == \
-        {"desk": "Risk desk", "explorer": "Look up"}
-
-
 # ---- Drishti Market (2.9.7): the third edition, its landings (desk, explorer, quality), and three lenses -------------------------------
 
 
@@ -312,36 +245,6 @@ def test_a_landing_template_must_be_a_home_landing_page():
 def market():
     from market_fake import MarketBackend
     yield MarketBackend()
-
-
-def test_market_home_offers_desk_explorer_and_quality_and_remembers_the_choice(market, monkeypatch):
-    app = _app(market, monkeypatch)
-    _workspace(app, "market")
-    c = _client(app)
-    home = c.get("/").text
-    assert 'data-market-landing="desk"' in home and "data-world-landing" not in home and "data-risk-landing" not in home
-    assert "/static/js/drishti_market-landing.js" in home and "/static/css/drishti_market-landing.css" in home
-    for card in ("CRV CRV-USD-OIS", "FXV FXV-EURUSD", "IRV IRV-USD", "FIX FIX-SOFR"):
-        assert f'data-home-card="{card}"' in home, card
-    assert ">Market desk<" in home and ">Explorer<" in home and ">Quality<" in home
-    assert 'data-ml-tile="exceptions"' in home and 'href="/home/landing/quality"' in home
-    assert c.post("/home/landing/explorer", follow_redirects=False).status_code == 303
-    assert app.state.store["alice"]["homeLanding"] == "explorer"
-    explorer = c.get("/").text
-    assert 'data-market-landing="explorer"' in explorer and 'id="mlCmd"' in explorer
-    assert "CRV CRV-CAD-GOVT" in explorer and "CORR CORR-G10FX" in explorer                         # the chips
-    for gid in ("rates", "fx", "credit", "equity"):
-        assert f'data-ml-group="{gid}"' in explorer, gid
-    at = explorer.index("data-ml-recents")
-    recents = explorer[at:explorer.index("</ul>", at)]
-    assert "CRV CRV-USD-OIS" in recents and "FXV FXV-EURUSD" in recents
-    assert recents.count(">CRV CRV-USD-OIS<") == 1                                                    # once each; a lens hides none
-    quality = c.post("/home/landing/quality").text
-    assert 'data-market-landing="quality"' in quality and 'data-stale-days="2"' in quality
-    assert "no update in 2 business days" in quality
-    assert "Impact on VaR and valuations comes in a later release" in quality and "VaR at stake" not in quality
-    c.post("/home/landing/map")                                                         # a World landing is not Market's: not kept
-    assert app.state.store["alice"]["homeLanding"] == "quality"
 
 
 def test_the_market_figures_are_read_inside_a_workspace(market, monkeypatch):
@@ -361,14 +264,6 @@ def test_the_market_figures_are_read_inside_a_workspace(market, monkeypatch):
     assert c.get("/api/home/search", params={"q": "CRV limit 1"}).json()["matched"] == 28
 
 
-def test_the_stale_threshold_comes_from_the_edition_file(market, monkeypatch):
-    app = _app(market, monkeypatch)
-    _workspace(app, "market")
-    app.state.editions.lenses["market"].spec["quality"] = {"stale-days": 5}
-    page = _client(app).post("/home/landing/quality").text
-    assert 'data-stale-days="5"' in page and "no update in 5 business days" in page   # the checks' threshold: MarketLandingRecordTest
-
-
 def test_three_lenses_each_person_opens_any_and_switches_between_them(market, monkeypatch):
     app = _app(market, monkeypatch)
     server_answers.follow(app, {"product": "Drishti", "edition": None, "lenses": ["risk", "world", "market"]})
@@ -384,15 +279,14 @@ def test_three_lenses_each_person_opens_any_and_switches_between_them(market, mo
     assert "/var" in _menu_links(page) and "/forms" in _menu_links(page)                  # Market hides nothing
     assert "Leave Drishti Market" in page and "Switch to Drishti Risk" in page and "Switch to Drishti World" in page
     assert "Open Drishti Market" not in page and "Switch to Drishti Market" not in page
-    assert 'data-market-landing="desk"' in alice.get("/").text
-    alice.post("/home/landing/quality")
+    assert _opens_home(alice)                                                           # the Market landing is retired: the Home
     alice.post("/lens/world")                                                           # switching: no need to leave first
-    assert 'data-world-landing="desk"' in alice.get("/").text                          # quality is not World's: its default
+    assert _opens_home(alice)
     assert "Switch to Drishti Market" in alice.get("/t").text
     alice.post("/lens/risk")
     assert _opens_home(alice)                                                           # the Risk lens opens the risk manager's Home
     alice.post("/lens/market")
-    assert 'data-market-landing="quality"' in alice.get("/").text                      # the choice made in Market is kept
+    assert _opens_home(alice)
     assert alice.get("/var").status_code == 200
     alice.post("/lens/leave")
     assert "lens" not in app.state.store["alice"]
@@ -458,12 +352,11 @@ def test_four_lenses_each_person_opens_any_and_switches_between_them(trading, mo
     assert "/var" in _menu_links(page) and "/forms" in _menu_links(page)                  # Trading hides nothing
     assert "Leave Drishti Trading" in page and all(f"Switch to Drishti {n}" in page for n in ("Risk", "World", "Market"))
     assert _opens_home(alice)                                                           # the Trading lens opens the trader's Home
-    alice.post("/home/landing/desk")                                                    # Market's desk landing
     alice.post("/lens/market")
-    assert 'data-market-landing="desk"' in alice.get("/").text                         # desk is Market's too: kept
+    assert _opens_home(alice)
     assert "Switch to Drishti Trading" in alice.get("/t").text
     alice.post("/lens/world")
-    assert 'data-world-landing="desk"' in alice.get("/").text
+    assert _opens_home(alice)
     alice.post("/lens/trading")
     assert _opens_home(alice)
     alice.post("/lens/leave")

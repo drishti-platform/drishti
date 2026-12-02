@@ -90,3 +90,49 @@ panels:
         - { label: Light, bind: "upper(@.LIGHT) + ' ' + @.TONE" }
         - { label: Days, bind: "@.STRIP" }
         - { label: Note, bind: "@.NOTE" }
+
+  stress:                                  # the firm under each stress scenario against its limit (home_stress; absent until the stress results are served)
+    tables: [ home_stress ]
+    requires: STRESS
+    place: { rows: 8, open: "STRESS {SCENARIO}" }
+    sutra:
+      kind: table
+      title: "Stress scenarios · ${size($.home_stress)}"
+      search: false
+      rows: "$.home_stress"
+      empty: "No stress result for the business date"
+      columns:
+        - { label: Scenario, bind: "@.SCENARIO" }
+        - { label: P&L, bind: "@.PNL", fmt: compact }
+        - { label: Limit, bind: "@.LIMIT", fmt: compact }
+
+  margin-calls:                            # margin calls due or disputed (home_margin_calls; absent until the collateral engine serves it)
+    tables: [ home_margin_calls ]
+    requires: COLL
+    place: { draw: { State: chip }, rows: 8, open: "COLL CPTY:{CPTY}" }
+    sutra:
+      kind: table
+      title: "Margin calls · ${size($.home_margin_calls)}"
+      search: false
+      rows: "$.home_margin_calls"
+      empty: "No margin call is due"
+      columns:
+        - { label: Counterparty, bind: "@.CPTY" }
+        - { label: Amount, bind: "@.AMOUNT", fmt: compact }
+        - { label: Due, bind: "@.DUE" }
+        - { label: State, bind: "@.STATE + ' ' + @.TONE" }
+
+  model-runs:                              # last night's model runs: state, how long, the result (home_model_runs; absent until the run ledger is served)
+    tables: [ home_model_runs ]
+    place: { draw: { State: chip }, rows: 8, open: "{COMMAND}" }
+    sutra:
+      kind: table
+      title: "Model runs · ${size($.home_model_runs[?@.TONE == 'bad'])} failed of ${size($.home_model_runs)}"
+      search: false
+      rows: "$.home_model_runs"
+      empty: "No model run since the cut-off"
+      columns:
+        - { label: Run, bind: "@.RUN" }
+        - { label: Model, bind: "@.MODEL" }
+        - { label: State, bind: "@.STATE + ' ' + @.TONE" }
+        - { label: Took, bind: "@.TOOK" }

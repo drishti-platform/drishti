@@ -22,7 +22,9 @@ kpis:
   - { label: My ES,      engine: var, measure: ES,       args: { level: 0.975, horizon: 1, scope: own-desk }, fmt: compact, history: 30, open: "VAR BANK" }
   - { label: Limit use,  engine: var, measure: LIM_USE,  args: { scope: own-desk }, fmt: pct0, history: 30, open: "LIM" }
   - { label: Breaches 250d, engine: var, measure: BREACHES, args: { scope: own-books, window: 250 }, fmt: amount0, history: 30, open: "VHIST BANK" }
-  - { label: Open risk,  engine: var, measure: DV01,     args: { scope: own-books }, fmt: compact, history: 30, open: "SENS" }
+  - { label: Open risk DV01, engine: trading, measure: DV01, fmt: compact, open: "SENS" }
+  - { label: Live trades, engine: trading, measure: TRADES, fmt: count, open: "TRD" }
+  - { label: New today,  engine: trading, measure: NEW_TODAY, fmt: count, open: "TRD" }
   - { label: Late loads, engine: platform, measure: LOADS_LATE, fmt: count, open: "LOADS" }
   - { label: Open alerts, engine: platform, measure: ALERTS, fmt: count, open: "ALERTS" }
 follow:

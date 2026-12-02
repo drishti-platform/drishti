@@ -32,7 +32,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * The generic Home template (docs/architecture/ROLE_HOME_SUTRAS.md 6) over the real files of {@code config/homes}: every templated Home, every
+ * The generic Home template (docs/architecture/ROLE_HOME_SUTRAS.md 6) over the real files of {@code config/homes}: every one of the twelve Homes (all are templated), every
  * layout, compiles with the real Rachana registry with every table present and with none; a panel whose table is absent is left out and its
  * area re-flowed; the large picture names the same areas; the painter hints (dense, tiles, line, chips, drawn cells) are written; nothing in
  * the template or the kernel's panels names a domain.
@@ -46,7 +46,8 @@ class HomeTemplateTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"risk-manager", "trader", "operations"})
+    @CsvSource({"risk-manager", "trader", "operations", "risk-officer", "credit-officer", "desk-head", "risk-controller", "quant", "market-data", "economist",
+            "administrator", "genomicist"})
     void everyLayoutCompilesWithEveryTableAndWithNone(String home) throws IOException {
         HomeCatalogue c = catalogue();
         assertEquals(Map.of(), c.faults());
@@ -75,7 +76,8 @@ class HomeTemplateTest {
 
     /** One way: every templated Home, in every layout, shows the person's own (needs you) and the visit (since you were here). */
     @ParameterizedTest
-    @CsvSource({"risk-manager", "trader", "operations"})
+    @CsvSource({"risk-manager", "trader", "operations", "risk-officer", "credit-officer", "desk-head", "risk-controller", "quant", "market-data", "economist",
+            "administrator", "genomicist"})
     void everyLayoutCarriesNeedsYouAndTheVisit(String home) {
         HomeCatalogue c = catalogue();
         HomeDefinition d = c.find(home).orElseThrow();
@@ -90,7 +92,8 @@ class HomeTemplateTest {
      * its data (not sparse, not cluttered), the large picture wider than the main one, and no area holding more than four panels.
      */
     @ParameterizedTest
-    @CsvSource({"risk-manager", "trader", "operations"})
+    @CsvSource({"risk-manager", "trader", "operations", "risk-officer", "credit-officer", "desk-head", "risk-controller", "quant", "market-data", "economist",
+            "administrator", "genomicist"})
     void theFoldBudgetHoldsInBothDirections(String home) {
         HomeCatalogue c = catalogue();
         HomeDefinition d = c.find(home).orElseThrow();

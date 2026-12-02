@@ -15,7 +15,7 @@
 -->
 # Role Home Sutras: how a Home is built, chosen, arranged and kept current
 
-**Status: built (milestone H1); the generic Home template (section 7) built 2026-12-01 for the risk manager, the trader and operations. Written 2026-11-22 (the owner chose the hybrid: "Exceptions first" and "Since yesterday 17:00" on top of the
+**Status: built (milestone H1); the generic Home template (section 7) built 2026-12-01: phase 1 the risk manager, the trader and operations, phase 2 the other nine, so all twelve Homes are on it. Written 2026-11-22 (the owner chose the hybrid: "Exceptions first" and "Since yesterday 17:00" on top of the
 KPI strip and mnemonic bar; "arrange my Home" is an option).**
 The mock-ups are role-homes/H-risk-manager.html and H-trader.html (branch wip/i7b-products, lenses mock-ups). The model of a Home (a named file
 that roles point to) is the i7b plan (branch wip/i7b-products) 3.2; this document fills in the screens and the new server feature.
@@ -30,7 +30,7 @@ that roles point to) is the i7b plan (branch wip/i7b-products) 3.2; this documen
 | Role to Home | the role definition's `home` field (I7B decision 10), preset by the distribution (`homes.roles`), edited in Admin, Roles | many roles may name one Home |
 | The person's start Home | their settings key `home` | one role: no picker; several: the picker; an administrator: all (I7B 3.2) |
 
-Written now: **risk-manager** and **trader** (`config/homes/banking/`). To do, one Home each, from the same fragments:
+Written now: all twelve Homes, each a `.home.yaml` of the template (section 7; the table of the twelve is there). The list below is the first plan, kept for the fragments it names; the Homes are the template's panels, not Sutra files:
 
 | Role | Working area (fragments) | Needs first |
 |---|---|---|
@@ -223,8 +223,10 @@ layouts:
 ```
 
 **The panel library** is the `*.panels.yaml` files beside the Homes: the kernel's in `config/homes/core/core.panels.yaml` (status, kpis, exceptions,
-needs, changes, watchlist, health, table-days, load-log, components, activity, launch: they name no domain) and each module's own
-(`config/homes/banking/banking.panels.yaml`: desk-limits, book-limits, exposure, backtest). A panel is a Sutra panel (a `table`, its rows clicking
+needs, changes, watchlist, health, table-days, load-log, components, checks, nodes, calendar, news, activity, launch: they name no domain) and each module's own
+(`config/homes/banking/banking.panels.yaml`: desk-limits, book-limits, exposure, backtest, stress, margin-calls, model-runs; the trading module's `config/homes/trading/`: positions,
+book-pnl, movers, blotter, traders; market data's: market-moves, market-groups, market-curve, market-freshness; genomics': gwas-top, clinvar, cohorts, genomics-loads, genomics-needs; the economist's: indicators).
+A panel name is unique across the libraries, and a library names only its own domain (a test refuses a domain word in the kernel's). A panel is a Sutra panel (a `table`, its rows clicking
 through to their command: `place.open`, such as `VAR DESK {DESK}`, filled by the server from the row and set as the row's host effect `open`), the home tables it reads, an optional mnemonic it `requires`, and how the painter shows it
 (`place`: `present: tiles | line | chips`, `draw: {column: spark | bullet | strip | chip | toned}`, `rows`: the most rows before it scrolls). Every
 figure, change, tone, series and share is a column the server computed (`HomeFigures`): `VALUE_TEXT`, `DELTA_TEXT`/`DELTA_TONE`, `HIST`
@@ -239,15 +241,20 @@ checked"). A panel whose mnemonic is not active is left out.
 
 **The platform's own tables** (`PlatformHome`, no module needed, read as the person): `home_status`, `home_health` (each connector: state, kinds,
 last update), `home_table_days` (each dated kind over its last 14 days: held, a gap, not yet, from the connector's own held dates and the load
-expectations), `home_load_log` (today's loads), `home_components` (engines and modules of the health board); and the engine `platform` of the
+expectations), `home_load_log` (today's loads), `home_components` (engines and modules of the health board), `home_checks` (the sign-off checklist: sources reachable, feeds on time, loads complete, tables current, engines and
+modules, the person's alerts, the approvals they may decide; each step a chip, a detail and the command that opens it: the server's own counts in the order the data travels, not a workflow) and
+`home_nodes` (the cluster's members: state, role, version, how long up; none without a cluster); and the engine `platform` of the
 measures files: `SOURCES`, `SOURCES_UP`, `SOURCES_STALE`, `SOURCES_DOWN`, `KINDS`, `KINDS_BEHIND`, `LOADS_TODAY`, `LOADS_FAILED`, `LOADS_LATE`,
-`ENGINES`, `ENGINES_UP`, `MODULES`, `MODULES_UP`, `ALERTS`. Exception rules beside the measure rules: `source-down`, `source-stale`, `kind-gap`,
+`ENGINES`, `ENGINES_UP`, `MODULES`, `MODULES_UP`, `ALERTS`, `APPROVALS` (the approvals the person may decide), `NODES`, `NODES_UP`. Exception rules beside the measure rules: `source-down`, `source-stale`, `kind-gap`,
 `kind-behind`.
 
 **What changed, and why.** Until the `changes` engine is hosted (R2), `home_changes` is the followed measures by subject now against the previous
 business day as the person sees them, kept past the measure's thresholds, largest relative move first; WHY names the largest moves of the subjects
 one level beneath (a desk's books: `MeasureSource.beneath`, the VaR engine's own node figures). That is a list of the children's own moves, not an
 attribution. A follow names its command (`open: "VAR DESK {subject}"`) and format.
+
+**The watchlist carries figures.** A pin whose kind a followed measure has (a desk, a counterparty, a book, a cohort: `follow:` of the Home's measures file) carries the measure's figure as the
+person sees it now and its change since the previous business day (`MEASURE`, `VALUE_TEXT`, `CHANGE_CELL`); a pin nothing follows is its kind and id.
 
 **Per row history.** A use table (`MeasureSource.limitTables`) carries `HIST`, the subject's measure over the held days of the last 30, and the
 table's `extras` (the desk's ES beside its VaR); `home_book_limits` is VaR by book. `home_backtest_summary` (banking) is the engine's own backtest of
@@ -257,6 +264,37 @@ the firm's history: days, exceptions, light, Kupiec p and the tick strip.
 1920×1080 has at least its minimum of panels and figures above the fold, no panel taller than the fold with fewer than ten figures, every KPI tile a
 change or a note, nothing scrolling sideways, and its pictures recorded.
 
-| Built (phase 1, 2026-12-01) | Left (phase 2) |
-|---|---|
-| the template, the panel library, the platform tables and KPIs, per-row history and extras, the changes fallback, the backtest summary, the layout variant per person; Homes: risk manager (cockpit, wall), trader (cockpit, books), operations (wall, cockpit) | the other nine Homes (CRO, credit, desk head, risk controller, quant, market data, economist, administrator, genomicist) on the template; the trading module's positions and blotter tables (`home_positions`, `home_blotter`: the trader's first panel); stress, calendar, news, watchlist values, `home_checks`, `home_platform`; retiring the Market and World landings |
+### The twelve Homes (phase 2, 2026-12-01)
+
+Every Home is a `.home.yaml` + `.measures.yaml` of the template; the first layout is the one the design (`home-redesign-ideas.md` section 5) recommends, the other the second variant
+a person may pick. Panels of a table nobody serves are named in their layouts and left out until it is served (marked "not served yet").
+
+| Home (folder, modules) | Layouts | KPIs (6 to 10) | Panels |
+|---|---|---|---|
+| risk-manager (banking) | cockpit, wall | VaR, ES, P&L, limit use, PFE, breaches, sources, late loads | exceptions, changes, needs, watchlist, desk-limits, exposure, backtest, health, table-days, activity (phase 1) |
+| trader (banking) | cockpit, books | P&L, VaR, ES, limit use, breaches, DV01, live trades, new today, late loads, alerts | book-limits, book-pnl, positions, blotter, movers, exceptions, needs, changes, backtest, health, watchlist, activity |
+| operations (core) | wall, cockpit | sources, stale, late, failed, loads, tables behind, engines, modules, alerts | table-days, load-log, exceptions, needs, health, components, activity (phase 1) |
+| risk-officer, the CRO (banking) | onescreen, structure | VaR, ES, limit use, PFE, breaches, day P&L, desks near limit, counterparties near limit, sources, late loads | exceptions, changes, needs, watchlist, desk-limits, book-limits, exposure, backtest, stress (not served yet), health, table-days, activity |
+| credit-officer (banking) | cockpit, wall | PFE, counterparties, near limit, at limit, no limit set, alerts, sources, late loads | exceptions, changes, needs, watchlist, exposure, margin-calls (not served yet), health, news (not served yet), table-days, activity |
+| desk-head, new (banking) | cockpit, wall | desk VaR, ES, limit use, day P&L, breaches, live trades, new, amended, late loads | traders, book-limits, book-pnl, movers, blotter, exceptions, changes, needs, watchlist, backtest, health, activity |
+| risk-controller, new (core) | checklist, wall | sources, late loads, loads, failed, tables behind, engines, modules, alerts | checks, exceptions, health, load-log, needs, table-days, components, activity, watchlist |
+| quant (banking) | cockpit, wall | VaR, ES, breaches, day P&L, limit use, desks near limit, sources, tables behind | model-runs (not served yet), backtest, exceptions, desk-limits, book-limits, changes, table-days, needs, health, activity |
+| market-data (market-data) | wall, quality | USD OIS 10Y, 2s10s, EUR/USD vol, CDS median (each with its day change), checks clean, critical, warnings, moves past 3 sigma, sources | market-moves, market-groups, market-curve, market-freshness, exceptions, needs, health, table-days, watchlist, activity |
+| economist (external-data) | cockpit, wall | sources, stale, tables tracked and behind, loads, failed, late, alerts | calendar, indicators, news (none served yet: the economy module has no server part), exceptions, needs, table-days, health, watchlist, load-log, activity |
+| administrator, new (core) | cockpit, wall | nodes, engines, modules, sources, failed loads, late loads, alerts, approvals waiting | nodes, components, exceptions, needs, watchlist, health, load-log, table-days, checks, activity |
+| genomicist (genomics) | cockpit, wall | samples, variants, genome-wide hits, cohorts, genes followed, traits tested, ClinVar updates, tables loaded | gwas-top, clinvar, cohorts, genomics-loads, genomics-needs, exceptions, changes, needs, watchlist, health, activity |
+
+The role to Home map is `drishti.homes.roles` (the new Homes: `desk-head`, `risk-controller` and `middle-office`, `platform-admin`); an administrator is offered every Home whose modules are on.
+
+**The trading module's tables** (`TradingHome`, served to the trader and the desk head only, read as the person, scope = their books, or the desk for the desk head): `home_positions` (the largest positions by VaR
+contribution), `home_book_pnl` (valuation and P&L by book), `home_movers` (overnight valuation moves), `home_blotter` (today's new, amended and cancelled trades), `home_traders` (the desk by trader), and the
+engine `trading` (`DAY_PNL`, `MTM`, `DV01`, `TRADES`, `BOOKS`, `NEW_TODAY`, `AMENDED_TODAY`, `CANCELLED_TODAY`, the business date only). P&L, MtM and DV01 are the supplied valuations (Drishti never prices); a person
+the module cannot place on books or a desk reads empty tables.
+
+**The banking module's counts**: `DESKS`, `DESKS_NEAR` (limit use 80% or more), `DESKS_AT` (95%), `BOOKS...` on the engine `var`; `CPTY`, `CPTY_NEAR`, `CPTY_AT`, `CPTY_NOLIMIT` on `exposure`. **Market data** (`marketdata`):
+the desk's four tiles with their day change (`TILE1`..`TILE4`), the data checks (`CHECKED`, `CLEAN`, `CRITICAL`, `WARNINGS`) and the moves (`MOVES`, `MOVES_3S`); tables `market_groups` (moves by asset class), `market_curve`
+with its slope, `market_moves` with the move and its sigma as drawn cells. **Genomics** adds `genomics_cohorts` and the measures `COHORTS`, `GENES`, `TRAITS`, `CLINVAR_NEW`, `FEEDS`, `FEEDS_ALL`.
+
+| Built (phase 1, 2026-12-01) | Built (phase 2, 2026-12-01) | Left |
+|---|---|---|
+| the template, the panel library, the platform tables and KPIs, per-row history and extras, the changes fallback, the backtest summary, the layout variant per person; risk manager, trader, operations | the other nine Homes on the template (above), `home_checks`, `home_nodes`, watchlist values, the trading module's positions, book P&L, movers, blotter and traders, banking and market-data counts, genomics cohorts; the Market and World landings retired | the tables no module serves yet: stress, margin calls, model runs, calendar, news, indicators (their panels are in the layouts and appear when served); failed sign-ins, signed-in people and disk for the administrator; P&L against VaR and the correlation movers; the economy module's server part |

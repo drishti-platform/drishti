@@ -79,6 +79,9 @@ final class ExposureHomeMeasures implements MeasureSource {
 
     @Override
     public OptionalDouble kpi(Principal p, String measure, Map<String, Object> args, LocalDate date) {
+        if (measure.startsWith("CPTY")) {
+            return counted(p, measure, date);
+        }
         if (!"PFE".equals(measure)) {
             return OptionalDouble.empty();
         }
@@ -94,6 +97,28 @@ final class ExposureHomeMeasures implements MeasureSource {
         } catch (RuntimeException e) {
             return OptionalDouble.empty();
         }
+    }
+
+    /**
+     * The counterparties the person sees: {@code CPTY}, {@code CPTY_NEAR} (a credit limit, exposure 80% of it or more), {@code CPTY_AT} (95% or more)
+     * and {@code CPTY_NOLIMIT} (no limit set); empty when the engine has no counterparty for the date.
+     */
+    private OptionalDouble counted(Principal p, String measure, LocalDate date) {
+        if (!holds(date)) {
+            return OptionalDouble.empty();                    // an empty day never opens an engine session
+        }
+        List<Counterparty> all = counterparties(p, date);
+        if (all.isEmpty()) {
+            return OptionalDouble.empty();
+        }
+        java.util.function.Predicate<Counterparty> limited = c -> c.limit != null && c.limit > 0;
+        return switch (measure) {
+            case "CPTY" -> OptionalDouble.of(all.size());
+            case "CPTY_NEAR" -> OptionalDouble.of(all.stream().filter(limited).filter(c -> c.value / c.limit >= 0.8).count());
+            case "CPTY_AT" -> OptionalDouble.of(all.stream().filter(limited).filter(c -> c.value / c.limit >= 0.95).count());
+            case "CPTY_NOLIMIT" -> OptionalDouble.of(all.stream().filter(limited.negate()).count());
+            default -> OptionalDouble.empty();
+        };
     }
 
     @Override

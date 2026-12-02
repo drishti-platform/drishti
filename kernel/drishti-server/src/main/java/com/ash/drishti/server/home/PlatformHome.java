@@ -17,6 +17,7 @@ package com.ash.drishti.server.home;
 
 import com.ash.drishti.api.SourcePlugin;
 import com.ash.drishti.engine.source.SourceRegistry;
+import com.ash.drishti.kernel.api.home.HomeFigures;
 import com.ash.drishti.kernel.api.home.HomeData;
 import com.ash.drishti.kernel.api.home.HomeTable;
 import com.ash.drishti.kernel.api.home.MeasureSource;
@@ -75,9 +76,17 @@ public final class PlatformHome implements MeasureSource {
     private final HomeClock clock;
     private final BiPredicate<Principal, String> mayOpen;
     private final HomePersonal personal;
+    private final Supplier<com.ash.drishti.server.net.NetService> net;
 
     public PlatformHome(Supplier<SourceRegistry> registry, Supplier<LifecycleService> board, Supplier<LoadService> loads,
             Supplier<List<ExpectationService.State>> attention, HomeClock clock, BiPredicate<Principal, String> mayOpen, HomePersonal personal) {
+        this(registry, board, loads, attention, clock, mayOpen, personal, () -> null);
+    }
+
+    public PlatformHome(Supplier<SourceRegistry> registry, Supplier<LifecycleService> board, Supplier<LoadService> loads,
+            Supplier<List<ExpectationService.State>> attention, HomeClock clock, BiPredicate<Principal, String> mayOpen, HomePersonal personal,
+            Supplier<com.ash.drishti.server.net.NetService> net) {
+        this.net = net;
         this.registry = registry;
         this.board = board;
         this.loads = loads;
@@ -199,6 +208,9 @@ public final class PlatformHome implements MeasureSource {
             case "MODULES" -> count(components().stream().filter(c -> c.type() == com.ash.drishti.api.lifecycle.Lifecycle.Type.MODULE).count());
             case "MODULES_UP" -> count(components().stream().filter(c -> c.type() == com.ash.drishti.api.lifecycle.Lifecycle.Type.MODULE && !c.counts()).count());
             case "ALERTS" -> count(personal.alerts(p).stream().filter(a -> !"resolved".equals(a.get("stage"))).count());
+            case "APPROVALS" -> count(waiting(p));
+            case "NODES" -> count(nodes().size());
+            case "NODES_UP" -> count(nodes().stream().filter(m -> m.state() == com.ash.drishti.net.member.MemberState.ALIVE).count());
             default -> OptionalDouble.empty();
         };
     }
@@ -354,6 +366,86 @@ public final class PlatformHome implements MeasureSource {
             String state = x.health().state().name();
             out.add(row("NAME", x.name(), "TYPE", x.type().word(), "STATE", state, "NOTE", String.join("; ", x.health().reasons()),
                     "TONE", "UP".equals(state) ? "ok" : "DOWN".equals(state) ? "bad" : "warn"));
+        }
+        return out;
+    }
+
+    // ---- the checks and the nodes ----------------------------------------------------------------------------------------------
+
+    /** The cluster's members (this node alone when it runs without a cluster), this node first. */
+    List<com.ash.drishti.net.member.Member> nodes() {
+        com.ash.drishti.server.net.NetService n = net.get();
+        if (n == null || n.node().isEmpty()) {
+            return List.of();
+        }
+        var table = n.node().get().table();
+        List<com.ash.drishti.net.member.Member> out = new ArrayList<>(table.entries());
+        out.sort(Comparator.comparing((com.ash.drishti.net.member.Member m) -> !m.nodeId().equals(table.self().nodeId())).thenComparing(m -> m.nodeId()));
+        return out;
+    }
+
+    /** The approvals in the person's inbox they may decide now (not their own item, not one already decided). */
+    private long waiting(Principal p) {
+        return personal.inbox(p).stream().filter(e -> e.item().pending() && e.item().mayDecide()).count();
+    }
+
+    private static String chip(String word, String tone) {
+        return word + " " + tone;
+    }
+
+    /**
+     * The checks a person certifies the data on, in the order the data travels (a checklist of the server's own counts, never a workflow):
+     * STEP, STATE (a chip: {@code "OK ok"}, {@code "LATE warn"}, {@code "FAILED bad"}), DETAIL, TONE and COMMAND.
+     */
+    List<Map<String, Object>> checks(HomeTable.Context c) {
+        Principal p = c.person();
+        List<Map<String, Object>> out = new ArrayList<>();
+        List<Source> src = sources(p);
+        if (!src.isEmpty()) {
+            long up = src.stream().filter(s -> "UP".equals(s.state()) && !s.stale()).count();
+            boolean down = src.stream().anyMatch(s -> "DOWN".equals(s.state()));
+            out.add(row("STEP", "1 Sources reachable", "STATE", up == src.size() ? chip("OK", "ok") : down ? chip("DOWN", "bad") : chip("STALE", "warn"),
+                    "DETAIL", up + " of " + src.size() + " up and current", "TONE", up == src.size() ? "ok" : down ? "bad" : "warn", "COMMAND", "HEALTH"));
+        }
+        List<ExpectationService.State> f = flagged(p);
+        long failed = f.stream().filter(s -> ExpectationService.FAILED.equals(s.state())).count(), late = f.size() - failed;
+        out.add(row("STEP", "2 Feeds on time", "STATE", late == 0 ? chip("OK", "ok") : chip("LATE", "warn"),
+                "DETAIL", late == 0 ? "every expected feed arrived" : late + " late or missing", "TONE", late == 0 ? "ok" : "warn", "COMMAND", "FEEDS"));
+        List<LoadRecord> today = today(p);
+        long bad = today.stream().filter(r -> LoadRecord.FAILED.equals(r.status())).count();
+        out.add(row("STEP", "3 Loads complete", "STATE", failed + bad == 0 ? chip("OK", "ok") : chip("FAILED", "bad"),
+                "DETAIL", today.size() + " loaded today" + (failed + bad == 0 ? "" : ", " + Math.max(failed, bad) + " failed"), "TONE", failed + bad == 0 ? "ok" : "bad", "COMMAND", "LOADS"));
+        List<Kind> kinds = kinds(p);
+        long behind = kinds.stream().filter(k -> k.behind() > 0).count(), gaps = kinds.stream().filter(k -> k.gaps() > 0).count();
+        if (!kinds.isEmpty()) {
+            out.add(row("STEP", "4 Tables current", "STATE", gaps > 0 ? chip("GAPS", "bad") : behind > 0 ? chip("BEHIND", "warn") : chip("OK", "ok"),
+                    "DETAIL", kinds.size() + " dated tables, " + behind + " behind, " + gaps + " with gaps", "TONE", gaps > 0 ? "bad" : behind > 0 ? "warn" : "ok", "COMMAND", "LOADS"));
+        }
+        List<LifecycleService.Component> comps = components();
+        if (!comps.isEmpty()) {
+            long well = comps.stream().filter(x -> !x.counts()).count();
+            out.add(row("STEP", "5 Engines and modules", "STATE", well == comps.size() ? chip("OK", "ok") : chip("DEGRADED", "warn"),
+                    "DETAIL", well + " of " + comps.size() + " up", "TONE", well == comps.size() ? "ok" : "warn", "COMMAND", "HEALTH"));
+        }
+        long alerts = personal.alerts(p).stream().filter(a -> !"resolved".equals(a.get("stage"))).count();
+        out.add(row("STEP", "6 Alerts handled", "STATE", alerts == 0 ? chip("OK", "ok") : chip("OPEN", "warn"), "DETAIL", alerts + " open for you", "TONE", alerts == 0 ? "ok" : "warn", "COMMAND", "ALERTS"));
+        long waiting = waiting(p);
+        out.add(row("STEP", "7 Approvals decided", "STATE", waiting == 0 ? chip("OK", "ok") : chip("WAITING", "warn"), "DETAIL", waiting + " wait for you", "TONE", waiting == 0 ? "ok" : "warn", "COMMAND", "APPROVALS"));
+        return out;
+    }
+
+    /** The cluster's members: NODE, STATE (a chip), ROLE, VERSION, UP (how long), TAGS, TONE; this node first. */
+    List<Map<String, Object>> nodeRows() {
+        List<Map<String, Object>> out = new ArrayList<>();
+        com.ash.drishti.server.net.NetService n = net.get();
+        String self = n == null ? "" : n.nodeId();
+        Instant now = clock.now();
+        for (var m : nodes()) {
+            boolean alive = m.state() == com.ash.drishti.net.member.MemberState.ALIVE;
+            out.add(row("NODE", m.nodeId(), "STATE", chip(m.state().name(), alive ? "ok" : m.state() == com.ash.drishti.net.member.MemberState.SUSPECT ? "warn" : "bad"),
+                    "ROLE", (m.nodeId().equals(self) ? "this node" : "member") + (m.drained() ? ", drained" : ""), "URL", m.url(), "VERSION", m.version(),
+                    "UP", m.since() <= 0 ? "" : HomeFigures.age(Duration.between(Instant.ofEpochMilli(m.since()), now)), "TAGS", String.join(" ", m.tags()),
+                    "TONE", alive ? "ok" : "warn", "COMMAND", "HEALTH"));
         }
         return out;
     }

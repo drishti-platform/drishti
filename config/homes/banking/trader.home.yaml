@@ -23,32 +23,38 @@ arrange: allow
 measures: trader.measures.yaml
 layout: cockpit
 layouts:
-  cockpit:                                 # A: the working table left, attention right (the owner's pick, 2026-12-01)
+  cockpit:                                 # A: the working tables left, attention right (the owner's pick, 2026-12-01)
     columns: [7, 5]
     areas:
       - "work attention"
-      - "work side"
-      - "visit visit"
+      - "positions side"
+      - "blotter visit"
     large:
       columns: [6, 5, 5]
       areas:
         - "work attention side"
-        - "work attention visit"
+        - "positions blotter visit"
     panels:
-      work: [ book-limits ]                # TODO(phase 2): the trading module's positions and blotter tables (home_positions, home_blotter)
+      work: [ book-limits, book-pnl ]
       attention: [ exceptions, needs, changes ]
+      positions: [ positions ]
       side: [ backtest, health ]
+      blotter: [ blotter, movers ]
       visit: [ watchlist, activity ]
   books:                                   # C: the books first, full width
     columns: [7, 5]
     areas:
       - "work work"
-      - "attention side"
+      - "positions attention"
+      - "blotter side"
     large:
       columns: [7, 5, 4]
       areas:
         - "work attention side"
+        - "positions blotter blotter"
     panels:
-      work: [ book-limits ]
+      work: [ book-limits, book-pnl ]
+      positions: [ positions ]
       attention: [ exceptions, changes ]
+      blotter: [ blotter, movers ]
       side: [ needs, backtest, health, activity ]

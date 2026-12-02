@@ -12,17 +12,31 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# What the economist's Home follows. The indicators are answered by the external-data module's own home table (home_indicators): no KPI of the
-# risk engines applies, so kpis and follow are empty; the change detection has no measures here until the module names some.
+# What the economist's Home follows (docs/architecture/ROLE_HOME_SUTRAS.md 4): the freshness of the public sources the economies, indicators and filings come from (the platform's own counts); the indicators, calendar and headlines are tables the economy module serves.
 home: economist
 reference: { cut-off: "17:00", zone: site, day: previous-business-day }
-kpis: []
-follow: []
+kpis:
+  - { label: Sources up, engine: platform, measure: SOURCES_UP, of: SOURCES, fmt: count, open: "HEALTH" }
+  - { label: Stale sources, engine: platform, measure: SOURCES_STALE, fmt: count, open: "HEALTH" }
+  - { label: Tables tracked, engine: platform, measure: KINDS, fmt: count, open: "LOADS" }
+  - { label: Tables behind, engine: platform, measure: KINDS_BEHIND, of: KINDS, fmt: count, open: "LOADS" }
+  - { label: Loads today, engine: platform, measure: LOADS_TODAY, fmt: count, open: "LOADS" }
+  - { label: Failed today, engine: platform, measure: LOADS_FAILED, fmt: count, open: "LOADS" }
+  - { label: Late loads, engine: platform, measure: LOADS_LATE, fmt: count, open: "LOADS" }
+  - { label: Open alerts, engine: platform, measure: ALERTS, fmt: count, open: "ALERTS" }
+follow: [ ]
 events: [ load ]
 exceptions:
   - { when: load-failed, severity: medium, text: "{subject} failed the load check",     open: "LOADS" }
-  - { when: feed-late,   severity: low,    text: "{subject} is {minutes} minutes late", open: "FEEDS" }
+  - { when: feed-late,         severity: low,    text: "{subject} is {minutes} minutes late",     open: "FEEDS" }
+  - { when: source-down,       severity: high,   text: "{subject} is down",                       open: "HEALTH" }
+  - { when: source-stale,      severity: medium, text: "{subject} is behind its stale-after",      open: "HEALTH" }
+  - { when: kind-gap,          severity: low,    text: "{subject} misses {value} business days",   open: "LOADS {subject}" }
+  - { when: kind-behind,       severity: low,    text: "{subject} is {value} business days behind", open: "LOADS {subject}" }
 mnemonics:
   - { mnemonic: "WEO", about: "World economic outlook" }
   - { mnemonic: "FRED", about: "US economic series" }
   - { mnemonic: "ECO", about: "Economic indicators" }
+  - { mnemonic: "ECON", about: "An economy" }
+  - { mnemonic: "NEWS", about: "News" }
+  - { mnemonic: "LOADS", about: "Loads" }

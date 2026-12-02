@@ -17,6 +17,23 @@
 
 ## i9b (unreleased)
 
+### Homes, phase 2: all twelve Homes on the one Home template
+- **The other nine role Homes are rebuilt on the generic Home template (`home@1`), so every Home is one machinery** (risk officer, credit officer, quant, market data, economist, genomicist, and three new:
+  desk head, risk controller, administrator). Each has two layouts the design (`home-redesign-ideas.md` section 5) calls best (Cockpit or Wall), 8 to 10 figures with their change, a status line, a launch bar,
+  and its working tables; the hand-written Sutras (`*.sutra.yaml`) are gone. Panels come from the panel libraries beside the Homes (`config/homes/<module>/<module>.panels.yaml`): the kernel's stay domain-neutral
+  (new: `checks`, `nodes`, `calendar`, `news`), banking's (`stress`, `margin-calls`, `model-runs`), the trading module's (`positions`, `book-pnl`, `movers`, `blotter`, `traders`), market data's
+  (`market-moves`, `market-groups`, `market-curve`, `market-freshness`), genomics' (`gwas-top`, `clinvar`, `cohorts`, `genomics-loads`, `genomics-needs`) and the economist's (`indicators`). A panel whose table nobody serves is
+  left out and the layout re-flows; masked values draw as the one restricted chip.
+- **Server: every figure computed in Java.** `HomeFigures` moves to the kernel API so modules write figures the same way; the platform serves `home_checks` (the sign-off checklist) and `home_nodes`, and the
+  measures `APPROVALS`, `NODES`, `NODES_UP`; banking counts desks and counterparties near their limit (`DESKS_NEAR`, `CPTY_NEAR`...); the trading module serves `home_positions`, `home_book_pnl`, `home_movers`,
+  `home_blotter`, `home_traders` and the engine `trading` (day P&L, MtM, DV01, live, new and amended trades); market data serves the moves by asset class, the curve's slope, sigma and move cells and the engine `marketdata`
+  (tiles with their day change, data checks, moves past 3 sigma); genomics serves `genomics_cohorts`, evidence and significance chips and six more figures; **the watchlist carries the figure** a Home follows
+  for a pinned desk, counterparty, book or cohort, with its change.
+- **Roles:** `desk-head`, `risk-controller`, `middle-office` and `platform-admin` open the new Homes (`drishti.homes.roles`).
+- **The Market and World landings are retired** like Risk and Trading (templates, scripts, styles and lens landing settings); signed in, `/` opens your Home.
+- Tests: `HomeCoverageTest` (the twelve Homes against what serves them; checks, nodes and the watchlist), `HomeTemplateTest` and `RoleHomesTest` over all twelve, `GenomicsHomeTest`; the browser density guard,
+  a real row click and a phone check for each of the twelve (`test_home_template_browser.py`). Docs: ROLE_HOME_SUTRAS.md section 7, USER_GUIDE Your Home.
+
 ### Lake build
 - **The demo lake builds in a quarter of the time (heap review D3: 1,288 s to 331 s at six threads, 294 s at 24, on a machine under other lanes' load).** `lake demo` takes
   `budget / 2` build processes (was `budget / 4`: six threads gave ONE), each with ONE loader JVM that loads every table it takes (`DrishtiLakeCli serve`:

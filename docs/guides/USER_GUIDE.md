@@ -69,7 +69,7 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 
 | Page | Address | What it is for |
 |---|---|---|
-| Landing | `/` | The start page for a visitor who is signed out; signed in, `/` opens Your Home (in the Market and World lenses, still the lens's landing) |
+| Landing | `/` | The start page for a visitor who is signed out; signed in, `/` opens Your Home |
 | Your Home | `/home` | The role Home, where you land after signing in: figures, exceptions, Needs you, what changed and why, your role's monitors ([Your Home](#your-home)) |
 | Terminal | `/t` | The command line, your pinned entities and example commands |
 | View | `/v/<kind>/<id>` | One entity, laid out in full (for example `/v/trade/MX-20000001`) |
@@ -99,13 +99,32 @@ line (`Ctrl+K` / `⌘K`). Your Home is a set of panels drawn from the figures th
 roles and, like every table, your row rules and masks. The panels are the parts of your role's Home (a Rachana screen of library parts), so a
 panel looks and behaves like the same part anywhere else in Drishti.
 
-**How it reads.** The risk manager's, the trader's and the operations Home use the dense layout: the whole width of the screen, one status
+**How it reads.** Every Home (risk manager, trader, operations, risk officer, credit officer, desk head, risk controller, quant, market data, economist, administrator, genomicist) uses the dense layout: the whole width of the screen, one status
 line (business date, the cut-off, sources, loads, engines), a strip of key figures (each with its change, a 30-day line and its limit or what it
 is counted against), then columns of small tables, exceptions and what needs you top left, and a launch bar of your mnemonics at the bottom. Every
 row opens its function. A panel whose data your server does not have is not shown at all; a panel with nothing to say is one line ("No exceptions:
 every rule of this Home was checked"). From 1600 pixels wide the Home spreads over 16 columns instead of growing its charts. **Layout** in the page
-head switches between the layouts your Home offers (the risk manager's **Cockpit** and **Wall**, the trader's **Cockpit** and **Books**, operations'
-**Wall** and **Cockpit**); your choice is kept on the server.
+head switches between the layouts your Home offers (for example the risk manager's **Cockpit** and **Wall**, the trader's **Cockpit** and **Books**, the market-data analyst's **Wall** and **Quality**,
+the risk controller's **Checklist** and **Wall**); your choice is kept on the server.
+
+**Your role's Home, in one line each.**
+
+| Role | What leads the page |
+|---|---|
+| Risk manager | exceptions, what changed and why, VaR by desk and counterparty exposure against their limits, the backtest |
+| Risk officer (CRO) | the firm on one screen: VaR, ES, exposure and limit use with their change, desks and counterparties near their limit, the backtest, books |
+| Credit officer | the counterparties by use of their limit, worst first, how many are near or at it, what moved and why, margin calls |
+| Trader | your books against their limits and their P&L, the largest positions by VaR contribution, today's blotter, the overnight movers |
+| Desk head | the desk by trader and by book, P&L and VaR against limit, what moved overnight, today's new and amended trades |
+| Risk controller | the sign-off checks in the order the data travels (sources, feeds, loads, tables, engines, alerts, approvals), health by source, the 14-day load state by table |
+| Quant | the model figures by desk with their history, the backtest, the days the data holds |
+| Market data | the biggest moves in standard deviations, by asset class, the USD curve, the data checks, freshness by table |
+| Economist | freshness of the public sources by table, and (when the economy tables are served) indicators, the calendar and headlines |
+| Administrator | nodes, engines and modules, sources and loads, exceptions, the approvals and alerts waiting for you |
+| Genomicist | cohorts, the strongest associations, ClinVar updates for your genes, the genomics data loaded and what needs a file |
+| Operations | the 14-day load state by table, today's loads, exceptions, health, engines and modules |
+
+An administrator is offered every Home whose modules are on (the **Home** picker in the page head). A panel whose data your server does not have yet is left out and its neighbours take the room.
 
 **What is on it**
 
@@ -115,7 +134,7 @@ head switches between the layouts your Home offers (the risk manager's **Cockpit
 - **Needs you:** what waits for you and nobody else, worst first (at most eight): the alerts raised for you that are not resolved or snoozed, and
   the approvals in your inbox that you may decide (four eyes: never your own request). Each row names what it is and opens the page that owns it
   (**ALERTS**, **APPROVALS**). Another person's alerts and approvals never appear here. **Snooze for 4 hours** puts the panel to sleep.
-- **Pinned:** the entities you pinned with **Pin** on a view (up to 20), as kind and id, in the order you pinned them. Empty until you pin one.
+- **Pinned:** the entities you pinned with **Pin** on a view (up to 20), as kind and id, in the order you pinned them; when your Home follows a measure for that kind (a desk's VaR, a counterparty's exposure) the row also shows its figure and its change. Empty until you pin one.
 - **Your role's working panels,** best first for the role. A risk manager sees firm VaR, expected shortfall, the backtest light, limit utilisation by
   desk and exposure against limits; a trader their positions and P&L; a credit officer exposure against limits; an economist the indicators, the
   release calendar and headlines (the external-data module supplies them). Every Home also has **Quick mnemonics**, **Data loads** and

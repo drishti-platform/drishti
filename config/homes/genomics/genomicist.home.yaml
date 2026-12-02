@@ -12,12 +12,57 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# A Home (docs/architecture/ROLE_HOME_SUTRAS.md, 1): the genomicist's. The cards of Your Home are the genomics module's own (its console plugin.yaml); this
-# file makes the Home exist for the roles that name it, so the module's figures, tables and Needs-you items are served to them and to no one else.
+# The genomicist's Home, made from the generic Home template (docs/architecture/ROLE_HOME_SUTRAS.md 7): the proof that the template is domain-neutral (nothing here is banking).
+# What is new in my cohorts. The Manhattan plot is not drawn on a Home (tables before charts); the association table carries its evidence.
 home: genomicist
 title: Genomicist
-description: "Cohort status, the strongest associations, ClinVar updates for the genes you follow, data loads, files that failed validation"
-modules: [ genomics ]                      # offered only while the genomics module is on
-sutra: genomicist.sutra.yaml
+description: "Cohorts, the strongest associations, ClinVar updates for the genes you follow, the genomics data loaded and what needs a file"
+modules: [ genomics ]
+template: home@1
 arrange: allow
 measures: genomicist.measures.yaml
+layout: cockpit
+layouts:
+  cockpit:                                  # A: associations and ClinVar first, cohorts and changes below, what the data needs at the bottom
+    columns: [5, 4, 3]
+    areas:
+      - "gwas clinvar attention"
+      - "cohorts changed rail"
+      - "loads gneeds visit"
+    large:
+      columns: [5, 4, 3, 4]
+      areas:
+        - "gwas clinvar attention visit"
+        - "cohorts changed rail visit"
+        - "loads loads gneeds gneeds"
+    panels:
+      gwas: [ gwas-top ]
+      clinvar: [ clinvar ]
+      attention: [ exceptions ]
+      cohorts: [ cohorts ]
+      changed: [ changes ]
+      rail: [ needs, watchlist ]
+      loads: [ genomics-loads ]
+      gneeds: [ genomics-needs ]
+      visit: [ activity, health ]
+  wall:                                  # B: associations the full height, cohorts and ClinVar beside them
+    columns: [5, 4, 3]
+    areas:
+      - "gwas cohorts attention"
+      - "gwas clinvar changed"
+      - "loads gneeds visit"
+    large:
+      columns: [5, 4, 3, 4]
+      areas:
+        - "gwas cohorts attention visit"
+        - "gwas clinvar changed visit"
+        - "loads loads gneeds gneeds"
+    panels:
+      gwas: [ gwas-top ]
+      cohorts: [ cohorts ]
+      attention: [ exceptions ]
+      clinvar: [ clinvar ]
+      changed: [ changes ]
+      loads: [ genomics-loads ]
+      gneeds: [ genomics-needs ]
+      visit: [ activity, needs, watchlist, health ]

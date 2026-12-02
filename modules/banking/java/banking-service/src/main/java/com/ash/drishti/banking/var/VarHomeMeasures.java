@@ -79,6 +79,9 @@ final class VarHomeMeasures implements MeasureSource {
 
     @Override
     public OptionalDouble kpi(Principal p, String measure, Map<String, Object> args, LocalDate date) {
+        if (measure.startsWith("DESKS") || measure.startsWith("BOOKS")) {
+            return counted(p, measure, date);
+        }
         try {
             String scope = scope(args);
             if (engine.consumers()) {
@@ -213,6 +216,27 @@ final class VarHomeMeasures implements MeasureSource {
             }
         }
         return out;
+    }
+
+    /**
+     * The count of desks (or books) the person sees: {@code DESKS}, {@code DESKS_NEAR} (a limit, used 80% or more) and {@code DESKS_AT} (95% or
+     * more), likewise {@code BOOKS...}; a subject without a limit counts only in the whole. Empty when the engine has no node of the level.
+     */
+    private OptionalDouble counted(Principal p, String measure, LocalDate date) {
+        if (!holds(date)) {
+            return OptionalDouble.empty();                    // an empty day never opens an engine session
+        }
+        String level = measure.startsWith("DESKS") ? "desk" : "book";
+        List<HomeData.LimitRow> rows = limits(p, "VAR", level, date);
+        if (rows.isEmpty()) {
+            return OptionalDouble.empty();
+        }
+        double near = com.ash.drishti.kernel.api.home.HomeFigures.USE_WARN, at = com.ash.drishti.kernel.api.home.HomeFigures.USE_BAD;
+        return switch (measure.endsWith("_NEAR") ? "near" : measure.endsWith("_AT") ? "at" : "all") {
+            case "near" -> OptionalDouble.of(rows.stream().filter(r -> r.limit() != null && r.limit() > 0 && r.value() / r.limit() >= near).count());
+            case "at" -> OptionalDouble.of(rows.stream().filter(r -> r.limit() != null && r.limit() > 0 && r.value() / r.limit() >= at).count());
+            default -> OptionalDouble.of(rows.size());
+        };
     }
 
     @Override

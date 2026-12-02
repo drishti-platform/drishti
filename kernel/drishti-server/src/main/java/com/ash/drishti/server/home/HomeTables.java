@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.home;
 
+import com.ash.drishti.kernel.api.home.HomeFigures;
 import com.ash.drishti.kernel.api.home.HomeData;
 import com.ash.drishti.kernel.api.home.MeasureSource;
 import com.ash.drishti.kernel.api.home.HomeTable;
@@ -110,7 +111,7 @@ public final class HomeTables {
             case "home_mnemonics" -> Optional.of(mnemonics(c));
             case "home_loads" -> Optional.of(loads(p));
             case "home_needs" -> Optional.of(needs(p));
-            case "home_pinned" -> Optional.of(pinned(p));
+            case "home_pinned" -> Optional.of(pinned(c));
             case "home_calendar", "home_news" -> Optional.empty();   // TODO(R2): the economy module's calendar and headline feeds: absent until served
             // TODO(R2): each is served by the module that owns the data (a HomeTable bean): the edit module's held changes, the model-run ledger,
             // the risk module's margin calls (the collateral engine) and backtest (the VaR history: its VarHomeBacktest, done), the economy
@@ -171,13 +172,43 @@ public final class HomeTables {
         }
     }
 
-    /** "Pinned": the entities this person pinned (KIND, ID), in the order they pinned them. */
-    private List<Map<String, Object>> pinned(Principal p) {
+    /**
+     * "Pinned": the entities this person pinned (KIND, ID), in the order they pinned them; one the Home follows (a measure of its measures file
+     * whose subjects are of the pin's kind) carries its figure as the person sees it now and its change since the previous business day:
+     * MEASURE, VALUE_TEXT and CHANGE_CELL ({@code "+5.4m pos"}); a pin nothing follows has the kind and the id only.
+     */
+    private List<Map<String, Object>> pinned(HomeTable.Context c) {
         List<Map<String, Object>> out = new ArrayList<>();
-        for (Map<String, Object> e : personal.pinned(p)) {
-            out.add(row("KIND", String.valueOf(e.get("kind")), "ID", String.valueOf(e.get("id"))));
+        Map<String, Map<String, Double>> now = new LinkedHashMap<>(), was = new LinkedHashMap<>();
+        for (Map<String, Object> e : personal.pinned(c.person())) {
+            String kind = String.valueOf(e.get("kind")), id = String.valueOf(e.get("id"));
+            Map<String, Object> r = row("KIND", kind, "ID", id);
+            for (HomeDefinition.Follow f : c.home().measures().follow()) {
+                MeasureSource s = HomeSources.find(sources, f.engine());
+                if (s == null || !s.on() || !f.subjects().equalsIgnoreCase(kind)) {
+                    continue;
+                }
+                String key = f.engine() + "|" + f.measure() + "|" + f.subjects();
+                Map<String, Double> n = now.computeIfAbsent(key, k -> byName(s.values(c.person(), f.measure(), f.subjects(), c.today())));
+                Double v = n.get(id);
+                if (v == null) {
+                    continue;
+                }
+                Map<String, Double> w = was.computeIfAbsent(key, k -> s.holds(c.previous()) ? byName(s.values(c.person(), f.measure(), f.subjects(), c.previous())) : Map.of());
+                r.put("MEASURE", f.measure());
+                r.put("VALUE_TEXT", HomeFigures.text(v, f.fmt()));
+                r.put("CHANGE_CELL", HomeFigures.toned(w.get(id) == null ? null : v - w.get(id), f.fmt()));
+                break;
+            }
+            out.add(r);
         }
         return out;
+    }
+
+    private static Map<String, Double> byName(List<HomeData.MeasureValue> values) {
+        Map<String, Double> m = new LinkedHashMap<>();
+        values.forEach(v -> m.put(v.subject(), v.value()));
+        return m;
     }
 
     private LocalTime cutoff(HomeDefinition h) {

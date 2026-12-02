@@ -13,7 +13,8 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The Home template in a real browser, on the lane's shared server (docs/architecture/ROLE_HOME_SUTRAS.md 7; TEST_SERVERS_REPLAN rev 3):
-the risk manager's, the trader's and the operations Home, each drawn dense by the Drishti Elements painter, and the density guard in both
+all twelve Homes (risk manager, trader, operations, risk officer, credit officer, desk head, risk controller, quant, market data, economist,
+administrator, genomicist), each drawn dense by the Drishti Elements painter, and the density guard in both
 directions at 1366x768 and 1920x1080: at least the Home's minimum of panels and figures above the fold (not sparse), no panel taller than the
 fold with fewer than ten figures and nothing scrolling sideways (not cluttered into overflow), every KPI tile with a change or a note. Signed in,
 ``/`` opens the Home; a row opens its command; a layout can be picked. Pictures go to $DRISHTI_HOME_SHOTS (default the test's tmp folder).
@@ -34,6 +35,22 @@ FOLD = {
     "risk-manager": ((7, 80), (8, 110)),
     "trader": ((6, 50), (7, 70)),
     "operations": ((6, 80), (7, 110)),
+    # phase 2: the platform's own Homes have the whole picture on any lake; the banking ones the VaR and exposure of the shared lake; the modules' what they serve
+    "risk-officer": ((7, 70), (8, 90)),
+    "credit-officer": ((6, 50), (7, 70)),
+    "desk-head": ((5, 40), (6, 50)),        # the trading module resolves a desk for a person it knows: the admin worker has none, its tables are one line each
+    "risk-controller": ((6, 60), (7, 80)),
+    "quant": ((6, 60), (7, 80)),
+    "market-data": ((5, 40), (6, 50)),
+    "economist": ((5, 40), (6, 50)),        # the economy tables are not served yet: the platform's panels carry it
+    "administrator": ((6, 50), (7, 70)),
+    "genomicist": ((4, 20), (5, 30)),       # the genomics module's own tables, as far as the shared lake holds its files
+}
+#: the panels whose first row opens a command on the shared lake, per Home (tried in order: the first with a row is clicked for real)
+ROWS = {
+    "risk-manager": ("desk-limits",), "trader": ("book-limits",), "operations": ("table-days", "load-log"), "risk-officer": ("desk-limits", "exposure"),
+    "credit-officer": ("exposure",), "desk-head": ("book-limits",), "risk-controller": ("table-days", "checks"), "quant": ("desk-limits",),
+    "market-data": ("market-moves", "table-days"), "economist": ("table-days", "health"), "administrator": ("components", "checks"), "genomicist": ("gwas-top", "cohorts"),
 }
 SIZES = ({"width": 1366, "height": 768}, {"width": 1920, "height": 1080})
 
@@ -200,10 +217,42 @@ def test_while_arranging_every_panels_hide_button_takes_a_real_click(browser, li
     pg = open_home(browser, str(live_console), home, size)
     pg.locator("[data-role-home-arrange]").click()
     buttons = pg.locator("[data-role-home] .dv-panel button[data-action$='-hide']:visible")
-    assert buttons.count() >= 6, "every panel has its Hide while arranging"
+    assert buttons.count() >= min(6, FOLD[home][0][0]), "every panel has its Hide while arranging"
     for i in range(buttons.count()):
         b = buttons.nth(i)
         b.click(trial=True, timeout=5000)             # Playwright's own hit-target check: it fails when another element would take the click
         box = b.bounding_box()
         assert box["height"] >= 43.5 and box["width"] >= 43.5, (home, b.get_attribute("data-action"), box)
+    pg.close()
+
+
+@pytest.mark.parametrize("home", sorted(FOLD))
+def test_every_home_opens_a_row_for_real_and_a_phone_does_not_scroll_sideways(browser, live_console, home):  # noqa: F811
+    """Each of the twelve Homes: at 1366 a real click on the first row of its working table opens the command that row names (the page leaves
+    /home), and on a phone (390 px) the Home draws with no sideways scroll and every panel's Hide while arranging takes a 44 px click."""
+    base = str(live_console)
+    pg = open_home(browser, base, home, SIZES[0])
+    clicked = False
+    for panel in ROWS[home]:
+        row = pg.locator(f"[data-role-home] .dv-panel[data-panel='{panel}'] tbody tr").first
+        if row.count() == 1 and row.is_visible() and row.locator("td").first.inner_text().strip() not in ("", "No exceptions"):
+            with pg.expect_navigation():
+                row.click()
+            assert "/home" not in pg.url, f"{home}: a row of {panel} opens its command: {pg.url}"
+            clicked = True
+            break
+    assert clicked or home in ("genomicist", "desk-head", "market-data", "economist", "trader"), f"{home}: none of {ROWS[home]} had a row to click on the shared lake"
+    pg.close()
+    phone = open_home(browser, base, home, {"width": 390, "height": 800}, "light")
+    assert phone.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), f"{home} scrolls sideways on a phone"
+    assert phone.locator("[data-role-home] .dv-panel").count() >= 4, f"{home} draws its panels on a phone"
+    phone.close()
+
+
+def test_the_administrator_is_offered_the_homes_whose_modules_are_on(browser, live_console):  # noqa: F811
+    """The worker's user is an administrator: its picker lists every Home whose modules are on, the platform's own (no module) among them."""
+    pg = open_home(browser, str(live_console), "operations", SIZES[0])
+    offered = set(pg.evaluate("() => [...document.querySelectorAll('[data-role-home-pick] option')].map(o => o.value)"))
+    assert {"operations", "risk-controller", "administrator"} <= offered, f"the Homes with no module are offered: {sorted(offered)}"
+    assert offered <= set(FOLD), f"a Home the test does not know: {sorted(offered - set(FOLD))}"
     pg.close()

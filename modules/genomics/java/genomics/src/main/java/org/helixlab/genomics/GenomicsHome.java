@@ -103,6 +103,12 @@ public final class GenomicsHome {
                     case "SAMPLES" -> OptionalDouble.of(data.now().samples().size());
                     case "VARIANTS" -> OptionalDouble.of(data.now().variants().size());
                     case "HITS" -> OptionalDouble.of(hits());
+                    case "COHORTS" -> OptionalDouble.of(data.cohorts().size());
+                    case "GENES" -> OptionalDouble.of(followed().size());
+                    case "TRAITS" -> OptionalDouble.of(associations().stream().map(r -> String.valueOf(r.get("TRAIT"))).distinct().count());
+                    case "CLINVAR_NEW" -> OptionalDouble.of(clinvar().size());
+                    case "FEEDS" -> OptionalDouble.of(loads().stream().filter(r -> String.valueOf(r.get("STATE")).startsWith("loaded")).count());
+                    case "FEEDS_ALL" -> OptionalDouble.of(loads().size());
                     default -> OptionalDouble.empty();
                 };
             }
@@ -153,10 +159,17 @@ public final class GenomicsHome {
             double y = num(r.get("NEG_LOG10_P"));
             String g = String.valueOf(r.get("GENE"));
             if (!Double.isNaN(y) && (!best.containsKey(g) || y > num(best.get(g).get("NEG_LOG10_P")))) {
-                best.put(g, row("GENE", g, "VARIANT_ID", r.get("VARIANT_ID"), "TRAIT", r.get("TRAIT"), "NEG_LOG10_P", y));
+                best.put(g, row("GENE", g, "VARIANT_ID", r.get("VARIANT_ID"), "TRAIT", r.get("TRAIT"), "NEG_LOG10_P", y, "P_TEXT", pText(y),
+                        "HIT", y >= GENOME_WIDE ? "GENOME-WIDE ok" : "SUGGESTIVE warn", "STRENGTH", String.format(java.util.Locale.ROOT, "%.3f", Math.min(1.0, y / 12.0)) + " accent"));
             }
         }
         return best.values().stream().sorted(Comparator.comparingDouble((Map<String, Object> m) -> num(m.get("NEG_LOG10_P"))).reversed()).limit(10).toList();
+    }
+
+    /** The p-value of a -log10 p as text: {@code 5.0e-9}. */
+    static String pText(double negLog10P) {
+        double e = Math.floor(-negLog10P);
+        return String.format(java.util.Locale.ROOT, "%.1fe%d", Math.pow(10, -negLog10P - e), (long) e);
     }
 
     /** The association map as a small plot: X (position along the genome, in Mb, chromosomes end to end), Y (-log10 p), GENE, CHROM; the tallest of each 10 Mb. */
@@ -236,7 +249,24 @@ public final class GenomicsHome {
         Set<String> genes = followed();
         return feedRows().getOrDefault(CLINVAR, List.of()).stream().filter(r -> genes.contains(String.valueOf(r.get("GENE"))))
                 .sorted(Comparator.comparing((Map<String, Object> r) -> String.valueOf(r.get("UPDATED"))).reversed()).limit(10)
-                .map(r -> row("GENE", r.get("GENE"), "VARIANT_ID", r.get("VARIANT_ID"), "SIGNIFICANCE", r.get("SIGNIFICANCE"), "UPDATED", r.get("UPDATED"))).toList();
+                .map(r -> row("GENE", r.get("GENE"), "VARIANT_ID", r.get("VARIANT_ID"), "SIGNIFICANCE", r.get("SIGNIFICANCE"), "UPDATED", r.get("UPDATED"),
+                        "SIG_CHIP", significance(String.valueOf(r.get("SIGNIFICANCE"))))).toList();
+    }
+
+    /** A ClinVar significance as a chip cell ({@code "PATHOGENIC bad"}): pathogenic is bad, likely or uncertain warn, benign ok. */
+    static String significance(String s) {
+        String t = s.toLowerCase(java.util.Locale.ROOT);
+        String tone = t.contains("benign") ? "ok" : t.contains("pathogenic") && !t.contains("likely") && !t.contains("conflict") ? "bad" : "warn";
+        return (s.isBlank() || s.equals("null") ? "UNKNOWN" : s.toUpperCase(java.util.Locale.ROOT)) + " " + (s.isBlank() || s.equals("null") ? "muted" : tone);
+    }
+
+    /** The cohorts: COHORT, SAMPLES, VARIANTS, GENES (how many), the biggest first. */
+    public List<Map<String, Object>> cohorts() {
+        List<Map<String, Object>> out = new ArrayList<>();
+        data.cohorts().forEach((id, c) -> out.add(row("COHORT", id, "SAMPLES", c.get("SAMPLES"), "VARIANTS", c.get("VARIANTS"),
+                "GENES", c.get("GENES") instanceof java.util.Collection<?> g ? g.size() : 0, "COMMAND", "COHORT " + id)));
+        out.sort(Comparator.comparingDouble((Map<String, Object> m) -> num(m.get("VARIANTS"))).reversed());
+        return out;
     }
 
     /** The module's data loads: SOURCE, WHAT, DATE, STATE for each public feed and each of the module's own tables (loaded with its rows, or not loaded). */
@@ -255,7 +285,8 @@ public final class GenomicsHome {
 
     private static Map<String, Object> load(String source, String what, java.util.Collection<Map<String, Object>> rows) {
         String date = rows.stream().map(r -> String.valueOf(r.get("BUSINESS_DATE"))).filter(d -> !d.equals("null")).max(String::compareTo).orElse("");
-        return row("SOURCE", source, "WHAT", what, "DATE", date, "STATE", rows.isEmpty() ? "not loaded" : "loaded, " + rows.size() + " rows");
+        return row("SOURCE", source, "WHAT", what, "DATE", date, "STATE", rows.isEmpty() ? "not loaded" : "loaded, " + rows.size() + " rows",
+                "STATE_CHIP", rows.isEmpty() ? "NOT LOADED warn" : "LOADED ok", "ROWS", rows.size());
     }
 
     /** What needs the genomicist: WHAT and DETAIL of each of the module's own tables with no rows (the files go through the loader into the lake). */
@@ -287,6 +318,7 @@ public final class GenomicsHome {
     /** Every table the module serves. */
     public List<Table> tables() {
         return List.of(new Table("genomics_gwas_top", c -> gwasTop()), new Table("genomics_manhattan", c -> manhattan()),
-                new Table("genomics_clinvar", c -> clinvar()), new Table("genomics_loads", c -> loads()), new Table("genomics_needs", c -> needs()));
+                new Table("genomics_clinvar", c -> clinvar()), new Table("genomics_loads", c -> loads()), new Table("genomics_needs", c -> needs()),
+                new Table("genomics_cohorts", c -> cohorts()));
     }
 }

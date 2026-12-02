@@ -78,7 +78,7 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    joined to the budget (start order), D2 derived pages on disk if proof + parity pass. i9c: off-heap answer tables (Engine 0.1.2),
    X1 audit log rewrites its 512 KB segment per event, the rest of the plan. Expected at rest ~535 MB with D2 (624 today).
    M3 DONE 295578700d (full GCs before ready 73 -> 0; ready 54 s -> 26.3 s). Open: the maturity column is absent on the shared lake
-   (VarMatured logs it at INFO) — find why (generator/loader/contract) before the drill.
+   (VarMatured logs it at INFO) — FOUND: union column needs all six sources; moved to i9c item 11 (document pass stays in i9b).
    D2 DONE 38142560e0 (heap at rest 642.8 -> 551.2 MB; HeapPages proven 99.9999% of DataNodes; parity test green). Open: browser
    check of group pages + type-ahead on disk pages (mini-drill); macro-groupings stays on heap (no one-pass read).
 34. Item 24 is NOT fixed (2026-12-01 23:00): lane servers started by pytest runs stay up after the run (15 found, ~38 GB, folders
@@ -161,6 +161,10 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    (~/drishti-bench-scratch/plans/i9b-microkernel-review.md).
 7. Lake 0.9.4 (stacked on 0.9.3).
 8. Rachana 1.3.1 (RCH-011 budgets, Opus) if not in 1.3.0; the Elements half of bulk selection if the homes lane was not closed in time.
+11. (lead 2026-12-02) Maturity as a union column: SourceRouter.unionColumns needs MATURITY_DATE on every source; WSS and SwapOne
+   promote only SOURCE_SYSTEM (promote MATURITY_DATE / TERMINATION_DT), ICI reads nested DATES.END with `as: yyyymmdd` so
+   SourceShape.needsDocuments forces documents — extend ShapedColumns to read nested promoted columns with `as` conversion, then one
+   lake rebuild. i9b keeps the batched document pass (M3: 0 full GCs before ready, ready 26 s); VaR results identical on both paths.
 10. (owner 2026-12-01) Settings edits as drishti_override rows (scope 'setting'), like connector edits: SettingProposals and the
    console's config_editor.py stop writing application.local.yaml; the operator-files guards' baselines go to zero.
 9. Homes phase 2 (nine roles) if Elements 3.5.0 is not released before i9b's freeze; with it the whole Homes rework.

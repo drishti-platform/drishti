@@ -37,6 +37,22 @@ pytestmark = pytest.mark.static
 ROOT = Path(__file__).resolve().parents[2]
 
 
+_RUN_ENV = None
+
+
+def setUpModule():
+    """These tests check the shipped drill design, not the operator's run: a drill exports DRILL_* overrides
+    (worker counts, weights, limits) that would otherwise leak into the plan the tests compute."""
+    global _RUN_ENV
+    _RUN_ENV = {k: v for k, v in os.environ.items() if k.startswith("DRILL_")}
+    for k in _RUN_ENV:
+        del os.environ[k]
+
+
+def tearDownModule():
+    os.environ.update(_RUN_ENV or {})
+
+
 class EveryTestInOnePart(unittest.TestCase):
     """THE guard: a tracked test source in no part, or in two units, fails; so does a segment in an unknown part or a stale ratchet entry."""
 

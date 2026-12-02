@@ -309,6 +309,17 @@ class Monitor(unittest.TestCase):
 class OrphanLaneServers(unittest.TestCase):
     """Item 24: the drill monitor reaps a lane server whose registry folder is gone."""
 
+    def test_idle_watched_servers_are_found_and_reaped(self):
+        """Item 34: a watched server whose registry folder exists is handed to ``reap_idle`` (it decides: no attached process, starter gone)."""
+        d = Path(tempfile.mkdtemp(prefix="idle-lane-"))
+        procs = {1: (0, f"python lane_servers.py watch {d}", 0, 1, 0, 0), 2: (0, "python lane_servers.py watch /no/such/dir", 0, 2, 0, 0)}
+        try:
+            self.assertEqual(M.idle_lane_server_dirs(procs), [d])
+            self.assertEqual(M.reap_idle_servers(procs, reap=lambda p: p == d), [d])
+            self.assertEqual(M.reap_idle_servers(procs, reap=lambda p: False), [])
+        finally:
+            d.rmdir()
+
     def test_reaped_when_the_registry_folder_is_gone(self):
         import shutil
         import time

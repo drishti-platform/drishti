@@ -71,6 +71,7 @@ def test_one_server_for_every_asker_and_the_last_one_out_stops_it(tmp_path, monk
 
 def test_a_holder_keeps_it_until_stopped(tmp_path, monkeypatch):
     monkeypatch.setenv(lane_servers.ENV_HOLDER, str(os.getpid()))
+    monkeypatch.setenv(lane_servers.ENV_HOLDER_KIND, "drill")
     pid = lane_servers.attach(tmp_path, "k", _start)["pids"][0]
     lane_servers.release(tmp_path / "k")
     assert lane_servers.alive(pid)                                  # the holder (this process) lives: kept for the serial group
@@ -85,7 +86,7 @@ def test_the_watchdog_stops_the_server_of_a_killed_lane(tmp_path):
             f"s = lane_servers.attach(Path({str(tmp_path)!r}), 'k', start)\n"
             "print(s['pids'][0], flush=True)\n"
             "time.sleep(300)\n")
-    env = {k: v for k, v in os.environ.items() if k != lane_servers.ENV_HOLDER}
+    env = {k: v for k, v in os.environ.items() if k not in (lane_servers.ENV_HOLDER, lane_servers.ENV_HOLDER_KIND)}
     worker = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True, env=env)
     pid = int(worker.stdout.readline())
     assert lane_servers.alive(pid)
@@ -101,6 +102,7 @@ def test_the_watchdog_stops_the_server_of_a_killed_lane(tmp_path):
 
 def test_the_watchdog_stops_the_server_when_the_registry_folder_is_gone(tmp_path, monkeypatch):
     monkeypatch.setenv(lane_servers.ENV_HOLDER, str(os.getpid()))   # a live holder: only the vanished folder can end it
+    monkeypatch.setenv(lane_servers.ENV_HOLDER_KIND, "drill")
     reg = tmp_path / "reg"
     pid = lane_servers.attach(reg, "k", _start)["pids"][0]
     shutil.rmtree(reg)                                              # a lane's clean-up took the registry (item 24: the server outlived it by hours)
@@ -131,7 +133,7 @@ def _ensure(tmp_path, attach: list[int], spec: dict, key: str = "java") -> subpr
     cmd = [sys.executable, str(HERE / "lane_servers.py"), "ensure", "--dir", str(tmp_path / "lane"), "--key", key, "--cmd-file", str(f)]
     for p in attach:
         cmd += ["--attach-pid", str(p)]
-    env = {k: v for k, v in os.environ.items() if k != lane_servers.ENV_HOLDER}
+    env = {k: v for k, v in os.environ.items() if k not in (lane_servers.ENV_HOLDER, lane_servers.ENV_HOLDER_KIND)}
     return subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=120)
 
 
@@ -222,3 +224,104 @@ def test_own_slots_are_counted_across_processes(tmp_path):
     assert i == 0 and waited > 2, "the second asker did not wait for the one slot"
     with lane_servers.slot("own", 2, tmp_path) as a, lane_servers.slot("own", 2, tmp_path) as b:
         assert {a, b} == {0, 1}
+
+
+def test_a_lane_shells_holder_never_keeps_a_server_up(tmp_path, monkeypatch):
+    """Item 34: DRISHTI_LANE_HOLDER_PID without the drill's kind (a lane shell that lives for hours) is ignored."""
+    monkeypatch.setenv(lane_servers.ENV_HOLDER, str(os.getpid()))
+    monkeypatch.delenv(lane_servers.ENV_HOLDER_KIND, raising=False)
+    pid = lane_servers.attach(tmp_path, "k", _start)["pids"][0]
+    lane_servers.release(tmp_path / "k")
+    assert _gone(pid) and not (tmp_path / "k" / "state.json").exists()
+
+
+def test_reap_stops_a_server_nothing_uses_whatever_its_folder(tmp_path, monkeypatch):
+    monkeypatch.delenv(lane_servers.ENV_HOLDER, raising=False)
+    live = subprocess.Popen(["sleep", "300"])
+    try:
+        a = lane_servers.attach(tmp_path, "idle", _start)["pids"][0]
+        b = lane_servers.attach(tmp_path, "used", _start, pids=[live.pid])["pids"][0]
+        (tmp_path / "idle" / "attached" / str(os.getpid())).unlink()
+        state = lane_servers._read(tmp_path / "idle")
+        state["started_by"] = 2 ** 22 + 1                           # its starter is gone (no such pid)
+        lane_servers._write(tmp_path / "idle", state)
+        lane_servers._HELD.clear()
+        assert lane_servers.reap(tmp_path) == 1                    # only the idle one
+        assert _gone(a) and lane_servers.alive(b)
+        assert (tmp_path / "idle" / "state.json").exists() is False
+        monkeypatch.setenv(lane_servers.ENV_HOLDER, str(os.getpid()))   # a live drill holder keeps a server nothing is attached to
+        monkeypatch.setenv(lane_servers.ENV_HOLDER_KIND, "drill")
+        c = lane_servers.attach(tmp_path, "held", _start)["pids"][0]
+        (tmp_path / "held" / "attached" / str(os.getpid())).unlink()
+        lane_servers._HELD.clear()
+        assert lane_servers.reap(tmp_path) == 0 and lane_servers.alive(c)
+        assert subprocess.run([sys.executable, str(HERE / "lane_servers.py"), "reap", str(tmp_path)], capture_output=True, text=True).returncode == 0
+    finally:
+        live.kill()
+        live.wait()
+        lane_servers.stop_all(tmp_path)
+
+
+_PROBE = """
+import subprocess, lane_servers
+from wb_live import _lane_base
+
+def _start(work):
+    p = subprocess.Popen(["sleep", "302"], start_new_session=True)
+    return {"pids": [p.pid]}
+
+def test_a(tmp_path_factory):
+    st = lane_servers.attach(_lane_base(tmp_path_factory), "probe34", _start)
+    print("SERVER", st["pids"][0], st["work"], flush=True)
+
+def test_b(tmp_path_factory):
+    test_a(tmp_path_factory)
+"""
+
+
+@pytest.mark.parametrize("workers", ["0", "2"])
+def test_a_real_pytest_run_leaves_no_lane_server(tmp_path, workers):
+    """Item 34, the reproduction: a real pytest run with the console's conftest (xdist -n 0 and -n 2), a lane shell's holder pid and a
+    registry of the lane's in the environment. The session end lets the server go (the conftest registers the hook), the holder is ignored,
+    and a second run attaches to the server of the first while one is up (same registry, same key)."""
+    console = HERE.parent / "drishti-console"
+    probe = console / "tests" / f"test_zz_probe34_{workers}.py"
+    probe.write_text(_PROBE)
+    reg = tmp_path / "reg"
+    env = {**os.environ, "DRISHTI_SERVERS_DIR": str(reg), "DRISHTI_LANE_HOLDER_PID": str(os.getpid()), "TMPDIR": str(tmp_path)}
+    env.pop("DRISHTI_PYTEST_TMP", None)
+    env.pop(lane_servers.ENV_HOLDER_KIND, None)
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(HERE), str(console / "tests"), env.get("PYTHONPATH", "")]))
+    cmd = [sys.executable, "-m", "pytest", str(probe), "-n", workers, "--dist", "loadgroup", "-q", "-s", "-p", "no:cacheprovider"]
+    try:
+        r = subprocess.run(cmd, cwd=console, env=env, capture_output=True, text=True, timeout=300)
+        assert " passed" in r.stdout, r.stdout[-2000:] + r.stderr[-1000:]
+        pids = {int(line.split()[1]) for line in r.stdout.splitlines() if line.startswith("SERVER")} if workers == "0" else set()
+        left = [p for p in reg.glob("*/state.json")] if reg.is_dir() else []
+        deadline = time.monotonic() + 20
+        while left and time.monotonic() < deadline:
+            time.sleep(0.5)   # wait-ok: the last worker out stops it
+            left = [p for p in reg.glob("*/state.json")]
+        assert not left, "the run left its lane server up: " + r.stdout[-500:]
+        assert all(_gone(p) for p in pids)
+    finally:
+        probe.unlink(missing_ok=True)
+        if reg.is_dir():
+            lane_servers.stop_all(reg)
+
+
+def test_a_second_run_attaches_to_the_running_server(tmp_path, monkeypatch):
+    """Item 34 (2): the registry lookup is by key: a later process (another pytest run of the lane) finds the running server, no second start."""
+    monkeypatch.setenv(lane_servers.ENV_HOLDER, str(os.getpid()))
+    monkeypatch.setenv(lane_servers.ENV_HOLDER_KIND, "drill")
+    code = (f"import sys; sys.path.insert(0, {str(HERE)!r}); import lane_servers; from pathlib import Path\n"
+            "import subprocess\n"
+            "def start(work):\n    raise SystemExit('started a second server')\n"
+            f"s = lane_servers.attach(Path({str(tmp_path)!r}), 'k', start)\nprint(s['pids'][0])\n")
+    pid = lane_servers.attach(tmp_path, "k", _start)["pids"][0]
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+    try:
+        assert r.returncode == 0 and int(r.stdout) == pid, r.stderr
+        assert len(list(tmp_path.glob("k/work-*"))) == 1
+    finally:
+        lane_servers.stop_all(tmp_path)

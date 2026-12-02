@@ -1091,7 +1091,7 @@ else
   # what every part runs against, re-checked at each part's start
   python3 "$PARTS_PY" pins write --file "$PARTS_DIR/pins.json"
   # the drill's ONE registry of servers, held by this shell (tools/lane_servers.py): S1 and S2 warmed now, each test attaches
-  DRILL_SERVERS="$DRILL_TMP/servers"; export DRISHTI_SERVERS_DIR="$DRILL_SERVERS" DRISHTI_LANE_HOLDER_PID=$$
+  DRILL_SERVERS="$DRILL_TMP/servers"; export DRISHTI_SERVERS_DIR="$DRILL_SERVERS" DRISHTI_LANE_HOLDER_PID=$$ DRISHTI_LANE_HOLDER_KIND=drill
   mkdir -p "$DRISHTI_SERVERS_DIR"
   needs() { local p; for p in $(cat "$PARTS_DIR/selected.txt"); do [[ " $(python3 "$PARTS_PY" field "$p" servers) " == *" $1 "* && $(python3 "$PARTS_PY" field "$p" kind) == console ]] && return 0; done; return 1; }
   if needs S1 || needs S2; then   # the test servers' class-data archive, built once from the gate's jar (each server start about a quarter faster)

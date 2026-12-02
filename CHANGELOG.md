@@ -17,6 +17,10 @@
 
 ## i9b (unreleased)
 
+### Lane servers no longer outlive a pytest run
+
+- The console's conftest now registers the session-end hook that lets go of the lane servers (it was shadowed by the temp-folder hook); a lane shell's holder pid no longer keeps servers up (drill only); `lane_servers.py reap` and the drill monitor stop idle servers.
+
 ### Homes
 - **The other nine role Homes are rebuilt on the generic Home template (`home@1`), so every Home is one machinery** (risk officer, credit officer, quant, market data, economist, genomicist, and three new:
   desk head, risk controller, administrator). Each has two layouts the design (`home-redesign-ideas.md` section 5) calls best (Cockpit or Wall), 8 to 10 figures with their change, a status line, a launch bar,

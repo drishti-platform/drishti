@@ -21,6 +21,11 @@ it exits. The processes run in sessions of their own (a worker that crashes neve
 (``python lane_servers.py watch <dir>``, one per server) reaps them: once no attached process is alive and the lane's holder (the drill's
 lane shell, ``DRISHTI_LANE_HOLDER_PID``) is gone, it stops the server and the console and removes the state. No orphan servers.
 
+The holder (``DRISHTI_LANE_HOLDER_PID``) keeps the servers up for a drill only: it counts when ``DRISHTI_LANE_HOLDER_KIND=drill`` (drill.sh sets it);
+a lane shell's pid never keeps a server up past its last attached process (item 34: one server per pytest run stayed for hours). ``python
+tools/lane_servers.py reap [<registry>...]`` (and drill_monitor, :func:`reap_idle`) stops what no live process is attached to, whose
+starter is gone and whose drill holder (if any) is gone, whatever its folder.
+
 ``DRISHTI_SERVERS_DIR``: the drill's ONE registry of servers (docs/architecture/TEST_HARNESS.md section 3.32: lanes share servers and lakes,
 as in production; drill.sh exports ``$DRILL_TMP/servers`` once and sets ``DRISHTI_LANE_HOLDER_PID`` to its own pid), so every lane, pytest and
 Java alike, asks the same server of a profile. Else ``DRISHTI_LANE_DIR``: the lane's folder (the lane's serial group, a second pytest run,
@@ -65,6 +70,7 @@ from pathlib import Path
 from typing import Callable
 
 ENV_SERVERS, ENV_DIR, ENV_HOLDER, ENV_ON = "DRISHTI_SERVERS_DIR", "DRISHTI_LANE_DIR", "DRISHTI_LANE_HOLDER_PID", "DRISHTI_LANE_SERVERS"
+ENV_HOLDER_KIND = "DRISHTI_LANE_HOLDER_KIND"   # "drill": the holder (the drill's shell) is a lease; any other holder is ignored (item 34: a lane shell's pid kept every server up)
 POLL_SECONDS = 2.0
 _HELD: set[Path] = set()
 
@@ -268,7 +274,7 @@ def attach(base: Path, key: str, start: Callable[[Path], dict], healthy: Callabl
                 except FileExistsError:
                     n += 1
             state = start(work)
-            state.update(work=str(work), holder=int(os.environ.get(ENV_HOLDER) or 0), started_by=os.getpid(), key=key)
+            state.update(work=str(work), holder=_holder(), started_by=os.getpid(), key=key)
             _write(d, state)
             wd = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "watch", str(d)], stdin=subprocess.DEVNULL,
                                   env={**os.environ, "DRISHTI_WATCH_PIDS": ",".join(str(p) for p in state.get("pids", []) if p)},
@@ -282,6 +288,33 @@ def attach(base: Path, key: str, start: Callable[[Path], dict], healthy: Callabl
         _HELD.add(d)
         _install_signals()
     return state
+
+
+def _holder() -> int:
+    """The drill's lease pid (``DRISHTI_LANE_HOLDER_PID`` when ``DRISHTI_LANE_HOLDER_KIND=drill``), else 0: no other holder keeps a server up."""
+    return int(os.environ.get(ENV_HOLDER) or 0) if os.environ.get(ENV_HOLDER_KIND) == "drill" else 0
+
+
+def idle(d: Path, state: dict | None) -> bool:
+    """True when nothing needs the server of ``d``: no live attached process, the starter gone, no live drill holder."""
+    return bool(state) and not _live_attached(d) and not alive(state.get("started_by")) and not alive(state.get("holder"))
+
+
+def reap_idle(d: Path) -> bool:
+    """Stops the server of ``d`` when :func:`idle` (under its lock); True when it did. Whatever folder the registry is in."""
+    if not (d / "state.json").exists():
+        return False
+    with _locked(d):
+        state = _read(d)
+        if idle(d, state):
+            _stop_locked(d, state)
+            return True
+    return False
+
+
+def reap(base: Path) -> int:
+    """:func:`reap_idle` over every server under ``base``; returns how many it stopped."""
+    return sum(reap_idle(p.parent) for p in sorted(base.glob("*/state.json")))
 
 
 def release(d: Path) -> None:
@@ -343,7 +376,7 @@ def watch(d: Path) -> None:
             if not all(alive(p) for p in state.get("pids", [])):
                 _stop_locked(d, state)                       # the server or console died: the rest stopped, the next asker starts anew
                 return
-            busy = _live_attached(d) or alive(state.get("holder"))
+            busy = _live_attached(d) or alive(state.get("holder"))   # (the holder is the drill's lease or 0: _holder)
             idle = 0 if busy else idle + 1
             if idle >= 2:
                 _stop_locked(d, state)
@@ -509,12 +542,16 @@ def main(argv: list[str]) -> int:
     if len(argv) == 2 and argv[0] == "stop-one":
         print(f"lane servers: {'stopped' if stop_one(Path(argv[1])) else 'none running in'} {argv[1]}")
         return 0
+    if argv and argv[0] == "reap":
+        bases = [Path(a) for a in argv[1:]] or [lane_dir(Path())] if (argv[1:] or os.environ.get(ENV_SERVERS) or os.environ.get(ENV_DIR)) else []
+        print(f"lane servers: {sum(reap(b) for b in bases)} idle stopped under {', '.join(map(str, bases)) or '(no registry)'}")
+        return 0
     if len(argv) == 2 and argv[0] == "list":
         for p in sorted(Path(argv[1]).glob("*/state.json")):
             s = json.loads(p.read_text(encoding="utf-8"))
             print(p.parent.name, s.get("pids"), s.get("url", ""), "attached:", len(_live_attached(p.parent)))
         return 0
-    print("usage: lane_servers.py watch|stop|list <lane dir> | stop-one <key dir> | ensure --dir D --key K --attach-pid P --cmd-file F", file=sys.stderr)
+    print("usage: lane_servers.py watch|stop|list <lane dir> | reap [<registry>...] | stop-one <key dir> | ensure --dir D --key K --attach-pid P --cmd-file F", file=sys.stderr)
     return 2
 
 

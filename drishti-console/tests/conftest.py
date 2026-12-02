@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[2] / "tools"))
 import tmpguard  # noqa: E402
-from tmpguard import pytest_sessionfinish  # noqa: E402,F401 - the session end: its temp folder removed (tools/tmpguard.py)
+from harness_plugin import pytest_sessionfinish  # noqa: E402,F401 - the session end: the lane servers it holds let go of, then its temp folder removed (item 34: this import was missing, so the hook never ran)
 
 tmpguard.install()      # first: every temp path of this session, its workers and its children is inside one folder removed at the end
 import testenv  # noqa: E402

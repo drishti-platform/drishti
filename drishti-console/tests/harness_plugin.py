@@ -94,9 +94,12 @@ def pytest_configure(config):
 
 def pytest_sessionfinish(session, exitstatus):
     """The session's end (the controller and every xdist worker): the lane servers this process holds are let go of, the last one out stops
-    them (tools/lane_servers.py; item 24: no server outlives its run)."""
+    them (tools/lane_servers.py; item 24: no server outlives its run), then the controller's temp folder is removed (tools/tmpguard.py).
+    conftest.py imports THIS hook: a second ``pytest_sessionfinish`` imported beside tmpguard's replaced one (item 34)."""
     try:
         import lane_servers
         lane_servers.pytest_sessionfinish(session, exitstatus)
     except Exception:  # noqa: BLE001 - a cleanup never fails the run
         pass
+    import tmpguard
+    tmpguard.pytest_sessionfinish(session, exitstatus)

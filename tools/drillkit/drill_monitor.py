@@ -252,6 +252,26 @@ def reap_orphans(procs: dict, kill=None) -> list[int]:
     return found
 
 
+def idle_lane_server_dirs(procs: dict) -> list[Path]:
+    """The key folders of the lane servers still watched (``lane_servers.py watch <dir>``) whose folder exists: candidates for
+    ``lane_servers.reap_idle`` (item 34: no live process attached, the starter gone, no drill holder), whatever registry they are in."""
+    out = []
+    for v in procs.values():
+        m = re.search(r"lane_servers\.py watch (\S.*)$", v[1])
+        if m and Path(m.group(1)).is_dir():
+            out.append(Path(m.group(1)))
+    return sorted(set(out))
+
+
+def reap_idle_servers(procs: dict, reap=None) -> list[Path]:
+    """Stops the lane servers nothing uses any more (:func:`idle_lane_server_dirs`, ``lane_servers.reap_idle``); returns their folders."""
+    if reap is None:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        import lane_servers
+        reap = lane_servers.reap_idle
+    return [d for d in idle_lane_server_dirs(procs) if reap(d)]
+
+
 def owning_part(procs: dict, pid: int, groups: dict[int, str]) -> str | None:
     """The part (``groups``: process group -> part) whose process group holds ``pid`` or one of its ancestors."""
     seen = set()
@@ -315,6 +335,8 @@ def cmd_guard(a) -> int:
                 orphans_at = time.time()
                 for pid in reap_orphans(procs):
                     print(f"drill_monitor: reaped orphan lane server process group {pid}", file=sys.stderr)
+                for d in reap_idle_servers(procs):
+                    print(f"drill_monitor: stopped idle lane server {d}", file=sys.stderr)
             history.append((row["t"], row["load1"], row["avail_gb"]))
             history = [h for h in history if h[0] >= row["t"] - SHED_SECS - 30]
             rules = stop_rules(history)

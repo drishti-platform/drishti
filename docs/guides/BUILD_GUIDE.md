@@ -1286,7 +1286,7 @@ connectors:
     plugin: derived
     kinds: [counterparty-trades, portfolio-trades, legal-entity-trades, index-trades]
     settings:
-      store: disk               # the pages on disk, the heap keeping each group's totals only (default heap)
+      store: disk               # the pages on disk, the heap keeping each group's totals only (the default; `heap` builds every page in memory)
       refresh: 60s              # rebuild age, only when a source cannot say its data's version (default 30s)
       counterparty-trades:
         from: trade             # the kind it is built from (read through the normal routing: here the three systems' union)
@@ -1331,9 +1331,9 @@ routes:
   connector built on the same kind; it reads the columns where the source keeps every field it needs, else the day's documents in one pass. Every
   `version-check` the computation asks the sources for their data's version; a new version (a load) rebuilds it in the background while the old pages
   serve.
-- **Where the pages live.** `store: heap` (the default) builds every page in memory; `max-stream` bounds the members it keeps, and Health says
-  DEGRADED when it cuts. `store: disk` writes each member's key and row to a sorted store under `<data dir>/derived/<connector>` and keeps only each
-  group's totals in the heap, so the pages are complete at any number of members (1.16 million trades a day in an 8 GB heap), kept across restarts.
+- **Where the pages live.** `store: disk` (the default) writes each member's key and row to a sorted store under `<data dir>/derived/<connector>` and keeps only each
+  group's totals in the heap, so the pages are complete at any number of members (1.16 million trades a day in an 8 GB heap), kept across restarts. `store: heap` builds every page in memory; `max-stream` bounds the members it keeps, and Health says
+  DEGRADED when it cuts.
 - **Failures.** Health shows `DOWN` with the reason when a computation fails; one that runs out of memory fails cleanly (DEGRADED, the old pages
   serving). Admin → Caches → Purge (or `drishti.py server caches purge trade-pages`) drops the pages. A missing `group-by`, an unknown aggregate, an
   expression that does not parse or a kind built from itself puts the connector under *failed to start* in Admin → Health. Settings:

@@ -104,9 +104,16 @@ class DerivedSourcePluginTest {
         return s;
     }
 
+    /** The pages' folders of the plugins the tests start without a store-dir (pages on disk are the default): one each, never shared. */
+    @org.junit.jupiter.api.io.TempDir
+    static java.nio.file.Path folders;
+    private static final AtomicInteger FOLDER = new AtomicInteger();
+
     private static DerivedSourcePlugin started(Map<String, String> s, EntityReader r) {
+        Map<String, String> own = new LinkedHashMap<>(s);
+        own.putIfAbsent("store-dir", folders.resolve("pages-" + FOLDER.incrementAndGet()).toString());
         DerivedSourcePlugin p = new DerivedSourcePlugin();
-        p.start(new Ctx(s, r));
+        p.start(new Ctx(own, r));
         return p;
     }
 
@@ -213,6 +220,7 @@ class DerivedSourcePluginTest {
             s.put(k + ".rows.mtm", "$.mtm");
         }
         s.put("max-stream", "1");
+        s.put("store", "heap");                                     // max-stream cuts the pages kept in the heap; pages on disk are never cut
         DerivedSourcePlugin p = started(s, trades);
         assertThat(p.fetch(EntityRef.of("by-book", "RATES-1")).orElseThrow().data().get("mtm").asDouble()).isEqualTo(100);   // T-1 only
         assertThat(p.health().state()).isEqualTo(com.ash.engine.Health.State.DEGRADED);
@@ -222,6 +230,26 @@ class DerivedSourcePluginTest {
         assertThat(whole.fetch(EntityRef.of("by-ccy", "USD")).orElseThrow().data().get("mtm").asDouble()).isEqualTo(100);
         assertThat(whole.fetch(EntityRef.of("by-ccy", "EUR")).orElseThrow().data().get("mtm").asDouble()).isEqualTo(-40);
         assertThat(whole.health().state()).isEqualTo(com.ash.engine.Health.State.UP);
+    }
+
+    @Test
+    void searchOnDiskReadsTheGroupsTotalsAndBuildsNoPage(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) {
+        Map<String, String> s = settings();
+        s.put("book-pnl.search-fields", "book,mtm");
+        s.put("store", "disk");
+        s.put("store-dir", tmp.resolve("pages").toString());
+        DerivedSourcePlugin onDisk = started(s, new Stream());
+        Map<String, String> h = new LinkedHashMap<>(s);
+        h.put("store", "heap");
+        DerivedSourcePlugin inHeap = started(h, new Stream());
+        for (String text : List.of("", "*", "rat", "fx", "60", "nothing")) {
+            assertThat(onDisk.search("book-pnl", text, 10)).as("'" + text + "'").isEqualTo(inHeap.search("book-pnl", text, 10));
+        }
+        assertThat(onDisk.search("book-pnl", "60", 10)).hasSize(1);                          // found by a total (mtm), not by an id
+        DerivedSourcePlugin.DiskPages pages = (DerivedSourcePlugin.DiskPages) onDisk.pagesOf();
+        assertThat(pages.built()).as("pages built from the store by searching").isZero();
+        onDisk.fetch(EntityRef.of("book-pnl", "RATES-1"), AsOf.LATEST);
+        assertThat(pages.built()).isEqualTo(1);                                              // a fetch builds the one page
     }
 
     @Test
@@ -235,7 +263,9 @@ class DerivedSourcePluginTest {
         Stream disk = new Stream();
         DerivedSourcePlugin onDisk = started(s, disk);
         assertThat(root.resolve("left-over-from-a-crash")).doesNotExist();                  // the folder is the pages' own: emptied at start
-        DerivedSourcePlugin inHeap = started(settings(), new Stream());
+        Map<String, String> heapSettings = settings();
+        heapSettings.put("store", "heap");
+        DerivedSourcePlugin inHeap = started(heapSettings, new Stream());
         for (String kind : List.of("book-pnl", "live-books")) {
             assertThat(onDisk.search(kind, "", 10)).isEqualTo(inHeap.search(kind, "", 10));
             for (var hit : inHeap.search(kind, "", 10)) {

@@ -66,7 +66,7 @@ shared by every reader and by all derived kinds of the connector built on the sa
 every field it needs, else the day's documents in one pass, else one member at a time up to `max-scan`. Every `version-check` it asks
 the sources for their data's version and rebuilds in the background on a new one (a load); `refresh` is used only for a source that
 cannot say. A picked date is computed from that date's members, so a derived kind has history wherever its members do. It writes
-nothing to any store; with `store: disk` it keeps its own pages under `<data dir>/derived/<connector>`.
+nothing to any store; it keeps its own pages (`store: disk`, the default) under `<data dir>/derived/<connector>`.
 
 ## Settings
 
@@ -74,7 +74,7 @@ Not in the settings catalogue; the settings `DerivedSourcePlugin.start` and `Der
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
-| `store` | one of heap, disk | `heap` | `heap` builds every page in memory; `disk` writes each member's key and row to a sorted store and keeps only each group's totals in the heap |
+| `store` | one of heap, disk | `disk` | `disk` writes each member's key and row to a sorted store and keeps only each group's totals in the heap; `heap` builds every page in memory (a source that cannot read a day in one pass is built in the heap whatever this says) |
 | `store-dir` | path | `<data dir>/derived/<connector>` | The folder of the pages on disk (`store: disk`); kept across restarts |
 | `refresh` | duration | `30s` | Rebuild age, only for a source that cannot say its data's version |
 | `version-check` | duration | `10s` | How often the sources are asked for their data's version |
@@ -167,8 +167,8 @@ A smaller one is the help-desk example's `agent-load` (`where: $.STATUS != 'Clos
   <from>, such as $.book)`, `<kind>: a derived kind cannot be built from itself`, `<kind>.fields.<name>: '…' must start with count,
   sum, avg, min, max, distinct or first`, `… needs an expression, such as $.mtm`, `… is not an expression: …`.
 - `UP (nothing computed yet)`: the first computation runs about 15 s after start, or on the first read.
-- `DEGRADED: out of memory building the pages (lower max-stream, or give the server more heap)`: the old pages keep serving; use
-  `store: disk` for a large book.
+- `DEGRADED: out of memory building the pages (lower max-stream, or give the server more heap)`: the old pages keep serving; a
+  connector that says `store: heap` should use `store: disk` for a large book.
 - `DEGRADED: partial: <kinds> built from the first N of M trade documents (max-stream …): raise max-stream, with heap for it`:
   `store: heap` cut the members; raise `max-stream` or use `store: disk`.
 - `DOWN: <reason>`: a computation failed.

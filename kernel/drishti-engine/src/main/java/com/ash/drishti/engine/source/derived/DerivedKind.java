@@ -311,6 +311,11 @@ public final class DerivedKind {
     }
 
     /** Lays the tree and the then fields over a page's map (also used by Drishti*net's merge of a group's shares). */
+    /** True when {@link #finish} can change more than a page's member list and rows (a page definition adds or alters fields). */
+    boolean finishes() {
+        return page != null;
+    }
+
     void finish(String key, Map<String, Object> doc) {
         if (page != null) {
             page.finish(key, doc);
@@ -607,8 +612,13 @@ public final class DerivedKind {
     private static final String FIELD = "f";
     private static final String ROW = "r:";
 
+    /**
+     * A member's value as a page keeps it: the plain value, a decimal as the double it is on disk (a row there is JSON, which reads a
+     * decimal back as a double), so a page is the same whichever store holds it.
+     */
     private static Object plain(Object v) {
-        return v instanceof DataNode n ? (n.isNull() ? null : n.unwrap()) : v;
+        Object o = v instanceof DataNode n ? (n.isNull() ? null : n.unwrap()) : v;
+        return o instanceof java.math.BigDecimal d ? Values.normalise(d.doubleValue()) : o;
     }
 
     /** The path a plain expression reads ({@code $.mtm} is {@code mtm}), or null for anything else. */

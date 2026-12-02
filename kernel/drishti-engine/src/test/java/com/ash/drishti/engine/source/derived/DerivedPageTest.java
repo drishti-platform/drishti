@@ -108,6 +108,7 @@ class DerivedPageTest {
     }
 
     private static DerivedSourcePlugin started(Map<String, String> s) {
+        s.put("store", "heap");                                       // this reader cannot stream a day: the pages are built in the heap
         DerivedSourcePlugin p = new DerivedSourcePlugin();
         p.start(new DerivedSourcePluginTest.Ctx(s, new Entities()));
         return p;

@@ -77,6 +77,8 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    M3 VarMatured single-trade fetches (73 full GCs before ready), M2 squeeze detector counts young pauses, M1 engine answer caches not
    joined to the budget (start order), D2 derived pages on disk if proof + parity pass. i9c: off-heap answer tables (Engine 0.1.2),
    X1 audit log rewrites its 512 KB segment per event, the rest of the plan. Expected at rest ~535 MB with D2 (624 today).
+   M3 DONE 295578700d (full GCs before ready 73 -> 0; ready 54 s -> 26.3 s). Open: the maturity column is absent on the shared lake
+   (VarMatured logs it at INFO) — find why (generator/loader/contract) before the drill.
 34. Item 24 is NOT fixed (2026-12-01 23:00): lane servers started by pytest runs stay up after the run (15 found, ~38 GB, folders
    present, parent systemd) — the session-end stop does not fire and the reaper only looks for deleted folders. Fix: stop on session end for
    real (test it with a real pytest run), and reap a lane server whose owning pytest process is gone and that no live run attached to.

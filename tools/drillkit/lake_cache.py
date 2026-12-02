@@ -54,8 +54,18 @@ def cache_root(root: Path = ROOT) -> Path:
     return Path(os.environ.get("DRISHTI_LAKE_CACHE") or root / "data" / "tmp" / "lake-cache")
 
 
+HASH_ENV = "DRISHTI_LAKE_HASH"      # the drill computes the hash once in the real checkout; its copies (no .git) use this value
+
+
 def source_hash(root: Path = ROOT, sources: tuple[str, ...] = SOURCES) -> str:
-    """The hash of the sources: the index's blob ids plus the content of every file edited or added in the working tree."""
+    """The hash of the sources: the index's blob ids plus the content of every file edited or added in the working tree.
+    ``$DRISHTI_LAKE_HASH`` (set by the drill, computed in the real checkout) wins: a drill's copy is not a repository. Without it, a tree that is not a
+    git checkout fails with a message naming the variable, never a hash of something else."""
+    given = os.environ.get(HASH_ENV)
+    if given:
+        return given
+    if subprocess.run(["git", "rev-parse", "--git-dir"], cwd=root, capture_output=True, text=True).returncode != 0:
+        raise RuntimeError(f"{root} is not a git checkout, so the lake hash cannot be computed here: set {HASH_ENV} (the drill exports it from the real checkout)")
     def git(*a: str) -> str:
         return subprocess.run(["git", *a], cwd=root, capture_output=True, text=True, check=True).stdout
     h = hashlib.sha256(git("ls-files", "-s", "--", *sources).encode())

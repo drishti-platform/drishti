@@ -91,6 +91,16 @@ class NoSecondBuild(unittest.TestCase):
         self.assertEqual((lp.AS_OF, lp.EXTRA), ("2026-11-06", ("--exposure", "committed")))
 
 
+class CopyWithoutGit(unittest.TestCase):
+    def test_the_env_hash_wins_and_a_copy_without_git_works(self):
+        with tempfile.TemporaryDirectory(prefix="lake-copy-") as d, mock.patch.dict(os.environ, {"GIT_CEILING_DIRECTORIES": str(Path(d).parent)}):
+            os.environ.pop(lake_cache.HASH_ENV, None)
+            with self.assertRaisesRegex(RuntimeError, lake_cache.HASH_ENV):
+                lake_cache.source_hash(Path(d))
+            os.environ[lake_cache.HASH_ENV] = "abc123"
+            self.assertEqual(lake_cache.source_hash(Path(d)), "abc123")
+
+
 class LanesNeverBuild(unittest.TestCase):
     def test_a_missing_lake_fails_loudly_under_no_build(self):
         with tempfile.TemporaryDirectory(prefix="lake-step-") as d, mock.patch.dict(os.environ, {"DRISHTI_LAKE_CACHE": d, lake_cache.NO_BUILD: "1"}):

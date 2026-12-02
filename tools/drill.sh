@@ -1057,6 +1057,7 @@ if [[ "$MODE" != docs ]]; then   # the gate's "lake" step: the ONE shared lake v
       "build it first (python3 tools/drillkit/lake_cache.py shared), or DRILL_BUILD_LAKE=1 tools/drill.sh" >&2; exit 1; }
   fi
   stage_done "gate: lake $( [[ ${DRILL_BUILD_LAKE:-0} == 1 ]] && echo "built (${DRILL_LAKE_THREADS:-$cpus} threads)" || echo verified)" $tl
+  export DRISHTI_LAKE_HASH; DRISHTI_LAKE_HASH=$(python3 tools/drillkit/lake_cache.py hash)   # the copies have no .git: they use this hash (lake_cache.source_hash)
   export DRISHTI_LAKE_NO_BUILD=1     # from here a demo lake that is not built fails its caller (tools/drillkit/lake_cache.py), no lane builds one
 fi
 if (( GATE_ONLY )); then

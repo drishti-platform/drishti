@@ -201,7 +201,7 @@ class EngineFaultsTest {
         assertThat(Quick.of(server, "GET", "/actuator/health/readiness", null).status()).isEqualTo(200);
         // 6. health says so
         Quick health = moduleHealth();
-        assertThat(health.json().path("state").asText()).as(health.text()).isEqualTo("DEGRADED");
+        assertThat(health.json().path("status").asText()).as(health.text()).isEqualTo("DEGRADED");
         assertThat(health.text()).contains("routes failed:");
         Quick modules = Quick.of(server, "GET", "/api/v1/admin/modules", null);
         boolean problem = false;
@@ -223,7 +223,7 @@ class EngineFaultsTest {
         } while (status != 200 && System.currentTimeMillis() < until);
         assertThat(status).as("the module answers again after the cool-down").isEqualTo(200);
         health = moduleHealth();
-        assertThat(health.json().path("state").asText()).as(health.text()).isEqualTo("UP");
+        assertThat(health.json().path("status").asText()).as(health.text()).isEqualTo("UP");
         modules = Quick.of(server, "GET", "/api/v1/admin/modules", null);
         for (JsonNode m : modules.json().path("modules")) {
             if (f.equals(m.path("id").asText())) {

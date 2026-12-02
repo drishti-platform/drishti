@@ -78,6 +78,7 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    M3 VarMatured single-trade fetches (73 full GCs before ready), M2 squeeze detector counts young pauses, M1 engine answer caches not
    joined to the budget (start order), D2 derived pages on disk if proof + parity pass. i9c: off-heap answer tables (Engine 0.1.2),
    X1 audit log rewrites its 512 KB segment per event, the rest of the plan. Expected at rest ~535 MB with D2 (624 today).
+   M1b NOT merged (wip/i9b-m1b): no speed gain (828 s); i9b keeps M1 as is (RiskSideBySide ~13 min, 0 squeezes) -> i9c item 3.
    M3 DONE 295578700d (full GCs before ready 73 -> 0; ready 54 s -> 26.3 s). Open: the maturity column is absent on the shared lake
    (VarMatured logs it at INFO) — FOUND: union column needs all six sources; moved to i9c item 11 (document pass stays in i9b).
    D2 DONE 38142560e0 (heap at rest 642.8 -> 551.2 MB; HeapPages proven 99.9999% of DataNodes; parity test green). Open: browser
@@ -152,7 +153,9 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 Microkernel part 2
 1. Deferred microkernel pieces (owner O1-A): ask pool + watchdog (MK-2), governor (MK-3), probe child (MK-7), module executors (MK-6).
 2. Python engine fold (W2/W3) and wiring the five platform engines into Drishti (owner O2).
-3. Engine 0.1.2: answer tables off the heap (mapped/Arrow) — heap-fixes-2 plan; B3 counts them in i9b.
+3. Engine 0.1.2: answer tables off the heap (mapped/Arrow) — heap-fixes-2 plan; B3 counts them in i9b. With it: the per-date VaR
+   index (VarEngineAsk.index) held by the session/kept image instead of the answer cache, and M1b (origin wip/i9b-m1b: shares sum to
+   the total, refused bytes as demand, lending — measured 828 s vs 650 s target, misses ~33K; not merged in i9b).
 4. The microkernel review's 9 "later" items (~/drishti-bench-scratch/plans/i9b-microkernel-review.md).
 5. Small heap leftovers: audit log rewrites its 512 KB segment per event (X1); macro-groupings derived pages stay on heap.
 Data and lake

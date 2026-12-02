@@ -60,6 +60,23 @@ public class CachesConfiguration {
             }
         });
         b.startupCheck();
+        java.lang.ref.WeakReference<MemoryBudget> ref = new java.lang.ref.WeakReference<>(b);
+        Thread.ofVirtual().name("drishti-memory-rebalance").start(() -> {      // an idle member that fills is given more (i9b M1)
+            try {
+                while (ref.get() != null) {                                 // no strong reference is held while it sleeps
+                    Thread.sleep(15_000);
+                    MemoryBudget x = ref.get();
+                    if (x == null) {
+                        return;
+                    }
+                    x.rebalance();
+                }
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            } catch (RuntimeException ex) {
+                org.slf4j.LoggerFactory.getLogger(CachesConfiguration.class).warn("memory: the periodic rebalance stopped: {}", ex.toString());
+            }
+        });
     }
 
     @Bean

@@ -45,7 +45,7 @@ public class EngineAnswerCaches implements CacheReport.Owner, com.ash.drishti.se
     @Override
     public void join(com.ash.drishti.server.caches.MemoryBudget budget) {
         EngineHost h = host.getIfAvailable();
-        if (h == null || h.answerCaches().isEmpty()) {
+        if (h == null || h.settings().answersBytes() <= 0) {                // the caches are made when the engines start, later or sooner: join either way
             return;
         }
         long own = h.settings().answersBytes();

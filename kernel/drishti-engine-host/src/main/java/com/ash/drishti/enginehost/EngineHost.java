@@ -506,13 +506,16 @@ public final class EngineHost implements AutoCloseable {
     }
 
     /**
-     * Sets the most the answers may hold together and gives each engine its share: in proportion to its memory floor among the engines
-     * running or switched on (an engine off: the smallest share, one byte, until it starts and the shares are set again).
+     * Sets the most the answers may hold together and gives each engine its share (i9b M1, demand-aware): in proportion to its memory
+     * floor among the engines running or switched on; an engine that uses under half of its part takes {@code max(total / (8 x engines
+     * on), 2 x what it holds)} and the rest goes to the others by floor (an engine off: the smallest share, one byte, until it starts and
+     * the shares are set again).
      */
     public void answersMaximum(long bytes) {
         answersMaximum = Math.max(0, bytes);
         Map<String, HostedEngine> all = engines;
         long sum = 0;
+        int on = 0;
         Map<String, Long> weight = new TreeMap<>();
         for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
             HostedEngine h = all.get(c.getKey());
@@ -520,11 +523,34 @@ public final class EngineHost implements AutoCloseable {
                     ? 0 : Math.max(1, h.slice().floor());
             weight.put(c.getKey(), w);
             sum += w;
+            on += w > 0 ? 1 : 0;
+        }
+        if (sum == 0) {
+            for (AnswerCache c : answerCaches.values()) {
+                c.maximum(Math.max(1, answersMaximum / Math.max(1, answerCaches.size())));
+            }
+            return;
+        }
+        Map<String, Long> given = new TreeMap<>();
+        long left = answersMaximum;
+        long leftWeight = sum;
+        for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
+            long w = weight.get(c.getKey());
+            if (w > 0) {
+                long part = (long) ((double) answersMaximum * w / sum);
+                long use = 2 * Math.max(0, c.getValue().bytes());
+                if (use < part) {
+                    long take = Math.min(part, Math.max(answersMaximum / (8L * on), use));
+                    given.put(c.getKey(), take);
+                    left -= take;
+                    leftWeight -= w;
+                }
+            }
         }
         for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
-            long w = weight.getOrDefault(c.getKey(), 0L);
-            c.getValue().maximum(sum == 0 ? Math.max(1, answersMaximum / Math.max(1, answerCaches.size()))
-                    : Math.max(1, (long) ((double) answersMaximum * w / sum)));
+            long w = weight.get(c.getKey());
+            Long g = given.get(c.getKey());
+            c.getValue().maximum(w == 0 ? 1 : Math.max(1, g != null ? g : leftWeight <= 0 ? 1 : (long) ((double) left * w / leftWeight)));
         }
     }
 

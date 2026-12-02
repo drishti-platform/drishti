@@ -171,37 +171,76 @@ public final class MemoryBudget {
     }
 
     /**
-     * Sets each member's maximum: the pool's bytes split evenly, never above a member's own limit, and what a member's own limit leaves
-     * of its even part shared among the others (a fair split: a small cache never holds room a large one needs; the host's one answer
-     * cache beside the in-tree caches of 64 MB gets the rest of the pool, not a sixth of it).
+     * Sets each member's maximum, demand-aware (i9b M1): {@code want(m) = max(pool / (8 x members), 2 x weightedSize)}, held to the
+     * member's own limit; members whose want is at most the even part of what is left take it, the others share the rest evenly, and
+     * what is still left is spread evenly over all members up to their own limits (a pool with one member, or with all members idle, is
+     * assigned whole). A member that holds nothing lends its part; one that fills is given more within a few {@link #rebalance} rounds.
      */
     void apply(Pool p) {
         List<Member> ms = p.members();
         if (ms.isEmpty()) {
             return;
         }
-        long left = poolBytes(p.name());
+        long pool = poolBytes(p.name());
+        long minPart = pool / (8L * ms.size());
+        Map<Member, Long> want = new java.util.IdentityHashMap<>();
+        for (Member m : ms) {
+            long w = Math.max(minPart, 2 * Math.max(0, m.weightedSize()));
+            want.put(m, m.ownLimit() > 0 ? Math.min(w, m.ownLimit()) : w);
+        }
+        long left = pool;
         List<Member> open = new java.util.ArrayList<>(ms);
         Map<Member, Long> set = new java.util.IdentityHashMap<>();
-        boolean capped = true;
-        while (capped && !open.isEmpty()) {                             // members whose own limit is under the even part take their limit
-            capped = false;
+        boolean took = true;
+        while (took && !open.isEmpty()) {                               // members whose want is under the even part take their want
+            took = false;
             long each = left / open.size();
             for (java.util.Iterator<Member> it = open.iterator(); it.hasNext(); ) {
                 Member m = it.next();
-                if (m.ownLimit() > 0 && m.ownLimit() <= each) {
-                    set.put(m, m.ownLimit());
-                    left -= m.ownLimit();
+                if (want.get(m) <= each) {
+                    set.put(m, want.get(m));
+                    left -= want.get(m);
                     it.remove();
-                    capped = true;
+                    took = true;
                 }
             }
         }
-        long each = open.isEmpty() ? 0 : left / open.size();
-        open.forEach(m -> set.put(m, each));
+        if (!open.isEmpty()) {                                          // the others share the rest evenly
+            long each = left / open.size();
+            for (Member m : open) {
+                set.put(m, each);
+            }
+            left = 0;
+        }
+        List<Member> room = new java.util.ArrayList<>(ms);              // what is still left: evenly over all, up to their own limits
+        while (left > 0 && !room.isEmpty()) {
+            long each = Math.max(1, left / room.size());
+            boolean moved = false;
+            for (java.util.Iterator<Member> it = room.iterator(); it.hasNext() && left > 0; ) {
+                Member m = it.next();
+                long cap = m.ownLimit() > 0 ? m.ownLimit() - set.get(m) : Long.MAX_VALUE;
+                long give = Math.min(Math.min(each, cap), left);
+                if (give > 0) {
+                    set.merge(m, give, Long::sum);
+                    left -= give;
+                    moved = true;
+                }
+                if (give >= cap) {
+                    it.remove();
+                }
+            }
+            if (!moved) {
+                break;
+            }
+        }
         for (Member m : ms) {
             m.maximum(set.get(m));
         }
+    }
+
+    /** Shares every pool again by what its members hold now (the server calls it every 15 s; an idle member that fills is given more). */
+    public void rebalance() {
+        pools.values().forEach(this::apply);
     }
 
     /**
@@ -210,6 +249,11 @@ public final class MemoryBudget {
      * log, 118 in 80 s); {@code true} when this call wrote it.
      */
     public boolean squeeze() {
+        return squeeze("the heap stayed full");
+    }
+
+    /** As {@link #squeeze()}; {@code saw} says what the detector saw (it is in the log line). */
+    public boolean squeeze(String saw) {
         long now = System.currentTimeMillis();
         Engines e = engines;
         if (e != null) {                                                // first the engines' loans (design S2): warm by definition
@@ -238,42 +282,47 @@ public final class MemoryBudget {
             lastSqueezeLine = now;
             since = squeezesUnlogged.getAndSet(0);
         }
-        LOG.warn("memory: the heap after a collection passed {}% of -Xmx ({} time(s) since the last line, {} since start): the connectors' and "
-                + "small caches are halved for a minute", Math.round(squeezeAt * 100), since, total);
+        LOG.warn("memory: the heap after a collection passed {}% of -Xmx ({}; {} time(s) since the last line, {} since start): the connectors' and "
+                + "small caches are halved for a minute", Math.round(squeezeAt * 100), saw, since, total);
         return true;
     }
 
     /** How long a squeeze waits for the engines' yield before it halves the caches. */
     static final long ENGINES_YIELD_WAIT_MS = 2_000;
 
-    /** The collection count of the last collection found over the line (-1: none yet). */
-    private long lastOver = -1;
+    /** Which collections are readings of the old generation (i9b M2): young pauses are not; they leave dead large arrays behind. */
+    public enum Kind { FULL, CONCURRENT }
+
+    /** Two concurrent cycles over the line must be at least this far apart to be a squeeze (one cycle reports twice within a second). */
+    static final long SQUEEZE_HOLD_MS = 5_000;
+
+    /** When the first concurrent reading over the line was made (-1: none, or one under the line came since). */
+    private long overSince = -1;
 
     /**
-     * The detector (heap review H8): a collection over the line is a squeeze only when the collection before it was over the line too.
-     * Under G1 one collection's old-generation figure still holds garbage not yet reclaimed (half the heap live fired 17 squeezes in
-     * 4 minutes); two in a row is a heap that stays full. {@code collections}: the count of the collections of the pool's collectors, now
-     * (G1 counts its concurrent cycle as a collector of the old pool too: one such count between two collections is still "in a row").
+     * The detector (heap review H8, i9b M2): only collections that reclaim the old generation are readings. Under the line: forget any
+     * earlier reading over it. A full collection over the line is a squeeze at once (the figure is the live set). A concurrent cycle over
+     * it is one only when an earlier reading over the line is at least {@link #SQUEEZE_HOLD_MS} old and none under the line came between.
      */
-    synchronized boolean overLine(long collections) {
-        boolean twice = lastOver >= 0 && collections > lastOver && collections - lastOver <= 2;
-        lastOver = collections;
-        return twice;
+    synchronized boolean reading(Kind kind, long oldUsedAfter, long oldMax, long nowMillis) {
+        if (oldUsedAfter < squeezeAt * oldMax) {
+            overSince = -1;
+            return false;
+        }
+        if (kind == Kind.FULL) {
+            return true;
+        }
+        if (overSince >= 0 && nowMillis - overSince >= SQUEEZE_HOLD_MS) {
+            return true;
+        }
+        if (overSince < 0) {
+            overSince = nowMillis;
+        }
+        return false;
     }
 
     private final java.util.concurrent.atomic.AtomicInteger squeezesUnlogged = new java.util.concurrent.atomic.AtomicInteger();
     private long lastSqueezeLine;
-
-    /** The collections so far of the collectors that manage {@code pool}. */
-    private static long collections(String pool) {
-        long n = 0;
-        for (java.lang.management.GarbageCollectorMXBean g : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) {
-            if (java.util.Arrays.asList(g.getMemoryPoolNames()).contains(pool)) {
-                n += Math.max(0, g.getCollectionCount());
-            }
-        }
-        return n;
-    }
 
     /** Back to the full shares (the minute passed). */
     public void restore() {
@@ -288,36 +337,63 @@ public final class MemoryBudget {
     }
 
     /**
-     * Listens to the old generation: when the heap after a collection passes {@code squeeze-at}, {@link #squeeze}, and a minute later
-     * {@link #restore}. A JVM whose collector has no such pool (none known) is not watched.
+     * Listens to the collectors of the old generation: a full collection, or two concurrent cycles 5 s apart, that leave the old
+     * generation over {@code squeeze-at} are a {@link #squeeze}, and a minute later {@link #restore}. Young pauses are ignored. A JVM
+     * without collector notifications is not watched.
      */
     public void watchHeap() {
+        String pool = null;
+        long max = heapMax;
         for (java.lang.management.MemoryPoolMXBean p : java.lang.management.ManagementFactory.getMemoryPoolMXBeans()) {
-            if (p.getType() == java.lang.management.MemoryType.HEAP && p.isCollectionUsageThresholdSupported()
-                    && (p.getName().contains("Old") || p.getName().contains("Tenured") || p.getName().equals("ZGC Old Generation")
-                            || p.getName().equals("ZHeap"))) {
-                String pool = p.getName();
-                long max = p.getUsage().getMax() > 0 ? p.getUsage().getMax() : heapMax;
-                p.setCollectionUsageThreshold((long) (max * squeezeAt));
-                javax.management.NotificationEmitter em = (javax.management.NotificationEmitter) java.lang.management.ManagementFactory.getMemoryMXBean();
-                java.lang.ref.WeakReference<MemoryBudget> me = new java.lang.ref.WeakReference<>(this);
-                em.addNotificationListener((n, h) -> {
-                    MemoryBudget x = me.get();
-                    if (x != null && java.lang.management.MemoryNotificationInfo.MEMORY_COLLECTION_THRESHOLD_EXCEEDED.equals(n.getType())
-                            && x.overLine(collections(pool))) {
-                        x.squeeze();
-                        Thread.ofVirtual().start(() -> {
-                            try {
-                                Thread.sleep(61_000);
-                            } catch (InterruptedException ie) {
-                                Thread.currentThread().interrupt();
-                            }
-                            x.restore();
-                        });
-                    }
-                }, null, null);
-                return;
+            if (p.getType() == java.lang.management.MemoryType.HEAP && (p.getName().contains("Old") || p.getName().contains("Tenured")
+                    || p.getName().equals("ZGC Old Generation") || p.getName().equals("ZHeap"))) {
+                pool = p.getName();
+                max = p.getUsage().getMax() > 0 ? p.getUsage().getMax() : heapMax;
+                break;
             }
+        }
+        if (pool == null) {
+            LOG.info("memory: no old-generation pool found; the heap is not watched for squeezes");
+            return;
+        }
+        String old = pool;
+        long oldMax = max;
+        java.lang.ref.WeakReference<MemoryBudget> me = new java.lang.ref.WeakReference<>(this);
+        boolean any = false;
+        for (java.lang.management.GarbageCollectorMXBean g : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) {
+            if (!(g instanceof javax.management.NotificationEmitter em) || !java.util.Arrays.asList(g.getMemoryPoolNames()).contains(old)) {
+                continue;
+            }
+            any = true;
+            em.addNotificationListener((n, h) -> {
+                MemoryBudget x = me.get();
+                if (x == null || !com.sun.management.GarbageCollectionNotificationInfo.GARBAGE_COLLECTION_NOTIFICATION.equals(n.getType())) {
+                    return;
+                }
+                com.sun.management.GarbageCollectionNotificationInfo info = com.sun.management.GarbageCollectionNotificationInfo
+                        .from((javax.management.openmbean.CompositeData) n.getUserData());
+                String action = info.getGcAction();
+                java.lang.management.MemoryUsage after = info.getGcInfo().getMemoryUsageAfterGc().get(old);
+                if (action == null || action.contains("minor") || after == null) {
+                    return;                                             // a young pause is not a reading of the old generation
+                }
+                boolean full = action.contains("major");
+                if (x.reading(full ? Kind.FULL : Kind.CONCURRENT, after.getUsed(), oldMax, System.currentTimeMillis())) {
+                    x.squeeze("the old generation held " + (after.getUsed() >> 20) + " MB after "
+                            + (full ? "a full collection" : "two concurrent cycles " + SQUEEZE_HOLD_MS / 1000 + " s or more apart"));
+                    Thread.ofVirtual().start(() -> {
+                        try {
+                            Thread.sleep(61_000);
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                        }
+                        x.restore();
+                    });
+                }
+            }, null, null);
+        }
+        if (!any) {
+            LOG.info("memory: no collector reports to listeners; the heap is not watched for squeezes");
         }
     }
 

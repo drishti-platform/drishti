@@ -80,7 +80,7 @@ class MemoryBudgetTest {
         }
         small.forEach(c -> assertThat(c.policy().eviction().orElseThrow().getMaximum()).isEqualTo(64L << 20));
         long each = (pool - 3 * (64L << 20)) / 3;
-        large.forEach(c -> assertThat(c.policy().eviction().orElseThrow().getMaximum()).isEqualTo(Math.min(256L << 20, each)));
+        large.forEach(c -> assertThat(c.policy().eviction().orElseThrow().getMaximum()).isBetween(Math.min(256L << 20, each) - 16, Math.min(256L << 20, each) + 16));
         assertThat(each).as("more than an even sixth of the pool").isGreaterThan(pool / 6);
     }
 
@@ -107,14 +107,121 @@ class MemoryBudgetTest {
         assertThat(new MemoryProperties(null, null, null, null).squeezeAt()).isEqualTo(0.85);
     }
 
-    /** Heap review H8: one collection over the line is not a squeeze (G1's figure holds garbage); two in a row are. */
+    private static final long MB = 1L << 20;
+
+    /** The D4 sequence as readings (young pauses are not readings at all): never a squeeze. */
     @Test
-    void oneCollectionOverTheLineIsNotASqueezeTwoInARowAre() {
-        MemoryBudget b = new MemoryBudget(0.35, Map.of(), 0.85, HEAP);
-        assertThat(b.overLine(10)).as("the first over the line").isFalse();
-        assertThat(b.overLine(11)).as("the next collection over it too").isTrue();
-        assertThat(b.overLine(20)).as("over again after nine collections under it").isFalse();
-        assertThat(b.overLine(22)).as("a concurrent cycle counted between two collections").isTrue();
+    void youngPausesNeverSqueeze() {
+        MemoryBudget b = new MemoryBudget(0.35, Map.of(), 0.85, 1536 * MB);
+        long max = 1536 * MB;
+        long t = 0;
+        assertThat(b.reading(MemoryBudget.Kind.CONCURRENT, 734 * MB, max, t += 1_000)).isFalse();
+        assertThat(b.reading(MemoryBudget.Kind.CONCURRENT, 891 * MB, max, t += 1_000)).isFalse();
+        for (long mb : new long[] {591, 583, 627, 604, 880}) {
+            assertThat(b.reading(MemoryBudget.Kind.FULL, mb * MB, max, t += 1_000)).isFalse();
+        }
+        assertThat(b.reading(MemoryBudget.Kind.CONCURRENT, 1_000 * MB, max, t += 1_000)).isFalse();
+    }
+
+    @Test
+    void fullOverTheLineSqueezes() {
+        MemoryBudget b = new MemoryBudget(0.35, Map.of(), 0.85, 1536 * MB);
+        assertThat(b.reading(MemoryBudget.Kind.FULL, 1_400 * MB, 1536 * MB, 1_000)).isTrue();
+    }
+
+    @Test
+    void concurrentTwiceApart() {
+        MemoryBudget b = new MemoryBudget(0.35, Map.of(), 0.85, 1536 * MB);
+        long max = 1536 * MB;
+        assertThat(b.reading(MemoryBudget.Kind.CONCURRENT, 1_400 * MB, max, 10_000)).isFalse();
+        assertThat(b.reading(MemoryBudget.Kind.CONCURRENT, 1_400 * MB, max, 11_000)).as("remark then cleanup of one cycle").isFalse();
+        assertThat(b.reading(MemoryBudget.Kind.CONCURRENT, 1_400 * MB, max, 16_000)).isTrue();
+        assertThat(b.reading(MemoryBudget.Kind.CONCURRENT, 900 * MB, max, 17_000)).isFalse();
+        assertThat(b.reading(MemoryBudget.Kind.CONCURRENT, 1_400 * MB, max, 18_000)).as("forgotten after a reading under the line").isFalse();
+    }
+
+    /** A member with a settable size and a recorded maximum. */
+    private static final class Fake implements MemoryBudget.Member {
+        final String name;
+        final long own;
+        volatile long size;
+        volatile long max;
+
+        Fake(String name, long own, long size) {
+            this.name = name;
+            this.own = own;
+            this.size = size;
+        }
+
+        public String name() {
+            return name;
+        }
+
+        public long weightedSize() {
+            return size;
+        }
+
+        public long ownLimit() {
+            return own;
+        }
+
+        public void maximum(long bytes) {
+            max = bytes;
+        }
+    }
+
+    /** A budget whose engine.answers pool is exactly 100 MB. */
+    private static MemoryBudget pool100() {
+        Map<String, Integer> w = new java.util.HashMap<>();
+        MemoryBudget.DEFAULT_WEIGHTS.keySet().forEach(n -> w.put(n, 0));
+        w.put("engine.answers", 1);
+        MemoryBudget b = new MemoryBudget(0.5, w, 0.85, 200 * MB);
+        assertThat(b.poolBytes("engine.answers")).isEqualTo(100 * MB);
+        return b;
+    }
+
+    @Test
+    void idleMembersLendTheirPart() {
+        MemoryBudget b = pool100();
+        Fake a = new Fake("a", 0, 0);
+        Fake c = new Fake("b", 0, 0);
+        Fake d = new Fake("c", 64 * MB, 6 * MB);
+        Fake e = new Fake("d", 256 * MB, 59 * MB);
+        for (Fake f : List.of(a, c, d, e)) {
+            b.join("engine.answers", f);
+        }
+        b.rebalance();
+        assertThat(a.max).isEqualTo(25 * MB / 8);
+        assertThat(c.max).isEqualTo(25 * MB / 8);
+        assertThat(d.max).isEqualTo(12 * MB);
+        assertThat(e.max).isEqualTo(100 * MB - 25 * MB / 4 - 12 * MB);
+        d.size = 33_600_000L;
+        e.size = 122 * MB;
+        b.rebalance();
+        long each = (100 * MB - 25 * MB / 4) / 2;
+        assertThat(a.max).isEqualTo(25 * MB / 8);
+        assertThat(c.max).isEqualTo(25 * MB / 8);
+        assertThat(d.max).isEqualTo(each);
+        assertThat(e.max).isEqualTo(each);
+        Fake only = new Fake("only", 0, 0);
+        MemoryBudget one = pool100();
+        one.join("engine.answers", only);
+        assertThat(only.max).as("one member gets the whole pool").isEqualTo(100 * MB);
+    }
+
+    @Test
+    void rebalanceFollowsUse() {
+        MemoryBudget b = pool100();
+        Fake idle = new Fake("idle", 0, 0);
+        Fake busy = new Fake("busy", 0, 90 * MB);
+        b.join("engine.answers", idle);
+        b.join("engine.answers", busy);
+        assertThat(idle.max).isLessThan(10 * MB);
+        for (int i = 0; i < 3; i++) {
+            idle.size = idle.max;                                       // it fills what it was given
+            b.rebalance();
+        }
+        assertThat(idle.max).as("its even part within three rounds").isEqualTo(50 * MB);
     }
 
     /** Design S2: the engines pool is heap x (squeeze-at - cache share - in-flight share); a squeeze asks the engines first. */

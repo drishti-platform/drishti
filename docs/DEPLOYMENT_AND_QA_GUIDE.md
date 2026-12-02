@@ -557,13 +557,13 @@ connector with origin `pack` (a module's template), and nothing written to `conf
 For the machine that has Java 21 and Python 3.13 ([1.2](#12-what-to-install-per-operating-system)) and no source tree. Nothing is built, installed by Drishti or placed as an `.exe`. Commands are PowerShell; `<drishti>` is the folder you unpack into (`C:\drishti`).
 
 1. **Unpack the release bundle** into `<drishti>` (a new folder for a new release; on an upgrade keep the old one beside it until the new one passes). It holds
-   `lib\drishti-server-<version>-exec.jar`, `lib\engines\` (Drishti Risk's two engine JARs, `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar`, the version 0.2.0 for this release),
+   `lib\drishti-server-<version>-exec.jar`, `lib\engines\` (Drishti Risk's two engine JARs, `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar`, the version 0.2.1 for this release),
    `lib\wheels\` (Drishti Lake's Python wheel, 0.9.2, named by `lib\lake-wheel.pin`), `modules\` (the `.dmod` packages), `config\`, `tools\`, `drishti-console\` and `docs\`.
 2. **Check the files** against the checksum list that comes with the bundle (SHA-256), with PowerShell or with Python:
 
    ```powershell
    Get-FileHash -Algorithm SHA256 lib\drishti-server-<version>-exec.jar, lib\engines\*.jar | Format-Table Hash, Path
-   py -3.13 -c "import hashlib,sys; [print(hashlib.sha256(open(f,'rb').read()).hexdigest(), f) for f in sys.argv[1:]]" lib\engines\drishti-risk-market-0.2.0.jar lib\engines\drishti-risk-ccr-0.2.0.jar
+   py -3.13 -c "import hashlib,sys; [print(hashlib.sha256(open(f,'rb').read()).hexdigest(), f) for f in sys.argv[1:]]" lib\engines\drishti-risk-market-0.2.1.jar lib\engines\drishti-risk-ccr-0.2.1.jar
    py -3.13 tools\lake\lakewheel.py          # the Lake wheel against its pin: exit 0 and (ok)
    ```
 

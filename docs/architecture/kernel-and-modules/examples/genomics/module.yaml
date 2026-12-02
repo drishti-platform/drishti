@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (design, not built): the manifest of the genomics SAMPLE module, a hypothetical second domain that proves the kernel knows no
+# EXAMPLE (a sample file, not shipped): the manifest of the genomics SAMPLE module, a hypothetical second domain that proves the kernel knows no
 # banking (docs/architecture/KERNEL_AND_MODULES.md sections 3.3, 8.9 and 9). Written by the archetype, kept by the developer; the Maven
 # plugin's drishti:validate checks it against module.schema.json and against the pom (id, version). No connector, host or credential.
 format: 1

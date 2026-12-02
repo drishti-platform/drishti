@@ -69,8 +69,7 @@ The tables are built as Delta first (`lake demo`), then each is copied into Iceb
 one store per domain. Your own `--lake` folder: the Iceberg root is the folder beside it (`<lake>/../iceberg`; `DRISHTI_ICEBERG_ROOT`
 moves it).
 
-**The YAML.** The script writes the connector file `risk-store.yaml` from the market-risk pack's template, switched to Iceberg (the
-text it replaced is kept in `data/connectors/history/`), and does the same for the counterparty-risk pack's `exposure-store.yaml`. The
+**The YAML.** The script writes the connector file `risk-store.yaml` from the market-risk pack's template, switched to Iceberg, and does the same for the counterparty-risk pack's `exposure-store.yaml`. The
 file names no kinds: the pack's template still binds the risk kinds to `risk-store` by default, and `config/bindings.yaml` (Admin → Data
 bindings) is where a site binds them elsewhere:
 

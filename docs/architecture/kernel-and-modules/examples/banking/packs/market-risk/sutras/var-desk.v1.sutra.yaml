@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (design, not built): one Sutra as the banking module ships it, at packs/market-risk/sutras/var-desk.v1.sutra.yaml inside
+# EXAMPLE (a sample file, not shipped): one Sutra as the banking module ships it, at packs/market-risk/sutras/var-desk.v1.sutra.yaml inside
 # banking-3.0.0.dmod (docs/architecture/KERNEL_AND_MODULES.md section 3). Rachana grammar 1, unchanged: the same file a pack holds today.
 # Nothing in it names where the data lives: the desk and its positions are read through the kernel's bindings (data/needs.yaml), the VaR
 # figures come from the module's computed kind var-result (a KindProvider) through the view augmenter.

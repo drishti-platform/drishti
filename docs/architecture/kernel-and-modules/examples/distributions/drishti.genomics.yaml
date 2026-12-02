@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (design, not built): the distribution file of Drishti Genomics, a HYPOTHETICAL product built from the same kernel and a sample
+# EXAMPLE (a sample file, not shipped): the distribution file of Drishti Genomics, a HYPOTHETICAL product built from the same kernel and a sample
 # genomics module (docs/architecture/KERNEL_AND_MODULES.md section 6). Its proof (phase P3): it boots from configuration only, and no banking
 # word, page, Help page, function or asset appears anywhere. Never shipped to customers (question Q10).
 format: 1

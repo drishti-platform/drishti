@@ -86,7 +86,7 @@ drishti:
       limits: { memory-mb: 512, threads: 2, request-seconds: 30, concurrent: { interactive: 8, batch: 1 } }
 ```
 
-The schema is the engine specification's section 9. The file never names a JAR or a class. `limits.start-timeout` (seconds, default 60) bounds each lifecycle call of the engine (section 7.1). Site-wide settings:
+The schema is the engine specification's section 9. The file never names a JAR or a class. `limits.start-timeout` (seconds, default 60) bounds each lifecycle call of the engine (section 7.1). An explicit `limits.memory-mb` that does not fit the memory pool the engines share switches the engine off (`ENG-1016`). Site-wide settings:
 `drishti.engine-lib.path`, `drishti.engine-lib.trust` (`folder` or `pinned`), `drishti.engine-lib.licence`, `drishti.engine-lib.poll-seconds`, `drishti.engine-lib.answers-mb` (the host's answer cache, below).
 
 **The host's answer cache** (engine specification 13 rule 6): one cache for every engine of the host. It keeps each final answer by its
@@ -288,6 +288,7 @@ An engine's refusals and failures carry a code of the engine specification (sect
 
 | Code | Kind | Words |
 |---|---|---|
+| `ENG-1016` | REFUSED | an explicit `limits.memory-mb` does not fit the engines' memory pool: the engine is switched off, the words name the size asked and the size left |
 | `ENG-1017` | UNAVAILABLE | a lifecycle call did not return within `limits.start-timeout`: the step and the bound are in the words and the instance is `FAILED` |
 | `ENG-1018` | REFUSED | a class of the JAR references `System.exit`, `Runtime.exit` or `Runtime.halt`: found at discovery, the JAR is blocked and the classes are named |
 | `ENG-5002` | LIMIT | the memory budget cannot give what the session or request needs: how much, and of how much, are in the words |

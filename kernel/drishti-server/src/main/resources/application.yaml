@@ -997,7 +997,7 @@ drishti:
     enabled: ${DRISHTI_LAYOUTS_ENABLED:true}   # also needs a role with layout (every role but viewer, unless configured)
   homes:                             # role Homes (docs/architecture/ROLE_HOME_SUTRAS.md): one Home per role, the person may arrange their own unless the Home is locked
     enabled: ${DRISHTI_HOMES_ENABLED:true}   # role Homes on or off (off: no Home opens, the landing pages stay)
-    dir: ${DRISHTI_HOMES_DIR:${drishti.config.dir}/homes}   # <module>/<home>.home.yaml with its .sutra.yaml and .measures.yaml (absolute)
+    dir: ${DRISHTI_HOMES_DIR:${drishti.config.dir}/homes}   # <module>/<home>.home.yaml with its .measures.yaml (absolute)
     data-dir: ${DRISHTI_HOMES_DATA_DIR:${drishti.data.dir}}   # the cut-off snapshots, change events and drivers are kept under <data-dir>/homes (absolute)
     cutoff: "17:00"                  # the reference cut-off of "what changed since", in the site's time zone (a Home's measures file may name its own)
     keep-days: 30                    # days of snapshots kept (the KPI sparklines' history)

@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (design, not built): config/bindings.yaml, the KERNEL's connector bindings for the banking module's kinds at one site
+# EXAMPLE (a sample file, not shipped): config/bindings.yaml, the KERNEL's connector bindings for the banking module's kinds at one site
 # (docs/architecture/KERNEL_AND_MODULES.md section 5.4). Written by Admin -> Data bindings or `drishti.py bindings set`, proposed and
 # approved by a second administrator (four eyes), audited, applied hot. Bindings are PER KIND, not per module: every module that needs
 # `trade` reads this one binding.

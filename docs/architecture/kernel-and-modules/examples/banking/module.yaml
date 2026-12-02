@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (design, not built): the banking module's manifest as it would ship at the root of banking-3.0.0.dmod
+# EXAMPLE (a sample file, not shipped): the banking module's manifest as it would ship at the root of banking-3.0.0.dmod
 # (docs/architecture/KERNEL_AND_MODULES.md section 3.3). It grows from today's drishti-banking META-INF/drishti/module.yaml; the
 # registry reads it, nothing else. Paths are relative to the package root. No connector, plugin, host or credential appears here, ever.
 format: 1

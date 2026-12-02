@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (design, not built): data/needs.yaml inside banking-3.0.0.dmod (docs/architecture/KERNEL_AND_MODULES.md section 5.3).
+# EXAMPLE (a sample file, not shipped): data/needs.yaml inside banking-3.0.0.dmod (docs/architecture/KERNEL_AND_MODULES.md section 5.3).
 # What the banking module reads, subscribes to and writes, by kind and contract range. The kernel binds each need to a connector or a
 # lake table the SITE configured (config/bindings.yaml); this file never names a connector, a plugin, a location or a credential.
 #

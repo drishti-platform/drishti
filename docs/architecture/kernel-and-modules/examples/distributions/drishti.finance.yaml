@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (design, not built): the distribution file of Drishti Finance (docs/architecture/KERNEL_AND_MODULES.md section 6).
+# EXAMPLE (a sample file, not shipped): the distribution file of Drishti Finance (docs/architecture/KERNEL_AND_MODULES.md section 6).
 # config/distribution.yaml (or DRISHTI_DISTRIBUTION=<path>). It names modules; it never contains code, connectors or credentials, and it
 # cannot widen the licence. It replaces drishti.edition, ui.product/ui.copyright, drishti.branding.*, the lens files' titles and
 # the old default pack list as the one place a product is defined.

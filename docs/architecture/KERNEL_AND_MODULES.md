@@ -109,9 +109,9 @@ them or off the glue between them. The names below are used throughout; *the ker
    invisible to a module's class loader.
 4. **Modules never depend on each other's internals.** `requires:` names a module and a version range; a module may use another's
    *published kinds and functions* (data), never its classes.
-5. **Standard libraries, standard formats.** The package is a zip with a JAR-style signature; YAML manifests; JSON Schema for settings;
+5. **Standard libraries, standard formats.** The package is a zip with a SHA-256 hash list; YAML manifests; JSON Schema for settings;
    ES modules and `.d.ts` for JavaScript; semver for versions; data in JSONL and Delta/Iceberg via their official libraries.
-6. **Secure by default.** Unsigned or untrusted modules are refused (a development key exists for the SDK harness only); licences decide
+6. **Secure by default.** A package whose files do not match its hash list is refused; licences decide
    what loads; Python runs in the kernel's sandbox; module assets live under a strict CSP; **secrets never enter a module**.
 7. **Elements, never bespoke UI.** A module's screens are Sutras first, then composed pages, then its own domain library (drishti-risk
    for banking; section 9), all built from Drishti Elements on the kernel's theme tokens ([ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v3.5.1/docs/DESIGN.md)).
@@ -131,11 +131,11 @@ them or off the glue between them. The names below are used throughout; *the ker
 | desktop environment over the kernel (one desktop, several machines over X or a remote session) | the Drishti Console: a separate process, in front of one or many kernels (section 10) |
 | `.ko` module | `.dmod` module package |
 | module ABI, `vermagic` | the versioned kernel API and the manifest's `kernel:` range |
-| `modinfo` | `module.yaml` (and `drishti.py module info`) |
+| `modinfo` | `module.yaml` (and `drishti.py module inspect`) |
 | `depmod` / `modprobe` dependency resolution | `requires:` with version ranges, resolved before loading |
-| module signing, Secure Boot | signed `.dmod`, trusted publisher keys, licence through the registry |
-| `insmod` / `rmmod` / `lsmod` | `drishti.py module install | remove | list`, Admin → Modules |
-| taint | Health "unsupported module loaded" (development-signed, out-of-range, or overridden) |
+| module signing, Secure Boot | the hash list checked at every start (publisher signatures are not built), licence through the registry |
+| `insmod` / `rmmod` / `lsmod` | copy or remove the `.dmod` file and restart; `drishti.py module list`, Admin → Modules |
+| taint | Health marks a module loaded from a development folder |
 | device drivers talk to hardware via the kernel's bus | modules read data via kernel **bindings**; connectors are the kernel's drivers |
 | distribution (Debian, Fedora) | distribution file (`drishti.finance`, `drishti.genomics`) |
 
@@ -151,7 +151,7 @@ The kernel's Maven modules are listed in [MICROKERNEL.md](MICROKERNEL.md) sectio
 Notebook and Admin screens, the Help centre, search, embed and phone pages, and **Drishti Elements** with the vendored libraries
 (section 11). The kernel answers their questions over its REST API; it serves no page and no UI static file.
 
-**Not in it, because they are modules:** `drishti-banking`, `drishti-compute-banking`, `drishti-console/plugins/{banking,economy}`, the drishti-risk library, the
+**Not in it, because they are modules:** `drishti-banking`, `drishti-compute-banking`, the banking and economy console parts, the drishti-risk library, the
 packs (now in each module's own `packs/` folder), their lenses, lakes, BI content, feeds, guides and tutorials. Each of those is a
 module.
 
@@ -358,10 +358,9 @@ may publish only events under its own id (`banking.*`).
 ### 3.1 File format
 
 - A **zip** (ZIP64 allowed) named `<id>-<version>.dmod`, e.g. `banking-3.0.0.dmod`.
-- Signed like a JAR, with a modern signature: `META-INF/DMOD.MF` lists every entry with its SHA-256; `META-INF/DMOD.SIG` is an
-  **Ed25519** detached signature over `DMOD.MF`; `META-INF/publisher.pem` is the publisher's certificate, chained to a key the site trusts
-  (section 13.1). An entry not listed, or listed with another hash, refuses the whole module.
-- Uncompressed `module.yaml` first in the archive, so `module info` reads it without unpacking.
+- `META-INF/DMOD.MF` lists every entry with its SHA-256. An entry not listed, or listed with another hash, refuses the whole module.
+  `META-INF/DMOD.SIG` and `publisher.pem` are reserved for a publisher signature, which is not built (section 13.1).
+- Uncompressed `module.yaml` first in the archive, so `module inspect` reads it without unpacking.
 - No executable native binaries (`.exe`, `.so`, `.dll`, `.dylib`) at the top level of `python/` or `console/` (Windows QA rule: a module
   runs on Java and the kernel's Python only); native code a jar bundles (JavaCPP) is allowed and declared (`native: true`), and refused on a
   site that forbids it.
@@ -439,8 +438,8 @@ the registry (other kernel parts ask the registry). Every field:
 
 **First-party modules, like in-tree Linux drivers** (product owner, 2026-11-10). The manifest's `origin:` says `first-party` (built and
 shipped by the Drishti product, like a driver built in the kernel tree) or `third-party` (the default, like an out-of-tree driver). The
-claim is **verified, never trusted**: until signing exists the kernel ships `first-party.yaml`, the ids and content hashes of its own
-modules, and a `.dmod` is first-party only when its id and its `DMOD.MF` hash match; from j, when it carries the product's signature. Only
+claim is **verified, never trusted**: the kernel ships `first-party.yaml`, the ids and content hashes of its own
+modules, and a `.dmod` is first-party only when its id and its `DMOD.MF` hash match (a publisher signature is not built). Only
 a verified first-party module may use a **declared allowance** of kernel internals (`kernel-internals:` in its manifest, the list that may
 only shrink; the list is in the allowance file); conformance check C1 honours the allowance for it and refuses internals for every other
 module. Health and `drishti.py module list` show the origin; a third-party module, or a first-party claim that does not verify, loads as
@@ -517,7 +516,6 @@ and lake tables are unchanged; the `.dmod` of `trading` is now `trading-systems-
 | Setting | Default | Meaning |
 |---|---|---|
 | `drishti.modules.home` (`DRISHTI_MODULES_HOME`) | `<drishti.home>/modules` | the modules folder: one `<id>-<version>.dmod` file per module (files directly in it only); read by the module boot at start, read-only to the server |
-| `drishti.modules.trust` | `config/trust/publishers/` | publisher certificates the site trusts |
 | `drishti.modules.<id>.enabled` | `true` | the existing switch ([section 19.8](#198-the-backend)) |
 | `drishti.lib.path` | `${drishti.home}/lib/ext` | **the site's shared jars, Tomcat `lib/` style** (kept on an upgrade; `<home>/lib` holds Drishti's own jar): every jar there is loaded at start into one shared *lib* class loader (section 4.4); restart to pick up changes |
 | `drishti.modules.dev` | `false` | **development only**: the module source folders of the modules folder are the modules, loaded unverified; Health marks each *development (unverified)*; refused in a cluster and in a production distribution |
@@ -709,13 +707,13 @@ Each step refuses with a reason code and words; a refused module is **absent eve
 | # | Check | Refusal (example words) |
 |---|---|---|
 | V1 | manifest valid (schema, `format: 1`, id = folder) | *banking 3.0.0: module.yaml line 12: `kernel` missing* |
-| V2 | signature: `DMOD.MF` hashes match the unpacked files and the `.dmod`; `DMOD.SIG` verifies; certificate chains to a trusted publisher; publisher id = manifest's | *signature does not verify (file java/drishti-banking-3.0.0.jar changed)* |
+| V2 | hash list: `DMOD.MF` hashes match the unpacked files and the `.dmod` | *hash list does not match (file java/drishti-banking-3.0.0.jar changed)* |
 | V3 | kernel range (`vermagic`): `kernel`, `rachana`, `contracts`, `plugin-api`, `elements` ranges contain the kernel's | *built for kernel API >=2.0; this kernel is older* (example) |
 | V4 | dependencies: every `requires` present, in range, and itself not refused; no cycle; no `conflicts` | *needs market-data >=1.2; 1.1 installed* |
 | V5 | licence through the registry: the licence names the feature, is valid on this date, within limits | *the licence does not include banking* |
 | V6 | claims: its API prefix, paths, functions, kinds and lens ids clash with no kernel or other module's | *function VAR is claimed by banking and riskx* |
 | V7 | data needs: every `provides.kinds` contract parses; every `needs` contract range is satisfiable by some module or kernel kind | a missing *binding* does not refuse: it degrades (section 5.6) |
-| V8 | resources: its declared memory fits the node's budget | *needs 6 GB; 3 GB free in the module budget* (warning, or refusal when `drishti.modules.strict-resources`) |
+| V8 | resources: its declared memory fits the node's budget | *needs 6 GB; 3 GB free in the module budget* (a warning) |
 | V9 | enabled: the site switch | not a refusal: *off by the administrator* |
 
 **Order:** topological by `requires` (a module after everything it requires), then by id for a stable order. A refusal propagates to
@@ -835,8 +833,6 @@ prefix.
 4. Modules started in dependency order: class loader, child context, `DrishtiModule.start`, contributions registered.
 5. Packs loaded (kernel packs, then modules' packs in module order), Sutras, lenses, functions.
 6. Kernel services open (REST, console, scheduler, feeds); `module.started` events.
-
-A module's start has a time budget (`drishti.modules.start-seconds`, 120); exceeded → refused (*did not start in 120 s*), the kernel goes on.
 
 ### 4.9 Failure: refused means absent
 
@@ -1145,7 +1141,7 @@ Connector files that name a moved class load through `META-INF/drishti/moved-cla
 
 ### 5.8 Changing a binding
 
-Admin → Data bindings (mock-up b) or `drishti.py bindings set scenario-pv --read risk-store`: proposed, approved by a second
+Admin → Data bindings: proposed, approved by a second
 administrator (four eyes), audited, applied **hot**: the kernel validates the new source against the contract, swaps the route, publishes
 `binding.changed`; modules drop their caches for that kind. A binding change never needs a module restart.
 
@@ -1241,9 +1237,9 @@ decides). It cannot rename functions (command words are the modules').
 
 ### 6.6 Distribution builds
 
-`drishti.py dist build drishti.finance.yaml` makes `drishti-finance-<version>.zip`: the kernel jar, the console, the connector
-plugins, the named `.dmod` files (unchanged, signed by their publishers), the distribution file and the brand's assets. Installing it is
-unzipping it; the modules are the `.dmod` files of the distribution's modules folder, booted at the first start.
+A distribution is assembled from the kernel jar, the console, the connector plugins, the named `.dmod` files, the distribution file and the
+brand's assets. Installing it is unzipping it; the modules are the `.dmod` files of the distribution's modules folder, booted at the
+first start. A packaging command for it is not built.
 
 ## 7. Lifecycle and tooling
 
@@ -1253,17 +1249,15 @@ A module is a file and a restart: the commands are file operations that need no 
 
 | Command | Does |
 |---|---|
-| `drishti.py module new <id> --domain <d> [--template content|compute|full]` | a new module Maven project from the SDK archetype (section 8.3) |
-| `drishti.py module build [--sign-with dev|<key>]` | builds the jars (Maven), runs the module's tests against the SDK harness, checks (no secrets, no kernel internals, docs gates, contracts), writes `target/dmod/<id>-<version>.dmod` |
-| `drishti.py module sign <file> --key <publisher key>` | signs (or re-signs) a `.dmod` with a publisher key (an HSM or a key file; never stored in the repo) |
-| `drishti.py module verify <file> [--conformance]` | V1–V9 through the server jar's own verifier; `--conformance` runs the checks C1–C14 |
-| `drishti.py module list [--json]` | each `.dmod` of the modules folder: id, version, hash, origin; with `--server` also what the server loaded or refused and why |
-| `drishti.py module install <file>` | verifies the file and puts it in the modules folder (the same module's older file kept as the previous one); says *restart the server* |
-| `drishti.py module remove <id>` | takes the module's file out of the modules folder (kept as the previous one); says *restart the server* |
-| `drishti.py module rollback <id>` | puts the previous file back |
-| `drishti.py module run <file>` | the dev loop: the kernel + this module only on a free port (section 8.4) |
-| `drishti.py bindings list | set | migrate | check` | section 5 |
-| `drishti.py dist build | check <file>` | section 6 |
+| `drishti.py module pack <folder> [--jar <jar>] [--out <dir>]` | packs a module folder (`module.yaml` at its root) into `<out>/<id>-<version>.dmod`, the same bytes on every run, with its `.sha256` |
+| `drishti.py module verify <file> [--conformance]` | the package rules and API ranges through the server jar's own verifier; `--conformance` adds the checks C1–C14 (`module check` is the same with the checks on) |
+| `drishti.py module inspect <file or folder>` | what a package or module folder is and holds, and the hash list's verdict |
+| `drishti.py module list [--loaded] [--json]` | the `.dmod` files of the modules folder; with `--loaded` also what the server booted or refused and why |
+| `drishti.py module run <file>` | the developer's loop: the kernel with this module only on a free port (section 8.4) |
+| `drishti.py module visual` | adds a visual kind (an Elements extension) to a module folder |
+
+A module is installed by copying its file into the modules folder and removed by deleting it; the previous version is whatever file the
+operator keeps. The data bindings and the distribution file are edited as files (sections 5 and 6) and in Admin.
 
 ### 7.1a The runtime lifecycle
 
@@ -1287,26 +1281,17 @@ settings and the module switch stay **proposals** in the Approvals inbox (the ke
 
 - Upgrade: replace the file (one package per module id) and restart; `module.started` carries the new version; the module's
   `ModuleMigration` upgrades its own state files. A cluster restarts node by node (section 4.11.8).
-- Rollback: put the previous file back (`module rollback`) and restart; state written by the newer version must be readable by the older
-  or the module declares `rollback: false` for that pair (then rollback is refused with words).
+- Rollback: put the previous file back and restart; state written by the newer version must be readable by the older.
 
-### 7.5 Health and taint
+### 7.5 Health
 
-**Taint** (Linux's word, the owner's frame) marks an instance that runs something unsupported; it does not stop anything:
-
-| Taint | Cause |
-|---|---|
-| `D` development-signed | a module signed with the SDK's development key (allowed only when `drishti.modules.allow-dev: true`) |
-| `O` override | an administrator forced a module past a soft check (resource budget) |
-| `R` out-of-range | `drishti.modules.ignore-kernel-range: true` (development only) |
-| `U` unknown publisher | a publisher added to trust by the site, not Drishti's chain |
-
-Health shows *TAINTED (D: banking-dev 3.1.0-SNAPSHOT)*; support bundles carry it.
+A module loaded from a development folder (`drishti.modules.dev`) is marked *development (unverified)* in Health and in Admin → Modules.
+The health states of a module are [LIFECYCLE.md](LIFECYCLE.md).
 
 ## 8. The Module SDK and the developer path
 
-A module is **its own Maven project**, built, tested and signed apart from the kernel, by anyone who has the SDK: a Drishti team, a
-partner or a customer's own developers. This section is the path from an empty folder to a signed module running at a customer, with the
+A module is **its own Maven project**, built and tested apart from the kernel, by anyone who has the SDK: a Drishti team, a
+partner or a customer's own developers. This section is the path from an empty folder to a module running at a customer, with the
 command at every step.
 
 ![The module developer path: new, run, test, package, sign, install, with the command at each step](kernel-and-modules/diagrams/dev-path.svg)
@@ -1318,96 +1303,58 @@ command at every step.
 | `drishti-kernel-api-<v>.jar` | the SPIs and service interfaces of section 2.3, Javadoc; Maven `com.ash.drishti.sdk:drishti-kernel-api`, always scope **`provided`** (the kernel supplies it at run time; never inside a `.dmod`) |
 | `drishti-kernel-testkit-<v>.jar` | the harness (8.5), `ModuleConformanceSuite` (8.6) and `AbsenceSuite` (12.11); scope `test` |
 | `drishti-module-parent` (pom) | the parent every module project inherits: Java 21, the versions of the kernel's libraries (section 4.4), the plugin's defaults, the licence-header check |
-| `drishti-module-parent` executions | `exec-maven-plugin` runs `drishti.py module verify --manifest-only` (validate), `module pack` (package) and `module verify --conformance` (verify); signing and publishing are release j (8.2) |
-| `drishti-module-archetype` | the Maven archetype `module new` wraps (8.3) |
+| `drishti-module-parent` executions | `exec-maven-plugin` runs `drishti.py module verify --manifest-only` (validate), `module pack` (package) and `module verify --conformance` (verify); signing and publishing are not built |
+| `drishti-module-archetype` | the Maven archetype that creates a module project (8.3) |
 | `@drishti/elements-*` `.d.ts` | the Elements core typings (from ELEMENTS.md's distribution channels), the plugin.yaml format 2 schema, the kernel templates' macro reference |
-| `drishti-console-api-<v>.jar` (from i5) | the Drishti Console's half: the context-builder interface (`PageContext.Builder`), the page context and the `ModuleApi` client types; scope `provided` ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)) |
+| `drishti-console-api-<v>.jar` | the Drishti Console's half: the context-builder interface (`PageContext.Builder`), the page context and the `ModuleApi` client types; scope `provided` ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)) |
 | `drishti_kernel` Python | the compute SDK's types and a local sandbox runner for tests (Python runs only on the kernel's workers) |
 | schemas | `module.schema.json`, `needs.schema.json`, `contract.schema.json`, `plugin.schema.json` (format 2), `distribution.schema.json` (editors validate as you type) |
-| `drishti.py module …` | the command line of section 7.1 plus `new` and `run` (8.3, 8.4), for teams without Maven expertise |
+| `drishti.py module …` | the command line of section 7.1 |
 | a sample | the `genomics` sample module (examples in `examples/genomics/`), used by the SDK's own tests and by `drishti.genomics` |
 
 **As built: the SDK folder.** `python tools/drishti.py build sdk` writes `<home>/sdk/`: `repo/` (a Maven file repository with `drishti-kernel-api` and what it needs, the product's parent pom, `drishti-module-parent` and the archetype), `settings.xml` (that repository by absolute path, for `mvn -s`) and `drishti-module-parent/pom.xml` (for a `relativePath`). Maven runs `package`, never `install`. Nothing needs the kernel's sources: `tools/test_sdk_builds_genomics.py` builds the genomics sample from the SDK folder alone and packs and verifies it. The SDK folder also holds `drishti-testkit` in its repository (test scope in the parent's management), `kernel-libraries.txt` (read from `META-INF/drishti/kernel-libraries.txt` of the server jar in `<home>/lib`; the parent pom manages every library of it at the kernel's version, scope `provided`, so a module compiles against the copy the kernel runs with), `typings/` (the Elements and renderer `.d.ts` files of the newest vendored release) and `schemas/` (`contract.schema.json`; the other schemas of the table above are not written yet).
 
 ### 8.2 The module as a Maven project
 
-**The one module layout of section 8.10.** The `.dmod` content is not a Maven sub-module: it sits at the module folder's
-top, as inside the package, and only the code is Maven, one project per jar under `java/<project>/` (the archetype makes one,
-`java/<artifactId>/`, whose parent is `drishti-module-parent`), aggregated by the `pom.xml` beside `java/`. The design below, one
-sub-module per part, is kept for the parts not built yet (Python, the harness suites); its content sub-modules (`-packs`, `-console`,
-`-docs`) are the top-level folders of section 8.10.
+**The one module layout is section 8.10.** The `.dmod` content is not a Maven sub-module: it sits at the module folder's top, as inside
+the package, and only the code is Maven, one project per jar under `java/<project>/` (the archetype makes one, `java/<artifactId>/`,
+whose parent is `drishti-module-parent`), aggregated by the `pom.xml` beside `java/`. The parent runs `drishti.py module verify
+--manifest-only` (validate), `module pack` (package) and `module verify --conformance` (verify) through `exec-maven-plugin`.
 
-The design: one **multi-module Maven project** per module. The parent pom inherits `drishti-module-parent`, depends on `drishti-kernel-api` with scope
-`provided`, lists the sub-modules and runs the parent's `exec-maven-plugin` executions (the server jar's packer and verifier, `java -jar … module pack|verify`) once, after them. Each sub-module maps to one part of the
-`.dmod` (section 3.2):
-
-| Sub-module | Holds | Into the `.dmod` | Needed when |
-|---|---|---|---|
-| `<id>-compute` | Java compute: engines, `KindProvider`s, pivot measures, functions | `java/` | the module computes in Java |
-| `<id>-service` | the `DrishtiModule` entry point, `ModuleSettings`, `@ModuleApi` controllers, the other SPIs | `java/` | it has an API or any Java |
-| `<id>-python` | Python compute items and packs' Python; `requirements.txt` inside the kernel's lock; pytest | `python/` | it has Python |
-| `<id>-packs` | packs (kinds, contracts, Sutras, samples), `data/needs.yaml`, lenses, `functions.yaml`, BI, feeds | `packs/`, `data/`, `lenses/`, `bi/`, `feeds/` | always (a module without kinds or Sutras has nothing to show) |
-| `<id>-console` | `plugin.yaml` (format 2), its own templates, static files, i18n, Java context builders (against `drishti-console-api`), the domain Elements library | `console/`, `elements/` | it has pages beyond Sutras (section 9) |
-| `<id>-docs` | README, Help, the guide, the tutorial, glossary, the docs register rows, images | `docs/` | always (the docs rule: one guide + one tutorial per feature) |
-| `<id>-test` | harness tests, the conformance and absence suites, two-people tests | never packed | always |
-
-The content-only template (economy's shape) has only `-packs`, `-docs` and `-test`; Maven builds what exists.
-
-**The plugin's goals**, bound to Maven's lifecycle so the ordinary commands do the work:
-
-| Phase | Goal | Does |
+| Folder | Holds | Into the `.dmod` |
 |---|---|---|
-| `validate` | `drishti:validate` | `module.yaml` against `module.schema.json`; id and version equal the pom's; `needs.yaml`, contracts, Sutras (Rachana 1), `plugin.yaml` format 2, settings schema parse; every route, word and menu id unique; no connector or secret keys (section 5.10) |
-| `compile`, `test` | Maven's own | the jars; unit tests; pytest through the `-python` sub-module |
-| `verify` | `drishti:conformance` | runs `<id>-test` against the kernel harness, then the conformance checks of 8.6 that need no kernel (lints, licence headers, CSP, SRI) |
-| `package` | `drishti:assemble`, `drishti:sign` | lays the files into the `.dmod` layout, writes `DMOD.MF` (SHA-256 of every entry), signs with the configured key (`dev` by default: taint `D`), writes `target/dmod/<id>-<version>.dmod` and its `.sha256` |
-| `deploy` (`-Prelease`) | `drishti:publish` | re-signs with the publisher key (PKCS#11 URI, an HSM in CI), publishes the `.dmod`, its `.sha256` and release notes to the module repository |
+| `java/<project>/` | the `DrishtiModule` entry point, `ModuleSettings`, `@ModuleApi` controllers, engines, `KindProvider`s, the other SPIs | `java/` |
+| `packs/`, `data/`, `lenses/`, `bi/`, `feeds/` | packs (kinds, contracts, Sutras, samples), `data/needs.yaml`, lenses, `functions.yaml`, BI, feeds | the same folders |
+| `console/`, `elements/` | `plugin.yaml` (format 2), the module's own templates, static files, i18n, context builders, the domain Elements library | the same folders |
+| `docs/` | README, Help, the guide, the tutorial, glossary, the docs register rows, images | `docs/` |
 
 The complete example: [genomics/pom.xml](kernel-and-modules/examples/genomics/pom.xml) and its
 [project tree](kernel-and-modules/examples/genomics/project-tree.txt).
 
-### 8.3 Creating a module: the archetype and `module new`
-
-Two doors, one result:
+### 8.3 Creating a module: the archetype
 
 ```
-$ mvn archetype:generate -DarchetypeGroupId=com.ash.drishti.sdk -DarchetypeArtifactId=drishti-module-archetype \
-      -DarchetypeVersion=1.0.0 -DgroupId=com.example.genomics -DartifactId=genomics -Dtemplate=full -Ddomain=genomics
-$ python3 tools/drishti.py module new genomics --domain genomics --template full --publisher example-labs
+$ mvn -s <home>/sdk/settings.xml archetype:generate -DarchetypeGroupId=com.ash.drishti.sdk -DarchetypeArtifactId=drishti-module-archetype \
+      -DgroupId=com.example.genomics -DartifactId=genomics
 ```
 
-`module new` **wraps the archetype** (it runs the bundled Maven wrapper `mvnw`, so a team without Maven on the path or Maven knowledge
-still gets the same tree) and then asks the three things a team usually does not know: the publisher id, the licence feature, and the
-first kind's name. Templates: `content` (packs, Sutras, lenses, docs), `compute` (+ Java compute and Python), `full` (+ console pages
-and a domain Elements library). The generated project builds green on the first `mvn verify` (its sample kind, Sutra, page, guide,
-tutorial and tests are complete, not stubs). The transcript: [module new](kernel-and-modules/examples/cli/module-new.txt).
+The generated project has the one layout of section 8.10 with a sample kind, Sutra, page, guide and tests, and builds with `mvn verify`.
 
 ### 8.4 The dev loop: `module run`
 
 ```
-$ cd genomics && python3 tools/drishti.py module run            # or: mvn drishti:run
+$ python3 tools/drishti.py module run dist/genomics-0.1.0.dmod --port 18600 --dir target/run
 ```
 
-- Starts the **kernel thin jar and its console with this module only** (and its `requires`, fetched from the module repository), a data
-  folder under `target/run/`, the demo lake built from the module's `samples/`, a development licence naming its feature, the development
-  key (taint `D`), on free ports printed at start (never the usual 18480/17480).
-- **Hot reload** while it runs: templates, `plugin.yaml` (the live route table, section 9.8), static files, i18n, Sutras, packs,
-  contracts, lenses, Help and guides reload on save (the kernel's pack reloader plus a watcher on `target/run/modules/<id>/`, which is a
-  link to the sub-modules' source folders). Java code (server parts and console context builders): `module run` recompiles and restarts the module's part only
-  (a few seconds; the kernel stays up, the harness's hot unload of section 4.4 is used in development).
-- `--shots` takes the docs' screenshots of the module's pages into `<id>-docs/img/` (the same driver as `tools/docs/screenshots.py`).
-- `--two-people` opens two sessions as two test people (the session-isolation check by eye).
-- Nothing it writes leaves `target/`; Ctrl-C removes its temporary files.
+Starts the kernel with this module only, on a free port (never 18480), with a data folder of its own (a temporary one removed on exit,
+unless `--dir` names one). `--dry-run` lays out the run folder and prints the command without starting. Options it does not know go to
+the kernel (for example `--drishti.ui.dev=true`). Nothing it writes leaves its data folder.
 
 ### 8.5 The test harness (kernel + one module)
 
-- `KernelHarness.with(module("target/dmod")).demoLake().start()` boots the **real kernel** (thin jar, in process) with only this module
-  (and its `requires`, fetched from the module repository), a temporary data folder (`@TempDir`), the demo lake from the module's
-  samples, a development licence and key (taint `D`).
-- Gives: a REST client as a test person, the `Kinds` API with fixture bindings, a console client (pages, the route table, search, Help),
-  a headless browser page (Playwright) for composed pages, a Python pool, the module-off and module-removed variants, and the suites of
-  8.6 and 12.11.
-- Python side: `pytest` plugin `drishti_kernel.testing` (the console harness with the module mounted).
+The module's tests run against the real kernel through the SDK's testkit: a temporary data folder (`@TempDir`), the module packed and
+loaded, a REST client as a test person, the `Kinds` API with fixture bindings, and the module-off and module-removed variants of
+sections 8.6 and 12.11.
 
 **Kernel tests and module tests are separate projects.** The kernel's projects (`kernel/*`, `lake/*`, `compute/*`, `net/*`, `plugins/*`) run on fixtures with
 `drishti.modules.home=none`: no kernel test opens the repository's `modules/` folder and no pom outside the modules' own names a module's artefact (guard G2,
@@ -1416,8 +1363,7 @@ holds guard G14 (`PackagedVarGoldenTest`): the VaR golden matrix asked of a serv
 
 ### 8.6 The conformance suite
 
-Every module passes it to be signed with a publisher key (`drishti:sign` refuses a release build that has not passed it); `module verify
---deep` runs it again at the customer.
+Every module passes it before it is delivered: `module verify --conformance` (or `module check`) runs it.
 
 | # | Check | How |
 |---|---|---|
@@ -1438,33 +1384,28 @@ Every module passes it to be signed with a publisher key (`drishti:sign` refuses
 
 ### 8.7 The release path
 
-1. **Version**: semver in the pom and `module.yaml` (validated equal); release notes from the module's CHANGELOG.
-2. **Build in CI**: `mvn -Prelease deploy` on the publisher's CI: `verify` (tests, harness, conformance), `package`, `sign` with the
-   **publisher key** (an HSM through PKCS#11; the key never on disk or in Git), `publish` to the module repository with its `.sha256`.
-3. **Certificate**: the publisher's certificate is issued under the Drishti module root (section 13.1, question Q7); a partner signs its
-   own modules with its own certificate; Drishti signs banking, economy and capital markets.
-4. **Deliver**: the customer receives the `.dmod` (download from the module repository, or a distribution build of section 6.6).
-5. **Install at the customer**: Admin → Modules → *Install module…* or `module install` (section 7.1): verify report (V1–V9), four eyes,
-   active on approval (pages at once for content and templates; code at the rolling restart: section 9.8).
-6. **Support**: `module info` and the support bundle carry the module's id, version, publisher, signature fingerprint and taint.
+1. **Version**: semver in the pom and `module.yaml` (validated equal).
+2. **Build**: `mvn verify` (tests, harness, conformance), then `module pack` writes the `.dmod` and its `.sha256`.
+3. **Deliver**: the customer receives the `.dmod` and copies it into the modules folder (section 4.1).
+4. **Support**: `module inspect` and the support bundle carry the module's id, version, publisher and hash list.
+
+Signing a package with a publisher key and a module repository are not built (section 13.1).
 
 ### 8.8 From start to delivery: the steps
 
 | Step | Who | Command | Result |
 |---|---|---|---|
-| 1 Get the SDK | developer | `python tools/drishti.py build sdk`, then `mvn -s <home>/sdk/settings.xml ...` (the repository by absolute path) | `drishti-module-parent`, the API, the testkit, the archetype |
-| 2 Create | developer | `drishti.py module new genomics --template full` (or `mvn archetype:generate …`) | a project that builds green |
-| 3 Model the data | developer | edit `<id>-packs`: contracts, `needs.yaml`, samples | kinds the kernel can bind (section 5) |
-| 4 Show it | developer | Sutras first; composed pages in `<id>-console` (section 9) | pages, words, menus, Home cards |
-| 5 Compute | developer | Java in `<id>-compute`/`-service`, Python in `<id>-python` | engines, `KindProvider`s, APIs |
-| 6 Run | developer | `drishti.py module run` | the kernel + this module, hot reload |
-| 7 Document | developer | `<id>-docs`: guide, tutorial, Help, glossary; `module run --shots` | the docs gates pass |
-| 8 Test | developer, CI | `mvn verify` | unit, harness, conformance (C1–C14), absence |
-| 9 Package | CI | `mvn package` | `target/dmod/genomics-0.1.0.dmod` (development-signed) |
-| 10 Sign and publish | publisher's CI | `mvn -Prelease deploy` | signed `.dmod` + `.sha256` in the module repository |
-| 11 Install | customer administrators | `drishti.py module install genomics-0.1.0.dmod` + approval | verify report, four eyes, LOADED |
-| 12 Bind data | customer data administrator | Admin → Data bindings (or `drishti.py bindings set …`) | needs `BOUND` (section 5) |
-| 13 Upgrade or remove | customer administrators | replace or take out the file, `module rollback`, restart | section 7.4 and section 12 |
+| 1 Get the SDK | developer | `python tools/drishti.py build sdk`, then `mvn -s <home>/sdk/settings.xml ...` | `drishti-module-parent`, the API, the testkit, the archetype |
+| 2 Create | developer | `mvn archetype:generate …` (section 8.3) | a project that builds |
+| 3 Model the data | developer | edit `packs/`: contracts, `data/needs.yaml`, samples | kinds the kernel can bind (section 5) |
+| 4 Show it | developer | Sutras first; composed pages in `console/` (section 9) | pages, words, menus, Home cards |
+| 5 Compute | developer | Java in `java/<project>/`, Python in `python/` | engines, `KindProvider`s, APIs |
+| 6 Run | developer | `drishti.py module run <file>` | the kernel + this module |
+| 7 Test | developer, CI | `mvn verify` | unit, harness, conformance (C1–C14), absence |
+| 8 Package | CI | `drishti.py module pack` | `genomics-0.1.0.dmod` and its `.sha256` |
+| 9 Install | customer administrators | copy the file into the modules folder, restart | the module boots (section 4) |
+| 10 Bind data | customer data administrator | Admin → Data bindings | needs `BOUND` (section 5) |
+| 11 Upgrade or remove | customer administrators | replace or take out the file, restart | section 7.4 and section 12 |
 
 ### 8.9 Worked example: the genomics sample module
 
@@ -1701,18 +1642,7 @@ draws a page that extends `kernel/page.html`, puts a KPI strip (a partial of its
 tier-3 `<drishti-genomics-variant-track>` following the grid's selection. No script in the template; the JS is the kernel's Elements
 plus `drishti_genomics-explorer.js`.
 
-**Banking's VaR explorer** today is `terminal/var.html` included through the shared loader, `var_routes.py`'s FastAPI routes and ~10
-pass-throughs, and the `drishti_var-*.js` files. As a composed page:
-
-```yaml
-- { id: var-explorer, path: "/var/{scope...}", page: var_explorer.html, function: VAR, alias: /var }
-```
-
-`banking:var_explorer.html` extends `kernel/page.html`; it has no handler (declarative, section 14.2.1): the scope words (`DESK RATES`)
-go to the module's API as they are and are parsed there, on the kernel; the
-page is a KPI strip (VaR, ES, limit use), an Elements grid of contributions over `api("/var/contributions", scope=…)`, an Elements chart
-of the P&L distribution, and `drishti-risk`'s `<drishti-risk-limit-bar>` and `<drishti-risk-hierarchy>`; every number is computed on the
-server (the server-computes-risk rule). `/var` stays as the alias, so bookmarks and typed `VAR …` keep working.
+**Banking's VaR explorer** is one composed route, `{ id: var-explorer, path: "/var/{scope...}", page: var_explorer.html, function: VAR, alias: /var }`, with no handler of its own (declarative, section 14.2.1): the scope words go to the module's API as they are and are parsed on the kernel; the page is a KPI strip, an Elements grid of contributions, an Elements chart of the P&L distribution and `drishti-risk`'s limit bar and hierarchy; every number is computed on the server.
 
 ## 10. The Drishti Console
 
@@ -1949,12 +1879,10 @@ A failure names the surface and the leftover (*search still finds "Variant explo
 
 ### 13.1 Signing
 
-- Every `.dmod` is signed (Ed25519 over the hash list). Drishti's **module publisher root** signs publisher certificates (Drishti itself
-  for banking, economy, capital markets; partners later). The site trusts the root by default (`config/trust/publishers/drishti-root.pem`)
-  and may add its own publishers (taint `U`).
-- Keys: private keys in an HSM or an offline key file, never in a repository; `module sign` takes a PKCS#11 URI or a file.
-- Revocation: a revocation list file shipped with each kernel release and loadable by the site; a revoked certificate refuses its modules.
-- The kernel jar and connector plugins are signed the same way.
+- Every `.dmod` carries a SHA-256 hash list (`META-INF/DMOD.MF`) that the boot verifies before it unpacks anything (V2). A publisher
+  signature (`DMOD.SIG`, `publisher.pem`), a publisher trust folder, a revocation list and signing of the kernel jar and the connector
+  plugins are decided and not built; until they are, the site's operating-system permissions on the modules folder decide who may add a
+  module.
 
 ### 13.2 The licence
 
@@ -2039,8 +1967,7 @@ from the distribution file and the switch files (licence not evaluated); the con
 | `drishti.bindings.file` | `./config/bindings.yaml` | the site's bindings |
 | `drishti.dataload.rules-file` | `./config/dataload.yaml` | the site's inbox rules |
 
-No setting is derived from another folder's position, and no folder's name changes what is read. `drishti.packs.dir` is the former
-name of `drishti.packs.site-dir` and is still read; setting both to different folders stops the start (DRS-1047).
+No setting is derived from another folder's position, and no folder's name changes what is read.
 
 ### 18.3 The resolver
 
@@ -2096,9 +2023,8 @@ resolved.pack_dir(name); resolved.pack_dirs(); resolved.manifests()
 | Two site folders hold the same name | neither site folder is read (DRS-1042); a shipped pack of that name still is |
 | Two modules that are on list the same pack name | neither is read (DRS-1042); both modules are named |
 | A deploy of a pack whose name is shipped | refused at the deploy unless the archive says `replaces:` |
-| The kernel's `core` pack is missing | the server does not start (DRS-1040), naming the setting and the folder |
 
-Only the last one stops a start. Every other case leaves the server running with the shipped pack and a red line in Health.
+Every case leaves the server running with the shipped pack and a red line in Health.
 
 **Which packs load:** every pack of every module that is on, the kernel's `core`, and the kernel's other packs and the site's packs
 when the distribution or the administrator enables them. `drishti.packs.enabled` (`DRISHTI_PACKS`) narrows that set when it names
@@ -2224,7 +2150,7 @@ The rebuild reads everything again, compares with the snapshot before, swaps, an
 | Console | sees the new version on its next request and drops what it cached by the old one |
 
 A rebuild that fails (a file half written) keeps the snapshot before and reports the problem. In a cluster every node resolves from
-its own files; the digest is shown per node in Health and a difference is a problem (DRS-1049).
+its own files; the digest is shown per node in Health and a difference is a problem.
 
 ### 18.8 What Admin shows
 
@@ -2237,8 +2163,7 @@ its own files; the digest is shown per node in Health and a difference is a prob
 - **Admin → Data inbox**: each rule's origin, and a rule an earlier one always shadows.
 - **Health**: every problem of the resolution, and the digest per node; the module files the site overrides, each with its source, and the
   refused ones (section 18.10).
-- `GET /api/v1/admin/resolution` answers all of it; `drishti.py resolution show` and `resolution why <pack|connector|kind> <name>`
-  print it without a server.
+- `GET /api/v1/admin/resolution` answers all of it.
 
 ### 18.9 Messages
 
@@ -2246,16 +2171,12 @@ Each names the thing, both places, and what to do.
 
 | Code | When | The message, by example |
 |---|---|---|
-| DRS-1040 | the kernel's packs are missing (start refused) | *The kernel's pack 'core' is not in config/packs/core (drishti.kernel.packs-dir). The server cannot start without it.* |
 | DRS-1041 | a pack is not found | *No pack 'trding'. Looked in the site's packs (config/packs, data/packs/installed), the modules that are on (banking, market-data, economy) and the kernel's packs (config/packs/core). Did you mean 'trading' (module banking)?* |
 | DRS-1042 | one name in two places | *Pack 'trading' is in config/packs/banking/trading and in module banking (modules/trading-systems/packs/trading). The module's is read. To use yours instead, add `replaces: trading` to its pack.yaml; otherwise the folder is safe to delete.* |
 | DRS-1043 | a pack's module is off | *Pack 'market-risk' belongs to module banking, which is off (switched off). Switch it on in Admin → Modules.* |
-| DRS-1044 | a module in two places | *Module market-data is in modules/market-data (1.0.0) and installed as data/modules/installed/market-data/1.1.0. The folder is read. Remove one.* |
 | DRS-1045 | two templates of one name | *Connector 'trade-endur' is declared by pack trading and by pack endur. Neither is used. Remove one declaration.* |
 | DRS-1046 | a site connector file is not used | *config/connectors/trade-murex.yaml overrides the template of pack murex, which is off (not in distribution drishti.risk). It is not used.* |
-| DRS-1047 | a setting names the wrong folder, or two names disagree (start refused) | *drishti.packs.site-dir is config/packs and drishti.packs.dir is site/packs: they name the same thing; keep one.* |
 | DRS-1048 | rules or bindings cannot be read | *The inbox rules of module trading-systems (modules/trading-systems/packs/endur/dataload.yaml) cannot be read: line 12, … Its files will not be matched.* |
-| DRS-1049 | two answers differ | *This console resolves pack 'trading' 1.0.0 from /opt/console/modules/…; the server serves 1.1.0 from /opt/drishti/modules/…* |
 | DRS-9308 | no write path | *Kind 'trade' (source ENDUR) has no write path: no connector that serves it offers writes. Pack endur has an example, connectors/examples/kafka.yaml; or bind one in Admin → Data bindings (write).* |
 | DRS-9309 | more than one write path | *Kind 'trade' has two write paths, trade-endur-kafka and trade-murex-kafka, and the record names no source system. Name one in Admin → Data bindings (write).* |
 
@@ -2398,7 +2319,7 @@ What the server and the console do with the model (the console's part: [the doma
 ### 19.9 Related
 
 The domain boundaries and the move: [the domain modules part](#21-domain-modules-the-boundary-between-the-core-and-banking). The kernel, the module package, its loading and data binding, and distributions: [the kernel and modules document](#contents). The JavaScript libraries
-modules contribute: `docs/architecture/ELEMENTS.md` (planned until the train merges). The one database: [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md).
+modules contribute: the Drishti Elements design. The one database: [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md).
 
 ### 19.10 Row rules
 
@@ -2561,17 +2482,6 @@ The distribution is chosen **at start, by one argument or one setting**; nothing
 `python tools/drishti.py status` and Admin → White label show the running distribution; Health says which modules it asked for and which loaded. A short
 name maps to `config/distributions/drishti.<name>.yaml`; a site may add its own file there (its own brand) without touching the shipped ones.
 
-**The owner's stack (recommended):** one 3-node cluster with every finance module placed; two consoles from one stack file:
-
-```yaml
-consoles:
-  - { name: risk,    port: 17480, distribution: risk }
-  - { name: finance, port: 17481, distribution: finance }
-```
-
-`python tools/drishti.py start cluster --cluster deploy/stack/stack.yaml` then starts both: Drishti Risk on http://<host>:17480 and Drishti Finance on
-http://<host>:17481. The Deployment and QA guide gets a step-by-step section for each, Linux, macOS and Windows, with what you should see.
-
 ### 20.9 Rules of the distributions
 
 1. **Drishti Finance shows no VaR** or any other risk number; every risk number stays in Drishti Risk.
@@ -2657,12 +2567,7 @@ decides). Health names each one a site still sets.
 lenses, menus, Home cards, Help title and how to start it, the running one first. It is read only: a distribution changes in its file
 and takes effect at the next start.
 
-**Starting.** `python tools/drishti.py start all --distribution risk`, `start server --distribution finance`,
-`start console --distribution finance --port 17481 --name finance` (the same on Windows with `py -3.13 tools\drishti.py`); a stack file's `consoles:` list (section 7) starts one
-console per entry, each `console-<name>` with its own pid file, log and temp folder; `drishti.py status` shows each process's distribution.
-IDEs: `Drishti: run server (demo)` (every module) with PyCharm's `Drishti: run console (Risk)` (17480) and `(Finance)` (17481); a server of
-one distribution is the settings line `drishti.distribution=risk` in a settings file of your own. The
-Deployment and QA guide has the step-by-step for each on Linux, macOS and Windows.
+**Starting** a distribution is section 20.7.
 
 **Banking as a module.** The server jar is the kernel and holds no module. The first-party packages (`modules/banking-1.0.0.dmod`,
 `market-data-`, `trading-`, `external-data-`, `news-and-events-`, `reference-data-`, `genomics-`, the source-system modules) and `first-party.yaml` sit beside it in the

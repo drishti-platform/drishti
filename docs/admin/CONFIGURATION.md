@@ -3782,7 +3782,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.homes.enabled` | boolean | `true` | `DRISHTI_HOMES_ENABLED` | server | role Homes on or off (off: no Home opens, the landing pages stay) | restart |  | admin |
-| `drishti.homes.dir` | string | `<config>/homes` | `DRISHTI_HOMES_DIR` | server | &lt;module&gt;/&lt;home&gt;.home.yaml with its .sutra.yaml and .measures.yaml (absolute) | restart |  | admin |
+| `drishti.homes.dir` | string | `<config>/homes` | `DRISHTI_HOMES_DIR` | server | &lt;module&gt;/&lt;home&gt;.home.yaml with its .measures.yaml (absolute) | restart |  | admin |
 | `drishti.homes.data-dir` | string | `<data>` | `DRISHTI_HOMES_DATA_DIR` | server | the cut-off snapshots, change events and drivers are kept under &lt;data-dir&gt;/homes (absolute) | restart |  | admin |
 | `drishti.homes.cutoff` | string | `"17:00"` |  | server | the reference cut-off of "what changed since", in the site's time zone (a Home's measures file may name its own) | restart |  | admin |
 | `drishti.homes.keep-days` | integer | `30` |  | server | days of snapshots kept (the KPI sparklines' history) | restart |  | admin |
@@ -4655,7 +4655,7 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | `drishti.engines.market-risk.asks.prepare-pnodes` | map | `{ prepare: true, as: system, snapshot: { date: latest }, outputs: [ node-pvar ],` |  | server (each node its own) | prepare-pnodes: every node's parametric VaR of the latest date | restart |  | admin |
 | `drishti.engines.market-risk.snapshot.hot` | integer | `10` | `DRISHTI_MARKET_RISK_HOT_DATES` | server (each node its own) | business dates kept open at most; the memory budget closes the least recently used first | restart |  | admin |
 | `drishti.engines.market-risk.snapshot.viewers` | integer | `8` |  | server (each node its own) | every viewer's session of a kept date, at most 8, the least recently used leaving first; another date's answers stay in the host's cache | restart |  | admin |
-| `drishti.engines.market-risk.snapshot.pinned` | map | `{ date: [ latest, previous ] }` |  | server (each node its own) |  | restart |  | expert |
+| `drishti.engines.market-risk.snapshot.pinned` | map | `{ date: [ latest, previous ] }` |  | server (each node its own) | the dates whose sessions stay open as long as there is room: the newest and the previous one | restart |  | expert |
 | `drishti.engines.market-risk.limits.memory-share` | number | `0.10` |  | server (each node its own) | its floor: a tenth of the heap, always its own; beyond it, a loan from the engines pool while it has room | restart |  | expert |
 | `drishti.engines.market-risk.limits.memory-mb` | integer | `256` | `DRISHTI_MARKET_RISK_MEMORY_MB` | server (each node its own) | the ceiling with the loan: three dates' book skeletons (~6 MB a book at 10,000 positions) and one build's transient (~98 MB), measured | restart |  | expert |
 | `drishti.engines.market-risk.limits.request-seconds` | integer | `30` | `DRISHTI_MARKET_RISK_REQUEST_SECONDS` | server (each node its own) | the longest one request may take (the engine library's default; ccr allows 300) | restart |  | admin |
@@ -6695,7 +6695,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_HEARTBEAT_SECONDS` | lake demo-all | `30` | tools | How often a long lake build prints that it is alive |
 | `DRISHTI_HOME` | the install folder (drishti.home) | `the folder holding tools/drishti.py` | tools | THE install root of drishti.py setup, build, start, stop and status (read only; Drishti's own jars in &lt;home&gt;/lib): --home, else drishti.home of --settings, else DRISHTI\_HOME, else the tools' own folder (the Java order: the settings file beats the environment); --home naming another folder is refused, a settings file or DRISHTI\_HOME naming one is a WARNING and not used (tools/javacmd.py find\_home) |
 | `DRISHTI_HOMES_DATA_DIR` | `drishti.homes.data-dir` | `<data>` | server | the cut-off snapshots, change events and drivers are kept under &lt;data-dir&gt;/homes (absolute) |
-| `DRISHTI_HOMES_DIR` | `drishti.homes.dir` | `<config>/homes` | server | &lt;module&gt;/&lt;home&gt;.home.yaml with its .sutra.yaml and .measures.yaml (absolute) |
+| `DRISHTI_HOMES_DIR` | `drishti.homes.dir` | `<config>/homes` | server | &lt;module&gt;/&lt;home&gt;.home.yaml with its .measures.yaml (absolute) |
 | `DRISHTI_HOMES_ENABLED` | `drishti.homes.enabled` | `true` | server | role Homes on or off (off: no Home opens, the landing pages stay) |
 | `DRISHTI_HOME_FACTS` | `ui.facts.enabled` | `true` | console | Home's Did you know tile, the fact of the day for a signed-in user; false: no tile |
 | `DRISHTI_HTTP2` | `server.http2.enabled` | `true` | server | HTTP/2 on the server's port: Drishti\*net peers multiplex their forwarded reads over one connection (h2c by the upgrade on plain HTTP, ALPN on TLS); browsers over TLS get it too. false: HTTP/1.1 only (peers then fall back to it on the same call). |

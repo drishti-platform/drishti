@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (design, not built): a Sutra of the genomics sample module (tier 1, declarative, no code), at
+# EXAMPLE (a sample file, not shipped): a Sutra of the genomics sample module (tier 1, declarative, no code), at
 # packs/genomics/sutras/variant-call.v1.sutra.yaml inside genomics-0.1.0.dmod (docs/architecture/KERNEL_AND_MODULES.md
 # section 9.1). Rachana grammar 1, the same format banking's Sutras use. The data is read through the kernel's bindings (data/needs.yaml);
 # the carrier counts come from the module's computed kind variant-summary (a KindProvider). Removing the module removes the Sutra, its

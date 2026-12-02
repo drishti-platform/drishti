@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-# EXAMPLE (design, not built): config/security/identity-map.yaml on the identity kernel
+# EXAMPLE (a sample file, not shipped): config/security/identity-map.yaml on the identity kernel
 # (docs/plans/CONSOLE_ON_SPRING_BOOT.md). The one home for turning a verified identity (OIDC claims or SAML attributes)
 # into Drishti access. It grows from today's drishti.security.oidc.role-map and replaces it. A change is a four-eyes proposal in the
 # Approvals inbox and is audited. Roles, lenses and row rules themselves are KERNEL_AND_MODULES.md; this file only maps groups to them.

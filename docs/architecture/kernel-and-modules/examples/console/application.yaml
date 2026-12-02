@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-# EXAMPLE (design, not built): config/console/application.yaml of a Drishti Console on Spring Boot (release 2.9.11.i4;
+# EXAMPLE (a sample file, not shipped): config/console/application.yaml of a Drishti Console on Spring Boot (release 2.9.11.i4;
 # docs/plans/CONSOLE_ON_SPRING_BOOT.md). The console is a separate application in front of one or many kernels. Database
 # settings are NOT here (config/db/database.yaml, the database rules); secrets are ${secret:...} references or DRISHTI_* environment
 # variables, never values in this file.

@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (design, not built): config/placement.yaml, the site's one home for WHERE each module part runs
+# EXAMPLE (a sample file, not shipped): config/placement.yaml, the site's one home for WHERE each module part runs
 # (docs/architecture/KERNEL_AND_MODULES.md section 4.11). Cluster configuration: proposed and approved by two administrators (four eyes),
 # audited, also edited in Admin -> Modules -> Placement. There is NO default "all nodes": a module or part not listed here is installed
 # nowhere ("not placed"). The kernel copies a .dmod only to nodes where at least one of its parts is placed.

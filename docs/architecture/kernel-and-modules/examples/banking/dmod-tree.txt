@@ -1,4 +1,4 @@
-EXAMPLE (design, not built): the banking module's package, banking-3.0.0.dmod, unzipped
+EXAMPLE (a sample file, not shipped): the banking module's package, banking-3.0.0.dmod, unzipped
 (docs/architecture/KERNEL_AND_MODULES.md section 3.2). Every folder is filled from today's repository; "<- today" says where from.
 
 banking-3.0.0.dmod                                         a zip; module.yaml stored first and uncompressed

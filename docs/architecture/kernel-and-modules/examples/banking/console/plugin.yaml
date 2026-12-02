@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (design, not built): console/plugin.yaml inside banking-3.0.0.dmod, format 2 (docs/architecture/KERNEL_AND_MODULES.md sections
+# EXAMPLE (a sample file, not shipped): console/plugin.yaml inside banking-3.0.0.dmod, format 2 (docs/architecture/KERNEL_AND_MODULES.md sections
 # 4.7 and 9). Today's drishti-console/plugins/banking/plugin.yaml (format 1) lists `routers:` that FastAPI includes at import; format 2
 # DECLARES every page and every API pass-through instead, so the kernel's live route table owns them and can withdraw them (section 12).
 # One way: format 1 is read for one release with a deprecation line in Health, then refused (plugin-api >=2).

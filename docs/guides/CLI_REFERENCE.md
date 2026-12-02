@@ -2119,7 +2119,7 @@ documents and promoted columns are exactly a Delta build's, then copied by `tool
 (`DrishtiLakeCli load`, loader rows: `tools/lake/loaderows.py`, from the server's exec jar: build it first, or `LAKE_CLASSPATH`; `DRISHTI_LAKE_LOADER_HEAP`, default 4g) into
 `<data>/iceberg/trading/trade_<system>` (beside `--lake`'s folder; `DRISHTI_ICEBERG_ROOT` moves it). Its Delta table is removed, and its
 connector file `trade-<system>.yaml` is written with `plugin: iceberg` and `table: {trade: trade_<system>}` (back to the
-pack's Delta template when the system returns to Delta; the replaced text is kept in `<data>/connectors/history/`), so one connector
+pack's Delta template when the system returns to Delta), so one connector
 serves each system, never two. A full build without `--store` puts every system in Delta; a partial one (`--only`,
 `--files-only`) keeps each system it does not name in the store it has, and `--only` with a `--store` that moves another system adds that
 system's `trades/<system>` to the rebuild. `--files-only` cannot move a system it does not load (it says to use `--only trades/<system>`

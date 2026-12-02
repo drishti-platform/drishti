@@ -786,6 +786,9 @@ public final class HostedEngine implements AutoCloseable {
             sessions.grace(Duration.ofSeconds(file.snapshot().graceSeconds()));   // snapshot.grace-seconds: the file's word, not the default
             Sessions pool = sessions;
             b.yielding(pool.asYield());                                 // a reservation that does not fit asks these sessions for room first
+            // what the sessions weigh (memoryBytes: reserved or not) stays within the ceiling, or the pool when the slice names none:
+            // warm sessions no call holds leave first, least recently used (memory always wins over hot and the grace)
+            pool.target(Math.min(sl.ceiling(), sl.pool() == null ? sl.ceiling() : sl.pool().total()));
             budget = b;
             pinnedFor = "";
             kept = new KeptImages(settings.workRoot().getParent().resolve(id).resolve("kept"), d.id(), d.version(), ctx.descriptorHash(),
@@ -955,7 +958,6 @@ public final class HostedEngine implements AutoCloseable {
                     s.close();                                          // the calls ended: no session is held
                 }
                 if (shut && i != null) {
-                    settle(life);
                     i.shutdown();                                       // the engine's own shutdown: after its last call (item 7.2)
                 }
                 if (k != null) {
@@ -990,7 +992,6 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     private void transition(String actor, String what, Step step) throws EngineException {
-        settle(gate);
         EngineInstance was = current();
         LifecycleState from = was == null ? LifecycleState.NEW : was.state();
         try {
@@ -1008,21 +1009,6 @@ public final class HostedEngine implements AutoCloseable {
             throw e;
         }
     }
-
-    /**
-     * Waits at most {@link #SETTLE} for the gate's last call to leave it: drishti-engine's {@code Lifecycles} hands the waiter its result
-     * a moment before it marks itself idle, so a transition right after another would be refused {@code ENG-5020} ("starting (0 s)"). A
-     * stuck call (given up on) is never waited for. Remove when the library clears its running call before it completes the result.
-     */
-    private static void settle(Lifecycles g) {
-        long end = System.nanoTime() + SETTLE.toNanos();
-        while (g != null && g.busy() && !g.stuck() && System.nanoTime() < end) {
-            Thread.onSpinWait();
-        }
-    }
-
-    /** The longest {@link #settle} waits. */
-    private static final Duration SETTLE = Duration.ofMillis(200);
 
     /** Runs {@code work} on a virtual thread of this engine's own ({@code drishti-engine-<id>-<what>}): never on a thread of the host's. */
     private Thread background(String what, Runnable work) {

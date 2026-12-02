@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.home;
 
+import com.ash.engine.Health;
 import com.ash.drishti.kernel.api.home.HomeFigures;
 import com.ash.drishti.kernel.api.home.HomeData;
 import com.ash.drishti.kernel.api.home.MeasureSource;
@@ -438,7 +439,7 @@ public final class HomeTables {
     private void platformRule(HomeTable.Context c, PlatformHome ph, HomeDefinition.Rule r, List<Map<String, Object>> out) {
         switch (r.when()) {
             case "source-down", "source-stale" -> ph.sources(c.person()).stream()
-                    .filter(s -> r.when().equals("source-down") ? "DOWN".equals(s.state()) : s.stale())
+                    .filter(s -> r.when().equals("source-down") ? Health.State.DOWN.name().equals(s.state()) : s.stale())
                     .forEach(s -> out.add(row("SEVERITY", r.severity(), "MESSAGE", text(r.text(), s.name(), "", "", ""), "SUBJECT", s.name(),
                             "COMMAND", r.open().replace("{subject}", s.name()))));
             case "kind-gap", "kind-behind" -> ph.kinds(c.person()).stream()

@@ -79,6 +79,8 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    X1 audit log rewrites its 512 KB segment per event, the rest of the plan. Expected at rest ~535 MB with D2 (624 today).
    M3 DONE 295578700d (full GCs before ready 73 -> 0; ready 54 s -> 26.3 s). Open: the maturity column is absent on the shared lake
    (VarMatured logs it at INFO) — find why (generator/loader/contract) before the drill.
+   D2 DONE 38142560e0 (heap at rest 642.8 -> 551.2 MB; HeapPages proven 99.9999% of DataNodes; parity test green). Open: browser
+   check of group pages + type-ahead on disk pages (mini-drill); macro-groupings stays on heap (no one-pass read).
 34. Item 24 is NOT fixed (2026-12-01 23:00): lane servers started by pytest runs stay up after the run (15 found, ~38 GB, folders
    present, parent systemd) — the session-end stop does not fire and the reaper only looks for deleted folders. Fix: stop on session end for
    real (test it with a real pytest run), and reap a lane server whose owning pytest process is gone and that no live run attached to.

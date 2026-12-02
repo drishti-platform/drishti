@@ -38,10 +38,7 @@ import org.junit.jupiter.api.Test;
 class OperatorFilesGuardTest {
 
     /** Classes that still write an operator's file, with what has to change; an empty list is the goal. */
-    static final List<String> BASELINE = List.of(
-            // approved Admin -> Configuration settings are written to application.local.yaml, which application.yaml imports before any database exists:
-            // moving them needs a data-folder import (the owner's decision)
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/settings/SettingProposals.java");
+    static final List<String> BASELINE = List.of();
 
     /** Classes that name an operator root only to read it; every write of theirs is under Drishti's data folder (checked by name, with the reason). */
     static final List<String> READS_THE_ROOT_WRITES_THE_DATA_FOLDER = List.of(

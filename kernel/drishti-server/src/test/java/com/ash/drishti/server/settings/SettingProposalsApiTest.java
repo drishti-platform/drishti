@@ -39,9 +39,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * Admin, Configuration's proposals over HTTP: propose, approve, reject, withdraw and "applied", each with its effect (the list, the state, the
- * audit trail), four eyes, a refusal for a secret or a bad key, and a non-administrator refused at every step. Console-area keys only, so an
- * approval writes no {@code application.local.yaml} into the working directory.
+ * Admin, Configuration's proposals over HTTP: propose, approve, reject, withdraw, the override rows, each with its effect (the list, the state, the
+ * audit trail), four eyes, a refusal for a secret or a bad key, and a non-administrator refused at every step. An approval is a row of the
+ * override store (listed, reset, restored); no {@code application.local.yaml} is written anywhere.
  */
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=finance",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.identity.iterations=1000",
@@ -93,7 +93,7 @@ class SettingProposalsApiTest {
     }
 
     @Test
-    void aProposalIsFiledApprovedByASecondAdministratorAndMarkedAppliedByTheConsole() throws Exception {
+    void aProposalIsFiledApprovedByASecondAdministratorAndBecomesAnOverrideRow() throws Exception {
         String id = propose("console.sample.limit", "the desk asked");
         assertThat(listed(id).path("proposedBy").asText()).isEqualTo("ada");
         // a person who is not an administrator decides nothing
@@ -101,12 +101,23 @@ class SettingProposalsApiTest {
         assertThat(listed(id).path("state").asText()).as("a refusal changed nothing").isEqualTo("proposed");
         // four eyes: not the proposer
         send("POST", API + "/" + id + "/approve", "ada", "admin", "{}").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("DRS-2007"));
-        // not applied before it is approved
-        send("POST", API + "/" + id + "/applied", "bob", "admin", null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DRS-2006"));
+        send("GET", API + "/overrides?area=console", "bob", "admin", null).andExpect(status().isOk()).andExpect(jsonPath("$.overrides.length()").value(0));
         send("POST", API + "/" + id + "/approve", "bob", "admin", "{\"comment\":\"checked\"}").andExpect(status().isOk()).andExpect(jsonPath("$.state").value("approved"))
-                .andExpect(jsonPath("$.decidedBy").value("bob")).andExpect(jsonPath("$.comment").value("checked")).andExpect(jsonPath("$.applied").value(false));
-        // a console key is written by the console, which then says so
-        send("POST", API + "/" + id + "/applied", "bob", "admin", null).andExpect(status().isOk()).andExpect(jsonPath("$.applied").value(true));
+                .andExpect(jsonPath("$.decidedBy").value("bob")).andExpect(jsonPath("$.comment").value("checked")).andExpect(jsonPath("$.applied").value(true));
+        // the approval is a row of the override store: listed, with its history; a reset withdraws it, a restore brings it back
+        send("GET", API + "/overrides?area=console", "tia", "trader", null).andExpect(status().isForbidden());
+        send("GET", API + "/overrides?area=console", "bob", "admin", null).andExpect(status().isOk()).andExpect(jsonPath("$.overrides[0].key").value("console.sample.limit"))
+                .andExpect(jsonPath("$.overrides[0].value").value("42"));
+        send("POST", API + "/overrides/reset", "tia", "trader", "{\"area\":\"console\",\"key\":\"console.sample.limit\"}").andExpect(status().isForbidden());
+        send("POST", API + "/overrides/reset", "bob", "admin", "{\"area\":\"console\",\"key\":\"console.sample.limit\"}").andExpect(status().isOk());
+        send("GET", API + "/overrides?area=console", "bob", "admin", null).andExpect(jsonPath("$.overrides.length()").value(0));
+        JsonNode hist = body(send("GET", API + "/overrides/history?area=console&key=console.sample.limit", "bob", "admin", null).andExpect(status().isOk()));
+        assertThat(hist.path("history").size()).isEqualTo(2);
+        assertThat(hist.path("history").get(0).path("reset").asBoolean()).isTrue();
+        String was = hist.path("history").get(1).path("id").asText();
+        send("POST", API + "/overrides/restore", "bob", "admin", "{\"area\":\"console\",\"key\":\"console.sample.limit\",\"revision\":\"" + was + "\"}").andExpect(status().isOk());
+        send("GET", API + "/overrides?area=console", "bob", "admin", null).andExpect(jsonPath("$.overrides[0].value").value("42"));
+        send("POST", API + "/overrides/reset", "bob", "admin", "{\"area\":\"nowhere\",\"key\":\"x\"}").andExpect(status().isBadRequest());
         JsonNode now = listed(id);
         assertThat(now.path("state").asText()).isEqualTo("approved");
         assertThat(now.path("applied").asBoolean()).isTrue();
@@ -114,7 +125,7 @@ class SettingProposalsApiTest {
         send("POST", API + "/" + id + "/reject", "bob", "admin", "{}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DRS-2006"));
         send("POST", API + "/" + id + "/withdraw", "ada", "admin", null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DRS-2006"));
         String audit = mvc.perform(get("/api/v1/admin/audit").header("Authorization", as("ada", "admin"))).andReturn().getResponse().getContentAsString();
-        assertThat(audit).contains("setting-proposed", "setting-approved", "setting-applied", "console.sample.limit");
+        assertThat(audit).contains("setting-proposed", "setting-approved", "setting-reset", "setting-restored", "console.sample.limit");
     }
 
     @Test

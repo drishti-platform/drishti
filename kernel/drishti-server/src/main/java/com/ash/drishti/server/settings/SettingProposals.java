@@ -22,6 +22,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import com.ash.drishti.identity.OverrideStore;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,16 +39,17 @@ import java.util.regex.Pattern;
 
 /**
  * Changes to settings proposed in Admin → Configuration and decided by a second administrator (four eyes; docs/guides/OPERATIONS_GUIDE.md, "The
- * configuration editor"). A proposal names a key, the area whose file holds it ({@code server}, {@code engines} or {@code console}), the
+ * configuration editor"). A proposal names a key, the area whose settings hold it ({@code server}, {@code engines} or {@code console}), the
  * new value and why. Nothing changes until another administrator approves it: the person who proposed may withdraw it, never approve or
- * reject it. An approved change of the server's (or an engine's) key is written to the server's {@code application.local.yaml} as one
- * flat line (comments and every other line kept), read at the next start; a console key is written by the console that approved it
- * ({@link #markApplied}). Secrets are never proposed here (they stay in the environment or a secrets file). Every step is an audit entry.
- * The proposals are kept in one JSON file under the data folder, written atomically.
+ * reject it. An approved change is a row of {@code drishti_override} (scope {@code setting}, name {@code <area>/<key>}), the store the connector
+ * edits use: no operator file is written, the value in effect is the file's value replaced in memory by the row, the cluster shares it with
+ * the switches, and every earlier value is kept (reset and restore, {@link #reset}, {@link #restore}). Secrets are never proposed here (they stay
+ * in the environment or a secrets file). Every step is an audit entry. The proposals are kept in one JSON file under the data folder, written
+ * atomically.
  */
 public final class SettingProposals {
 
-    /** One proposal. {@code state}: proposed, approved, rejected or withdrawn; {@code applied}: written to its file. */
+    /** One proposal. {@code state}: proposed, approved, rejected or withdrawn; {@code applied}: its override row written. */
     public record Proposal(String id, String key, String area, String value, String was, String reason, String proposedBy, String proposedAt,
             String state, String decidedBy, String decidedAt, String comment, boolean applied) {
 
@@ -61,24 +63,24 @@ public final class SettingProposals {
     }
 
     static final Set<String> AREAS = Set.of("server", "engines", "console");
-    private static final Pattern KEY = Pattern.compile("[a-z][a-z0-9_.\\-\\[\\]]{0,199}");
+    private static final Pattern KEY = Pattern.compile("[a-z][a-z0-9_.\\-\\[\\]]{0,159}");
     private static final Pattern SECRET = Pattern.compile("(?i).*(secret|password|passwd|passphrase|token|credential|api-?key|private).*");
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final int KEEP = 500;
 
     private final Path store;
-    private final Path localFile;
+    private final OverrideStore overrides;
     private final AuditLog audit;
     private final Clock clock;
 
     /**
      * @param store the proposals' file ({@code <drishti.data.dir>/settings/proposals.json})
-     * @param localFile the server's {@code application.local.yaml} (the file application.yaml imports from the working directory)
+     * @param overrides the override store an approval writes its row to (the one the connector edits use)
      */
-    public SettingProposals(Path store, Path localFile, AuditLog audit, Clock clock) {
+    public SettingProposals(Path store, OverrideStore overrides, AuditLog audit, Clock clock) {
         this.store = store;
-        this.localFile = localFile;
+        this.overrides = overrides;
         this.audit = audit;
         this.clock = clock;
     }
@@ -119,7 +121,7 @@ public final class SettingProposals {
         return p;
     }
 
-    /** Approves or rejects; four eyes: never your own. An approved server or engine key is written to application.local.yaml at once. */
+    /** Approves or rejects; four eyes: never your own. An approval is applied at once: a row of the override store. */
     public synchronized Proposal decide(String id, boolean approve, String comment, String by) {
         List<Proposal> all = new ArrayList<>(read());
         int at = indexOf(all, id);
@@ -131,8 +133,9 @@ public final class SettingProposals {
             throw new DrishtiException(ErrorCode.FOUR_EYES, "four eyes: a second administrator decides your proposal");
         }
         Proposal out = p.decided(approve ? "approved" : "rejected", by, now(), comment == null ? "" : comment.strip());
-        if (approve && !"console".equals(p.area())) {
-            writeLocal(p, by);
+        if (approve) {
+            overrides.set(OverrideStore.SETTING, name(p.area(), p.key()), p.value(), false, "proposal " + p.id() + " by " + p.proposedBy()
+                    + (out.comment().isEmpty() ? "" : ": " + out.comment()), by);
             out = out.asApplied();
         }
         all.set(at, out);
@@ -157,64 +160,59 @@ public final class SettingProposals {
         return out;
     }
 
-    /** A console says it wrote an approved console key to its own file. */
-    public synchronized Proposal markApplied(String id, String by) {
-        List<Proposal> all = new ArrayList<>(read());
-        int at = indexOf(all, id);
-        Proposal p = all.get(at);
-        if (!"approved".equals(p.state())) {
-            throw new DrishtiException(ErrorCode.PROPOSAL_CONFLICT, "proposal " + id + " is not approved");
-        }
-        Proposal out = p.asApplied();
-        all.set(at, out);
-        write(all);
-        audit.record(by, "setting-applied", "setting/" + p.key(), p.area() + " | " + p.value());
+    // ---- the override rows ----------------------------------------------------------------------------------------------------
+
+    /** The row name of a setting: {@code <area>/<key>}. */
+    static String name(String area, String key) {
+        return area + "/" + key;
+    }
+
+    /** One setting's override in force. */
+    public record Active(String area, String key, String value, String actor, String reason, long version, String at) {}
+
+    /** One earlier value of a setting, newest first. */
+    public record Earlier(String id, String value, boolean reset, long version, String actor, String reason, String at) {}
+
+    /** The overrides in force for an area ({@code server}, {@code engines} or {@code console}), by key. */
+    public List<Active> active(String area) {
+        requireArea(area);
+        String prefix = area + "/";
+        List<Active> out = new ArrayList<>();
+        overrides.entries().stream().filter(d -> OverrideStore.SETTING.equals(d.scope()) && !d.removed() && d.name().startsWith(prefix)).forEach(d ->
+                out.add(new Active(area, d.name().substring(prefix.length()), d.document(), d.actor(), d.reason(), d.version(),
+                        d.at() == null ? "" : d.at().toString())));
         return out;
     }
 
-    // ---- application.local.yaml -----------------------------------------------------------------------------------------------
-
-    private void writeLocal(Proposal p, String by) {
-        try {
-            List<String> lines = Files.isRegularFile(localFile) ? new ArrayList<>(Files.readAllLines(localFile, StandardCharsets.UTF_8)) : new ArrayList<>();
-            if (lines.isEmpty()) {
-                lines.add("# The site's own settings (read after application.yaml and the engines' files). Lines below a blank line marked");
-                lines.add("# 'Admin -> Configuration' were written by approved proposals (four eyes); edit them like any other line.");
-            }
-            String line = p.key() + ": " + yamlValue(p.value()) + "   # Admin -> Configuration: proposal " + p.id() + " by " + p.proposedBy()
-                    + ", approved by " + by + ", " + now();
-            int found = -1;
-            for (int i = 0; i < lines.size(); i++) {
-                if (lines.get(i).startsWith(p.key() + ":")) {
-                    found = i;
-                }
-            }
-            if (found >= 0) {
-                lines.set(found, line);
-            } else {
-                lines.add(line);
-            }
-            com.ash.drishti.api.Roots.guardWrite(localFile);      // never into the release folder
-            Path dir = localFile.toAbsolutePath().getParent();
-            Files.createDirectories(dir);
-            Path tmp = com.ash.drishti.common.TempFiles.createFile(dir, "application-local-writing-", ".tmp");
-            Files.writeString(tmp, String.join("\n", lines) + "\n", StandardCharsets.UTF_8);
-            move(tmp, localFile);
-        } catch (IOException e) {
-            throw new DrishtiException(ErrorCode.PROPOSAL_CONFLICT, "the server could not write " + localFile + ": " + e.getMessage(), e);
-        }
+    /** The earlier values of a setting's override, newest first (a reset is one of them). */
+    public List<Earlier> history(String area, String key) {
+        requireArea(area);
+        return overrides.history(OverrideStore.SETTING, name(area, key)).stream().map(r -> new Earlier(r.id(), r.document(), r.removed(), r.version(),
+                r.actor(), r.reason(), r.at() == null ? "" : r.at().toString())).toList();
     }
 
-    /** A value as YAML: a number, true/false or a [list] as it is; anything else a quoted string. */
-    static String yamlValue(String v) {
-        String s = v.strip();
-        if (s.matches("-?\\d+(\\.\\d+)?") || s.equals("true") || s.equals("false") || s.startsWith("[") && s.endsWith("]")) {
-            return s;
+    /** Withdraws a setting's override: the file's value is in force again. The earlier values stay in the log (restore). */
+    public synchronized void reset(String area, String key, String by) {
+        requireArea(area);
+        if (overrides.find(OverrideStore.SETTING, name(area, key)).filter(d -> !d.removed()).isEmpty()) {
+            throw new DrishtiException(ErrorCode.PROPOSAL_NOT_FOUND, key + " has no override to reset");
         }
-        try {
-            return JSON.writeValueAsString(s);
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
+        overrides.set(OverrideStore.SETTING, name(area, key), "", true, "reset", by);
+        audit.record(by, "setting-reset", "setting/" + key, area);
+    }
+
+    /** Puts an earlier value of a setting's override back (a new row; the log keeps both). */
+    public synchronized void restore(String area, String key, String revision, String by) {
+        requireArea(area);
+        Earlier e = history(area, key).stream().filter(h -> h.id().equals(revision)).findFirst()
+                .orElseThrow(() -> new DrishtiException(ErrorCode.PROPOSAL_NOT_FOUND, "no earlier value " + revision + " of " + key));
+        overrides.set(OverrideStore.SETTING, name(area, key), e.value(), e.reset(), "restored from version " + e.version(), by);
+        audit.record(by, "setting-restored", "setting/" + key, area + " | " + (e.reset() ? "(the file's value)" : e.value()));
+    }
+
+    private static void requireArea(String area) {
+        if (!AREAS.contains(area)) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "no such area of settings: " + area);
         }
     }
 

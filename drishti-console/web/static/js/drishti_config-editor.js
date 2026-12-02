@@ -63,6 +63,37 @@
     }, function () { err.textContent = 'The console could not be reached. Try again.'; err.hidden = false; });
   });
 
+  root.querySelectorAll('[data-reset]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var tr = b.closest('tr');
+      if (!window.confirm('Reset ' + tr.dataset.key + '? The file\'s value is in force again; the override stays in its history.')) { return; }
+      post(drishti_url('/admin/configuration/overrides/reset'), { area: tr.dataset.area, key: tr.dataset.key }).then(function (r) {
+        if (!r.ok) { say(why(r), true); return; }
+        say('Reset: ' + tr.dataset.key + '.');
+        window.location.reload();
+      }, function () { say('The console could not be reached. Try again.', true); });
+    });
+  });
+  root.querySelectorAll('[data-earlier]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var tr = b.closest('tr');
+      fetch(drishti_url('/admin/configuration/overrides/history?area=') + encodeURIComponent(tr.dataset.area) + '&key=' + encodeURIComponent(tr.dataset.key))
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j, status: r.status }; }); }).then(function (r) {
+          if (!r.ok) { say(why(r), true); return; }
+          var h = r.body.history || [];
+          if (!h.length) { say(tr.dataset.key + ' has no earlier override values.'); return; }
+          var lines = h.map(function (e, i) { return (i + 1) + ': ' + (e.reset ? '(reset: the file\'s value)' : e.value) + '  - ' + e.actor + ', ' + e.at; });
+          var n = parseInt(window.prompt('Put which value back? Type its number.\n' + lines.join('\n'), '1') || '', 10);
+          if (!(n >= 1 && n <= h.length)) { return; }
+          post(drishti_url('/admin/configuration/overrides/restore'), { area: tr.dataset.area, key: tr.dataset.key, revision: h[n - 1].id }).then(function (r2) {
+            if (!r2.ok) { say(why(r2), true); return; }
+            say('Restored: ' + tr.dataset.key + '.');
+            window.location.reload();
+          });
+        }, function () { say('The console could not be reached. Try again.', true); });
+    });
+  });
+
   root.querySelectorAll('[data-decide]').forEach(function (b) {
     b.addEventListener('click', function () {
       var li = b.closest('[data-proposal]'), verb = b.dataset.decide, comment = '';

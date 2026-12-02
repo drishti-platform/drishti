@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -47,12 +48,14 @@ public class SettingProposalsController {
     private final SettingProposals proposals;
     private final Entitlements entitlements;
 
+    /** A reset or a restore: the area and key, and for a restore the earlier value's id (from the history). */
+    public record OverrideIn(String area, String key, String revision) {}
+
     public SettingProposalsController(Entitlements entitlements, AuditLog audit, @Value("${drishti.data.dir}") String dataDir,
-            @Value("${drishti.home}") String home) {
+            com.ash.drishti.identity.OverrideStore overrides) {
         this.entitlements = entitlements;
-        // the local overrides the server read at start (application.yaml imports it: the site folder's, else the install folder's): the same file
-        this.proposals = new SettingProposals(Path.of(dataDir, "settings", "proposals.json"), com.ash.drishti.api.Roots.localFile(), audit,
-                Clock.systemUTC());
+        // an approval is a row of the override store (the one the connector edits use): no operator file is written
+        this.proposals = new SettingProposals(Path.of(dataDir, "settings", "proposals.json"), overrides, audit, Clock.systemUTC());
     }
 
     @GetMapping
@@ -87,9 +90,34 @@ public class SettingProposalsController {
         return proposals.withdraw(id, p.user());
     }
 
-    @PostMapping("/{id}/applied")
-    public SettingProposals.Proposal applied(@PathVariable String id, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+    /** The overrides in force for an area (default: all three), with their earlier values on request. */
+    @GetMapping("/overrides")
+    public Map<String, Object> overrides(@RequestParam(name = "area", required = false) String area, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        return proposals.markApplied(id, p.user());
+        java.util.List<SettingProposals.Active> all = new java.util.ArrayList<>();
+        for (String a : area == null || area.isBlank() ? java.util.List.of("server", "engines", "console") : java.util.List.of(area)) {
+            all.addAll(proposals.active(a));
+        }
+        return Map.of("overrides", all);
+    }
+
+    @GetMapping("/overrides/history")
+    public Map<String, Object> history(@RequestParam("area") String area, @RequestParam("key") String key, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        entitlements.requireAdmin(p);
+        return Map.of("history", proposals.history(area, key));
+    }
+
+    @PostMapping("/overrides/reset")
+    public Map<String, Object> reset(@RequestBody OverrideIn in, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        entitlements.requireAdmin(p);
+        proposals.reset(in.area(), in.key(), p.user());
+        return Map.of("reset", in.key());
+    }
+
+    @PostMapping("/overrides/restore")
+    public Map<String, Object> restore(@RequestBody OverrideIn in, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        entitlements.requireAdmin(p);
+        proposals.restore(in.area(), in.key(), in.revision(), p.user());
+        return Map.of("restored", in.key());
     }
 }

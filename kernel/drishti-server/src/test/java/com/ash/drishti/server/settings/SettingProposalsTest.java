@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.identity.AuditLog;
+import com.ash.drishti.identity.OverrideStore;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -32,7 +33,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Admin → Configuration's proposals: four eyes, nothing live until approved, secrets refused, one line in application.local.yaml. */
+/** Admin → Configuration's proposals: four eyes, nothing live until approved, secrets refused, an approval is a row of the override store, no file. */
 class SettingProposalsTest {
 
     @TempDir
@@ -40,7 +41,7 @@ class SettingProposalsTest {
 
     private final List<String> audited = new ArrayList<>();
     private SettingProposals proposals;
-    private Path local;
+    private OverrideStore overrides;
 
     @BeforeEach
     void setUp() {
@@ -55,36 +56,60 @@ class SettingProposalsTest {
                 return List.of();
             }
         };
-        local = dir.resolve("application.local.yaml");
-        proposals = new SettingProposals(dir.resolve("settings/proposals.json"), local, audit,
+        overrides = OverrideStore.inMemory("n1");
+        proposals = new SettingProposals(dir.resolve("settings/proposals.json"), overrides, audit,
                 Clock.fixed(Instant.parse("2026-11-07T10:00:00Z"), ZoneOffset.UTC));
     }
 
+    private List<String> files() throws Exception {
+        try (var s = Files.walk(dir)) {
+            return s.filter(Files::isRegularFile).map(f -> dir.relativize(f).toString().replace('\\', '/')).toList();
+        }
+    }
+
     @Test
-    void aProposalChangesNothingUntilASecondAdministratorApprovesIt() throws Exception {
-        Files.writeString(local, "# mine\ndrishti.history.max-days: 30\n");
+    void aProposalChangesNothingUntilASecondAdministratorApprovesItThenItIsARowAndNoFile() throws Exception {
         SettingProposals.Proposal p = proposals.propose("drishti.module.banking.var.confidence", "engines", "0.975", "0.99", "the board asked", "mara");
         assertThat(p.state()).isEqualTo("proposed");
-        assertThat(Files.readString(local)).doesNotContain("drishti.module.banking.var.confidence");
+        assertThat(overrides.entries()).isEmpty();
         assertThatThrownBy(() -> proposals.decide(p.id(), true, "", "mara"))
                 .isInstanceOfSatisfying(DrishtiException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FOUR_EYES));
         SettingProposals.Proposal done = proposals.decide(p.id(), true, "ok", "li");
         assertThat(done.state()).isEqualTo("approved");
         assertThat(done.applied()).isTrue();
-        String text = Files.readString(local);
-        assertThat(text).startsWith("# mine\ndrishti.history.max-days: 30\n").contains("drishti.module.banking.var.confidence: 0.975   # Admin -> Configuration: proposal "
-                + p.id() + " by mara, approved by li");
+        var row = overrides.find(OverrideStore.SETTING, "engines/drishti.module.banking.var.confidence").orElseThrow();
+        assertThat(row.document()).isEqualTo("0.975");
+        assertThat(row.actor()).isEqualTo("li");
+        assertThat(proposals.active("engines")).extracting(SettingProposals.Active::key, SettingProposals.Active::value)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("drishti.module.banking.var.confidence", "0.975"));
+        assertThat(files()).as("only the proposals file: no application.local.yaml, nothing else").containsExactly("settings/proposals.json");
         assertThat(audited).containsExactly("mara setting-proposed setting/drishti.module.banking.var.confidence", "li setting-approved setting/drishti.module.banking.var.confidence");
     }
 
     @Test
-    void aSecondApprovalOfTheSameKeyReplacesItsLine() throws Exception {
+    void aSecondApprovalOfTheSameKeyReplacesTheValueAndKeepsTheEarlierOne() {
         String first = proposals.propose("drishti.lenses", "server", "risk,world", "", "two lenses", "mara").id();
         proposals.decide(first, true, "", "li");
         String second = proposals.propose("drishti.lenses", "server", "risk", "risk,world", "one lens", "mara").id();
         proposals.decide(second, true, "", "li");
-        assertThat(Files.readAllLines(local).stream().filter(l -> l.startsWith("drishti.lenses:"))).containsExactly(
-                "drishti.lenses: \"risk\"   # Admin -> Configuration: proposal " + second + " by mara, approved by li, 2026-11-07T10:00:00Z");
+        assertThat(proposals.active("server")).extracting(SettingProposals.Active::value).containsExactly("risk");
+        assertThat(proposals.history("server", "drishti.lenses")).extracting(SettingProposals.Earlier::value).containsExactly("risk", "risk,world");
+    }
+
+    @Test
+    void resetPutsTheFilesValueBackAndRestoreBringsAnEarlierValueBack() {
+        proposals.decide(proposals.propose("ui.placeholder", "console", "TRD ...", "", "shorter", "mara").id(), true, "", "li");
+        proposals.decide(proposals.propose("ui.placeholder", "console", "SEARCH", "TRD ...", "clearer", "mara").id(), true, "", "li");
+        proposals.reset("console", "ui.placeholder", "li");
+        assertThat(proposals.active("console")).isEmpty();
+        assertThatThrownBy(() -> proposals.reset("console", "ui.placeholder", "li")).isInstanceOf(DrishtiException.class);
+        var earlier = proposals.history("console", "ui.placeholder");
+        assertThat(earlier).extracting(SettingProposals.Earlier::reset).containsExactly(true, false, false);
+        String trd = earlier.stream().filter(e -> "TRD ...".equals(e.value())).findFirst().orElseThrow().id();
+        proposals.restore("console", "ui.placeholder", trd, "li");
+        assertThat(proposals.active("console")).extracting(SettingProposals.Active::value).containsExactly("TRD ...");
+        assertThatThrownBy(() -> proposals.restore("console", "ui.placeholder", "no-such", "li")).isInstanceOf(DrishtiException.class);
+        assertThat(audited).contains("li setting-reset setting/ui.placeholder", "li setting-restored setting/ui.placeholder");
     }
 
     @Test
@@ -99,25 +124,22 @@ class SettingProposalsTest {
     }
 
     @Test
-    void aRejectionOrAWithdrawalWritesNothingAndAConsoleKeyWaitsForItsConsole() {
-        String a = proposals.propose("ui.placeholder", "console", "TRD ...", "", "shorter", "mara").id();
-        SettingProposals.Proposal approved = proposals.decide(a, true, "", "li");
-        assertThat(approved.applied()).isFalse();
-        assertThat(proposals.markApplied(a, "li").applied()).isTrue();
+    void aRejectionOrAWithdrawalWritesNoRow() {
         String b = proposals.propose("drishti.module.banking.var.window", "engines", "500", "250", "longer", "mara").id();
         assertThat(proposals.decide(b, false, "not now", "li").state()).isEqualTo("rejected");
         String c = proposals.propose("drishti.module.banking.var.window", "engines", "260", "250", "a bit longer", "mara").id();
         assertThatThrownBy(() -> proposals.withdraw(c, "li")).isInstanceOf(DrishtiException.class);
         assertThat(proposals.withdraw(c, "mara").state()).isEqualTo("withdrawn");
-        assertThat(Files.exists(local)).isFalse();
-        assertThat(proposals.list()).extracting(SettingProposals.Proposal::id).containsExactly(c, b, a);
+        assertThat(overrides.entries()).isEmpty();
+        assertThat(proposals.list()).extracting(SettingProposals.Proposal::id).containsExactly(c, b);
     }
 
     @Test
-    void valuesAreWrittenAsYaml() {
-        assertThat(SettingProposals.yamlValue("250")).isEqualTo("250");
-        assertThat(SettingProposals.yamlValue("true")).isEqualTo("true");
-        assertThat(SettingProposals.yamlValue("[0.95, 0.99]")).isEqualTo("[0.95, 0.99]");
-        assertThat(SettingProposals.yamlValue("a: b # c")).isEqualTo("\"a: b # c\"");
+    void theSnapshotTheServerReadsAtStartCarriesTheServerAndEngineRowsOnly() {
+        proposals.decide(proposals.propose("drishti.history.max-days", "server", "30", "", "r", "mara").id(), true, "", "li");
+        proposals.decide(proposals.propose("ui.placeholder", "console", "x", "", "r", "mara").id(), true, "", "li");
+        var docs = overrides.entries().stream().map(d -> new com.ash.drishti.api.resolution.SwitchSnapshot.Document(d.scope(), d.name(), d.document(), d.removed())).toList();
+        var snap = new com.ash.drishti.api.resolution.SwitchSnapshot("n", "x", List.of(), docs);
+        assertThat(snap.settingOverrides("server", "engines")).containsOnlyKeys("drishti.history.max-days").containsEntry("drishti.history.max-days", "30");
     }
 }

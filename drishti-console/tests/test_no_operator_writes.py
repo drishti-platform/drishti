@@ -22,11 +22,7 @@ from pathlib import Path
 CONSOLE = Path(__file__).resolve().parents[1]
 
 # a file still written under an operator root, and why
-BASELINE = {
-    # Admin -> Configuration's approved console keys go to the console's application.local.yaml; the move to Drishti's data folder
-    # needs the console's settings reader to import it (the owner's decision)
-    "core/config_editor.py",
-}
+BASELINE: set[str] = set()
 
 WRITES = re.compile(r"\.write_text\(|\.write_bytes\(|shutil\.(move|copy|copyfile|copytree|rmtree)\(|os\.(remove|unlink|rename|replace)\(|\.unlink\(|\.rename\(|"
                     r"open\([^)]*[\"'][wax]b?[\"']")

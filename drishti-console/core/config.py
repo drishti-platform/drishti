@@ -39,10 +39,13 @@ class Settings:
     application.local.yaml, environment, command line) are kept apart so a layer can go between them (:meth:`layer`): the edition
     (docs/guides/ADMIN_GUIDE.md) sits there, so the site's configuration always wins over it, key by key."""
 
-    def __init__(self, data: dict[str, Any], base: dict[str, Any] | None = None, over: dict[str, Any] | None = None):
+    def __init__(self, data: dict[str, Any], base: dict[str, Any] | None = None, over: dict[str, Any] | None = None,
+                 launch: dict[str, Any] | None = None):
         self._data = data
         self._base = base if base is not None else copy.deepcopy(data)
         self._over = over if over is not None else {}
+        self._launch = launch if launch is not None else {}      # what the environment and the command line set: above the Admin rows
+        self._rows: dict[str, Any] = {}                           # Admin's override rows (the server's answer), key -> text
         self._layers: dict[str, dict[str, Any]] = {}
         self._pins: dict[str, dict[str, Any]] = {}
 
@@ -60,9 +63,29 @@ class Settings:
         for v in self._layers.values():
             _merge(data, copy.deepcopy(v))
         data = _merge(data, copy.deepcopy(self._over))
+        if self._rows:                                            # file ⊕ override: a row replaces the file's value, never a launch setting's
+            rows: dict[str, Any] = {}
+            for key, text in self._rows.items():
+                _set(rows, key, _yaml_value(text))
+            _merge(data, rows)
+            _merge(data, copy.deepcopy(self._launch))
         for v in self._pins.values():
             _merge(data, copy.deepcopy(v))
         self._data = data
+
+    def rows(self, values: dict[str, Any] | None) -> bool:
+        """Sets the override rows Admin holds for this console (``{key: text}``, the server's bootstrap answer; the whole set each time, a key
+        no longer there is back to the file's value). Nothing is written. True when they changed."""
+        values = {str(k): str(v) for k, v in (values or {}).items()}
+        if values == self._rows:
+            return False
+        self._rows = values
+        self._compose()
+        return True
+
+    def row(self, key: str):
+        """The text of the row Admin holds for ``key``, or None."""
+        return self._rows.get(key)
 
     def layer(self, name: str, values: dict[str, Any] | None) -> None:
         """Puts (or, with None, removes) a named layer between the product's defaults and the site's configuration; the order the
@@ -102,6 +125,14 @@ def _interpolate(value: Any) -> Any:
     if isinstance(value, str):
         return _coerce(_PLACEHOLDER.sub(lambda m: os.environ.get(m.group(1), m.group(2) or ""), value))
     return value
+
+
+def _yaml_value(text: str) -> Any:
+    """A row's text as the value it means (a number, true/false, a [list] or text), the way the file's own line would read."""
+    try:
+        return yaml.safe_load(text) if text.strip() else ""
+    except yaml.YAMLError:
+        return text
 
 
 def _coerce(text: str) -> Any:
@@ -215,12 +246,15 @@ def load_settings(config_dir: Path, argv: list[str] | None = None) -> Settings:
         _merge(over, shared)
         for k, v in _read_settings_file(settings_path).items():
             _set(over, k, _coerce(v))
+    launch: dict[str, Any] = {}
     for key, value in os.environ.items():
         if key.startswith(_ENV_PREFIX):
             _set(over, key[len(_ENV_PREFIX):].lower().replace("__", "."), _coerce(value))
+            _set(launch, key[len(_ENV_PREFIX):].lower().replace("__", "."), _coerce(value))
     for arg in argv or []:
         if arg.startswith("--") and "=" in arg:
             k, v = arg[2:].split("=", 1)
             _set(over, k, _coerce(v))
+            _set(launch, k, _coerce(v))
     data = _merge(copy.deepcopy(base), copy.deepcopy(over))
-    return Settings(data, base, over)
+    return Settings(data, base, over, launch)

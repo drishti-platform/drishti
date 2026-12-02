@@ -20,14 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishti.api.Roots;
-import com.ash.drishti.identity.AuditLog;
-import com.ash.drishti.server.settings.SettingProposals;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,29 +63,6 @@ class SiteWritersTest {
         } else {
             System.setProperty(key, value);
         }
-    }
-
-    @Test
-    void anApprovedSettingGoesToTheSiteFoldersLocalFile() throws Exception {
-        AuditLog audit = new AuditLog() {
-            @Override
-            public void record(String actor, String action, String subject, String detail) {
-            }
-
-            @Override
-            public List<Event> recent(int limit, String subject) {
-                return List.of();
-            }
-        };
-        Clock clock = Clock.fixed(Instant.parse("2026-11-07T10:00:00Z"), ZoneOffset.UTC);
-        SettingProposals toRelease = new SettingProposals(dir.resolve("data/p.json"), Path.of(dir.toString(), "release", "application.local.yaml"), audit, clock);
-        var p = toRelease.propose("drishti.module.banking.var.confidence", "engines", "0.975", "0.99", "r", "mara");
-        assertThatThrownBy(() -> toRelease.decide(p.id(), true, "", "nina")).hasMessageContaining("release folder");
-        assertThat(dir.resolve("release/application.local.yaml")).doesNotExist();
-        SettingProposals toSite = new SettingProposals(dir.resolve("data/q.json"), Roots.localFile(), audit, clock);
-        var q = toSite.propose("drishti.module.banking.var.confidence", "engines", "0.975", "0.99", "r", "mara");
-        toSite.decide(q.id(), true, "", "nina");
-        assertThat(Files.readString(site.resolve("application.local.yaml"))).contains("0.975");
     }
 
     @Test

@@ -46,7 +46,7 @@ class HomesSideBySideTest {
             JsonNode b = engine.get(e.getKey());
             rows += a.path("rows").size();
             if (!a.equals(b)) {
-                differences.add(e.getKey() + ": in-tree " + cut(a) + ", engine " + cut(b));
+                differences.add(e.getKey() + ": " + firstDifference(a, b) + "; in-tree " + cut(a) + ", engine " + cut(b));
             }
         }
         System.out.println("side by side, role Homes: " + inTree.size() + " tables, " + rows + " rows; differences: " + differences);
@@ -54,6 +54,49 @@ class HomesSideBySideTest {
         assertThat(inTree).isNotEmpty();
         assertThat(rows).as("rows compared").isGreaterThan(0);
         assertThat(differences).as("Home tables that differ between in-tree and engine").isEmpty();
+    }
+
+    /** The commands that open the platform's own state (the engine "platform" of a Home's measures): connectors, alerts, loads. */
+    static final java.util.Set<String> PLATFORM = java.util.Set.of("HEALTH", "ALERTS", "LOADS");
+
+    /**
+     * A row about the lane server's own state, not about what a route answered: "Sources up 35/44" and "centralbank-store is down" (each store reports
+     * its retry state at that second), "Open alerts" (a server squeezed on memory raises its own alert), "Late loads". The two paths are compared on
+     * every row of the VaR and exposure measures, not on these.
+     */
+    static boolean isHealthRow(JsonNode row) {
+        return PLATFORM.contains(row.path("OPEN").asText()) || PLATFORM.contains(row.path("COMMAND").asText());
+    }
+
+    /** Where two answers part: the first path whose values differ, with both values, so a difference names its cell and not the first 400 characters. */
+    static String firstDifference(JsonNode a, JsonNode b) {
+        return firstDifference("", a, b);
+    }
+
+    private static String firstDifference(String at, JsonNode a, JsonNode b) {
+        if (a == null || b == null || a.getNodeType() != b.getNodeType()) {
+            return at + " in-tree " + a + " engine " + b;
+        }
+        if (a.isContainerNode()) {
+            java.util.Set<String> keys = new java.util.LinkedHashSet<>();
+            if (a.isObject()) {
+                a.fieldNames().forEachRemaining(keys::add);
+                b.fieldNames().forEachRemaining(keys::add);
+            } else {
+                for (int i = 0; i < Math.max(a.size(), b.size()); i++) {
+                    keys.add(String.valueOf(i));
+                }
+            }
+            for (String k : keys) {
+                JsonNode x = a.isObject() ? a.get(k) : a.get(Integer.parseInt(k));
+                JsonNode y = b.isObject() ? b.get(k) : b.get(Integer.parseInt(k));
+                if (x == null || y == null || !x.equals(y)) {
+                    return firstDifference(at + "/" + k, x, y);
+                }
+            }
+            return at + " (equal)";
+        }
+        return at + " in-tree " + a + " engine " + b;
     }
 
     private static String cut(JsonNode n) {
@@ -80,7 +123,15 @@ class HomesSideBySideTest {
         for (String h : HOMES) {
             for (String t : TABLES) {
                 try {
-                    out.put(h + "/" + t, server.get("/api/v1/homes/" + h + "/tables/" + t));
+                    JsonNode table = server.get("/api/v1/homes/" + h + "/tables/" + t);
+                    if (table.path("rows") instanceof com.fasterxml.jackson.databind.node.ArrayNode rows) {
+                        for (int i = rows.size() - 1; i >= 0; i--) {
+                            if (isHealthRow(rows.get(i))) {
+                                rows.remove(i);
+                            }
+                        }
+                    }
+                    out.put(h + "/" + t, table);
                 } catch (IllegalStateException e) {
                     out.put(h + "/" + t, PackagedServer.JSON.readTree("{\"refused\":\"" + e.getMessage().replace("\"", "'").replace("\\", "/") + "\"}"));
                 }

@@ -108,7 +108,11 @@ final class ExposureHomesSideBySide {
                 List<String> rows = new ArrayList<>();
                 try {
                     JsonNode n = server.get("/api/v1/homes/" + h + "/tables/" + t);
-                    n.path("rows").forEach(r -> rows.add(r.toString()));
+                    n.path("rows").forEach(r -> {
+                        if (!HomesSideBySideTest.isHealthRow(r)) {
+                            rows.add(r.toString());
+                        }
+                    });
                     rows.sort(null);
                 } catch (IllegalStateException e) {
                     rows.add("refused: " + e.getMessage());

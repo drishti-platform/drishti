@@ -138,6 +138,25 @@ class MemoryBudgetTest {
         });
     }
 
+    /** C7: the caches JSON carries each engine's slice (floor, ceiling, used, borrowed) inside the engines pool, computed by the server. */
+    @Test
+    void theEnginesPoolCarriesEachEnginesSliceInTheCachesJson() {
+        MemoryBudget b = new MemoryBudget(0.35, Map.of(), 0.85, 1000L << 20, 0.25);
+        Map<String, Object> slice = Map.of("id", "market-risk", "floorBytes", 100L, "ceilingBytes", 300L, "usedBytes", 150L, "borrowedBytes", 50L);
+        b.engines(new MemoryBudget.Engines() {
+            @Override public long usedBytes() { return 150; }
+            @Override public java.util.List<Map<String, Object>> slices() { return java.util.List.of(slice); }
+            @Override public long yieldWarm(long bytes) { return 0; }
+        });
+        @SuppressWarnings("unchecked")
+        java.util.List<Map<String, Object>> pools = (java.util.List<Map<String, Object>>) b.describe().get("pools");
+        @SuppressWarnings("unchecked")
+        java.util.List<Map<String, Object>> slices = (java.util.List<Map<String, Object>>) pools.stream().filter(p -> "engines".equals(p.get("pool")))
+                .findFirst().orElseThrow().get("slices");
+        assertThat(slices).singleElement().satisfies(x -> assertThat(x).containsKeys("id", "floorBytes", "ceilingBytes", "usedBytes", "borrowedBytes")
+                .containsEntry("floorBytes", 100L).containsEntry("borrowedBytes", 50L));
+    }
+
     /** A8: a full heap passes the line every few hundred milliseconds; the warning is written once a minute with the count, not each time. */
     @Test
     void theSqueezeLineIsWrittenOnceAMinuteWithItsCount() {

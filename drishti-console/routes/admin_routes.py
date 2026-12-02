@@ -845,6 +845,7 @@ _CACHE_KEYS = ("name", "owner", "type", "where", "path", "sizeBytes", "limitByte
 _MEMORY_KEYS = ("budgetBytes", "usedBytes", "heapMaxBytes", "heapUsedBytes", "squeezed")
 _DISK_KEYS = ("freeBytes", "guardBytes", "state", "folders")
 _POOL_KEYS = ("pool", "weight", "limitBytes", "usedBytes", "members")
+_SLICE_KEYS = ("id", "floorBytes", "ceilingBytes", "usedBytes", "borrowedBytes")
 
 
 def _cache_view(view: dict) -> dict:
@@ -853,8 +854,10 @@ def _cache_view(view: dict) -> dict:
     mem = view.get("memory") or {}
     disk = view.get("disk") or {}
     pools = [{k: (r or {}).get(k) for k in _POOL_KEYS} for r in (mem.get("pools") or [])]            # the one budget's pools, the engines' among them
+    slices = [{k: (sl or {}).get(k) for k in _SLICE_KEYS} for r in (mem.get("pools") or []) if (r or {}).get("pool") == "engines"
+              for sl in (r.get("slices") or [])]                                                   # each engine's slice of the engines pool (the server computes them)
     off_heap = [{k: (r or {}).get(k) for k in ("pool", "limitBytes", "usedBytes")} for r in (mem.get("offHeap") or [])]
-    return {"caches": rows, "pools": pools, "offHeap": off_heap, "memory": {k: mem.get(k) for k in _MEMORY_KEYS} if mem else {},
+    return {"caches": rows, "pools": pools, "slices": slices, "offHeap": off_heap, "memory": {k: mem.get(k) for k in _MEMORY_KEYS} if mem else {},
             "disk": {**{k: disk.get(k) for k in _DISK_KEYS}, "folders": [{"name": f.get("name"), "usedBytes": f.get("usedBytes"),
                                                                        "limitBytes": f.get("limitBytes")} for f in (disk.get("folders") or [])]}
             if disk else {}}

@@ -198,6 +198,15 @@ def test_caches_purge_a_picked_date_on_the_whole_cluster(browser, console):
     page.close()
 
 
+def test_caches_draw_each_engines_slice_of_the_engines_pool(browser, console):
+    url, _ = console
+    page = browser.new_page()
+    page.goto(url + "/admin/caches")
+    row = page.locator("[data-engine-slice='market-risk']")
+    assert row.count() == 1 and "256.0 MB" in row.inner_text() and "768.0 MB" in row.inner_text()
+    page.close()
+
+
 def test_a_packs_data_file_names_its_kind_and_snapshot_date(browser, console):
     url, _ = console
     page = browser.new_page()

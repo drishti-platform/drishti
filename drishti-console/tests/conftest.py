@@ -721,6 +721,9 @@ class FakeBackend:
         if path == "/caches":
             return {"memory": {"budgetBytes": 2147483648, "usedBytes": 104857600, "heapMaxBytes": 4294967296, "heapUsedBytes": 1073741824,
                                "pools": [{"pool": "engine.answers", "weight": 20, "limitBytes": 429496729, "usedBytes": 52428800, "members": ["var.answers"]},
+                                         {"pool": "engines", "weight": 0, "limitBytes": 1073741824, "usedBytes": 314572800, "members": ["market-risk"],
+                                          "slices": [{"id": "market-risk", "floorBytes": 268435456, "ceilingBytes": 805306368, "usedBytes": 314572800, "borrowedBytes": 46137344,
+                                                      "how": "floor 0.06 of heap"}]},
                                          {"pool": "small", "weight": 20, "limitBytes": 429496729, "usedBytes": 1048576, "members": ["a", "b"]}],
                                "offHeap": [{"pool": "arrow.mapped", "limitBytes": 1073741824, "usedBytes": 536870912}]},
                     "disk": {"freeBytes": 412316860416, "guardBytes": 21474836480, "state": "ok",

@@ -30,6 +30,7 @@ def test_the_caches_page_shows_totals_sizes_dates_and_purges_a_date(client, back
     assert "94%" in page and "ops-admin" in page and 'data-purge-date="var.hot-files"' in page and 'data-cache-dates="var.hot-files"' in page
     assert "data-purge-cluster" in page
     assert 'data-cache-pool="engine.answers"' in page and ">engines<" in page and "50.0 MB / 409.6 MB (12%)" in page and 'data-cache-pool="arrow.mapped"' in page
+    assert 'data-engine-slice="market-risk"' in page and "256.0 MB" in page and "768.0 MB" in page and "300.0 MB" in page and "44.0 MB" in page   # floor, ceiling, used, borrowed
     calls = []
     real = backend.admin
 

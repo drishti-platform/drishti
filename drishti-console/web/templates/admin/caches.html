@@ -60,6 +60,16 @@
       <td class="mono">{{ size(p.usedBytes) }}{% if p.limitBytes %} / {{ size(p.limitBytes) }} ({{ pct(p.usedBytes, p.limitBytes) }}){% endif %}</td><td></td></tr>{% endfor %}</tbody>
   </table></div>
   {% endif %}
+  {% if view.slices %}
+  <div class="tbl-wrap"><table class="tbl" data-engine-slices>   {# a console table (drishti-grid, Drishti Elements), drawn from the server's engines pool slices #}
+    <caption class="visually-hidden">Each engine's slice of the engines pool: its floor, its ceiling, what it holds and what it borrowed over the floor</caption>
+    <thead><tr><th scope="col">Engine</th><th scope="col" class="num">Floor</th><th scope="col" class="num">Ceiling</th><th scope="col" class="num">Used</th><th scope="col" class="num">Borrowed</th></tr></thead>
+    <tbody>{% for s in view.slices %}<tr data-engine-slice="{{ s.id }}">
+      <td class="mono">{{ s.id }}</td><td class="num mono">{{ size(s.floorBytes) }}</td>
+      <td class="num mono">{{ size(s.ceilingBytes) if s.ceilingBytes else 'pool' }}</td>
+      <td class="num mono">{{ size(s.usedBytes) }}</td><td class="num mono">{{ size(s.borrowedBytes) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
   <p class="adm-status mono" data-purge-status role="status" aria-live="polite"></p>
   <div class="tbl-wrap"><table class="tbl" data-cache-table>
     <thead><tr><th>Cache</th><th>Where</th><th>Size / limit</th><th>Age</th><th>Hit rate</th><th>Freshness</th><th>Last purge</th><th></th></tr></thead>

@@ -27,7 +27,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param enabled Homes are offered at all
  * @param dir the folder of {@code <module>/<home>.home.yaml} files (the distribution's {@code config/homes})
  * @param dataDir where the cut-off snapshots, change events and drivers are kept ({@code <dataDir>/homes})
- * @param roles role name to the Homes it opens, first is the default (the distribution's {@code homes.roles}; Admin, Roles edits it)
+ * @param roles role name to the Homes it opens, first is the default; the order of the roles is their priority for a person who holds several (the distribution's {@code homes.roles}; Admin, Roles edits it)
  * @param cutoff the reference cut-off, {@code HH:mm} in the site's time zone
  * @param keepDays days of snapshots kept
  */
@@ -36,7 +36,7 @@ public record HomeProperties(Boolean enabled, String dir, String dataDir, Map<St
 
     public HomeProperties {
         enabled = enabled == null || enabled;
-        roles = roles == null ? Map.of() : Map.copyOf(roles);
+        roles = roles == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(roles));   // keeps the configured order: it is the role priority
         cutoff = cutoff == null || !cutoff.matches("([01]\\d|2[0-3]):[0-5]\\d") ? "17:00" : cutoff;
         keepDays = keepDays == null || keepDays < 2 ? 30 : keepDays;
         for (String p : new String[] {dir, dataDir}) {

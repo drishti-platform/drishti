@@ -77,6 +77,27 @@ class RoleHomesTest {
                 c.all().stream().map(HomeDefinition::name).collect(java.util.stream.Collectors.toSet()));
     }
 
+    /** A person with several roles opens the same Home every time: the first of the configured role order, whatever order their roles arrive in. */
+    @Test
+    void aPersonWithSeveralRolesAlwaysOpensTheSameHome() {
+        java.util.LinkedHashMap<String, List<String>> order = new java.util.LinkedHashMap<>();
+        order.put("quant", List.of("quant"));
+        order.put("economist", List.of("economist"));
+        order.put("trader", List.of("trader"));
+        HomeCatalogue c = new HomeCatalogue(new HomeProperties(true, homes().toString(), data.toString(), order, "17:00", 30));
+        List<List<String>> arrivals = List.of(List.of("trader", "economist", "quant"), List.of("economist", "quant", "trader"), List.of("quant", "trader", "economist"));
+        List<String> admin = c.offered(new Principal("a", List.of("admin")), true, m -> true, m -> true).stream().map(HomeDefinition::name).toList();
+        assertEquals(admin, c.all().stream().map(HomeDefinition::name).toList());   // an administrator: the Homes in the files' order
+        for (int i = 0; i < 20; i++) {
+            for (List<String> roles : arrivals) {
+                List<HomeDefinition> offered = c.offered(new Principal("u", roles), false, m -> true, m -> true);
+                assertEquals(List.of("quant", "economist", "trader"), offered.stream().map(HomeDefinition::name).toList());
+                assertEquals("quant", c.start(offered, "").orElseThrow().name());
+                assertEquals("trader", c.start(offered, "trader").orElseThrow().name());   // the person's own choice comes first
+            }
+        }
+    }
+
     @ParameterizedTest
     @CsvSource({"risk-manager,risk-manager", "trader,trader", "risk-officer,risk-officer", "credit-officer,credit-officer", "operations,operations",
             "quant,quant", "economist,economist", "genomicist,genomicist", "market-data-reader,market-data", "desk-head,desk-head",

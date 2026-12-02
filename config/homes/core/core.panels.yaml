@@ -23,7 +23,7 @@ panels:
 
   status:                                  # the status line: business date, the cut-off, sources, loads, engines (home_status)
     tables: [ home_status ]
-    place: { present: line, draw: { Value: toned } }
+    place: { present: line, draw: { Value: toned }, live: true }   # live: the snapshot tests freeze it
     sutra:
       kind: table
       title: Status
@@ -50,7 +50,7 @@ panels:
 
   exceptions:                              # what needs attention, worst first; silence says how much was checked (home_exceptions)
     tables: [ home_exceptions ]
-    place: { draw: { Sev: chip }, rows: 6, open: "{COMMAND}" }
+    place: { draw: { Sev: chip }, rows: 6, open: "{COMMAND}", live: true }   # live: the snapshot tests freeze it (its rows are source alerts that come and go)
     sutra:
       kind: table
       title: "Exceptions · ${size($.home_exceptions[?@.SEVERITY == 'high'])} high · ${size($.home_exceptions[?@.SEVERITY == 'medium'])} medium · ${size($.home_exceptions[?@.SEVERITY == 'low'])} low"
@@ -65,7 +65,7 @@ panels:
 
   needs:                                   # the person's own alerts and approvals (home_needs)
     tables: [ home_needs ]
-    place: { draw: { Sev: chip }, rows: 6, open: "{COMMAND}" }
+    place: { draw: { Sev: chip }, rows: 6, open: "{COMMAND}", live: true }   # live: the snapshot tests freeze it
     sutra:
       kind: table
       title: "Needs you · ${size($.home_needs)}"
@@ -108,7 +108,7 @@ panels:
 
   health:                                  # each connector: its state, kinds and last update, worst first (home_health)
     tables: [ home_health ]
-    place: { draw: { State: chip }, rows: 8, open: "{COMMAND}" }
+    place: { draw: { State: chip }, rows: 8, open: "{COMMAND}", live: true }   # live: the snapshot tests freeze it
     sutra:
       kind: table
       title: "Data health · ${size($.home_health[?@.TONE != 'ok'])} need a look of ${size($.home_health)}"
@@ -123,7 +123,7 @@ panels:
 
   table-days:                              # each kind over its last 14 days: held, a gap, not yet (home_table_days)
     tables: [ home_table_days ]
-    place: { draw: { 14 days: strip, Age: toned }, rows: 21, open: "{COMMAND}" }
+    place: { draw: { 14 days: strip, Age: toned }, rows: 21, open: "{COMMAND}", live: true }   # live: the snapshot tests freeze it
     sutra:
       kind: table
       title: "Load state by table · 14 days · ${size($.home_table_days[?@.TONE == 'bad'])} with gaps"
@@ -139,7 +139,7 @@ panels:
 
   load-log:                                # the loads received today, newest first (home_load_log)
     tables: [ home_load_log ]
-    place: { draw: { State: chip }, rows: 12, open: "{COMMAND}" }
+    place: { draw: { State: chip }, rows: 12, open: "{COMMAND}", live: true }   # live: the snapshot tests freeze it
     sutra:
       kind: table
       title: "Loads today · ${size($.home_load_log)} · ${size($.home_load_log[?@.TONE == 'bad'])} failed"
@@ -155,7 +155,7 @@ panels:
 
   components:                              # the engines and modules of the health board (home_components)
     tables: [ home_components ]
-    place: { draw: { State: chip }, rows: 8, open: "HEALTH" }
+    place: { draw: { State: chip }, rows: 8, open: "HEALTH", live: true }   # live: the snapshot tests freeze it
     sutra:
       kind: table
       title: "Engines and modules · ${size($.home_components[?@.TONE == 'ok'])} of ${size($.home_components)} up"
@@ -169,7 +169,7 @@ panels:
 
   activity:                                # what the server recorded since the person's last visit (home_digest)
     tables: [ home_digest ]
-    place: { rows: 8 }
+    place: { rows: 8, live: true }   # live: the snapshot tests freeze it
     sutra:
       kind: table
       title: "Since you were here · ${size($.home_digest)}"
@@ -197,7 +197,7 @@ panels:
 
   nodes:                                   # the cluster's members: state, role, version, uptime (home_nodes)
     tables: [ home_nodes ]
-    place: { draw: { State: chip }, rows: 8, open: "{COMMAND}" }
+    place: { draw: { State: chip }, rows: 8, open: "{COMMAND}", live: true }   # live: the snapshot tests freeze it
     sutra:
       kind: table
       title: "Nodes · ${size($.home_nodes[?@.TONE == 'ok'])} of ${size($.home_nodes)} up"

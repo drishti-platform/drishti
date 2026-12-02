@@ -104,9 +104,9 @@ public final class HomeCatalogue {
                     }
                 }
             }
-            homes = Map.copyOf(next);
+            homes = java.util.Collections.unmodifiableMap(next);   // the files' order (sorted by path): an administrator's list of Homes is the same every time (Map.copyOf's order changes per JVM)
             panels = java.util.Collections.unmodifiableMap(nextPanels);
-            faults = Map.copyOf(bad);
+            faults = java.util.Collections.unmodifiableMap(bad);
 
         } finally {
             lock.unlock();
@@ -131,15 +131,18 @@ public final class HomeCatalogue {
     }
 
     /**
-     * The Homes a person is offered, their role's default first. {@code modulesOn} answers whether a module is on; {@code mnemonicActive}
+     * The Homes a person is offered, their role's default first: the roles they hold in the order of {@code drishti.homes.roles} (the role priority), each role's Homes in its order. {@code modulesOn} answers whether a module is on; {@code mnemonicActive}
      * whether a mnemonic is active for the site and the person; {@code admin} sees every offered Home.
      */
     public List<HomeDefinition> offered(Principal p, boolean admin, Predicate<String> modulesOn, Predicate<String> mnemonicActive) {
         List<String> order = new ArrayList<>();
-        for (String role : p.roles() == null ? List.<String>of() : p.roles()) {
-            for (String h : props.roles().getOrDefault(role, List.of())) {
-                if (!order.contains(h)) {
-                    order.add(h);
+        java.util.Collection<String> held = p.roles() == null ? List.<String>of() : p.roles();
+        for (var e : props.roles().entrySet()) {           // the role priority is the order of drishti.homes.roles, never the order the person's roles come in (a Set)
+            if (held.contains(e.getKey())) {
+                for (String h : e.getValue()) {
+                    if (!order.contains(h)) {
+                        order.add(h);
+                    }
                 }
             }
         }

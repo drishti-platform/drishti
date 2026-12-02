@@ -111,8 +111,10 @@
     return (d.hidden || []).map(function (h) { return { label: 'Show ' + h.title, value: h.id, title: 'Bring ' + h.title + ' back' }; });
   }
 
+  var marking = null;
   function paint(view) {
     if (handle) { handle.dispose(); handle = null; }
+    if (marking) { marking.disconnect(); marking = null; }
     host.textContent = '';
     return D.elements.load('drishti-views').then(function () {
       handle = D.elements.views.paint(host, view, {
@@ -124,6 +126,17 @@
         var to = href(e.detail && e.detail.link);
         if (to) { g.location.href = to; }
       });
+      /* a panel whose place says live: true (alerts that come and go) is marked, so the visual snapshots freeze it (tests/snapshots.py); painted
+         lazily, so marked as each appears */
+      var place = (view.layout && view.layout.place) || {};
+      var mark = function () {
+        host.querySelectorAll('[data-panel]').forEach(function (s) {
+          var id = s.getAttribute('data-panel');
+          if (place[id] && place[id].live === true && !s.hasAttribute('data-snapshot-live')) { s.setAttribute('data-snapshot-live', ''); }
+        });
+      };
+      mark();
+      if (g.MutationObserver) { marking = new g.MutationObserver(mark); marking.observe(host, { childList: true, subtree: true }); }
       root.dispatchEvent(new CustomEvent('drishti:home-drawn', { bubbles: true, detail: { panels: data.panels } }));
     });
   }

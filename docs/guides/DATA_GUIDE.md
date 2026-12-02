@@ -1562,8 +1562,8 @@ documents), so searches, type-ahead and BI read them without opening documents. 
 heap, one rule for all three. `layout.<kind>.search: true|false` decides a kind; a non-empty `layout.<kind>.type-ahead` (promoted
 columns whose values the search also matches) indexes it. When a connector names any such key, its layout decides and a kind it does
 not name is not held (a pack lists what a person searches by id or name). A connector with no such key, such as a site connector
-written before this rule, holds every kind except the bulk kinds by name: `pnl-vector`, `scenario-pv`, `exposure-path`,
-`trade-valuation`, `frtb-sensitivity` and `position-sensitivity`, which are read by their keys, not searched. Admin, Caches shows each
+written before this rule, holds every kind except the bulk kinds by name: [`pnl-vector`](../contracts/packs/market-risk.md#example-market-risk-pnl-vector) ([contract](../contracts/packs/market-risk.md#pnlv-pl-vector-one-pl-per-scenario-pnl-vector)), [`scenario-pv`](../contracts/packs/market-risk.md#example-market-risk-scenario-pv) ([contract](../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv)), [`exposure-path`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-exposure-path) ([contract](../contracts/packs/counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path)),
+`trade-valuation`, [`frtb-sensitivity`](../contracts/packs/market-risk.md#example-market-risk-frtb-sensitivity) ([contract](../contracts/packs/market-risk.md#frtb-frtb-sensitivities-frtb-sensitivity)) and [`position-sensitivity`](../contracts/packs/market-risk.md#example-market-risk-position-sensitivity) ([contract](../contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity)), which are read by their keys, not searched. Admin, Caches shows each
 connector's index entries and bytes.
 
 **A derived connector** (the trading pack's `trade-pages` template): no store behind it; it computes the

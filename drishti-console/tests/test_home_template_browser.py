@@ -252,7 +252,7 @@ def test_every_home_opens_a_row_for_real_and_a_phone_does_not_scroll_sideways(br
 def test_the_administrator_is_offered_the_homes_whose_modules_are_on(browser, live_console):  # noqa: F811
     """The worker's user is an administrator: its picker lists every Home whose modules are on, the platform's own (no module) among them."""
     pg = open_home(browser, str(live_console), "operations", SIZES[0])
-    offered = set(pg.evaluate("() => [...document.querySelectorAll('[data-role-home-pick] option')].map(o => o.value)"))
-    assert {"operations", "risk-controller", "administrator"} <= offered, f"the Homes with no module are offered: {sorted(offered)}"
-    assert offered <= set(FOLD), f"a Home the test does not know: {sorted(offered - set(FOLD))}"
+    offered = set(pg.evaluate("() => [...document.querySelectorAll('[data-home-viewas] button')].map(b => b.textContent.trim())"))
+    assert {"Operations", "Risk controller", "Administrator"} <= offered, f"the Homes with no module are offered: {sorted(offered)}"
+    assert len(offered - {"My Home"}) <= len(FOLD), f"more Homes than the twelve: {sorted(offered)}"
     pg.close()

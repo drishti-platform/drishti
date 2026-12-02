@@ -32,6 +32,7 @@
 
 # Addresses of pages that were merged into another page (the documentation consolidation): the old address goes to the new one, anchor and all.
 moved:
+  panels: rachana-reference-panels                       # the panel-kind links of the pages and of the vendored renderer (/help/panels#<kind>)
   embed-guide: integration-guide                       # merged: embed, Flight and the API are one guide
   flight-guide: integration-guide#2-data-out-drishtis-data-to-any-client-with-arrow-flight
   docs-tutorials-12-a-day-of-bank-data: docs-tutorials-16-load-your-own-data-into-a-new-lake#part-b--load-it-every-day   # i7n: tutorial 12 is Part B of tutorial 16

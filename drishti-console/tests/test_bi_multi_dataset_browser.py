@@ -71,7 +71,7 @@ def ask(user, roles, model, select, **more):
 
 RISK = ("rita", ["risk"])
 HEAD = ("hana", ["desk-head"])
-ANALYST = ("ann", ["bi-analyst"])
+ANALYST = ("ana", ["risk-reader"])      # the lane's reader of the trading-risk rows with the raw values masked (tools/lane_profile.py)
 
 
 def hand_join(who):

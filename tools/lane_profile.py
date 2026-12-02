@@ -79,6 +79,9 @@ ROLES = {
     "risk": {"kinds": ["*"], "raw": True, "bi": ["bi"]},
     "bi-writer": {"kinds": ["*"], "raw": True, "bi": ["bi", "bi-author"]},
     "bi-analyst": {"kinds": ["*"], "raw": False, "bi": ["bi"]},      # "analyst" is a built-in role of the default distribution
+    # reads the trading-risk rows with the raw values (counterparty names) MASKED: the built-in "analyst" the shipped row rules name has the raw power
+    # and cannot be redefined, so the lane's copy of those rules names this role too (:data:`MASKED_READER_RULES`)
+    "risk-reader": {"kinds": ["*"], "raw": False, "bi": ["bi"]},
     "desk-head": {"kinds": ["*"], "raw": True, "bi": ["bi"]},
     "bi-none": {"kinds": ["*"], "raw": False, "bi": []},
     "bi-reader": {"kinds": ["*"], "raw": True, "bi": ["bi"]},
@@ -93,7 +96,12 @@ CAST = {
     "wes": (["bi-writer"], ""), "rita": (["risk"], ""), "hana": (["desk-head"], "DESK-FX"), "ann": (["bi-analyst"], ""), "nobi": (["bi-none"], ""),
     "bob": (["bi-reviewer"], ""), "cat": (["bi-reader"], ""), "sue": (["bi-steward"], ""), "rex": (["risk", "bi-writer"], ""),
     "stew": (["bi-stew"], ""), "ada": (["admin"], ""), "root": (["admin"], ""), "rik": (["risk-manager"], ""),
+    "ana": (["risk-reader"], ""),
 }
+
+
+#: the lane's copy of the trading-risk tables' row rules (config/tables/banking/trading_risk_*.table.yaml) also names the masked reader
+MASKED_READER_RULES = ("role: [risk, analyst, admin", "role: [risk, analyst, risk-reader, admin")
 
 
 def lane() -> str:
@@ -244,6 +252,10 @@ def prepare(work: Path, lake: Path | None = None) -> None:
         if not dst.exists():
             shutil.copytree(ROOT / "config" / name, dst, symlinks=False)
     _fixture_content(config)
+    for f in (config / "tables" / "banking").glob("trading_risk_*.table.yaml"):
+        text = f.read_text(encoding="utf-8")
+        assert MASKED_READER_RULES[0] in text, f"the shipped row rules of {f.name} changed: update lane_profile"
+        f.write_text(text.replace(*MASKED_READER_RULES), encoding="utf-8")
     lake = work / "test-lake"
     write_lake(lake)
     connectors = config / "connectors"

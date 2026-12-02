@@ -182,14 +182,17 @@ def test_the_developer_guide_walks_through_metric_with_the_real_code():
 
 
 def test_the_help_centre_serves_the_catalogue_with_an_anchor_per_kind_and_its_pictures(client):
-    """The help.yaml entry ``rachana-reference`` (doc: guides/RACHANA_REFERENCE.md); the retired ``panels``, ``panel-kinds`` and ``panel-developer-guide`` are gone (no aliases)."""
+    """The help.yaml entry ``rachana-reference`` (doc: guides/RACHANA_REFERENCE.md); ``panels`` leads to the catalogue (help.yaml moved:, the address the pages and the renderer link), ``panel-kinds`` and ``panel-developer-guide`` are gone (no aliases)."""
     page = client.get("/help/rachana-reference-panels")       # the Help split (help.yaml): the catalogue (an anchor per kind, the pictures) is in Panels; developing a kind is the kinds page
     assert page.status_code == 200 and "twenty-two kinds" in page.text and "data-unavailable" not in page.text
     for kind in KINDS:
         assert f'id="{kind}"' in page.text, kind
     srcs = [s for s in re.findall(r'<img[^>]*\bsrc="([^"]+)"', page.text) if "/img/panels/" in s]
     assert len(srcs) >= 21 and all(s.startswith("/help/files/guides/img/panels/") for s in srcs)
-    for retired in ("panels", "panel-kinds", "panel-developer-guide"):                 # retired pages have no alias: the reference holds their content
+    moved = client.get("/help/panels", follow_redirects=False)                       # the links of every panel's ? and of the vendored renderer: /help/panels#<kind>
+    assert moved.status_code == 301 and moved.headers["location"] == "/help/rachana-reference-panels"
+    assert client.get("/help/panels", follow_redirects=True).status_code == 200
+    for retired in ("panel-kinds", "panel-developer-guide"):                 # retired pages have no alias: the reference holds their content
         assert client.get(f"/help/{retired}", follow_redirects=False).status_code == 404, retired
     for s in srcs[:5]:
         assert client.get(s).status_code == 200, s

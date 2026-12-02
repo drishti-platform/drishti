@@ -24,6 +24,7 @@ KIND, ID = "trade", "IRS-47102"
 def test_the_console_page_keeps_its_help_links_and_downloads(client):
     page = client.get(f"/v/{KIND}/{ID}").text
     assert 'href="/help/panels#' in page and "data-export-panel=" in page
+    assert client.get("/help/panels", follow_redirects=True).status_code == 200      # the link opens (help.yaml moved:), the #<kind> kept by the browser
 
 
 def test_provenance_banners_come_from_the_macro_and_the_embed_has_no_console_link(client):

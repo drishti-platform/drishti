@@ -11,7 +11,7 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""A module's console part hosted by the console (KERNEL_AND_MODULES.md sections 4.7, 9, 12, 14.2.1), over a stand-in of the server's
+"""A module's console part hosted by the console (KERNEL_AND_MODULES.md sections 4.7, 9 and 12), over a stand-in of the server's
 module registry (tests/module_parts_fake.py, the SDK archetype as the module ``greeter``): installed, its page, menu entry, Home card, Help
 and AI tool appear and its word opens its page; removed, every one goes, its paths answer 410 with the Module removed A page and saved work
 that uses it says "needs module greeter"; switched off, 404; reinstalled, all of it is back. A part that carries a copy of Drishti Elements,

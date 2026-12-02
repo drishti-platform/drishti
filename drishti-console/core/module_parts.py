@@ -11,7 +11,7 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""The modules' console parts, hosted declaratively (docs/architecture/KERNEL_AND_MODULES.md sections 4.7, 9, 12 and 14.2.1).
+"""The modules' console parts, hosted declaratively (docs/architecture/KERNEL_AND_MODULES.md sections 4.7, 9 and 12).
 
 A module's console part is the ``console/`` folder of its ``.dmod`` (``plugin.yaml`` format 2, templates, ``drishti_<module>-*`` statics,
 menus, words, Home cards), its ``docs/`` (Help) and its ``elements/<lib>/`` (a domain Elements library). The console

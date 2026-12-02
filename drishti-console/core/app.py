@@ -634,7 +634,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     from core.module_parts import ModuleParts
 
-    # the modules' console parts, hosted declaratively under /m/<id>/ (KERNEL_AND_MODULES.md 4.7, 14.2.1): this app's, never shared
+    # the modules' console parts, hosted declaratively under /m/<id>/ (KERNEL_AND_MODULES.md 4.7): this app's, never shared
     app.state.module_parts = ModuleParts(_console_data_dir(settings) / "module-parts", WEB,
                                          float(settings.get("modules.parts_refresh_seconds", 5) or 5))
     app.state.editions.modules.parts = app.state.module_parts

@@ -34,7 +34,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 /**
- * The module runtime (KERNEL_AND_MODULES.md sections 4, 9.8, 10.4 and 12): discovers the modules of the module folders, verifies each
+ * The module runtime (KERNEL_AND_MODULES.md sections 1.1, 4, 9.8 and 12): discovers the modules of the module folders, verifies each
  * (V1-V8), resolves their order, and loads each with its own class loader and a child Spring context under the host's context; keeps the
  * live route table and the registry of contributions; unloads a module in the design's order, with a leak check of its class loader. A
  * refused module is absent: no class loaded, no route, only its Health row. With no module folder (or an empty one) it does nothing.

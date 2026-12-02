@@ -73,8 +73,10 @@ def test_the_counterparty_report_shows_what_the_engine_answers(stack, browser):
     ee = engine("rita", ["risk"], {"measures": ["Exposure (EE peak)", "Exposure (PFE peak)", "Netting sets"]})["rows"][0]
     assert card_value(page, "ee") == int(ee[0]) and card_value(page, "pfe") == int(ee[1]) and card_value(page, "sets") == int(ee[2])
     top = engine("rita", ["risk"], {"fields": ["counterparties.NAME"], "measures": ["Exposure (EE peak)"], "orderBy": [{"by": "Exposure (EE peak)", "desc": True}], "limit": 10})["rows"]
+    every = engine("rita", ["risk"], {"fields": ["counterparties.NAME"], "measures": ["Exposure (EE peak)"]})["rows"]     # the counterparties the lake has exposure for
     bar = chart(page, "by-counterparty")
-    assert len(bar["categories"]) == 10 and set(bar["categories"]) == {r[0] for r in top}              # the top-10 filter kept the ten largest
+    assert len(every) >= 3, f"the lake has too few counterparties with exposure to show a top-10: {len(every)}"
+    assert len(bar["categories"]) == len(top) == min(10, len(every)) and set(bar["categories"]) == {r[0] for r in top}   # the top-10 filter kept the ten largest (or all there are)
     assert [s["name"] for s in bar["series"]] == ["Exposure (EE peak)", "Exposure (PFE peak)"]
     donut = chart(page, "by-sector")
     assert round(sum(donut["series"][0]["values"])) == int(ee[0])

@@ -50,7 +50,7 @@ settings:
   rescan-seconds: 3600
   layout:
     trade:
-      columns: [TRADE_ID, TRADE_DATE, PORTFOLIO, CURRENCY, QUANTITY, PRICE, PRODUCT_TYPE, COUNTERPARTY]
+      columns: [TRADE_ID, TRADE_DATE, PORTFOLIO, CURRENCY, QUANTITY, PRICE, NOTIONAL, PRODUCT_TYPE, COUNTERPARTY]
 """
 PREP_TABLE = """rachana: 3
 table: banking.prep_trades
@@ -80,7 +80,7 @@ measures:
 def prep_trade(day: str, i: int) -> dict:
     """A synthetic trade in the trading pack's production-shaped names (TRADE_ID, PORTFOLIO, ...), read through the connector prep-store."""
     return {"id": f"PRP-{day[5:7]}{day[8:]}-{i:03d}", "TRADE_ID": f"PRP-{day[5:7]}{day[8:]}-{i:03d}", "TRADE_DATE": day, "PORTFOLIO": BOOKS[i % 3],
-            "CURRENCY": ["USD", "EUR"][i % 2], "QUANTITY": 1000.0 * (1 + i % 5), "PRICE": 1.0 + (i % 4) * 0.25, "PRODUCT_TYPE": "FX_FORWARD", "COUNTERPARTY": f"CP-{i % 7}"}
+            "CURRENCY": ["USD", "EUR"][i % 2], "QUANTITY": 1000.0 * (1 + i % 5), "PRICE": 1.0 + (i % 4) * 0.25, "NOTIONAL": 1.0 + (i % 4) * 0.25, "PRODUCT_TYPE": "FX_FORWARD", "COUNTERPARTY": f"CP-{i % 7}"}
 
 
 class PrepStack(bi_report_stack.ReportStack):
@@ -128,12 +128,12 @@ def browser(stack):
 
 
 def fx_value():
-    """The value (quantity times price) of the book BOOK-FX-1 on the latest day, per currency, from the same generator the lake was written with."""
+    """The value (quantity times the NOTIONAL column, which the trade kind's lake offers as a field; PRICE it does not) of the book BOOK-FX-1 on the latest day, per currency, from the same generator the lake was written with."""
     total = defaultdict(float)
     for i in range(60):
         t = prep_trade(DAY, i)
         if t["PORTFOLIO"] == "BOOK-FX-1":
-            total[t["CURRENCY"]] += t["QUANTITY"] * t["PRICE"]
+            total[t["CURRENCY"]] += t["QUANTITY"] * t["NOTIONAL"]
     return dict(total)
 
 
@@ -166,13 +166,13 @@ def open_kind_input(page, fields, connector="prep-store", name="trades"):
     page.click("[data-iadd]")
 
 
-STEPS = ["Start from trades", "Filter rows by values (PORTFOLIO)", "Calculated column (QUANTITY; PRICE)", "Group and total (CURRENCY; VALUE)"]
+STEPS = ["Start from trades", "Filter rows by values (PORTFOLIO)", "Calculated column (QUANTITY; NOTIONAL)", "Group and total (CURRENCY; VALUE)"]
 
 
 def test_a_transform_reading_a_connector_is_built_step_by_step_without_yaml(stack, browser):
     page = sign_in(browser, "wes", "/bi/transform")
     page.fill("[data-title]", "FX book value, cleaned")
-    fields = ["TRADE_ID", "TRADE_DATE", "PORTFOLIO", "CURRENCY", "QUANTITY", "PRICE"]
+    fields = ["TRADE_ID", "TRADE_DATE", "PORTFOLIO", "CURRENCY", "QUANTITY", "NOTIONAL"]       # fields of the trade kind's own table
     open_kind_input(page, fields)
     n = ran(page, 0)
     s = state(page)
@@ -195,7 +195,7 @@ def test_a_transform_reading_a_connector_is_built_step_by_step_without_yaml(stac
     shot(page, "02-profile.png", page.locator(".tx-work"))
 
     add_snippet(page, "calculated-column", lambda: (page.select_option("[data-param=left]", "QUANTITY"), page.select_option("[data-param=op]", "*"),
-                                                    page.select_option("[data-param=right]", "PRICE"), page.fill("[data-param=out]", "VALUE")))
+                                                    page.select_option("[data-param=right]", "NOTIONAL"), page.fill("[data-param=out]", "VALUE")))
     n = ran(page, n)
     add_snippet(page, "group-total", lambda: (page.click("[data-param=by] input[value=CURRENCY]"), page.click("[data-param=columns] input[value=VALUE]")))
     n = ran(page, n)

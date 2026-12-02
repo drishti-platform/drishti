@@ -378,7 +378,7 @@ body.embed .vhead { padding: var(--d-sp-9_6) var(--d-sp-12_8); }
   border-radius: var(--d-radius-6); padding: var(--d-sp-9_6) var(--d-sp-12_8); box-shadow: var(--d-shadow); font-size: var(--d-fs-14_08); }
 .toast-a:hover { text-decoration: none; border-color: var(--d-accent); }
 .toast-a.sev-critical { border-left-color: var(--d-bad); } .toast-a.sev-info { border-left-color: var(--d-link); }
-@media (max-width: 640px) { .alert-form { grid-template-columns: 1fr; } .alert-form .wide { grid-column: auto; } .toasts { right: .5rem; left: .5rem; bottom: 4.5rem; } }
+@media (max-width: 640px) { .alert-form { grid-template-columns: 1fr; } .alert-form .wide { grid-column: auto; } .toasts { right: .5rem; left: .5rem; bottom: 4.5rem; } .toast-a { min-height: 44px; box-sizing: border-box; } }
 
 /* ---- pack switcher ---- */
 .pack-menu { padding: var(--d-sp-8) var(--d-sp-12_8); min-width: 220px; }

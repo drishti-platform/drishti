@@ -64,8 +64,14 @@ def test_design_to_live_with_the_evidence_and_a_share_link(live_ship_console, pa
     text = ev.inner_text()
     assert "every sample renders without errors" in text and "a.json" in text and "b.json" in text and "terms" in text
     assert "CONFIDENTIAL-BOOK" not in page.content()
-    page.get_by_role("button", name="Approve", exact=True).click()
-    wait(page, "document.querySelector('[data-ap-said]').textContent === 'Approved.'")
+    reviewer = browser.new_page()                       # four eyes: the maker never approves their own, so a second administrator does
+    reviewer.goto(f"{base}/login?next=/approvals/sutra/{pid}")
+    reviewer.fill("input[name=user]", "drishti-dev-admin")
+    reviewer.fill("input[name=password]", "drishti-dev-admin123")
+    reviewer.click("form button[type=submit], form input[type=submit]")
+    reviewer.get_by_role("button", name="Approve", exact=True).click()
+    wait(reviewer, "document.querySelector('[data-ap-said]').textContent === 'Approved.'")
+    reviewer.close()
 
     # approval made the design live(v1): My designs and the workbench say so
     page.goto(f"{base}/build")

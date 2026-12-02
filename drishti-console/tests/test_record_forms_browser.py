@@ -27,6 +27,7 @@
 * two themes and a phone; the screenshots for the guide (docs/guides/img/designer/form-beside.jpg, form-cells.jpg, form-drawer.jpg).
 
 Skipped when Playwright, Chromium, the built server jar or a JDK is missing (wb_live.py)."""
+import json
 from pathlib import Path
 
 import pytest
@@ -181,7 +182,8 @@ def test_cells_edited_like_a_spreadsheet_with_reasons_under_the_row(stack, brows
     assert "was " in pg.locator(cell.format(0) + " .fm-was").inner_text()
     pg.click(cell.format(1))
     pg.keyboard.press("Control+A")
-    pg.keyboard.type("400m")
+    used = json.loads(pg.get_attribute("#p-buckets", "data-form"))["rows"][1]["values"]["used"]          # what the lake says this bucket has used
+    pg.keyboard.type(f"{round(used * 1.5 / 1_000_000)}m")             # a limit between what is used and three times it, typed with the m suffix
     pg.keyboard.press("Tab")                                     # kept, and on to the next editable cell
     assert pg.evaluate("document.activeElement.getAttribute('data-fcell')") == "limit"
     assert pg.evaluate("document.activeElement.closest('tr').getAttribute('data-frow')") == "2"
@@ -199,7 +201,8 @@ def test_cells_edited_like_a_spreadsheet_with_reasons_under_the_row(stack, brows
     pg.keyboard.press("Escape")
     pg.click(cell.format(0))
     pg.keyboard.press("Control+A")
-    pg.keyboard.type("250,000,000")
+    used0 = json.loads(pg.get_attribute("#p-buckets", "data-form"))["rows"][0]["values"]["used"]
+    pg.keyboard.type(f"{round(used0 * 1.2):,}")                       # above what the lake says the first bucket has used (typed with thousands separators)
     pg.keyboard.press("Enter")
     eventually(lambda: pg.locator("#p-buckets tr.fm-why").count() == 0 or (_ for _ in ()).throw(AssertionError(pg.locator("#p-buckets tr.fm-why").all_inner_texts())))
     pg.click(".fm-review-open")

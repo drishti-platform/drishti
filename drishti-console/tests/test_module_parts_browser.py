@@ -82,7 +82,7 @@ def test_install_remove_and_reinstall_in_the_browser(browser, console):
         assert page.locator("meta[name=drishti-module-page][content=greeter]").count() == 1
         assert page.locator(".drishti-card").inner_text().startswith("Hello, asha")
         assert "/m/greeter/hello/world" in _menu(page)                                   # its menu entry
-        page.goto(url + "/")
+        page.goto(url + "/?home=none")                                                   # the product's landing (the Homes machinery's Home is /home)
         assert page.locator('[data-home-card="GREETER world"]').count() == 1              # its Home card
         page.goto(url + "/help")
         assert page.locator('a[href="/help/section/module-greeter"]').count() >= 1      # its Help
@@ -99,7 +99,7 @@ def test_install_remove_and_reinstall_in_the_browser(browser, console):
         assert "greeter module is switched off" in notice
         assert page.get_by_role("link", name="Go to Home").count() == 1
         assert "/m/greeter/hello/world" not in _menu(page)
-        page.goto(url + "/")
+        page.goto(url + "/?home=none")
         assert page.locator('[data-home-card="GREETER world"]').count() == 0
         page.goto(url + "/help")
         assert page.locator('a[href="/help/section/module-greeter"]').count() == 0

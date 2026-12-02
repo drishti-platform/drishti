@@ -139,6 +139,18 @@ def test_a_pack_named_in_the_site_configuration_is_not_uninstalled(stack, browse
     dlg.locator("[data-art-keep]").click()
 
 
+# before the test that uninstalls scratch-conn (its row is hidden from then on; the tests run in order on one stack)
+def test_the_packs_and_connectors_pages_use_the_same_dialog(stack, browser):
+    page = open_page(browser, "/admin/packs", "[data-pack-admin]")
+    page.locator("tr[data-pack='lab-solo']").get_by_role("button", name="Uninstall lab-solo").click()
+    dlg = page.locator("[data-uninstall-dialog]")
+    expect(dlg.locator("[data-art-text]")).to_contain_text("Nothing depends on lab-solo")
+    dlg.locator("[data-art-keep]").click()
+    page = open_page(browser, "/admin/connectors", "[data-connectors]")
+    page.locator("tr[data-conn='scratch-conn']").get_by_role("button", name="Uninstall scratch-conn").click()
+    expect(page.locator("[data-uninstall-dialog] [data-art-text]")).to_contain_text("Nothing depends on scratch-conn")
+
+
 def test_an_unused_connector_file_is_switched_off_and_hidden_and_never_moved(stack, browser):
     page = open_page(browser)
     row(page, "scratch-conn").get_by_role("button", name="Uninstall scratch-conn").click()
@@ -192,17 +204,6 @@ def test_a_bi_file_is_checked_before_it_is_placed(stack, browser, tmp_path):
     page.set_input_files("[data-bi-file]", str(old))
     expect(page.locator("[data-bi-result]")).to_contain_text("DRS-9196")
     expect(page.locator("[data-bi-place]")).to_be_hidden()
-
-
-def test_the_packs_and_connectors_pages_use_the_same_dialog(stack, browser):
-    page = open_page(browser, "/admin/packs", "[data-pack-admin]")
-    page.locator("tr[data-pack='lab-solo']").get_by_role("button", name="Uninstall lab-solo").click()
-    dlg = page.locator("[data-uninstall-dialog]")
-    expect(dlg.locator("[data-art-text]")).to_contain_text("Nothing depends on lab-solo")
-    dlg.locator("[data-art-keep]").click()
-    page = open_page(browser, "/admin/connectors", "[data-connectors]")
-    page.locator("tr[data-conn='scratch-conn']").get_by_role("button", name="Uninstall scratch-conn").click()
-    expect(page.locator("[data-uninstall-dialog] [data-art-text]")).to_contain_text("Nothing depends on scratch-conn")
 
 
 def test_a_phone_gets_finger_sized_controls_and_no_sideways_scroll(stack, browser):

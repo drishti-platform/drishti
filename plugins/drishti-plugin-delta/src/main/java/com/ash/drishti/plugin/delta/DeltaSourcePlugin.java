@@ -200,16 +200,11 @@ public final class DeltaSourcePlugin implements SourcePlugin {
      * hit's subtitle, so a name finds its id ({@code Ford} finds {@code F}), not only an id prefix.
      */
     private final Map<String, List<String>> typeAhead = new java.util.concurrent.ConcurrentHashMap<>();
-    /** The kinds whose pack says {@code layout.<kind>.search: true}: indexed for search besides the kinds with a type-ahead. */
-    private final java.util.Set<String> searchable = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Which kinds are held in the search index: the rule every lake connector shares. */
+    private volatile com.ash.drishti.api.SearchScope scope = new com.ash.drishti.api.SearchScope(Map.of());
 
-    /**
-     * True when the kind's ids are held in the search index: its pack gives it a type-ahead ({@code layout.<kind>.type-ahead}) or
-     * {@code layout.<kind>.search: true}. A bulk kind (a P&L vector, a scenario P&L, an exposure path, a valuation, a sensitivity) is
-     * read by its keys and never searched by name, so its ids are not held on the heap.
-     */
     private boolean indexed(String kind) {
-        return searchable.contains(kind) || !typeAhead.getOrDefault(kind, List.of()).isEmpty();
+        return scope.indexed(kind);
     }
     /**
      * Kind to its vector columns ({@code layout.<kind>.vectors: PNL}): {@code list<double>} columns kept out of the document (which holds
@@ -369,15 +364,12 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         this.docReads = new com.ash.drishti.api.ReadSlots("document reads of " + ctx.setting("source-name", "delta"),
                 Integer.parseInt(ctx.setting("max-concurrent-reads", "16")), Integer.parseInt(ctx.setting("max-queued-reads", "4096")));
         this.warmReads = new com.ash.drishti.api.ReadSlots("warm-up reads of " + ctx.setting("source-name", "delta"), 2, 64);
+        this.scope = new com.ash.drishti.api.SearchScope(ctx.settings());
         ctx.settings().forEach((k, v) -> {
             if (k.startsWith("layout.") && k.endsWith(".columns")) {
                 promoted.put(k.substring(7, k.length() - 8), java.util.Arrays.stream(v.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList());
             } else if (k.startsWith("layout.") && k.endsWith(".type-ahead")) {
                 typeAhead.put(k.substring(7, k.length() - 11), java.util.Arrays.stream(v.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList());
-            } else if (k.startsWith("layout.") && k.endsWith(".search")) {
-                if (Boolean.parseBoolean(v.trim())) {
-                    searchable.add(k.substring(7, k.length() - 7));
-                }
             } else if (k.startsWith("layout.") && k.endsWith(".vectors")) {
                 vectorCols.put(k.substring(7, k.length() - 8), java.util.Arrays.stream(v.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList());
             }

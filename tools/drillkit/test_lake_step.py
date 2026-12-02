@@ -39,7 +39,11 @@ class BuildBudget(unittest.TestCase):
     def test_budget_from_the_environment(self):
         with mock.patch.dict(os.environ, {"DRISHTI_LAKE_BUILD_THREADS": "8"}):
             self.assertEqual(demo.DemoLake.cpu_budget(), 8)
-            self.assertEqual(demo.DemoLake.default_jobs(), 2)
+            self.assertEqual(demo.DemoLake.default_jobs(), 4)
+        with mock.patch.dict(os.environ, {"DRISHTI_LAKE_BUILD_THREADS": "6"}):
+            self.assertEqual(demo.DemoLake.default_jobs(), 3)     # six threads are three jobs, not one (the lane of 2026-12-01 built one table at a time)
+        with mock.patch.dict(os.environ, {"DRISHTI_LAKE_BUILD_THREADS": "24"}):
+            self.assertEqual(demo.DemoLake.default_jobs(), 6)
 
     def test_default_is_the_machine_when_unset_or_bad(self):
         for v in (None, "", "x", "0", "-3"):
@@ -56,6 +60,23 @@ class BuildBudget(unittest.TestCase):
                 d.jobs, d.engine, d.a = demo.DemoLake.default_jobs(), "java", types.SimpleNamespace()
                 writers = int(d.engine_args()[3].split("=")[1])
                 self.assertLessEqual(d.jobs * writers, budget)
+
+
+class HashIsReproducible(unittest.TestCase):
+    """The lake's hash covers what shapes the lake, never the bytes of a built jar (rebuilding one commit must not rebuild the lake)."""
+
+    def test_a_rebuilt_exec_jar_does_not_change_the_loader_key(self):
+        with tempfile.TemporaryDirectory(prefix="lake-key-") as d:
+            root = Path(d)
+            (root / "lib").mkdir()
+            (root / "pom.xml").write_text("<drishti.lake.version>0.9.3</drishti.lake.version>", encoding="utf-8")
+            jar = root / "lib" / "drishti-server-1-exec.jar"
+            jar.write_bytes(b"one")
+            first = lake_cache.loader_key(root)
+            jar.write_bytes(b"another build of the same commit")
+            self.assertEqual(lake_cache.loader_key(root), first)
+            (root / "pom.xml").write_text("<drishti.lake.version>0.9.4</drishti.lake.version>", encoding="utf-8")
+            self.assertNotEqual(lake_cache.loader_key(root), first)
 
 
 class NoSecondBuild(unittest.TestCase):

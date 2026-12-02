@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.banking.var;
 
+import com.ash.drishti.banking.SiteFiles;
 import com.ash.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -227,7 +228,7 @@ class VarCurrencyApiTest {
     @Test
     @Order(5)
     void varResultTakesTheCurrencyAsAParameter() throws Exception {
-        connectors.write("var-engine", """
+        SiteFiles.write(connectors, "var-engine", """
                 plugin: reactive
                 mode: reactive
                 kinds:
@@ -252,7 +253,7 @@ class VarCurrencyApiTest {
             assertThat(u.at("/result/CURRENCY").asText()).isEqualTo("USD");
             assertThat(u.at("/result/VAR").asDouble()).isEqualTo(300);
         } finally {
-            connectors.delete("var-engine");
+            SiteFiles.delete(connectors, "var-engine");
             manager.scan();
         }
     }

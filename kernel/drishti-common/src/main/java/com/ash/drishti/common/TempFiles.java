@@ -109,17 +109,29 @@ public final class TempFiles {
     public static Path root() {
         TempFolder f = folder;
         if (f != null) {
-            return f.root();
+            return present(f.root());
         }
         LOCK.lock();
         try {
             if (folder == null) {
                 make(Path.of(libraryBase()).toAbsolutePath());
             }
-            return folder.root();
+            return present(folder.root());
         } finally {
             LOCK.unlock();
         }
+    }
+
+    /** The folder as it is now: made again when something (a wiped data folder) removed it since it was made. */
+    private static Path present(Path root) {
+        if (!java.nio.file.Files.isDirectory(root)) {
+            try {
+                java.nio.file.Files.createDirectories(root);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+        return root;
     }
 
     private static Path make(Path base) {

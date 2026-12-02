@@ -89,6 +89,42 @@ class IcebergParityTest {
     }
 
     @Test
+    void theSearchIndexFollowsOneRuleAndOneEntryShapeInBothConnectors() throws Exception {
+        Path deltaRoot = tmp.resolve("delta-search");
+        Path iceRoot = tmp.resolve("iceberg-search");
+        VectorLake.loadDelta(tmp, deltaRoot.resolve("risk").resolve(VectorLake.KIND), days());
+        VectorLake.loadIceberg(tmp, iceRoot, "native", days());
+        // a bulk kind by name is not indexed with no layout: neither connector holds its ids
+        SourcePlugin d = delta(deltaRoot);
+        SourcePlugin i = iceberg(iceRoot, Map.of());
+        try {
+            assertThat(d.search(VectorLake.KIND, "", 50)).isEmpty();
+            assertThat(i.search(VectorLake.KIND, "", 50)).isEmpty();
+            assertThat(i.cacheStats().get("searchIndexEntries")).isEqualTo(d.cacheStats().get("searchIndexEntries")).isEqualTo(0);
+        } finally {
+            d.close();
+            i.close();
+        }
+        // its layout says search: true: both hold the newest day's ids, as the same hits, in the same bytes
+        DeltaSourcePlugin dp = new DeltaSourcePlugin();
+        Map<String, String> ds = new HashMap<>(VectorLake.settings(deltaRoot, "native", tmp.resolve("cache-delta-s")));
+        ds.put("source-name", "risk-delta");
+        ds.put("layout." + VectorLake.KIND + ".search", "true");
+        dp.start(DatedSourceContract.context(ds));
+        SourcePlugin ip = iceberg(iceRoot, Map.of("layout." + VectorLake.KIND + ".search", "true"));
+        try {
+            var dh = dp.search(VectorLake.KIND, "", 100);
+            var ih = ip.search(VectorLake.KIND, "", 100);
+            assertThat(dh).hasSize(15);
+            assertThat(ih.stream().map(h -> h.ref() + "|" + h.title()).toList()).isEqualTo(dh.stream().map(h -> h.ref() + "|" + h.title()).toList());
+            assertThat(ip.cacheStats().get("searchIndexBytes")).isEqualTo(dp.cacheStats().get("searchIndexBytes"));
+        } finally {
+            dp.close();
+            ip.close();
+        }
+    }
+
+    @Test
     void theIcebergConnectorAnswersAsTheDeltaConnectorOnTheSameRows() throws Exception {
         Path deltaRoot = tmp.resolve("delta");
         Path iceRoot = tmp.resolve("iceberg");

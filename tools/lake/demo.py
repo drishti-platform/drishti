@@ -408,7 +408,7 @@ class DemoLake:
 
     @staticmethod
     def default_jobs() -> int:
-        return max(1, min(6, DemoLake.cpu_budget() // 4))
+        return max(1, min(6, DemoLake.cpu_budget() // 2))
 
     @staticmethod
     def default_memory_mb() -> int:
@@ -487,28 +487,40 @@ class DemoLake:
         return worst
 
     def run_in_processes(self, order: list[int]) -> dict[int, tuple]:
-        """The groups, ``jobs`` at a time, each in a forked process of its own (not a daemon: a dated dataset stages its dates in
-        processes too); the result of each comes back through a queue."""
+        """The groups, ``jobs`` at a time, by ``jobs`` long-lived processes (forked, not daemons: a dated dataset stages its dates in processes
+        too) that take the next group, the largest first, until none is left; each process has ONE loader JVM for all its groups
+        (javaload.worker), so a build of hundreds of tables starts ``jobs`` JVMs. The result of each group comes back through a queue."""
         import multiprocessing
         import queue
         ctx = multiprocessing.get_context("fork")
-        q = ctx.Queue()
-        pending, running, results = list(order), {}, {}
-        while pending or running:
-            while pending and len(running) < self.jobs:
-                i = pending.pop(0)
-                running[i] = ctx.Process(target=_group_child, args=(self, i, q), daemon=False)
-                running[i].start()
+        tasks, q = ctx.Queue(), ctx.Queue()
+        for i in order:
+            tasks.put(i)
+        workers = min(self.jobs, len(order))
+        for _ in range(workers):
+            tasks.put(None)
+        running = [ctx.Process(target=_group_worker, args=(self, tasks, q), daemon=False) for _ in range(workers)]
+        for pr in running:
+            pr.start()
+        results: dict[int, tuple] = {}
+        while len(results) < len(order):
             try:
                 i, r = q.get(timeout=2)
                 results[i] = r
-                running.pop(i).join()
             except queue.Empty:
-                for i, pr in list(running.items()):       # one that died without an answer (killed): failed, the rest go on
-                    if not pr.is_alive() and pr.exitcode:
-                        print(f"  {self.group_key(self.groups[i][0])}: the process ended with code {pr.exitcode}", file=sys.stderr)
-                        results[i] = (1, [], [], [], set())
-                        running.pop(i)
+                if not any(pr.is_alive() for pr in running):      # all gone without answering the rest (killed): those groups failed
+                    try:
+                        while True:
+                            i, r = q.get(timeout=1)
+                            results[i] = r
+                    except queue.Empty:
+                        pass
+                    for i in order:
+                        if i not in results:
+                            print(f"  {self.group_key(self.groups[i][0])}: the build process ended before it", file=sys.stderr)
+                            results[i] = (1, [], [], [], set())
+        for pr in running:
+            pr.join()
         return results
 
     def run_group(self, i: int) -> tuple[int, tuple]:
@@ -982,7 +994,7 @@ def add_arguments(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
                    "the server's current business date, so the demo opens on data), data (the test data's own dates) or a date")
     p.add_argument("--engine", choices=("auto", "deltalake", "java"), default="auto", help="the lake writer (default auto: the parallel lake loader "
                    "when the server's exec jar is found, else the Python deltalake package; a table the Java loader fails on is loaded again by the deltalake package)")
-    p.add_argument("--jobs", type=int, metavar="N", help="datasets loaded at the same time (default: a quarter of the cores, at most 6)")
+    p.add_argument("--jobs", type=int, metavar="N", help="datasets loaded at the same time (default: half of the build's threads, at most 6; one loader JVM each)")
     p.add_argument("--memory-mb", type=int, metavar="MB", help="the loaders' heaps together, shared by the jobs (default: 4 GB a job)")
     p.add_argument("--jar", help="the drishti-server exec jar for the Java loader (default: the newest in <home>/lib, made by drishti.py build jar)")
     p.add_argument("--java", help="the java executable (default: drishti.java.home of --settings, DRISHTI_JAVA_HOME, then JAVA_HOME, then java on the PATH; Java 21+)")
@@ -1014,8 +1026,18 @@ def build_parser(add_help: bool = True) -> argparse.ArgumentParser:
                                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n", 1)[1]))
 
 
-def _group_child(lake: "DemoLake", i: int, q) -> None:
-    q.put(lake.run_group(i))
+def _group_worker(lake: "DemoLake", tasks, q) -> None:
+    """One build process: groups from ``tasks`` until the ``None``, each answered on ``q``; its loader JVM ends with it."""
+    import javaload
+    try:
+        for i in iter(tasks.get, None):
+            try:
+                q.put(lake.run_group(i))
+            except Exception as e:                            # noqa: BLE001 - this group failed, the process goes on with the next
+                print(f"  {lake.group_key(lake.groups[i][0])}: {type(e).__name__}: {e}", file=sys.stderr)
+                q.put((i, (1, [], [], [], set())))
+    finally:
+        javaload.close_workers()
 
 
 _STAGER = None

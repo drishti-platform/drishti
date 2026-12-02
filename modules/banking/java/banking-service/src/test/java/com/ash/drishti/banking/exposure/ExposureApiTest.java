@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.banking.exposure;
 
+import com.ash.drishti.banking.SiteFiles;
 import com.ash.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -358,7 +359,7 @@ class ExposureApiTest {
     @Test
     @Order(9)
     void exposureResultIsAnOrdinaryComputedKindAndTheNettingSetPageShowsItsFigures() throws Exception {
-        connectors.write("exposure-engine", """
+        SiteFiles.write(connectors, "exposure-engine", """
                 plugin: reactive
                 mode: reactive
                 kinds:
@@ -395,7 +396,7 @@ class ExposureApiTest {
             assertThat(old.at("/result/CANONICAL").asText()).as(old.toString()).isEqualTo("NSET:NS-X");
             assertThat(old.at("/result/NOTE").asText()).contains("retired in 2.9.0");
         } finally {
-            connectors.delete("exposure-engine");
+            SiteFiles.delete(connectors, "exposure-engine");
             manager.scan();
         }
         com.ash.drishti.api.EntityDocument stored = new com.ash.drishti.api.EntityDocument(com.ash.drishti.api.EntityRef.of("netting-set", "NS-Z"),

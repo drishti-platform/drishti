@@ -305,7 +305,7 @@ public final class HostedEngine implements AutoCloseable {
         return b != null && ("start".equals(b.step()) || "init".equals(b.step()));     // a late one ends FAILED and clears it
     }
 
-    /** "market-risk is starting (12 s)" while a start runs, else null. */
+    /** "<engine> is starting (12 s)" while a start runs, else null. */
     private String startingWords() {
         Busy b = busy.get();
         if (!booting() || b == null) {
@@ -678,6 +678,7 @@ public final class HostedEngine implements AutoCloseable {
             instance = inst;
             switchedOff = null;
             sessions = new Sessions(inst, file.snapshot().hot(), file.snapshot().viewers(), this::inputsFor, this::sessionClosed);
+            sessions.grace(Duration.ofSeconds(file.snapshot().graceSeconds()));   // snapshot.grace-seconds: the file's word, not the default
             Sessions pool = sessions;
             kept = new KeptImages(settings.workRoot().getParent().resolve(id).resolve("kept"), d.id(), d.version(), ctx.descriptorHash(),
                     com.ash.engine.host.Stamping.options(options), session -> keyed(pool, session), HostedEngine::map,

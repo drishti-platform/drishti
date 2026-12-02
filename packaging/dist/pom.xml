@@ -244,6 +244,10 @@
           <mainClass>com.ash.drishti.server.cli.ModuleCli</mainClass>
           <blockSystemExit>true</blockSystemExit>
           <cleanupDaemonThreads>false</cleanupDaemonThreads>
+          <systemProperties>
+            <!-- the verifier names no default install folder: this build's own -->
+            <systemProperty><key>drishti.home</key><value>${maven.multiModuleProjectDirectory}</value></systemProperty>
+          </systemProperties>
         </configuration>
       </plugin>
       <plugin>

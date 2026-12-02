@@ -135,7 +135,7 @@ async def packs(request) -> list[Item]:
 async def ui_kit(request) -> list[Item]:
     answer = await request.app.state.backend.ui_kit(ident(request))
     kit = [Item("ui-kit", str(f.get("name")), str(f.get("kind") or "fragment"), "shipped",
-                "/help/rachana-reference#3a-the-drishti-ui-kit")
+                "/help/rachana-reference-kinds#3a-the-drishti-ui-kit")
            for f in _rows(answer, "fragments", "items") if isinstance(f, dict) and f.get("name")]
     # Rachana library fragments (core/record-card@1 ...): listed with their doc summary, used with `libraries: [core@1]`
     libs = [Item("ui-kit", str(f.get("ref")), "library fragment", str(f.get("summary") or f.get("origin") or "library"),

@@ -17,7 +17,7 @@
 /* Help centre (mock-up help-hub/A): an old address /help#cat-<id> opens its section's page; on a section's page the rows filter as you
    type (a group with none left folds away), falling back to a full-text search of the section; "all of Help" carries the words; code
    examples copy. */
-(function () {
+(function (g) {
   'use strict';
   var hub = document.querySelector('[data-help-hub]');
   var m = hub && /^#cat-([\w-]+)$/.exec(location.hash || '');
@@ -25,6 +25,13 @@
     var names = {};
     try { names = JSON.parse(hub.getAttribute('data-help-sections') || '{}'); } catch (e) { names = {}; }
     if (names[m[1]]) { location.replace(drishti_url('/help/section/' + encodeURIComponent(names[m[1]]))); return; }
+  }
+  var at = /\/help\/([\w-]+)$/.exec(location.pathname), wanted = decodeURIComponent((location.hash || '').slice(1));
+  if (at && wanted && !document.getElementById(wanted) && g.fetch) {   /* an address into a document that is one page per section (/help/operations#2-install...): the page that holds the heading */
+    g.fetch(drishti_url('/help/address?target=' + encodeURIComponent(at[1] + '#' + wanted)), { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.href && j.href !== at[1] + '#' + wanted) { location.replace(drishti_url('/help/' + j.href)); } })
+      .catch(function () { /* the page stays where it is */ });
   }
   var input = document.querySelector('[data-help-filter]');
   if (input) {
@@ -72,4 +79,4 @@
     a.title = 'Not part of the in-app help: ' + a.getAttribute('data-unavailable');
     a.addEventListener('click', function (e) { e.preventDefault(); });
   });
-})();
+})(typeof window !== "undefined" ? window : globalThis);

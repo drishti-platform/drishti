@@ -51,14 +51,14 @@ def test_every_catalogued_guide_exists_and_renders(client):
 
 
 def test_guides_render_examples_boxes_toc_and_internal_links(client):
-    page = client.get("/help/operations").text
+    page = client.get("/help/operations-start").text
     assert 'class="help-example"' in page and "data-copy" in page
     assert "On this page" in page and 'href="/help/user-guide"' in page
-    assert 'class="help-box tip"' in client.get("/help/build-guide").text   # its deep-documents section (was NESTED_DOCUMENTS.md) has a tip box
-    ref = client.get("/help/rachana-reference").text
+    assert 'class="help-box tip"' in client.get("/help/build-guide-pack").text   # its deep-documents section (was NESTED_DOCUMENTS.md) has a tip box
+    ref = client.get("/help/rachana-reference-kinds").text
     assert "DRS-2101" in ref and "panel kinds" in ref.lower()
     arch = client.get("/help/docs-architecture-architecture").text
-    assert 'href="/help/rachana-reference"' in arch
+    assert 'href="/help/rachana-reference-kinds"' in arch
 
 
 def test_search_and_missing_guides(client):
@@ -82,10 +82,10 @@ def test_f1_and_the_short_addresses_of_the_240_and_250_pages_open_their_sections
 
 def test_f1_context_and_panel_help(client):
     assert client.get("/help/context/view", follow_redirects=False).headers["location"] == "/help/user-guide"
-    assert client.get("/help/context/studio", follow_redirects=False).headers["location"] == "/help/rachana-reference#screen-designer-and-the-build-workbench"
+    assert client.get("/help/context/studio", follow_redirects=False).headers["location"] == "/help/rachana-reference-designer"
     view = client.get("/v/trade/IRS-48213").text
     assert 'data-screen="view"' in view and 'href="/help/panels#table"' in view
-    kinds = client.get("/help/rachana-reference").text
+    kinds = client.get("/help/rachana-reference-panels").text
     for kind in ("kv", "table", "tabs", "line", "area", "hbar", "ladder", "links", "status", "provenance", "markdown", "gauge"):
         assert f'id="{kind}"' in kinds, kind
 
@@ -131,10 +131,10 @@ KINDS = ("kv table tabs line area hbar ladder links status provenance markdown g
 def test_the_sutra_developer_guide_is_a_help_card_with_screenshots(client):
     import re
     index = help_pages(client)
-    assert "Screen developer guide" in index and "/help/build-guide#11-what-a-sutra-is-and-when-one-applies" in index
-    page = client.get("/help/build-guide#11-what-a-sutra-is-and-when-one-applies")
-    assert page.status_code == 200 and "data-unavailable" not in page.text
-    srcs = set(re.findall(r'<img[^>]*\bsrc="([^"]+)"', page.text))
+    assert "Screen developer guide" in index and "/help/build-guide-designer#11-what-a-sutra-is-and-when-one-applies" in index
+    pages = [client.get(f"/help/{s}") for s in ("build-guide-designer", "build-guide-ship")]
+    assert all(p.status_code == 200 and "data-unavailable" not in p.text for p in pages)
+    srcs = set(re.findall(r'<img[^>]*\bsrc="([^"]+)"', "".join(p.text for p in pages)))
     assert sum(s.startswith("/help/files/guides/img/sutras/") for s in srcs) >= 5 and all(s.startswith("/help/files/") for s in srcs), srcs
     for src in srcs:
         assert client.get(src).status_code == 200, src
@@ -168,7 +168,7 @@ def test_no_sutra_guide_tells_the_reader_to_open_studio():
 
 def test_the_build_menu_learn_links_point_at_the_new_guides(client):
     html = client.get("/t").text
-    for slug in ("rachana-reference#screen-designer-and-the-build-workbench", "build-guide#11-what-a-sutra-is-and-when-one-applies", "rachana-reference", "build-guide"):
+    for slug in ("rachana-reference-designer", "build-guide-designer#11-what-a-sutra-is-and-when-one-applies", "rachana-reference", "build-guide"):
         assert f'href="/help/{slug}"' in html, slug
     assert "/help/sutra-guide" not in html and "/help/build-a-pack" not in html
 
@@ -176,7 +176,7 @@ def test_the_build_menu_learn_links_point_at_the_new_guides(client):
 def test_guide_screenshots_fit_their_column_and_open_full_size(client):
     """UX-03: a guide's screenshots are wrapped in a link to the image itself, and drishti_help.css fits them to the column."""
     import re
-    page = client.get("/help/build-guide#11-what-a-sutra-is-and-when-one-applies").text
+    page = client.get("/help/build-guide-designer").text + client.get("/help/build-guide-ship").text
     imgs = re.findall(r'(<a [^>]*>)?\s*<img [^>]*src="(/help/files/guides/img/sutras/[^"]+)"', page)
     assert len(imgs) >= 5
     css = client.get("/static/css/drishti_help.css").text
@@ -289,8 +289,7 @@ def test_a_section_page_pairs_each_guide_with_its_tutorial_and_searches_only_its
     assert 'name="section" value="risk"' in page and "each guide beside its tutorial" in page
     hits = client.get("/help/search", params={"q": "backtesting", "section": "risk"}).text
     found = set(re.findall(r'<li><a href="/help/([\w-]+)"', hits))
-    risk = {g["slug"] for g in _pages({"sections": [s for s in _catalogue()["sections"]
-                                                    if s["id"] == "risk"]})}
+    risk = {x["slug"] for g in _pages({"sections": [s for s in _catalogue()["sections"] if s["id"] == "risk"]}) for x in (g, *g.get("children", ()))}
     assert found and found <= risk, found
     assert "data-section-search" in hits and 'href="/help/section/risk"' in hits
 
@@ -345,9 +344,6 @@ def test_a_big_page_renders_once_per_source_version_and_answers_fast(tmp_path):
 #: finished loading there. The largest page of the split reference is 320 KB; a page above this is split into pages (help.yaml ``children:`` with
 #: ``section:``), never raised.
 HELP_PAGE_BUDGET = 350 * 1024
-#: Pages already above the budget when it was set (KB, rounded up): a ratchet, they may not grow, and each leaves this list when it is split.
-OVER_BUDGET = {"configuration": 1300, "docs-guides-var-guide": 900, "docs-tutorials-02-var-from-the-bank-to-a-trade": 900,
-               "rachana-reference": 900, "api": 720, "cli-guide": 560, "operations": 550, "build-guide": 540, "developer-guide": 440}
 
 
 def test_no_help_page_is_above_the_size_budget():
@@ -358,10 +354,9 @@ def test_no_help_page_is_above_the_size_budget():
     big = {}
     for slug in lib.guides:
         kb = len(lib.render(slug)["html"].encode("utf-8")) / 1024
-        if kb > OVER_BUDGET.get(slug, HELP_PAGE_BUDGET // 1024):
+        if kb > HELP_PAGE_BUDGET // 1024:
             big[slug] = round(kb)
     assert not big, f"help pages above their size budget ({HELP_PAGE_BUDGET // 1024} KB; split them: help.yaml children + section): {big}"
-    assert not [s for s in OVER_BUDGET if s in lib.guides and len(lib.render(s)["html"]) <= HELP_PAGE_BUDGET], "a page back under the budget leaves OVER_BUDGET"
 
 
 def test_the_elements_api_reference_is_one_page_per_library_under_an_index():
@@ -452,7 +447,8 @@ def test_every_split_document_is_on_its_pages_once_and_its_targets_resolve():
         lines = g.path.read_text(encoding="utf-8").splitlines()
         heads = _scan(lines)
         covered = []
-        for page in (g, *g.children):
+        beside = [o for o in lib.guides.values() if o.path == g.path and not o.parent and o.slug != slug and o.section and o.section != INTRO]
+        for page in (g, *g.children, *beside):
             span = _span(lines, heads, page.section, page.until)
             assert span, f"{page.slug}: heading not found: {page.section!r} until {page.until!r}"
             covered += list(range(span[2], span[3]))

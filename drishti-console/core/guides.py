@@ -47,6 +47,8 @@ _TAG = re.compile(r"<[^>]+>")
 _RENDERED: dict[tuple[Path, str, str], tuple[tuple[int, int], dict]] = {}
 _RENDER_LOCKS: dict[tuple[Path, str, str], threading.Lock] = {}
 _ANCHORS: dict[Path, tuple[tuple[int, int], tuple]] = {}
+_FAMILIES: dict[tuple, dict] = {}
+_EXPLICIT = re.compile(r'<a\s+(?:id|name)="([^"]+)"')
 _MARKUP = re.compile(r"</?(?:code|em|strong|b|i|a|span|kbd|del|sub|sup)\b[^>]*>")   # inline markup only: "<kind>" in a heading is text
 # A screenshot in a guide: fitted to its column by drishti_help.css and wrapped in a link that opens it full size (UX-03).
 _RELATIVE_SRC = re.compile(r'(<img\b[^>]*?\b)src="((?![a-z][a-z0-9+.-]*:|/|#|data:)[^"]+)"', re.I)
@@ -374,13 +376,22 @@ class Library:
         kids = [c for c in (g.children if g else ()) if c.section]
         if not g or g.section != INTRO or not kids:
             return {}
+        st = g.path.stat()
+        key = (g.path, slug, st.st_mtime_ns, st.st_size, tuple((c.slug, c.section, c.until) for c in g.children), g.until)
+        if key in _FAMILIES:
+            return _FAMILIES[key]
         heads, lines, ids = self._anchors(g.path)
         out: dict[str, tuple[str, bool]] = {}
-        for page, own in [(g, False), *[(c, True) for c in kids]]:
+        beside = [o for o in self.guides.values() if o.path == g.path and not o.parent and o.slug != slug and o.section and o.section != INTRO]
+        for page, own in [(g, False), *[(c, True) for c in kids], *[(o, True) for o in beside]]:    # beside: another page of the same document (a tutorial, the developer page)
             span = _span(lines, heads, page.section, page.until)
             if span:
                 for k in range(span[2], span[3]):
                     out[ids[k]] = (page.slug, own and k == span[2])
+                for i in range(span[0], span[1]):          # an anchor written in the text (<a id="..."></a>) is on the page that holds its line
+                    for a in _EXPLICIT.findall(lines[i]):
+                        out.setdefault(a, (page.slug, False))
+        _FAMILIES[key] = out
         return out
 
     def address(self, target: str) -> str:
@@ -420,6 +431,24 @@ class Library:
             out = {"html": body, "toc": toc, "text": flat, "low": flat.lower()}      # "low": the search index's entry, built with the render, once per version
             _RENDERED[key] = (stamp, out)
             return out
+
+    def render_whole(self, slug: str) -> dict:
+        """A document that is one page per section as one page again: the opening page and its children in document order (each child's
+        heading restored). For a view that must see the whole document at once (Help → Configuration's search, Admin → Configuration's rows);
+        any other page is its own render."""
+        g = self.guides[slug]
+        kids = [c for c in g.children if c.section]
+        if g.section != INTRO or not kids:
+            return self.render(slug)
+        heads, _lines, ids = self._anchors(g.path)
+        parts = [self.render(slug)]
+        for c in kids:
+            span = _span(_lines, heads, c.section, c.until)
+            title = f'<h{heads[span[2]][1]} id="{ids[span[2]]}">{html.escape(c.section.replace("`", ""))}</h{heads[span[2]][1]}>\n' if span else ""
+            part = self.render(c.slug)
+            parts.append({**part, "html": title + part["html"]})
+        return {"html": "".join(p["html"] for p in parts), "toc": [t for p in parts for t in p["toc"]],
+                "text": " ".join(p["text"] for p in parts), "low": " ".join(p["low"] for p in parts)}
 
     def warm(self) -> int:
         """Renders every page not rendered yet (in a worker thread: the first global search then reads cached text); the count."""
@@ -466,7 +495,9 @@ class Library:
     def _family_link(family: dict, m: re.Match, page: str) -> str:
         """An in-page link on one page of a split document: kept when its heading is on this page, else the page that holds it."""
         hit = family.get(html.unescape(m.group(1)))
-        if not hit or hit[0] == page:
+        if hit and hit[0] == page:
+            return f'href="/help/{page}"' if hit[1] else m.group(0)       # the page's own title carries no anchor: the link is the page
+        if not hit:
             return m.group(0)
         return f'href="/help/{hit[0]}"' if hit[1] else f'href="/help/{hit[0]}#{m.group(1)}"'
 
@@ -530,6 +561,9 @@ class Library:
         local = self.product_link(href)
         if local:
             return f'<a href="{html.escape(local)}"{m.group(2)}>{m.group(3)}</a>'
+        direct = re.match(r"^/help/([\w-]+)(#.+)$", href)
+        if direct and direct.group(1) in self.guides:       # an address written as /help/<slug>#anchor in a document: the page that holds the anchor
+            return f'<a href="/help/{html.escape(self.address(direct.group(1) + direct.group(2)))}"{m.group(2)}>{m.group(3)}</a>'
         if not href or _EXTERNAL.match(href):
             return m.group(0)
         target, _, anchor = href.partition("#")

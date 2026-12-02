@@ -859,7 +859,7 @@ def _cache_view(view: dict) -> dict:
 
 # Admin -> Capacity (CLUSTER_GUIDE.md 9.7): the page, the planner and the live figures as JSON, and the workbook streamed. The server
 # enforces the admin role on each; F1 opens the guide's section on the page.
-CAPACITY_HELP = "/help/operations#146-admin--capacity-today-against-the-plan"
+CAPACITY_HELP = "/help/operations-monitor#146-admin--capacity-today-against-the-plan"
 
 
 @router.get("/capacity")

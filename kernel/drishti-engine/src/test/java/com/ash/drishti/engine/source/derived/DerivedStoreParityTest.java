@@ -58,9 +58,13 @@ class DerivedStoreParityTest {
     /** The most rows read of a kind (the newest file of each folder holding it): a parity check, not a benchmark. */
     private static final int ROWS = 4_000;
 
-    /** The repository: the first folder up from here with {@code data/testdata}. */
+    /** The repository: the first folder up from {@code lake.repo.root} with {@code data/testdata} (anchored per TestPathsGuardTest). */
     private static Path repo() {
-        Path p = Path.of("").toAbsolutePath();
+        String root = System.getProperty("lake.repo.root");
+        if (root == null) {
+            throw new IllegalStateException("lake.repo.root is not set: run the test through Maven (the root pom names it)");
+        }
+        Path p = Path.of(root).toAbsolutePath();
         while (p != null && !Files.isDirectory(p.resolve("data/testdata"))) {
             p = p.getParent();
         }

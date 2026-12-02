@@ -97,19 +97,43 @@ class SettingProposalsTest {
     }
 
     @Test
-    void resetPutsTheFilesValueBackAndRestoreBringsAnEarlierValueBack() {
+    void resetAndRestoreAreProposalsAppliedOnlyWhenASecondAdministratorApprovesThem() {
         proposals.decide(proposals.propose("ui.placeholder", "console", "TRD ...", "", "shorter", "mara").id(), true, "", "li");
         proposals.decide(proposals.propose("ui.placeholder", "console", "SEARCH", "TRD ...", "clearer", "mara").id(), true, "", "li");
-        proposals.reset("console", "ui.placeholder", "li");
+        // a reset is a proposal: the override stays in force until another administrator approves
+        SettingProposals.Proposal reset = proposals.proposeReset("console", "ui.placeholder", "back to the file", "li");
+        assertThat(reset.kindOrSet()).isEqualTo("reset");
+        assertThat(reset.state()).isEqualTo("proposed");
+        assertThat(reset.was()).isEqualTo("SEARCH");
+        assertThat(proposals.active("console")).extracting(SettingProposals.Active::value).containsExactly("SEARCH");
+        assertThatThrownBy(() -> proposals.decide(reset.id(), true, "", "li"))
+                .isInstanceOfSatisfying(DrishtiException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FOUR_EYES));
+        assertThat(proposals.active("console")).hasSize(1);
+        assertThatThrownBy(() -> proposals.proposeReset("console", "ui.placeholder", "again", "mara")).isInstanceOfSatisfying(DrishtiException.class,
+                e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.PROPOSAL_CONFLICT));
+        assertThatThrownBy(() -> proposals.proposeReset("console", "ui.placeholder", " ", "mara")).isInstanceOf(DrishtiException.class);
+        assertThat(proposals.decide(reset.id(), true, "ok", "mara").applied()).isTrue();
         assertThat(proposals.active("console")).isEmpty();
-        assertThatThrownBy(() -> proposals.reset("console", "ui.placeholder", "li")).isInstanceOf(DrishtiException.class);
+        assertThatThrownBy(() -> proposals.proposeReset("console", "ui.placeholder", "nothing left", "li")).isInstanceOf(DrishtiException.class);
         var earlier = proposals.history("console", "ui.placeholder");
         assertThat(earlier).extracting(SettingProposals.Earlier::reset).containsExactly(true, false, false);
+        // a restore is a proposal too
         String trd = earlier.stream().filter(e -> "TRD ...".equals(e.value())).findFirst().orElseThrow().id();
-        proposals.restore("console", "ui.placeholder", trd, "li");
+        SettingProposals.Proposal restore = proposals.proposeRestore("console", "ui.placeholder", trd, "the first was better", "li");
+        assertThat(restore.kindOrSet()).isEqualTo("restore");
+        assertThat(restore.value()).isEqualTo("TRD ...");
+        assertThat(proposals.active("console")).as("not applied before approval").isEmpty();
+        proposals.decide(restore.id(), true, "", "mara");
         assertThat(proposals.active("console")).extracting(SettingProposals.Active::value).containsExactly("TRD ...");
-        assertThatThrownBy(() -> proposals.restore("console", "ui.placeholder", "no-such", "li")).isInstanceOf(DrishtiException.class);
-        assertThat(audited).contains("li setting-reset setting/ui.placeholder", "li setting-restored setting/ui.placeholder");
+        assertThatThrownBy(() -> proposals.proposeRestore("console", "ui.placeholder", "no-such", "why", "li")).isInstanceOf(DrishtiException.class);
+        // a rejected or withdrawn reset changes nothing
+        String rej = proposals.proposeReset("console", "ui.placeholder", "no", "li").id();
+        proposals.decide(rej, false, "", "mara");
+        String wd = proposals.proposeReset("console", "ui.placeholder", "no", "li").id();
+        proposals.withdraw(wd, "li");
+        assertThat(proposals.active("console")).hasSize(1);
+        assertThat(audited).contains("li setting-proposed setting/ui.placeholder", "mara setting-approved setting/ui.placeholder",
+                "mara setting-rejected setting/ui.placeholder", "li setting-withdrawn setting/ui.placeholder");
     }
 
     @Test

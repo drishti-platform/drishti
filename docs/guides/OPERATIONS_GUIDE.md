@@ -853,9 +853,9 @@ approval the change is a **row of the database** (`drishti_override`, scope `set
 neither the server's nor the console's `application.local.yaml`. The value in effect is the file's value replaced by the row in memory
 (below the environment variables and `--arguments`, which still win; [CONFIGURATION.md, Precedence](../admin/CONFIGURATION.md#precedence)),
 and the *In effect* column says `override` for it. A setting that needs a restart takes effect at the next start; the rows are shared by every
-node of a Drishti*net cluster with the switches. **Reset** withdraws a setting's row (the file's value is in force again) and **Earlier
-values** puts an earlier value back (every value an approval or a reset made is kept, the newest 50 per setting, `drishti.overrides.keep`);
-both are audited. Every step is audited. Settings of other files (connectors, packs, editions, the cluster folder, the content store) say *in its
+node of a Drishti*net cluster with the switches. **Reset** proposes withdrawing a setting's row (the file's value in force again) and **Earlier
+values** proposes putting an earlier value back (every value an approval or a reset made is kept, the newest 50 per setting, `drishti.overrides.keep`);
+both are proposals like any change: they are asked for with a reason, apply only when a second administrator approves them (never the one who asked) and are audited. Every step is audited. Settings of other files (connectors, packs, editions, the cluster folder, the content store) say *in its
 file*: they are changed on their own screens. The API is `/api/v1/admin/settings/proposals` ([API_REFERENCE.md](API_REFERENCE.md)).
 
 **The Admin screens' forms** are drawn by one form component, so they behave alike: a field's problem is said in words under it and nothing

@@ -91,7 +91,11 @@ class NetSettingOverrideTest {
         cluster.start("b", p[1]);
         assertThat(NetNodes.await(15_000, () -> rows("b").contains("seven"))).as("b keeps the row across a restart: " + rows("b")).isTrue();
 
-        assertThat(call("POST", "b", API + "/overrides/reset", "{\"area\":\"console\",\"key\":\"ui.net-sample\"}", "net-admin")).startsWith("200");
+        String reset = call("POST", "b", API + "/overrides/reset", "{\"area\":\"console\",\"key\":\"ui.net-sample\",\"reason\":\"cluster test\"}", "net-admin");
+        assertThat(reset).startsWith("200");
+        assertThat(rows("b")).as("a reset is a proposal: still in force until a second administrator approves").contains("seven");
+        String rid = reset.replaceAll("(?s).*\"id\":\"([^\"]+)\".*", "$1");
+        assertThat(call("POST", "b", API + "/" + rid + "/approve", "{}", "net-admin-2")).startsWith("200");
         assertThat(NetNodes.await(15_000, () -> !rows("a").contains("ui.net-sample"))).as("a learns the reset: " + rows("a")).isTrue();
         assertThat(localFiles()).as("no application.local.yaml on either node").isEmpty();
     }

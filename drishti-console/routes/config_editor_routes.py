@@ -131,8 +131,9 @@ async def override_history(request: Request, area: str = "", key: str = ""):
 
 @router.post("/configuration/overrides/{verb}")
 async def override_change(request: Request, verb: str):
-    """Body ``{area, key[, revision]}``: ``reset`` withdraws the setting's override row (the file's value is in force again); ``restore``
-    puts an earlier value back. The server writes the row; no file is touched."""
+    """Body ``{area, key, reason[, revision]}``: ``reset`` proposes withdrawing the setting's override row (the file's value in force again);
+    ``restore`` proposes putting an earlier value back. Either is a proposal like any change: nothing happens until a second administrator
+    approves it (four eyes, the server refuses your own approval). No file is touched."""
     me = ident(request)
     if not me.is_admin or verb not in ("reset", "restore"):
         return JSONResponse({"code": "DRS-5002", "detail": "administrators only"}, status_code=403 if not me.is_admin else 404)
@@ -142,7 +143,7 @@ async def override_change(request: Request, verb: str):
         return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status)
     if not isinstance(body, dict):
         return JSONResponse({"code": "DRS-5001", "detail": "a JSON object is expected"}, status_code=400)
-    sent = {k: str(body.get(k) or "") for k in ("area", "key", "revision")}
+    sent = {k: str(body.get(k) or "") for k in ("area", "key", "revision", "reason")}
     try:
         return await request.app.state.backend.admin("POST", f"/settings/proposals/overrides/{verb}", me, sent)
     except BackendError as e:

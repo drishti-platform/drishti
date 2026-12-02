@@ -81,7 +81,7 @@
         <td>{% if r.secret %}<span title="Secrets are never shown">••••</span>{% elif r.origin %}<code>{{ r.value if r.value != '' else 'empty' }}</code><div class="cfe-origin text-muted-d" data-origin="{{ r.origin }}">{{ r.origin }}{% if r.source %}: {{ r.source }}{% endif %}</div>{% else %}<span class="text-muted-d">the default</span>{% endif %}</td>
         <td><code>{{ r.default }}</code></td>
         <td><span class="cfe-tier cfe-tier-{{ r.tier }}">{{ r.tier }}</span></td>
-        <td>{% if r.proposable %}<button type="button" class="btn-pill btn-ghost" data-propose>Propose a change</button>{% if r.overridden %} <button type="button" class="btn-pill btn-ghost" data-reset title="Withdraw the override: the file's value is in force again">Reset</button>{% endif %} <button type="button" class="btn-pill btn-ghost" data-earlier title="Put an earlier value back">Earlier values</button>{% elif not r.secret %}<span class="text-muted-d" title="Changed in its own file or screen">in its file</span>{% endif %}</td>
+        <td>{% if r.proposable %}<button type="button" class="btn-pill btn-ghost" data-propose>Propose a change</button>{% if r.overridden %} <button type="button" class="btn-pill btn-ghost" data-reset title="Propose withdrawing the override: the file's value is in force again once a second administrator approves">Reset</button>{% endif %} <button type="button" class="btn-pill btn-ghost" data-earlier title="Propose putting an earlier value back (a second administrator approves)">Earlier values</button>{% elif not r.secret %}<span class="text-muted-d" title="Changed in its own file or screen">in its file</span>{% endif %}</td>
       </tr>{% endfor %}
     </tbody></table></div>
 

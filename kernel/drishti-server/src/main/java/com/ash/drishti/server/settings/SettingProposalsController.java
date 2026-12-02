@@ -49,7 +49,7 @@ public class SettingProposalsController {
     private final Entitlements entitlements;
 
     /** A reset or a restore: the area and key, and for a restore the earlier value's id (from the history). */
-    public record OverrideIn(String area, String key, String revision) {}
+    public record OverrideIn(String area, String key, String revision, String reason) {}
 
     public SettingProposalsController(Entitlements entitlements, AuditLog audit, @Value("${drishti.data.dir}") String dataDir,
             com.ash.drishti.identity.OverrideStore overrides) {
@@ -107,17 +107,17 @@ public class SettingProposalsController {
         return Map.of("history", proposals.history(area, key));
     }
 
+    /** Files a proposal to reset a setting: nothing changes until a second administrator approves it (the same four eyes as any change). */
     @PostMapping("/overrides/reset")
-    public Map<String, Object> reset(@RequestBody OverrideIn in, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+    public SettingProposals.Proposal reset(@RequestBody OverrideIn in, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        proposals.reset(in.area(), in.key(), p.user());
-        return Map.of("reset", in.key());
+        return proposals.proposeReset(in.area(), in.key(), in.reason(), p.user());
     }
 
+    /** Files a proposal to put an earlier value back: nothing changes until a second administrator approves it. */
     @PostMapping("/overrides/restore")
-    public Map<String, Object> restore(@RequestBody OverrideIn in, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+    public SettingProposals.Proposal restore(@RequestBody OverrideIn in, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        proposals.restore(in.area(), in.key(), in.revision(), p.user());
-        return Map.of("restored", in.key());
+        return proposals.proposeRestore(in.area(), in.key(), in.revision(), in.reason(), p.user());
     }
 }

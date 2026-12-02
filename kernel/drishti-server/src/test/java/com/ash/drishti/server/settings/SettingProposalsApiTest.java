@@ -108,16 +108,24 @@ class SettingProposalsApiTest {
         send("GET", API + "/overrides?area=console", "tia", "trader", null).andExpect(status().isForbidden());
         send("GET", API + "/overrides?area=console", "bob", "admin", null).andExpect(status().isOk()).andExpect(jsonPath("$.overrides[0].key").value("console.sample.limit"))
                 .andExpect(jsonPath("$.overrides[0].value").value("42"));
-        send("POST", API + "/overrides/reset", "tia", "trader", "{\"area\":\"console\",\"key\":\"console.sample.limit\"}").andExpect(status().isForbidden());
-        send("POST", API + "/overrides/reset", "bob", "admin", "{\"area\":\"console\",\"key\":\"console.sample.limit\"}").andExpect(status().isOk());
+        send("POST", API + "/overrides/reset", "tia", "trader", "{\"area\":\"console\",\"key\":\"console.sample.limit\",\"reason\":\"x\"}").andExpect(status().isForbidden());
+        // a reset is a proposal: filed, not applied; the proposer cannot approve it, a second administrator can
+        JsonNode rp = body(send("POST", API + "/overrides/reset", "bob", "admin", "{\"area\":\"console\",\"key\":\"console.sample.limit\",\"reason\":\"file value\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.kind").value("reset")).andExpect(jsonPath("$.state").value("proposed")).andExpect(jsonPath("$.applied").value(false)));
+        send("GET", API + "/overrides?area=console", "bob", "admin", null).andExpect(jsonPath("$.overrides.length()").value(1));
+        send("POST", API + "/" + rp.path("id").asText() + "/approve", "bob", "admin", "{}").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("DRS-2007"));
+        send("POST", API + "/" + rp.path("id").asText() + "/approve", "ada", "admin", "{}").andExpect(status().isOk()).andExpect(jsonPath("$.applied").value(true));
         send("GET", API + "/overrides?area=console", "bob", "admin", null).andExpect(jsonPath("$.overrides.length()").value(0));
         JsonNode hist = body(send("GET", API + "/overrides/history?area=console&key=console.sample.limit", "bob", "admin", null).andExpect(status().isOk()));
         assertThat(hist.path("history").size()).isEqualTo(2);
         assertThat(hist.path("history").get(0).path("reset").asBoolean()).isTrue();
         String was = hist.path("history").get(1).path("id").asText();
-        send("POST", API + "/overrides/restore", "bob", "admin", "{\"area\":\"console\",\"key\":\"console.sample.limit\",\"revision\":\"" + was + "\"}").andExpect(status().isOk());
+        JsonNode sp = body(send("POST", API + "/overrides/restore", "bob", "admin", "{\"area\":\"console\",\"key\":\"console.sample.limit\",\"revision\":\"" + was + "\",\"reason\":\"back\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("restore")));
+        send("GET", API + "/overrides?area=console", "bob", "admin", null).andExpect(jsonPath("$.overrides.length()").value(0));
+        send("POST", API + "/" + sp.path("id").asText() + "/approve", "ada", "admin", "{}").andExpect(status().isOk());
         send("GET", API + "/overrides?area=console", "bob", "admin", null).andExpect(jsonPath("$.overrides[0].value").value("42"));
-        send("POST", API + "/overrides/reset", "bob", "admin", "{\"area\":\"nowhere\",\"key\":\"x\"}").andExpect(status().isBadRequest());
+        send("POST", API + "/overrides/reset", "bob", "admin", "{\"area\":\"nowhere\",\"key\":\"x\",\"reason\":\"x\"}").andExpect(status().isBadRequest());
         JsonNode now = listed(id);
         assertThat(now.path("state").asText()).isEqualTo("approved");
         assertThat(now.path("applied").asBoolean()).isTrue();
@@ -125,7 +133,7 @@ class SettingProposalsApiTest {
         send("POST", API + "/" + id + "/reject", "bob", "admin", "{}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DRS-2006"));
         send("POST", API + "/" + id + "/withdraw", "ada", "admin", null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DRS-2006"));
         String audit = mvc.perform(get("/api/v1/admin/audit").header("Authorization", as("ada", "admin"))).andReturn().getResponse().getContentAsString();
-        assertThat(audit).contains("setting-proposed", "setting-approved", "setting-reset", "setting-restored", "console.sample.limit");
+        assertThat(audit).contains("setting-proposed", "setting-approved", "console.sample.limit");
     }
 
     @Test

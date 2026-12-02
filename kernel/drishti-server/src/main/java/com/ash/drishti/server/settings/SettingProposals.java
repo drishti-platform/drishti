@@ -43,7 +43,7 @@ import java.util.regex.Pattern;
  * new value and why. Nothing changes until another administrator approves it: the person who proposed may withdraw it, never approve or
  * reject it. An approved change is a row of {@code drishti_override} (scope {@code setting}, name {@code <area>/<key>}), the store the connector
  * edits use: no operator file is written, the value in effect is the file's value replaced in memory by the row, the cluster shares it with
- * the switches, and every earlier value is kept (reset and restore, {@link #reset}, {@link #restore}). Secrets are never proposed here (they stay
+ * the switches, and every earlier value is kept (a reset and a restore are proposals too: {@link #proposeReset}, {@link #proposeRestore}, decided by a second administrator like any change). Secrets are never proposed here (they stay
  * in the environment or a secrets file). Every step is an audit entry. The proposals are kept in one JSON file under the data folder, written
  * atomically.
  */
@@ -51,17 +51,27 @@ public final class SettingProposals {
 
     /** One proposal. {@code state}: proposed, approved, rejected or withdrawn; {@code applied}: its override row written. */
     public record Proposal(String id, String key, String area, String value, String was, String reason, String proposedBy, String proposedAt,
-            String state, String decidedBy, String decidedAt, String comment, boolean applied) {
+            String state, String decidedBy, String decidedAt, String comment, boolean applied, String kind, String revision) {
+
+        /** {@code set} (also a proposal filed before kinds existed), {@code reset} or {@code restore}. */
+        public String kindOrSet() {
+            return kind == null || kind.isEmpty() ? SET : kind;
+        }
 
         Proposal decided(String newState, String by, String at, String why) {
-            return new Proposal(id, key, area, value, was, reason, proposedBy, proposedAt, newState, by, at, why, applied);
+            return new Proposal(id, key, area, value, was, reason, proposedBy, proposedAt, newState, by, at, why, applied, kind, revision);
         }
 
         Proposal asApplied() {
-            return new Proposal(id, key, area, value, was, reason, proposedBy, proposedAt, state, decidedBy, decidedAt, comment, true);
+            return new Proposal(id, key, area, value, was, reason, proposedBy, proposedAt, state, decidedBy, decidedAt, comment, true, kind, revision);
         }
     }
 
+    /** The kinds of proposal: a new value, a reset (the file's value back) or a restore of an earlier value. */
+    public static final String SET = "set";
+    public static final String RESET = "reset";
+    public static final String RESTORE = "restore";
+    static final String FILE_VALUE = "(the file's value)";
     static final Set<String> AREAS = Set.of("server", "engines", "console");
     private static final Pattern KEY = Pattern.compile("[a-z][a-z0-9_.\\-\\[\\]]{0,159}");
     private static final Pattern SECRET = Pattern.compile("(?i).*(secret|password|passwd|passphrase|token|credential|api-?key|private).*");
@@ -110,14 +120,42 @@ public final class SettingProposals {
         if (reason == null || reason.isBlank()) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "say why: the approver reads it");
         }
+        return file(k, area, value, was, reason, by, SET, "");
+    }
+
+    /** Files a proposal to reset a setting (the file's value back); nothing changes until a second administrator approves it. */
+    public synchronized Proposal proposeReset(String area, String key, String reason, String by) {
+        requireArea(area);
+        Active now = overrides.find(OverrideStore.SETTING, name(area, key)).filter(d -> !d.removed()).map(d -> new Active(area, key, d.document(), "", "", 0, ""))
+                .orElseThrow(() -> new DrishtiException(ErrorCode.PROPOSAL_NOT_FOUND, key + " has no override to reset"));
+        requireReason(reason);
+        return file(key, area, FILE_VALUE, now.value(), reason, by, RESET, "");
+    }
+
+    /** Files a proposal to put an earlier value of a setting's override back; nothing changes until a second administrator approves it. */
+    public synchronized Proposal proposeRestore(String area, String key, String revision, String reason, String by) {
+        Earlier e = earlier(area, key, revision);
+        requireReason(reason);
+        String now = overrides.find(OverrideStore.SETTING, name(area, key)).filter(d -> !d.removed()).map(d -> d.document()).orElse("");
+        return file(key, area, e.reset() ? FILE_VALUE : e.value(), now, reason, by, RESTORE, revision);
+    }
+
+    private static void requireReason(String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "say why: the approver reads it");
+        }
+    }
+
+    private Proposal file(String key, String area, String value, String was, String reason, String by, String kind, String revision) {
+        String k = key == null ? "" : key.strip();
         List<Proposal> all = new ArrayList<>(read());
         if (all.stream().anyMatch(p -> p.key().equals(k) && p.area().equals(area) && "proposed".equals(p.state()))) {
             throw new DrishtiException(ErrorCode.PROPOSAL_CONFLICT, k + " already has a change waiting for approval: decide that one first");
         }
-        Proposal p = new Proposal(newId(), k, area, value, was == null ? "" : was, reason.strip(), by, now(), "proposed", "", "", "", false);
+        Proposal p = new Proposal(newId(), k, area, value, was == null ? "" : was, reason.strip(), by, now(), "proposed", "", "", "", false, kind, revision);
         all.add(p);
         write(all);
-        audit.record(by, "setting-proposed", "setting/" + k, area + " | " + value + " | " + p.reason());
+        audit.record(by, "setting-proposed", "setting/" + k, kind + " | " + area + " | " + value + " | " + p.reason());
         return p;
     }
 
@@ -134,13 +172,25 @@ public final class SettingProposals {
         }
         Proposal out = p.decided(approve ? "approved" : "rejected", by, now(), comment == null ? "" : comment.strip());
         if (approve) {
-            overrides.set(OverrideStore.SETTING, name(p.area(), p.key()), p.value(), false, "proposal " + p.id() + " by " + p.proposedBy()
-                    + (out.comment().isEmpty() ? "" : ": " + out.comment()), by);
+            String why = "proposal " + p.id() + " by " + p.proposedBy() + (out.comment().isEmpty() ? "" : ": " + out.comment());
+            switch (p.kindOrSet()) {
+                case RESET -> {
+                    if (overrides.find(OverrideStore.SETTING, name(p.area(), p.key())).filter(d -> !d.removed()).isEmpty()) {
+                        throw new DrishtiException(ErrorCode.PROPOSAL_NOT_FOUND, p.key() + " has no override to reset any more: reject this proposal");
+                    }
+                    overrides.set(OverrideStore.SETTING, name(p.area(), p.key()), "", true, "reset: " + why, by);
+                }
+                case RESTORE -> {
+                    Earlier e = earlier(p.area(), p.key(), p.revision());
+                    overrides.set(OverrideStore.SETTING, name(p.area(), p.key()), e.value(), e.reset(), "restored from version " + e.version() + ": " + why, by);
+                }
+                default -> overrides.set(OverrideStore.SETTING, name(p.area(), p.key()), p.value(), false, why, by);
+            }
             out = out.asApplied();
         }
         all.set(at, out);
         write(all);
-        audit.record(by, approve ? "setting-approved" : "setting-rejected", "setting/" + p.key(), p.area() + " | " + p.value() + " | proposed by "
+        audit.record(by, approve ? "setting-approved" : "setting-rejected", "setting/" + p.key(), p.kindOrSet() + " | " + p.area() + " | " + p.value() + " | proposed by "
                 + p.proposedBy() + (out.comment().isEmpty() ? "" : " | " + out.comment()));
         return out;
     }
@@ -191,23 +241,10 @@ public final class SettingProposals {
                 r.actor(), r.reason(), r.at() == null ? "" : r.at().toString())).toList();
     }
 
-    /** Withdraws a setting's override: the file's value is in force again. The earlier values stay in the log (restore). */
-    public synchronized void reset(String area, String key, String by) {
+    private Earlier earlier(String area, String key, String revision) {
         requireArea(area);
-        if (overrides.find(OverrideStore.SETTING, name(area, key)).filter(d -> !d.removed()).isEmpty()) {
-            throw new DrishtiException(ErrorCode.PROPOSAL_NOT_FOUND, key + " has no override to reset");
-        }
-        overrides.set(OverrideStore.SETTING, name(area, key), "", true, "reset", by);
-        audit.record(by, "setting-reset", "setting/" + key, area);
-    }
-
-    /** Puts an earlier value of a setting's override back (a new row; the log keeps both). */
-    public synchronized void restore(String area, String key, String revision, String by) {
-        requireArea(area);
-        Earlier e = history(area, key).stream().filter(h -> h.id().equals(revision)).findFirst()
+        return history(area, key).stream().filter(h -> h.id().equals(revision)).findFirst()
                 .orElseThrow(() -> new DrishtiException(ErrorCode.PROPOSAL_NOT_FOUND, "no earlier value " + revision + " of " + key));
-        overrides.set(OverrideStore.SETTING, name(area, key), e.value(), e.reset(), "restored from version " + e.version(), by);
-        audit.record(by, "setting-restored", "setting/" + key, area + " | " + (e.reset() ? "(the file's value)" : e.value()));
     }
 
     private static void requireArea(String area) {

@@ -100,6 +100,16 @@ public enum ErrorCode {
      * "Site configuration"): site files and Admin changes go to the site folder ({@code drishti.site.dir}). Nothing was written.
      */
     RELEASE_FOLDER_READ_ONLY("DRS-1038", 409),
+    /**
+     * A call into a module's code ended with an error of the Java runtime (a class that does not link, a stack overflow): this call failed; the
+     * module call guard counted it.
+     */
+    MODULE_FAULT("DRS-1039", 500),
+    /**
+     * A surface of a loaded module was taken out by the module call guard after repeated faults or an error of the virtual machine: its calls
+     * are refused until the cool-down has passed, then one call is tried.
+     */
+    MODULE_FAILED("DRS-1050", 503),
     /** The Sutra text could not be parsed. */
     SUTRA_PARSE("DRS-2001", 422),
     /** The Sutra parsed but is not valid (a rule of its kind is broken). */

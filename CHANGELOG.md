@@ -34,6 +34,14 @@
 - Tests: `HomeCoverageTest` (the twelve Homes against what serves them; checks, nodes and the watchlist), `HomeTemplateTest` and `RoleHomesTest` over all twelve, `GenomicsHomeTest`; the browser density guard,
   a real row click and a phone check for each of the twelve (`test_home_template_browser.py`). Docs: ROLE_HOME_SUTRAS.md section 7, USER_GUIDE Your Home.
 
+### Module call guard
+- **A module's error no longer reaches the kernel (microkernel review O4, fault F10).** `ModuleCallGuard` bounds every call the kernel makes into a
+  module's code: its extension objects, functions, computed kinds, REST routes and typed operations are seen through a guarded view. An error of the
+  Java runtime (a class that does not link, a stack overflow, out of memory) is counted per module and surface (`DRS-1039`); after
+  `drishti.modules.guard.faults` of them within the window, or at once for out of memory, the surface is out (`DRS-1050`, `FAILED` in the module's
+  Health and in Admin → Modules), its extension objects are absent from the kernel's collection points, and one call is tried again after the cool-down. No
+  thread, lock or time-out was added; a slow call is counted only. Four new settings (`drishti.modules.guard.*`), two new error codes.
+
 ### Lake build
 - **The demo lake builds in a quarter of the time (heap review D3: 1,288 s to 331 s at six threads, 294 s at 24, on a machine under other lanes' load).** `lake demo` takes
   `budget / 2` build processes (was `budget / 4`: six threads gave ONE), each with ONE loader JVM that loads every table it takes (`DrishtiLakeCli serve`:

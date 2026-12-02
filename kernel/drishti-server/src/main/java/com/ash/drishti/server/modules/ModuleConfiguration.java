@@ -93,8 +93,11 @@ public class ModuleConfiguration {
 
     /** Just before the engine gate (4), after the caller is known: a module that is not loaded here says so, before its engines are asked. */
     @Bean
-    public FilterRegistrationBean<ModuleGateFilter> moduleGateFilter(AccessRegistry registry, Started started) {
-        FilterRegistrationBean<ModuleGateFilter> r = new FilterRegistrationBean<>(new ModuleGateFilter(registry, started::loaded));
+    public FilterRegistrationBean<ModuleGateFilter> moduleGateFilter(AccessRegistry registry, Started started, ObjectProvider<ModuleNode> node) {
+        FilterRegistrationBean<ModuleGateFilter> r = new FilterRegistrationBean<>(new ModuleGateFilter(registry, started::loaded, () -> {
+            ModuleNode n = node.getIfAvailable();
+            return n == null ? null : n.guard();
+        }));
         r.addUrlPatterns("/api/*");
         r.setOrder(3);
         return r;

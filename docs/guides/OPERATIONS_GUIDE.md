@@ -927,6 +927,15 @@ and secrets and embedded applications declared in configuration; Python and Java
 
   The banking API is under `/api/v1/risk/…`; the older paths answer with a `Deprecation: true` header and a `Link` to the new path: move
   scripts to the new paths.
+- **A module that fails at run time.** The server watches the calls it makes into a module's code (its routes, kinds, functions, extensions,
+  vocabulary and AI tools). An exception is the module's own business and never counts; an error of the Java runtime does (a class that does
+  not link, a stack overflow, out of memory). `drishti.modules.guard.faults` of them (default 3) within `drishti.modules.guard.window`
+  (60 s) take that surface of the module out: its routes answer `503 DRS-1050` with the time of the next trial, **Health** shows the module
+  DEGRADED (some surface out) or DOWN (every surface), and **Admin → Modules** shows a red cell and a problem of kind `failed`. Every other
+  module and the server's readiness are untouched. The module comes back by itself: after `drishti.modules.guard.cool-down` (5 min) one
+  call is tried, and if it ends without an error the surface answers again. To bring it back at once, shut the module down and start it
+  from its lifecycle (`POST /api/v1/admin/modules/<name>/lifecycle/shutdown`, then `/start`) or restart the server. A switch-off works as
+  always: the module is off from the next start, and the failed state is not kept across a restart.
 - **Distributions and lenses.** `drishti.distribution: risk` (`DRISHTI_DISTRIBUTION=risk`, or `--distribution risk`) on every server
   of a cluster, then a restart, runs Drishti Risk: its packs only (others `DRS-1017`), its commands (others `DRS-4023`), menus, help,
   Admin pages and brand; check with `curl -s http://<server>/public/about` (`"edition": {"name": "drishti.risk", ...}`). A lens is a
@@ -2025,6 +2034,9 @@ curl -s localhost:18480/api/v1/admin/health | python3 -m json.tool | head -40
 }
 ```
 
+- **`deployedModules`** lists each module with its state and, under `guard`, one card per surface the module call guard watches: `surface`,
+  `state` (`ok`, `failed` or `trying`), `calls`, `faults`, `refused`, `slow`, and when a surface is out, `since`, `until` and the `last`
+  error ([6.5](#65-engines-modules-and-editions)).
 - **`status`**: `UP`; `DEGRADED` when a source is down, degraded or stale, a connector failed to start (`failedToStart`), a connector file is bad,
   a pack has a problem or the Sutra watcher stopped; `DOWN` when no source is up.
 - **`connectors`**: `count`, `failed`, `badFiles` (with the message; the last good configuration keeps running), `watch` (`WATCHING`, `POLLING`,

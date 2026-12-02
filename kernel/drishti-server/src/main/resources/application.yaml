@@ -204,6 +204,11 @@ drishti:
     dir: ${DRISHTI_MODULES_DIR:${drishti.site.dir}/modules}   # the folder of the modules' switches (config/modules/<id>.yaml: enabled), written by POST /api/v1/admin/modules; drishti.modules.<id>.enabled (DRISHTI_MODULES_<ID>_ENABLED) wins over a file
     watch-seconds: 5                 # how often the module and access files are compared with what was read (a change to a module takes effect at the next start; lenses and the licence at once)
     dev: ${DRISHTI_MODULES_DEV:false}   # development mode: the module source folders of the modules folder (drishti.modules.home) load without a .dmod, unverified; refused in a cluster and under the prod or production profile
+    guard:                           # the module call guard (docs/architecture/MICROKERNEL.md section 3): a module's faults are counted per surface (routes, kinds, functions, extensions, vocabulary, AI tools)
+      faults: ${DRISHTI_MODULES_GUARD_FAULTS:3}          # this many faults of one surface within the window take that surface out (FAILED) until the cool-down has passed; 1 to 16
+      window: ${DRISHTI_MODULES_GUARD_WINDOW:60s}        # the window the faults are counted in
+      cool-down: ${DRISHTI_MODULES_GUARD_COOL_DOWN:5m}   # how long a failed surface refuses calls before one call is tried again
+      slow-call: ${DRISHTI_MODULES_GUARD_SLOW_CALL:30s}  # a call into a module longer than this is counted as slow on its card; it is never interrupted
   overrides:                         # site overrides of module files (docs/architecture/KERNEL_AND_MODULES.md section 18.10): a file at <module>/<path> in an override folder replaces the module's file at that path
     dir: ${DRISHTI_OVERRIDES_DIR:}   # the override folders (commas; the right-most wins; absolute): any module file but module.yaml, the connector templates and code (java/, lib/, python/, engines/, .jar/.py/.class/.so/.dll and scripts, links); the first folder is the module's id; read at start into the view <data>/overrides/modules, listed in Admin -> Health; empty: none
   lib:                               # the shared lib folder, as Tomcat's lib/ (docs/guides/ADMIN_GUIDE.md): every jar in it is loaded at start into one lib class loader under the kernel's

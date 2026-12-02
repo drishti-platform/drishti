@@ -1,0 +1,23 @@
+package test.@ID@;
+
+import com.ash.drishti.kernel.api.module.ModuleApi;
+import java.util.Map;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** A fault module's route (test only): the mode says what the call does. */
+@RestController
+@ModuleApi("@ID@")
+public class Controller {
+
+    @GetMapping("/call")
+    public Map<String, Object> call(@RequestParam(name = "mode", defaultValue = "ok") String mode) {
+        return switch (mode) {
+            case "bad" -> throw new IllegalArgumentException("bad input");
+            case "error" -> throw new NoClassDefFoundError("fault/Missing");
+            case "oom" -> throw new OutOfMemoryError("thrown by the fault module (test)");
+            default -> Map.of("module", "@ID@", "ok", true);
+        };
+    }
+}

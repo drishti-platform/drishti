@@ -197,6 +197,16 @@ public final class ModuleNode implements AutoCloseable {
             runtime = new ModuleRuntime(facts, parent, ModuleNode.class.getClassLoader(), host)
                     .development(c -> development.contains(c.id()))
                     .libraries(com.ash.drishti.common.SharedLib.get().any() ? com.ash.drishti.common.SharedLib.get().loader() : null);
+            if (wiring != null) {
+                ModuleRuntime rt = runtime;
+                wiring.guard().listen((id, words) -> {
+                    if (words == null) {
+                        rt.recovered(id);
+                    } else {
+                        rt.failed(id, words);
+                    }
+                });
+            }
             placement.firstParty(id -> origin(id).map(FirstParty.Origin::firstParty).orElse(false));
             runtime.start(new ModuleDiscovery.Found(List.copyOf(candidates), Map.of()), siteSwitch);
             return this;
@@ -213,6 +223,11 @@ public final class ModuleNode implements AutoCloseable {
     /** The extension types a loaded module's beans are connected through (empty without the kernel's wiring). */
     public List<String> bridged() {
         return wiring == null ? List.of() : wiring.types();
+    }
+
+    /** The module call guard (docs/architecture/MICROKERNEL.md section 3), or null without the kernel's wiring. */
+    public com.ash.drishti.server.modules.host.ModuleCallGuard guard() {
+        return wiring == null ? null : wiring.guard();
     }
 
     public ModuleRuntime runtime() {
@@ -389,6 +404,7 @@ public final class ModuleNode implements AutoCloseable {
             m.put("routes", runtime.routes().snapshot().of(e.id()).size());
             m.put("contentHash", homes.home(e.id()).map(ModuleHomes.Home::contentHash).orElse(null));
             m.put("contributions", runtime.contributions().of(e.id()).stream().map(c -> c.surface() + " " + c.name()).toList());
+            m.put("guard", guard() == null ? List.of() : guard().describe(e.id()));
             mods.add(m);
         }
         out.put("modules", mods);
@@ -438,6 +454,9 @@ public final class ModuleNode implements AutoCloseable {
                 } else if (h.state() == ModuleHealth.State.OFF && h.reason() != null && h.reason().contains("requires")) {
                     problems.add(new Digest.Problem("need", "problem", e.id() + ": " + h.reason()));
                 }
+                if (h.state() == ModuleHealth.State.FAILED) {
+                    problems.add(new Digest.Problem("failed", "problem", e.id() + ": " + h.reason()));
+                }
                 for (String n : h.notes()) {
                     if (n.startsWith(com.ash.drishti.module.runtime.ModuleVerifier.LIBRARY_WARNING)) {
                         problems.add(new Digest.Problem("library", "warning", n.substring(com.ash.drishti.module.runtime.ModuleVerifier.LIBRARY_WARNING.length())));
@@ -480,6 +499,9 @@ public final class ModuleNode implements AutoCloseable {
     public void close() {
         if (runtime != null) {
             runtime.close();
+        }
+        if (wiring != null) {
+            wiring.guard().close();
         }
     }
 }

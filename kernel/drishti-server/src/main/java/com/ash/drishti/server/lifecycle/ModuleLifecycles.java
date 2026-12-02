@@ -50,6 +50,15 @@ public final class ModuleLifecycles {
     private final List<LifecycleMachine.Listener> listeners = new CopyOnWriteArrayList<>();
     /** Each loaded module's entries ({@code DrishtiModule}), whose own checks are asked through {@link #checks}. */
     private final Function<String, List<com.ash.drishti.kernel.api.module.DrishtiModule>> entries;
+    /** What the module call guard says of a module (null: nothing of it is failed): a surface out makes it DEGRADED, every surface DOWN. */
+    private volatile java.util.function.BiFunction<String, Instant, Health> guard = (i, t) -> null;
+
+    /** The module call guard's verdict of a module, joined into its health. */
+    public ModuleLifecycles guard(java.util.function.BiFunction<String, Instant, Health> g) {
+        this.guard = g == null ? (i, t) -> null : g;
+        return this;
+    }
+
     /** The one guard of the modules' own checks: nothing here calls a module's health() directly. */
     private final com.ash.drishti.api.lifecycle.HealthCalls checks = new com.ash.drishti.api.lifecycle.HealthCalls();
 
@@ -244,6 +253,10 @@ public final class ModuleLifecycles {
         Health h = m.stateHealth();
         if (h.state() != Health.State.UP) {
             return h;
+        }
+        Health gh = guard.apply(id, now);
+        if (gh != null) {
+            h = h.with(gh, null);
         }
         List<com.ash.drishti.kernel.api.module.DrishtiModule> own = entries.apply(id);
         for (int i = 0; i < own.size(); i++) {

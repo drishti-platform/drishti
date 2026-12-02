@@ -1,0 +1,10 @@
+package test.@ID@;
+
+/** Whether the health figure of the fault module faults (test only). */
+public final class Armed {
+
+    public static volatile boolean spi;
+
+    private Armed() {
+    }
+}

@@ -15,6 +15,9 @@
  */
 package com.ash.drishti.it;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -78,8 +81,12 @@ class MicrokernelThreadGuardsTest {
     void g11ErrorsCaughtInThreePlaces() {
         Map<String, Pattern> kinds = Map.of(
                 "catch Throwable/Error", Pattern.compile("\\bcatch\\s*\\([^)]*\\b(?:Throwable|Error|VirtualMachineError)\\b[^)]*\\)"));
-        Set<String> found = GuardSources.hits(GuardSources.main(r -> true), kinds,
-                r -> r.endsWith("/com/ash/drishti/server/modules/host/ModuleCallGuard.java"));
+        String guardFile = "/com/ash/drishti/server/modules/host/ModuleCallGuard.java";
+        List<GuardSources.Source> guard = GuardSources.main(r -> r.endsWith(guardFile));
+        assertThat(guard).as("exactly one ModuleCallGuard.java is scanned").hasSize(1);
+        assertThat(kinds.get("catch Throwable/Error").matcher(guard.get(0).code()).find())
+                .as("the module call guard catches Throwable: the allowance matches a real catch").isTrue();
+        Set<String> found = GuardSources.hits(GuardSources.main(r -> true), kinds, r -> r.endsWith(guardFile));
         GuardBaseline.check("mk-g11", "catch (Throwable|Error|VirtualMachineError) only in ModuleCallGuard (server/modules/host, the module call guard) in this repository; EngineInstance and Supervisor are guarded in drishti-engine", found);
     }
 }

@@ -36,6 +36,7 @@ public final class Extensions {
 
     private static final List<Entry> LIVE = new CopyOnWriteArrayList<>();
     private static final AtomicLong VERSION = new AtomicLong();
+    private static final List<java.util.function.BiPredicate<String, Class<?>>> OUT = new CopyOnWriteArrayList<>();
 
     private Extensions() {
     }
@@ -56,11 +57,35 @@ public final class Extensions {
         };
     }
 
-    /** The live objects of a type, in the order they were added. */
+    /**
+     * The module host's rule for a live object that is out for now (owner, type): {@link #of} and {@link #with} skip it while the rule answers
+     * true. The returned action removes the rule.
+     */
+    public static Runnable out(java.util.function.BiPredicate<String, Class<?>> rule) {
+        OUT.add(rule);
+        VERSION.incrementAndGet();
+        AtomicBoolean done = new AtomicBoolean();
+        return () -> {
+            if (done.compareAndSet(false, true) && OUT.remove(rule)) {
+                VERSION.incrementAndGet();
+            }
+        };
+    }
+
+    private static boolean skipped(Entry e) {
+        for (java.util.function.BiPredicate<String, Class<?>> r : OUT) {
+            if (r.test(e.owner(), e.type())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The live objects of a type, in the order they were added (a failed module's objects are left out while it is out). */
     public static <T> List<T> of(Class<T> type) {
         List<T> out = new ArrayList<>();
         for (Entry e : LIVE) {
-            if (e.type() == type) {
+            if (e.type() == type && !skipped(e)) {
                 out.add(type.cast(e.value()));
             }
         }

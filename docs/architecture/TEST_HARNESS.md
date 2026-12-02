@@ -1214,7 +1214,9 @@ The fault engines of the drill (`engine-fault` hangs in `init` or `start` when t
 `engine-fault-ok` is the healthy neighbour) are built by the test itself (`EngineFaultJar` in drishti-testkit compiles its sources into
 `engine-fault-1.0.0.jar` in the test's own folder): a host test (`FaultHome`, drishti-engine-host) or an own packaged server
 (`EngineFaultsTest`, drishti-modules-it, listed in `own-test-servers.txt` as boot) drops it into `lib/engines`.
-`NoFaultEngineShippedTest` keeps it out of everything the build ships.
+The same server holds the fault modules (`fault`, `faultok`: `ModuleFaultDmod` in drishti-testkit packs them into `.dmod` files in the test's own
+`modules` folder) for F10, a route that throws an `Error` (contained, counted, taken out for a 5 s cool-down and back).
+`NoFaultEngineShippedTest` keeps the JAR and the modules out of everything the build ships.
 
 ## 4. Numbers to hold
 

@@ -21,6 +21,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.ash.drishti.registry.AccessRegistry;
+import com.ash.drishti.server.modules.host.ModuleCallGuard;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
@@ -50,6 +51,51 @@ class ModuleGateFilterTest {
         MockHttpServletResponse simm = run(f, "/api/v1/simm/run");
         assertThat(simm.getStatus()).isEqualTo(404);
         assertThat(simm.getContentAsString()).contains("DRS-1026");
+    }
+
+    @Test
+    void aRouteThatFaultsIsAnsweredAndAFailedModuleIsRefusedBeforeItsCodeRuns() throws Exception {
+        AccessRegistry registry = mock(AccessRegistry.class);
+        when(registry.moduleOfApi(anyString())).thenReturn(Optional.of("m"));
+        ModuleCallGuard guard = new ModuleCallGuard(ModuleCallGuard.Settings.defaults());
+        try {
+            guard.routes("m", "/api/v1/m");
+            ModuleGateFilter f = new ModuleGateFilter(registry, id -> true, () -> guard);
+            int[] calls = {0};
+            jakarta.servlet.FilterChain faulty = (rq, rs) -> {
+                calls[0]++;
+                throw new jakarta.servlet.ServletException(new NoClassDefFoundError("x"));
+            };
+            for (int i = 0; i < 3; i++) {
+                MockHttpServletResponse r = run(f, "/api/v1/m/call", faulty);
+                assertThat(r.getStatus()).isEqualTo(500);
+                assertThat(r.getContentType()).startsWith("application/problem+json");
+                assertThat(r.getContentAsString()).contains("\"code\":\"DRS-1039\"", "\"module\":\"m\"");
+            }
+            MockHttpServletResponse out = run(f, "/api/v1/m/call", faulty);
+            assertThat(out.getStatus()).isEqualTo(503);
+            assertThat(out.getContentAsString()).contains("\"code\":\"DRS-1050\"", "the module 'm' is failed: its routes are out since");
+            assertThat(calls[0]).as("the chain was not called again").isEqualTo(3);
+            assertThat(f.verdictOfModule("m")).isPresent().get().extracting(ModuleGateFilter.Refusal::code).isEqualTo("DRS-1050");
+            assertThat(f.verdict("/api/v1/m/call", null)).isPresent();
+
+            MockHttpServletResponse other = run(f, "/api/v1/elsewhere/x", (rq, rs) -> ((MockHttpServletResponse) rs).setStatus(204));
+            assertThat(other.getStatus()).isEqualTo(204);
+
+            ModuleGateFilter plain = new ModuleGateFilter(registry, id -> true);
+            assertThat(plain.verdictOfModule("m")).isEmpty();
+        } finally {
+            guard.close();
+        }
+    }
+
+    private static MockHttpServletResponse run(ModuleGateFilter f, String path, jakarta.servlet.FilterChain chain) throws Exception {
+        MockHttpServletRequest req = new MockHttpServletRequest("GET", path);
+        req.setRequestURI(path);
+        req.setServletPath(path);
+        MockHttpServletResponse res = new MockHttpServletResponse();
+        f.doFilter(req, res, chain);
+        return res;
     }
 
     private static MockHttpServletResponse run(ModuleGateFilter f, String path) throws Exception {

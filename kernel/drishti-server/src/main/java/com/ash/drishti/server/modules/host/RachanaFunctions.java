@@ -16,6 +16,7 @@
 package com.ash.drishti.server.modules.host;
 
 import com.ash.drishti.kernel.api.function.FunctionProvider;
+import com.ash.drishti.module.runtime.Contributions;
 
 /** A module's functions (the kernel API's {@link FunctionProvider}) as Rachana's table entries: scalars, their arguments evaluated. */
 final class RachanaFunctions {
@@ -33,7 +34,8 @@ final class RachanaFunctions {
     }
 
     /** Adds the module's functions to Rachana while it is loaded; the returned action takes them out (the module named as off). */
-    static Runnable register(String moduleId, FunctionProvider module) {
+    static Runnable register(String moduleId, FunctionProvider provider, ModuleCallGuard guard) {
+        FunctionProvider module = guard.guard(moduleId, Contributions.Surface.FUNCTION, FunctionProvider.class, provider);
         return com.ash.drishti.rachana.DrishtiRachana.addFunctions(moduleId, new com.ash.rachana.el.FunctionProvider() {
             @Override
             public String source() {
@@ -43,7 +45,8 @@ final class RachanaFunctions {
             @Override
             public java.util.List<Provided> functions() {
                 return module.functions().stream().map(f -> new Provided(f.name(), f.minArgs(), f.maxArgs(), f.args(), "scalar",
-                        f.description(), "", (args, context) -> f.body().apply(plain(args)))).toList();
+                        f.description(), "", (args, context) -> guard.run(moduleId, Contributions.Surface.FUNCTION, f.name(),
+                                () -> f.body().apply(plain(args))))).toList();
             }
         });
     }

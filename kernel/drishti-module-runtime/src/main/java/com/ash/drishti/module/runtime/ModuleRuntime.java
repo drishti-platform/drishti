@@ -439,6 +439,18 @@ public final class ModuleRuntime implements AutoCloseable {
         return Optional.ofNullable(health.get(id));
     }
 
+    /** The module call guard took a surface of a loaded module out: FAILED with the words; nothing for a module that is not loaded. */
+    public void failed(String id, String words) {
+        health.computeIfPresent(id, (k, h) -> loaded.containsKey(id) && (h.state() == ModuleHealth.State.LOADED || h.state() == ModuleHealth.State.FAILED)
+                ? new ModuleHealth(id, h.version(), ModuleHealth.State.FAILED, "GUARD", words, h.notes()) : h);
+    }
+
+    /** Every surface of it answers again: LOADED, when it was FAILED. */
+    public void recovered(String id) {
+        health.computeIfPresent(id, (k, h) -> h.state() == ModuleHealth.State.FAILED
+                ? new ModuleHealth(id, h.version(), ModuleHealth.State.LOADED, null, null, h.notes()) : h);
+    }
+
     /** Stops every loaded module, dependants first (a shutdown: routes off). */
     @Override
     public synchronized void close() {

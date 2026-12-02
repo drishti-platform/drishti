@@ -163,7 +163,7 @@ public final class ModuleClusterView {
                         pr.put("text", p.text());
                         rowProblems.add(pr);
                         isStale |= "stale".equals(p.kind());
-                        isNotLoaded |= "problem".equals(p.severity()) && !"stale".equals(p.kind());
+                        isNotLoaded |= "problem".equals(p.severity()) && !"stale".equals(p.kind()) && !"failed".equals(p.kind());
                     }
                 }
             }

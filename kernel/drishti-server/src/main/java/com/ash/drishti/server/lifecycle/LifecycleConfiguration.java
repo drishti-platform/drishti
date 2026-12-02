@@ -64,6 +64,9 @@ public class LifecycleConfiguration {
         }, packs, sources, id -> {
             ModuleNode n = node.getIfAvailable();
             return n == null ? List.of() : n.entries(id);
+        }).guard((id, at) -> {
+            ModuleNode n = node.getIfAvailable();
+            return n == null || n.guard() == null ? null : n.guard().health(id, at);
         });
     }
 

@@ -205,7 +205,8 @@ public class KernelOperations implements Operations {
             }
             try {
                 OperationRegistry.Entry e = found.get();
-                Object answer = doors.call(p, method, scopePath, () -> invoke(e, p, request));
+                Object answer = gate == null ? doors.call(p, method, scopePath, () -> invoke(e, p, request))
+                        : gate.guarded(module, "operation " + name, () -> doors.call(p, method, scopePath, () -> invoke(e, p, request)));
                 outcome = "ok";
                 return answer;
             } finally {

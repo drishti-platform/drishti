@@ -55,9 +55,10 @@ final class ModuleBridge {
 
     private final List<Port<?>> ports = new ArrayList<>();
     private Supplier<SourceRegistry> sources = () -> null;
+    private final ModuleCallGuard guard;
 
     ModuleBridge(Supplier<SourceRegistry> sources, Supplier<EngineRegistry> engines) {
-        this(sources, engines, (m, p) -> Map.of(), () -> null);
+        this(sources, engines, (m, p) -> Map.of(), () -> null, new ModuleCallGuard(ModuleCallGuard.Settings.defaults()));
     }
 
     /**
@@ -65,18 +66,21 @@ final class ModuleBridge {
      *                 its own data folder), by module
      * @param budget   the server's memory budget, which a module's engine caches join ({@link com.ash.drishti.server.caches.CacheGroup}); null
      *                 for none
+     * @param guard    the module call guard: what the kernel takes from a module goes in through its guarded view
      */
     ModuleBridge(Supplier<SourceRegistry> sources, Supplier<EngineRegistry> engines, BiFunction<String, com.ash.drishti.api.SourcePlugin, Map<String, String>> settings,
-            Supplier<com.ash.drishti.server.caches.MemoryBudget> budget) {
+            Supplier<com.ash.drishti.server.caches.MemoryBudget> budget, ModuleCallGuard guard) {
+        this.guard = guard;
         // a computed kind (the kernel API's KindProvider) and a connector extension (the plugin API's SourcePlugin), one way: a type the
         // site's connector files name (those connectors start with it), else a source routed under its own name (a VCF reader), while the
         // module is loaded
         port(KindProvider.class, Contributions.Surface.KIND_PROVIDER,
-                (m, k) -> required(sources, "the source registry").attachExtension(new ComputedKindSource(k), Map.of()));
+                (m, k) -> required(sources, "the source registry").attachExtension(
+                        new ComputedKindSource(k, p -> guard.guard(m, Contributions.Surface.KIND_PROVIDER, KindProvider.class, p)), Map.of()));
         port(com.ash.drishti.api.SourcePlugin.class, Contributions.Surface.KIND_PROVIDER,
                 (m, p) -> required(sources, "the source registry").attachExtension(p, settings.apply(m, p)));
         this.sources = sources;
-        port(FunctionProvider.class, Contributions.Surface.FUNCTION, (m, f) -> RachanaFunctions.register(m, f));
+        port(FunctionProvider.class, Contributions.Surface.FUNCTION, (m, f) -> RachanaFunctions.register(m, f, guard));
         port(ComputeEngine.class, Contributions.Surface.SPI, (m, e) -> required(engines, "the engine registry").attach(e, listed(m, e.id())));
         port(com.ash.drishti.server.caches.CacheGroup.class, Contributions.Surface.SPI, (m, g) -> join(budget.get(), g));
         // the kernel's own extension points a first-party module reaches through its allowance: collected live (Extensions) by the kernel
@@ -125,7 +129,7 @@ final class ModuleBridge {
 
     /** A type whose collection point reads {@link Extensions}. */
     private <T> void live(Class<T> type, Contributions.Surface surface) {
-        port(type, surface, (m, o) -> Extensions.add(type, m, o));
+        port(type, surface, (m, o) -> Extensions.add(type, m, guard.guard(m, surface, type, o)));
     }
 
     private static <T> T required(Supplier<T> s, String what) {

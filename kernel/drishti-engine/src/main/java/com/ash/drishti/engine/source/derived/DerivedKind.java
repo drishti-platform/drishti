@@ -507,7 +507,7 @@ public final class DerivedKind {
                     try {
                         @SuppressWarnings("unchecked")
                         Map<String, Object> read = JSON.readValue(b, LinkedHashMap.class);
-                        r.putAll(read);
+                        read.forEach((k, x) -> r.put(k, plain(x)));
                     } catch (java.io.IOException e) {
                         throw new java.io.UncheckedIOException(e);
                     }
@@ -599,7 +599,7 @@ public final class DerivedKind {
                 Map<String, Object> row = new LinkedHashMap<>();
                 rowColumns.keySet().forEach(col -> {
                     DataNode v = m.get(ROW + col);
-                    row.put(col, v.isNull() ? null : v.unwrap());
+                    row.put(col, plain(v));
                 });
                 rows.add(row);
             }
@@ -613,12 +613,31 @@ public final class DerivedKind {
     private static final String ROW = "r:";
 
     /**
-     * A member's value as a page keeps it: the plain value, a decimal as the double it is on disk (a row there is JSON, which reads a
-     * decimal back as a double), so a page is the same whichever store holds it.
+     * A member's value as a page keeps it, the ONE normalisation both stores use (heap pages build it, disk rows are read through it): the plain
+     * value; a whole number of any width is a {@code Long} (JSON reads a small one back as an {@code Integer}); a decimal or a float is the
+     * double it is on disk (a row there is JSON, which reads a decimal back as a double); lists and maps inside are normalised the same way.
+     * So a page is the same, type and value, whichever store holds it.
      */
-    private static Object plain(Object v) {
+    static Object plain(Object v) {
         Object o = v instanceof DataNode n ? (n.isNull() ? null : n.unwrap()) : v;
-        return o instanceof java.math.BigDecimal d ? Values.normalise(d.doubleValue()) : o;
+        if (o instanceof Integer || o instanceof Short || o instanceof Byte) {
+            return ((Number) o).longValue();
+        }
+        if (o instanceof java.math.BigDecimal d) {
+            return Values.normalise(d.doubleValue());
+        }
+        if (o instanceof Float f) {
+            return Values.normalise(f.doubleValue());
+        }
+        if (o instanceof Map<?, ?> m) {
+            Map<Object, Object> out = new LinkedHashMap<>();
+            m.forEach((k, x) -> out.put(k, plain(x)));
+            return out;
+        }
+        if (o instanceof List<?> l) {
+            return l.stream().map(DerivedKind::plain).toList();
+        }
+        return o;
     }
 
     /** The path a plain expression reads ({@code $.mtm} is {@code mtm}), or null for anything else. */
@@ -773,7 +792,7 @@ public final class DerivedKind {
                 Map<String, Object> row = new LinkedHashMap<>();
                 rowColumns.forEach((col, e) -> {
                     Object v = Values.simplify(safe(e, c));
-                    row.put(col, v instanceof DataNode n ? (n.isNull() ? null : n.unwrap()) : v);
+                    row.put(col, plain(v));
                 });
                 rows.add(row);
             }

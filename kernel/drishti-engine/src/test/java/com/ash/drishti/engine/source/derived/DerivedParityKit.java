@@ -244,7 +244,17 @@ public final class DerivedParityKit {
                 }
             }
         }
-        return "heap " + cut(l) + " | disk " + cut(r);
+        return "heap " + cut(l) + typeOf(l) + " | disk " + cut(r) + typeOf(r);
+    }
+
+    /** The Java class (and, for a double, the raw bits) behind a value, so a difference of type or representation is visible. */
+    private static String typeOf(DataNode n) {
+        if (!(n instanceof DataNode.Val v) || v.value() == null) {
+            return "";
+        }
+        Object o = v.value();
+        return " {" + o.getClass().getSimpleName() + (o instanceof Double d ? " bits 0x" + Long.toHexString(Double.doubleToRawLongBits(d)) : "")
+                + (o instanceof java.math.BigDecimal b ? " scale " + b.scale() : "") + "}";
     }
 
     /**

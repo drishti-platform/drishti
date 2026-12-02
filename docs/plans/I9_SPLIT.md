@@ -153,6 +153,9 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 Microkernel part 2
 1. Deferred microkernel pieces (owner O1-A): ask pool + watchdog (MK-2), governor (MK-3), probe child (MK-7), module executors (MK-6).
 2. Python engine fold (W2/W3) and wiring the five platform engines into Drishti (owner O2).
+3a. i9b drill NON-CORE carry-in (lead 2026-12-02 13:25): RiskSpeedCheckTest#theEnginePathAgainstInTreeAtSpeedPositions — the host's answer cache
+   misses on a warm repeat (max_mb 26, 4.5 misses / 8 asks per headline): the known M1 cost (answers counted in the budget); cured by
+   E-A (M1b) + E-D (Engine 0.1.2) + the thin book; the i9c measured run must turn it green.
 3. Engine 0.1.2: answer tables off the heap (mapped/Arrow) — heap-fixes-2 plan; B3 counts them in i9b. With it: the per-date VaR
    index (VarEngineAsk.index) held by the session/kept image instead of the answer cache, and M1b (origin wip/i9b-m1b: shares sum to
    the total, refused bytes as demand, lending — measured 828 s vs 650 s target, misses ~33K; not merged in i9b).

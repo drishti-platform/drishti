@@ -69,6 +69,8 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
    (g) MicrokernelBoundaryGuardsTest G6 red on develop: PlatformHome/HomeTables use DEGRADED/DOWN literals (Homes) — use Health words;
    (h) settings_catalogue --check: 3 old problems (help.yaml, DRISHTI_JVM_DEFAULT_HEAP, lens home.titles) + CONFIGURATION lens drift;
    (i) drishti-api-surface.txt / kernel-api-surface.txt drift (HitIndex/SearchScope) — regenerate and review.
+   (j) snapshot golden `home-markets` (retired Markets landing) still tracked — remove with its snapshot_pages entry; (k) phase-2 Home
+   images (tests/snapshots/homes/) are review pictures, not pixel-compared goldens — decide in i9c whether to compare them.
 34. Item 24 is NOT fixed (2026-12-01 23:00): lane servers started by pytest runs stay up after the run (15 found, ~38 GB, folders
    present, parent systemd) — the session-end stop does not fire and the reaper only looks for deleted folders. Fix: stop on session end for
    real (test it with a real pytest run), and reap a lane server whose owning pytest process is gone and that no live run attached to.

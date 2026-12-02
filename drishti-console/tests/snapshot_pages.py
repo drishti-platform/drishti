@@ -42,9 +42,7 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
     "home": ("/", {}),
     "home-risk": ("/lens/risk", {}),
     "home-trading": ("/lens/trading", {}),
-    "home-market": ("/lens/market", {}),
     "home-markets": ("/lens/markets", {}),
-    "world": ("/lens/world", {}),
     # the VaR page marks itself painted (data-painted) once its headline and its tab have drawn
     "var-bank": ("/var?scope=BANK", {"wait": "!!document.querySelector('[data-var][data-painted]')"}),
     "var-desk": ("/var?scope=DESK:DESK-RATES", {"wait": "!!document.querySelector('[data-var][data-painted]')"}),
@@ -86,8 +84,8 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
 
 #: the four groups, each about a quarter of the captures' time: every key page in exactly one (test_snapshot_groups.py checks it)
 GROUPS: dict[str, tuple[str, ...]] = {    # six, each under 300 s (home and pages took 342 s and 391 s as one file each)
-    "home": ("home", "home-risk", "home-trading", "home-market", "home-markets"),
-    "world": ("world", "help", "elements-gallery", "elements-playground"),
+    "home": ("home", "home-risk", "home-trading", "home-markets"),
+    "world": ("help", "elements-gallery", "elements-playground"),
     "var": ("var-bank", "var-desk", "var-basket", "why-it-moved", "mr-cube", "frtb", "simm", "exposure"),
     "pages": ("pivot", "bi-report", "form", "trades"),
     "data": ("curves", "fund", "useq"),

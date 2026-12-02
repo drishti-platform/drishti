@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.home;
 
+import com.ash.engine.Health;
 import com.ash.drishti.api.SourcePlugin;
 import com.ash.drishti.engine.source.SourceRegistry;
 import com.ash.drishti.kernel.api.home.HomeFigures;
@@ -101,7 +102,7 @@ public final class PlatformHome implements MeasureSource {
     /** One connector as the person sees it: its kinds they may open, its health and last update. */
     record Source(String name, String state, boolean stale, List<String> kinds, Instant updated, SourcePlugin plugin) {
         String tone() {
-            return "DOWN".equals(state) ? "bad" : "UP".equals(state) && !stale ? "ok" : "warn";
+            return Health.State.DOWN.name().equals(state) ? "bad" : Health.State.UP.name().equals(state) && !stale ? "ok" : "warn";
         }
     }
 
@@ -121,12 +122,12 @@ public final class PlatformHome implements MeasureSource {
             try {
                 state = r.health(m.name()).state().name();
             } catch (RuntimeException e) {
-                state = "DOWN";
+                state = Health.State.DOWN.name();
             }
             var fresh = r.freshness(m.name());
             out.add(new Source(m.name(), state, fresh.stale(), kinds, fresh.lastUpdate(), s));
         }
-        List<String> worst = List.of("DOWN", "SUSPENDED", "DEGRADED", "UP");
+        List<String> worst = List.of(Health.State.DOWN.name(), Health.State.SUSPENDED.name(), Health.State.DEGRADED.name(), Health.State.UP.name());
         out.sort(Comparator.comparingInt((Source s) -> worst.indexOf(s.state()) < 0 ? 0 : worst.indexOf(s.state()))
                 .thenComparing(s -> !s.stale()).thenComparing(Source::name));
         return out;
@@ -195,9 +196,9 @@ public final class PlatformHome implements MeasureSource {
         }
         return switch (measure) {
             case "SOURCES" -> count(sources(p).size());
-            case "SOURCES_UP" -> count(sources(p).stream().filter(s -> "UP".equals(s.state())).count());
+            case "SOURCES_UP" -> count(sources(p).stream().filter(s -> Health.State.UP.name().equals(s.state())).count());
             case "SOURCES_STALE" -> count(sources(p).stream().filter(Source::stale).count());
-            case "SOURCES_DOWN" -> count(sources(p).stream().filter(s -> "DOWN".equals(s.state())).count());
+            case "SOURCES_DOWN" -> count(sources(p).stream().filter(s -> Health.State.DOWN.name().equals(s.state())).count());
             case "KINDS" -> count(kinds(p).size());
             case "KINDS_BEHIND" -> count(kinds(p).stream().filter(k -> k.behind() > 0).count());
             case "LOADS_TODAY" -> count(today(p).size());
@@ -310,8 +311,8 @@ public final class PlatformHome implements MeasureSource {
         out.add(row("LABEL", "Since", "VALUE", since, "TONE", ""));
         List<Source> src = sources(c.person());
         if (!src.isEmpty()) {
-            long up = src.stream().filter(s -> "UP".equals(s.state()) && !s.stale()).count();
-            out.add(row("LABEL", "Sources", "VALUE", up + "/" + src.size() + " up", "TONE", up == src.size() ? "ok" : src.stream().anyMatch(s -> "DOWN".equals(s.state())) ? "bad" : "warn"));
+            long up = src.stream().filter(s -> Health.State.UP.name().equals(s.state()) && !s.stale()).count();
+            out.add(row("LABEL", "Sources", "VALUE", up + "/" + src.size() + " up", "TONE", up == src.size() ? "ok" : src.stream().anyMatch(s -> Health.State.DOWN.name().equals(s.state())) ? "bad" : "warn"));
         }
         List<ExpectationService.State> f = flagged(c.person());
         long failed = f.stream().filter(s -> ExpectationService.FAILED.equals(s.state())).count();
@@ -324,11 +325,11 @@ public final class PlatformHome implements MeasureSource {
         return out;
     }
 
-    List<Map<String, Object>> health(HomeTable.Context c) {
+    List<Map<String, Object>> healthRows(HomeTable.Context c) {
         List<Map<String, Object>> out = new ArrayList<>();
         Instant now = clock.now();
         for (Source s : sources(c.person())) {
-            out.add(row("SOURCE", s.name(), "STATE", s.stale() && "UP".equals(s.state()) ? "STALE" : s.state(), "KINDS", s.kinds().size(),
+            out.add(row("SOURCE", s.name(), "STATE", s.stale() && Health.State.UP.name().equals(s.state()) ? "STALE" : s.state(), "KINDS", s.kinds().size(),
                     "UPDATED", s.updated() == null ? null : s.updated().toString(), "AGE", s.updated() == null ? "" : HomeFigures.age(Duration.between(s.updated(), now)),
                     "TONE", s.tone(), "COMMAND", "HEALTH"));
         }
@@ -365,7 +366,7 @@ public final class PlatformHome implements MeasureSource {
         for (LifecycleService.Component x : components()) {
             String state = x.health().state().name();
             out.add(row("NAME", x.name(), "TYPE", x.type().word(), "STATE", state, "NOTE", String.join("; ", x.health().reasons()),
-                    "TONE", "UP".equals(state) ? "ok" : "DOWN".equals(state) ? "bad" : "warn"));
+                    "TONE", Health.State.UP.name().equals(state) ? "ok" : Health.State.DOWN.name().equals(state) ? "bad" : "warn"));
         }
         return out;
     }
@@ -402,9 +403,9 @@ public final class PlatformHome implements MeasureSource {
         List<Map<String, Object>> out = new ArrayList<>();
         List<Source> src = sources(p);
         if (!src.isEmpty()) {
-            long up = src.stream().filter(s -> "UP".equals(s.state()) && !s.stale()).count();
-            boolean down = src.stream().anyMatch(s -> "DOWN".equals(s.state()));
-            out.add(row("STEP", "1 Sources reachable", "STATE", up == src.size() ? chip("OK", "ok") : down ? chip("DOWN", "bad") : chip("STALE", "warn"),
+            long up = src.stream().filter(s -> Health.State.UP.name().equals(s.state()) && !s.stale()).count();
+            boolean down = src.stream().anyMatch(s -> Health.State.DOWN.name().equals(s.state()));
+            out.add(row("STEP", "1 Sources reachable", "STATE", up == src.size() ? chip("OK", "ok") : down ? chip(Health.State.DOWN.name(), "bad") : chip("STALE", "warn"),
                     "DETAIL", up + " of " + src.size() + " up and current", "TONE", up == src.size() ? "ok" : down ? "bad" : "warn", "COMMAND", "HEALTH"));
         }
         List<ExpectationService.State> f = flagged(p);
@@ -424,7 +425,7 @@ public final class PlatformHome implements MeasureSource {
         List<LifecycleService.Component> comps = components();
         if (!comps.isEmpty()) {
             long well = comps.stream().filter(x -> !x.counts()).count();
-            out.add(row("STEP", "5 Engines and modules", "STATE", well == comps.size() ? chip("OK", "ok") : chip("DEGRADED", "warn"),
+            out.add(row("STEP", "5 Engines and modules", "STATE", well == comps.size() ? chip("OK", "ok") : chip(Health.State.DEGRADED.name(), "warn"),
                     "DETAIL", well + " of " + comps.size() + " up", "TONE", well == comps.size() ? "ok" : "warn", "COMMAND", "HEALTH"));
         }
         long alerts = personal.alerts(p).stream().filter(a -> !"resolved".equals(a.get("stage"))).count();
@@ -444,7 +445,7 @@ public final class PlatformHome implements MeasureSource {
             boolean alive = m.state() == com.ash.drishti.net.member.MemberState.ALIVE;
             out.add(row("NODE", m.nodeId(), "STATE", chip(m.state().name(), alive ? "ok" : m.state() == com.ash.drishti.net.member.MemberState.SUSPECT ? "warn" : "bad"),
                     "ROLE", (m.nodeId().equals(self) ? "this node" : "member") + (m.drained() ? ", drained" : ""), "URL", m.url(), "VERSION", m.version(),
-                    "UP", m.since() <= 0 ? "" : HomeFigures.age(Duration.between(Instant.ofEpochMilli(m.since()), now)), "TAGS", String.join(" ", m.tags()),
+                    Health.State.UP.name(), m.since() <= 0 ? "" : HomeFigures.age(Duration.between(Instant.ofEpochMilli(m.since()), now)), "TAGS", String.join(" ", m.tags()),
                     "TONE", alive ? "ok" : "warn", "COMMAND", "HEALTH"));
         }
         return out;

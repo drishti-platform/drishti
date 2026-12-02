@@ -20,6 +20,8 @@ import pytest
 pytestmark = pytest.mark.static   # a quick file check: the drill's gate runs it (TEST_HARNESS.md, "Quick file checks")
 
 TESTS = Path(__file__).resolve().parent
+#: the Homes' goldens (snapshots/homes/<person>-<size>-<theme>): one folder of its own, captured by the Homes picture test, not by a key page
+HOMES_FOLDER = {"homes"}
 
 
 def _pages():
@@ -52,4 +54,4 @@ def test_every_group_has_its_test_file_and_no_other_file_captures():
 def test_every_golden_is_a_key_page():
     keys, _groups = _pages()
     golden = {p.name for p in (TESTS / "snapshots").iterdir() if p.is_dir()}
-    assert golden <= set(keys), golden - set(keys)
+    assert golden - HOMES_FOLDER <= set(keys), golden - HOMES_FOLDER - set(keys)

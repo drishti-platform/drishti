@@ -115,7 +115,7 @@ public class HomeConfiguration {
 
     @Bean
     public HomeTable homeHealthTable(PlatformHome platform) {
-        return new PlatformTable("home_health", platform::health);
+        return new PlatformTable("home_health", platform::healthRows);
     }
 
     @Bean

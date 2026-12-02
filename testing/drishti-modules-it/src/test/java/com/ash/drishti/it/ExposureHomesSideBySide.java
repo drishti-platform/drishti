@@ -36,6 +36,8 @@ final class ExposureHomesSideBySide {
 
     static final List<String> HOMES = List.of("credit-officer");
     static final List<String> TABLES = List.of("home_kpis", "home_exposure", "home_exceptions");
+    /** The key under which {@link #tables} keeps what the lake's tree names: counterparties, with paths, netting sets, with paths. */
+    static final String COVERAGE = "coverage lake";
     static final java.util.Set<String> PANELS = java.util.Set.of("exposure", "exposureEngine");
 
     private ExposureHomesSideBySide() {}
@@ -122,14 +124,24 @@ final class ExposureHomesSideBySide {
         }
         // the netting-set and counterparty pages' exposure figures (ExposureFigures, EXPOSURE_ENGINE): every one the tree names
         JsonNode tree = server.get("/api/v1/risk/exposure/tree?asOf=" + ExposureSideBySideTest.DATE + "&path=in-tree");
+        int cps = 0;
+        int cpsPaths = 0;
+        int nss = 0;
+        int nssPaths = 0;
         for (JsonNode g : tree.path("groups")) {
             for (JsonNode cp : g.path("children")) {
+                cps++;
+                cpsPaths += cp.path("noPaths").asBoolean() ? 0 : 1;
                 out.put("page counterparty/" + cp.path("id").asText(), page(server, "counterparty", cp.path("id").asText()));
                 for (JsonNode ns : cp.path("children")) {
+                    nss++;
+                    nssPaths += ns.path("noPaths").asBoolean() ? 0 : 1;
                     out.put("page netting-set/" + ns.path("id").asText(), page(server, "netting-set", ns.path("id").asText()));
                 }
             }
         }
+        // what the lake names (the coverage the counts are held to): counterparties, those with paths, netting sets, those with paths
+        out.put(COVERAGE, List.of(String.valueOf(cps), String.valueOf(cpsPaths), String.valueOf(nss), String.valueOf(nssPaths)));
     }
 
     /**

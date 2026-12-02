@@ -53,8 +53,18 @@ class ExposureHomesTablesSideBySideTest {
                         e.getValue().get(0).length())) + "; engine " + engine.get(e.getKey())));
         System.out.println("exposure homes sample: " + inTree.entrySet().stream().filter(e -> !e.getKey().startsWith("page "))
                 .map(e -> e.getKey() + "=" + ExposureHomesSideBySide.cut(e.getValue())).toList());
-        assertThat(exposureRows).as("counterparty rows compared").isGreaterThan(5);
-        assertThat(pagesOk).as("netting-set and counterparty pages with exposure figures").isGreaterThan(20);
+        // coverage first, so the floors follow the lake (the committed lake: 8 netting sets with paths, 5 counterparties with paths): every counterparty and
+        // netting set the tree names has its page compared, every netting set with paths has its figures, the Home has a row for every counterparty with paths
+        List<String> lake = inTree.get(ExposureHomesSideBySide.COVERAGE);
+        int cps = Integer.parseInt(lake.get(0));
+        int cpsPaths = Integer.parseInt(lake.get(1));
+        int nss = Integer.parseInt(lake.get(2));
+        int nssPaths = Integer.parseInt(lake.get(3));
+        assertThat(pages).as("every counterparty and netting set of the lake has its page compared").isEqualTo(cps + nss);
+        assertThat(pagesOk).as("every netting set with paths has a page with exposure figures").isGreaterThanOrEqualTo(nssPaths);
+        assertThat(exposureRows).as("the exposure Home has a row for every counterparty with paths").isGreaterThanOrEqualTo(cpsPaths);
+        assertThat(nssPaths).as("netting sets with paths in the lake").isGreaterThanOrEqualTo(8);
+        assertThat(cpsPaths).as("counterparties with paths in the lake").isGreaterThanOrEqualTo(5);
         assertThat(differences).as("Home tables and pages that differ between in-tree and engine").isEmpty();
     }
 }

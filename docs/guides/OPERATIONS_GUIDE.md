@@ -903,14 +903,17 @@ and secrets and embedded applications declared in configuration; Python and Java
 ### 6.5 Engines, modules and editions
 
 - **Compute engines** (VaR, exposure, sensitivities, FRTB-SA, SIMM, the cubes, the in-memory lake, the data inbox, Flight, OpenBLAS) are
-  switched on or off per server in `config/engines/<engine>.yaml` and **Admin → Engines**: [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
-- **Modules.** Drishti runs as a core plus modules: **banking** (VaR and ES, exposure and CCR, FRTB-SA, SIMM, sensitivities, the MR cube, the
-  official results and the trading, market-data, market-risk and counterparty-risk packs), **capitalmarkets** (the us-equities and funds packs)
-  and **economy** (world-economy, news-and-markets and the public-sector packs: [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)). A module is
+  switched on or off per server in **Admin → Engines** (an entry of the switch ledger); the engine's file holds its settings:
+  [ADMIN_GUIDE.md](ADMIN_GUIDE.md), the ledger itself in [SWITCHES.md](../architecture/SWITCHES.md).
+- **Modules.** Drishti runs as a core plus modules, seven as shipped: **banking** (titled Risk: VaR and ES, exposure and CCR, FRTB-SA, SIMM,
+  sensitivities, the MR cube, the official results and the market-risk and counterparty-risk packs), **market-data**, **reference-data**,
+  **external-data** (the world-economy, public-sector, us-equities and funds packs: [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)),
+  **news-and-events**, **trading-systems** and **genomics**. A module is
   on when its jar is in the server, it is licensed (`config/access/licence.yaml`; none: the development licence, every module) and enabled
   (Admin → Modules or `POST /api/v1/admin/modules` record it in the switch ledger for the whole cluster, above the default in
   `config/modules/<module>.yaml`, which the server never writes; `drishti.modules.<module>.enabled` or `DRISHTI_MODULES_<MODULE>_ENABLED` given at launch
-  wins), and every module it needs is on. **A change takes effect at the next start** (`GET /api/v1/admin/modules` says `restartNeeded: true` until then). A module that is
+  wins), and every module it needs is on. A module's lenses, functions and packs follow the switch at once; its code loads or leaves at the next start, and
+  `GET /api/v1/admin/modules` says `restartNeeded: true` until then ([SWITCHES.md](../architecture/SWITCHES.md)). A module that is
   off is gone on the server and in the console: its API answers `404 DRS-1025`, its engines show *not installed*, its packs, connectors, BI
   folders (`config/bi/reports/banking/`, `config/tables/banking/`), lenses, help, pages, menus, words and static files are not offered. A single
   function (command word) is turned off for everyone in Admin → Functions (`404 DRS-1026`). Check and switch:
@@ -1583,7 +1586,7 @@ the setting and restart, or disable it): both `DRS-5044`. A connector defined on
 
 ![Uninstall with nothing depending on it: the dialog says so and that the artifact goes to the archive and can be restored](img/artifacts/04-uninstall-unused.jpg)
 
-**The Uninstalled tab**: **Restore** moves an archive back where it came from (always a folder Drishti keeps; an archive an earlier release made of one of your own
+**The Uninstalled tab**: **Restore** moves an archive back where it came from (always a folder Drishti keeps; an archive of one of your own
 files is refused with the path to copy it back from yourself) and the watchers pick it up; if the name exists again it is refused
 (`409 DRS-5042`) unless you choose **replace** and type the name (the one in the way is archived first). What was switched off with it stays off
 until you **Enable** it. **Delete permanently** removes an archive for good (type its name). **Retention**: archives older than
@@ -2038,7 +2041,7 @@ curl -s localhost:18480/api/v1/admin/health | python3 -m json.tool | head -40
   open files against `ulimit -n`, and descriptors open on deleted files (their disk is not given back until they close). A figure that only rises
   over days is a leak: note it with the time and take `jcmd <pid> VM.native_memory summary`.
 
-#### Stream connectors without their broker: WAITING, not DOWN
+#### Stream connectors without their broker: live updates paused
 
 A stream connector (the `kafka`, `activemq` and `rabbitmq` plugins, the source-system `trade-<system>-live` connectors, the banking
 `var-pv-stream`) that is enabled but cannot reach its broker is not failing: the lake snapshot is served and only the live updates wait.
@@ -2051,7 +2054,13 @@ A stream connector (the `kafka`, `activemq` and `rabbitmq` plugins, the source-s
 
 The log carries one INFO line when it starts waiting (`broker not reachable at host:port - live updates paused; retrying until it is`) and
 one when it connects; the retries between are silent (back-off 1 s doubling to 30 s) and nothing is logged at WARN or ERROR. When the broker
-appears the next look finds it and the connector connects, with no restart. Sweeps and drills read `WAITING` as OK.
+appears the next look finds it and the connector connects, with no restart. A row that says only "live updates paused" is skipped by the node's status and by sweeps.
+
+#### What the health words mean
+
+- **A part** (a connector, pack, engine or module): `UP` (serving), `DEGRADED` (serving, with something impaired, the reason beside it), `SUSPENDED` (held on purpose; new requests are refused) or `DOWN` (not serving).
+- **The node**: `UP` (everything serves), `DEGRADED` (something is down, suspended or impaired) or `DOWN` (nothing can serve).
+- Admin → Health lists every part in its Components table; the rules are in [LIFECYCLE.md](../architecture/LIFECYCLE.md#7-health-and-stats).
 
 ### 13.3 The live numbers
 
@@ -2193,7 +2202,7 @@ Nothing grows with the day's data without bound: every cache has a limit you can
 VaR dates, the planner's formulas, tuning) is in [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md); this section is what an operator watches and changes on one
 server.
 
-**The heap defaults** (one table; the server reads its heap in one place and every cache, budget and share is a fraction of it):
+**The heap defaults** (one table; the server reads its heap in one place and every cache, budget and share is a fraction of it; how the heap, the mapped tier and the temporary folders fit together is in [MEMORY_AND_STATE.md](../architecture/MEMORY_AND_STATE.md)):
 
 | Started by | Default `-Xmx` | Change it with |
 |---|---|---|
@@ -2248,7 +2257,7 @@ The server's temporary files (DuckDB spill, native libraries, atomic-save scratc
 leaves it alone and Health lists it for you to delete (the console removes its own leftovers at start). Put the base on a disk with room when DuckDB
 spills big queries (`DRISHTI_TMP_DIR=/var/tmp/drishti`), and **start Java with `-Djava.io.tmpdir=<that base>`** (every start command here does):
 only the command line moves the folder where DuckDB, RocksDB and CatBoost unpack their native libraries, so without it every unclean stop leaves them
-in `/tmp`, whose quota fills. The server also points the JavaCPP library cache at `<base>/javacpp` (`org.bytedeco.javacpp.cachedir`) and turns off its physical-memory cap (`maxPhysicalBytes=0`), once at start. Health lists both folders with their size ([CONFIGURATION.md](../admin/CONFIGURATION.md#temporary-folders-drishtitmp-dir-and-the-consoles-tmp_dir)).
+in `/tmp`, whose quota fills. The server also points the JavaCPP library cache at `<base>/javacpp` (`org.bytedeco.javacpp.cachedir`) and turns off its physical-memory cap (`maxPhysicalBytes=0`), once at start. Health lists both folders with their size ([CONFIGURATION.md](../admin/CONFIGURATION.md#temporary-folders-drishtitmp-dir-and-the-consoles-tmp_dir)). The design of the folders: [MEMORY_AND_STATE.md](../architecture/MEMORY_AND_STATE.md).
 
 ### 14.3 Direct memory, and the diagnostics of a long run
 
@@ -2760,7 +2769,7 @@ re-lays out the days that drifted; no checkpoint; **vacuum** expires snapshots o
 **orphans**: the vacuum window also removes the files no snapshot references (Lake never goes under 72 hours; the retired `orphan-hours` is refused at start, naming `vacuum-hours`). The 7-year floor holds (`--floor-days 2557`). A dry
 run lists the dates and the orphan files it would remove. Ownership, the lock, schedules and history are as for Delta. A lake on object storage
 (`root: s3://bucket/prefix` with `format: iceberg`) is listed by its `metadata/` folders and maintained as above. A lake behind a REST catalog (AWS Glue, `iceberg-settings: {catalog: rest, ...}`) is **refused**
-with a clear message, not maintained: maintain it in its catalog's own tools (Drishti Lake 0.9.2 adds it).
+with a clear message, not maintained: maintain it in its catalog's own tools.
 
 `deploy/aws/iceberg/maintain.sh` writes the file for a path-based S3 lake and runs it nightly ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md)).
 
@@ -2993,7 +3002,7 @@ for p in d["packs"]:
     if p["connectorsDown"] or p["connectorsOff"]: print("pack", p["name"], "down:", p["connectorsDown"], "off:", p["connectorsOff"])'
 ```
 
-On a healthy server you should see `status: OK {…}`, `failed to start: {}` and only connectors that are off by design (`pack trading down: [] off:
+On a healthy server you should see `status: UP {…}`, `failed to start: {}` and only connectors that are off by design (`pack trading down: [] off:
 ['trading-stream']`).
 
 | Field | Meaning | Next |
@@ -3049,7 +3058,7 @@ credentials; or switched on without a setting (the message names it).
 - **Out for a long time**: disable the connector in Admin → Connectors (or `drishti.py connector disable <name>`: an entry of the switch ledger), with no
   restart; views of its kinds then fail at once instead of waiting for timeouts. `DRISHTI_LAKE_ENABLED=false` turns the packs' lake connectors off at start.
 
-**Verify.** Admin → Health shows `status: OK`, `sourcesDown: 0`, `failedToStart: 0` and no `connectorsDown`; `curl -s -o /dev/null -w "%{http_code}\n"
+**Verify.** Admin → Health shows `status: UP`, `sourcesDown: 0`, `failedToStart: 0` and no `connectorsDown`; `curl -s -o /dev/null -w "%{http_code}\n"
 http://localhost:18480/api/v1/views/trade/MX-20000001` prints `200` with `timings.fetch` well below the timeout; linked entities show values.
 
 ### 20.2 A Sutra is broken, or an edit does not show
@@ -3558,6 +3567,7 @@ codes whose cause or fix needs more than the meaning.
 | `DRS-5444` | a row of the date's exposure paths was rejected (another length than `PATHS`, NaN, a grid index outside): fix it upstream and reload the date |
 | `DRS-5445` | the date's netting-set matrices exceed the exposure engine's budget: raise `drishti.ccr.exposure.memory-budget-gb` or the heap, or lower `drishti.ccr.exposure.hot-dates` |
 | `DRS-5031` | a connector file or body is not valid (HTTP 422): bad name, unknown plugin or top-level key, a missing setting, a wrong type, a `name:` that is not the file name, or a literal credential (use `${ENV_VAR}` or `file:/path`) ([DATA_GUIDE.md section 9](DATA_GUIDE.md#912-health-and-problems)) |
+| `DRS-5032` | a connector change conflicts (HTTP 409): another edit landed since you read it (reload the connector and apply your edit again; the edit is sent with the `ETag` you read), or the change switches off or deletes a connector packs use (read who uses it, then repeat with `?confirm=true` or `--confirm`), or a load or an index reload of the same lake or connector is already running (wait for it) |
 | `DRS-5033` | no connector of that name (HTTP 404): `drishti.py connector list`; the file name is the name |
 | `DRS-5034` | a connector's `where`, `set` or `map` cannot be used (not a predicate, a map file missing or wrong): the connector is refused at load, the reason on Admin → Connectors ([DATA_LAKE_GUIDE.md section 6.2](DATA_LAKE_GUIDE.md#62-several-source-systems-shared-or-separate-tables)) |
 | `DRS-5040` | Admin → Artifacts: no such pack, connector, BI file or archive (an archive older than `uninstalled-keep` is pruned) |

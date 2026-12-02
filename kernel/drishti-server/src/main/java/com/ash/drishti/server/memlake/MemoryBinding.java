@@ -37,6 +37,16 @@ public final class MemoryBinding {
         registry = r;
     }
 
+    /** The context that installed {@code l} and {@code r} is closing: a binding of a later context stays. */
+    public static synchronized void release(MemoryLake l, SourceRegistry r) {
+        if (lake == l) {
+            lake = null;
+        }
+        if (registry == r) {
+            registry = null;
+        }
+    }
+
     /** As {@link #remoteHere(SourceRegistry, String)} with the server's connectors. */
     public static boolean remoteHere(String kind) {
         return remoteHere(registry, kind);

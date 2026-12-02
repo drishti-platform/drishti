@@ -70,6 +70,12 @@ public class MemoryLakeConfiguration {
         return lake;
     }
 
+    /** Takes the static binding back when the context closes: the registry holds the whole context's connectors and caches. */
+    @Bean
+    public org.springframework.beans.factory.DisposableBean memoryBindingRelease(MemoryLake lake, SourceRegistry registry) {
+        return () -> MemoryBinding.release(lake, registry);
+    }
+
     /**
      * The in-memory lake as a compute engine (docs/guides/ADMIN_GUIDE.md): off live releases its stores; on needs a restart (the
      * launchers add the stores' caps to the direct-memory limit at start), so Admin, Engines writes the file and says "restart needed".

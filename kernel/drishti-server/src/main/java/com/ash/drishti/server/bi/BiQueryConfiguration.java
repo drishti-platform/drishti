@@ -61,7 +61,7 @@ public class BiQueryConfiguration {
         return new ServerSourceGateway(registry, router, dates, props, hub);
     }
 
-    @Bean(destroyMethod = "")
+    @Bean(destroyMethod = "close")      // stops its live-table and retention threads with the context (the engine closes twice, harmlessly)
     public QueryService biQueries(QueryProperties props, BiLiveProperties live, AnalyticEngine engine, SourceGateway sources,
             com.ash.drishti.server.bi.engine.ExecProperties exec) {
         QueryService q = new QueryService(props, live, engine, sources, Clock.systemUTC());

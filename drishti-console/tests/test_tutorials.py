@@ -69,7 +69,7 @@ TRACKS = ["Start", "Risk engines", "BI and analysis", "Data in and out", "Build"
 def test_the_written_tutorials_are_the_ones_kept_and_the_index_names_every_one_once_in_a_track():
     # One task per tutorial (a long one is split into focused parts, `tutorial-parts:` in config/docs-features.yaml), numbered in track order; the risk measures', BI's, the world data's and the source systems' tutorials are parts of
     # their one document (VAR_GUIDE, EXPOSURE_GUIDE, FRTB_SA_GUIDE, SIMM_GUIDE, the BI folder's pages, WORLD_DATA_GUIDE, BUILD_GUIDE), so their numbers are gone.
-    numbers = [*range(1, 6), 10, 11, *range(13, 21), 22, 23, 24, 25]
+    numbers = [*range(1, 6), 10, 11, *range(13, 21), 22, 23, 24, 25, 26, 27]
     assert [p.name[:2] for p in WRITTEN] == [f"{i:02d}" for i in numbers]
     index = (TUTORIALS / "README.md").read_text()
     rows = re.findall(r"^\|\s*(\d{1,2})\s*\|", index, re.M)

@@ -13,6 +13,52 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2.9.11.i9b: release notes
+
+*The microkernel boundary.* Engines are contained at start and under faults, every switch is one entry of one ledger, the server never writes an operator's file, one Home machinery
+serves twelve roles, and Help pages load on a phone.
+
+## What changes for users
+
+- **Your Home is at `/`.** Signed in, you land on the Home of your role: a status line, key figures with their change, panels, and a launch bar. Pick a layout, arrange, hide, pin or snooze a panel; on a phone the panels stack in order with 44 px buttons. Twelve roles have a Home, on one template.
+- **The Risk, Trading, Market and World landings are retired.** The product's page with the hero is what a signed-out visitor sees.
+- **An entity not yet known at the "Known at" time is said in words**, with a link to the day as it stands.
+- **Help pages are smaller:** a long guide is several pages under one name, and an older `/help/<guide>#section` address finds its page.
+
+## What changes for operators
+
+- **Switches are ledger entries.** A hand edit of an engine or module file under an entry is listed "not applied". **An engine switched off in Admin stays off after a restart.**
+- **Admin connector edits live in the database.** Nothing is moved or imported; `<data>/connectors/history/` and `generated/` are no longer read and may be deleted; a `config/connectors/<name>.yaml` an earlier release wrote is the site file from now on. `drishti.py connector export NAME [--effective]` writes one.
+- **Uninstall and delete of an operator's file mean "switched off and hidden: remove the file yourself".** Admin's bindings and placement copies are under the data folder.
+- **Health words:** `UP`, not `OK` (a script that greps `OK` must change); a waiting broker is DEGRADED, "live updates paused".
+- **Engines:** `limits.start-timeout` (60 s) bounds a start; `ENG-1017` is a start that did not return; a quarantined engine (`ENG-5027`) frees its sessions and budget and can be started again; an engine is switched off under load.
+- **The temp folder is `drishti.tmp-dir` (`DRISHTI_TMP_DIR`).**
+- **Retired settings:** `DRS-1023` and the engine files' `changed:` key are gone.
+
+## What changes for developers
+
+- **Engine API 0.1.1 and the kit laws:** inputs are named by key; optional inputs are declared `optional`; notes travel with a result. To migrate an engine, add the `KEY_` names, declare what is optional and wrap with `withoutOptional`.
+- **Flags are INTEGER 0 and 1.** The microkernel guards and the `drishti-api` surface pin hold the boundary ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)).
+
+## Upgrade steps from i9a
+
+Both operating systems; the same order.
+
+1. **Stop everything:** `python tools/drishti.py stop all` (Windows `py -3.13 tools\drishti.py stop all`); on a production layout, the units.
+2. **Back up the Drishti database:** it now holds the switches and the connector edits.
+3. **Replace the release:** the server jar `lib/drishti-server-2.9.11.i9b-exec.jar` (remove the i9a jar: one server jar only) and the modules.
+4. **Products:** the Lake wheel 0.9.3 in `lib/wheels` (`python tools/lake/lakewheel.py` says `(ok)`); Elements 3.5.1 and Rachana 1.3.0 are in the release.
+5. **Engine JARs:** the Drishti Risk 0.2.0 pair in `lib/engines`, replaced as a pair.
+6. **Start:** `python tools/drishti.py start all`.
+7. **Check:** Admin → Health reads `UP`, and Admin → Engines lists the engines and their sources. Optional: delete `<data>/connectors/history/` and `<data>/connectors/generated/`.
+
+## Known limits
+
+- An engine's ask stops only when the engine co-operates; a module's code loads and unloads at the next start; a module's call is never interrupted (a slow call is counted).
+- An approved Admin → Configuration key is written to `application.local.yaml`, the one operator file the server writes.
+
+---
+
 # Drishti 2.9.11.i9a: release notes
 
 *Drishti Risk answers.* VaR, what reads VaR inside Drishti (the role Homes, the regulatory report runs), exposure and SIMM are answered by

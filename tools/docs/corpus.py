@@ -86,7 +86,7 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"docs/admin/TABLE_CATALOGUE\.md", "generate", "B", "", "tools/docs/table_catalogue.py"),
     (r"docs/architecture/(ACCESS_MODEL|DISTRIBUTIONS|DOMAIN_MODULES)\.md", "merge", "B", KM, ""),
     (r"docs/architecture/(ARCHITECTURE|DATA_ARCHITECTURE|KERNEL_AND_MODULES|LENSES|VIEWMODEL|TEST_HARNESS|THIN_CONSOLE_DESIGN"
-     r"|FUNCTION_CATALOGUE|ENGINES_IN_DRISHTI|LIFECYCLE|ROLE_HOME_SUTRAS)\.md", "keep", "B", "", ""),
+     r"|FUNCTION_CATALOGUE|ENGINES_IN_DRISHTI|LIFECYCLE|ROLE_HOME_SUTRAS|MICROKERNEL|SWITCHES|MEMORY_AND_STATE)\.md", "keep", "B", "", ""),
     (r"docs/architecture/(COUNTERPARTY_ENGINES|FINANCIAL_CRIME|IFRS9_ECL|HIGH_PERFORMANCE_NATIVE|FIGMA_INTEGRATION)\.md",
      "move", "B", "docs/plans/{name}", ""),
     (r"docs/architecture/DOCS_PLAN\.md", "delete", "B", "", ""),
@@ -122,7 +122,7 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"docs/lenses/mockups/[^/]+/README\.md", "merge", "B", "docs/architecture/LENSES.md", ""),
     (r"docs/products/.+\.md", "generate", "A", "", "tools/docs/product_docs.py"),
     (r"docs/loaders/[^/]+\.md", "generate", "A", "", "tools/docs/loader_docs.py"),
-    (r"docs/plans/(COUNTERPARTY_ENGINES|FINANCIAL_CRIME|IFRS9_ECL|HIGH_PERFORMANCE_NATIVE|FIGMA_INTEGRATION|LENSES_PROPOSALS|AI_MANAGEMENT|QUANT_SERVICE|DRISHTI_RISK_DESIGN|ENGINE_INTEGRATION_DESIGN|H2_INVENTORY|R2_CUT_PLAN)\.md", "keep", "B", "", ""),
+    (r"docs/plans/(COUNTERPARTY_ENGINES|FINANCIAL_CRIME|IFRS9_ECL|HIGH_PERFORMANCE_NATIVE|FIGMA_INTEGRATION|LENSES_PROPOSALS|AI_MANAGEMENT|QUANT_SERVICE|DRISHTI_RISK_DESIGN|ENGINE_INTEGRATION_DESIGN|H2_INVENTORY|R2_CUT_PLAN|CONSOLE_ON_SPRING_BOOT)\.md", "keep", "B", "", ""),
     (r"docs/plans/[^/]+\.md", "delete", "B", "", ""),
     (r"docs/strategy/BI_AND_POWER_BI\.md", "merge", "A", GL + "bi/README.md", ""),
     (r"docs/strategy/COMPETITIVE_ANALYSIS\.md", "keep", "A", "", ""),

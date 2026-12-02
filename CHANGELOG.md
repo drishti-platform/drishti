@@ -17,7 +17,7 @@
 
 ## i9b (unreleased)
 
-### Homes, phase 2: all twelve Homes on the one Home template
+### Homes
 - **The other nine role Homes are rebuilt on the generic Home template (`home@1`), so every Home is one machinery** (risk officer, credit officer, quant, market data, economist, genomicist, and three new:
   desk head, risk controller, administrator). Each has two layouts the design (`home-redesign-ideas.md` section 5) calls best (Cockpit or Wall), 8 to 10 figures with their change, a status line, a launch bar,
   and its working tables; the hand-written Sutras (`*.sutra.yaml`) are gone. Panels come from the panel libraries beside the Homes (`config/homes/<module>/<module>.panels.yaml`): the kernel's stay domain-neutral
@@ -33,6 +33,23 @@
 - **The Market and World landings are retired** like Risk and Trading (templates, scripts, styles and lens landing settings); signed in, `/` opens your Home.
 - Tests: `HomeCoverageTest` (the twelve Homes against what serves them; checks, nodes and the watchlist), `HomeTemplateTest` and `RoleHomesTest` over all twelve, `GenomicsHomeTest`; the browser density guard,
   a real row click and a phone check for each of the twelve (`test_home_template_browser.py`). Docs: ROLE_HOME_SUTRAS.md section 7, USER_GUIDE Your Home.
+
+- **One Home machinery: the generic Home template (`template: home@1`).** A Home names its layouts (cockpit, wall, ...: areas of panels, a
+  16-column picture from 1600 px) instead of a Sutra file; the server makes the Sutra per person: status line, KPI strip (value, change, 30-day
+  line, limit or count, toned), the layout's panels, launch bar. Panels come from the panel library (`config/homes/core/core.panels.yaml`, the
+  modules' `*.panels.yaml`); a panel whose table is absent is left out and its area re-flowed, an empty one is one line. The risk manager
+  (cockpit, wall), the trader (cockpit, books) and operations (wall, cockpit) are rebuilt on it; a person picks a layout (`action: layout`).
+  docs/architecture/ROLE_HOME_SUTRAS.md section 7.
+- **The server computes every figure a Home draws** (`HomeFigures`): KPI value and change texts, tones, sparkline series, use bullets, severity
+  chips; per-row 30-day history and extra measures on the use tables (the desk's ES; VaR by book `home_book_limits`); "Changed since" with WHY
+  (the largest moves beneath, until the `changes` engine is hosted); the backtest summary and tick strip (`home_backtest_summary`); the platform's
+  own tables and KPIs (`PlatformHome`: `home_status`, `home_health`, `home_table_days`, `home_load_log`, `home_components`; engine `platform`) and
+  exception rules (`source-down`, `source-stale`, `kind-gap`, `kind-behind`). Tables nobody serves yet are absent, not empty.
+- **The Risk and Trading landings are retired** (their templates, scripts, styles and the trading landing's console routes): signed in, `/`
+  opens `/home`; the product's page with the hero is for a visitor who is signed out (or `/?home=none`). The Risk lens opens the risk manager's
+  Home, the Trading lens the trader's.
+- **Drishti Elements 3.5.0** (tag v3.5.0; module ranges >=3.5 <4): the dense preset, the large picture, tiles, line and chips presentations, drawn cells
+  (spark, bullet, strip, chip, toned).
 
 ### Module call guard
 - **A module's error no longer reaches the kernel (microkernel review O4, fault F10).** `ModuleCallGuard` bounds every call the kernel makes into a
@@ -74,25 +91,6 @@
   new edit. `GET /admin/connectors/{name}` carries `layers.site` and `layers.override`. `drishti.py connector export NAME [--effective] [--out F]`
   prints or writes the override or the merged connector.
 
-### Homes (UX lane, phase 1)
-- **One Home machinery: the generic Home template (`template: home@1`).** A Home names its layouts (cockpit, wall, ...: areas of panels, a
-  16-column picture from 1600 px) instead of a Sutra file; the server makes the Sutra per person: status line, KPI strip (value, change, 30-day
-  line, limit or count, toned), the layout's panels, launch bar. Panels come from the panel library (`config/homes/core/core.panels.yaml`, the
-  modules' `*.panels.yaml`); a panel whose table is absent is left out and its area re-flowed, an empty one is one line. The risk manager
-  (cockpit, wall), the trader (cockpit, books) and operations (wall, cockpit) are rebuilt on it; a person picks a layout (`action: layout`).
-  docs/architecture/ROLE_HOME_SUTRAS.md section 7.
-- **The server computes every figure a Home draws** (`HomeFigures`): KPI value and change texts, tones, sparkline series, use bullets, severity
-  chips; per-row 30-day history and extra measures on the use tables (the desk's ES; VaR by book `home_book_limits`); "Changed since" with WHY
-  (the largest moves beneath, until the `changes` engine is hosted); the backtest summary and tick strip (`home_backtest_summary`); the platform's
-  own tables and KPIs (`PlatformHome`: `home_status`, `home_health`, `home_table_days`, `home_load_log`, `home_components`; engine `platform`) and
-  exception rules (`source-down`, `source-stale`, `kind-gap`, `kind-behind`). Tables nobody serves yet are absent, not empty.
-- **The Risk and Trading landings are retired** (their templates, scripts, styles and the trading landing's console routes): signed in, `/`
-  opens `/home`; the product's page with the hero is for a visitor who is signed out (or `/?home=none`). The Risk lens opens the risk manager's
-  Home, the Trading lens the trader's. Market and World follow in phase 2.
-- **Drishti Elements 3.5.0** (tag v3.5.0; module ranges >=3.5 <4): the dense preset, the large picture, tiles, line and chips presentations, drawn cells
-  (spark, bullet, strip, chip, toned).
-
-
 ### Switches
 - **Engine and connector switches are switch-ledger entries (lane C, decision S1).** Admin → Engines records an engine's switch for its
   node, Admin → Connectors a connector's for the whole cluster, in `drishti_switch` (`enabled` an INTEGER, 1 on 0 off); the server never
@@ -113,6 +111,11 @@
   health says so). Switched on again, it answers as before. The i9a known limit "switch an engine off only while idle" is gone. Proven
   under load on the packaged server (`PackagedPackLifecycleTest`).
 
+- **Engine code never runs on the server's start thread, nor under a host lock.** Each engine has its own lifecycle thread; `limits.start-timeout` (60 s) bounds a start, a
+  start that does not return is `ENG-1017` and counted in `stuckStarts`; one scheduler thread no longer couples engines. A quarantined engine frees its sessions and its budget (`ENG-5027`).
+  An engine's `shutdown()` runs after the last call. An engine the ledger says is off does not start at the next start.
+- **Engine API 0.1.1 is the drop-in's pin**; the kit laws name inputs by key, make inputs optional and carry notes (ENGINE_DEVELOPER_GUIDE.md).
+
 ### Health
 - **The board lists the modules.** `/api/v1/admin/health` `components` carries every loaded module: the module lifecycles are synced
   when the modules have loaded (they load after the web layer; the lifecycle's own ready step could run first and see none).
@@ -123,6 +126,42 @@
   pack's row are `UP` or `DEGRADED` (or `DOWN`), never `OK`; the BLAS status is `UP` or `DEGRADED`. `drishti.py server health` and
   `doctor` read `UP`. A stream connector waiting for its broker shows the same state on Admin → Connectors as on Health: degraded (live
   updates paused), no longer "ok".
+
+
+### Memory and temp
+- **The heap is read in one place (`KernelMemory`), with one table of heap defaults** per way of starting the server (OPERATIONS_GUIDE section 14). Temp folders come from
+  configuration (`drishti.tmp-dir`, `DRISHTI_TMP_DIR`) for the server, the Python children, DuckDB, the command line and JavaCPP. Every test file has a memory ceiling.
+
+### Search
+- **One search-index rule (`SearchScope`) for Delta, Iceberg and file connectors**: which kinds are indexed, what an entry keeps, and the bytes of the index on Admin → Caches;
+  the committed lake's ceiling is 22 MB.
+
+### Modules
+- A module switched back on gets its packs again. A pack that fits is not refused because other packs clash.
+
+### Guards
+- **The microkernel guards have baselines that only shrink**, with the generated table in MICROKERNEL.md and a pin of the `drishti-api` surface; the operator-files guards
+  (`OperatorFilesGuardTest`, `test_no_operator_writes.py`, `SiteFolderGuardTest`, `NoSwitchFileWriteGuardTest`, `TempFolderGuardTest`) refuse a write under an operator root.
+
+### Phone and Help
+- **Phone:** tap targets are 44 px; an entity not yet known at the chosen "Known at" time is said in words with a link to the day as it stands.
+- **Help:** the search is bounded in time; the Elements API reference is one page per library; every page is under the 350 KB page budget. A document that is one page per
+  section keeps its anchors (`until:` on a help.yaml page, anchors that follow the split, `split: auto` for a document with no hand-made pages), and `/help/<slug>#anchor` finds
+  the page that holds the heading.
+
+### Products
+- Elements 3.5.1, Rachana 1.3.0, Lake 0.9.3 and engine API 0.1.1.
+
+### Tests and the drill
+- One shared lake as a gate step, lane servers per profile with own-server ratchets, parts and admission; lane servers stop at the end of their session and when their registry is
+  gone. A duplicate-code ratchet.
+
+### Documentation
+- **The kernel document set:** MICROKERNEL, SWITCHES, MEMORY_AND_STATE and ENGINE_DEVELOPER_GUIDE are new; LIFECYCLE, ENGINES_IN_DRISHTI and KERNEL_AND_MODULES are rewritten; two new
+  tutorials (26 Your Home, 27 Switches and connector edits); TEST_SERVERS_REPLAN is folded into TEST_HARNESS.
+
+### Upgrading from i9a
+- See RELEASE_NOTES.md, "Upgrade steps from i9a".
 
 ## 2.9.11.i9a (2026-12-01)
 
@@ -2020,7 +2059,7 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   shows the new picture (the old flow diagram is deleted) and links the page; the PDF is generated and
   checked with the other guides' (`tools/docs/md_to_pdf.py`).
 - **Banking is a module** (2.9.11.i2 + i3, wave 2, option A; [KERNEL_AND_MODULES.md section 3.3](docs/architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml),
-  [DEVELOPER_GUIDE.md section 1.7](docs/guides/DEVELOPER_GUIDE.md#17-what-a-module-can-contribute), [DISTRIBUTIONS.md section 10](docs/architecture/KERNEL_AND_MODULES.md#2010-how-it-works-as-built)).
+  [DEVELOPER_GUIDE.md section 1.7](docs/guides/DEVELOPER_GUIDE.md#17-what-a-module-can-contribute), [DISTRIBUTIONS.md section 10](docs/architecture/KERNEL_AND_MODULES.md#2010-how-it-works)).
   First-party modules: `origin: first-party` is verified against the `first-party.yaml` the build ships (ids and hash-list hashes); only
   such a module may declare a `kernel-internals:` allowance, honoured by conformance check C1 and the module class loader, and a module
   with one loads only on the exact kernel build stamped into it ("built for kernel X, this is Y: install the matching module"). One
@@ -2202,7 +2241,7 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   (`NOT_PLACED`). Banking and the other built-in modules count as placed on every node, so nothing changes for them.
 
 - **The module runtime** (2.9.11.i2 + i3, wave 1; new Maven module `drishti-module-runtime`,
-  [KERNEL_AND_MODULES.md section 10.4](docs/architecture/KERNEL_AND_MODULES.md#104-one-module-runtime-library-two-hosts),
+  [KERNEL_AND_MODULES.md section 10.4](docs/architecture/KERNEL_AND_MODULES.md),
   [DEVELOPER_GUIDE.md section 1.5](docs/guides/DEVELOPER_GUIDE.md#15-the-module-runtime)): the `.dmod` package (pack, unpack, the
   `DMOD.MF` hash list), the `module.yaml` manifest with every field of the design, discovery from the module folders (`active.yaml` or the
   highest version), the checks V1–V8 refusing with plain words (manifest, hashes, no executables, no kernel API classes in a jar, API ranges,
@@ -2371,7 +2410,7 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   notice are the control. API: `/api/v1/risk/var/system-baskets` (list, one, save, retire, export, import).
 - **Module permissions on roles:** a role carries `permissions` (today `var:system-baskets`): in configuration and packs
   (`permissions: [var:system-baskets]`), in Admin → Roles (*Permissions*) and the role API; kept as a power row (no schema change);
-  every administrator holds them ([ACCESS_MODEL.md section 8](docs/architecture/KERNEL_AND_MODULES.md#198-as-built-the-backend-phase-1-of-the-split)).
+  every administrator holds them ([ACCESS_MODEL.md section 8](docs/architecture/KERNEL_AND_MODULES.md#198-the-backend)).
 
 - **(Blank) nodes:** a row whose level column is empty, or whose source does not promote it, sits under a **(Blank)** node at that level,
   under its real parent, the deeper levels beneath it (Power BI's convention): never refused, never dropped, the totals complete. The

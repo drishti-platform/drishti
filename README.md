@@ -24,13 +24,13 @@ on one machine or a cluster. Drishti never invents a number: it shows what its s
 plain JavaScript libraries for a grid with a pivot, charts, maps, forms and live tables. Together they give BI-style dashboards and
 reports, and they make GenUI safe: an AI assistant writes a Sutra through MCP tools, Rachana checks and compiles it, Elements draws it,
 with no generated code to trust. The same parts work outside Drishti: Rachana and Elements in your own Flask or FastAPI application
-([IN_YOUR_APP](https://github.com/drishti-platform/drishti-rachana/blob/v1.3.0/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application); the GenUI kit ships with Rachana 1.1, planned for the platform),
+([IN_YOUR_APP](https://github.com/drishti-platform/drishti-rachana/blob/v1.3.0/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application); the GenUI kit ships with Rachana),
 Lake as a Delta and Iceberg library in Java or Python, Tools as shared Java utilities.
 
 Everything specific to a field comes as a **module**: its data shapes, measures, screens and rules. Banking risk, trading systems, reference data,
-external data, news and events, market data and genomics are modules today; a new field is a new module, not a new product. Each person lands on **Home** after
-signing in: the cards, the figures and the items that need them, for their role, which they can pin, hide, reorder, snooze or view as
-another role.
+external data, news and events, market data and genomics are modules today; a new field is a new module, not a new product. Each person lands on their role's **Home** after
+signing in: the key figures, the panels and the items that need them, from one template for twelve roles; they can pick a layout, pin, hide, reorder, snooze
+or view as another role.
 
 ## Sample uses
 
@@ -46,12 +46,13 @@ lollipops, an oncoprint across a cohort and a protein-engineering workbench, all
 
 Other modules work the same way: market data, trading systems, and economic and public-sector data from sources such as the World Bank and FRED.
 
-It is built from three blocks:
+It is built from four parts:
 
 | Block | What it is |
 |---|---|
-| **Kernel** | the server (Java 21, Spring Boot), domain-free: connectors and lakes, Rachana (screens written as short YAML Sutras in one grammar), the pivot and BI engines, Explain, the cluster, audit |
+| **Kernel** | the server (Java 21, Spring Boot), domain-free: connectors and lakes, Rachana (screens written as short YAML Sutras in one grammar), the pivot and BI engines, Explain, the cluster, audit; it keeps every other part running ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)) |
 | **Console** | the web tier (Python, FastAPI) in front of one kernel or a cluster; it draws what the server decides |
+| **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel |
 | **Modules** | signed `.dmod` packages that bring an industry (banking, trading systems, reference, external and news data, market data, genomics); a module declares the data it needs and never brings connectors or credentials |
 
 One build makes several products, the **distributions**: Drishti Risk, Drishti Finance, Drishti Genomics (a sample) and Drishti All.
@@ -71,8 +72,8 @@ WDI WDI-CAN <GO>                               →  a country's development indi
 
 | Folder | What it holds |
 |---|---|
-| `kernel/` | the server, its API, identity, registry, packs runtime and the module runtime (10 Maven modules) |
-| `compute/` | the compute engines: Rachana, tables, BI compute, inference |
+| `kernel/` | the server, its API, identity, registry, packs runtime and the module runtime (11 Maven modules) |
+| `compute/` | the compute libraries: Rachana, tables, BI compute, inference |
 | `modules/` | the 7 `.dmod` modules (banking, external-data, genomics, market-data, news-and-events, reference-data, trading-systems with its six source-system packs: Calypso, Endur, ICI, Murex, SwapOne, WSS) with their 25 packs |
 | `plugins/` | the 13 connector plugins, `plugins/drishti-plugin-*/` (activemq, aerospike, cassandra, delta, duckdb, iceberg, iceberg-external, jdbc, kafka, mongodb, rabbitmq, redis, s3), each with its README; their jars are packed into the server jar |
 | `drishti-console/` | the web console (Python), its launchers and its tests ([README](drishti-console/README.md)) |
@@ -151,6 +152,9 @@ Details: [IDE_GUIDE.md](docs/guides/IDE_GUIDE.md).
 | find every command and option | [CLI_REFERENCE.md](docs/guides/CLI_REFERENCE.md) |
 | use the console | [USER_GUIDE.md](docs/guides/USER_GUIDE.md), [tutorials](docs/tutorials/README.md) |
 | build a pack, a screen or a module | [BUILD_GUIDE.md](docs/guides/BUILD_GUIDE.md) |
+| understand the kernel, its parts, switches and memory | [MICROKERNEL.md](docs/architecture/MICROKERNEL.md), [SWITCHES.md](docs/architecture/SWITCHES.md), [MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md) |
+| write an engine | [ENGINE_DEVELOPER_GUIDE.md](docs/guides/ENGINE_DEVELOPER_GUIDE.md) |
+| learn by doing: your Home, switches and connector edits | [tutorial 26](docs/tutorials/26-your-home.md), [tutorial 27](docs/tutorials/27-switches-and-connector-edits.md) |
 | everything else | [docs/README.md](docs/README.md) |
 
 The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA_GUIDE.pdf), [developer quickstart](docs/QUICKSTART_DEVELOPERS.pdf) and [how it fits](HOW_IT_FITS.pdf): the documents handed to someone who has no running Drishti yet. Every other guide is read in Help, and `python3 tools/docs/md_to_pdf.py docs/X.md out.pdf` makes a PDF of any one.

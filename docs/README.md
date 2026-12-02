@@ -50,7 +50,7 @@ If you will change the code, start with [QUICKSTART_DEVELOPERS.md](QUICKSTART_DE
 | [admin/](admin/) | running Drishti: operations (with Drishti\*net, compute workers and lake maintenance), configuration, users and roles, editions, AI (model providers and MCP), performance, and the runbooks |
 | [lenses/mockups/](lenses/mockups/) | the lens mock-ups; the lens product document is [architecture/LENSES.md](architecture/LENSES.md): one product document per lens: Drishti Risk, Trading, Market and World (built), the proposed Drishti Oversight for market risk oversight, the proposed MR Cube and CCR Cube (risk cubes on one shared core, with their data contracts) the proposed CRO lens (the Chief Risk Officer's appetite view, with its mock-ups and build checklist) and the proposed CIO lens (the risk data estate and BCBS 239, with its mock-ups and build checklist); who uses each, their questions, what it answers today, the gaps and the proposals |
 | [architecture/](architecture/) | how Drishti is built: the architecture, the BI design (with the W1 model specification, Rūpaka and BI runs), the data architecture (live updates, history queries, Iceberg, reactive connectors, the content store, the database), the client renderer (with Elements and GenUI), a design study of Figma to Sutra ([FIGMA_INTEGRATION.md](plans/FIGMA_INTEGRATION.md)), the ViewModel contract, collaboration, VaR sharding, resources and scale, cluster deployment (with Drishti\*net, AWS, the Delta lake in S3 and super scale), the implementation plan, [high-performance native integration and Java 25](plans/HIGH_PERFORMANCE_NATIVE.md) (the roadmap: BLAS, the Vector API, native libraries, embedded columnar engines), the [scale strategy](guides/CLUSTER_GUIDE.md#14-scale-strategy-for-one-server) (millions of trades a day, a year of history) and the [decision records](architecture/DECISIONS.md) (ADRs, one document); [engines in Drishti](architecture/ENGINES_IN_DRISHTI.md) (engine JARs in lib/engines, bound by configuration); what is built only, a design not built is in `plans/` |
-| [plans/](plans/) | the designs not built (counterparty engines, financial crime, IFRS 9 ECL, high-performance native, Figma integration): frozen until built, then folded into a guide and deleted |
+| [plans/](plans/) | the designs not built (counterparty engines, financial crime, IFRS 9 ECL, high-performance native, Figma integration, the console on Spring Boot) and the two engine design records the code cites (ENGINE_INTEGRATION_DESIGN, R2_CUT_PLAN): frozen until built, then folded into a guide and deleted |
 | [requirements/](requirements/), [publications/](publications/) | the reference mockups and logo; the design-and-evidence presentation |
 
 There is no archive folder. An obsolete design is deleted: git keeps its history, so its live content moves into the current document
@@ -88,7 +88,8 @@ repeat.
 | Write or read a dataset: tables, relationships, measures, the expression language, row rules, masks, layers | [guides/bi/README.md › Datasets: the YAML, the expression language and the security rules](guides/bi/TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads) |
 | Ship packs, Sutras and data to servers by copying: bundle, verify, deploy, promote, roll back | [OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying) |
 | Install and run it on Windows (PowerShell, no Hadoop) | [OPERATIONS_GUIDE.md: Windows](guides/OPERATIONS_GUIDE.md#4-drishti-on-windows) |
-| Build, run and debug Drishti in IntelliJ IDEA and PyCharm | [IDE_GUIDE.md](guides/IDE_GUIDE.md) |
+| Build, run and debug Drishti in IntelliJ IDEA and PyCharm | [ENGINE_DEVELOPER_GUIDE.md](guides/ENGINE_DEVELOPER_GUIDE.md) | you write a hosted engine: the descriptor, inputs and outputs, the kit laws, building, testing with the kit and the drop-in JAR |
+| [IDE_GUIDE.md](guides/IDE_GUIDE.md) |
 | Demo or QA on Windows with your own ENDUR files, offline | [DEPLOYMENT_AND_QA_GUIDE.md › Offline QA](DEPLOYMENT_AND_QA_GUIDE.md#12-offline-qa-with-your-own-trade-files) (a QA script) |
 | Build a pack from JSON Lines, check it in CI, load data and drive the Screen Designer's review from a terminal | [CLI_REFERENCE.md](guides/CLI_REFERENCE.md) |
 | Find the right tool (command, script or page) for a job, load a large JSON export into a Delta lake, schedule loads and maintenance | [CLI_REFERENCE.md](guides/CLI_REFERENCE.md) |
@@ -163,6 +164,7 @@ repeat.
 | Load packs, switch them off and on, assign them to users | [BUILD_GUIDE.md](guides/BUILD_GUIDE.md#312-turning-packs-on) |
 | Generate a full pack from Python (Sutras, samples, guide, lake) | [BUILD_GUIDE.md › Generators](guides/BUILD_GUIDE.md) |
 | Define a connector as a file, change it without a restart, manage it in Admin → Connectors | [guides/DATA_GUIDE.md section 9](guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) |
+| Write a hosted engine (a JAR in `lib/engines`) | [ENGINE_DEVELOPER_GUIDE.md](guides/ENGINE_DEVELOPER_GUIDE.md) |
 | Choose a connector, write a new plugin and test it | [DEVELOPER_GUIDE.md](guides/DEVELOPER_GUIDE.md#10-connectors-choosing-combining-and-writing-one) |
 | Choose a connector and see a connector file for each plugin | [guides/DATA_GUIDE.md section 8](guides/DATA_GUIDE.md#8-connectors) (a section per plugin; each links to its full document under [connectors/](connectors/)) |
 | Connect your own data by doing it once | [tutorial 15](tutorials/15-connect-your-data.md) |
@@ -307,6 +309,18 @@ Every file under `docs/`, by folder. Documents marked *moved* are short pointers
 | [ARCHITECTURE.md §28](architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer) | you followed an old link to architecture/BI_MODEL_SPEC.md, architecture/BI_RUNS.md, architecture/RUPAKA.md (every old link and help address goes to the section that took it over) |
 
 ### Architecture and design (`architecture/`)
+
+**Kernel and parts.** The microkernel, its parts and how they are kept running:
+
+| Document | Read this when… |
+|---|---|
+| [MICROKERNEL.md](architecture/MICROKERNEL.md) | you want the four parts (kernel, modules, engines, connectors), what each may see, what the kernel guarantees, its limits and its guards |
+| [KERNEL_AND_MODULES.md](architecture/KERNEL_AND_MODULES.md) | you build or load a module: the package, the class loader, bindings, resolution, access and distributions |
+| [LIFECYCLE.md](architecture/LIFECYCLE.md) | you need the lifecycle states and transitions, the one health shape and the roll-up rule |
+| [ENGINES_IN_DRISHTI.md](architecture/ENGINES_IN_DRISHTI.md) | you run or host an engine: the folder, the engine file, inputs, access, licence, start, quarantine and switch-off |
+| [SWITCHES.md](architecture/SWITCHES.md) | you need the switch ledger (scopes, precedence, start, cluster) and the override store |
+| [MEMORY_AND_STATE.md](architecture/MEMORY_AND_STATE.md) | you read the heap, the caches and the temp folders in one place |
+| [TEST_HARNESS.md](architecture/TEST_HARNESS.md) | you run or write tests, lane servers and the drill |
 
 | Document | Read this when… |
 |---|---|

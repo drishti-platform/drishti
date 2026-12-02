@@ -158,8 +158,7 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
     private Refusal off(String id) {
         String why = registry.module(id).map(s -> s.on() ? "it was off when this server started; it loads at the next start" : s.reason())
                 .orElse("it is not installed");
-        String how = " (config/modules/" + id + ".yaml or DRISHTI_MODULES_" + id.toUpperCase(java.util.Locale.ROOT).replace('-', '_')
-                + "_ENABLED, then a restart)";
+        String how = " (an administrator switches it on in Admin, Modules, then it loads at the next start)";
         return new Refusal(404, "DRS-1025", "module off", "the module '" + id + "' is not on here: " + why + how, "module", id);
     }
 

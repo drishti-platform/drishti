@@ -106,8 +106,8 @@ CREATE TABLE IF NOT EXISTS drishti_design_sample (
     PRIMARY KEY (username, design_id, name)
 );
 
--- Administrators' switches (docs/admin/USER_MANAGEMENT.md): commands and packs on or off, the system of record that Drishti*net gossip spreads.
--- One row per scope (command | pack), name and grantee (* is everyone; a role once commands are granted per role); last writer wins by
+-- Administrators' switches (docs/admin/USER_MANAGEMENT.md): commands, packs, modules, engines and connectors on or off, connector writes allowed, the system of record that Drishti*net gossip spreads.
+-- One row per scope (command | pack | connector-writes | module | engine | connector), name and grantee (* is everyone; a role once commands are granted per role); last writer wins by
 -- (stamp, node), stamp being a hybrid logical clock. The log keeps every applied change (who, when, why), learned ones included, once.
 CREATE TABLE IF NOT EXISTS drishti_switch (
     id         TEXT    PRIMARY KEY,

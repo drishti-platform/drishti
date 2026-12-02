@@ -71,8 +71,7 @@ public class EngineConfiguration {
             for (EngineCatalogue.Entry e : catalogue.all()) {
                 access.moduleOfEngine(e.id()).filter(m -> !access.moduleOn(m)).ifPresent(m -> r.notInstalledBecause(e.id(),
                         "the module '" + m + "' is off: " + access.module(m).map(com.ash.drishti.registry.ModuleState::reason).orElse("")
-                                + " (config/modules/" + m + ".yaml or DRISHTI_MODULES_" + m.toUpperCase(java.util.Locale.ROOT).replace('-', '_')
-                                + "_ENABLED, then a restart)"));
+                                + " (an administrator switches it on in Admin, Modules, then it loads at the next start)"));
             }
         }
         return r;

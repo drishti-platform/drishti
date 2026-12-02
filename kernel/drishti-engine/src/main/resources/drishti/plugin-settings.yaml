@@ -105,7 +105,7 @@ plugins:
       - { name: domain, desc: "The data-domain folder under the root; may not contain `..` or start with `/`", group: connection }
       - { name: kinds, type: list, desc: "Kinds to serve (comma list); not set: every table found under the domain", group: mapping }
       - { name: "mode.*", desc: "Per-kind read mode", group: mapping }
-      - { name: "layout.*", desc: "Per-kind layout: layout.<kind>.columns (promoted document paths), layout.<kind>.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index only when it has a type-ahead or layout.<kind>.search: true (bulk kinds are not)", group: mapping }
+      - { name: "layout.*", desc: "Per-kind layout: layout.<kind>.columns (promoted document paths), layout.<kind>.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index when layout.<kind>.search says so (true or false), else when it has a type-ahead; a kind with neither is indexed unless some kind of this connector has such a key (then the layout lists exactly what is searched) or it is a bulk kind (pnl-vector, scenario-pv, exposure-path, trade-valuation, frtb-sensitivity, position-sensitivity), so a connector with no layout keys searches every kind except the bulk ones", group: mapping }
       - { name: "table.*", desc: "Per-kind table folder under the domain when it is not the kind's name (table.trade: trade_endur)", group: mapping }
       - { name: date-column, default: "business_date", desc: "Business date column", group: mapping }
       - { name: id-column, default: "id", desc: "Entity id column", group: mapping }

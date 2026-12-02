@@ -292,7 +292,10 @@ def test_a_real_pytest_run_leaves_no_lane_server(tmp_path, workers):
     env.pop("DRISHTI_PYTEST_TMP", None)
     env.pop(lane_servers.ENV_HOLDER_KIND, None)
     env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(HERE), str(console / "tests"), env.get("PYTHONPATH", "")]))
-    cmd = [sys.executable, "-m", "pytest", str(probe), "-n", workers, "--dist", "loadgroup", "-q", "-s", "-p", "no:cacheprovider"]
+    # the console's conftest needs the console's own packages (fastapi...): the interpreter the drill prepared for the console (DRISHTI_PYTHON),
+    # not the tools' uv environment this test itself runs in (which has none of them)
+    console_python = env.get("DRISHTI_PYTHON") or sys.executable
+    cmd = [console_python, "-m", "pytest", str(probe), "-n", workers, "--dist", "loadgroup", "-q", "-s", "-p", "no:cacheprovider"]
     try:
         r = subprocess.run(cmd, cwd=console, env=env, capture_output=True, text=True, timeout=300)
         assert " passed" in r.stdout, r.stdout[-2000:] + r.stderr[-1000:]

@@ -8,7 +8,7 @@
 
 **Internal. Status: S0 to S5, S6 (in part), S7 and S8a built; S8b (the lake build, lake maintenance and pack design as server jobs) to build.** Decided by the product owner on 2026-11-15: this design makes the Python console
 **thin** (the "middle path"); the move of the console to Spring Boot
-([KERNEL_AND_MODULES.md section 10](KERNEL_AND_MODULES.md#10-the-drishti-console-on-spring-boot-a-separate-ui-tier)) is decided after
+([CONSOLE_ON_SPRING_BOOT.md](../plans/CONSOLE_ON_SPRING_BOOT.md)) is decided after
 it, for i7, with the numbers this release produces (section 6). The inventory in section 2 is of `wip/i4` at `213e980d2`.
 
 **In plain words:**
@@ -458,8 +458,8 @@ first, as the upgrade guide already says.
 
 Enterprise single sign-on beyond today's OpenID Connect sign-in (SAML, Kerberos, the identity map, tokens per kernel); the
 console as a placement role and one console in front of many kernels; virtual-thread fan-out; one runtime library for the
-kernel's and the console's module hosts; a console on the Windows QA machine with Java only. These are sections 10.5, 10.6 and
-10.11 of [KERNEL_AND_MODULES.md](KERNEL_AND_MODULES.md), unchanged by this design and waiting on the decision below.
+kernel's and the console's module hosts; a console on the Windows QA machine with Java only. These are in
+[CONSOLE_ON_SPRING_BOOT.md](../plans/CONSOLE_ON_SPRING_BOOT.md), unchanged by this design and waiting on the decision below.
 
 ### 6.3 The decision table (to fill with i5's numbers)
 
@@ -923,7 +923,6 @@ bins), drishti-risk (the P&L distribution from the server's bins with its fitted
 | [x] Stress window | `drishti_stress-window.js` 281, CSS 69 | 225, CSS 52 | the candidates, by node, current against proposed, the proposals | an area of the windows' VaR with today's line, the candidates and the selected window; a click selects | the SVG chart |
 | [x] Scenario matrix (`SMAT`) | `drishti_scenario-matrix.js` 869, CSS 130 | 669, CSS 91 | the matrix (a column per date, the heat, V and E, the tail outline), each date's VaR, ES and base PV under it | line, scatter, area or bar with −VaR, base PV, the tail and the VaR scenario marked | about 400 lines of SVG and the virtualised table |
 | [x] MR lens and cube panes | `drishti_mr-lens.js` 384, CSS 99 | 392, CSS 86 | the components (the server's total row), the heat map, the ladder, the what-if | `risk.pnl-distribution` of the server's bins, a waterfall to the server's total | the string tables and SVG |
-| [x] Risk landing | `drishti_risk-landing.js` 254, CSS 97 | 249, CSS 94 | VaR by desk, exposure by counterparty (the limit use in the cell) | — | the hand-built tables |
 | [x] Exposure explorer and counterparty screens (`EXP`) | `drishti_exposure-explorer.js` 985, `drishti_exposure-charts.js` 126, `drishti_exposure.css` 142 | 967, charts deleted, CSS 109 | all nine tables (netting sets with the server's peak PFE as their total, a row drills to its scope) | `risk.exposure-profile` (EE, PFE, the server's EEPE, the limit at the page's confidence, the peak; the uncollateralised EE and a netting set's 5/25/75/95% paths as more series) | the SVG profile and its legend |
 | [x] FRTB-SA | `drishti_frtb-sa.js` 250, CSS 52 | 269, CSS 44 | class by measure, scenarios, contributions, the bucket drill, compare, the playground's sensitivities (the formula bar follows the focus) | the capital stack as horizontal bars | the hand-built tables |
 | [x] SIMM | `drishti_simm.js` 242 | 241 | the netting sets, against the counterparty, the breakdown, compare, the sensitivities | — | the hand-built tables |

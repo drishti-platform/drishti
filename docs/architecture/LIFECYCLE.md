@@ -13,12 +13,12 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
-# Lifecycle: modules, packs and connectors
+# Lifecycle and health: modules, packs, connectors and engines
 
 One lifecycle for every runtime part of Drishti. Modules, packs and connectors implement the kernel's one contract
 (`com.ash.drishti.api.lifecycle.Lifecycle`). Engines follow the engine specification
 ([drishti-engine `spec/1/SPEC.md` section 7.1](https://github.com/drishti-platform/drishti-engine/blob/develop/spec/1/SPEC.md)),
-which uses the same states and the same five transitions. This page says what each state means for each part, how the parts
+which uses the same states and the same five transitions, and are hosted as in [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md). This page says what each state means for each part, how the parts
 compose, and how an administrator drives them.
 
 ## Contents
@@ -66,8 +66,8 @@ and the drain, counts the stats (`StatsRecorder`), and raises one `LifecycleEven
   `drishti.sources.connectors-drain` for a connector) for requests in flight, and only then runs the part's own step (stop pulling).
   A failing suspend reopens the gate. A failing resume leaves the part suspended. A shutdown always ends `SHUTDOWN`; a failure while
   releasing is recorded in its event.
-- The state names are the engine specification's. Its section 7.1 is being rewritten to these five transitions. If the rewrite spells a
-  state differently, `LifecycleState` is the one place to rename it.
+- The state names are the engine specification's; the engine specification uses the same states.
+- The part types are `MODULE`, `PACK`, `CONNECTOR` and `ENGINE`. A refused transition is `409 DRS-1036`; a request to a suspended part is `503 DRS-1037`.
 
 ## 3. Packs
 
@@ -144,31 +144,72 @@ the candidate verified at boot. A part can be suspended alone; the module stays 
 
 ## 6. Engines
 
-Engines keep their own lifecycle in the engine specification, and their own paths. Composition:
+An engine has the same states and the same five transitions as every other part: `POST /api/v1/admin/engines/{id}/lifecycle/{init|start|suspend|resume|shutdown}`, one transition at a time (a second one meanwhile is `409 ENG-5020`). The detail of an engine's lifecycle (the start bound, suspend, switch-off while calls run, quarantine, scheduling) is [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 7. Composition with packs:
 
 - **Start.** A pack whose `uses.engines` names an engine that is not running still starts. This is the engine specification's section 10.3
   rule 4: no absence of an engine is a start failure. Its health is `DEGRADED`, naming the engine. The parts derived from the engine answer
   as the specification's section 10.3 says.
 - **An engine suspends or stops.** The dependent packs are **degraded, not refused and not suspended**. Only what reads the engine is
   unavailable; the rest of the pack serves.
-- **An engine shuts down.** The same as an engine suspend. The engine host's own dependency check, `DRS-1021`, still guards engines that
+- **An engine shuts down.** The same as an engine suspend. The engine host's own dependency check, `DRS-1021`, guards engines that
   need engines.
 
 ## 7. Health and stats
 
-There is one health system. `/actuator/health` gains the `lifecycle` entry beside `engines`: every part that is not `UP`, with its status
-and reasons. The entry itself is always `UP`, because a suspended or degraded part is an administrator's choice or a dependency's state,
-not the server's fault. Admin → Health shows it with the rest.
+This section is the one home of health: the shape, how it is built, how it rolls up, and where it is shown.
 
-How each part works out its health:
+### 7.1 The shape
 
-- **Connector:** the plugin's own health line, read as `SourceHealth` reads it for the health page.
+Every part answers one shape, `com.ash.engine.Health`: a state (`UP`, `DEGRADED`, `SUSPENDED`, `DOWN`; severity UP 0, DEGRADED 1, SUSPENDED 2, DOWN 3), reasons (words, never row values) and `checkedAt`. Its JSON form is `{status, reasons,
+checkedAt}`; the engine endpoints carry `state` beside `status` as well. One line of words serves the pages and the command line: `UP`,
+`UP (note)`, `DEGRADED: reason; reason`.
+
+Health is read from state the kernel already holds, never by a probe of a source, a file or a peer. A hosted engine's row is the host's last
+poll.
+
+### 7.2 The bound on a part's own check
+
+A connector's or module's own health check has 50 ms. One call is in flight per part, so a check that hangs holds nothing else. A check
+that is late once keeps the part's last verdict (its `checkedAt` shows how old); late twice in a row, the part is `DEGRADED` with
+"health check late: no answer for N ms (bound 50 ms)". A check that throws is `DEGRADED` with "health check failed: ...". A failing or late
+check never stops a start.
+
+### 7.3 Live updates paused
+
+A stream connector whose broker is away is `DEGRADED` on its own row with the one reason "live updates paused". That row is skipped by the
+overall status, the pack roll-up, the graph and the gauge, so a site with no broker is not degraded overall.
+
+### 7.4 The roll-up
+
+The overall status of a node:
+
+| Status | When |
+|---|---|
+| `DOWN` | there are no sources, or every source is `DOWN` |
+| `DEGRADED` | any source is `DOWN`, `DEGRADED` (other than live updates paused) or stale; a source failed to start; a pack has problems or is not loaded; data is late; hot reload is stopped; a connector file has problems; or an engine or module is not `UP` |
+| `UP` | none of the above |
+
+An engine or module that is `SUSPENDED`, `DEGRADED`, `FAILED` or `DOWN` makes the node `DEGRADED`, never `DOWN`. A hosted engine that is
+switched off reads `DOWN` and counts. A pack's row is `UP` or `DEGRADED`. Components are listed worst first, then by type and name.
+
+### 7.5 How each part works out its health
+
+- **Connector:** the plugin's own `health()`, answered as `Health`.
 - **Pack:** its state, its problems on disk, then the roll-up of its dependencies.
-- **Module:** its state and its parts.
+- **Module:** its state and its parts. A module's load state is `LOADED`, `OFF`, `REFUSED`, `LEAVING` or `NOT_PLACED`; the board maps it to a verdict in one place.
+- **Engine:** the host's board ([ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 7.6); an engine that is not installed is `DOWN` "not installed".
+
+### 7.6 Where it is shown
+
+`/actuator/health` carries the `lifecycle` entry (every part that is not `UP`, with status and reasons; the entry itself is always `UP`,
+because a suspended or degraded part is an administrator's choice or a dependency's state, not the server's fault), beside `engines` and
+`engineHost`. Admin → Health shows the Components table with the rest.
+
+### 7.7 Stats
 
 How each part works out its stats:
 
-- **Connector:** the router's read counters (`SourceStats`, the one place reads are counted, now with a five-minute window and p95),
+- **Connector:** the router's read counters (`SourceStats`, the one place reads are counted, with a five-minute window and p95),
   refusals at its stand-in, the plugin's cache counters, its backlog, and its last pull.
 - **Pack:** requests and refusals at its gate.
 - **Module:** the sum of its parts.
@@ -188,7 +229,7 @@ Prometheus (`/actuator/prometheus`) has one series per part, tagged `type` and `
 **Admin → Packs** shows `suspended` with who suspended it, and offers **Suspend** or **Resume**. **Admin → Connectors** shows
 `suspended (state kept)` and offers the same. Module transitions are REST only. All of them are for administrators only.
 
-The routes take the shape the i8 drop-in lane proposed, and we adopted it unchanged.
+One route table serves all four types:
 
 | Route | Does |
 |---|---|
@@ -196,13 +237,12 @@ The routes take the shape the i8 drop-in lane proposed, and we adopted it unchan
 | `GET /api/v1/admin/lifecycle/graph` | nodes, edges (edge type, optional), start order, cycle, missing dependencies |
 | `GET /api/v1/admin/{modules,packs,connectors}/{name}/lifecycle` | one part's row |
 | `POST /api/v1/admin/{modules,packs,connectors}/{name}/lifecycle/{init,start,suspend,resume,shutdown}[?cascade=true]` | one transition. The answer is the row, plus `along`: the packs a cascade took with it. |
-| `GET /api/v1/admin/{modules,packs,connectors}/{name}/health` | `ComponentHealth` |
+| `GET /api/v1/admin/{modules,packs,connectors,engines}/{name}/health` | the part's `Health` as `{status, reasons, checkedAt}` |
 | `GET /api/v1/admin/{modules,packs,connectors}/{name}/stats` | `ComponentStats` |
+| `GET /api/v1/admin/engines/{id}/lifecycle`, `POST /api/v1/admin/engines/{id}/lifecycle/{init,start,suspend,resume,shutdown}` | an engine's lifecycle row and its transitions |
+| `GET /api/v1/engines/{id}/health`, `/stats`, `/output` | the engine specification's own paths |
 
 A name that is not on this server (a pack removed, a connector never dropped in) answers `404` on every one of these routes.
-
-Engines stay on the engine specification's paths: `/api/v1/engines/{id}/health`, `/stats` and `/output`. They also have
-`/api/v1/admin/engines/{id}/...`.
 
 Personal API tokens:
 
@@ -231,7 +271,6 @@ own `503 DRS-1037`, which names the pack. The forwarding node passes it on.
 
 - Suspend and shutdown are in memory, per node. A restart starts what the site's configuration names.
 - A live table pauses because its connectors stop pulling. It is not paused separately.
-- Only the Kafka plugin implements `suspend`/`resume` so far. Other live plugins are gated by the stand-in, but they keep pulling until they
-  implement them. The banking module's `VarPvStreamPlugin` is next.
+- Only the Kafka plugin implements `suspend`/`resume`. Other live plugins are gated by the stand-in, but they keep pulling.
 - A module's API routes, such as `/api/v1/risk/var/*`, belong to the module, not to a pack. A pack's suspend does not close them; a module
   suspend or shutdown does.

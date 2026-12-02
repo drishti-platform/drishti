@@ -69,10 +69,10 @@ needs:
   - { kind: collateral-balance, contract: ">=1.0 <2", use: [read], required: false, demo: true, used-by: [COLL, EXP] }
   - { kind: credit-limit,       contract: ">=1.0 <2", use: [read], required: false, demo: true, used-by: [LIM, PREDEAL] }
 
-  # ---- market data (the capitalmarkets module's kinds once it owns the pack, question Q6)
-  - { kind: ir-curve,       contract: ">=1.0 <2", owner: capitalmarkets, use: [read], required: { for: [EXP, TVAL] }, demo: true, used-by: [EXP, CRV] }
-  - { kind: fx-spot,        contract: ">=1.0 <2", owner: capitalmarkets, use: [read], required: { for: [EXP] }, demo: true, used-by: [EXP, FX] }
-  - { kind: fx-vol-surface, contract: ">=1.0 <2", owner: capitalmarkets, use: [read], required: false, demo: true, used-by: [EXP, FXV] }
+  # ---- market data (the market-data module's kinds once it owns the pack, question Q6)
+  - { kind: ir-curve,       contract: ">=1.0 <2", owner: market-data, use: [read], required: { for: [EXP, TVAL] }, demo: true, used-by: [EXP, CRV] }
+  - { kind: fx-spot,        contract: ">=1.0 <2", owner: market-data, use: [read], required: { for: [EXP] }, demo: true, used-by: [EXP, FX] }
+  - { kind: fx-vol-surface, contract: ">=1.0 <2", owner: market-data, use: [read], required: false, demo: true, used-by: [EXP, FXV] }
 
   # ---- what it produces
   - kind: var-official

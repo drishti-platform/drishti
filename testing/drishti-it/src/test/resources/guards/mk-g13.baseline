@@ -4,11 +4,5 @@
 # Today's violations of the guard mk-g13 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
 ENG-1015 : no sentence in docs/architecture/ENGINES_IN_DRISHTI.md
 ENG-1016 : no sentence in docs/architecture/ENGINES_IN_DRISHTI.md
-ENG-5002 : no sentence in docs/architecture/ENGINES_IN_DRISHTI.md
-ENG-5010 : no sentence in docs/architecture/ENGINES_IN_DRISHTI.md
-ENG-5011 : no sentence in docs/architecture/ENGINES_IN_DRISHTI.md
 ENG-5026 : no sentence in docs/architecture/ENGINES_IN_DRISHTI.md
-ENG-5027 : no sentence in docs/architecture/ENGINES_IN_DRISHTI.md
 ENG-7003 : no sentence in docs/architecture/ENGINES_IN_DRISHTI.md
-ENG-7004 : no sentence in docs/architecture/ENGINES_IN_DRISHTI.md
-ENG-9000 : no sentence in docs/architecture/ENGINES_IN_DRISHTI.md

@@ -14,7 +14,7 @@
 
 
 # EXAMPLE (design, not built): config/console/application.yaml of a Drishti Console on Spring Boot (release 2.9.11.i4;
-# docs/architecture/KERNEL_AND_MODULES.md section 10). The console is a separate application in front of one or many kernels. Database
+# docs/plans/CONSOLE_ON_SPRING_BOOT.md). The console is a separate application in front of one or many kernels. Database
 # settings are NOT here (config/db/database.yaml, the database rules); secrets are ${secret:...} references or DRISHTI_* environment
 # variables, never values in this file.
 format: 1
@@ -25,11 +25,11 @@ server:
 spring:
   threads:
     virtual:
-      enabled: true                           # every request on a virtual thread (section 10.3)
+      enabled: true                           # every request on a virtual thread (see docs/plans/CONSOLE_ON_SPRING_BOOT.md)
 
 console:
   id: console-research                        # its node name in each cluster (role: console, section 10.5)
-  distribution: config/distributions/drishti.research.yaml   # presentation: brand, theme, lenses, Home, modules shown (section 10.6)
+  distribution: config/distributions/drishti.research.yaml   # presentation: brand, theme, lenses, Home, modules shown (see docs/plans/CONSOLE_ON_SPRING_BOOT.md)
   elements:
     train: 1.6.0                              # the Elements release train this console serves (section 11.1)
   page:
@@ -39,7 +39,7 @@ kernels:                                      # one or many; the order is the or
   - id: finance
     label: Finance
     colour-token: accent-1                    # a theme token, never a colour value
-    identity: true                            # the identity kernel: verifies sign-in, maps identity to access (section 10.11)
+    identity: true                            # the identity kernel: verifies sign-in, maps identity to access (see docs/plans/CONSOLE_ON_SPRING_BOOT.md)
     urls: [https://drishti-main.bank.example:17480, https://drishti-b.bank.example:17480]   # entry nodes; discovery as today
     audience: drishti-finance                 # the aud of every token this console mints for this kernel
     limits: { connections: 200, concurrent-calls: 400, timeout-ms: 30000 }
@@ -55,7 +55,7 @@ kernels:                                      # one or many; the order is the or
   #   prefix: uat
 
 security:
-  tokens:                                     # console -> kernel tokens (section 10.11, recommended O8)
+  tokens:                                     # console -> kernel tokens (see docs/plans/CONSOLE_ON_SPRING_BOOT.md)
     mode: console-jwt                         # or token-exchange (RFC 8693) where the site requires IdP-issued tokens
     lifetime-seconds: 120
     signing-key: ${secret:console-research-jwt-es256}   # rotated; both keys published in /.well-known/jwks.json during the overlap
@@ -111,6 +111,6 @@ security:
         claims: { username: email, groups: none }                       # groups from the Directory API or the identity map's e-mail lists
         hosted-domain: lab.example
 
-migration:                                    # during i4 only (section 10.8); deleted with the Python console
+migration:                                    # during the migration only (see docs/plans/CONSOLE_ON_SPRING_BOOT.md); deleted with the Python console
   legacy-url: http://127.0.0.1:18481          # the Python console in front mode, loopback only
   legacy-routes: config/console/legacy-routes.yaml   # the route groups not yet migrated; one owner per path

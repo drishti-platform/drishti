@@ -1816,9 +1816,9 @@ settings:
   lake-tables: news.news-topic,news.listed-company,news.news,news.quote
 ```
 
-The tables' replenish jobs live in the in-memory lake's engine file `config/engines/memory-lake.yaml`, with its switch
-`drishti.engines.memory-lake.enabled` (off as shipped: set it to `true` or turn it on in Admin → Engines, then restart, since the stores'
-caps size the direct memory at start; [OPERATIONS_GUIDE.md section 21](ADMIN_GUIDE.md#21-compute-engines-on-or-off)), or in
+The tables' replenish jobs live in the in-memory lake's engine file `config/engines/memory-lake.yaml`: the settings are in the file; the switch
+`drishti.engines.memory-lake.enabled` is off as shipped, and turning it on in Admin → Engines records a ledger entry (then restart, since the stores'
+caps size the direct memory at start; [ADMIN_GUIDE.md section 21](ADMIN_GUIDE.md#21-compute-engines-on-or-off)). The settings can also be in
 `application.local.yaml` or the environment:
 
 ```yaml

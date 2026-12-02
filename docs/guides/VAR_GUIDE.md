@@ -4213,11 +4213,9 @@ a restated date adds rows with the next `RESULT_VERSION`, and the latest version
 the format it was created in: with the format changed and the root not, the publish is refused in words (`publishError`), so give the
 new format another root. The readers follow by themselves: with `format: iceberg` the server reads the market-risk pack's `var-results`
 template (BI's reader, `plugin: delta` in the pack) as `plugin: iceberg` over `${drishti.var.official.root}` with
-the `s3.*` settings of `drishti.var.official.storage` (`OfficialReaders`). The file generated at start says so; a file never edited
-follows when the format changes (back to Delta too); an edited file is kept and the change of plugin listed under Template updates.
-`drishti.py lake demo` and `lake demo-all` leave `var-results.yaml` and `exposure-results.yaml` to the server (they read where the
-server publishes, not the demo lake); a file an earlier `lake demo` wrote (first line *Written by drishti.py lake demo*, no stamp) is
-moved to `<data>/connectors/history/` by the next build, and the server writes the stamped one at its next start. An Iceberg reader of `risk-results` is allowed as the Delta one is: read only, computed kinds only (`tools/test_contracts.py`).
+the `s3.*` settings of `drishti.var.official.storage` (`OfficialReaders`). The reader follows the format when the template decides (back to Delta too); a site file for it that sets its own plugin keeps that plugin.
+`drishti.py lake demo` and `lake demo-all` leave the readers `var-results` and `exposure-results` to the server (they read where the
+server publishes, not the demo lake). An Iceberg reader of `risk-results` is allowed as the Delta one is: read only, computed kinds only (`tools/test_contracts.py`).
 
 | Format | Append-only | 7 years |
 |---|---|---|

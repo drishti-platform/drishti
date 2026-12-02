@@ -1731,10 +1731,9 @@ BI answer the same whatever the storage. Every other dataset stays in Delta.
   `tools/lake/stores.py` writes the rows with Drishti Lake's loader (`DrishtiLakeCli load`, loader rows: no Hadoop, so it works on
   Windows), started from the server's exec jar (`lib/drishti-server-*-exec.jar`: `python tools/drishti.py build jar` makes it;
   heap `DRISHTI_LAKE_LOADER_HEAP`, default 4g). The usual 30-second heartbeat shows while it copies.
-- **Connector files:** the build writes `trade-<system>.yaml` (in `config/connectors`, or `--connectors-dir`) from the trading pack's
+- **Connector files:** the build writes `trade-<system>.yaml` (in `config/connectors`, or `--connectors-dir`) as a partial site file over the trading pack's
   template with `plugin: iceberg` and `table: {trade: trade_<system>}` (the Iceberg connector's `table.<kind>` setting,
-  as the Delta connector's), or back with `plugin: delta` when the system returns to Delta; the text it replaces is kept in
-  `<data>/connectors/history/`. One connector serves each system, never two; the trading pack's union of the three systems is unchanged.
+  as the Delta connector's), and removes the file it wrote when the system returns to Delta (a file of your own is left as it is). One connector serves each system, never two; the trading pack's union of the three systems is unchanged.
   A running server restarts a switched connector by itself (live reload); `lake demo` leaves an Iceberg file as it is.
 - **What a run keeps:** a full build without `--store` puts every system in Delta. A partial build (`--only`, `--files-only`) keeps each
   system it does not name in the store it has; `--only` with a `--store` that moves another system rebuilds that system too (it says so);
@@ -1758,7 +1757,7 @@ BI answer the same whatever the storage. Every other dataset stays in Delta.
   over each, one after the other: six trade pages, `TRD <id> 10` for each, two counterparty-trades pages, three searches and a BI model query
   (sum of `QUANTITY` by source system, currency and product type). Measured on 2026-10-21: **18 answers, the same** (only timings, the
   data-version stamps and the table generation in the provenance panel differ, as they name the storage).
-- **Maintenance:** `lake maintain` for the Delta and the Iceberg tables (`--format iceberg`; today and N business days; a Glue/REST-catalog lake is refused with a clear message, Lake 0.9.2 adds it), see
+- **Maintenance:** `lake maintain` for the Delta and the Iceberg tables (`--format iceberg`; today and N business days; a Glue/REST-catalog lake is refused with a clear message: maintain it in its catalog's own tools), see
   [ICEBERG_CONNECTOR.md, section 9](../../plugins/drishti-plugin-iceberg/README.md#retention-and-maintenance).
 - **Default:** an option; the demo default is Delta.
 

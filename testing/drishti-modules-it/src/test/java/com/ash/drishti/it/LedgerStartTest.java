@@ -26,7 +26,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * LEDGER-START (i9b review B2): an engine switched off in the switch ledger does not start at the next server start. The class's own
+ * LEDGER-START: an engine switched off in the switch ledger does not start at the next server start. The class's own
  * server is started, market-risk is switched off through {@code POST /api/v1/admin/engines}, the server is stopped and started again on
  * the same data folder (the ledger lives there), and the host view says the engine is off, not running, in its words; the start log names
  * it off. The engine file says {@code enabled: true}: the ledger is above the file.

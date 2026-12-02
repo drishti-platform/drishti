@@ -28,10 +28,9 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * Item 17 / review B5, the store's schema (section 5 of the review): {@code drishti_override} (scope, name, document, removed, version, stamp,
+ * The store's schema: {@code drishti_override} (scope, name, document, removed, version, stamp,
  * node, actor, reason, updated_at; primary key scope + name) and {@code drishti_override_log} (every earlier text) in BOTH complete schema
  * files, with no BOOLEAN or BIT column ({@code removed} is an INTEGER). {@code SchemaParityTest} then holds the two files to one shape.
- * RED until CONN-OVERRIDE adds the tables.
  */
 class OverrideSchemaTest {
 

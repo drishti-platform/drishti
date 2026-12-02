@@ -22,7 +22,7 @@ import java.util.Map;
 /**
  * The one JSON form of a {@link Health} (docs/architecture/LIFECYCLE.md section 7, decision H2): {@code status}, {@code reasons},
  * {@code checkedAt} on every endpoint and page model, so no reader depends on the record's own component name ({@code state}). The engine
- * endpoint adds {@code state} beside it for one release ({@link #withState}); and one line of words for the pages that show a sentence.
+ * endpoint adds {@code state} beside it ({@link #withState}, kept for good: readers of the engine endpoint use {@code state}); and one line of words for the pages that show a sentence.
  */
 public final class HealthView {
 
@@ -38,7 +38,7 @@ public final class HealthView {
         return m;
     }
 
-    /** As {@link #of}, with the engine endpoint's older key {@code state} beside {@code status} (kept for one release, then dropped). */
+    /** As {@link #of}, with the engine endpoint's key {@code state} beside {@code status}. Kept on purpose (decision: it stays), not a leftover to drop. */
     public static Map<String, Object> withState(Health h) {
         Map<String, Object> m = of(h);
         m.put("state", h.state().name());

@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * The temp folder is the configured one (I9B_MICROKERNEL_REVIEW.md M5, item 6): {@code java.io.tmpdir} is read only by
+ * The temp folder is the configured one (MICROKERNEL.md, section "Guards of operator files and temp folders"): {@code java.io.tmpdir} is read only by
  * {@code TempFiles} and {@code JvmTempDir} (and the test kit's child launcher, which hands the parent's value on), and no source names
  * the system folder {@code /tmp}. The baseline is empty: there is no file to add a line to.
  */

@@ -23,8 +23,8 @@ import java.lang.annotation.Target;
 import org.junit.jupiter.api.Tag;
 
 /**
- * A test written first (i9b tests-first lane) that is RED on purpose until the named blocker of the Fable review
- * ({@code /home/ashutosh/drishti-bench-scratch/plans/i9b-microkernel-review.md}) is fixed. It defines what the fixing lane must make
+ * A test written first (i9b tests-first lane) that is RED on purpose until the named blocker of the review it
+ * cites is fixed. It defines what the fixing lane must make
  * green; it is never weakened. The tag {@value #TAG} keeps it out of the default build (the parent pom's {@code excludedGroups}); run
  * them with {@code -Ddrishti.i9b.red=true}, which runs ONLY these. The lane that fixes the blocker deletes this annotation and the line
  * of {@code testing/drishti-it/src/test/resources/expected-red.txt}; {@code ExpectedRedTest} fails on an annotation the list does not

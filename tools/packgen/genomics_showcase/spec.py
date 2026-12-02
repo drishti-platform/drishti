@@ -323,6 +323,8 @@ KINDS: list[Kind] = [
 ]
 
 BY_KIND = {k.kind: k for k in KINDS}
+# the kinds the search index holds (the entities a person looks up by name; the facts and links are reached through them)
+SEARCH_KINDS = frozenset(("study-gene", "study-sample", "study-variant", "protein", "residue", "design", "design-round"))
 
 
 def kinds_of(pack: str) -> list:

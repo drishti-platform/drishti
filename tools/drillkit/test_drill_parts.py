@@ -258,6 +258,16 @@ class Admission(unittest.TestCase):
         self.assertIn("O-tools ended: 0", r.stdout)
         self.assertEqual("0", (d / "L-tools.rc").read_text().strip())
 
+    def test_drill_dry_run_prints_the_pre_check_verdicts_and_finishes_in_seconds(self):
+        import time
+        t = time.time()
+        r = subprocess.run(["bash", "tools/drill.sh", "--dry-run", "--lanes=tools"], cwd=ROOT, capture_output=True, text=True, timeout=120,
+                           env={**os.environ, "DRILL_DRY_SCALE": "3000"})
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        for what in ("maven.config revision", "maven repository", "lake cache", "wheel on PYTHONPATH", "risk home"):
+            self.assertIn("dry pre-check: " + what, r.stdout)
+        self.assertLess(time.time() - t, 60)
+
 
 class Budget(unittest.TestCase):
     def test_the_design_plan_fits_and_an_over_plan_is_refused(self):

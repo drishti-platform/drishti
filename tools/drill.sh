@@ -35,7 +35,7 @@
 #                               and modules built) is not run again by --lanes: one line says so. --regate runs it anyway.
 #   tools/drill.sh --regate     with --lanes: run the gate even when it already passed at this commit
 #   tools/drill.sh --dry-run    the admission loop alone: no gate, no servers, no tests, each selected part sleeps its budget / 60 s
-#                               (tools/drillkit/admission.sh --dry; DRILL_DRY_SCALE, --lanes picks the parts)
+#                               (tools/drillkit/admission.sh --dry; DRILL_DRY_SCALE, --lanes picks the parts); first prints the pre-check verdicts
 #   A drill never writes a tracked file: when it ends it lists any tracked file it changed and fails.
 #   DRILL_CONTAINERS=full|smoke the containers lane: full runs every Testcontainers test after the browser lane as well as the smoke test;
 #                               smoke never; default: full only when the diff since origin/main needs it (container_smoke.py full-needed)
@@ -153,7 +153,20 @@ if (( PLAN_ONLY )); then
   python3 tools/drillkit/drill_plan.py windows --parts "$plan_parts"; exit $?
 fi
 if (( DRY )); then
-  exec bash tools/drillkit/admission.sh --dry --scale "${DRILL_DRY_SCALE:-60}" --parts "$(selected_parts | paste -sd, -)"
+  # the pre-check verdicts, read only (a real drill stops on the first failure; a dry run prints them all and goes on): no server, no lake, no slot
+  _v() { echo "drill: dry pre-check: $1: $2"; }
+  _rev=$(sed -n 's/^-Drevision=//p' .mvn/maven.config 2>/dev/null | head -1)
+  _m2=$(grep -o -e '-Dmaven\.repo\.local=[^ ]*' <<< "${MAVEN_OPTS:-} ${DRILL_MVN_ARGS:-}" | head -1 | cut -d= -f2-)
+  _v "maven.config revision" "${_rev:-none}"
+  if [[ -z "$_m2" ]]; then _v "maven repository" "FAIL no -Dmaven.repo.local (Maven would use ~/.m2)"
+  elif [[ -n "$_rev" ]] && compgen -G "$_m2/com/ash/drishti/*/$_rev" >/dev/null; then _v "maven repository" "FAIL $_m2 holds revision $_rev (delete com/ash/drishti/*/$_rev)"
+  else _v "maven repository" "ok $_m2 (holds no $_rev)"; fi
+  [[ -d "${DRISHTI_LAKE_CACHE:-}" ]] && _v "lake cache" "ok $DRISHTI_LAKE_CACHE" || _v "lake cache" "MISSING ${DRISHTI_LAKE_CACHE:-DRISHTI_LAKE_CACHE not set}"
+  _w="${PYTHONPATH%%:*}"
+  [[ "$_w" == *.whl && -f "$_w" ]] && _v "wheel on PYTHONPATH" "ok $_w" || _v "wheel on PYTHONPATH" "MISSING first entry '${_w:-empty}' (place the pinned wheel in lib/wheels)"
+  [[ -d "${DRISHTI_RISK_HOME:-}" ]] && _v "risk home" "ok $DRISHTI_RISK_HOME" || _v "risk home" "MISSING ${DRISHTI_RISK_HOME:-DRISHTI_RISK_HOME not set}"
+  # the admission loop alone, its parts sleeping budget / scale seconds: seconds, not the minutes of a real part
+  ADMIT_EVERY="${ADMIT_EVERY:-1}" exec bash tools/drillkit/admission.sh --dry --scale "${DRILL_DRY_SCALE:-1200}" --parts "$(selected_parts | paste -sd, -)"
 fi
 
 # the Python of the tests: DRISHTI_PYTHON (passed in from outside: any interpreter with drishti-console/requirements-test.txt), else

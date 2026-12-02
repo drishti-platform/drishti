@@ -171,7 +171,7 @@ async def _worker_session(ctx) -> None:
 
 
 def unique(request, name: str) -> str:
-    """A name no other test of the drill uses: ``t<lane><worker>-<8 hex of the test's id>-<name>`` (TEST_SERVERS_REPLAN.md (a) and revision 3, isolation of
+    """A name no other test of the drill uses: ``t<lane><worker>-<8 hex of the test's id>-<name>`` (TEST_HARNESS 3.32, isolation of
     saves). Every design, report, dataset, basket, upload, workspace and pack a test makes on the common server is named with it, and the
     test asserts on its own items, never on totals."""
     import hashlib

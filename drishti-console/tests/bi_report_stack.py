@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The report browser tests' stack (Rupaka phase 3). ``ReportStack`` is the lane's common server (docs/plans/TEST_SERVERS_REPLAN.md:
+"""The report browser tests' stack (Rupaka phase 3). ``ReportStack`` is the lane's common server (docs/architecture/TEST_HARNESS.md section 3.32:
 tools/lane_profile.py, sign-in on, compute on, every shipped BI sample over the shared lake) with a file's own BI content added under its own
 names: the profile's fixtures are what a test computes its figures from (the connectors ``test-trades`` and ``test-valuations``: 60 trades on
 each of two business days; the model ``test-trades-basic`` and the report ``test-trades-overview``: the shipped trades-basic and

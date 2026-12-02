@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
 #
 # Test classes that start their own packaged server (PackagedServer.start), allowed by OwnTestServersTest (the owner's rule: ONE built lake
-# and ONE server per lane, shared by the classes; docs/plans/TEST_SERVERS_REPLAN.md, section (c)). Every other class asks the lane's server
+# and ONE server per lane, shared by the classes; docs/architecture/TEST_HARNESS.md section 3.32). Every other class asks the lane's server
 # of a profile, PackagedServer.shared(Profile) (engine: the release default routes; in-tree: all four routes in-tree), on the one shared lake;
 # a pair class (engine against in-tree) asks both, and a heap-tier run the same two on that tier (Profile.onTier).
 # Every server reads the ONE shared lake (PackagedServer.sharedLake: var_stack.shared_cache_folder()); an own server takes one of the

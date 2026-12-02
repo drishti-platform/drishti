@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The ratchet on browser test files that start a Drishti server of their own (docs/plans/TEST_SERVERS_REPLAN.md, section (e)).
+"""The ratchet on browser test files that start a Drishti server of their own (docs/architecture/TEST_HARNESS.md section 3.32).
 
 Every query and view test runs on the lane's common server (wb_live.lane_stack, tools/lane_profile.py). A test file that starts a server of
 its own is found by reading its code (an AST scan, never by running it): a ``_stack`` call with settings, a folder, a heap or sign-in of its

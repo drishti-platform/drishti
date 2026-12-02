@@ -73,7 +73,7 @@ def _gb(v: str) -> float:
 
 def test_every_jvm_a_python_test_starts_has_a_modest_heap():
     """java_cmd's default heap (a JVM whose arguments name none) is at most 4 GB; the one test-started JVM above it is the drill's common
-    server (tools/lane_profile.py HEAP, 8g: the whole browser lane's users on one server, TEST_SERVERS_REPLAN revision 5, to be lowered
+    server (tools/lane_profile.py HEAP, 8g: the whole browser lane's users on one server, TEST_HARNESS 3.32, to be lowered
     from its measured heap after collection). Neither may grow."""
     sys.path.insert(0, str(ROOT / "tools"))
     import javacmd

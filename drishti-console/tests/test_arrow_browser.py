@@ -49,7 +49,7 @@ WIDE = """() => document.documentElement.scrollWidth > document.documentElement.
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    """The lane's common server over the shared lake (the VaR explorer's data; TEST_SERVERS_REPLAN)."""
+    """The lane's common server over the shared lake (the VaR explorer's data; TEST_HARNESS 3.32)."""
     yield from var_server(tmp_path_factory, shared_lake(tmp_path_factory), shared=True)
 
 

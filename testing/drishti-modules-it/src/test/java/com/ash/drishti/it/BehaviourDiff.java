@@ -25,7 +25,7 @@ import java.util.List;
  * default (no {@code path}), against the recorded i7n shapes: the keys of the recorded answers all there (additions only), the goldens equal
  * (250 scenarios, USD), BANK VaR 167,372,692 and ES 210,131,972, DESK:RATES VaR 74,633,680 and ES 79,246,576. Green before the flip; it must
  * stay green after: the day the default is the engine, this is the behaviour diff the drill reads. One class a family
- * ({@link BehaviourDiffVarTest}, {@link BehaviourDiffExposureTest}, {@link BehaviourDiffSimmTest}: each under 300 s, TEST_SERVERS_REPLAN (c)),
+ * ({@link BehaviourDiffVarTest}, {@link BehaviourDiffExposureTest}, {@link BehaviourDiffSimmTest}: each under 300 s, TEST_HARNESS 3.32),
  * all three on the lane's server of the release default ({@link PackagedServer.Profile#ENGINE}) over the one shared lake; the cases of T1 to
  * T3 (no case names a cause here: none is expected short). The three floors of answers compared (more than 80, 55 and 13) add up to the
  * one class's floor they replace (more than 150).

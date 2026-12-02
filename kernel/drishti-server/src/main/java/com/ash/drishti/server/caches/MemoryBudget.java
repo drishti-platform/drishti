@@ -85,6 +85,31 @@ public final class MemoryBudget implements AutoCloseable {
 
         /** Gives back up to {@code bytes} borrowed over the floors (warm sessions, then warm state); answers what was given. */
         long yieldWarm(long bytes);
+
+        /** Level 2 of the governor: closes idle sessions no call leases (least recently used first, pinned ones after their warm state); answers the bytes given. */
+        default long yieldIdle(long bytes) {
+            return 0;
+        }
+
+        /** Level 3: refuses new session opens for {@code how long} ({@code ENG-5002}); open sessions are served. */
+        default void refuseOpens(java.time.Duration howLong) {
+        }
+
+        /** Level 4: cancels the request that has allocated most, in the engine furthest over its floor; answers it in words, or null when none. */
+        default String cancelHeaviest() {
+            return null;
+        }
+
+        /** The out-of-memory culprit rule: an engine was quarantined by an out-of-memory error (the governor runs level 2 once). */
+        default void culprit() {
+        }
+    }
+
+    private final MemoryGovernor governor = new MemoryGovernor();
+
+    /** The governor (MK-3): the ladder above the squeeze. */
+    public MemoryGovernor governor() {
+        return governor;
     }
 
     private volatile Engines engines;
@@ -133,6 +158,11 @@ public final class MemoryBudget implements AutoCloseable {
     }
 
     /** The engine host joins: its slices show in the ledger, and a squeeze asks it for what the engines borrowed. */
+    /** The engines pool's hooks now (none until the engine host joins). */
+    public Engines engines() {
+        return engines;
+    }
+
     public void engines(Engines e) {
         engines = e;
     }
@@ -248,6 +278,7 @@ public final class MemoryBudget implements AutoCloseable {
 
     /** Shares every pool again by what its members hold now (the server calls it every 15 s; an idle member that fills is given more). */
     public void rebalance() {
+        governor.tick(System.currentTimeMillis());
         pools.values().forEach(this::apply);
     }
 
@@ -271,6 +302,7 @@ public final class MemoryBudget implements AutoCloseable {
                 LOG.warn("memory: the engines could not give back what they borrowed: {}", x.toString());
             }
         }
+        governor.reading(e, now);                                        // levels 2 to 4 above the squeeze (level 1)
         squeezedUntil = now + 60_000;
         int total = squeezes.incrementAndGet();
         pools.values().forEach(this::apply);
@@ -489,6 +521,7 @@ public final class MemoryBudget implements AutoCloseable {
         m.put("squeezeAt", squeezeAt);
         m.put("squeezes", squeezes.get());
         m.put("squeezed", System.currentTimeMillis() < squeezedUntil);
+        m.put("governor", governor.describe());
         List<Map<String, Object>> ps = new java.util.ArrayList<>();
         for (Pool p : pools.values()) {
             Map<String, Object> x = new LinkedHashMap<>();

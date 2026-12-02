@@ -77,6 +77,12 @@ none) keeps a date used within it from being closed for `hot` alone; memory wins
 first, before the caches are halved (the squeeze waits for them up to two seconds). A floor, a pinned session and a session a call holds are
 never taken. A quarantined engine (`ENG-5027`) is released when its last call ends: its sessions close and its budget leaves the pool.
 
+**The governor.** A ladder above the squeeze: each further reading over the line (at least five seconds apart) climbs one level, each full
+minute without one falls one. Level 1 is the squeeze above. Level 2 closes the sessions no call leases, the least recently used first (their
+warm state, then the pinned ones, after). Level 3 refuses new session opens for a minute (`ENG-5002`, "memory is short"); open sessions are
+served. Level 4 cancels the request that allocated most, and is never reached without a minute at level 3. An engine quarantined by an
+out-of-memory error runs level 2 once. The level, when it was entered and the last act are on Admin → Caches (`governor`).
+
 **Answers.** The answers of the engines are kept by `engine.answers` in the cache budget, one answer cache for each engine, together within that
 pool's share and split by the engines' floors; an engine that is switched off keeps a share of zero. Its entries, bytes, hits and misses are
 on Admin → Caches.

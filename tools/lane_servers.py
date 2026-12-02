@@ -27,8 +27,8 @@ Java alike, asks the same server of a profile. Else ``DRISHTI_LANE_DIR``: the la
 attaches to the very server the parallel run used); unset, the caller's default (the test run's shared folder). A server of a profile is
 keyed by the profile, the exec jar's digest and the lake's hash (:func:`profile_key`): a rebuilt jar or another lake is another server.
 
-``slot("own", 2)``: a server a test must have to itself (a start-time setting, or the start is the test) takes one of a few slots of the
-registry first, so the drill never runs more than its profiles' servers plus two own ones. The slots are POSIX record locks (``lockf``) on
+``slot("own", 3)``: a server a test must have to itself (a start-time setting, or the start is the test) takes one of a few slots of the
+registry first, so the drill never runs more than its profiles' servers plus three own ones. The slots are POSIX record locks (``lockf``) on
 ``<registry>/slots/<name>-<i>.lock``, the locks Java's ``FileChannel.lock`` takes on Linux and macOS, so a Java fork and a pytest worker
 count against the same slots. ``DRISHTI_LANE_SERVERS=0`` turns lane servers off (every caller starts its own, as before).
 

@@ -32,7 +32,7 @@ import org.springframework.context.annotation.Configuration;
 public class CachesConfiguration {
 
     /** The one cache budget (D3): a share of the heap in weighted pools; the connectors' and engines' byte-weighed caches join it. */
-    @Bean
+    @Bean(destroyMethod = "close")
     public MemoryBudget memoryBudget(MemoryProperties props) {
         MemoryBudget b = new MemoryBudget(props.cacheShare(), props.weights(), props.squeezeAt(), com.ash.drishti.server.caches.MemoryBudget.heapBytes(),
                 props.inFlightShare());
@@ -69,6 +69,10 @@ public class CachesConfiguration {
                     if (x == null) {
                         return;
                     }
+                    if (x.closed()) {
+                        return;
+                    }
+                    x.restore();                                            // the minute of a squeeze is over (no thread per squeeze)
                     x.rebalance();
                 }
             } catch (InterruptedException ie) {

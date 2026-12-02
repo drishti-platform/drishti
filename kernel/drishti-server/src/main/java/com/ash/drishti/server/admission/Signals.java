@@ -35,7 +35,7 @@ import javax.management.openmbean.CompositeData;
  * What busy protection reads (docs/guides/OPERATIONS_GUIDE.md, "Busy protection"): the heap after the last clean-up, the requests being
  * answered, the free disk. The loads running and the open dates' heap are told to the gate by the engines themselves.
  */
-public interface Signals {
+public interface Signals extends AutoCloseable {
 
     /**
      * The heap in use after the last collection that cleaned the old generation (a full collection, a mixed collection, or the end of a
@@ -71,6 +71,11 @@ public interface Signals {
         return 0;
     }
 
+    /** Stops listening to the collectors (the live signals remove their listeners); none for a hand-fed one. */
+    @Override
+    default void close() {
+    }
+
     /** The JVM's own readings: a listener on every collector's notifications, the in-flight counter, the disk of {@code dataDir}. */
     static Signals live(AtomicInteger inFlight, Path dataDir) {
         HeapAfterGc heap = new HeapAfterGc();
@@ -78,6 +83,11 @@ public interface Signals {
         long max = com.ash.drishti.server.caches.MemoryBudget.heapBytes();
         LongSupplier disk = () -> com.ash.drishti.server.disk.DiskBudget.usable(dataDir);
         return new Signals() {
+            @Override
+            public void close() {
+                heap.close();
+            }
+
             public long heapAfterGcBytes() {
                 return heap.bytes();
             }
@@ -174,18 +184,36 @@ public interface Signals {
             return false;
         }
 
+        private final java.util.List<Object[]> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
         void listen() {
+            java.lang.ref.WeakReference<HeapAfterGc> me = new java.lang.ref.WeakReference<>(this);
             for (GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {
                 if (gc instanceof NotificationEmitter em) {
-                    em.addNotificationListener((n, h) -> {
-                        if (!"com.sun.management.gc.notification".equals(n.getType()) || !(n.getUserData() instanceof CompositeData cd)) {
+                    javax.management.NotificationListener l = (n, h) -> {
+                        HeapAfterGc x = me.get();
+                        if (x == null || !"com.sun.management.gc.notification".equals(n.getType()) || !(n.getUserData() instanceof CompositeData cd)) {
                             return;
                         }
                         com.sun.management.GarbageCollectionNotificationInfo info = com.sun.management.GarbageCollectionNotificationInfo.from(cd);
-                        onCollection(info.getGcAction(), used(info.getGcInfo().getMemoryUsageBeforeGc()), used(info.getGcInfo().getMemoryUsageAfterGc()));
-                    }, null, null);
+                        x.onCollection(info.getGcAction(), used(info.getGcInfo().getMemoryUsageBeforeGc()), used(info.getGcInfo().getMemoryUsageAfterGc()));
+                    };
+                    em.addNotificationListener(l, null, null);
+                    listeners.add(new Object[] {em, l});
                 }
             }
+        }
+
+        /** Removes the collector listeners {@link #listen()} added. */
+        void close() {
+            for (Object[] l : listeners) {
+                try {
+                    ((NotificationEmitter) l[0]).removeNotificationListener((javax.management.NotificationListener) l[1]);
+                } catch (javax.management.ListenerNotFoundException ignore) {
+                    // already removed
+                }
+            }
+            listeners.clear();
         }
 
         private static Map<String, Long> used(Map<String, MemoryUsage> m) {

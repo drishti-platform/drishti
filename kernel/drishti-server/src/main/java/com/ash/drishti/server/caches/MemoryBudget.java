@@ -31,7 +31,7 @@ import org.slf4j.LoggerFactory;
  * squeeze order are halved for a minute. The open dates' skeletons are not in it (bounded by {@code hot-dates}); hot files and the page
  * cache are outside the heap (the disk budget covers them).
  */
-public final class MemoryBudget {
+public final class MemoryBudget implements AutoCloseable {
 
     /** The heap in bytes: the one read of the server (kernel sites call this; modules and plugins call {@code KernelMemory}). */
     public static long heapBytes() {
@@ -89,8 +89,13 @@ public final class MemoryBudget {
 
     private volatile Engines engines;
     private final long heapMax;
-    private final Map<String, Pool> pools = new LinkedHashMap<>();
+    private volatile Map<String, Pool> pools = new LinkedHashMap<>();
     private volatile long squeezedUntil;
+    private volatile boolean closed;
+    /** A squeeze is running on its one short-lived thread (the listener starts none while it is). */
+    private final java.util.concurrent.atomic.AtomicBoolean squeezing = new java.util.concurrent.atomic.AtomicBoolean();
+    /** The GC notification listeners {@link #watchHeap} added, removed by {@link #close()}. */
+    private final List<Object[]> listeners = new CopyOnWriteArrayList<>();
     private final java.util.concurrent.atomic.AtomicInteger squeezes = new java.util.concurrent.atomic.AtomicInteger();
 
     public MemoryBudget(double share, Map<String, Integer> weights, double squeezeAt, long heapMax) {
@@ -161,6 +166,9 @@ public final class MemoryBudget {
 
     /** Joins a cache to a pool and gives every member of it its share now. */
     public void join(String pool, Member m) {
+        if (closed) {
+            return;
+        }
         Pool p = pools.get(pool);
         if (p == null) {
             throw new IllegalArgumentException("no memory pool " + pool + "; the pools: " + pools.keySet());
@@ -257,17 +265,10 @@ public final class MemoryBudget {
         long now = System.currentTimeMillis();
         Engines e = engines;
         if (e != null) {                                                // first the engines' loans (design S2): warm by definition
-            Thread t = Thread.ofVirtual().name("drishti-memory-squeeze-engines").start(() -> {
-                try {
-                    e.yieldWarm(Long.MAX_VALUE);                        // every byte borrowed over a floor; never a floor, a pin or a call's
-                } catch (RuntimeException x) {
-                    LOG.warn("memory: the engines could not give back what they borrowed: {}", x.toString());
-                }
-            });
             try {
-                t.join(ENGINES_YIELD_WAIT_MS);                          // bounded: the caches are halved after it either way
-            } catch (InterruptedException x) {
-                Thread.currentThread().interrupt();
+                e.yieldWarm(Long.MAX_VALUE);                            // every byte borrowed over a floor; never a floor, a pin or a call's
+            } catch (RuntimeException x) {
+                LOG.warn("memory: the engines could not give back what they borrowed: {}", x.toString());
             }
         }
         squeezedUntil = now + 60_000;
@@ -287,9 +288,6 @@ public final class MemoryBudget {
         return true;
     }
 
-    /** How long a squeeze waits for the engines' yield before it halves the caches. */
-    static final long ENGINES_YIELD_WAIT_MS = 2_000;
-
     /** Which collections are readings of the old generation (i9b M2): young pauses are not; they leave dead large arrays behind. */
     public enum Kind { FULL, CONCURRENT }
 
@@ -307,6 +305,7 @@ public final class MemoryBudget {
     synchronized boolean reading(Kind kind, long oldUsedAfter, long oldMax, long nowMillis) {
         if (oldUsedAfter < squeezeAt * oldMax) {
             overSince = -1;
+            restore();                                                  // under the line: the minute may be over (one restore path)
             return false;
         }
         if (kind == Kind.FULL) {
@@ -326,10 +325,70 @@ public final class MemoryBudget {
 
     /** Back to the full shares (the minute passed). */
     public void restore() {
-        if (squeezedUntil != 0 && System.currentTimeMillis() >= squeezedUntil) {
+        if (!closed && squeezedUntil != 0 && System.currentTimeMillis() >= squeezedUntil) {
             squeezedUntil = 0;
             pools.values().forEach(this::apply);
         }
+    }
+
+    /**
+     * One reading of the old generation, on the JMX Notification Thread: decides only. A squeeze starts at most once a minute and never
+     * while one runs, on one short-lived virtual thread (the engines' yield runs inside it); nothing waits on the caller.
+     * {@code true} when a squeeze was started.
+     */
+    boolean collected(boolean full, long oldUsedAfter, long oldMax, long nowMillis) {
+        if (!reading(full ? Kind.FULL : Kind.CONCURRENT, oldUsedAfter, oldMax, nowMillis) || closed) {
+            return false;
+        }
+        if (System.currentTimeMillis() < squeezedUntil) {
+            squeezesUnlogged.incrementAndGet();                         // already squeezed this minute: counted, nothing started
+            return false;
+        }
+        if (!squeezing.compareAndSet(false, true)) {
+            return false;
+        }
+        String saw = "the old generation held " + (oldUsedAfter >> 20) + " MB after "
+                + (full ? "a full collection" : "two concurrent cycles " + SQUEEZE_HOLD_MS / 1000 + " s or more apart");
+        boolean started = false;
+        try {
+            Thread.ofVirtual().name("drishti-memory-squeeze").start(() -> {
+                try {
+                    squeeze(saw);
+                } finally {
+                    squeezing.set(false);
+                }
+            });
+            started = true;
+        } finally {
+            if (!started) {
+                squeezing.set(false);
+            }
+        }
+        return true;
+    }
+
+    /** Stops watching and lets go: the GC listeners are removed, the engines, pools and off-heap pools dropped. Safe to call twice. */
+    @Override
+    public void close() {
+        closed = true;
+        for (Object[] l : listeners) {
+            try {
+                ((javax.management.NotificationEmitter) l[0]).removeNotificationListener((javax.management.NotificationListener) l[1]);
+            } catch (javax.management.ListenerNotFoundException ignore) {
+                // already removed
+            }
+        }
+        listeners.clear();
+        engines = null;
+        Map<String, Pool> ps = pools;
+        pools = Map.of();
+        ps.values().forEach(p -> p.members().clear());
+        offHeap.clear();
+    }
+
+    /** True once {@link #close()} has run (the periodic rebalance stops). */
+    public boolean closed() {
+        return closed;
     }
 
     public double squeezeAt() {
@@ -338,7 +397,7 @@ public final class MemoryBudget {
 
     /**
      * Listens to the collectors of the old generation: a full collection, or two concurrent cycles 5 s apart, that leave the old
-     * generation over {@code squeeze-at} are a {@link #squeeze}, and a minute later {@link #restore}. Young pauses are ignored. A JVM
+     * generation over {@code squeeze-at} are a {@link #squeeze}; the periodic rebalance (or the next reading under the line) restores after the minute. Young pauses are ignored. A JVM
      * without collector notifications is not watched.
      */
     public void watchHeap() {
@@ -365,9 +424,9 @@ public final class MemoryBudget {
                 continue;
             }
             any = true;
-            em.addNotificationListener((n, h) -> {
+            javax.management.NotificationListener l = (n, h) -> {
                 MemoryBudget x = me.get();
-                if (x == null || !com.sun.management.GarbageCollectionNotificationInfo.GARBAGE_COLLECTION_NOTIFICATION.equals(n.getType())) {
+                if (x == null || x.closed || !com.sun.management.GarbageCollectionNotificationInfo.GARBAGE_COLLECTION_NOTIFICATION.equals(n.getType())) {
                     return;
                 }
                 com.sun.management.GarbageCollectionNotificationInfo info = com.sun.management.GarbageCollectionNotificationInfo
@@ -377,20 +436,10 @@ public final class MemoryBudget {
                 if (action == null || action.contains("minor") || after == null) {
                     return;                                             // a young pause is not a reading of the old generation
                 }
-                boolean full = action.contains("major");
-                if (x.reading(full ? Kind.FULL : Kind.CONCURRENT, after.getUsed(), oldMax, System.currentTimeMillis())) {
-                    x.squeeze("the old generation held " + (after.getUsed() >> 20) + " MB after "
-                            + (full ? "a full collection" : "two concurrent cycles " + SQUEEZE_HOLD_MS / 1000 + " s or more apart"));
-                    Thread.ofVirtual().start(() -> {
-                        try {
-                            Thread.sleep(61_000);
-                        } catch (InterruptedException ie) {
-                            Thread.currentThread().interrupt();
-                        }
-                        x.restore();
-                    });
-                }
-            }, null, null);
+                x.collected(action.contains("major"), after.getUsed(), oldMax, System.currentTimeMillis());
+            };
+            em.addNotificationListener(l, null, null);
+            listeners.add(new Object[] {em, l});
         }
         if (!any) {
             LOG.info("memory: no collector reports to listeners; the heap is not watched for squeezes");

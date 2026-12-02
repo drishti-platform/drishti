@@ -139,8 +139,8 @@ elif [[ "$MODE" == docs && -n "$non_docs" ]]; then
 fi
 echo "drill: mode = $MODE$([[ $GATE_ONLY == 1 ]] && echo ' (gate only)')$([[ $PUSH == 0 ]] && echo ' (no push)')$([[ $KEEP_GOING == 1 ]] && echo ' (keep going)')"
 
-# the i9a drill's exact arguments (risk home, recorded file, -Dspeed.exposure, absolute DRISHTI_PYTHON): tools/drill-i9a.env, or DRILL_ENV_FILE
-DRILL_ENV_FILE="${DRILL_ENV_FILE:-$(pwd -P)/tools/drill-i9a.env}"
+# the i9b drill's exact arguments (risk home, recorded file, -Dspeed.exposure, absolute DRISHTI_PYTHON): tools/drill-i9b.env, or DRILL_ENV_FILE
+DRILL_ENV_FILE="${DRILL_ENV_FILE:-$(pwd -P)/tools/drill-i9b.env}"
 if [[ -f "$DRILL_ENV_FILE" ]]; then
   # shellcheck disable=SC1090
   . "$DRILL_ENV_FILE"; echo "drill: arguments from $DRILL_ENV_FILE (DRILL_MVN_ARGS=$DRILL_MVN_ARGS)"
@@ -242,7 +242,7 @@ for v in $removed; do unset "$v"; done
 pre_fail() { echo "drill: pre-check failed: $*" >&2; exit 1; }
 # Maven reads its repository from -Dmaven.repo.local, never ~/.m2
 m2=$(grep -o -e '-Dmaven\.repo\.local=[^ ]*' <<< "${MAVEN_OPTS:-} ${DRILL_MVN_ARGS:-}" | head -1 | cut -d= -f2-)
-[[ -n "$m2" ]] || pre_fail "no -Dmaven.repo.local in MAVEN_OPTS or DRILL_MVN_ARGS (set DRISHTI_LOCAL_MAVEN_REPO in tools/drill-i9a.env); Maven would use ~/.m2"
+[[ -n "$m2" ]] || pre_fail "no -Dmaven.repo.local in MAVEN_OPTS or DRILL_MVN_ARGS (set DRISHTI_LOCAL_MAVEN_REPO in tools/drill-i9b.env); Maven would use ~/.m2"
 # a repository that holds this revision's own artefacts is read before the reactor's (and the SDK build test puts it ahead of the SDK's own)
 rev=$(sed -n 's/^-Drevision=//p' .mvn/maven.config | head -1)
 if [[ -n "$rev" ]]; then

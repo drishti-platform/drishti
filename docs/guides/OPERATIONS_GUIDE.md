@@ -925,8 +925,7 @@ and secrets and embedded applications declared in configuration; Python and Java
   DRISHTI_MODULES_BANKING_ENABLED=false java -jar lib/drishti-server-*-exec.jar     # off for one run
   ```
 
-  The banking API is under `/api/v1/risk/…`; the older paths answer with a `Deprecation: true` header and a `Link` to the new path: move
-  scripts to the new paths.
+  The banking API is under `/api/v1/risk/…`.
 - **A module that fails at run time.** The server watches the calls it makes into a module's code (its routes, kinds, functions, extensions,
   vocabulary and AI tools). An exception is the module's own business and never counts; an error of the Java runtime does (a class that does
   not link, a stack overflow, out of memory). `drishti.modules.guard.faults` of them (default 3) within `drishti.modules.guard.window`
@@ -3548,6 +3547,8 @@ codes whose cause or fix needs more than the meaning.
 | `DRS-1013` | history queries: no data in the range: widen it (`TRD X 3M`) or move the date |
 | `DRS-1014` | history queries: the connector did not answer within `drishti.history.timeout` (10 s), or `max-concurrent` history requests ran: a shorter range, or raise `timeout` and look at the connector |
 | `DRS-1015` | the connector of the kind is restarting (its file changed, a retry) and was not back within 30 s (`503`): Admin → Connectors shows why the start is slow or failed |
+| `DRS-1039` | a call into a module's code ended with an error of the Java runtime (HTTP 500: a class that does not link, a stack overflow): that call failed and the module call guard counted it. Repeated faults take the surface out (`DRS-1050`); the module's vendor needs the stack trace in the server log |
+| `DRS-1050` | a surface of a module (its routes, kinds, functions, extensions) is out after repeated faults (HTTP 503; the answer names the time of the next trial): wait for the cool-down (`drishti.modules.guard.cool-down`, 5 minutes), or shut the module down and start it again from its lifecycle, or restart the server; the cause is in the log beside the faults |
 | `DRS-1016` | a command an administrator turned off (HTTP 403; *<CMD> is not active on this server*): an administrator turns it on again in Functions (`FUNC`, or `drishti.py server commands`); the history says who, when and why |
 | `DRS-1017` | a pack refused by the server's edition (HTTP 403): add it to the edition's `packs.enabled`, or `drishti.edition-spec.packs.allow-only: false` ([ADMIN_GUIDE.md](ADMIN_GUIDE.md)) |
 | `DRS-1020` | a compute engine runs on no server of the cluster (HTTP 404; its words, menus and pages are gone): its switch is off or it is `blocked` by an engine it needs. Admin → Engines or `drishti.py server engines on <engine> --with-needs --reason ...` ([ADMIN_GUIDE.md](ADMIN_GUIDE.md)) |

@@ -780,6 +780,7 @@ Calc needs the `calc` power and `drishti.calc.enabled` (the Labs switch, off as 
 | Method | Path | Notes |
 |---|---|---|
 | `GET` | `/calc/settings` | `{enabled, allowed, maxColumnRows, maxSnippetChars}`: whether Calc is on and whether the caller may use it |
+| `POST` | `/calc/stats/{fn}` | one risk statistic over the numbers in the body, computed by the server (Calc only asks; nothing is written): `fn` is `max-drawdown` (`{values}`), `sharpe` (`{pnl}`, optional periods), `hhi` (`{amounts}`), `frtb-bucket-charge` or `frtb-across-buckets`; an unknown name is `400` listing the names. Needs Calc on and the `calc` power |
 | `GET` | `/me/calc-snippets` | your saved snippets `[{name, description, kind, code, updatedAt}]` |
 | `PUT` · `DELETE` | `/me/calc-snippets/{name}` | save `{code, description?, kind?}` (the name is 1 to 80 letters, digits, spaces and `. _ ( ) -`; `code` at most the server's `drishti.calc.max-snippet-chars`, 50,000) → the snippet; delete → `204`, `404 DRS-1001` when there is none |
 | `GET` | `/search/columns/{kind}?paths=mtm,book&limit=` | as-of. Whole columns of a kind on the business date, as the source that keeps the fields as columns holds them, masked as a search is; without `paths`, the fields kept as columns. `400 DRS-5001` when no source of the kind keeps columns. Needs Calc and the kind |

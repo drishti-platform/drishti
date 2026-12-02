@@ -1589,7 +1589,7 @@ between nodes, with a **Copy fix command** button (the install commands with tha
 module and one column per node, each cell the short content hash that node booted, red when it differs from the majority (or *stale* or *refused*). The filter
 box and the chips (all, problems, off, development) narrow the rows; the table sorts and pages like every console table, and on a phone it scrolls inside
 its card. A click on a module shows its detail below: version, origin, content hash, file, the switch (section 22) and where it was set, the parts placed on
-each node, and its problems. **Install or upgrade** lists the commands and the modules folder; nothing deploys from the browser: a module is a file and a
+each node, and its problems. A module whose code the server took out after repeated faults of the Java runtime shows a red cell and a problem of kind `failed` with the time of the next trial; the other modules are untouched, and the surface comes back after the cool-down ([OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions), codes `DRS-1039` and `DRS-1050`). **Install or upgrade** lists the commands and the modules folder; nothing deploys from the browser: a module is a file and a
 restart (section 22.1; on a cluster, [CLUSTER_GUIDE.md section 1.10](CLUSTER_GUIDE.md#110-installing-a-module-on-a-cluster)). **Saved work that needs a
 module that is not installed** lists the saved items (Build's kinds) kept while the module they use is off or gone. The page is for administrators; the
 data is `GET /api/v1/admin/modules` (contract `admin-modules/1`, [KERNEL_AND_MODULES.md section 4.2.2](../architecture/KERNEL_AND_MODULES.md)).

@@ -3486,7 +3486,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.ai.policy.per-user-per-minute` | integer | `0` |  | server | 0 = no limit | restart |  | admin |
 | `drishti.ai.policy.per-user-per-day` | integer | `0` |  | server | calls a user may make per day (0 = no limit) | restart |  | admin |
 | `drishti.ai.policy.cost-per-user-per-day` | integer | `0` |  | server | in the unit of the models' cost-per-1k-\* prices | restart |  | admin |
-| `drishti.ai.policy.features` | map | `{}` |  | server | per feature: "\[ask]": {roles: \[..], per-user-per-minute: 6} | restart |  | admin |
+| `drishti.ai.policy.features.[genui]` | map | `{per-user-per-minute: 24}` |  | server | GenUI Ask (feature genui): model calls a user may make a minute, about three questions; per node | restart |  | admin |
 
 #### `drishti.mcp`
 

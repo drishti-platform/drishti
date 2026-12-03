@@ -17,6 +17,10 @@
 
 ## i9c (unreleased)
 
+### Rachana 1.4.0 (i9c/rachana140)
+
+- Drishti pins Rachana 1.4.0 (pom, CI, Help copies of the product documents under `docs/products/rachana/v1.4.0`).
+
 ### Start-up heap (i9c/startheap)
 
 - A server starts holding no column set: a Delta connector no longer reads each promoted table's newest-day columns into the column cache at start (about 58 MB of the full server's live set); the first search or scan of the kind loads them into the same budgeted cache, with the same answers.

@@ -467,7 +467,7 @@ class GenUiApiShapeTest {
         JsonNode r = check(m, "banker", rows);
         assertThat(r.get("ok").asBoolean()).isFalse();
         assertThat(codes(r)).contains("RGK-110");
-        assertThat(r.get("problems").toString()).contains("every figure on a Drishti board comes from Drishti");
+        assertThat(r.get("problems").toString()).contains("board comes from");
         assertThat(codes(check(m, "banker", LIMITS_SUTRA.replace("limit_use: { table: limit_use }", "limit_use: { url: 'https://x.example/rows.json' }"))))
                 .contains("RGK-110");
         assertThat(codes(check(m, "banker", LIMITS_SUTRA.replace("limit_use: { table: limit_use }", "limit_use: { record: { A: 1 } }")))).contains("RGK-110");

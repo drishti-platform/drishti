@@ -165,8 +165,8 @@ final class GenUiRules {
                 if (get(sm, "url") != null) {
                     out.error("RGK-110", "data entry '" + name + "' reads an address; a Sutra reads the tables it was offered only ({ table: <name> })", here, null);
                 } else if (get(sm, "rows") != null || get(sm, "record") != null) {
-                    out.error("RGK-110", "data entry '" + name + "' writes rows; rows written by a model are refused on Drishti: every figure on a Drishti"
-                            + " board comes from Drishti, so name an offered table ({ table: <name> })", here, null);
+                    out.error("RGK-110", "data entry '" + name + "' writes rows; rows written by a model are refused on " + com.ash.drishti.common.Branding.name("the server") + ": every figure on a "
+                            + com.ash.drishti.common.Branding.name("the server") + " board comes from " + com.ash.drishti.common.Branding.name("the server") + ", so name an offered table ({ table: <name> })", here, null);
                 } else if (get(sm, "table") instanceof ScalarNode tn) {
                     alias.put(name, tn.getValue());
                     if (get(sm, "where") instanceof ScalarNode w) {

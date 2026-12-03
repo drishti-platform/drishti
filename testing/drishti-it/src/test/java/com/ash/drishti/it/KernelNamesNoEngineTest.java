@@ -49,6 +49,10 @@ class KernelNamesNoEngineTest {
     static final java.util.Map<String, String> KNOWN = java.util.Map.of(
             "kernel/drishti-server/src/main/java/com/ash/drishti/server/cli/CliLauncher.java",
             "the command line's offline defaults name the exposure engine's settings and its data/ccr/hot folder; the module should bring its CLI defaults (i9)",
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/genui/GenUiConfiguration.java",
+            "the GenUI default for drishti.genui.risk-packs names the banking module's packs (market-risk, counterparty-risk); the module should declare which packs carry risk figures (i9)",
+            "kernel/drishti-server/src/main/resources/application.yaml",
+            "the same default of drishti.genui.risk-packs (market-risk, counterparty-risk); moves with it to the module (i9)",
             "kernel/drishti-server/src/main/java/com/ash/drishti/server/profile/DemoAccounts.java",
             "the demo risk account is granted the banking module's packs by name (market-risk, counterparty-risk); the module should declare its demo accounts (i9)",
             "kernel/drishti-server/src/main/resources/capacity/planner.yaml",

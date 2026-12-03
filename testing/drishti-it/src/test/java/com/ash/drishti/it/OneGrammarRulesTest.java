@@ -79,11 +79,11 @@ class OneGrammarRulesTest {
     @ArchTest
     static final ArchRule onlyTheEngineAddsFunctionsToRachana = noClasses()
             .that().resideOutsideOfPackage("com.ash.drishti.bicompute..")
-            .and().haveNameNotMatching("com\\.ash\\.drishti\\.server\\.modules\\.host\\.RachanaFunctions.*")   // a started module's scalar functions, never an aggregate
+            .and().haveNameNotMatching("com\\.ash\\.drishti\\.server\\.modules\\.host\\.RachanaFunctions.*|com\\.ash\\.drishti\\.rachana\\.FactFunctions")   // scalar list functions (a started module's, the Home facts'), never an aggregate
             .should().implement(FunctionProvider.class)
             .orShould().implement(FunctionProvider.Grouping.class)
             .because("Rachana's aggregates, grouping, measure and cell come from the pivot engine only (docs/architecture/ARCHITECTURE.md parts 1 to 3); "
-                    + "the module host adds a module's scalar functions through RachanaFunctions");
+                    + "the module host adds a module's scalar functions through RachanaFunctions, and the Home facts' pairs, common and overlap are scalar list functions");
 
     @ArchTest
     static final ArchRule rachanaNeverDependsOnTheEngine = noClasses()

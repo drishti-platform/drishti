@@ -47,6 +47,7 @@ class BrandingLiteralTest {
             // exists (drishti.branding is not installed yet), and the Python tools print the same "Drishti installs nothing" phrase
             "\"; Drishti installs nothing (an automatic install can \"",
             "\"Drishti will not start: drishti.profile (DRISHTI_PROFILE) is '\"",
+            "\"Drishti will not start: drishti.native.probe-entry is a test-only setting and is refused outside the test profile. \"",
             "\"Drishti will not start under the production profile (docs/admin/PRODUCTION_STANDARD.md): \"");
 
     @Test

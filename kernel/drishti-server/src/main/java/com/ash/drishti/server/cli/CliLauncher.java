@@ -72,7 +72,7 @@ public final class CliLauncher {
                 .web(WebApplicationType.NONE).bannerMode(Banner.Mode.OFF).logStartupInfo(false)
                 .run()) {
             String noPacks = draftWithoutPacks(rest, ctx.getBean(com.ash.drishti.packs.PackRegistry.class).packs().stream().map(com.ash.drishti.packs.Pack::name).toList(),
-                    String.valueOf(System.getProperty("drishti.modules.home", System.getenv("DRISHTI_MODULES_HOME"))));
+                    String.valueOf(com.ash.drishti.module.runtime.ModuleBoot.folderOf(System::getProperty)));
             if (noPacks != null) {
                 err.println(noPacks);
                 return SutraCli.PROBLEMS;

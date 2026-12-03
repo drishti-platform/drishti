@@ -812,6 +812,8 @@ public final class ModuleConformance {
         public void preparing(ModuleCandidate candidate, org.springframework.context.support.GenericApplicationContext context) {
             // the kernel's typed API: no request is ever in hand here, so every call is refused
             context.registerBean(com.ash.drishti.kernel.api.services.Kernel.class, () -> NO_KERNEL);
+            // its named threads: the harness makes them daemon and drops them with the context (the server's own are the kernel's)
+            context.registerBean("drishtiModuleExecutors", HarnessExecutors.class, HarnessExecutors::new, bd -> bd.setDestroyMethodName("close"));
             if (!candidate.manifest().kernelInternals().isEmpty()) {
                 context.addBeanFactoryPostProcessor(bf -> {
                     for (String n : bf.getBeanDefinitionNames()) {
@@ -821,6 +823,48 @@ public final class ModuleConformance {
             }
         }
     };
+
+    /** The harness's {@link com.ash.drishti.kernel.api.services.ModuleExecutors}: daemon threads, shut down when the module's context closes. */
+    static final class HarnessExecutors implements com.ash.drishti.kernel.api.services.ModuleExecutors, AutoCloseable {
+        private final List<java.util.concurrent.ExecutorService> made = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        private java.util.concurrent.ThreadFactory named(String name) {
+            return r -> Thread.ofPlatform().daemon().name("harness-" + name).unstarted(r);
+        }
+
+        @Override
+        public java.util.concurrent.ExecutorService pool(String name, int threads) {
+            java.util.concurrent.ExecutorService e = java.util.concurrent.Executors.newFixedThreadPool(Math.max(1, threads), named(name));
+            made.add(e);
+            return e;
+        }
+
+        @Override
+        public java.util.concurrent.ExecutorService perTask(String name) {
+            java.util.concurrent.ExecutorService e = java.util.concurrent.Executors.newThreadPerTaskExecutor(named(name));
+            made.add(e);
+            return e;
+        }
+
+        @Override
+        public java.util.concurrent.ScheduledExecutorService scheduler(String name) {
+            java.util.concurrent.ScheduledExecutorService e = java.util.concurrent.Executors.newScheduledThreadPool(1, named(name));
+            made.add(e);
+            return e;
+        }
+
+        @Override
+        public java.util.concurrent.ForkJoinPool forkJoin(String name, int parallelism) {
+            java.util.concurrent.ForkJoinPool e = new java.util.concurrent.ForkJoinPool(Math.max(1, parallelism));
+            made.add(e);
+            return e;
+        }
+
+        @Override
+        public void close() {
+            made.forEach(java.util.concurrent.ExecutorService::shutdownNow);
+        }
+    }
 
     private static boolean load(ModuleRuntime rt, List<Path> modules, DmodManifest m, List<String> problems) {
         List<ModuleHealth> rows = rt.start(modules, id -> true);

@@ -399,10 +399,7 @@ public class VarConfiguration {
                 official.then(() -> openPrevious(svc));
             }
         } else if (previous) {
-            ObjectProvider<PackRegistry> packs, com.ash.drishti.engine.source.SourceRegistry registry, com.ash.drishti.common.Scope scope,
-            com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
-        VarPvStreamPlugin.executors(executors);
-        java.util.function.Function<Map<String, String>, VarPvStream> sink = settings -> {
+            e.getApplicationContext().getBean(com.ash.drishti.kernel.api.services.ModuleExecutors.class).perTask("var-previous").execute(() -> openPrevious(svc));
         }
     }
 

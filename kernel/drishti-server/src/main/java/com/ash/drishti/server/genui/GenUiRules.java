@@ -34,7 +34,8 @@ import org.yaml.snakeyaml.nodes.SequenceNode;
  * The GenUI rules a posted Sutra is held to, over its YAML, as the caller (the Rachana kit's RGK rules, one behaviour for both backends):
  * RGK-102 not a Sutra, RGK-103 too many panels, RGK-110 a data source an agent may not write (an address; and, design D6, rows or a record:
  * every figure on a Drishti board comes from Drishti), RGK-111 a table the caller was not offered, RGK-112 a column the offered table does not
- * have, RGK-114 (design D7) an aggregate of a risk figure no contract says is additive, RGK-121 a fragment the caller may not see, RGK-130 text
+ * have (in a mapped column, a {@code $.t.COL} or a source expression: {@code sort(...)}, a filter; a {@code map(...)} source builds its own rows and is
+ * not judged), RGK-113 a {@code $.name} no {@code data:} entry declares, RGK-114 (design D7) an aggregate of a risk figure no contract says is additive, RGK-121 a fragment the caller may not see, RGK-130 text
  * that looks like markup or script. The tables and fragments are the caller's: a table or fragment they may not see is simply not there.
  */
 final class GenUiRules {
@@ -42,7 +43,8 @@ final class GenUiRules {
     static final int MAX_PANELS = 60;
     private static final Pattern MARKUP = Pattern.compile("(?i)<\\s*(script|iframe|object|embed|style|link|meta|svg)\\b|javascript:|\\bon[a-z]+\\s*=|data:text/html");
     private static final Pattern FIELD_REF = Pattern.compile("\\$\\.([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)");
-    private static final Pattern FROM = Pattern.compile("^\\$\\.([A-Za-z_][A-Za-z0-9_]*)$");
+    private static final Pattern TABLE_REF = Pattern.compile("\\$\\.([A-Za-z_][A-Za-z0-9_]*)");
+    private static final Pattern ROW_REF = Pattern.compile("@\\.([A-Za-z_][A-Za-z0-9_]*)");
     /** Calls that add up or average what they are given ({@code group} sums by default). */
     private static final Pattern AGG_CALL = Pattern.compile("\\b(sum|avg|wavg|sum_once|avg_once|median|percentile|variance|stddev|variance_pop|stddev_pop|"
             + "moving_sum|moving_avg|sum_by|avg_by|avg_over|group)\\s*\\(");
@@ -100,6 +102,17 @@ final class GenUiRules {
             out.error("RGK-103", count[0] + " panels; at most " + MAX_PANELS + ": split the board or use fewer fragments", "/panels", null);
         }
         strings(panels, "/panels", (v, p) -> {
+            Matcher n = TABLE_REF.matcher(v);
+            TreeSet<String> named = new TreeSet<>();
+            while (n.find()) {
+                named.add(n.group(1));
+            }
+            for (String name : named) {
+                if (!alias.containsKey(name)) {
+                    out.error("RGK-113", "'$." + name + "' names no data entry; data: declares " + (alias.isEmpty() ? "nothing" : alias.keySet())
+                            + ": add '" + name + ": { table: <offered table> }' to data: or read one of them", p, List.copyOf(alias.keySet()));
+                }
+            }
             Matcher f = FIELD_REF.matcher(v);
             while (f.find()) {
                 GenUiData.Table t = offered.get(alias.getOrDefault(f.group(1), f.group(1)));
@@ -211,13 +224,32 @@ final class GenUiRules {
             if (!(t.getValueNode() instanceof MappingNode val) || !(get(val, "columns") instanceof MappingNode cols)) {
                 continue;
             }
-            Matcher m = get(val, "from") instanceof ScalarNode f ? FROM.matcher(f.getValue()) : null;
-            if (m == null || !m.matches()) {
+            // the source is a path ($.t) or an expression over tables (sort($.t, @.X, true), $.t[?@.x > 1]): when it names one table and
+            // builds no new rows (map), its columns are that table's
+            String src = get(val, "from") instanceof ScalarNode f ? f.getValue() : "";
+            TreeSet<String> refs = new TreeSet<>();
+            Matcher m = TABLE_REF.matcher(src);
+            while (m.find()) {
+                refs.add(m.group(1));
+            }
+            if (refs.size() != 1 || src.contains("map(")) {
                 continue;
             }
-            GenUiData.Table tab = offered.get(alias.getOrDefault(m.group(1), m.group(1)));
+            String only = refs.first();
+            GenUiData.Table tab = offered.get(alias.getOrDefault(only, only));
             if (tab == null || tab.columns().isEmpty()) {
                 continue;
+            }
+            if (!src.equals("$." + only)) {
+                Matcher r = ROW_REF.matcher(src);
+                TreeSet<String> seen = new TreeSet<>();
+                while (r.find()) {
+                    String col = r.group(1);
+                    if (seen.add(col) && tab.columns().stream().noneMatch(x -> x.name().equals(col))) {
+                        out.error("RGK-112", "table '" + tab.name() + "' has no column '" + col + "' (read by the source expression)",
+                                here + "/with/" + text(t.getKeyNode()) + "/from", names(tab));
+                    }
+                }
             }
             for (NodeTuple c : cols.getValue()) {
                 String caller = text(c.getValueNode());

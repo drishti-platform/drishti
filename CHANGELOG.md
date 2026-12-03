@@ -27,6 +27,7 @@
   landed since. Test: `LayersEmptyPartitionTest`.
 - Test harness: the embed run starts WebKit through the WebKit helper and an engine that cannot start fails in a drill with what lifts it; the
   Flight tests' `importorskip` lines say why; the `bi_reports_cross` and phone-sweep budget causes are written in `TEST_HARNESS.md`.
+- **GenUI check follows the Rachana kit's two new rules (GD2)**: tables and columns inside a `from` source expression (`sort(...)`, a filter) are checked (RGK-112) and a `$.name` no `data:` entry declares is refused (RGK-113); a `map(...)` source is not judged. The 12 shared cases (`genui/check_cases.json`, Rachana commit fe96c265) run through `GenUiCheck` in `GenUiCheckCasesTest`; they are written at level 1.3 and read at the host's level (1.2) until the host raises it.
 
 ### sutra design refuses to draft with no pack loaded
 

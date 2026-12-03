@@ -1,0 +1,285 @@
+{
+ "_about": "Source: drishti-rachana tools/sajha/tests/fixtures/check_cases.json at Rachana commit fe96c265 (branch i9c/gr2). The kit's source checks (RGK-111, RGK-112, RGK-113): a Sutra, the tables offered (name and columns only), and the error problems expected as (code, JSON Pointer). The kit's test_check_cases.py runs them; Drishti's GenUiCheck reads this file too, so both checkers give the same answers. Light cases: the compiler is not involved (no engine needed). A case that changes here changes in both checkers.",
+ "cases": [
+  {
+   "id": "path-ok",
+   "description": "a plain path with real columns",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "tables": {
+    "waits": {
+     "columns": [
+      {
+       "name": "HOSPITAL",
+       "type": "text"
+      },
+      {
+       "name": "WAIT_MINUTES",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": []
+  },
+  {
+   "id": "path-wrong-column",
+   "description": "a mapped column the table lacks",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits\", columns: { label: HOSPITAL, value: MINUTES } } } }\n",
+   "tables": {
+    "waits": {
+     "columns": [
+      {
+       "name": "HOSPITAL",
+       "type": "text"
+      },
+      {
+       "name": "WAIT_MINUTES",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "code": "RGK-112",
+     "path": "/panels/0/with/rows/columns/value"
+    }
+   ]
+  },
+  {
+   "id": "sort-ok",
+   "description": "an expression source that sorts a declared table",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"sort($.waits, @.WAIT_MINUTES, true)\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "tables": {
+    "waits": {
+     "columns": [
+      {
+       "name": "HOSPITAL",
+       "type": "text"
+      },
+      {
+       "name": "WAIT_MINUTES",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": []
+  },
+  {
+   "id": "sort-wrong-mapped-column",
+   "description": "the same source with a mapped column the table lacks",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"sort($.waits, @.WAIT_MINUTES, true)\", columns: { label: HOSPITAL, value: WAIT } } } }\n",
+   "tables": {
+    "waits": {
+     "columns": [
+      {
+       "name": "HOSPITAL",
+       "type": "text"
+      },
+      {
+       "name": "WAIT_MINUTES",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "code": "RGK-112",
+     "path": "/panels/0/with/rows/columns/value"
+    }
+   ]
+  },
+  {
+   "id": "sort-wrong-expression-column",
+   "description": "the sort key is a column the table lacks",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"sort($.waits, @.WAIT, true)\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "tables": {
+    "waits": {
+     "columns": [
+      {
+       "name": "HOSPITAL",
+       "type": "text"
+      },
+      {
+       "name": "WAIT_MINUTES",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "code": "RGK-112",
+     "path": "/panels/0/with/rows/from"
+    }
+   ]
+  },
+  {
+   "id": "filter-ok",
+   "description": "a filter source over real columns",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits[?@.WAIT_MINUTES > 60]\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "tables": {
+    "waits": {
+     "columns": [
+      {
+       "name": "HOSPITAL",
+       "type": "text"
+      },
+      {
+       "name": "WAIT_MINUTES",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": []
+  },
+  {
+   "id": "filter-wrong-column",
+   "description": "a filter on a column the table lacks",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits[?@.MINUTES > 60]\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "tables": {
+    "waits": {
+     "columns": [
+      {
+       "name": "HOSPITAL",
+       "type": "text"
+      },
+      {
+       "name": "WAIT_MINUTES",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "code": "RGK-112",
+     "path": "/panels/0/with/rows/from"
+    }
+   ]
+  },
+  {
+   "id": "undeclared-table-in-source",
+   "description": "a source naming a table data: does not declare",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.hospitals\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "tables": {
+    "waits": {
+     "columns": [
+      {
+       "name": "HOSPITAL",
+       "type": "text"
+      },
+      {
+       "name": "WAIT_MINUTES",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "code": "RGK-113",
+     "path": "/panels/0/with/rows/from"
+    }
+   ]
+  },
+  {
+   "id": "undeclared-table-in-sort",
+   "description": "an expression source naming an undeclared table",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"sort($.hospitals, @.WAIT_MINUTES, true)\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "tables": {
+    "waits": {
+     "columns": [
+      {
+       "name": "HOSPITAL",
+       "type": "text"
+      },
+      {
+       "name": "WAIT_MINUTES",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "code": "RGK-113",
+     "path": "/panels/0/with/rows/from"
+    }
+   ]
+  },
+  {
+   "id": "undeclared-table-in-a-value",
+   "description": "a value reading a column of an undeclared table",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/key-figure@1, with: { value: \"sum($.hospitals, 'WAIT_MINUTES')\", label: Total } }\n",
+   "tables": {
+    "waits": {
+     "columns": [
+      {
+       "name": "HOSPITAL",
+       "type": "text"
+      },
+      {
+       "name": "WAIT_MINUTES",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "code": "RGK-113",
+     "path": "/panels/0/with/value"
+    }
+   ]
+  },
+  {
+   "id": "derived-rows-are-not-judged",
+   "description": "a map() source builds its own columns: the kit does not guess them",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: waits }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"map($.waits, {name: @.HOSPITAL, mins: @.WAIT_MINUTES})\", columns: { label: name, value: mins } } } }\n",
+   "tables": {
+    "waits": {
+     "columns": [
+      {
+       "name": "HOSPITAL",
+       "type": "text"
+      },
+      {
+       "name": "WAIT_MINUTES",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": []
+  },
+  {
+   "id": "not-offered",
+   "description": "a data entry for a table the caller was not offered",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  waits: { table: beds }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.waits\", columns: { label: HOSPITAL, value: WAIT_MINUTES } } } }\n",
+   "tables": {
+    "waits": {
+     "columns": [
+      {
+       "name": "HOSPITAL",
+       "type": "text"
+      },
+      {
+       "name": "WAIT_MINUTES",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "code": "RGK-111",
+     "path": "/data/waits/table"
+    }
+   ]
+  }
+ ]
+}

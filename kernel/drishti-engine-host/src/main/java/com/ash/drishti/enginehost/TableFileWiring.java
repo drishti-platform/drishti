@@ -59,6 +59,7 @@ public final class TableFileWiring {
 
     /** One instance's table files and the budget they reserve on; {@link #leave} when its generation ends. */
     public record Wired(Budget budget, TableFiles files) {
+        /** The instance's generation ended: its budget leaves the pool (what a call still holds stays counted until it ends). */
         public void leave() {
             budget.leave();
         }

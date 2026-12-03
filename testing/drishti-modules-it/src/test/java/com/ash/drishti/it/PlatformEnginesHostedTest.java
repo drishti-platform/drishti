@@ -192,6 +192,22 @@ class PlatformEnginesHostedTest {
         System.out.println("P5 genomics-workbench/summary: http " + a.status() + ", status " + status + ", missing " + a.json().path("missing"));
     }
 
+    /** G-D1 on the server: the engines' table files are a direct-memory pool of the memory budget, named, capped and empty at rest. */
+    @Test
+    void theTableFilesBudgetIsAnOffHeapPoolOfTheMemoryBudget() throws Exception {
+        PackagedServer.Answer a = server.send("GET", "/api/v1/admin/caches");
+        assertThat(a.status()).as(a.text()).isEqualTo(200);
+        JsonNode pool = null;
+        for (JsonNode p : a.json().path("memory").path("offHeap")) {
+            if ("engines.tablefiles".equals(p.path("pool").asText())) {
+                pool = p;
+            }
+        }
+        assertThat(pool).as("engines.tablefiles in the off-heap list of " + a.text()).isNotNull();
+        assertThat(pool.path("limitBytes").asLong()).as("drishti.engine-lib.table-files-mb 256: " + pool).isEqualTo(256L << 20);
+        assertThat(pool.path("usedBytes").asLong()).as("empty at rest: " + pool).isZero();
+    }
+
     @Test
     void queryIsShippedOffAndNotServing() throws Exception {
         JsonNode q = engine("query");

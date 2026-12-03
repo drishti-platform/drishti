@@ -631,8 +631,11 @@ drishti:
           - POST /api/v1/ai/mcp/*/tools/*
           - POST /api/v1/bi/ai/*
       "[genui:use]":
-        description: "GenUI for outside agents (with read): search and read the fragment catalogue and describe the tables you may open. Board writes join this scope with the board store. Names and shapes only, never a row; needs drishti.genui.enabled."
-        allow: []
+        description: "GenUI for outside agents (with read): search and read the fragment catalogue and describe the tables you may open. Store, replace and delete your own boards (a board is a Sutra text, never a row). Names and shapes only, never a row; needs drishti.genui.enabled."
+        allow:
+          - POST /api/v1/genui/boards
+          - PUT /api/v1/genui/boards/*
+          - DELETE /api/v1/genui/boards/*
       "[ai:admin]":
         description: "Send a test call to a configured model (Admin -> AI). Needs the admin role."
         allow:
@@ -784,6 +787,11 @@ drishti:
     contract-words: ${DRISHTI_GENUI_CONTRACT_WORDS:true}  # true: describe a table with its title, unit and the contract's words (design D14 a); false: names and types only, for strict sites (D14 b)
     check-attempts: ${DRISHTI_GENUI_CHECK_ATTEMPTS:3}  # failed checks per caller and Sutra name before the check says stop and simplify (RGK-140); an ok check clears the count
     risk-packs: ${DRISHTI_GENUI_RISK_PACKS:market-risk,counterparty-risk}  # packs whose tables carry risk figures: a generated Sutra may not add up or average a figure of one that no contract calls additive (D7, RGK-114)
+    board-ttl-hours: ${DRISHTI_GENUI_BOARD_TTL_HOURS:24}  # an ephemeral board lives this long after its last version; a kept board never expires (D10)
+    board-cap: ${DRISHTI_GENUI_BOARD_CAP:50}  # live boards a user may hold; the next publish answers 429 until one is deleted (D10)
+    board-versions: ${DRISHTI_GENUI_BOARD_VERSIONS:10}  # versions kept per board; older ones are removed when a new one is stored
+    board-sweep-minutes: ${DRISHTI_GENUI_BOARD_SWEEP_MINUTES:10}  # how often each node removes the boards whose time passed and records genui.expire
+    board-url: ${DRISHTI_GENUI_BOARD_URL:}  # the link answered for a board, with {id} in it (the console page that draws it); empty: this server's /genui/boards/{id}
   ai:                                # LLM provider layer (docs/guides/ADMIN_GUIDE.md): OFF by default, the ONE switch of all AI (MCP, Ask, BI hooks); not in this release's console
     enabled: ${DRISHTI_AI_ENABLED:false}  # turn on the LLM provider layer: provider files in drishti.ai.dir are read and models become callable
     dir: ${DRISHTI_AI_DIR:${drishti.site.dir}/ai}        # one YAML per provider: type, base-url, api-key as ${ENV}, models with logical names

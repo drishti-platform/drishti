@@ -1,0 +1,90 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishti.server.genui;
+
+import com.ash.drishti.identity.AccessLog;
+import com.ash.drishti.kernel.api.security.Principal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+/**
+ * Step 8 of design 3.4: one access-log event per GenUI step that touches a board or judges a Sutra: user, action ({@code genui.publish},
+ * {@code genui.read}, {@code genui.list}, {@code genui.delete}, {@code genui.expire}, {@code genui.check}), the board id, and in the detail
+ * the version, the Sutra hash, the tables named and the verdict codes. Never a row, never the Sutra, never the question. A write is recorded
+ * now (and fails the call if it cannot be recorded); a read or a check is queued, as every other read of the access log.
+ */
+public final class GenUiAudit {
+
+    public static final String KIND = "genui-board";
+    private static final int DETAIL = 480;
+
+    private final Consumer<AccessLog.Event> durable;
+    private final Consumer<AccessLog.Event> queued;
+    private final Supplier<Instant> clock;
+
+    public GenUiAudit(Consumer<AccessLog.Event> durable, Consumer<AccessLog.Event> queued, Supplier<Instant> clock) {
+        this.durable = durable;
+        this.queued = queued;
+        this.clock = clock;
+    }
+
+    public static GenUiAudit of(AccessLog log) {
+        return new GenUiAudit(log::recordNow, log::record, Instant::now);
+    }
+
+    public void publish(Principal who, GenUiBoards.Board b) {
+        durable.accept(event(who.user(), "genui.publish", b.id(), detail(b)));
+    }
+
+    public void read(Principal who, GenUiBoards.Board b) {
+        queued.accept(event(who.user(), "genui.read", b.id(), detail(b)));
+    }
+
+    public void list(Principal who, int count) {
+        queued.accept(event(who.user(), "genui.list", null, "boards=" + count));
+    }
+
+    public void delete(Principal who, String id) {
+        durable.accept(event(who.user(), "genui.delete", id, ""));
+    }
+
+    /** A board whose time passed was removed; the event is the board owner's, recorded by the system. */
+    public void expire(GenUiBoards.Board b) {
+        durable.accept(event(b.owner(), "genui.expire", b.id(), detail(b)));
+    }
+
+    /** A check or a refused publish: the hash, the tables, ok or the problem codes. */
+    public void check(Principal who, String action, String boardId, Map<String, Object> result) {
+        List<String> codes = result.get("problems") instanceof List<?> l
+                ? l.stream().filter(p -> p instanceof Map<?, ?>).map(p -> String.valueOf(((Map<?, ?>) p).get("code"))).distinct().toList() : List.of();
+        Object plan = result.get("plan");
+        Object tables = plan instanceof Map<?, ?> m ? m.get("tables") : null;
+        String d = "hash=" + result.get("sutra_hash") + " tables=" + (tables instanceof List<?> t ? String.join(",", t.stream().map(String::valueOf).toList()) : "")
+                + " verdict=" + (Boolean.TRUE.equals(result.get("ok")) ? "ok" : String.join(",", codes));
+        queued.accept(event(who.user(), action, boardId, d));
+    }
+
+    private AccessLog.Event event(String user, String action, String id, String detail) {
+        return new AccessLog.Event(clock.get(), user, action, KIND, id, detail.length() > DETAIL ? detail.substring(0, DETAIL) : detail, null);
+    }
+
+    private static String detail(GenUiBoards.Board b) {
+        return "v=" + b.version() + " hash=" + b.hash() + " tables=" + String.join(",", b.tables()) + (b.kept() ? " kept" : "");
+    }
+}

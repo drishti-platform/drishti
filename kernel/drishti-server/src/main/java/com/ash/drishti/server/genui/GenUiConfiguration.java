@@ -65,6 +65,26 @@ public class GenUiConfiguration {
     }
 
     @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiBoards genUiBoards(com.zaxxer.hikari.HikariDataSource identityDataSource, @Value("${drishti.genui.board-ttl-hours:24}") int ttlHours,
+            @Value("${drishti.genui.board-cap:50}") int cap, @Value("${drishti.genui.board-versions:10}") int versions) {
+        return new GenUiBoards(identityDataSource, System::currentTimeMillis, ttlHours, cap, versions);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiAudit genUiAudit(com.ash.drishti.identity.AccessLog accessLog) {
+        return GenUiAudit.of(accessLog);
+    }
+
+    /** Removes the boards whose time passed and records each (every node runs it; a board is removed, and recorded, by one). */
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiBoardSweep genUiBoardSweep(GenUiBoards boards, GenUiAudit audit, @Value("${drishti.genui.board-sweep-minutes:10}") int minutes) {
+        return new GenUiBoardSweep(boards, audit, minutes);
+    }
+
+    @Bean
     GenUiVisibility genUiVisibility(AccessRegistry registry, PackAccess packs, Entitlements entitlements) {
         return new GenUiVisibility(new GenUiVisibility.Access() {
             @Override

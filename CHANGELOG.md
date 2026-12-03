@@ -17,6 +17,16 @@
 
 ## i9c (unreleased)
 
+### GenUI: the board store (GD3)
+
+`POST /api/v1/genui/boards`, `PUT /boards/{id}`, `GET /boards`, `GET /boards/{id}` and `DELETE /boards/{id}` keep the Sutra text an agent published
+(never a row): one table `drishti_genui_board` in both identity schema files (no migration), a row per version, so any node of a cluster answers.
+A publish compiles the Sutra again as the caller and refuses one that fails (`422 RGK-171`, with the problems); an ephemeral board expires after
+24 hours (`drishti.genui.board-ttl-hours`), a kept one never; 50 live boards a user (`429`); another user's board is "not found", exactly as an
+unknown one (design D8). Each step (publish, read, list, delete, expire, refused publish, check) is one access-log event with the Sutra hash, the
+table names and the verdict codes, never the text or a row. Scope `genui:use` now allows the board writes. New settings `drishti.genui.board-ttl-hours`,
+`board-cap`, `board-versions`, `board-sweep-minutes`, `board-url`.
+
 ### GenUI: tables and the check of a Sutra, as the caller (GD2)
 
 `GET /api/v1/genui/tables` (`?query&domain&limit`) and `/tables/{name}` describe the tables the caller may use: columns, types, units, the contract's

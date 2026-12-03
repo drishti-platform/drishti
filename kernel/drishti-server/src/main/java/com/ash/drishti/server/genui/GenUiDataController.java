@@ -42,10 +42,12 @@ public class GenUiDataController {
 
     private final GenUiTables tables;
     private final GenUiCheck check;
+    private final GenUiAudit audit;
 
-    public GenUiDataController(GenUiTables tables, GenUiCheck check) {
+    public GenUiDataController(GenUiTables tables, GenUiCheck check, GenUiAudit audit) {
         this.tables = tables;
         this.check = check;
+        this.audit = audit;
     }
 
     @GetMapping("/tables")
@@ -65,7 +67,9 @@ public class GenUiDataController {
         if (!(sutra instanceof String text)) {
             throw GenUiException.bad("sutra is required: the text of the Sutra");
         }
-        return check.check(who, text);
+        Map<String, Object> result = check.check(who, text);
+        audit.check(who, "genui.check", null, result);
+        return result;
     }
 
     @ExceptionHandler(GenUiException.class)

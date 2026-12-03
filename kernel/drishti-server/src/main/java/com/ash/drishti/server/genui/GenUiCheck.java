@@ -27,10 +27,7 @@ import com.ash.rachana.parse.SutraParser;
 import com.ash.rachana.table.DataPlan;
 import com.ash.rachana.table.TableSchema;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,12 +58,7 @@ public final class GenUiCheck {
     private final LiveCompiler compiler;
     private final Supplier<SutraExpressions> expressions;
     private final int maxAttempts;
-    private final Map<String, Integer> attempts = Collections.synchronizedMap(new LinkedHashMap<>() {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Integer> eldest) {
-            return size() > TRACKED;
-        }
-    });
+    private final Map<String, Integer> attempts = new java.util.concurrent.ConcurrentHashMap<>();
 
     public GenUiCheck(GenUiData data, GenUiCatalogue catalogue, GenUiVisibility visibility, LiveCompiler compiler, int maxAttempts) {
         this.data = data;
@@ -79,6 +71,18 @@ public final class GenUiCheck {
 
     /** The check of {@code text} for {@code who}: {@code {ok, problems, summary, plan, attempt, engine, sutra_hash, check_token?, stop?}}. */
     public Map<String, Object> check(Principal who, String text) {
+        return run(who, text, true);
+    }
+
+    /**
+     * The same compile as the caller for a publish: counts no attempt and clears none (a publish is not an agent's retry), and its answer
+     * is never trusted from an earlier check, only from this one.
+     */
+    public Map<String, Object> verify(Principal who, String text) {
+        return run(who, text, false);
+    }
+
+    private Map<String, Object> run(Principal who, String text, boolean counted) {
         if (text == null || text.isBlank()) {
             throw GenUiException.bad("sutra is required: the text of the Sutra");
         }
@@ -101,7 +105,10 @@ public final class GenUiCheck {
             compile(who, text, root, problems, plan);
         }
         String key = who.user() + "|" + name;
-        int n = attempts.merge(key, 1, Integer::sum);
+        if (counted && attempts.size() > TRACKED) {
+            attempts.clear();                              // a bound on memory: past it the counts start again
+        }
+        int n = counted ? attempts.merge(key, 1, Integer::sum) : 0;
         boolean ok = !problems.hasErrors();
         boolean stop = !ok && n > maxAttempts;
         List<Map<String, Object>> items = problems.sorted();
@@ -138,7 +145,9 @@ public final class GenUiCheck {
         }
         if (ok) {
             result.put("check_token", hash);
-            attempts.remove(key);
+            if (counted) {
+                attempts.remove(key);
+            }
         }
         result.put("summary", summary(ok, shown, plan, stop));
         return result;
@@ -216,7 +225,7 @@ public final class GenUiCheck {
         return t.equals("text") ? "string" : t;
     }
 
-    private static String nameOf(Node root) {
+    static String nameOf(Node root) {
         if (root instanceof org.yaml.snakeyaml.nodes.MappingNode m && GenUiRules.get(m, "sutra") instanceof org.yaml.snakeyaml.nodes.ScalarNode s) {
             return s.getValue();
         }
@@ -242,10 +251,6 @@ public final class GenUiCheck {
     }
 
     private static String sha256(String s) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return com.ash.tools.codec.Hashes.sha256Hex(s);
     }
 }

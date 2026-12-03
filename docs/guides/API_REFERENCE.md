@@ -3137,7 +3137,7 @@ A role's Home is built from the Home template over the home tables the server se
 
 ## 41. GenUI for outside agents: `/api/v1/genui`
 
-An agent outside Drishti (the Rachana GenUI kit's Drishti backend, in sajhamcpserver or a Python app) asks which building blocks it may compose a screen from. Off by default: with `drishti.genui.enabled` false the routes do not exist (`404`); no model is needed or called. The answers carry names and shapes only, never a row; the user's own token is the user's rights (scope `read`; `genui:use` is defined for the board routes that follow).
+An agent outside Drishti (the Rachana GenUI kit's Drishti backend, in sajhamcpserver or a Python app) asks which building blocks it may compose a screen from. Off by default: with `drishti.genui.enabled` false the routes do not exist (`404`); no model is needed or called. The answers carry names and shapes only, never a row; the user's own token is the user's rights (scope `read`; `genui:use` adds the board writes below).
 
 Every answer is filtered to what the caller sees. A fragment of a pack that is off for the caller (switched off, hidden, not active for them, or none of its data kinds open to their roles), or of a module that is not on here, is **absent, not forbidden**: a fragment the caller may not see answers exactly as an unknown one does (`404`, never `403`), so search cannot map what exists. The Rachana libraries (`core`, `finance`, `ops`, `ai`), the UI kit (library `kit`) and the site's own fragments (library `site`) are everyone's. Errors are `{"error": {"code": "DRS-nnn", "message": "..."}}`.
 
@@ -3175,6 +3175,25 @@ The check runs over the caller's own tables and fragments: a table or fragment t
 ```bash
 curl -s $B/genui/tables?query=limit -H "Authorization: Bearer $TOKEN"
 curl -s -X POST $B/genui/check -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"sutra":"rachana: 1.2\nsutra: s\nversion: 1\n..."}'
+```
+
+### Boards: the caller's own stored views
+
+A board is the Sutra **text** an agent published (never a row, never a snapshot): whoever opens it gets their own rows through the ordinary data views, as themselves. Ephemeral boards expire (`drishti.genui.board-ttl-hours`, default 24, counted from the last version); a board published with `keep: true` never does. A user holds at most `drishti.genui.board-cap` (default 50) live boards. The store is one table of the identity database, so every node of a cluster answers for every board. Writes need the scope `genui:use` (reads need `read`).
+
+| Method | Path | Notes |
+|---|---|---|
+| `POST` | `/genui/boards` | body `{sutra, check_token?, question?, keep?}`; stores a new board (version 1). The Sutra is **compiled again as the caller on this node every time**; `check_token` is accepted and trusted for nothing. Answers `200 {board, version, url, expires_minutes?, expires_at?, kept, name, fragments, tables, sutra_hash, created_at, updated_at, summary}`; `422 RGK-171` with `problems` and `summary` when the server's own check fails (nothing is stored); `429 DRS-429` at the cap |
+| `PUT` | `/genui/boards/{id}` | the same body: the next version of your board (the last `drishti.genui.board-versions`, default 10, are kept); `409 DRS-409` when a concurrent write took the version (read and publish again) |
+| `GET` | `/genui/boards` | your live boards, most recently changed first: `{boards[...], count}` (no Sutra text) |
+| `GET` | `/genui/boards/{id}` | the newest version, or `?version=N`: the summary plus `sutra`, `question` and `versions[]`. `tables` names what the Sutra reads: open the rows through the data view under the reader's rights |
+| `DELETE` | `/genui/boards/{id}` | every version of your board: `{board, deleted: true}` |
+
+The id is 128 random bits **and** every call checks the owner (design D8: author only): another user's board, an unknown one and an expired one all answer `404 DRS-404 board not found` with the same body. `url` is `drishti.genui.board-url` with `{id}` filled in (default: this server's `/genui/boards/{id}`). **Audit:** each step is one access-log event (kind `genui-board`, the board id as the entity): `genui.publish`, `genui.read`, `genui.list`, `genui.delete`, `genui.expire` (the sweep every `drishti.genui.board-sweep-minutes` removes the boards whose time passed; one node records each), `genui.refuse` (a publish that failed the check) and `genui.check`; the detail holds the version, the Sutra hash, the table names and the verdict codes, never the Sutra, the question or a row. A generated board offers **Show Sutra** (`sutra`) and the **raw data** (`tables`) in the console.
+
+```bash
+curl -s -X POST $B/genui/boards -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"sutra":"rachana: 1.2\nsutra: s\n...","question":"limits today"}'
+curl -s $B/genui/boards/$ID -H "Authorization: Bearer $TOKEN"
 ```
 
 ## Error code table

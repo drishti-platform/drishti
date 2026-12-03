@@ -29,6 +29,7 @@ from fastapi.responses import JSONResponse
 
 from core import genui, live_results
 from core.backend import BackendError
+from core.csrf import BodyError, json_body
 from routes.common import ident, local_zone, render
 
 router = APIRouter(include_in_schema=False)
@@ -75,7 +76,66 @@ def _shape(request: Request, got: dict) -> dict:
     return {"id": got.get("board"), "name": got.get("name") or "board", "version": got.get("version"), "kept": kept,
             "question": got.get("question") or "", "sutra": got.get("sutra") or "", "hash": got.get("sutra_hash") or "",
             "tables": [str(t) for t in got.get("tables") or []], "versions": got.get("versions") or [],
-            "when": local_when(got.get("updated_at"), zone, label), "expires": "" if kept else genui.expires_text(got.get("expires_minutes"))}
+            "when": local_when(got.get("updated_at"), zone, label), "expires": "" if kept else genui.expires_text(got.get("expires_minutes")),
+            "save": True}
+
+
+ASK_MAX = 400                      # the server's limit on a question (GenUiAskController.MAX_QUESTION)
+OUTCOMES = ("published", "fallback", "declined", "ask", "refused", "switched-off")
+
+
+@router.get("/genui/ask")
+async def ask_page(request: Request, q: str = ""):
+    """The Ask view (command bar ``ask <question>``): a page that asks the server and then opens the board **in place** (the page replaces itself, so Back
+    returns to where the person was), or says in words why there is none. Absent unless GenUI and the model are on (the console's probe of ``GET /genui/ask``)."""
+    if not await genui.refresh_ask(request):
+        return _missing(request)
+    return render(request, "genui/ask.html", question=" ".join(q.split())[:ASK_MAX])
+
+
+@router.post("/api/genui/ask")
+async def ask_api(request: Request):
+    """One question to the server's Ask loop as the person; the answer as the page reads it: the outcome, the sentence, and (a board) its console address.
+    Nothing is decided here: the server's outcome and words are passed on, the model's words never become markup (the page sets text only)."""
+    if not await genui.refresh_ask(request):
+        return JSONResponse({"code": "DRS-404", "detail": "not found"}, status_code=404, headers=NO_STORE)
+    try:
+        body = await json_body(request)
+    except BodyError as e:
+        return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status, headers=NO_STORE)
+    question = " ".join(str((body if isinstance(body, dict) else {}).get("question") or "").split())
+    if not question or len(question) > ASK_MAX:
+        return JSONResponse({"code": "DRS-400", "detail": f"the question is required, at most {ASK_MAX} characters"}, status_code=400, headers=NO_STORE)
+    try:
+        got = await request.app.state.backend._send("POST", "/genui/ask", ident(request), json={"question": question})
+    except BackendError as e:
+        return _problem(e)
+    outcome = got.get("outcome") if got.get("outcome") in OUTCOMES else "declined"       # an ending the console does not know is a decline, never raw text
+    board = str(got.get("board") or "")
+    has = outcome in ("published", "fallback") and bool(ID.match(board))
+    return JSONResponse({"outcome": outcome if has or outcome not in ("published", "fallback") else "declined", "message": str(got.get("message") or ""),
+                         "rounds": got.get("rounds"), "checks": got.get("checks"), "board": board if has else "",
+                         "url": f"/genui/boards/{board}" if has else ""}, headers=NO_STORE)
+
+
+@router.post("/api/genui/boards/{board}/save")
+async def board_save(request: Request, board: str):
+    """Save as Sutra: the server proposes the board's Sutra to the one Approvals queue (always, four eyes) with its evidence (the question, the Sutra's hash,
+    the check's verdict); nothing becomes live. The answer carries the proposal's id and where it waits."""
+    if not ID.match(board) or not await _on(request):
+        return JSONResponse({"code": "DRS-404", "detail": "board not found"}, status_code=404, headers=NO_STORE)
+    try:
+        body = await json_body(request)
+        note = str((body if isinstance(body, dict) else {}).get("note") or "")[:500]
+    except BodyError:
+        note = ""
+    try:
+        got = await request.app.state.backend._send("POST", f"/genui/boards/{quote(board, safe='')}/save", ident(request), json={"note": note})
+    except BackendError as e:
+        return _problem(e)
+    p = got.get("proposal") or {}
+    return JSONResponse({"id": board, "proposal": str(p.get("id") or ""), "name": p.get("name"), "version": p.get("version"), "status": p.get("status"),
+                         "approvals": "/approvals"}, status_code=202, headers=NO_STORE)
 
 
 @router.get("/genui/boards")

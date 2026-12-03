@@ -59,6 +59,7 @@ class GenUiSwitchOnTest {
         assertThat(ctx.getBeanNamesForType(GenUiAsk.class)).isEmpty();
         mvc.perform(post("/api/v1/genui/ask").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content("{\"question\":\"limits\"}"))
                 .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/genui/ask").header("Authorization", bearer)).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/genui/tables")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/v1/genui/check").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
         var tables = mvc.perform(get("/api/v1/genui/tables").header("Authorization", bearer)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

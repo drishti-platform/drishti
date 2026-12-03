@@ -1295,6 +1295,9 @@
         }
         const life = o.state === 'kept' ? 'Kept · private · no expiry' : ['by you', o.when, o.expires].filter(Boolean).join(' · ');
         host.appendChild(this.h('span', 'dg-chip', o.state === 'kept' && o.when ? life + ' · ' + o.when : life));
+        if (o.proposed) {
+          host.appendChild(this.h('span', 'dg-chip', 'Proposed · in Approvals · evidence attached · ' + o.proposed));
+        }
         const acts = this.h('span', 'dg-acts');
         this.buttons = {};
         const add = (name, label, title) => {
@@ -1309,6 +1312,10 @@
         add('show', 'Show Sutra', 'The Sutra that was generated, read-only');
         this.buttons.show.setAttribute('aria-expanded', o.open ? 'true' : 'false');
         if (o.state !== 'kept') { add('keep', 'Keep', 'Keep this board: private to you, it no longer expires'); }
+        if (o.save && !o.proposed) {
+          add('save', 'Save as Sutra', 'Propose this Sutra for review: a second person decides in Approvals, with the question and the check as evidence');
+          this.buttons.save.classList.add('dg-btn-primary');
+        }
         add('delete', 'Delete', 'Delete this board and its versions');
         host.appendChild(acts);
       }

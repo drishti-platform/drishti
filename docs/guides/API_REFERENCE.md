@@ -3199,6 +3199,7 @@ A board is the Sutra **text** an agent published (never a row, never a snapshot)
 | `GET` | `/genui/boards/{id}` | the newest version, or `?version=N`: the summary plus `sutra`, `question` and `versions[]`. `tables` names what the Sutra reads: open the rows through the data view under the reader's rights |
 | `GET` | `/genui/boards/{id}/view` | the newest version (or `?version=N`) compiled as the reader by the same pipeline as every screen, answered as a ViewModel: their rows, their masks, links they may not open left out. It is what the console's board page draws; `422 RGK-172` when the stored text no longer compiles for the reader (a table that is no longer theirs). Same owner check and `404` as the rest; logs no event of its own (the page's `GET /boards/{id}` is the `genui.read`) |
 | `GET` | `/genui/boards/{id}/version` | only `{version}` of your board's newest version: owner-checked, the same `404` for others, and **not** an access-log event (a page that watches for the next version asks this, so it does not fill the audit; the full `GET /genui/boards/{id}` stays the audited read) |
+| `POST` | `/genui/boards/{id}/save` | **Save as Sutra**: proposes the board's newest Sutra to the one [Approvals](#13-approvals-apiv1approvals) queue, always (whatever `drishti.governance.enabled` says for a hand-written Sutra), with its evidence: the question, the Sutra's hash, the check's verdict, the tables and fragments (`GET /sutras/proposals/{id}` returns it as `evidence`). Body `{note}` optional. Needs the author right; the Sutra needs a doc block (`doc.summary` one line, `doc.description`: `422 RGK-173`) and must still pass the check as you (`422 RGK-171`). `202 {proposal: {id, name, version, status}, board}`; nothing is live until a second person approves (four eyes, `DRS-2007` for your own). Another user's board is `404` as for every route of the set |
 | `DELETE` | `/genui/boards/{id}` | every version of your board: `{board, deleted: true}` |
 
 The id is 128 random bits **and** every call checks the owner (design D8: author only): another user's board, an unknown one and an expired one all answer `404 DRS-404 board not found` with the same body. `url` is `drishti.genui.board-url` with `{id}` filled in (default: this server's `/genui/boards/{id}`). **Audit:** each step is one access-log event (kind `genui-board`, the board id as the entity): `genui.publish`, `genui.read`, `genui.list`, `genui.delete`, `genui.expire` (the sweep every `drishti.genui.board-sweep-minutes` removes the boards whose time passed; one node records each), `genui.refuse` (a publish that failed the check) and `genui.check`; the detail holds the version, the Sutra hash, the table names and the verdict codes, never the Sutra, the question or a row. A generated board offers **Show Sutra** (`sutra`) and the **raw data** (`tables`) in the console.
@@ -3230,6 +3231,7 @@ A board is private to its author: another person's link, an unknown id and an ex
 | Method | Path | Notes |
 |---|---|---|
 | `POST` | `/genui/ask` | body `{question}` (at most 400 characters). Answer `{outcome, message, rounds, checks, board?, version?, tables?, url?}`. Needs scope `genui:use` for a token. |
+| `GET` | `/genui/ask` | `{available: true, max_question}`: whether Ask is here. It runs no model, writes no board and logs no event; the route (and so the answer) exists only with both switches on, otherwise `404`. The console reads it once a minute per server to decide whether its command line offers `ask` |
 
 `outcome` is one of: `published` (the checked Sutra is the caller's own board, `url` opens it; `message` is one sentence), `fallback` (the loop ran out of checks or rounds, or the model chose `FALLBACK: <table>`: the server drew a plain table of a table the caller was offered, every unmasked column, nothing computed), `declined` (the data is not there, or the request is a total of a figure that is not additive, or not a view: `message` says so in words), `ask` (the model asks which of two tables or columns is meant), `refused` (the AI policy or the model said no, in words: a role, a rate, the daily cost cap; or the board cap is reached) and `switched-off` (no usable prompt card or no model configured). A reply with none of the four endings is `declined`, never shown raw.
 
@@ -3238,6 +3240,22 @@ Limits: at most `drishti.genui.ask.rounds` model turns (8) and `drishti.genui.as
 ```bash
 curl -s -X POST $B/genui/ask -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"question":"which desks carry the most VaR?"}'
 ```
+
+#### Ask in the console
+
+When Ask is available (`drishti.genui.enabled` and `drishti.ai.enabled` on, the person's AI policy allowing feature `genui`) the command line takes **`ask <question>`**: type `ask VaR by desk for the last 10 days vs limit` and press Enter. The line offers one row for it; **when either switch is off the command line shows no `ask` row, no hint and no page**, and the words are not taken as a command.
+
+The view opens **in place of the page you were on** (Back returns to it), under the banner **Generated; not reviewed** with the question, when it was written and when it expires. What each part does:
+
+| Part | What it does |
+|---|---|
+| **Show Sutra** | the generated Sutra, read-only, with its version and hash |
+| **Raw data** tab | each table the view reads, in the console's records grid as you (your columns, your masks) |
+| **Keep** | the board stops expiring; still private to you, listed under My boards |
+| **Save as Sutra** | asks first, then proposes the Sutra for review (`POST /genui/boards/{id}/save`): the banner then reads "Proposed · in Approvals · evidence attached", and a second person decides in Approvals, seeing the question, the hash and the check's verdict. Once approved it is a normal Sutra and the banner is gone for others; until then only you see the board |
+| **Delete** | asks first, then removes every version |
+
+What each outcome of the question looks like: **published** opens the board; **fallback** opens a plain table of the data that fits the question (every column you may read, nothing computed) with the same banner and a line saying so; **declined** shows the server's sentence (the data is not there, or the request is not a view, or it is a total of a figure that cannot be added up); **ask** shows the model's question back, with a button that puts your question in the command line to finish; **refused** and **switched-off** show the words (a role, a rate, the daily cost cap, no model or prompt card). Another person cannot open your board: the link is the console's not-found page, the same as for a board that never was.
 
 ## Error code table
 

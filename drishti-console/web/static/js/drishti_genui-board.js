@@ -45,6 +45,13 @@
     }).then(function (a) { return !!(a && a.ok && a.action === 'delete'); });
   }
 
+  function confirmSave() {
+    return D.elements.load('drishti-inputs').then(function () {
+      return D.elements.inputs.guardedAction({ title: 'Save as Sutra?', intro: 'The Sutra is proposed for review: a second person approves or rejects it in Approvals, with your question, its hash and the check\'s verdict attached. Until then only you can see this board.', reason: 'none',
+        actions: [{ id: 'save', label: 'Propose it', tone: 'good' }] });
+    }).then(function (a) { return !!(a && a.ok && a.action === 'save'); });
+  }
+
   /* ---- My boards ---- */
   var list = document.querySelector('[data-genui-list]');
   if (list) {
@@ -71,10 +78,12 @@
   var bannerHost = root.querySelector('[data-genui-banner]');
   var sutraHost = root.querySelector('[data-genui-sutra]');
   var tabsHost = root.querySelector('[data-genui-tabs]');
+  var noteHost = root.querySelector('[data-genui-note]');
   var boardHost = document.createElement('div');
   boardHost.setAttribute('data-genui-view', '');
   var rawHost = document.createElement('div');
   rawHost.setAttribute('data-genui-raw', '');
+  var proposed = '';
   var banner = null, handle = null, editor = null, rawDone = false, timer = null, open = false;
 
   function say(host, cls, text) { host.textContent = ''; var p = document.createElement('p'); p.className = cls; p.setAttribute('role', 'alert'); p.textContent = text; host.appendChild(p); }
@@ -110,7 +119,8 @@
   }
 
   function bannerOptions() {
-    return { state: data.kept ? 'kept' : 'ephemeral', question: data.question, when: data.when, expires: data.expires, open: open, onAction: act };
+    return { state: data.kept ? 'kept' : 'ephemeral', question: data.question, when: data.when, expires: data.expires, open: open, save: !!data.save,
+             proposed: proposed, onAction: act };
   }
   function drawBanner() {
     if (banner) { banner.update(bannerOptions()); } else { banner = new D.elements.insight.GeneratedBanner(bannerHost, bannerOptions()); }
@@ -119,6 +129,14 @@
     if (name === 'show') { open = !open; sutraPanel(); drawBanner(); return; }
     if (name === 'keep') {
       call('POST', api(id, 'keep')).then(function (r) { if (r.ok) { refresh(true); } else { gone(r); } });
+    } else if (name === 'save') {
+      confirmSave().then(function (yes) {
+        if (!yes) { return; }
+        call('POST', api(id, 'save')).then(function (r) {
+          if (r.ok) { proposed = String(r.body.proposal || 'proposed'); drawBanner(); say(noteHost, 'dg-raw-note', 'Proposed as ' + (r.body.name || 'a Sutra') + ' (' + proposed + '): a second person decides in Approvals, with your question and the check as evidence. Nothing is live until then.'); }
+          else { say(noteHost, 'dg-failed', 'This could not be saved as a Sutra: ' + ((r.body && r.body.detail) || 'try again')); }
+        });
+      });
     } else if (name === 'delete') {
       confirmDelete(data.name || 'this board').then(function (yes) {
         if (!yes) { return; }
@@ -173,6 +191,7 @@
   var tabs = null;
   Promise.all([D.elements.load('drishti-inputs'), D.elements.load('drishti-insight')]).then(function () {
     drawBanner();
+    try { if (new URLSearchParams(g.location.search).get('from') === 'fallback') { say(noteHost, 'dg-raw-note', 'The question could not be composed into a view, so this is a plain table of the data that fits it: every column you may read, nothing computed.'); } } catch (e) { /* no note */ }
     sutraPanel();
     tabs = new D.elements.inputs.Tabs(tabsHost, { label: 'Board', value: 'board', tabs: [
       { id: 'board', label: 'Board', content: boardHost },

@@ -1391,6 +1391,7 @@ def forget_backend_answers(app) -> None:
     st.calc._allowed.clear()
     st.business_dates._cache.clear()
     st.genui_switch = {}                 # whether the server serves GenUI (core/genui.py)
+    st.genui_ask_switch = {}             # whether Ask is available as well (core/genui.py)
     for name in ("designer_aliases", "designer_migrated"):
         if getattr(st, name, None) is not None:
             getattr(st, name).clear()

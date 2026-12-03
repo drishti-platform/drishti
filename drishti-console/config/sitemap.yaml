@@ -229,6 +229,7 @@ in-context:
   /designer/new: "New screen (the designer's Describe mode)"
   /designer/grid: "New screen (the designer's Grid mode)"
   /designer/outline: "New screen (the designer's Outline mode)"
+  /genui/ask: "the command line: ask <question> (offered only while GenUI and the model are on); it opens the generated view"
   /form: "Forms"
   /inbox: "the inbox button of the top bar"
   /reports/all: "Reports"

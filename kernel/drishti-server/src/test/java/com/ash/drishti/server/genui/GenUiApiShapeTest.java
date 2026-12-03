@@ -774,4 +774,45 @@ class GenUiApiShapeTest {
         assertThat(events.get(0).action()).isEqualTo("genui.check");
         assertThat(events.get(0).detail()).contains("RGK-112");
     }
+
+    @Test
+    void saveAsSutraProposesWithEvidenceForTheAuthorOnlyAndNeedsADocBlock() throws Exception {
+        GenUiBoards boards = store(false, 50);
+        var governance = org.mockito.Mockito.mock(com.ash.drishti.server.governance.SutraGovernance.class);
+        var proposed = new ArrayList<JsonNode>();
+        org.mockito.Mockito.when(governance.propose(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(Principal.class),
+                org.mockito.ArgumentMatchers.any(JsonNode.class))).thenAnswer(a -> {
+                    proposed.add(a.getArgument(3));
+                    return new com.ash.drishti.server.governance.Proposal("P-1", "saver-board", 1, a.getArgument(0), "", a.getArgument(1), "banker", java.time.Instant.EPOCH,
+                            "pending", null, null, "", a.getArgument(3));
+                });
+        var controller = new GenUiBoardController(boards, checker(3), audit, "https://drishti.example/genui/boards/{id}");
+        controller.governance(governance);
+        MockMvc m = MockMvcBuilders.standaloneSetup(controller).build();
+        String id = ok(send(m, "POST", "", "banker", LIMITS_SUTRA.replace("limits-board", "saver-board"))).get("board").asText();
+        var r = send(m, "POST", "/" + id + "/save", "banker", null);
+        assertThat(r.getStatus()).as(r.getContentAsString()).isEqualTo(202);
+        assertThat(JSON.readTree(r.getContentAsString()).at("/proposal/id").asText()).isEqualTo("P-1");
+        assertThat(proposed).hasSize(1);
+        JsonNode ev = proposed.get(0);
+        assertThat(ev.get("question").asText()).isEqualTo("limits?");
+        assertThat(ev.get("sutraHash").asText()).isNotBlank();
+        assertThat(ev.at("/check/ok").asBoolean()).isTrue();
+        assertThat(ev.get("tables").toString()).contains("limit_use");
+        assertThat(send(m, "POST", "/" + id + "/save", "analyst", null).getStatus()).as("a second user: not found").isEqualTo(404);
+        String bare = LIMITS_SUTRA.replace("limits-board", "no-doc-board").replaceAll("doc:\\n  summary:[^\\n]*\\n  description:[^\\n]*\\n", "");
+        String id2 = ok(send(m, "POST", "", "banker", bare)).get("board").asText();
+        var noDoc = send(m, "POST", "/" + id2 + "/save", "banker", null);
+        assertThat(noDoc.getStatus()).isEqualTo(422);
+        assertThat(noDoc.getContentAsString()).contains("RGK-173");
+        assertThat(proposed).as("no second proposal").hasSize(1);
+    }
+
+    @Test
+    void theAskProbeAnswersAvailableWithoutRunningAModel() throws Exception {
+        MockMvc m = MockMvcBuilders.standaloneSetup(new GenUiAskController(null, "")).build();
+        var r = m.perform(get("/api/v1/genui/ask")).andReturn().getResponse();
+        assertThat(r.getStatus()).isEqualTo(200);
+        assertThat(JSON.readTree(r.getContentAsString()).get("available").asBoolean()).isTrue();
+    }
 }

@@ -77,13 +77,14 @@ public class ComputeConfiguration {
     @Bean(destroyMethod = "close")
     public ComputeService computeService(ComputeSettings settings, Approvals approvals, Environment env, ObjectProvider<RunCluster> cluster,
             ObjectProvider<com.ash.drishti.server.net.NetService> net, ObjectProvider<ConnectorManager> connectors,
-            com.ash.engine.host.process.Supervisor workerSupervisor) {
+            com.ash.engine.host.process.Supervisor workerSupervisor, com.ash.drishti.api.WorkerCap workerCap) {
         RunCluster c = cluster.getIfAvailable();
         PeerTransport peers = c == null ? PeerTransport.NONE : new NetComputePeers(c);
         com.ash.drishti.server.net.NetService n = net.getIfAvailable();
         String node = n != null && !n.plannedNodeId().isBlank() ? n.plannedNodeId() : "local";
         Path configDir = file(env).toAbsolutePath().getParent();
-        ComputeService service = new ComputeService(settings, node, configDir, approvals, peers, workerSupervisor);
+        ComputeService service = new ComputeService(settings, node, configDir, approvals, peers, workerSupervisor)
+                .workers(workerCap.wrap(workerSupervisor.workersFor("compute", settings.root())));
         try {
             service.start();
         } catch (RuntimeException e) {

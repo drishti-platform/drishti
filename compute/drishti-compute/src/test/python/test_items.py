@@ -32,6 +32,8 @@ pa = pytest.importorskip("pyarrow")
 pytest.importorskip("pandas")
 
 from drishti_compute import guard, items  # noqa: E402
+from supervised_worker import FrameWorker, host_lib  # noqa: E402
+
 
 STRICT = guard.strict_unavailable("fork") is None
 pytestmark = pytest.mark.skipif(not STRICT, reason="the strict sandbox needs Linux with Landlock: " + str(guard.strict_unavailable("fork")))
@@ -49,15 +51,17 @@ FRAME = stream(pa.table({"desk": ["A", "A", "B"], "pnl1d": [1.0, 2.0, 5.0], "id"
 
 
 class Strict:
-    """A worker of the pool ``python``: the items engine, fork mode, strict isolation."""
+    """A worker of the pool ``python``: the items engine, fork mode, strict isolation, on the supervisor's frames."""
 
     def __init__(self, tmp_path):
-        env = {"PYTHONPATH": os.pathsep.join([SDK, HERE]), "PATH": os.environ.get("PATH", ""), "PYTHONHASHSEED": "0", "ARROW_DEFAULT_MEMORY_POOL": "system"}
+        lib = host_lib(tmp_path)
+        if lib is None:
+            pytest.skip("the supervisor's worker library: set DRISHTI_WORKER_LIB or DRISHTI_ENGINE_HOST_JAR")
         self.tmp = tmp_path
-        self.p = subprocess.Popen([sys.executable, "-s", "-B", "-W", "ignore", "-m", "drishti_compute.worker", "--engines", "drishti_compute.items:ItemsEngine",
-                                   "--mode", "fork", "--memory", str(8 << 30), "--cpu-seconds", "60", "--isolate", "strict"],
-                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env, cwd=str(tmp_path))
-        self.ready = json.loads(self.p.stdout.readline())
+        self.w = FrameWorker(tmp_path, lib, [SDK, HERE], "drishti_compute.items:ItemsEngine", mode="fork", isolation="strict", memory=8 << 30,
+                             cpu_seconds=60, extra_env={"ARROW_DEFAULT_MEMORY_POOL": "system"})
+        self.ready = {"isolation": dict(kv.split("=", 1) for kv in self.w.ready[2].split(";") if "=" in kv)}
+        self.ready["isolation"]["level"] = self.ready["isolation"].get("isolation")
         self.n = 0
 
     def call(self, kind="run", files=None, **params):
@@ -69,15 +73,9 @@ class Strict:
         for name, blob in (files or {}).items():
             (scratch / "in" / name).write_bytes(blob)
             rel[name] = "in/" + name
-        self.p.stdin.write(json.dumps({"type": "run", "id": rid, "kind": kind, "params": params, "scratch": str(scratch), "inputs": rel}) + "\n")
-        self.p.stdin.flush()
-        out = {}
-        while True:
-            m = json.loads(self.p.stdout.readline())
-            out[m["type"]] = m
-            if m["type"] == "done":
-                out["scratch"] = scratch
-                return out
+        out = {m["type"]: m for m in self.w.send({"id": rid, "kind": kind, "params": params, "scratch": str(scratch), "inputs": rel})}
+        out["scratch"] = scratch
+        return out
 
     def item(self, interface, source, files=None, packages=("pandas",), limits=None, **how):
         out = self.call("run", files if files is not None else {"f.arrow": FRAME}, interface=interface,
@@ -87,9 +85,7 @@ class Strict:
         return out.get("result", {}).get("rows", [{}])[0], out
 
     def close(self):
-        self.p.stdin.write('{"type":"shutdown"}\n')
-        self.p.stdin.flush()
-        self.p.wait(timeout=10)
+        self.w.close()
 
 
 @pytest.fixture
@@ -172,7 +168,7 @@ def test_steps_and_a_profile(w):
 def test_a_failure_is_an_answer_with_the_authors_own_traceback(w):
     a, out = w.item("visual", "def render(table, params):\n    return 1 / 0\n")
     assert a["ok"] is False and a["kind"] == "failed" and "ZeroDivisionError" in a["error"]
-    assert "<python-item>" in a["traceback"] and "items.py" not in a["traceback"] and out["done"]["exit"] == 0
+    assert "<python-item>" in a["traceback"] and "items.py" not in a["traceback"] and "result" in out
 
 
 @pytest.mark.parametrize("source, words", [
@@ -198,7 +194,7 @@ def test_the_kernel_holds_code_the_audit_hook_cannot_see(w):
 
 def test_a_limit_stops_the_request_alone(w):
     _, out = w.item("visual", "def render(t, p):\n    while True:\n        pass\n", limits={"timeout": 1})
-    assert "result" not in out and out["done"].get("signal")                                 # CPU seconds: the child is killed, the worker stays
+    assert "result" not in out and out["error"]["code"] == "DRC-2072"                                 # CPU seconds: the child is killed, the worker stays
     a, _ = w.item("visual", "def render(t, p):\n    return {'ok': 1}\n")
     assert a["ok"] is True
 

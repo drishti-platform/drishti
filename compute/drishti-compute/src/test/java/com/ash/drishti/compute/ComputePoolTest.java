@@ -165,8 +165,8 @@ class ComputePoolTest {
             seen.add(data);
         });
         h.await(Duration.ofSeconds(20));
-        assertThat(seen).hasSize(3);
-        assertThat(seen.get(2)).containsEntry("done", 3).containsEntry("of", 3).containsEntry("estimate", 30);
+        assertThat(seen).isNotEmpty();                       // the supervisor hands over the latest report a waiting call has not yet been given
+        assertThat(seen.get(seen.size() - 1)).containsEntry("done", 3).containsEntry("of", 3).containsEntry("estimate", 30);
         assertThat(ids).allMatch(h.id()::equals);
     }
 

@@ -54,7 +54,7 @@ public class PivotFunctionsConfiguration {
 
     @Bean(destroyMethod = "close")
     public PythonPool pivotPythonPool(PivotFunctionProperties props, @Value("${drishti.data.dir}") String dataDir,
-            org.springframework.core.env.Environment env, ObjectProvider<Supervisor> supervisor) {
+            org.springframework.core.env.Environment env, ObjectProvider<Supervisor> supervisor, ObjectProvider<com.ash.drishti.api.WorkerCap> cap) {
         retired(env.getProperty(RETIRED_INTERPRETER));
         if (!props.python().enabled()) {
             return new PythonPool(null);
@@ -67,7 +67,9 @@ public class PivotFunctionsConfiguration {
         Path work = data.resolve("engines").resolve("workers").resolve("pivot-fn");
         Path sdk = Sdk.install(work.resolve("sdk"));
         PivotFunctionProperties.Python p = props.python();
-        return new PythonPool(new SupervisedPythonClient(workers, sdk, work, p.workers(), p.timeoutSeconds(), p.memoryMb()));
+        com.ash.drishti.api.WorkerCap c = cap.getIfAvailable();
+        com.ash.engine.Workers seam = workers.workersFor("pivot-fn", work);
+        return new PythonPool(new SupervisedPythonClient(c == null ? seam : c.wrap(seam), sdk, work, p.workers(), p.timeoutSeconds(), p.memoryMb()));
     }
 
     /** The key of the retired own interpreter setting: the one Python is {@code drishti.python} (PythonSetting). */

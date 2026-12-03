@@ -1,0 +1,100 @@
+{
+  "a crash" : {
+    "code" : "crashed",
+    "words" : "the computation crashed (exit code 9)"
+  },
+  "a fan-out gathers its chunks in order" : {
+    "meta" : {
+      "chunkRows" : 2,
+      "chunks" : 3,
+      "nodes" : {
+        "local" : 3
+      },
+      "rows" : 2,
+      "workers" : 2
+    },
+    "rows" : [ {
+      "column" : "X",
+      "count" : 2,
+      "sum" : 3.0
+    }, {
+      "column" : "K",
+      "count" : 2,
+      "sum" : 3
+    }, {
+      "column" : "X",
+      "count" : 2,
+      "sum" : 7.0
+    }, {
+      "column" : "K",
+      "count" : 2,
+      "sum" : 7
+    }, {
+      "column" : "X",
+      "count" : 2,
+      "sum" : 11.0
+    }, {
+      "column" : "K",
+      "count" : 2,
+      "sum" : 11
+    } ],
+    "tables" : { }
+  },
+  "a kind the engine does not compute" : {
+    "code" : "engine",
+    "words" : "the engine computes who, crash, loop, sleep, leak, memory, socket, subprocess, write-outside, boom, refuse, progress, rows, not 'nope'"
+  },
+  "a loop past its budget" : {
+    "code" : "timeout",
+    "words" : "the computation passed its time budget and was stopped"
+  },
+  "an engine the pool does not load" : {
+    "code" : "engine",
+    "words" : "this pool has no engine no.such:Engine"
+  },
+  "failed (details only in the log)" : {
+    "code" : "failed",
+    "words" : "the computation failed (request req-boom; the details are in the server's log)"
+  },
+  "progress reports reach only the asker" : "some",
+  "refused in words" : {
+    "code" : "engine",
+    "words" : "the scope is empty"
+  },
+  "rows (a module's engine)" : {
+    "meta" : { },
+    "rows" : [ {
+      "i" : 0
+    }, {
+      "i" : 1
+    }, {
+      "i" : 2
+    }, {
+      "i" : 3
+    } ],
+    "tables" : { }
+  },
+  "sum (the admin test, a reactive entry)" : {
+    "meta" : {
+      "rows" : 4
+    },
+    "rows" : [ {
+      "column" : "X",
+      "count" : 4,
+      "sum" : 16.0
+    }, {
+      "column" : "K",
+      "count" : 4,
+      "sum" : 10
+    } ],
+    "tables" : { }
+  },
+  "the sandbox refuses a write outside" : {
+    "code" : "limit",
+    "words" : "the compute sandbox refused writing outside the scratch folder (<tmp>/escaped.txt)"
+  },
+  "the sandbox refuses the network" : {
+    "code" : "limit",
+    "words" : "the compute sandbox refused network access (socket.getaddrinfo)"
+  }
+}

@@ -12,24 +12,26 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""A compute worker process (docs/guides/bi/README.md section 7.2), started and watched by the server's supervisor.
+"""A compute worker process (docs/guides/bi/README.md section 7.2), started and watched by the node's one worker supervisor.
 
-Control is JSON lines: requests arrive on standard input, and progress, results and errors leave on the worker's protocol channel (the
-original standard output; ``print`` in an engine goes to standard error, which the server logs, so it cannot corrupt the protocol).
-Data travels as Arrow files in the request's scratch folder: inputs in ``in/``, large results written to ``out/``.
+The supervisor starts it (``boot.py drishti_compute.worker --engines ...``), lays the wire (``channel``) and the sandbox (``guard``) first on
+its path and speaks to it in frames: a call's body is the request as JSON, its answer a result (rows, tables, meta, files as JSON) or an error
+whose code says what kind (``DRC-4002`` a refusal in words, ``DRC-2072`` a limit, ``DRC-7001`` a crash, ``DRC-9000`` a failure, ``DRC-5010``
+cancelled). The mode, the isolation and the limits come from the supervisor's environment, never from arguments. ``print`` in an engine goes to
+standard error, which the supervisor logs, so it cannot corrupt the wire. Data travels as Arrow files in the request's scratch folder: inputs in
+``in/``, large results written to ``out/``.
 
-One request at a time. Two modes:
+One call at a time. Two modes:
 
-- **fork** (Linux, macOS): the engines are imported once here; each request runs in a forked child with a fresh copy of that memory, its
-  own limits and the sandbox, and exits when done: nothing a request leaves behind reaches the next one.
-- **warm** (Windows, where there is no fork): the request runs in this process; afterwards registered caches are cleared, the scratch
-  folder released and the sandbox closed to writes. The supervisor replaces the worker after ``recycle-after`` requests or any error.
-
-Messages out: ``ready`` (once), ``started`` (fork: the child's pid, so the supervisor can stop that request alone), ``progress``,
-``result`` or ``error`` (once per request), ``done`` (the worker is free again; in fork mode with the child's exit status).
+- **fork** (Linux, macOS): the engines are imported once here; each request runs in a forked child with a fresh copy of that memory, its own
+  limits and the sandbox, and exits when done: nothing a request leaves behind reaches the next one. The supervisor learns the child's pid
+  (``started``) and stops that request alone.
+- **warm** (Windows, where there is no fork): the request runs in this process; afterwards registered caches are cleared, the scratch folder
+  released and the sandbox closed to writes. The supervisor replaces the worker after ``recycle-after`` requests or any error.
 """
 from __future__ import annotations
 
+import _thread
 import argparse
 import gc
 import importlib
@@ -41,20 +43,13 @@ import sys
 import time
 import traceback
 
-from . import __version__, arrow, engine as contract, guard
+from . import __version__, arrow, engine as contract
+
+import channel  # noqa: E402 (the supervisor's wire, first on the path)
+import guard  # noqa: E402 (the supervisor's sandbox and limits)
 
 _OUT_NAME = "out"
-
-
-class Channel:
-    """The protocol channel: one JSON object per line, written whole."""
-
-    def __init__(self, fd: int):
-        self._f = os.fdopen(fd, "w", encoding="utf-8", buffering=1, newline="\n")
-
-    def send(self, msg: dict) -> None:
-        self._f.write(json.dumps(_clean(msg), separators=(",", ":"), allow_nan=False) + "\n")
-        self._f.flush()
+E_REFUSED, E_LIMIT, E_CRASHED, E_FAILED, E_CANCELLED = "DRC-4002", "DRC-2072", "DRC-7001", "DRC-9000", "DRC-5010"
 
 
 def _clean(v):
@@ -90,18 +85,31 @@ def load_engines(entries: list[str]) -> dict:
     return engines
 
 
+def _body(m: dict) -> bytes:
+    return json.dumps(_clean(m), separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
 class Worker:
-    def __init__(self, args, channel: Channel):
+    def __init__(self, args, ch, settings: dict, isolation: dict):
         self.args = args
-        self.ch = channel
+        self.ch = ch
+        mode = settings["mode"]
+        self.mode = mode if mode in ("fork", "warm") else ("fork" if hasattr(os, "fork") else "warm")
+        if self.mode == "fork" and not hasattr(os, "fork"):
+            self.mode = "warm"
+        self.isolate = settings["isolation"]
+        self.memory = int(settings["memory"])
+        self.cpu_seconds = int(settings["cpu_seconds"])
         self.engines = load_engines(args.engines.split(","))
         self.first = args.engines.split(",")[0]
         self.sandbox = guard.Sandbox()
         self.home = os.getcwd()
-        self.isolation = {"level": "standard"}
+        self.isolation = isolation
+        self.child = 0                                     # the forked child of the call being run (fork mode)
+        self.cancelled = False
 
     # ------------------------------------------------------------------------------------------------------- one request
-    def execute(self, msg: dict) -> None:
+    def execute(self, call_id: int, msg: dict) -> None:
         """Runs one request and sends its result or error (in the fork child, or in this process when warm)."""
         rid = msg["id"]
         scratch = msg["scratch"]
@@ -110,7 +118,13 @@ class Worker:
                                cls=msg.get("cls", "interactive"), seed=int(msg.get("seed") or 0), scratch=scratch,
                                chunk=msg.get("chunk"))
         inputs = contract.Inputs(scratch, msg.get("inputs") or {})
-        progress = contract.Progress(lambda d: self.ch.send({"type": "progress", "id": rid, "data": d}))
+
+        def report(d):
+            done, of = d.get("done"), d.get("of")
+            frac = min(1.0, done / of) if isinstance(done, (int, float)) and isinstance(of, (int, float)) and of > 0 else 0.0
+            self.ch.progress(call_id, frac, json.dumps(_clean(d), separators=(",", ":"), allow_nan=False))
+
+        progress = contract.Progress(report)
         self.sandbox.refused = None
         try:
             entry = msg.get("engine") or self.first
@@ -121,22 +135,24 @@ class Worker:
             if kinds and req.kind not in kinds:
                 raise contract.ComputeError(f"the engine computes {', '.join(kinds)}, not '{req.kind}'")
             result = eng.compute(req, inputs, progress)
-            self.ch.send(self._answer(rid, scratch, result))
+            self.ch.result(call_id, _body(self._answer(scratch, result)))
         except contract.ComputeError as e:
-            self.ch.send({"type": "error", "id": rid, "code": "engine", "message": str(e)})
+            self.ch.error(call_id, E_REFUSED, str(e))
+        except KeyboardInterrupt:
+            self.ch.error(call_id, E_CANCELLED, "the computation was cancelled")
         except MemoryError:
-            self.ch.send({"type": "error", "id": rid, "code": "limit", "message": "the computation passed its memory limit"})
+            self.ch.error(call_id, E_LIMIT, "the computation passed its memory limit")
         except Exception as e:  # noqa: BLE001 - every other failure is "failed", its traceback to the log only
             if self.sandbox.refused is not None:
-                self.ch.send({"type": "error", "id": rid, "code": "limit", "message": f"the compute sandbox refused {self.sandbox.refused}"})
+                self.ch.error(call_id, E_LIMIT, f"the compute sandbox refused {self.sandbox.refused}")
             else:
                 sys.stderr.write(f"drishti-compute {rid}: the engine failed\n{traceback.format_exc()}")
                 sys.stderr.flush()
-                self.ch.send({"type": "error", "id": rid, "code": "failed", "message": f"the computation failed ({type(e).__name__})"})
+                self.ch.error(call_id, E_FAILED, f"the computation failed ({type(e).__name__})")
         finally:
             inputs.close()
 
-    def _answer(self, rid: str, scratch: str, result) -> dict:
+    def _answer(self, scratch: str, result) -> dict:
         if isinstance(result, dict):
             result = contract.Result(**result)
         elif isinstance(result, list):
@@ -167,27 +183,45 @@ class Worker:
                 raise contract.ComputeError(f"the engine names a result file it did not write: {name}")
             files[name] = f"{_OUT_NAME}/{name}"
         meta = dict(result.meta or {})
-        return {"type": "result", "id": rid, "rows": result.rows, "tables": tables, "meta": meta, "files": files}
+        return {"rows": result.rows, "tables": tables, "meta": meta, "files": files}
 
     # ------------------------------------------------------------------------------------------------------- the two modes
-    def run_forked(self, msg: dict) -> None:
-        rid = msg["id"]
+    def on_cancel(self, call_id: int) -> None:
+        """Called on the channel's reader thread: stops the call's child (fork), or interrupts the call (warm)."""
+        self.cancelled = True
+        if self.mode == "fork":
+            if self.child > 0:
+                try:
+                    os.kill(self.child, signal.SIGKILL)
+                except OSError:
+                    pass
+        else:
+            _thread.interrupt_main()
+
+    def run_forked(self, call) -> None:
+        msg = json.loads(call.body.decode("utf-8"))
         go_r, go_w = os.pipe()
+        ans_r, ans_w = os.pipe()
+        self.cancelled = False
+        parent = os.getpid()
         pid = os.fork()
         if pid == 0:
             code = 0
             try:
+                _die_with_parent(parent)
                 os.close(go_w)
-                os.read(go_r, 1)  # wait until the parent has said "started": lines never interleave
+                os.close(ans_r)
+                os.read(go_r, 1)  # wait until the parent has said "started": frames never interleave
                 os.close(go_r)
                 signal.signal(signal.SIGTERM, signal.SIG_DFL)
                 os.chdir(msg["scratch"])
-                guard.set_limits(self.args.memory, int(msg.get("cpuSeconds") or self.args.cpu_seconds))
+                guard.set_limits(self.memory, int(msg.get("cpuSeconds") or self.cpu_seconds))
                 self.sandbox.scratch = msg["scratch"]
-                if self.args.isolate == "strict":
+                if self.isolate == "strict":
                     guard.restrict_files(msg["scratch"])          # the kernel's own rule (Landlock), before any engine code
                 self.sandbox.install()
-                self.execute(msg)
+                self.execute(call.id, msg)
+                os.write(ans_w, b"1")                              # the answer (result or error) is out
             except BaseException:  # noqa: BLE001 - the child must never return into the parent's loop
                 code = 70
                 try:
@@ -198,97 +232,115 @@ class Worker:
             finally:
                 os._exit(code)
         os.close(go_r)
-        self.ch.send({"type": "started", "id": rid, "pid": pid})
+        os.close(ans_w)
+        self.child = pid
+        self.ch.started(call.id, pid)
         os.write(go_w, b"g")
         os.close(go_w)
         _, status = os.waitpid(pid, 0)
-        done = {"type": "done", "id": rid}
-        if os.WIFSIGNALED(status):
-            done["signal"] = os.WTERMSIG(status)
-            sig = done["signal"]
-            done["signalName"] = signal.Signals(sig).name if sig in signal.Signals._value2member_map_ else str(sig)
-        else:
-            done["exit"] = os.WEXITSTATUS(status)
-        self.ch.send(done)
+        self.child = 0
+        answered = os.read(ans_r, 1) == b"1"
+        os.close(ans_r)
+        if self.cancelled:
+            self.ch.error(call.id, E_CANCELLED, "the computation was cancelled")
+        elif os.WIFSIGNALED(status):
+            sig = os.WTERMSIG(status)
+            if sig == signal.SIGXCPU:
+                self.ch.error(call.id, E_LIMIT, "the computation passed its CPU-time limit and was stopped")
+            elif sig == signal.SIGKILL:
+                self.ch.error(call.id, E_LIMIT, "the computation was killed (memory or a limit of the machine)")
+            else:
+                name = signal.Signals(sig).name if sig in signal.Signals._value2member_map_ else f"signal {sig}"
+                self.ch.error(call.id, E_CRASHED, f"the computation crashed ({name})")
+        elif os.WEXITSTATUS(status) != 0:
+            self.ch.error(call.id, E_CRASHED, f"the computation crashed (exit code {os.WEXITSTATUS(status)})")
+        elif not answered:
+            self.ch.error(call.id, E_CRASHED, "the computation crashed (it ended without an answer)")
 
-    def run_warm(self, msg: dict) -> None:
-        rid = msg["id"]
-        self.ch.send({"type": "started", "id": rid, "pid": os.getpid()})
+    def run_warm(self, call) -> None:
+        msg = json.loads(call.body.decode("utf-8"))
+        self.cancelled = False
         try:
             os.chdir(msg["scratch"])
             self.sandbox.scratch = msg["scratch"]
-            self.execute(msg)
+            self.execute(call.id, msg)
         finally:
             self.sandbox.scratch = None
             os.chdir(self.home)
             contract.clear_caches()
             gc.collect()
-        self.ch.send({"type": "done", "id": rid, "exit": 0})
 
     def serve(self) -> int:
-        warm = self.args.mode == "warm"
+        warm = self.mode == "warm"
         if warm:
-            guard.start_watchdog(self.args.memory)
+            guard.start_watchdog(self.memory)
             self.sandbox.install()  # after the engines' imports, before any request
-        self.ch.send({"type": "ready", "pid": os.getpid(), "mode": self.args.mode, "python": sys.version.split()[0], "sdk": __version__,
-                      "isolation": dict(self.isolation),
-                      "engines": {k: list(getattr(v, "kinds", ()) or ()) for k, v in self.engines.items()},
-                      "versions": {k: str(getattr(v, "version", "")) for k, v in self.engines.items()}})
-        for line in sys.stdin:
-            line = line.strip()
-            if not line:
-                continue
+        self.ch.ready(mode=self.mode, sdk=__version__, isolation=self.isolate, **self.isolation,
+                      engines=",".join(f"{k}={'+'.join(getattr(v, 'kinds', ()) or ())}" for k, v in self.engines.items()))
+        for call in self.ch.calls(on_cancel=self.on_cancel):
+            self.ch.running(call)
             try:
-                msg = json.loads(line)
-            except ValueError:
-                sys.stderr.write("drishti-compute: a control line that is not JSON was ignored\n")
-                continue
-            t = msg.get("type")
-            if t == "shutdown":
-                return 0
-            if t == "run":
-                (self.run_warm if warm else self.run_forked)(msg)
+                try:
+                    (self.run_warm if warm else self.run_forked)(call)
+                except KeyboardInterrupt:                           # a cancel that came between two statements
+                    self.ch.error(call.id, E_CANCELLED, "the computation was cancelled")
+                except (ValueError, KeyError) as e:                 # a body that is not a request: the host's bug, said in words
+                    self.ch.error(call.id, "ENG-7002", f"the call's body is not a request ({type(e).__name__})")
+            finally:
+                self.ch.running(None)
         return 0
+
+
+def _die_with_parent(parent: int) -> None:
+    """Linux: the request's child gets SIGKILL when its worker dies (PR_SET_PDEATHSIG), so a worker killed by the supervisor or the machine's
+    memory killer does not leave its request running on and answering no one."""
+    if sys.platform.startswith("linux"):
+        try:
+            import ctypes  # noqa: WPS433
+
+            ctypes.CDLL(None, use_errno=True).prctl(1, int(signal.SIGKILL), 0, 0, 0)
+        except (OSError, AttributeError):
+            pass
+    if os.getppid() != parent:                                 # the worker died between the fork and now
+        os._exit(70)
 
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="drishti_compute.worker")
     p.add_argument("--engines", required=True, help="module:Class[,module:Class...]")
-    p.add_argument("--mode", choices=("fork", "warm"), default="warm" if os.name == "nt" else "fork")
-    p.add_argument("--memory", type=int, default=0, help="bytes per request (0: no limit)")
-    p.add_argument("--cpu-seconds", type=int, default=0)
-    p.add_argument("--worker", default="worker")
-    p.add_argument("--isolate", choices=("standard", "strict"), default="standard",
-                   help="strict: a network namespace with no interface for the worker and a Landlock file rule per request (Linux), or no worker")
+    p.add_argument("--path", action="append", default=[], help="a folder put on the module path (a locked environment's libraries, an administrator's engines)")
     args = p.parse_args(argv)
-    if args.mode == "fork" and not hasattr(os, "fork"):
-        args.mode = "warm"
-    proto = os.dup(1)
+    for folder in reversed(args.path):
+        sys.path.insert(0, folder)
+    proto = os.fdopen(os.dup(1), "wb")
     os.dup2(2, 1)  # print() in an engine goes to standard error, never into the protocol
     sys.stdout = sys.stderr
-    ch = Channel(proto)
+    settings = channel.settings()
     started = time.monotonic()
-    isolation = {"level": args.isolate}
-    if args.isolate == "strict":                              # before the engines' imports start any thread: unshare needs one thread
-        why = guard.strict_unavailable(args.mode)
+    isolation: dict = {}
+    if settings["isolation"] == "strict":                      # before the engines' imports start any thread: unshare needs one thread
+        mode = settings["mode"] if settings["mode"] in ("fork", "warm") else ("fork" if hasattr(os, "fork") else "warm")
+        why = guard.strict_unavailable(mode)
         if why is None:
             try:
                 isolation.update(network=guard.leave_network(), files=f"landlock {guard.landlock_abi()}")
             except OSError as e:
                 why = f"the network namespace could not be made ({e})"
         if why is not None:
-            ch.send({"type": "fatal", "message": "the strict sandbox is not available on this machine: " + why})
+            sys.stderr.write("the strict sandbox is not available on this machine: " + why + "\n")
             return 3
+    ch = channel.Channel(stdout=proto)
     try:
-        worker = Worker(args, ch)
-        worker.isolation = isolation
+        worker = Worker(args, ch, settings, isolation)
     except BaseException as e:  # noqa: BLE001 - say why, then stop
         sys.stderr.write(traceback.format_exc())
-        ch.send({"type": "fatal", "message": f"the engines could not be loaded: {type(e).__name__}: {e}"})
+        sys.stderr.write(f"the engines could not be loaded: {type(e).__name__}: {e}\n")
         return 3
-    sys.stderr.write(f"drishti-compute {args.worker}: ready in {time.monotonic() - started:.3f}s ({args.mode})\n")
+    sys.stderr.write(f"drishti-compute {settings['name']}: ready in {time.monotonic() - started:.3f}s ({worker.mode})\n")
     return worker.serve()
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    status = main()
+    sys.stderr.flush()
+    os._exit(status)  # the channel's reader may still be blocked on input: leave without interpreter finalization

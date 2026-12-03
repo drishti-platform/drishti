@@ -79,7 +79,12 @@ public final class SupervisedPythonClient implements PythonFunctionClient, AutoC
      * @param memoryMb memory a worker may use
      */
     public SupervisedPythonClient(Supervisor supervisor, Path sdk, Path work, int workerCount, int timeoutSeconds, int memoryMb) {
-        this.workers = supervisor.workersFor("pivot-fn", work);
+        this(supervisor.workersFor("pivot-fn", work), sdk, work, workerCount, timeoutSeconds, memoryMb);
+    }
+
+    /** The same over a worker seam of the caller's making (the node's, behind the one cap on Python workers). */
+    public SupervisedPythonClient(Workers seam, Path sdk, Path work, int workerCount, int timeoutSeconds, int memoryMb) {
+        this.workers = seam;
         this.sdk = work.relativize(sdk).toString().replace('\\','/');
         this.max = Math.max(1, workerCount);
         this.timeoutMs = Math.max(1, timeoutSeconds) * 1000L;

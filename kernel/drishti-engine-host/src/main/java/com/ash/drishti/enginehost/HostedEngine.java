@@ -826,6 +826,12 @@ public final class HostedEngine implements AutoCloseable {
     private final java.util.Map<Budget, TableFileWiring.Wired> tables = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The host's one worker supervisor (null: this engine is offered no workers); given before the first start. */
+    void workerCap(com.ash.drishti.api.WorkerCap c) {
+        this.workerCap = c;
+    }
+
+    private volatile com.ash.drishti.api.WorkerCap workerCap;
+
     void supervisor(Supervisor s) {
         this.supervisor = s;
     }
@@ -880,7 +886,8 @@ public final class HostedEngine implements AutoCloseable {
         String wk = id + "#" + workerStarts.incrementAndGet();
         workersKey = wk;
         HostContext ctx = sup == null ? new HostContext(d, options, work, Clock.systemUTC(), ex, b, Map.of(), null, this::inputStamps)
-                : new HostContext(d, options, work, Clock.systemUTC(), ex, b, Map.of(), null, this::inputStamps, sup.workersFor(wk, work));
+                : new HostContext(d, options, work, Clock.systemUTC(), ex, b, Map.of(), null, this::inputStamps,
+                        workerCap == null ? sup.workersFor(wk, work) : workerCap.wrap(sup.workersFor(wk, work)));
         TableFileWiring tw = tableWiring;
         TableFileWiring.Wired wired = tw == null ? null : tw.open(id, work);
         if (wired != null) {

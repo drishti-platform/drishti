@@ -33,6 +33,23 @@
 - **L8**: every board route (list, get, view, version, delete, store) needs the `genui:use` scope for a token; a read token gets `404`.
 - **Rachana 1.4.1 is pinned** (the kit's path-segment validation, `RGK-182`, and the https rule, `RGK-183`): pom, CI, product document copies, links, `check_cases.json`; the guide's troubleshooting names the kit's errors.
 
+
+### i9c W3: the compute pools on the node's one supervisor (mk-g4 is 0)
+
+- **Every Python process is the supervisor's.** `WorkerProcess` (the pools' own `ProcessBuilder`, reader threads and JSON-lines protocol) is deleted:
+  a compute pool's workers are a `Worker` set of the node's supervisor (`drishti_compute.worker` on the supervisor's `channel` and `guard`, the
+  request as the call's JSON body, the answer or `DRC-` coded error back). The pool keeps its fair queue (round robin among people, the bounded
+  queue per class, `busy` answers), the scratch folder and the result reading; the supervisor now starts, restarts, idles, recycles and stops the
+  processes and enforces the time budget and cancel. Answers are unchanged (`FoldAnswerKeyTest`, recorded before the move); `mk-g4` baseline 1 to 0.
+  What differs: a progress report a waiting call has not yet been given is replaced by the next (the supervisor hands over the latest), so a
+  caller that counted every report sees the last; a worker has a stable name per pool slot (`<node>/<pool>#<n>`), not per process; Admin's `recycled`
+  is requests over `recycle-after`, an idle worker no longer lists its pid.
+- **One cap on Python worker processes**: `drishti.python-workers-max` (64; 0: none) over every compute pool, every hosted engine (the python
+  engine's pools) and the pivot functions: each set reserves its `workers.max` and gives it back on close; a set that does not fit whole is cut
+  down to what is left, one with nothing left is off in words (`ENG-7001`, naming the setting). Tests: `WorkerCapTest`, `PoolsUnderTheCapTest`.
+- The Python caller map (what each caller sends and expects, its pool, its python-engine kind) is `ENGINES_IN_DRISHTI.md` section 9, with the
+  reason the BI items, module and reactive pools and the pivot functions stay on their own request shape (the engine does not take caller-made
+  frames or engine classes, and its `function` is per group, not per cell).
 ### GenUI Ask entry, Keep and Save as Sutra (i9c/gu)
 
 - **The command line takes `ask <question>`** (owner's option B): one row, Enter opens the generated view in place of the page (`/genui/ask`, which asks the server and replaces itself with the board, so Back returns). The row, the page and the routes exist only while the server's `GET /genui/ask` answers (GenUI and the model on); with either off the bar shows no `ask` row, no hint, nothing, and `/go` does not take the words. Outcomes: published and fallback open the board (fallback with a line saying it is a plain table), declined, ask, refused and switched-off carry the server's words as text.

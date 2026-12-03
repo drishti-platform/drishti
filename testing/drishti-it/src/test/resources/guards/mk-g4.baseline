@@ -2,4 +2,3 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
 # reason: a process is started only through com.ash.engine.host.process.Supervisor (drishti-engine); no ProcessBuilder or Runtime.exec in Drishti; the Python and Java settings are read only in PythonSetting; find_java/find_jar/find_python only in tools/javacmd.py
 # Today's violations of the guard mk-g4 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
-compute/drishti-compute/src/main/java/com/ash/drishti/compute/worker/WorkerProcess.java : ProcessBuilder.<init> x1

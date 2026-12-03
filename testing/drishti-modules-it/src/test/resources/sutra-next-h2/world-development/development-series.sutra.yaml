@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Built from the Drishti UI kit only (config/ui-kit/fragments): no screen code of its own.
-rachana: 1.2
+rachana: 1.3
 sutra: development-series
 version: 99
 description: "One World Development Indicator of one country by year: the history, the latest value and the change."

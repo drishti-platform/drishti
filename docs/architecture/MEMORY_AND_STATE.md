@@ -139,6 +139,9 @@ Which kinds of a Delta, Iceberg or file connector are searched is one rule (`Sea
 An entry keeps the kind, the id, a title that differs from the id and its own subtitle words. The index's bytes are on Admin → Caches as
 `searchIndexBytes`. The how-to is DATA_GUIDE "Which kinds are searched".
 
+A server holds no data it has not been asked for: the search index is built from ids (a demo connector's as its kinds load), and the columns of a promoted
+kind and a demo kind's documents are read on the first search, scan or fetch of that kind, into the budgeted column cache.
+
 ## 6. Temp folders
 
 Nothing uses the machine's temp folder. The base is `drishti.tmp-dir`, else `DRISHTI_TMP_DIR`, else `<data dir>/tmp/server`. The server keeps a

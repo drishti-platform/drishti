@@ -1818,11 +1818,21 @@ The console needs nothing: it calls the server's layer only.
 | `mask-patterns` | Extra regular expressions replaced by `•••` in every prompt (card numbers, ...). |
 | `audit` (true) | One access-log row per call, action `ai`: user, feature, `provider/model`, prompt and answer sizes, tokens, outcome, milliseconds. **Never the prompt or the answer.** |
 | `per-user-per-minute`, `per-user-per-day` | Call limits (0 = none); `features.<feature>.per-user-per-minute` overrides per feature. `RATE_LIMITED` (HTTP 429, DRS-4017). |
-| `cost-per-user-per-day` | Stops further calls once a user's cost (from the models' prices) reaches it. |
+| `cost-per-user-per-day` | Stops further calls once a user's cost (from the models' `cost-per-1k-*` prices) reaches it; the refusal says the limit, what the user spent and what to change. The call that crosses the limit completes; the next one is refused. |
 | `features.<feature>.roles` | Roles allowed to use a feature; empty or absent = every signed-in user. `POLICY` (HTTP 403, DRS-4018). |
 
 Feature names: `ask`, `admin-test`, and `api:<name>` for callers of `POST /api/v1/ai/chat` (the prefix stops an API caller posing as a
 built-in feature). Replace the whole policy by providing your own `LlmPolicy` bean.
+
+#### 27.1.4.1 The model for Ask (GenUI)
+
+Ask inside Drishti (the command bar) uses one model family: **OpenAI-compatible**, the bank's own service or a vLLM / LM Studio / gateway in front of any
+model. Nothing new is built for it: `config/ai/ask_model.yaml.example` is a complete provider file (`type: openai_compatible`, `api-key: ${ENV}`, a model
+with `capabilities: [chat, tool-calls]` and prices). To turn Ask's model on, copy it without `.example`, set `enabled: true`, set `drishti.ai.enabled=true`
+(off as shipped) and give the feature `genui` its roles and limits under `drishti.ai.policy.features`. With no provider file there is no model and Ask is
+simply absent: no error. Streaming is off in this release (the call returns the whole answer). The key comes from the environment only; it is never
+printed, logged or put in an error. Limits that apply to every call: the feature's roles and per-minute rate, the daily cost cap, the call timeout
+(`timeout:` in the file; the endpoint that does not answer in time is reported as a timeout), and the prompt mask. Tool rounds per question are the Ask loop's own setting.
 
 #### 27.1.5 REST
 
@@ -1874,7 +1884,7 @@ only on the console moves the file to the server's `config/ai` (the same format)
 
 #### 27.1.9 Tests
 
-`drishti-ai`: `AiProxyTest` (the proxy: credentials from the environment, the site default, `proxy: none`, no-proxy, a literal password refused), `LlmLayerTest` (mock, files, registry and reload, a stub OpenAI-compatible server incl. headers, cost and error
+`drishti-ai`: `AskModelContractTest` (the Ask model: a provider file through the registry, the policy and `LLMFactory` against a fake OpenAI-compatible server: request, key, usage and cost, tool call, 401/429/500, timeout, the cost cap refusing in words, feature limit and roles, prompt mask, no provider = no model), `AiProxyTest` (the proxy: credentials from the environment, the site default, `proxy: none`, no-proxy, a literal password refused), `LlmLayerTest` (mock, files, registry and reload, a stub OpenAI-compatible server incl. headers, cost and error
 handling, a stub Anthropic server, policy), `McpLayerTest`. `drishti-server`: `AiApiTest` (REST end to end with the mock),
 `AskEndToEndTest` and friends (Ask on the layer, incl. the legacy settings), `AskOffByDefaultTest`. None touches a network beyond
 loopback. The providers of section 27.1.11 have their own tests ([27.1.11.10](#2711110-tests)).

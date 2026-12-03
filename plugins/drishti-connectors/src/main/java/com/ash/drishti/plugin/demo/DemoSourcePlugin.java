@@ -62,6 +62,50 @@ public final class DemoSourcePlugin implements SourcePlugin {
     private final DemoTicker ticker = new DemoTicker(42);
     private final Map<EntityRef, DataNode> walks = new ConcurrentHashMap<>();
     private ScheduledFuture<?> tickTask;
+    private volatile SourceContext context;
+    /** A kind's documents not yet read: kind -> the samples folders and ids that hold them; emptied by {@link #load}. */
+    private final Map<String, List<Pending>> pending = new ConcurrentHashMap<>();
+
+    private record Pending(java.nio.file.Path root, Map<String, DataNode> entries) { }
+
+    /** Reads and parses a kind's documents the first time anything asks for that kind (start-up holds none of them). */
+    private void load(String kind) {
+        if (!pending.containsKey(kind)) {
+            return;
+        }
+        synchronized (pending) {
+            List<Pending> todo = pending.get(kind);
+            if (todo == null) {
+                return;
+            }
+            try {
+                for (Pending p : todo) {
+                    // samples/<kind>.jsonl (one document a line) or samples/<kind>/<id>.json; an id may not lead outside the pack's samples
+                    Map<String, String> texts = PackSamples.documents(p.root(), kind, p.entries().keySet(), 0);
+                    for (String id : p.entries().keySet()) {
+                        String text = texts.get(id);
+                        if (text == null) {
+                            continue;
+                        }
+                        EntityRef ref = EntityRef.of(kind, id);
+                        DataNode raw = context.parseJson(new java.io.ByteArrayInputStream(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                        documents.put(ref, toDocument(ref, raw));
+                        walks.put(ref, raw.get("_meta").get("walk"));
+                        DataNode c = p.entries().get(id);
+                        index.add(new EntityHit(ref, c.get("title").asText(), c.get("subtitle").asText()));
+                    }
+                }
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            pending.remove(kind);
+        }
+    }
+
+    /** True once the documents of {@code kind} have been read (a test asks: start-up reads none). */
+    boolean loaded(String kind) {
+        return !pending.containsKey(kind);
+    }
 
     @Override
     public PluginManifest manifest() {
@@ -85,21 +129,11 @@ public final class DemoSourcePlugin implements SourcePlugin {
                 byKind.computeIfAbsent(e.get("kind").asText(), k -> new LinkedHashMap<>()).put(e.get("id").asText(), e);
             }
             for (Map.Entry<String, Map<String, DataNode>> k : byKind.entrySet()) {
-                // samples/<kind>.jsonl (one document a line) or samples/<kind>/<id>.json; an id may not lead outside the pack's samples
-                Map<String, String> texts = PackSamples.documents(root, k.getKey(), k.getValue().keySet(), 0);
-                for (Map.Entry<String, DataNode> c : k.getValue().entrySet()) {
-                    String text = texts.get(c.getKey());
-                    if (text == null) {
-                        continue;
-                    }
-                    EntityRef ref = EntityRef.of(k.getKey(), c.getKey());
-                    DataNode raw = context.parseJson(new java.io.ByteArrayInputStream(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-                    documents.put(ref, toDocument(ref, raw));
-                    walks.put(ref, raw.get("_meta").get("walk"));
-                    index.add(new EntityHit(ref, c.getValue().get("title").asText(), c.getValue().get("subtitle").asText()));
-                }
+                // nothing is parsed or indexed here: a kind's documents and its search entries (only the ids that have a document) come with load
+                pending.computeIfAbsent(k.getKey(), x -> new CopyOnWriteArrayList<>()).add(new Pending(root, k.getValue()));
             }
         }
+        this.context = context;
         if (Boolean.parseBoolean(context.setting("ticking", "true"))) {
             long ms = Long.parseLong(context.setting("tick-ms", "400"));
             tickTask = context.scheduler().scheduleAtFixedRate(this::tick, ms, ms, TimeUnit.MILLISECONDS);
@@ -145,6 +179,7 @@ public final class DemoSourcePlugin implements SourcePlugin {
 
     @Override
     public Subscription subscribe(EntityRef ref, Consumer<EntityDocument> listener) {
+        load(ref.kind());
         EntityDocument d = documents.get(ref);
         if (d == null || !d.provenance().live()) {
             return Subscription.NONE;
@@ -179,6 +214,7 @@ public final class DemoSourcePlugin implements SourcePlugin {
 
     @Override
     public Optional<EntityDocument> fetch(EntityRef ref) {
+        load(ref.kind());
         EntityDocument d = documents.get(ref);
         return d == null ? Optional.empty()
                 : Optional.of(new EntityDocument(ref, d.data(), new Provenance(d.provenance().source(),
@@ -187,6 +223,7 @@ public final class DemoSourcePlugin implements SourcePlugin {
 
     @Override
     public List<EntityRef> reverse(EntityRef target, String kind) {
+        load(kind);
         List<EntityRef> out = new ArrayList<>();
         documents.forEach((ref, doc) -> {
             if (ref.kind().equals(kind) && !ref.equals(target) && references(doc.data(), target.id())) {
@@ -221,10 +258,16 @@ public final class DemoSourcePlugin implements SourcePlugin {
 
     @Override
     public List<EntityHit> search(String kind, String text, int limit) {
+        if (kind == null) {
+            List.copyOf(pending.keySet()).forEach(this::load);
+        } else {
+            load(kind);
+        }
         return index.search(kind, text, limit);
     }
 
     int size() {
+        List.copyOf(pending.keySet()).forEach(this::load);
         return documents.size();
     }
 }

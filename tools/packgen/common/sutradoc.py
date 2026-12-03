@@ -205,7 +205,7 @@ def enrich(text: str, path: Path) -> str:
     if skipped(path) or not str(path).endswith(".sutra.yaml"):
         return text
     import corefrag
-    return corefrag.convert(text, where=str(path))
+    return corefrag.at_fragment_level(corefrag.convert(text, where=str(path)))
 
 
 def _enrich(text: str, path: Path) -> str:

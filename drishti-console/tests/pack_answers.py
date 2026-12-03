@@ -67,7 +67,6 @@ def pack_console(name: str, d: Path) -> tuple[dict, dict[str, Path]]:
             pic = (f.parent / ref).resolve()
             if pic.is_file() and pic.is_relative_to(d.resolve()):
                 files[pic.relative_to(d.resolve()).as_posix()] = pic
-    facts = _yaml(d / "config" / "facts.yaml") if (d / "config" / "facts.yaml").is_file() else None
     sources = []
     readme = d / "README.md"
     if readme.is_file():
@@ -75,7 +74,7 @@ def pack_console(name: str, d: Path) -> tuple[dict, dict[str, Path]]:
         meta = (yaml.safe_load(front.group(1)) or {}) if front else {}
         sources = [str(s["name"]) for s in meta.get("sources") or [] if isinstance(s, dict) and s.get("name")]
     doc = {"schema": 1, "pack": name, "version": str(m.get("version", "")), "workspaces": workspaces,
-           "help": {"guides": guides, "contextual": h.get("contextual") or {}}, "facts": facts, "sources": sources,
+           "help": {"guides": guides, "contextual": h.get("contextual") or {}}, "sources": sources,
            "files": [{"path": p, "sha": hashlib.sha256(f.read_bytes()).hexdigest()} for p, f in sorted(files.items())]}
     return {"digest": _digest(doc), **doc}, files
 

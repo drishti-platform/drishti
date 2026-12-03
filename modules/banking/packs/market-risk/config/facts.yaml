@@ -12,25 +12,25 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# Did you know: this pack's facts for Home (drishti-console/core/facts.py; docs/guides/BUILD_GUIDE.md, "Facts for Home").
+# Did you know: this pack's facts for Home (kernel FactService; docs/guides/BUILD_GUIDE.md, "Facts for Home").
 # Every number is computed from the VaR engine's answers on the business date, as the user who opens Home; a fact whose condition
 # does not hold today is not shown. Steps: var / exposure (an API path and params), search (a structured search), raw (one record),
 # let (a value), pick (the best row: where, order). when: what makes it surprising. Templates fill {expression|format}.
-facts: 1
+facts: 2
 items:
   - id: book-over-limit-desk-within
     domain: Market risk
     title: A book over its VaR limit inside a desk within its own
     steps:
-      - { as: first, var: /tree }                                  # the default hierarchy, and the names of all of them
-      - { as: trees, each: first.hierarchies, var: /tree, params: { hierarchy: "{it}" }, limit: 10 }
-      - { as: nodes, let: "flat(pluck(trees, 'ans.nodes'))" }
+      - { as: base, var: /tree }                                  # the default hierarchy, and the names of all of them
+      - { as: trees, each: base.hierarchies, var: /tree, params: { hierarchy: "{it}" }, limit: 10 }
+      - { as: nodes, let: "flatten(map(trees, lambda t: t.ans.nodes))" }
       - as: book
         pick: nodes
-        where: "book.limitStatus == 'breach' and find(nodes, 'id', book.parent).limitStatus != 'breach'"       # the server's status
+        where: "book.limitStatus == 'breach' && first(nodes[?id == $.book.parent]).limitStatus != 'breach'"       # the server's status
         order: book.limitUse
-      - { as: parent, let: "find(nodes, 'id', book.parent)" }
-    when: "book.limitStatus == 'breach' and parent.limitStatus != 'breach'"
+      - { as: parent, let: "first(nodes[?id == $.book.parent])" }
+    when: "book.limitStatus == 'breach' && parent.limitStatus != 'breach'"
     text: "{book.name} is at **{book.limitUse|pct}** of its VaR limit, while its {parent.level}, {parent.name}, is within its own."
     why: >-
       A limit is set on each node of the risk hierarchy. The {book.level}'s VaR is {book.var|money} against a limit of
@@ -53,11 +53,11 @@ items:
       - { as: parts, var: /scope/contributions, params: { scope: BANK, by: desk } }
       - as: desk
         pick: parts.rows
-        where: "desk.componentVar > 0 and desk.incrementalVar < 0"
+        where: "desk.componentVar > 0 && desk.incrementalVar < 0"
         order: "0 - desk.incrementalVar"
       - { as: tree, var: /tree }
-      - { as: node, let: "find(tree.nodes, 'scope', desk.scope)" }
-      - { as: name, let: "node.name or desk.label" }
+      - { as: node, let: "first(tree.nodes[?scope == $.desk.scope])" }
+      - { as: name, let: "node.name ?? desk.label" }
     text: "Take the **{name}** desk out and the bank's VaR would rise by {0 - desk.incrementalVar|money}, though the desk adds {desk.componentVar|money} to it on paper."
     why: >-
       Component VaR shares the bank's VaR of {parts.var|money} out among the desks, so the shares add up. Incremental VaR asks a

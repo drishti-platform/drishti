@@ -230,6 +230,21 @@ the lane starts, so every xdist worker collects the same tests); a Java class wh
 (`-Dsurefire.excludesFile`, or out of the lane's `-Dtest` list); a failed or missing test, and a class killed before its report, runs again. The
 gate always runs. The summary prints per lane what passed, failed and was resumed.
 
+A resume at a **newer commit** (a fix was committed) does not start from nothing and does not trust a green test whose main code changed: the lines
+of the journal's stamped commit (the newest line not of this commit) are carried over (`drill_journal.py rebase`) except the failed ones and
+every test the changed main sources reach. `affected.classify` decides, the one module graph of `--affected`: every test class of a changed
+Java module and of the modules that depend on it, every console or tools test file `tools/drillkit/affected-map.txt` (or the file's name) ties
+to a changed path, every test of an area when the change is shared infrastructure or no test names it. Test sources are left out of the
+diff: their own key already reruns them. A stamped commit git does not know carries nothing over.
+
+**Pre-flight checks** (`tools/drillkit/drill_readiness.py`, before the gate and, for the built artefacts, after it; a dry run prints every
+verdict): pyarrow importable in the drill's Python (`PythonOnWorkersIT` skips green without it); every BOM the root pom imports (tools-bom and
+the like) in the drill's Maven repository, offline; at least 10% of the disk free (the packaged servers' `DRS-5218` guard) and the `*-m2` copies of
+other lanes under 20 GB together; `DRISHTI_LOCAL_MAVEN_REPO` set; no listener on the fixed cluster ports 18783-18785 (`ss -ltn`); after the gate,
+`lib/drishti-server-<revision>-exec.jar` as `tools/javacmd.py server_jar()` expects it and `modules/*.dmod` with `first-party.yaml`. A failure is
+one line with the fix. The drill holds `flock ~/.cache/drishti-lanes/cluster-ports.lock` for its whole run (`DRILL_PORT_LOCK_WAIT=<seconds>`
+queues behind another drill instead of refusing).
+
 ### 3.11 Quick file checks
 
 A check that only reads the repository's files (a guard, a lint, a registry or a generated document that must be current) needs no

@@ -71,6 +71,11 @@ abstract class PackSutraNextEquivalence {
             }
         }
         r.add("drishti.rachana.dirs", site::toString);
+        // a view waits this long for its linked entities before drawing them "pending" (40 ms as shipped): on a loaded machine the first cold
+        // read of a screen lost that race, so the two renderings compared were not of the same state; a generous wait makes the state settled
+        if (!"panel-source-budget".equals(pack)) {      // that test sets its own (0 ms: the budget is what it measures)
+            r.add("drishti.graph.link-budget", () -> "30s");
+        }
         return site;
     }
 

@@ -19,7 +19,7 @@
 test's own files (a pytest test: its file and the conftest.py files above it; a Java class: its source file and its module's pom.xml), so a
 test that changed never counts as done. Lines are appended with O_APPEND in one write each, safe for many writers.
 
-Commands: ``prune`` (drop the lines of other commits), ``snapshot`` (the passed tests of a lane at a commit whose key still matches, for
+Commands: ``rebase`` (a resume at a new commit: carry over the lines the changed main sources do not reach), ``prune`` (drop the lines of other commits), ``snapshot`` (the passed tests of a lane at a commit whose key still matches, for
 the pytest plugin's --deselect), ``java-watch`` / ``java-scan`` (Surefire's TEST-*.xml of a tree into the journal as classes finish),
 ``java-done`` (the classes whose every method passed: the exclusion file, or a -Dtest list less those classes), ``summary``.
 """
@@ -29,6 +29,7 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ET
@@ -149,10 +150,58 @@ def java_done_classes(journal: str, lane: str, commit: str, tree: Path) -> list[
                   if all(r["outcome"] == "passed" and r["key"] == java_key(tree, r["module"], c) for r in rs))
 
 
+def is_test_source(path: str) -> bool:
+    return "/src/test/" in path or (path.startswith(("drishti-console/tests/", "tools/")) and Path(path).name.startswith("test_"))
+
+
+def stale(rec: dict, plan) -> bool:
+    """Whether a journal line is for a test that the changed main sources (an affected.Plan) reach: a Java line by its module, a pytest line
+    by its file (affected-map.txt decides the console files; a plan that reaches all of an area reaches every file of it)."""
+    if plan.everything:
+        return True
+    if rec.get("module"):
+        return rec["module"] in plan.modules
+    f = rec["id"].split("::", 1)[0]
+    if f.startswith("drishti-console/"):
+        return plan.all_console or f in plan.console
+    return plan.all_tools or f in plan.tools
+
+
+def changed_since(root: Path, stamped: str, commit: str) -> list[str] | None:
+    """The files that differ between the stamped commit and this one; None when git does not know the stamped commit (rewritten history)."""
+    r = subprocess.run(["git", "diff", "--name-only", stamped, commit], cwd=root, capture_output=True, text=True)
+    return None if r.returncode else [x for x in r.stdout.splitlines() if x]
+
+
+def rebase(journal: str, commit: str, root: Path) -> tuple[int, int]:
+    """A resume at a new commit: the lines of the journal's stamped commit (the newest line not of this commit) are kept, re-stamped to this
+    commit, unless the main sources changed since then reach their test (every test class of a changed Java module and its users, every
+    mapped console or tools file: affected.classify, one module graph); the failed lines go too. Returns (kept, dropped)."""
+    import affected   # the one module graph and map (tools/drillkit/affected.py)
+    recs = read(journal)
+    others = [r for r in recs if r.get("commit") != commit]
+    if not others:
+        return (0, 0)
+    stamped = others[-1]["commit"]
+    files = changed_since(root, stamped, commit)
+    plan = affected.classify([f for f in files if not is_test_source(f)], root) if files is not None else None
+    kept, dropped, out = 0, 0, [r for r in recs if r.get("commit") == commit]
+    for r in others:
+        if r.get("commit") != stamped:
+            continue
+        if plan is None or r.get("outcome") == "failed" or stale(r, plan):
+            dropped += 1
+        else:
+            kept += 1
+            out.append({**r, "commit": commit})
+    Path(journal).write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in out), encoding="utf-8")
+    return kept, dropped
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("prune", "snapshot", "java-watch", "java-scan", "java-done", "summary", "resumed", "skipped"):
+    for name in ("prune", "rebase", "snapshot", "java-watch", "java-scan", "java-done", "summary", "resumed", "skipped"):
         p = sub.add_parser(name)
         p.add_argument("--journal", default=os.environ.get("DRILL_JOURNAL", str(ROOT / "data" / "drill" / "journal.jsonl")))
         p.add_argument("--commit", default=os.environ.get("DRILL_COMMIT", ""))
@@ -163,7 +212,10 @@ def main() -> int:
         p.add_argument("--count", type=int, default=0)
         p.add_argument("--resumed-file", default=os.environ.get("DRILL_RESUMED", ""))
     a = ap.parse_args()
-    if a.cmd == "prune":
+    if a.cmd == "rebase":   # --resume at a new commit: carry over what the changed main sources do not reach (then prune drops the rest)
+        kept, dropped = rebase(a.journal, a.commit, Path(a.root).resolve())
+        print(f"drill: journal carried from the stamped commit: {kept} lines kept, {dropped} dropped (failed, or reached by main sources that changed)")
+    elif a.cmd == "prune":
         keep = [r for r in read(a.journal) if r.get("commit") == a.commit]
         Path(a.journal).parent.mkdir(parents=True, exist_ok=True)
         Path(a.journal).write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in keep), encoding="utf-8")

@@ -12,21 +12,21 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# Did you know: this pack's facts for Home (drishti-console/core/facts.py; docs/guides/BUILD_GUIDE.md, "Facts for Home").
+# Did you know: this pack's facts for Home (kernel FactService; docs/guides/BUILD_GUIDE.md, "Facts for Home").
 # Every number is computed from the exposure engine's answers (and the VaR engine's, for the fact that needs market-risk) on the
 # business date, as the user who opens Home; a fact whose condition does not hold today is not shown.
-facts: 1
+facts: 2
 items:
   - id: collateral-raises-exposure
     domain: Counterparty credit
     title: Collateral that raises exposure
     steps:
       - { as: tree, exposure: /tree }
-      - { as: sets, let: "flat(pluck(flat(pluck(tree.groups, 'children')), 'children'))" }
+      - { as: sets, let: "flatten(map(flatten(map(tree.groups, lambda g: g.children)), lambda c: c.children))" }
       - { as: answers, each: sets, exposure: /scope, params: { scope: "{it.scope}" }, limit: 500 }
       - as: hit
         pick: answers
-        where: "hit.ans.collateral.atPeak.eeUncoll > 0 and hit.ans.collateral.atPeak.ee > 2 * hit.ans.collateral.atPeak.eeUncoll"
+        where: "hit.ans.collateral.atPeak.eeUncoll > 0 && hit.ans.collateral.atPeak.ee > 2 * hit.ans.collateral.atPeak.eeUncoll"
         order: "hit.ans.collateral.atPeak.ee - hit.ans.collateral.atPeak.eeUncoll"
       - { as: at, let: hit.ans.collateral.atPeak }
       - { as: coll, let: hit.ans.collateral }
@@ -53,11 +53,11 @@ items:
     steps:
       - { as: tree, exposure: /tree }
       - as: cp
-        pick: "flat(pluck(tree.groups, 'children'))"
+        pick: "flatten(map(tree.groups, lambda g: g.children))"
         where: "cp.peakPfe > 0"
         order: cp.peakPfe
       - { as: v, var: /scope, params: { scope: "CPTY:{cp.id}" } }
-    when: "v.var > 0 and cp.peakPfe > 5 * v.var"
+    when: "v.var > 0 && cp.peakPfe > 5 * v.var"
     text: "{cp.label}'s trades have a VaR of {v.var|money} but a peak PFE of **{cp.peakPfe|money}**: {cp.peakPfe / v.var|times} as large."
     why: >-
       Both read the same {v.trades|int} trades. VaR is what they could lose the bank in one day of market moves; PFE is what the

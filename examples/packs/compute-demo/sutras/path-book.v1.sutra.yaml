@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-rachana: 1.2
+rachana: 1.3
 sutra: path-book
 version: 1
 description: "A book of synthetic P&L strips, and the sum of their paths computed when the page asks: by a Python engine and by its Java twin."

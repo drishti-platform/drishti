@@ -232,7 +232,7 @@ final class GenUiRules {
             while (m.find()) {
                 refs.add(m.group(1));
             }
-            if (refs.size() != 1 || src.contains("map(")) {
+            if (refs.size() != 1 || !keepsRows(src)) {
                 continue;
             }
             String only = refs.first();
@@ -241,7 +241,7 @@ final class GenUiRules {
                 continue;
             }
             if (!src.equals("$." + only)) {
-                Matcher r = ROW_REF.matcher(src);
+                Matcher r = ROW_REF.matcher(outerLevel(src));
                 TreeSet<String> seen = new TreeSet<>();
                 while (r.find()) {
                     String col = r.group(1);
@@ -336,6 +336,84 @@ final class GenUiRules {
 
     private static List<String> names(GenUiData.Table t) {
         return t.columns().stream().map(GenUiData.Col::name).sorted().toList();
+    }
+
+    private static final Pattern ROW_KEEPING = Pattern.compile("^(sort|take|drop)\\((.*)\\)$", Pattern.DOTALL);
+    private static final Pattern BASE = Pattern.compile("^\\$\\.[A-Za-z_][A-Za-z0-9_]*(\\[\\?.*\\])?$", Pattern.DOTALL);
+
+    /** The first argument of a call's argument text (up to the first comma outside brackets and quotes). */
+    private static String firstArg(String args) {
+        int depth = 0;
+        char quote = 0;
+        for (int i = 0; i < args.length(); i++) {
+            char ch = args.charAt(i);
+            if (quote != 0) {
+                quote = ch == quote ? 0 : quote;
+            } else if (ch == '\'' || ch == '"') {
+                quote = ch;
+            } else if (ch == '(' || ch == '[' || ch == '{') {
+                depth++;
+            } else if (ch == ')' || ch == ']' || ch == '}') {
+                depth--;
+            } else if (ch == ',' && depth == 0) {
+                return args.substring(0, i);
+            }
+        }
+        return args;
+    }
+
+    /**
+     * True when a source is the table's own rows: {@code $.t}, a filter over it, or sort/take/drop around one of those. Any other call
+     * (group, map, ...) builds its own rows and its columns are not guessed (the kit's keeps_rows).
+     */
+    static boolean keepsRows(String source) {
+        String src = source.strip();
+        while (true) {
+            Matcher m = ROW_KEEPING.matcher(src);
+            if (!m.matches()) {
+                break;
+            }
+            src = firstArg(m.group(2)).strip();
+        }
+        return BASE.matcher(src).matches();
+    }
+
+    /** The expression without the bodies of nested filters: {@code @.x} inside a filter within a filter reads a nested list, not the row (the kit's outer_level). */
+    static String outerLevel(String src) {
+        StringBuilder out = new StringBuilder();
+        java.util.ArrayDeque<Boolean> stack = new java.util.ArrayDeque<>();   // true for a filter bracket "[?", false for any other bracket
+        int filters = 0;
+        int i = 0;
+        while (i < src.length()) {
+            if (src.startsWith("[?", i)) {
+                stack.push(true);
+                filters++;
+                i += 2;
+                if (filters == 1) {
+                    out.append("[?");
+                }
+                continue;
+            }
+            char ch = src.charAt(i);
+            if (ch == '[') {
+                stack.push(false);
+            } else if (ch == ']' && !stack.isEmpty()) {
+                boolean wasFilter = stack.pop();
+                if (wasFilter) {
+                    filters--;
+                    if (filters == 0) {
+                        out.append(']');
+                    }
+                }
+                i++;
+                continue;
+            }
+            if (filters <= 1) {
+                out.append(ch);
+            }
+            i++;
+        }
+        return out.toString();
     }
 
     interface Visit {

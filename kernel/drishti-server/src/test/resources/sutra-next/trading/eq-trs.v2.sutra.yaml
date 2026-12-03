@@ -14,7 +14,7 @@
 
 # The eq-trs Sutra as make_sutras.py generated it before Sutra Next (its blocks as old-<block>), as version 2 so it
 # wins while the trading equivalence test draws the "before" view. Test data only.
-rachana: 1.2
+rachana: 1.3
 sutra: eq-trs
 version: 2
 description: "Pays a stock's total return against funding."

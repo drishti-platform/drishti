@@ -17,6 +17,56 @@
 
 ## i9c (unreleased)
 
+### Rachana 1.4.0 (i9c/rachana140)
+
+- Drishti pins Rachana 1.4.0 (pom, CI, Help copies of the product documents under `docs/products/rachana/v1.4.0`).
+- The server runs language level 1.3 (`DrishtiRachana.LEVEL`; Rachana's own default stays 1.2 until a host raises it). Every Sutra and fragment that
+  uses a fragment (core, finance or Drishti's own) is `rachana: 1.3`, through the generators (`corefrag.at_fragment_level`, `make_sutras.LEVEL`) and by hand
+  where hand-written; no `rachana.lock` is kept in the tree (the bundled libraries core 1.4.0 and finance 1.1.0 come from the Rachana jar). A Sutra at 1.2
+  that uses no fragment still reads. A Sutra at level 1.3 may now use `spans`, `sequence`, `thread` and `board` panels (a sample is in
+  `ViewModelSchemaTest`'s resources).
+- GenUI check cases refreshed to Rachana v1.4.0 (16 cases): the server's source check (`GenUiRules`) keeps the kit's `keeps_rows` / `outer_level`
+  (a `group(...)` source or the inside of a nested filter is not judged). `GenUiCheckCasesTest` no longer rewrites the level of a case.
+
+### Start-up heap (i9c/startheap)
+
+- A server starts holding no column set: a Delta connector no longer reads each promoted table's newest-day columns into the column cache at start (about 58 MB of the full server's live set); the first search or scan of the kind loads them into the same budgeted cache, with the same answers.
+- Demo documents are read on first use of their kind: start-up parses and indexes nothing; `fetch`, `subscribe`, `reverse` and `search` load the asked kind (all kinds for a search of every kind), and only ids that have a document are searchable, as before (`DemoLazyLoadTest`).
+### i9c drill tooling: a resume reruns what changed main code reaches; pre-flight checks
+
+`drill.sh --resume` at a newer commit carries over the journal's passed tests except those the changed main sources reach (every class of a
+changed Java module and its users, the console and tools files `affected.classify` names), so a module whose main code changed and whose tests did
+not is rerun. New `tools/drillkit/drill_readiness.py`: pyarrow, offline BOMs, disk and stale `*-m2`, `DRISHTI_LOCAL_MAVEN_REPO`, cluster ports
+18783-18785, the exec jar and module packages; the drill takes `cluster-ports.lock`. TEST_HARNESS.md 3.10a.
+
+### i9c GenUI P4, lane GL: the model provider for Ask (G5)
+
+- The OpenAI-compatible family is proven end to end as Ask will use it: provider file, registry, gateway with the policy, `LLMFactory`, against a fake server
+  (`AskModelContractTest`: request and key, usage and cost, tool calls, 401/429/500 without key or body in the message, timeout, feature limit and roles,
+  prompt mask, no provider file = no model). Streaming stays off (D15). No new provider family.
+- The daily cost cap now refuses in words: the limit, who, what was spent, and the setting to change.
+- `config/ai/ask_model.yaml.example`: a commented provider file for the Ask model.
+
+### i9c item 3 rest (1): Home facts move to Rachana-EL (F12)
+
+The console's second expression language is gone: the server works the Home facts out with Rachana-EL, as the person, and the console draws the rows.
+
+- **`FactService`** (`drishti-server`, package `facts`) reads a pack's `config/facts.yaml` (`facts: 2`; every expression and text is compiled when the
+  file is read), runs the steps as the person, evaluates `let`, `pick`, `when`, text, why and picture with the one language, and rotates by the
+  date. The packs' three files are rewritten in Rachana-EL (a filter, `first`, `flatten(map(...))`, `&&`, `??`).
+- **`FactFunctions`** (`drishti-rachana`): `pairs`, `common`, `overlap` (Core owns `find`, `first`, `upper`, `ratio`, `flatten`, `map`, `sort`, `take`,
+  `sum`); `JavaNodes` carries plain data to and from the language.
+- **`FactSource`** (kernel API, one extension type, three lines added to `kernel-api-surface.txt`): an engine's module answers the fact's fetches as the
+  person by the API's own methods: `VarFacts` (`/tree`, `/scope`, `/scope/contributions`) and `ExposureFacts` (`/tree`, `/scope`). `search` and `raw` are
+  the kernel's own readers (`HomeFactFetcher`).
+- **`home_fact`** home table (`HomeFacts`: kept six hours per person, date and set of packs; one computation shared; a page waits at most ninety
+  seconds) and `GET /api/v1/homes/facts` for the landing. The pack's console answer no longer carries the facts file.
+- **Console**: `core/fact_view.py` dresses the rows (picture, links) for `GET /api/home/fact`; **deleted** `core/facts.py`, `core/facts_expr.py`,
+  `GET /api/home/facts` and `tests/test_home_facts.py`; `ui.facts.cache_seconds` and `ui.facts.timeout_seconds` are gone (`ui.facts.enabled` stays: it
+  draws or leaves out the tile). The engine-computed fund overlap case left `ConsoleFiguresTest`.
+- Tests: `FactServiceTest` (the seven facts equal the recorded answer key: `facts/recorded/*.json`, recorded from the console's own language),
+  `HomeFactTableTest`, `ElFactFunctionsTest`, `ExposureFactsTest`, `VarApiTest.theHomeFactsSourceAnswersWhatTheApiAnswers`, console `test_home_fact.py`.
+
 ### i9c item 11: the i9a gate carry-ins
 
 - `SourceRegistry.written` no longer restarts a connector whose system is switched off (it holds nothing of the kind by design), and a restart that
@@ -216,7 +266,6 @@ helper formerly named `BlasProbe` is now `BlasMultiplyProbe`.
 - Item 10: the SIMM page relook by the owner.
 - Item 11 (a to f): the listed i9b follow-ups.
 - Heap pressure with every server test in one JVM fork (10 `DRS-9502` in a single-fork banking-service run).
-- Demo documents are loaded lazily.
 
 ### The memory budget no longer holds itself
 

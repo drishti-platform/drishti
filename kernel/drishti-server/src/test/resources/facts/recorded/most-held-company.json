@@ -1,0 +1,45 @@
+{
+  "id": "most-held-company",
+  "pack": "funds",
+  "asOf": "2026-09-30",
+  "answers": [
+    {
+      "kind": "search",
+      "target": "HELD where PCT_OF_SHARES > 0 order by TOTAL_VALUE desc limit 1",
+      "params": {},
+      "answer": {
+        "rows": [
+          {
+            "values": {
+              "$.PCT_OF_SHARES": 23.456,
+              "$.FUNDS": 1432,
+              "$.NAME": "Apple Inc.",
+              "$.TOTAL_VALUE": 812300000000,
+              "$.TICKER": "AAPL"
+            },
+            "ref": {
+              "id": "AAPL"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "expected": {
+    "id": "most-held-company",
+    "pack": "funds",
+    "domain": "Funds and companies",
+    "text": "1,432 of the largest US funds hold Apple Inc., and together they own **23.46%** of its shares.",
+    "why": "Index funds buy every company of their index in proportion to its size, so the largest company sits in nearly every fund at once: 812.3bn USD of it here. The figure adds up the funds' own N-PORT holdings of the company and sets them against the shares outstanding on its 10-K.",
+    "command": "HELD AAPL",
+    "what": "Held by funds",
+    "knowledge": "world.md#companies-funds-and-etfs-a-worked-example-on-the-demo-data",
+    "picture": {
+      "type": "share",
+      "ratio": 0.23456,
+      "display": "23.46%",
+      "label": "of Apple Inc.'s shares",
+      "caption": "Held by the pack's funds, as filed"
+    }
+  }
+}

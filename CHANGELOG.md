@@ -114,6 +114,38 @@ reviewed" (a new drishti-insight component, `GeneratedBanner`) with Show Sutra (
 table the Sutra reads, in the records grid as the reader, masks kept). Off, the console has no route, link or menu item; another user's board is the
 console's not-found page. A next version published elsewhere shows without a reload (the page asks the version every 15 seconds). Needs no new
 setting; point `drishti.genui.board-url` at `/genui/boards/{id}` on the console.
+### The five platform engines hosted (P5)
+
+`lib/engines` of a build now holds seven JARs: Drishti Risk's two and the five platform engines of drishti-engines: `capacity`, `indicators`,
+`genomics-workbench`, `query` and `python` (`packaging/dist`, execution `install-platform-engines`: the same copy-to-`.part`-then-move as Risk's, the
+build stops with words when a JAR is missing; `drishti.engines.version`, `drishti.engines.home`). `python` is ONE JAR (`engines-python`: the pool, the
+descriptor and the worker package). Each has its engine file in `config/engines/` (`capacity`, `indicators`, `genomics-workbench`, `query`, `python`), one
+switch, a floor in the engines pool and a kit that proves it against this host (the five kits pass on the released JARs: 9, 8, 16, 94 and 27 cases).
+`query` is shipped and switched off (decision W-2: no third query stack beside the two it will replace); `python` follows `compute.enabled`.
+The seven floors together are 0.246 of the heap and fit the engines pool at 1024m and 1536m without the scaling line (`EngineSlicesTest`).
+The pins are the released tags: drishti-engine `v0.1.3` (every artefact and engine-api 0.1.3: the split ends) and drishti-engines `v0.1.0` (CI `ENGINE_REF`,
+`ENGINES_REF`, `tools/drillkit/dropin.json`). The index repository lists drishti-engines from i9c (COMPATIBILITY Engines column, `platform.yaml`,
+`clone_all.py`, `build_all.py`: install order tools, Rachana, Lake, Engine, Engines, Risk, Drishti). No consumer moves in this lane.
+
+### Table files for the engines: a direct-memory budget (engine API 0.1.3)
+
+An engine's `EngineContext.tableFiles()` is now the host's (`engine-host-arrow`, the official Arrow library; engines never link Arrow): Arrow IPC files in the
+instance's work folder, in and out. Every call reserves `max(16 MB, 65,536 x columns x 64 bytes)` on ONE direct-memory budget the host names,
+`drishti.engine-lib.table-files-mb` (256; 0: no table files, the python engine is then off in words), never on an instance's heap slice: the buffers are children
+of `ArrowMemory`'s one root (busy protection sees them), the budget is a part of the Arrow exchange budget `DRISHTI_ARROW_EXCHANGE_MB`, and it is listed in the
+memory budget's off-heap pools as `engines.tablefiles`. A call the budget cannot hold is `ENG-5002` in words. A 20-column frame holds 80 MB, so the default
+fits two at once. The build's Arrow (`arrow.version`) must be the one the pinned engine API was made with (a guard test and a start-time refusal in words).
+Proof: `TableFilesHostedTest`, `ArrowVersionGuardTest` and `PythonFrameRoundTripTest` (the packaged python engine, a 20-column frame twice at once at -Xmx1024m).
+
+### Engine inputs: open tables and field reads that were never answered
+
+Two host gaps the proof of the hosted engines found. An engine's OPEN input table (the python engine's frames, named by each request) listed no columns, so an
+engine that asks "which of my columns are missing" named every one; it now answers by asking (`OpenColumns`: a column is offered when a bound kind keeps it
+as a column or says nothing of its columns). And the read of a list field's items (`inputs.<name>.field`, the `indicators` engine's `macro-indicator`
+`HISTORY`) gave nothing on a Delta lake connector, which reads documents entity by entity: the whole-kind read answered "cannot", the field read ignored that
+and found no rows (`NOT_FOUND`); it now falls back to the listing and fetch the as-of read always had, and logs why when it still finds nothing. With the world-economy
+data in the lane lake `indicators` answers COMPLETE with 213 economies for GDP, and `YEAR` (text in the contract) is read as an integer by the host's conversion;
+`PlatformEnginesHostedTest` holds one economy's compound growth to the figure worked by hand from its `HISTORY`.
 
 ### GenUI: the board store (GD3)
 

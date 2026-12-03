@@ -33,6 +33,8 @@ import java.util.Optional;
  */
 final class RouterKindData implements KindData {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(RouterKindData.class);
+
     private final SourceRouter router;
     private final Duration budget;
 
@@ -122,25 +124,27 @@ final class RouterKindData implements KindData {
         }
         java.util.Map<String, com.ash.drishti.api.EntityDocument> docs = new java.util.LinkedHashMap<>();
         try {
-            if (onOrBefore) {
-                boolean whole = router.documents(kind, asOf(date), d -> docs.put(d.ref().id(), d));
-                if (!whole) {                                       // as the in-tree loaders: the listing only when the kind cannot be read whole
-                    docs.clear();
-                    var listing = router.listAcross(kind, DOCUMENT_ROWS, budget, asOf(date), new com.ash.rachana.bind.SourceFailures());
-                    var refs = listing.hits().stream().map(h -> h.ref()).toList();
-                    router.fetchAll(refs, budget, asOf(date)).forEach((ref, d) -> docs.put(ref.id(), d));
-                }
-            } else {
-                router.documents(kind, asOf(date), d -> docs.put(d.ref().id(), d));
+            boolean whole = router.documents(kind, asOf(date), d -> docs.put(d.ref().id(), d));
+            if (!whole) {                                           // as the in-tree loaders: the listing only when the kind cannot be read whole
+                docs.clear();                                       // (a Delta lake connector reads documents entity by entity: the listing, then the fetch)
+                var listing = router.listAcross(kind, DOCUMENT_ROWS, budget, asOf(date), new com.ash.rachana.bind.SourceFailures());
+                var refs = listing.hits().stream().map(h -> h.ref()).toList();
+                router.fetchAll(refs, budget, asOf(date)).forEach((ref, d) -> docs.put(ref.id(), d));
             }
         } catch (RuntimeException e) {
+            LOG.warn("engine input: reading {} as documents (field {}) failed: {}", kind, field, e.toString());
             return Optional.empty();
         }
         java.util.List<com.ash.drishti.api.EntityDocument> live = docs.values().stream().filter(d -> !d.deleted()).toList();
         if (live.isEmpty() || live.size() > DOCUMENT_ROWS) {
+            LOG.warn("engine input: {} holds {} documents on {} (field {}): none or more than {}", kind, live.size(), date, field, DOCUMENT_ROWS);
             return Optional.empty();
         }
-        return toColumns(rows(live, field), paths, date);
+        Optional<ColumnSet> read = toColumns(rows(live, field), paths, date);
+        if (read.isEmpty()) {
+            LOG.warn("engine input: {} on {}: {} documents gave no rows for field {} (paths {})", kind, date, live.size(), field, paths);
+        }
+        return read;
     }
 
     /** A row read from documents: its id and its fields (an item's own, then its record's). */

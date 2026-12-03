@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The Drishti UI kit (RACHANA_REFERENCE.md): platform UI vocabulary every server loads, hand-written, versioned, used as { use: linked-entities@1, with: {...} }.
-rachana: 1.2
+rachana: 1.3
 fragment: linked-entities
 version: 1
 description: "The entities this record refers to and that refer to it, each one click away."

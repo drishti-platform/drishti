@@ -587,7 +587,7 @@ risk, limits, counterparty, market data). They are in Drishti's Rachana instance
 their fragments qualified, with the major:
 
 ```yaml
-rachana: 1.2
+rachana: 1.3
 sutra: trade-card
 version: 1
 libraries: [core@1]
@@ -4740,7 +4740,7 @@ from a pack: the same YAML, checked by the same parser and lint, rendered as the
 content store (DATA_ARCHITECTURE.md) when they keep it.
 
 ```yaml
-rachana: 1.2
+rachana: 1.3
 sutra: my-usd-rates
 version: 1
 match: { kind: screen }                     # a screen of its own, not bound to one record
@@ -5524,7 +5524,7 @@ What it writes, step by step (**Show the Sutra**, at the foot of the side panel,
 
 ```yaml
 # My page, saved by the Sutra designer (Customize). Only I see it until I share it; Reset goes back to the pack's page.
-rachana: 1.2
+rachana: 1.3
 sutra: my-irs-fixfloat            # your page has its own name, so it never stands for the pack's Sutra
 version: 1
 match: { kind: trade }
@@ -5714,7 +5714,7 @@ counterparty's limits on the right. **Show the Sutra** shows the YAML read-only;
 
 ```yaml
 # My screen, written by the Sutra designer (Describe). Edit it in Build, or describe it again.
-rachana: 1.2
+rachana: 1.3
 sutra: my-portfolio-trades-book-rates-2
 version: 1
 description: TRD BOOK-RATES-2 · click a trade → cash flows + CPTY limits · refresh 30s

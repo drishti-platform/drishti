@@ -189,6 +189,16 @@ def convert(text: str, report: list | None = None, where: str = "", libs: tuple[
     return _declare(out, libs)
 
 
+FRAGMENT_LEVEL = "1.3"   # libraries core and finance are written for this Rachana level (Rachana 1.4.0); a Sutra uses fragments of its own level only (RCH-2008)
+
+
+def at_fragment_level(text: str) -> str:
+    """The Sutra text with its `rachana:` line raised to the fragment libraries' level when it uses any fragment (core, finance or Drishti's own: one Sutra cannot mix levels)."""
+    if not re.search(r"\buse:\s*[\w/-]+@\d|^libraries:.*\b(?:core|finance)@\d", text):
+        return text
+    return re.sub(r"(?m)^rachana: 1\.[0-2]\b", "rachana: " + FRAGMENT_LEVEL, text, count=1)
+
+
 def _declare(lines: list[str], libs) -> str:
     for i, l in enumerate(lines):
         if l.startswith("libraries:"):

@@ -122,6 +122,17 @@ public final class VarService implements AutoCloseable {
         long b = 2048L + 2L * key.length() + (s.vector() == null ? 0 : 8L * s.vector().length) + (s.set() == null ? 0 : 8L * s.set().words().length);
         return (int) Math.min(Integer.MAX_VALUE, b);
     }
+    /**
+     * Keeps an answer in the in-tree cache, except on {@code var.route} engine (i9c heap gate: the engine route's answers are held once, by
+     * the engine host's answer pool; the in-tree route's vectors beside them were 11 MB of double[] and 8 MB of int[] kept twice). A
+     * caller that still asks the in-tree route (a fallback, a part scope) gets the same answer, made again at its next ask.
+     */
+    private void keep(String key, Scoped s) {
+        if (!engineRouteNow()) {
+            cache.put(key, s);
+        }
+    }
+
     /** The dates' loads and currency conversions (2.9.7): {@code drishti.var.load-threads} workers of their own, never the common pool. */
     private final java.util.concurrent.ForkJoinPool loads;
 
@@ -1473,7 +1484,7 @@ public final class VarService implements AutoCloseable {
                     base.computeMs() + (System.nanoTime() - t0) / 1_000_000, true, hit.shards(), hit.lens(), hit.oneDay());
         }
         Scoped s = base.through(lens, calc, base.computeMs() + (System.nanoTime() - t0) / 1_000_000, false);
-        cache.put(key, s);
+        keep(key, s);
         return s;
     }
 
@@ -1581,7 +1592,7 @@ public final class VarService implements AutoCloseable {
         String kind = kindOf(res, parsed);
         Scoped s = new Scoped(d, view, res, set, hidden, v, m, kind, label(d, res, parsed, kind, p), (System.nanoTime() - t0) / 1_000_000, false,
                 st == null ? null : shardNote(d, st));
-        cache.put(key, s);
+        keep(key, s);
         return s;
     }
 

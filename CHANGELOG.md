@@ -17,6 +17,12 @@
 
 ## i9c (unreleased)
 
+### Heap gate: one cache for VaR answers (i9c/varheap)
+
+- On `var.route` engine `VarService` no longer keeps its `Scoped` answers (vectors, measures) in its own Caffeine cache beside the engine
+  host's answer pool (11 MB of `double[]` and 8 MB of `int[]` kept twice in the heap gate run); a caller that still asks the in-tree route
+  gets the same answer, made again at its next ask. The in-tree route keeps its cache.
+
 ### The ask pool and the watchdog (MK-2)
 
 - An engine's ask runs on an ask thread of its own instance (`drishti-engine-<id>-ask-N`; a session opens on `-open-N`), not on the caller's thread. The caller leaves at its deadline with `ENG-5011`; the permit, the session lease and the place in the calls in flight belong to the call (one compare-and-set release, `Running`) and are given back when it ends. A late answer is kept only for the generation that asked it. A full ask pool is `ENG-5001`.

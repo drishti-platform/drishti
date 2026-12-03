@@ -30,8 +30,9 @@ jobs:
       TOOLS_TAG: v1.1.0-ide2          # the products are built from their release tags, never fetched from Maven Central (see fast.yml)
       RACHANA_TAG: v1.4.1
       LAKE_TAG: v0.9.3
-      ENGINE_REF: v0.1.1             # Drishti Engine and Drishti Risk (i8), as fast.yml
+      ENGINE_REF: v0.1.3 # Drishti Engine, as fast.yml
       RISK_REF: v0.2.2
+      ENGINES_REF: v0.1.0            # drishti-engines (the five platform engines), the released tag
     defaults:
       run: { shell: pwsh }
     steps:
@@ -53,12 +54,14 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "build of $repo $tag failed" }
             Pop-Location
           }
-      - name: Build Drishti Engine, then Drishti Risk beside the checkout (its engine JARs go into lib/engines)
+      - name: Build Drishti Engine, then Drishti Risk and drishti-engines beside the checkout (their engine JARs go into lib/engines)
         run: |
           git clone -q --depth 1 --branch $env:ENGINE_REF "https://github.com/drishti-platform/drishti-engine.git" "$env:RUNNER_TEMP/drishti-engine"
           Push-Location "$env:RUNNER_TEMP/drishti-engine/java"; ./mvnw.cmd -B -q install -DskipTests; if ($LASTEXITCODE -ne 0) { throw "build of drishti-engine failed" }; Pop-Location
           git clone -q --depth 1 --branch $env:RISK_REF "https://github.com/drishti-platform/drishti-risk.git" "$env:GITHUB_WORKSPACE/../drishti-risk"
           Push-Location "$env:GITHUB_WORKSPACE/../drishti-risk/java"; ./mvnw.cmd -B -q package -DskipTests; if ($LASTEXITCODE -ne 0) { throw "build of drishti-risk failed" }; Pop-Location
+          git clone -q --depth 1 --branch $env:ENGINES_REF "https://github.com/drishti-platform/drishti-engines.git" "$env:GITHUB_WORKSPACE/../drishti-engines"
+          Push-Location "$env:GITHUB_WORKSPACE/../drishti-engines/java"; ./mvnw.cmd -B -q package -DskipTests; if ($LASTEXITCODE -ne 0) { throw "build of drishti-engines failed" }; Pop-Location
       - name: Build (no tests)
         run: ./mvnw.cmd -B -q install -DskipTests
       - name: Tests of the lake host, the Delta and Iceberg connectors and the server

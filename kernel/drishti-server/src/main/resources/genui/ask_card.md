@@ -166,6 +166,7 @@ After a failed check, change **only** the lines each problem's `path` names, usi
 | `RGK-130` | text that looks like markup or script | remove it; titles are plain words |
 | `RGK-140` (`stop: true`) | three checks failed | stop checking; end with `FALLBACK: <table>` |
 | `RGK-171` (from `publish_ui`) | the text differs from the one that passed, or no longer fits | publish the checked text unchanged; if you have a check left, check once more, else `FALLBACK` |
+| `RGK-173` (from the board's save) | the Sutra has no doc block with a summary and a description | add a doc block (a summary and a description) to the Sutra, check it, and publish it again |
 | any other code | | apply the message literally to the line at `path`; if the same code comes back, drop that panel |
 
 ## 4. Tool protocol

@@ -290,6 +290,33 @@ Health is [LIFECYCLE.md](LIFECYCLE.md) section 7; an engine's row is the host's 
 has the `drishti_lifecycle_*` series of LIFECYCLE section 7 with `type=engine`, `name=<id>`, plus `drishti_lifecycle_host_refusals` (requests the
 host refused before the engine). A pack whose `uses.engines` names an engine that is not serving is degraded, not refused.
 
+## 8. The engines the build ships
+
+`<home>/lib/engines` of a build holds Drishti Risk's two engine JARs and the five platform engines of drishti-engines (`packaging/dist`: the executions
+`install-risk-engines` and `install-platform-engines`; the engines checkout is `drishti.engines.home`, default `../drishti-engines`). Each has its engine file in
+`config/engines/<id>.yaml`, one switch in Admin → Engines, a floor in the engines pool (the seven floors together are 0.246 of the heap, inside the
+pool's quarter at 1024m and 1536m, so the host never scales them) and a kit that proves it against this host. They are hosted: shipped, switchable, healthy and
+asked through the engine routes. Moving a consumer onto its engine is a lane of its own with a parity test first.
+
+| Engine | Engine file | On as shipped | Floor / ceiling | Input bound | Consumer today |
+|---|---|---|---|---|---|
+| `capacity` | `capacity.yaml` | yes | 0.002 / 16 MB | none (a calculator over parameters) | Admin → Capacity evaluates in the browser; the engine is asked by its route |
+| `indicators` | `indicators.yaml` | yes | 0.004 / 32 MB | `observation`: the `macro-indicator` kind's `HISTORY` list (one row a year beside `ECONOMY`, `INDICATOR`, `UNIT`) | none: its outputs are the new tables `engine.indicators.series` and `.ranks` |
+| `genomics-workbench` | `genomics-workbench.yaml` | yes (its nine kinds are the genomics and protein packs'; without them it reads blocked in words) | 0.008 / 64 MB | the nine kinds of the genomics and protein packs | `GenomicsBoard` and `ProteinBench` compute in-tree |
+| `query` | `query.yaml` | **no** (decision W-2) | 0.010 / 128 MB | `tables`: open | the pivot core and the BI query engine; no move until the open points of its E0 are decided |
+| `python` | `python.yaml` | follows `compute.enabled` | 0.002 / 16 MB (workers are RAM outside the heap) | `code`: the approved items; `frames`: open | the python fold (the callers move lane by lane) |
+
+`query` is shipped and switched off so that a third query stack is not hosted beside the two it will replace; off means gone everywhere (the engine switch
+rule): not listed as running, its route answers 404, its slice is 0. Switch it on in Admin → Engines to try it.
+
+### 8.1 Table files
+
+`EngineContext.tableFiles()` (engine API 0.1.3) is the host's own: `TableFileWiring` over `engine-host-arrow`, one `ArrowTableFiles` per instance, writing and reading
+Arrow IPC files only under the instance's work folder. Engines never link Arrow; the host's Arrow (`arrow.version`) must equal the one the pinned engine release
+was made with, which a guard test and the wiring's start check hold. The reservation of a call is direct memory on one budget, `drishti.engine-lib.table-files-mb`
+(256; 0: none, the python engine then off in words `ENG-7006`), shared by every instance first come first served, never the instance's heap slice and so never
+the floors above; buffers are children of the process's one Arrow root. The python engine's frames round trip is proven at -Xmx1024m by `PythonFrameRoundTripTest`.
+
 ## Refusal and failure words
 
 An engine's refusals and failures carry a code of the engine specification (section 11.2). The ones a person meets while operating the host:

@@ -85,6 +85,20 @@ public record EngineHostSettings(Path libPath, StartChecks.Trust trust, Path lic
                 Long.parseLong(value(settings, "drishti.engine-lib.answers-mapped-mb", "1024")) << 20);
     }
 
+    /** The Arrow version the build pins (the root pom's {@code arrow.version}), or null when the properties are not filled. */
+    static String arrowPinned() {
+        Properties p = new Properties();
+        try (InputStream in = EngineHostSettings.class.getResourceAsStream("/drishti-engine-host.properties")) {
+            if (in != null) {
+                p.load(in);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        String v = p.getProperty("arrow");
+        return v == null || v.isBlank() || v.startsWith("@") || v.startsWith("${") ? null : v.strip();
+    }
+
     private static String value(Function<String, String> settings, String key, String dflt) {
         String v = settings.apply(key);
         return v == null || v.isBlank() ? dflt : v.strip();

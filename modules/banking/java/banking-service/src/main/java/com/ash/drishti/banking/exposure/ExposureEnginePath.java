@@ -1983,6 +1983,13 @@ public class ExposureEnginePath {
                 }
                 noPaths(scope, call(p, RESOLUTION, prm, date), date);
             }
+            if (r.code().equals("RSK-3101") && params.get("scope") instanceof String scope && outputs.equals(RESOLUTION)) {
+                // the engine refused even the resolution ask: the scope names nothing the date holds (a wholly unknown name), a 404 in
+                // the words of the in-tree route, never a 503
+                String names = scope.contains(":") ? scope.substring(scope.indexOf(':') + 1) : scope;
+                throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the scope " + scope + " names what " + date + " does not hold: "
+                        + java.util.Arrays.stream(names.split(",")).map(String::trim).filter(x -> !x.isEmpty()).collect(java.util.stream.Collectors.joining(", ")));
+            }
             throw new DrishtiException(r.status() == 403 ? ErrorCode.FORBIDDEN : ErrorCode.ENGINE_BLOCKED, r.getMessage());
         }
     }

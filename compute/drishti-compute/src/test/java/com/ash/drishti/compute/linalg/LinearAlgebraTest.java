@@ -116,7 +116,7 @@ class LinearAlgebraTest {
     @Test
     void javaModeLoadsNothingNative() throws IOException, InterruptedException {
         Process p = com.ash.drishti.testkit.ChildJvm.of(List.of("-Xmx64m", "-verbose:class", "-Ddrishti.native.blas.mode=java"),
-                BlasProbe.class.getName()).redirectErrorStream(true).start();
+                BlasMultiplyProbe.class.getName()).redirectErrorStream(true).start();
         String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertThat(p.waitFor(60, TimeUnit.SECONDS)).isTrue();
         assertThat(out).contains("probe: java 6.0");

@@ -16,9 +16,9 @@
 package com.ash.drishti.compute.linalg;
 
 /** A JVM of its own for {@link LinearAlgebraTest}: binds from the system properties, multiplies once, prints what answered. */
-public final class BlasProbe {
+public final class BlasMultiplyProbe {
 
-    private BlasProbe() {}
+    private BlasMultiplyProbe() {}
 
     public static void main(String[] args) {
         LinearAlgebra la = Blas.get();

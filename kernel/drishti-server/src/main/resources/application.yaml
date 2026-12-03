@@ -190,6 +190,7 @@ drishti:
     dumps-dir: ${drishti.data.dir}/dumps   # the dump folder when -XX:HeapDumpPath does not name one
   native:                            # native libraries (docs/guides/OPERATIONS_GUIDE.md section 2.1; HIGH_PERFORMANCE_NATIVE.md section 6): nothing here can stop the server
     cache-dir: ${DRISHTI_NATIVE_CACHE_DIR:${drishti.data.dir}/native-cache}  # where the bundled native libraries are unpacked (JavaCPP's cache), under the data folder
+    probe: child                     # child: the bundled OpenBLAS is proved in a short-lived child java (through the node's one supervisor) before this server binds it; the server runs on Java until the child passed, and a crash of the library ends the child, never the server (the verdict is kept in <cache-dir>/probe-verdict.json for the same library, CPU and JVM); off: bind in this process at once, as before
     max-bytes-mb: 1024               # the most off-heap memory JavaCPP may allocate itself (org.bytedeco.javacpp.maxBytes); BLAS calls take Java arrays
     blas:
       mode: ${DRISHTI_NATIVE_BLAS_MODE:auto}  # auto: the bundled OpenBLAS (Linux and Windows x86-64), else the Java kernels with a warning, an alert and Health DEGRADED; java: the Java kernels, chosen (no warning)

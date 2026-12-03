@@ -2501,6 +2501,16 @@ one thread per call (no `OPENBLAS_NUM_THREADS`). The settings: `drishti.native.b
 warning; `java`: Java, chosen, silent, and the switch cannot turn it on), `drishti.native.cache-dir` (`<data>/native-cache`, must be writable),
 `max-bytes-mb`, `blas.max-call-mb` and `blas.canary-interval` (the self-test against Java, `6h`) ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
 
+**The library is proved in a child process first** (`drishti.native.probe: child`, the default). A fault of a native library ends its process, so the
+server never loads OpenBLAS before a short-lived child `java` (the node's one worker supervisor runs it) loaded it, passed the self-test and one
+200 x 200 product against Java, and ended normally. A server that finds no verdict for this library, CPU and JVM starts on Java (Health DEGRADED,
+"the native library is being checked"), proves the library on one background thread, `drishti-blas-probe`, and then switches to OpenBLAS; a later
+start finds the verdict in `<native-cache>/probe-verdict.json` and binds OpenBLAS at once. When the child crashed, timed out or answered wrongly, the
+server stays on Java and says so ("the bundled OpenBLAS did not pass its check in a child process (exit 139); Java maths in use"), the same as any
+other fallback (the banner, the alert, Health). Nodes of one machine probe one at a time (`<native-cache>/probe.lock`). A new library, CPU model or JVM
+is a new key and is proved again; to prove again at once, delete `probe-verdict.json`. `probe: off` binds in the server's process, as before. Switching
+the engine on in Admin does the same check first when no verdict fits.
+
 The risk engines bind their own linear algebra (`linear-algebra: auto|java` in `config/engines/market-risk.yaml`), once at start, and fall back to
 Java with the reason on the engine's card: [ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md) and [section 6.5](#65-engines-modules-and-editions). Java is the
 same figures to the bit.

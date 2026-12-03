@@ -17,6 +17,18 @@
 
 ## i9c (unreleased)
 
+### Pivot Python functions on the node's worker supervisor (W3, first caller)
+
+The `pivot-fn` pool no longer starts a process of its own (`ProcessPythonClient` and its `ProcessBuilder` are gone, `mk-g4` baseline 2 to 1):
+`SupervisedPythonClient` asks the node's one `Supervisor.workersFor` for one worker set a function version (a worker serves one function
+version only), at most `workers` processes each and none while idle (60 s). A call carries the function's code (a worker loads it once and keeps it),
+its batch as Arrow IPC bytes and its state as bytes, over the supervisor's channel; a call past `timeout-seconds` is ended by the supervisor
+(DRS-5714 in words) and the next call starts a worker. The worker is `drishti_compute.pivot_fn` booted by the supervisor (its `channel` and `guard`
+on the path first); the process's memory is watched by the supervisor guard's working-set watchdog (an address-space limit stopped numpy's threads).
+`drishti.pivot.functions.python.interpreter` is retired like `compute.python`: a site file that still sets it stops the start naming `drishti.python`.
+Behaviour that changes: the bound on processes is per function version, not one for the pool. The compute pools' own launcher
+(`CC/worker/WorkerProcess`) stays until the python engine is hosted (P5) and the compute callers are moved.
+
 ### The BLAS probe child (MK-7)
 
 The server no longer loads the bundled OpenBLAS before it has been proved in a short-lived child `java` run through the node's one worker

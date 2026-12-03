@@ -1285,8 +1285,9 @@ cell is gone from the what-if, and the grand total moved by 10 % of CP-ALDERSHOT
 
 Python functions are off as shipped. With `drishti.pivot.functions.python.enabled: true` in `config/engines/pivot.yaml` (and a restart),
 language **Python** takes a class decorated with `@function` ([BI_GUIDE.md section 19](#19-custom-functions));
-it runs in the node's sandboxed `pivot-fn` workers (no network, no files, no processes), fed Arrow batches over a pipe, and passes the same
-harness. Python functions never read memory-only data.
+it runs in the node's sandboxed `pivot-fn` workers (no network, no files, no processes), started and watched by the node's one worker
+supervisor under the one interpreter (`drishti.python` or `DRISHTI_PYTHON`), fed Arrow batches over the supervisor's channel, and passes the same
+harness. With no Python the supervisor can run, a call says why in words (DRS-5713). Python functions never read memory-only data.
 
 **You should see** **Python** offered in the language list once it is on (and, while it is off, refused in words: DRS-5713).
 

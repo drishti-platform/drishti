@@ -3465,6 +3465,10 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.genui.board-versions` | integer | `10` | `DRISHTI_GENUI_BOARD_VERSIONS` | server | versions kept per board; older ones are removed when a new one is stored | restart |  | admin |
 | `drishti.genui.board-sweep-minutes` | integer | `10` | `DRISHTI_GENUI_BOARD_SWEEP_MINUTES` | server | how often each node removes the boards whose time passed and records genui.expire | restart |  | admin |
 | `drishti.genui.board-url` | string | empty | `DRISHTI_GENUI_BOARD_URL` | server | the link answered for a board, with {id} in it (the console page that draws it); empty: this server's /genui/boards/{id} | restart |  | admin |
+| `drishti.genui.ask.card` | string | empty | `DRISHTI_GENUI_ASK_CARD` | server | a file with a site's own prompt card (the text between the card markers, or the whole file); empty: the built-in card. Held to the built-in card's checks; a card that fails switches Ask off | restart |  | admin |
+| `drishti.genui.ask.rounds` | integer | `8` | `DRISHTI_GENUI_ASK_ROUNDS` | server | model turns one question may take (design D10); the last one has no tools and must end in words | restart |  | admin |
+| `drishti.genui.ask.checks` | integer | `3` | `DRISHTI_GENUI_ASK_CHECKS` | server | Sutra checks one question may spend; the third failure stops the loop and the person gets the plain table | restart |  | admin |
+| `drishti.genui.ask.model` | string | empty | `DRISHTI_GENUI_ASK_MODEL` | server | the model Ask uses (provider/model or a name only one provider has); empty: the AI layer's default model | restart |  | admin |
 
 #### `drishti.ai`
 
@@ -6705,6 +6709,10 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_FRED_SERIES` | fred-feed series | `DGS10,DFF` | packs | The FRED series read |
 | `DRISHTI_FRTB_ENABLED` | `drishti.engines.frtb-sa.enabled` (engine) | `true` | engine | run FRTB-SA on this node: /api/v1/frtb, FRSA, PLAY FRTB; needs var and sensitivities (live) |
 | `DRISHTI_FRTB_PARAMETERS` | `drishti.module.banking.frtb.parameters-dir` (engine) | `<module:banking>/packs/market-risk/capital` | engine | frtb-sa-sbm.yaml and frtb-sa-drc-rrao.yaml (else the market-risk pack's capital/) |
+| `DRISHTI_GENUI_ASK_CARD` | `drishti.genui.ask.card` | empty | server | a file with a site's own prompt card (the text between the card markers, or the whole file); empty: the built-in card. Held to the built-in card's checks; a card that fails switches Ask off |
+| `DRISHTI_GENUI_ASK_CHECKS` | `drishti.genui.ask.checks` | `3` | server | Sutra checks one question may spend; the third failure stops the loop and the person gets the plain table |
+| `DRISHTI_GENUI_ASK_MODEL` | `drishti.genui.ask.model` | empty | server | the model Ask uses (provider/model or a name only one provider has); empty: the AI layer's default model |
+| `DRISHTI_GENUI_ASK_ROUNDS` | `drishti.genui.ask.rounds` | `8` | server | model turns one question may take (design D10); the last one has no tools and must end in words |
 | `DRISHTI_GENUI_BOARD_CAP` | `drishti.genui.board-cap` | `50` | server | live boards a user may hold; the next publish answers 429 until one is deleted (D10) |
 | `DRISHTI_GENUI_BOARD_SWEEP_MINUTES` | `drishti.genui.board-sweep-minutes` | `10` | server | how often each node removes the boards whose time passed and records genui.expire |
 | `DRISHTI_GENUI_BOARD_TTL_HOURS` | `drishti.genui.board-ttl-hours` | `24` | server | an ephemeral board lives this long after its last version; a kept board never expires (D10) |

@@ -17,6 +17,13 @@
 
 ## i9c (unreleased)
 
+### GenUI Ask: the server loop (i9c/gk)
+
+- **`POST /api/v1/genui/ask`**: a question becomes a board, the loop in Java on the server (design D5): the model (through `LLMFactory`, feature `genui`, so the AI policy's roles, masks, limits, cost cap and audit apply) uses `describe_data`, `search_fragments`, `get_fragment`, `check_sutra` and `publish_ui` as the signed-in user; at most 8 rounds and 3 checks (`drishti.genui.ask.rounds`, `.checks`), `budget` on every tool result, the plain table when the budget runs out, declines and questions in words, `refused` for policy and cost-cap refusals, `switched-off` without a usable card or model. The route exists only with `drishti.genui.enabled` and `drishti.ai.enabled`. One `genui.ask` audit event per answer (card hash, model, rounds, checks, tokens, cost; no question, no rows).
+- **The prompt card** (Fable's) is a resource `genui/ask_card.md` (`drishti.genui.ask.card` for a site's own); at start-up it is held to a size cap and to the server's own check: every example compiles clean at level 1.3, writes no rows and answers a question; a failing card (also a site's) switches Ask off. `GenUiAskCardTest` pins it, including a fix row for every server code (the card's library row is now `RCH-2048`, the code the compiler gives).
+- **D7 gap closed**: `GenUiRules` reads a fragment's doc `aggregates:` (Rachana 1.4.0) and refuses (`RGK-114`) a fragment that sums or averages (or chooses sum for) a non-additive figure itself; min, max and count pass. The expression rule is now per column (a `group(..., sum(@.EXPOSURE_USD))` is judged by the column it adds up). A filter, sort or group on a masked column in a source expression or a data `where:` is refused (`RCH-9161`).
+
+
 ### Rachana 1.4.0 (i9c/rachana140)
 
 - Drishti pins Rachana 1.4.0 (pom, CI, Help copies of the product documents under `docs/products/rachana/v1.4.0`).

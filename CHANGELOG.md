@@ -17,6 +17,14 @@
 
 ## i9c (unreleased)
 
+### i9c GenUI P4, lane GL: the model provider for Ask (G5)
+
+- The OpenAI-compatible family is proven end to end as Ask will use it: provider file, registry, gateway with the policy, `LLMFactory`, against a fake server
+  (`AskModelContractTest`: request and key, usage and cost, tool calls, 401/429/500 without key or body in the message, timeout, feature limit and roles,
+  prompt mask, no provider file = no model). Streaming stays off (D15). No new provider family.
+- The daily cost cap now refuses in words: the limit, who, what was spent, and the setting to change.
+- `config/ai/ask_model.yaml.example`: a commented provider file for the Ask model.
+
 ### i9c item 3 rest (1): Home facts move to Rachana-EL (F12)
 
 The console's second expression language is gone: the server works the Home facts out with Rachana-EL, as the person, and the console draws the rows.

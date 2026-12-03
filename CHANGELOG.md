@@ -179,7 +179,7 @@ helper formerly named `BlasProbe` is now `BlasMultiplyProbe`.
 ### Carried to i9c
 
 - `RiskSpeedCheckTest`: the warm-repeat answer cache still misses on repeated headline asks (I9_SPLIT i9c 3a).
-- Item 3 rest: `facts_expr` onto Rachana-EL, the `javacmd` error base, the entity pages' templates.
+- Item 3 rest: `facts_expr` onto Rachana-EL and the entity pages' templates (the `javacmd` error base is done: `javacmd.ResolveError`, `tools/test_javacmd.py` J-T1/J-T2).
 - Item 4: the server lake maintenance API (`server/lakes/maintain`) replacing the console's lake maintenance.
 - Item 10: the SIMM page relook by the owner.
 - Item 11 (a to f): the listed i9b follow-ups.

@@ -12,10 +12,10 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# Did you know: this pack's facts for Home (drishti-console/core/facts.py; docs/guides/BUILD_GUIDE.md, "Facts for Home").
+# Did you know: this pack's facts for Home (kernel FactService; docs/guides/BUILD_GUIDE.md, "Facts for Home").
 # Every number is computed from the funds pack's records (structured search and raw records) as the user who opens Home; a fact
 # whose condition does not hold is not shown. The records are not dated by business date: every date reads the same snapshot.
-facts: 1
+facts: 2
 items:
   - id: most-held-company
     domain: Funds and companies
@@ -49,7 +49,7 @@ items:
       - { as: funds, each: index.data.ROWS, raw: { kind: fund, id: "{it.FUND}" }, limit: 20 }
       - as: pair
         pick: pairs(funds)
-        where: "pair[0].ans.data.ADVISER and pair[1].ans.data.ADVISER and pair[0].ans.data.ADVISER != pair[1].ans.data.ADVISER"
+        where: "pair[0].ans.data.ADVISER != null && pair[1].ans.data.ADVISER != null && pair[0].ans.data.ADVISER != pair[1].ans.data.ADVISER"
         order: "pair[0].ans.data.NET_ASSETS + pair[1].ans.data.NET_ASSETS"
       - { as: a, let: "pair[0].ans.data" }
       - { as: b, let: "pair[1].ans.data" }
@@ -82,7 +82,7 @@ items:
         order: "lev.values['$.TOTAL_ASSETS'] / lev.values['$.NET_ASSETS']"
       - { as: fund, raw: { kind: fund, id: "{lev.ref.id}" } }
       - { as: f, let: fund.data }
-      - { as: weights, let: "sum(pluck(f.BY_ASSET, 'PCT'))" }
+      - { as: weights, let: "sum(map(f.BY_ASSET, lambda r: r.PCT))" }
     when: "weights > 120"
     text: "{f.NAME} ({f.TICKER}) holds investments weighing **{weights|pctv2}** of its net assets."
     why: >-

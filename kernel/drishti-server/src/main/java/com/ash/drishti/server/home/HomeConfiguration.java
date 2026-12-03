@@ -138,6 +138,13 @@ public class HomeConfiguration {
         return new PlatformTable("home_checks", platform::checks);
     }
 
+    /** The Home facts (ONE_WAY_AUDIT F12): the {@code home_fact} table. */
+    @Bean
+    public HomeFacts homeFactTable(com.ash.drishti.packs.PackRegistry packs, com.ash.drishti.server.security.PackAccess access,
+            com.ash.drishti.server.api.Searches searches, com.ash.drishti.server.api.RecordReads reads, com.fasterxml.jackson.databind.ObjectMapper json) {
+        return new HomeFacts(packs, access, searches, reads, json);
+    }
+
     @Bean
     public HomeTable homeNodesTable(PlatformHome platform) {
         return new PlatformTable("home_nodes", c -> platform.nodeRows());

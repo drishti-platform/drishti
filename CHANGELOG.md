@@ -32,6 +32,40 @@
 
 - A server starts holding no column set: a Delta connector no longer reads each promoted table's newest-day columns into the column cache at start (about 58 MB of the full server's live set); the first search or scan of the kind loads them into the same budgeted cache, with the same answers.
 - Demo documents are read on first use of their kind: start-up parses and indexes nothing; `fetch`, `subscribe`, `reverse` and `search` load the asked kind (all kinds for a search of every kind), and only ids that have a document are searchable, as before (`DemoLazyLoadTest`).
+### i9c drill tooling: a resume reruns what changed main code reaches; pre-flight checks
+
+`drill.sh --resume` at a newer commit carries over the journal's passed tests except those the changed main sources reach (every class of a
+changed Java module and its users, the console and tools files `affected.classify` names), so a module whose main code changed and whose tests did
+not is rerun. New `tools/drillkit/drill_readiness.py`: pyarrow, offline BOMs, disk and stale `*-m2`, `DRISHTI_LOCAL_MAVEN_REPO`, cluster ports
+18783-18785, the exec jar and module packages; the drill takes `cluster-ports.lock`. TEST_HARNESS.md 3.10a.
+
+### i9c GenUI P4, lane GL: the model provider for Ask (G5)
+
+- The OpenAI-compatible family is proven end to end as Ask will use it: provider file, registry, gateway with the policy, `LLMFactory`, against a fake server
+  (`AskModelContractTest`: request and key, usage and cost, tool calls, 401/429/500 without key or body in the message, timeout, feature limit and roles,
+  prompt mask, no provider file = no model). Streaming stays off (D15). No new provider family.
+- The daily cost cap now refuses in words: the limit, who, what was spent, and the setting to change.
+- `config/ai/ask_model.yaml.example`: a commented provider file for the Ask model.
+
+### i9c item 3 rest (1): Home facts move to Rachana-EL (F12)
+
+The console's second expression language is gone: the server works the Home facts out with Rachana-EL, as the person, and the console draws the rows.
+
+- **`FactService`** (`drishti-server`, package `facts`) reads a pack's `config/facts.yaml` (`facts: 2`; every expression and text is compiled when the
+  file is read), runs the steps as the person, evaluates `let`, `pick`, `when`, text, why and picture with the one language, and rotates by the
+  date. The packs' three files are rewritten in Rachana-EL (a filter, `first`, `flatten(map(...))`, `&&`, `??`).
+- **`FactFunctions`** (`drishti-rachana`): `pairs`, `common`, `overlap` (Core owns `find`, `first`, `upper`, `ratio`, `flatten`, `map`, `sort`, `take`,
+  `sum`); `JavaNodes` carries plain data to and from the language.
+- **`FactSource`** (kernel API, one extension type, three lines added to `kernel-api-surface.txt`): an engine's module answers the fact's fetches as the
+  person by the API's own methods: `VarFacts` (`/tree`, `/scope`, `/scope/contributions`) and `ExposureFacts` (`/tree`, `/scope`). `search` and `raw` are
+  the kernel's own readers (`HomeFactFetcher`).
+- **`home_fact`** home table (`HomeFacts`: kept six hours per person, date and set of packs; one computation shared; a page waits at most ninety
+  seconds) and `GET /api/v1/homes/facts` for the landing. The pack's console answer no longer carries the facts file.
+- **Console**: `core/fact_view.py` dresses the rows (picture, links) for `GET /api/home/fact`; **deleted** `core/facts.py`, `core/facts_expr.py`,
+  `GET /api/home/facts` and `tests/test_home_facts.py`; `ui.facts.cache_seconds` and `ui.facts.timeout_seconds` are gone (`ui.facts.enabled` stays: it
+  draws or leaves out the tile). The engine-computed fund overlap case left `ConsoleFiguresTest`.
+- Tests: `FactServiceTest` (the seven facts equal the recorded answer key: `facts/recorded/*.json`, recorded from the console's own language),
+  `HomeFactTableTest`, `ElFactFunctionsTest`, `ExposureFactsTest`, `VarApiTest.theHomeFactsSourceAnswersWhatTheApiAnswers`, console `test_home_fact.py`.
 
 ### i9c item 11: the i9a gate carry-ins
 

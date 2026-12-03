@@ -110,14 +110,18 @@
     <!-- the pinned Drishti Lake release (DRISHTI_LAKE_DESIGN D1): the tag v0.9.3 -->
     <drishti.lake.version>0.9.3</drishti.lake.version>
     <!-- Drishti Engine (github.com/drishti-platform/drishti-engine, docs/architecture/ENGINES_IN_DRISHTI.md): engine-api and engine-host, the
-         server's own, shared with every engine JAR of <home>/lib/engines; provided in each module (the exec jar carries them). the released tags (engine 0.1.2.1, engine-api 0.1.2). -->
-    <drishti.engine.version>0.1.2.1</drishti.engine.version>
-    <!-- engine-api 0.1.2 and engine-host and the rest 0.1.2.1: the released tags -->
-    <drishti.engine.api.version>0.1.2</drishti.engine.api.version>
+         server's own, shared with every engine JAR of <home>/lib/engines; provided in each module (the exec jar carries them). the released tag v0.1.3 (every artefact and engine-api 0.1.3: the split ends). -->
+    <drishti.engine.version>0.1.3</drishti.engine.version>
+    <!-- engine-api is 0.1.3 too: one version for every artefact again -->
+    <drishti.engine.api.version>0.1.3</drishti.engine.api.version>
     <!-- Drishti Risk (github.com/drishti-platform/drishti-risk): the market-risk and ccr engine JARs the build places in <home>/lib/engines (packaging/dist), the
          ones the R2 default route (the engine is the default route; var.route = in-tree asks the in-tree path) asks. Pinned like the other products: i9c builds against 0.2.2 (the released tag v0.2.2; 0.1.0 is the released v0.1.0 that i8 ships). drishti.risk.home is the built drishti-risk checkout (its java/risk-engine-*/target holds the JARs); -Ddrishti.risk.home=... names another. -->
     <drishti.risk.version>0.2.2</drishti.risk.version>
     <drishti.risk.home>${maven.multiModuleProjectDirectory}/../drishti-risk</drishti.risk.home>
+    <!-- drishti-engines (github.com/drishti-platform/drishti-engines): the five platform engines (capacity, indicators, genomics-workbench, query, python) the build places in
+         <home>/lib/engines beside Risk's two (packaging/dist, execution install-platform-engines). Pinned to the released tag v0.1.0 (version 0.1.0). drishti.engines.home is the built drishti-engines checkout (java/engine-*/target and python/*/target hold the JARs). -->
+    <drishti.engines.version>0.1.0</drishti.engines.version>
+    <drishti.engines.home>${maven.multiModuleProjectDirectory}/../drishti-engines</drishti.engines.home>
     <drishti.home.engines>${drishti.home.lib}/engines</drishti.home.engines>
     <java.version>21</java.version>
     <maven.compiler.release>21</maven.compiler.release>
@@ -194,6 +198,7 @@
       <dependency><groupId>com.ash.tools</groupId><artifactId>tools-bom</artifactId><version>${drishti.tools.version}</version><type>pom</type><scope>import</scope></dependency>
       <dependency><groupId>com.ash.engine</groupId><artifactId>engine-api</artifactId><version>${drishti.engine.api.version}</version></dependency>
       <dependency><groupId>com.ash.engine</groupId><artifactId>engine-host</artifactId><version>${drishti.engine.version}</version></dependency>
+      <dependency><groupId>com.ash.engine</groupId><artifactId>engine-host-arrow</artifactId><version>${drishti.engine.version}</version></dependency>
       <!-- one Parquet version everywhere: Delta Kernel brings parquet-hadoop 1.16, Iceberg parquet-column 1.18; mixed, the page index fails -->
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-hadoop</artifactId><version>${parquet.version}</version></dependency>
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-column</artifactId><version>${parquet.version}</version></dependency>

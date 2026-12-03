@@ -120,6 +120,12 @@ their own bound, `drishti.engine-lib.answers-mapped-mb` (default 1024; disk and 
 share, and at most 16,384 spilled answers an engine; the pool `engines.answers.mapped` shows them in the budget's off-heap list and Admin -> Caches
 lists `mappedBytes`, `mappedEntries` and `spillFailures` per engine (a file that could not be written leaves the answer on the heap, counted).
 
+**The engines' table files.** An engine that hands frames to a worker (the python engine) writes and reads Arrow IPC files in its work folder through
+`EngineContext.tableFiles()`. The bytes are Arrow buffers, direct memory outside the heap, children of the process's one Arrow root, and each call
+reserves `max(16 MB, 65,536 x columns x 64 bytes)` (a 20-column frame: 80 MB) on ONE budget the host names, `drishti.engine-lib.table-files-mb` (default
+256; a part of the Arrow exchange budget `DRISHTI_ARROW_EXCHANGE_MB`), never on an instance's heap slice. A call the budget cannot hold is `ENG-5002` in words;
+the pool `engines.tablefiles` shows the held bytes in the budget's off-heap list; the files and the buffers are gone when the call ends.
+
 ## 5. The search index
 
 Which kinds of a Delta, Iceberg or file connector are searched is one rule (`SearchScope`):

@@ -182,6 +182,28 @@ public final class EngineHost implements AutoCloseable {
         return c == null ? null : pick.id() + ", " + c;
     }
 
+    /**
+     * Gives every engine's instance table files ({@link TableFileWiring}: Arrow buffers from {@code allocators}, the calls' reservations on a
+     * direct-memory budget of {@code totalBytes}); before the first start. Without it an engine's {@code tableFiles()} is {@code NONE}.
+     */
+    public void tableFiles(com.ash.engine.host.arrow.ArrowTableFiles.Allocators allocators, long totalBytes) {
+        this.tableFiles = new TableFileWiring(allocators, totalBytes);
+    }
+
+    private volatile TableFileWiring tableFiles;
+
+    /** Bytes the table-file calls of all engines hold now (direct memory); 0 without table files. */
+    public long tableFilesBytes() {
+        TableFileWiring t = tableFiles;
+        return t == null ? 0 : t.usedBytes();
+    }
+
+    /** The table-file budget ({@code drishti.engine-lib.table-files-mb}); 0 without table files. */
+    public long tableFilesMaximum() {
+        TableFileWiring t = tableFiles;
+        return t == null ? 0 : t.maximumBytes();
+    }
+
     /** {@code drishti.engine-lib.request-alloc-mb}: the most one request may allocate (the watch tick cancels past it); 0: none. */
     public void requestAllocMb(long mb) {
         requestAllocMb = Math.max(0, mb);
@@ -376,6 +398,7 @@ public final class EngineHost implements AutoCloseable {
                 h.onInstance(i -> board.register(h.id(), i));
                 h.watchdog(watchdog);
                 h.supervisor(ports.supervisor());
+                h.tableFiles(tableFiles);
                 h.onCulprit(culpritHook);
                 h.onRefused(this::answerRefused);
                 h.hostNotes(hostNotes);            // every new instance on the board from its creation ("starting")

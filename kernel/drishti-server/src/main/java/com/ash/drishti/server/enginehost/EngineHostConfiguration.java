@@ -122,6 +122,12 @@ public class EngineHostConfiguration {
         EngineHost host = new EngineHost(settings, EngineHost.class.getClassLoader(), ports);
         host.hostNotes(EngineHostConfiguration::linearAlgebraNotes);
         host.requestAllocMb(env.getProperty("drishti.engine-lib.request-alloc-mb", Long.class, 0L));
+        long tableFilesMb = env.getProperty("drishti.engine-lib.table-files-mb", Long.class, 256L);
+        if (tableFilesMb > 0) {                                         // table files (API 0.1.3): Arrow buffers under the one root, reserved on a direct budget
+            host.tableFiles(com.ash.drishti.compute.arrow.ArrowMemory::child, tableFilesMb << 20);
+            memory.ifAvailable(m -> m.offHeap(new com.ash.drishti.server.caches.MemoryBudget.OffHeap("engines.tablefiles", host::tableFilesBytes,
+                    host::tableFilesMaximum)));
+        }
         memory.ifAvailable(m -> enginesPool(host, m));
         memory.ifAvailable(m -> m.offHeap(new com.ash.drishti.server.caches.MemoryBudget.OffHeap("engines.answers.mapped", host::answersMappedBytes,
                 host::answersMappedMaximum)));                          // the spilled answers: mapped, never heap

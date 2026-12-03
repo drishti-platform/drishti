@@ -816,6 +816,15 @@ public final class HostedEngine implements AutoCloseable {
         this.watchdog = w;
     }
 
+    /** The host's table files (null: this engine's {@code tableFiles()} is NONE); given before the first start. */
+    void tableFiles(TableFileWiring w) {
+        this.tableWiring = w;
+    }
+
+    private volatile TableFileWiring tableWiring;
+    /** Each live generation's table-file budget, by its slice's budget: leaves with it. */
+    private final java.util.Map<Budget, TableFileWiring.Wired> tables = new java.util.concurrent.ConcurrentHashMap<>();
+
     /** The host's one worker supervisor (null: this engine is offered no workers); given before the first start. */
     void supervisor(Supervisor s) {
         this.supervisor = s;
@@ -872,6 +881,12 @@ public final class HostedEngine implements AutoCloseable {
         workersKey = wk;
         HostContext ctx = sup == null ? new HostContext(d, options, work, Clock.systemUTC(), ex, b, Map.of(), null, this::inputStamps)
                 : new HostContext(d, options, work, Clock.systemUTC(), ex, b, Map.of(), null, this::inputStamps, sup.workersFor(wk, work));
+        TableFileWiring tw = tableWiring;
+        TableFileWiring.Wired wired = tw == null ? null : tw.open(id, work);
+        if (wired != null) {
+            ctx.tableFiles(wired.files());
+            tables.put(b, wired);
+        }
         EngineInstance inst = new EngineInstance(id, engine, jar.loader(), life, bound, askThreads);
         Watchdog dog = watchdog;
         if (dog != null) {
@@ -883,6 +898,10 @@ public final class HostedEngine implements AutoCloseable {
         try {
             if (generation.get() != gen) {                              // switched off while it was made: never used
                 b.leave();
+                if (wired != null) {
+                    tables.remove(b);
+                    wired.leave();
+                }
                 ex.shutdownNow();
                 askThreads.close();
                 life.close();
@@ -1157,6 +1176,10 @@ public final class HostedEngine implements AutoCloseable {
                 }
                 if (bg != null) {
                     bg.leave();                                         // no longer lends nor borrows: the pool's other slices see its room
+                }
+                TableFileWiring.Wired tf = bg == null ? null : tables.remove(bg);
+                if (tf != null) {
+                    tf.leave();                                         // its table-file budget leaves the direct pool the same way
                 }
             } finally {
                 pinned.remove(held);

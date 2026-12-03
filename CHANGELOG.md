@@ -21,7 +21,7 @@
 
 The server no longer loads the bundled OpenBLAS before it has been proved in a short-lived child `java` run through the node's one worker
 supervisor (`Supervisor.job`): a fault of the native library ends the child, not the server. With no fitting verdict
-(`<native-cache>/probe-verdict.json`, keyed by the library's version and jar, the CPU model, the JVM and the settings) the server starts on
+(`<native-cache>/probe-verdict.json`, keyed by the library's version and the sha256 of its file, the CPU model, the JVM and the settings) the server starts on
 Java ("the native library is being checked"), probes on the one virtual thread `drishti-blas-probe`, and binds OpenBLAS only after the child
 survived; a crash, time-out (60 s) or wrong answer keeps Java and says so in words (Health DEGRADED). Nodes of one machine probe one at a time.
 New setting `drishti.native.probe` (`child`, default, or `off`). New `BlasProbe` (drishti-compute) and `BlasProbeRunner` (server); the test

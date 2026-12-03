@@ -57,11 +57,11 @@ class HomeFactTableTest {
     }
 
     private static JsonNode key(String id) throws Exception {
-        return JSON.readTree(Path.of("src/test/resources/facts/recorded/" + id + ".json").toFile());
+        return JSON.readTree(Path.of(System.getProperty("lake.module.root")).resolve("src/test/resources/facts/recorded/" + id + ".json").toFile());
     }
 
     private static HomeFacts table(List<String> active, FactSource source) throws Exception {
-        Path pack = Path.of("../../modules/banking/packs/market-risk").toAbsolutePath().normalize();
+        Path pack = Path.of(System.getProperty("lake.repo.root")).resolve("modules/banking/packs/market-risk");
         PackRegistry registry = PackRegistry.of(List.of(new Pack("market-risk", "1", "Market risk", "", pack, Map.of())));
         PackAccess access = mock(PackAccess.class);
         when(access.active(any())).thenReturn(active);
@@ -120,7 +120,7 @@ class HomeFactTableTest {
         assertThat(t.rows(new HomeTable.Context(new Principal("rita", List.of("risk")), null, DAY, DAY.minusDays(1)))).isEmpty();
         assertThat(asked.get()).isZero();
         assertThat(t.name()).isEqualTo("home_fact");
-        assertThat(Files.exists(Path.of("../../modules/banking/packs/market-risk/config/facts.yaml"))).isTrue();
+        assertThat(Files.exists(Path.of(System.getProperty("lake.repo.root")).resolve("modules/banking/packs/market-risk/config/facts.yaml"))).isTrue();
     }
 
     @Test

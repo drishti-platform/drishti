@@ -1,0 +1,30 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# config/engines/capacity.yaml: the capacity engine of drishti-engines (docs/architecture/ENGINES_IN_DRISHTI.md): the capacity planner's one
+# evaluator of capacity/planner.yaml (figures, lines, catalogue; the explanation and the workbook generated from its steps). It comes from
+# engine-capacity-<version>.jar in <home>/lib/engines; without the JAR this file reads "not installed" and nothing else is affected. It has no
+# inputs: it is a calculator over the request's parameters. Admin -> Capacity still evaluates in the browser (drishti_capacity.js); the engine
+# is asked by its route, and its kit proves it against that evaluator's recorded answers.
+drishti:
+  engines:
+    capacity:
+      enabled: true   # run the capacity engine on this node (Admin -> Engines); false: gone everywhere
+      triggers:   # what makes the engine run: an ask (request) only; no work at start (the engine loads no data)
+        - { on: request }
+      limits:
+        memory-share: 0.002   # its floor: 0.2% of the heap (3 MB at 1536m), always its own
+        memory-mb: 16         # the ceiling with the loan from the engines pool
+      access:
+        visibility: row-rules   # who sees which rows: row-rules (it holds no rows)

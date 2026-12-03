@@ -540,6 +540,7 @@ class Editions:
         self.settings.layer("distribution", settings.get("layer") or None)
         self.settings.pin("distribution", settings.get("pinned") or None)   # the names and notices: the distribution file only
         self.settings.layer("edition", settings.get("presets") or None)
+        self.settings.rows(answer.get("settings-overrides") or {})   # Admin's rows over the files, in memory: the console writes no settings file
         if self.on_change is not None:
             self.on_change()
         return True

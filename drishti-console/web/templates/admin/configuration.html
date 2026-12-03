@@ -40,7 +40,7 @@
         <button type="button" class="btn-pill btn-ghost" data-decide="reject">Reject</button>{% endif %}</li>
     {% endfor %}</ul>{% else %}<p class="text-muted-d">Nothing is waiting.</p>{% endif %}
     {% if decided %}<details class="cfe-decided"><summary>Recently decided ({{ decided | length }})</summary><ul role="list">{% for p in decided %}
-      <li><code>{{ p.key }}</code> → <code>{{ p.value }}</code> · {{ p.state }}{% if p.decidedBy %} by {{ p.decidedBy }}{% endif %}{% if p.state == 'approved' %}{% if p.applied %} · written to its file, read at the next start{% else %} · not yet written{% endif %}{% endif %}</li>
+      <li><code>{{ p.key }}</code> → <code>{{ p.value }}</code> · {{ p.state }}{% if p.decidedBy %} by {{ p.decidedBy }}{% endif %}{% if p.state == 'approved' %}{% if p.applied %} · applied: an override row, read at the next start for a restart setting{% else %} · not yet applied{% endif %}{% endif %}</li>
     {% endfor %}</ul></details>{% endif %}
   </section>
 
@@ -81,7 +81,7 @@
         <td>{% if r.secret %}<span title="Secrets are never shown">••••</span>{% elif r.origin %}<code>{{ r.value if r.value != '' else 'empty' }}</code><div class="cfe-origin text-muted-d" data-origin="{{ r.origin }}">{{ r.origin }}{% if r.source %}: {{ r.source }}{% endif %}</div>{% else %}<span class="text-muted-d">the default</span>{% endif %}</td>
         <td><code>{{ r.default }}</code></td>
         <td><span class="cfe-tier cfe-tier-{{ r.tier }}">{{ r.tier }}</span></td>
-        <td>{% if r.proposable %}<button type="button" class="btn-pill btn-ghost" data-propose>Propose a change</button>{% elif not r.secret %}<span class="text-muted-d" title="Changed in its own file or screen">in its file</span>{% endif %}</td>
+        <td>{% if r.proposable %}<button type="button" class="btn-pill btn-ghost" data-propose>Propose a change</button>{% if r.overridden %} <button type="button" class="btn-pill btn-ghost" data-reset title="Propose withdrawing the override: the file's value is in force again once a second administrator approves">Reset</button>{% endif %} <button type="button" class="btn-pill btn-ghost" data-earlier title="Propose putting an earlier value back (a second administrator approves)">Earlier values</button>{% elif not r.secret %}<span class="text-muted-d" title="Changed in its own file or screen">in its file</span>{% endif %}</td>
       </tr>{% endfor %}
     </tbody></table></div>
 
@@ -90,7 +90,7 @@
       <h2 id="cfeDlgH">Propose a change</h2>
       <p><code data-dlg-key></code> <span class="text-muted-d" data-dlg-was></span></p>
       {{ admin_form('config_propose') }}
-      <p class="cfe-dlg-note text-muted-d">Nothing changes until a second administrator approves. A server or engine setting is written to the server's application.local.yaml and read at its next start.</p>
+      <p class="cfe-dlg-note text-muted-d">Nothing changes until a second administrator approves. An approval is saved as an override in Drishti's database, merged over the files in memory: no file is written, and a setting that needs a restart takes effect at the next start.</p>
       <p class="cfe-dlg-error" role="alert" data-dlg-error hidden></p>
       <div class="cfe-dlg-btns"><button type="button" class="btn-pill btn-ghost" data-dlg-cancel>Cancel</button><button type="submit" class="btn-pill btn-accent" data-dlg-send>Propose</button></div>
     </form>

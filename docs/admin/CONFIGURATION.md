@@ -21,7 +21,8 @@ server files), the environment variables that feed them, and how the layers comb
 here for its settings. The console shows the same document at **Help → Configuration** (`/help/configuration`), searchable by key,
 environment variable or words. **Admin → Configuration** (`/admin/configuration`) shows every setting by tier (everyday, admin,
 expert: the *Tier* column below) with the value in effect on the server and the console, where it came from, and a change proposed
-for a second administrator to approve ([OPERATIONS_GUIDE.md, The configuration editor](../guides/OPERATIONS_GUIDE.md#62-admin--configuration-the-configuration-editor)).
+for a second administrator to approve; an approval is a row of the database, merged over the files in memory (neither the server nor the
+console writes `application.local.yaml`; [Precedence](#precedence); [OPERATIONS_GUIDE.md, The configuration editor](../guides/OPERATIONS_GUIDE.md#62-admin--configuration-the-configuration-editor)).
 
 The first half is written by hand: how configuration works, placeholders, value formats, recipes, and notes area by area with
 examples. The second half, [Every setting](#every-setting), is generated from the files themselves by `tools/settings_catalogue.py`
@@ -70,8 +71,16 @@ developer machine).
 Lowest to highest; a later layer wins:
 
 ```
-pack.yaml contributions  <  application.yaml  <  application.local.yaml  <  environment variables  <  --arguments
+pack.yaml contributions  <  application.yaml  <  application.local.yaml  <  Admin override rows  <  environment variables  <  --arguments
 ```
+
+* **Admin override rows** are the settings an administrator changed in **Admin → Configuration** (approved by a second administrator): rows
+  of the database table `drishti_override` (scope `setting`), never a file. They replace the files' value **in memory**, below the launch
+  settings: a variable, a system property or a `--argument` still wins, so a row never overrides what the operator launched with. A reset
+  withdraws the row and the file's value is in force again; every earlier value is kept and can be restored. The cluster shares the rows
+  with the switches. A server key is read from the row at the next start (a key marked *live* in the *Restart or live* column is read live
+  where the file's value would be); a console key reaches the console with the server's next installation answer, so a console key read once
+  at the console's own start is seen by the next start after it has followed the server.
 
 * **Packs** (`modules/<module>/packs/<name>/pack.yaml`) contribute mnemonics, roles, connectors, routes, link fields and so on.
   They are added as the lowest-precedence source, so anything the site writes in its own configuration

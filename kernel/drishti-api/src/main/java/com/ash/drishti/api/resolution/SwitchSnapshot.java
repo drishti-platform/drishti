@@ -117,6 +117,8 @@ public record SwitchSnapshot(String node, String where, List<Entry> entries, Lis
 
     /** The scope of a connector's override. */
     public static final String CONNECTOR_OVERRIDE = "connector";
+    /** The scope of a setting's override: the name is {@code <area>/<key>}, the document the value. */
+    public static final String SETTING_OVERRIDE = "setting";
 
     /**
      * A snapshot with no Admin-edited documents.
@@ -133,6 +135,20 @@ public record SwitchSnapshot(String node, String where, List<Entry> entries, Lis
     public Map<String, String> overrideTexts(String scope) {
         Map<String, String> out = new TreeMap<>();
         overrides.stream().filter(o -> o.scope().equals(scope) && !o.removed()).forEach(o -> out.put(o.name(), o.document()));
+        return out;
+    }
+
+    /**
+     * The settings the Admin overrides hold for an area ({@code server} or {@code engines}), by key: the file's value is replaced by these in
+     * memory, below only the launch settings (command line, system properties, environment variables).
+     */
+    public Map<String, Object> settingOverrides(String... areas) {
+        Map<String, Object> out = new TreeMap<>();
+        for (String area : areas) {
+            String prefix = area + "/";
+            overrides.stream().filter(o -> o.scope().equals(SETTING_OVERRIDE) && !o.removed() && o.name().startsWith(prefix))
+                    .forEach(o -> out.put(o.name().substring(prefix.length()), o.document()));
+        }
         return out;
     }
 

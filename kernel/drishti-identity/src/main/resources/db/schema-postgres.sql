@@ -136,7 +136,8 @@ CREATE TABLE IF NOT EXISTS drishti_switch_log (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_switch_log_change ON drishti_switch_log (scope, name, grantee, stamp, node);
 
--- Admin-edited documents (scope 'connector' now: the override of a connector, what differs from its template and its site file). The
+-- Admin-edited documents (scope 'connector': the override of a connector, what differs from its template and its site file; scope 'setting': the
+-- override of a setting, name '<area>/<key>', document its one-line value). The
 -- server never writes connector files: an Admin edit is a row here, merged in memory over template + site file + secrets. One row per
 -- (scope, name); the newer by (stamp, node) wins, like the switch ledger, and the log keeps every earlier text (the newest 50 a name).
 -- removed = 1: the override is withdrawn (reset), or the connector is deleted and hidden when the document says "hidden: true".

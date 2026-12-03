@@ -844,14 +844,18 @@ joint such as `USNY+GBLO`), `DRISHTI_STUDIO_SAVE`, `DRISHTI_SUTRA_REVIEW`, `DRIS
 **Everyday** (what a business lead changes: the lenses offered, the VaR confidences and window, the console's feature switches),
 **Admin** (security, connectors, lakes, engines, retention, paths, branding) and **Expert** (pools, caches, buffers, timeouts, threads,
 sharding, native code, admission). Each row shows the key and its variable, its meaning, its area, whether a change needs a restart, the
-**value in effect** on this server (or console) and **where it came from** (`default`, `file`, `env`, `argument`), its default and its tier.
+**value in effect** on this server (or console) and **where it came from** (`default`, `file`, `override`, `env`, `argument`), its default and its tier.
 The search box takes a key, a variable or words of a meaning. Secrets are never shown (`••••`) and cannot be changed here.
 
 **A change is a proposal, never a live write.** *Propose a change* asks for the value and a reason; the proposal waits under *Waiting for
 approval*, its proposer may *Withdraw* it, and only a **second administrator** may *Approve* or *Reject* it (one change waiting per key). On
-approval a server or engine key is written as one line of the server's `application.local.yaml` (every other line and comment kept, the line
-naming the proposal, proposer and approver), a console key into the approving console's `config/application.local.yaml`; both are read at the
-next start. Every step is audited. Settings of other files (connectors, packs, editions, the cluster folder, the content store) say *in its
+approval the change is a **row of the database** (`drishti_override`, scope `setting`, the table the connector edits use): no file is written,
+neither the server's nor the console's `application.local.yaml`. The value in effect is the file's value replaced by the row in memory
+(below the environment variables and `--arguments`, which still win; [CONFIGURATION.md, Precedence](../admin/CONFIGURATION.md#precedence)),
+and the *In effect* column says `override` for it. A setting that needs a restart takes effect at the next start; the rows are shared by every
+node of a Drishti*net cluster with the switches. **Reset** proposes withdrawing a setting's row (the file's value in force again) and **Earlier
+values** proposes putting an earlier value back (every value an approval or a reset made is kept, the newest 50 per setting, `drishti.overrides.keep`);
+both are proposals like any change: they are asked for with a reason, apply only when a second administrator approves them (never the one who asked) and are audited. Every step is audited. Settings of other files (connectors, packs, editions, the cluster folder, the content store) say *in its
 file*: they are changed on their own screens. The API is `/api/v1/admin/settings/proposals` ([API_REFERENCE.md](API_REFERENCE.md)).
 
 **The Admin screens' forms** are drawn by one form component, so they behave alike: a field's problem is said in words under it and nothing

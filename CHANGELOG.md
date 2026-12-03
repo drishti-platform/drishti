@@ -15,6 +15,14 @@
 -->
 # Changelog
 
+## i9c (unreleased)
+
+### Settings edits are override rows
+
+- An approved change in **Admin → Configuration** is now a row of `drishti_override` (scope `setting`, name `<area>/<key>`), the store the connector edits use, spread with the switches. Neither the server's nor the console's `application.local.yaml` is written any more: a setting resolves as the file's value replaced by the row in memory (below environment variables and `--arguments`), the server through the `switch ledger` property source read at start, the console through the `settings-overrides` of the server's installation answer. *In effect* says `override`.
+- **Reset** and **Earlier values** are proposals, through the same four eyes as any change (`/admin/settings/proposals/overrides/reset|restore` file a proposal of kind `reset` or `restore` with a reason; nothing changes until a second administrator approves it; the direct-apply path is gone); each step is audited. `POST /admin/settings/proposals/{id}/applied` is gone: an approval is applied by the server.
+- `SettingProposals` and `core/config_editor.py` left the operator-files guards' baselines, which are now empty.
+
 ## 2.9.11.i9b (2026-12-02)
 
 ### One Scope per context

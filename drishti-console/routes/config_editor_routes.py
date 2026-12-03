@@ -12,8 +12,9 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Admin → Configuration (core/config_editor.py): the page, a proposal, and the decisions on proposals (the server's four-eyes queue,
-``/api/v1/admin/settings/proposals``). Administrators only; nothing is written live: an approval writes the change."""
+"""Admin → Configuration (core/config_editor.py): the page, a proposal, the decisions on proposals (the server's four-eyes queue,
+``/api/v1/admin/settings/proposals``) and the reset and restore of an override row. Administrators only; this console writes no file: an
+approval is a row the server keeps (``drishti_override``), merged over the files in memory."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -23,7 +24,6 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from core import config_editor
-from core.config import local_file
 from core.backend import BackendError
 from core.csrf import BodyError, json_body
 from core.settings_page import console_effective, console_keys, server_effective
@@ -36,11 +36,6 @@ VERBS = ("approve", "reject", "withdraw")
 
 def _problem(e: BackendError) -> JSONResponse:
     return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status)
-
-
-def _local_file(request: Request) -> Path:
-    """This console's own settings file (a test points the app at its own)."""
-    return getattr(request.app.state, "console_local_file", None) or local_file(CONSOLE_DIR / "config")
 
 
 @router.get("/configuration")
@@ -104,8 +99,8 @@ async def propose(request: Request):
 
 @router.post("/configuration/proposals/{pid}/{verb}")
 async def decide(request: Request, pid: str, verb: str):
-    """Approve, reject or withdraw a proposal (four eyes: the server refuses your own). An approved console key is written here, into
-    this console's application.local.yaml, then the server is told it was applied."""
+    """Approve, reject or withdraw a proposal (four eyes: the server refuses your own). An approval is a row on the server; this console
+    follows it with the server's next installation answer."""
     me = ident(request)
     if not me.is_admin or verb not in VERBS:
         return JSONResponse({"code": "DRS-5002", "detail": "administrators only"}, status_code=403 if not me.is_admin else 404)
@@ -117,12 +112,39 @@ async def decide(request: Request, pid: str, verb: str):
     try:
         got = await request.app.state.backend.admin("POST", f"/settings/proposals/{quote(pid, safe='')}/{verb}", me,
                                                     {"comment": comment} if verb != "withdraw" else {})
-        if verb == "approve" and got.get("area") == "console" and not got.get("applied"):
-            config_editor.write_console_key(_local_file(request), str(got["key"]), str(got.get("value") or ""),
-                                            f"{got['key']} by {got.get('proposedBy')}, approved by {me.user} ({got.get('id')})")
-            got = await request.app.state.backend.admin("POST", f"/settings/proposals/{quote(pid, safe='')}/applied", me, {})
     except BackendError as e:
         return _problem(e)
-    except (OSError, ValueError) as e:
-        return JSONResponse({"code": "DRS-5001", "detail": f"approved, but this console could not write its file: {e}"}, status_code=500)
     return got
+
+
+@router.get("/configuration/overrides/history")
+async def override_history(request: Request, area: str = "", key: str = ""):
+    """The earlier values of one setting's override row (newest first), for the restore choice."""
+    me = ident(request)
+    if not me.is_admin:
+        return JSONResponse({"code": "DRS-5002", "detail": "administrators only"}, status_code=403)
+    try:
+        return await request.app.state.backend.admin("GET", f"/settings/proposals/overrides/history?area={quote(area, safe='')}&key={quote(key, safe='')}", me)
+    except BackendError as e:
+        return _problem(e)
+
+
+@router.post("/configuration/overrides/{verb}")
+async def override_change(request: Request, verb: str):
+    """Body ``{area, key, reason[, revision]}``: ``reset`` proposes withdrawing the setting's override row (the file's value in force again);
+    ``restore`` proposes putting an earlier value back. Either is a proposal like any change: nothing happens until a second administrator
+    approves it (four eyes, the server refuses your own approval). No file is touched."""
+    me = ident(request)
+    if not me.is_admin or verb not in ("reset", "restore"):
+        return JSONResponse({"code": "DRS-5002", "detail": "administrators only"}, status_code=403 if not me.is_admin else 404)
+    try:
+        body = await json_body(request, limit=4096)
+    except BodyError as e:
+        return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status)
+    if not isinstance(body, dict):
+        return JSONResponse({"code": "DRS-5001", "detail": "a JSON object is expected"}, status_code=400)
+    sent = {k: str(body.get(k) or "") for k in ("area", "key", "revision", "reason")}
+    try:
+        return await request.app.state.backend.admin("POST", f"/settings/proposals/overrides/{verb}", me, sent)
+    except BackendError as e:
+        return _problem(e)

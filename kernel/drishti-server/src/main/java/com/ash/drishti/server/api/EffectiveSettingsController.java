@@ -41,7 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
  * The settings in effect on this server and where each came from (docs/admin/CONFIGURATION.md, 2.9.7 C3): Help → Configuration shows
  * them beside the documented defaults, for administrators only. Every key of the {@code drishti}, {@code server}, {@code spring},
  * {@code management}, {@code logging} and {@code springdoc} trees any configuration file, argument or pack contributes, with its value
- * and its origin: {@code file} (which one), {@code env} (the variable), {@code argument}, {@code system-property}, {@code pack} or
+ * and its origin: {@code file} (which one), {@code env} (the variable), {@code argument}, {@code system-property}, {@code override} (an Admin row), {@code switch}, {@code pack} or
  * {@code default} (the bundled application.yaml's own value). A list's items are joined into one value. Secrets are never shown: a key
  * with a word secret, password, token, key or credential in it, or one of the known secret settings, answers {@code ••••} (empty when
  * unset), and a URL's user information is masked too.
@@ -208,6 +208,10 @@ public class EffectiveSettingsController {
             }
             if (name.contains("commandLineArgs")) {
                 return new String[] {"argument", "--" + key};
+            }
+            if (name.equals(com.ash.drishti.api.resolution.SwitchSnapshot.PROPERTY_SOURCE)) {      // the ledger's own: a switch, or an Admin override row
+                return key.startsWith("drishti.engines.") && key.endsWith(".enabled") ? new String[] {"switch", "switch ledger"}
+                        : new String[] {"override", "Admin override (drishti_override)"};
             }
             Object raw = ps.getProperty(key);
             if (raw != null) {

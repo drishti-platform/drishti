@@ -279,7 +279,7 @@ class EngineHostTest {
         params.put("rows", java.util.stream.IntStream.range(0, 200_000).boxed().toList());
         params.put("parts", List.of(1, 2, 3));
         params.put("window", 250);
-        assertThat(HostedEngine.auditParams(params)).isEqualTo("{parts=[1, 2, 3], rows=list:200000 items, window=250}");
+        assertThat(EngineRules.auditParams(params)).isEqualTo("{parts=[1, 2, 3], rows=list:200000 items, window=250}");
     }
 
     @Test

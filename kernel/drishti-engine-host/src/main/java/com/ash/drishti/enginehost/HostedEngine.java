@@ -1354,7 +1354,7 @@ public final class HostedEngine implements AutoCloseable {
             }
         }
         if (audit != null) {
-            audit.record(viewer.actor(), "engine-ask", "engine/" + id, ask.outputs() + " " + auditParams(params) + " " + snapshot.text() + " -> "
+            audit.record(viewer.actor(), "engine-ask", "engine/" + id, ask.outputs() + " " + EngineRules.auditParams(params) + " " + snapshot.text() + " -> "
                     + gated.status() + (gated.stamp() == null ? "" : " stamp " + gated.stamp().request()));
         }
         return new Answered(gated, entry, answers, OutputGate.key(gated), this);
@@ -1657,28 +1657,6 @@ public final class HostedEngine implements AutoCloseable {
         return pool != null && pool.inputsOf(session) instanceof LakeInputs own && LakeInputs.unversioned(own.stamps());
     }
 
-    /** The longest list an audit line writes out item by item (specification 3.2); a longer one is named by its count. */
-    static final int AUDIT_LIST_ITEMS = 32;
-
-    /**
-     * The parameters as the audit line names them: a list longer than {@link #AUDIT_LIST_ITEMS} items and a table by their size, never
-     * their values (the line's request hash, its {@code stamp}, is their digest): an audit line of a scope of 200,000 rows stays short.
-     */
-    static String auditParams(SortedMap<String, Object> params) {
-        StringBuilder b = new StringBuilder("{");
-        params.forEach((k, v) -> {
-            b.append(b.length() == 1 ? "" : ", ").append(k).append('=');
-            if (v instanceof java.util.Collection<?> c && c.size() > AUDIT_LIST_ITEMS) {
-                b.append("list:").append(c.size()).append(" items");
-            } else if (v instanceof com.ash.engine.Table t) {
-                b.append("table:").append(t.rows()).append(" rows");
-            } else {
-                b.append(v);
-            }
-        });
-        return b.append('}').toString();
-    }
-
     /**
      * A session closed (evicted, retired, the instance shut down): its inputs go with it, unless the key's live session now is its
      * successor (whose inputs stay). Its kept answers stay: each is valid for the data versions its stamp names, served without a session
@@ -1847,11 +1825,11 @@ public final class HostedEngine implements AutoCloseable {
         in.onMoved(() -> {                                              // a read found a newer version than the stamp: stale now, not at the next look
             Sessions s = sessions;
             if (s != null) {
-                java.util.Set<String> moved = moved(in.stamps(), in.currentStamps());
+                java.util.Set<String> moved = EngineRules.moved(in.stamps(), in.currentStamps());
                 boolean due = preparationDue(key.snapshot(), moved);
                 s.stale(key.snapshot(), due);
                 if (due) {
-                    prepareOn("data-version", t -> watches(t, moved));
+                    prepareOn("data-version", t -> EngineRules.watches(t, moved));
                 }
             }
         });
@@ -2224,7 +2202,7 @@ public final class HostedEngine implements AutoCloseable {
 
     /** How long a preparation at start holds the turn: its {@code on: start} trigger's {@code max-wait}, else {@link #START_TURN}. */
     private Duration startTurn() {
-        long ms = file.triggers().stream().filter(t -> "start".equals(t.on())).mapToLong(t -> millis(t.maxWait(), START_TURN.toMillis())).max()
+        long ms = file.triggers().stream().filter(t -> "start".equals(t.on())).mapToLong(t -> EngineRules.millis(t.maxWait(), START_TURN.toMillis())).max()
                 .orElse(START_TURN.toMillis());
         return Duration.ofMillis(Math.max(1, ms));
     }
@@ -2306,32 +2284,10 @@ public final class HostedEngine implements AutoCloseable {
 
     /** True when a data-version trigger will prepare {@code snapshot}: its prepare ask's snapshot is the newest date, and this is it. */
     private boolean preparationDue(Snapshot snapshot, java.util.Set<String> moved) {
-        boolean prepares = file.triggers().stream().filter(t -> "data-version".equals(t.on()) && watches(t, moved)).flatMap(t -> t.asks().stream())
+        boolean prepares = file.triggers().stream().filter(t -> "data-version".equals(t.on()) && EngineRules.watches(t, moved)).flatMap(t -> t.asks().stream())
                 .map(n -> file.asks().get(n)).anyMatch(a -> a != null && a.prepare() && "latest".equals(String.valueOf(a.snapshot().get("date"))));
         String date = snapshot.dimensions().get("date");
         return prepares && date != null && latestDate().map(d -> d.toString().equals(date)).orElse(false);
-    }
-
-    /**
-     * Whether a data-version trigger watches one of the inputs that moved: its {@code inputs:} list (none: every input). An input it does not
-     * watch (an engine's official-records input: a capture, a seeding) leaves the session stale for its next ask but never re-prepares the date.
-     */
-    static boolean watches(EngineFile.Trigger t, java.util.Set<String> moved) {
-        List<String> watched = t.inputs() != null && !t.inputs().isEmpty() ? t.inputs() : t.input() == null ? List.of() : List.of(t.input());
-        return watched.isEmpty() || moved.stream().anyMatch(watched::contains);
-    }
-
-    /** The inputs whose stamps moved (a stamp key {@code name} or {@code name:part} named by its input). */
-    static java.util.Set<String> moved(SortedMap<String, String> was, SortedMap<String, String> now) {
-        java.util.Set<String> out = new java.util.TreeSet<>();
-        java.util.Set<String> keys = new java.util.HashSet<>(was.keySet());
-        keys.addAll(now.keySet());
-        for (String k : keys) {
-            if (!java.util.Objects.equals(was.get(k), now.get(k))) {
-                out.add(k.contains(":") ? k.substring(0, k.indexOf(':')) : k);
-            }
-        }
-        return out;
     }
 
     /** Per data-version trigger: the newest snapshot and its inputs' versions last seen, and a change waiting for its quiet period. */
@@ -2371,7 +2327,7 @@ public final class HostedEngine implements AutoCloseable {
             }
             SortedMap<String, String> current = in.currentStamps();
             if (!in.stamps().equals(current)) {
-                java.util.Set<String> moved = moved(in.stamps(), current);
+                java.util.Set<String> moved = EngineRules.moved(in.stamps(), current);
                 boolean due = preparationDue(key.snapshot(), moved);
                 s.stale(key.snapshot(), due);
                 if (due) {
@@ -2384,7 +2340,7 @@ public final class HostedEngine implements AutoCloseable {
         if (prepareNow) {
             // the stale newest date prepared at once (its successor is held for it), by the triggers that watch an input that moved
             java.util.Set<String> moved = java.util.Set.copyOf(movedWatched);
-            prepareOn("data-version", t -> watches(t, moved));
+            prepareOn("data-version", t -> EngineRules.watches(t, moved));
         }
         if (!stale.isEmpty() && file.triggers().stream().anyMatch(t -> "data-version".equals(t.on()))) {   // re-asks: the trigger's
             for (Map.Entry<String, EngineFile.NamedAsk> a : file.asks().entrySet()) {
@@ -2411,7 +2367,7 @@ public final class HostedEngine implements AutoCloseable {
                 long[] p = pendingLatest.computeIfAbsent(t, k -> new long[] {nowMs, nowMs});
                 p[1] = nowMs;
                 if (first) {                                            // looked at again when the quiet period ends, not at the next poll
-                    long wait = millis(trig.quiet(), 0) + 50;
+                    long wait = EngineRules.millis(trig.quiet(), 0) + 50;
                     background("quiet", () -> {
                         try {
                             Thread.sleep(wait);
@@ -2423,7 +2379,7 @@ public final class HostedEngine implements AutoCloseable {
                 }
             }
             long[] p = pendingLatest.get(t);
-            if (p != null && (nowMs - p[1] >= millis(trig.quiet(), 0) || nowMs - p[0] >= millis(trig.maxWait(), 60_000))) {
+            if (p != null && (nowMs - p[1] >= EngineRules.millis(trig.quiet(), 0) || nowMs - p[0] >= EngineRules.millis(trig.maxWait(), 60_000))) {
                 pendingLatest.remove(t);
                 int at = t;
                 prepareOn("data-version", x -> file.triggers().indexOf(x) == at);
@@ -2444,24 +2400,6 @@ public final class HostedEngine implements AutoCloseable {
             }
         }
         return sig.toString();
-    }
-
-    /** A duration of the engine file ({@code 5s}, {@code 500ms}, {@code 2m}) in milliseconds; {@code dflt} when absent. */
-    static long millis(String d, long dflt) {
-        if (d == null || d.isBlank()) {
-            return dflt;
-        }
-        String t = d.strip();
-        if (t.endsWith("ms")) {
-            return Long.parseLong(t.substring(0, t.length() - 2));
-        }
-        long n = Long.parseLong(t.substring(0, t.length() - 1));
-        return switch (t.charAt(t.length() - 1)) {
-            case 's' -> n * 1_000;
-            case 'm' -> n * 60_000;
-            case 'h' -> n * 3_600_000;
-            default -> throw new IllegalArgumentException("a duration is a number with ms, s, m or h, not " + d);
-        };
     }
 
     /** The snapshots being prepared now, each with since when and the stage the engine names (the engine card). */

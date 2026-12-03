@@ -75,8 +75,15 @@ class EngineFaultsTest {
 
     /** As {@link #home(Path, int)}, the faulty engine's file with {@code faultyLimits} more lines under {@code limits:}. */
     static void home(Path work, int startTimeoutSeconds, String... faultyLimits) throws IOException {
+        home(work, startTimeoutSeconds, true, faultyLimits);
+    }
+
+    /** As above; {@code faultModules} false leaves the fault modules out (the lean child has no module at all). */
+    static void home(Path work, int startTimeoutSeconds, boolean faultModules, String... faultyLimits) throws IOException {
         EngineFaultJar.build(Files.createDirectories(work.resolve("lib/engines")));
-        ModuleFaultDmod.build(Files.createDirectories(work.resolve("modules")));          // PackagedServer.start adds the install's packages beside them
+        if (faultModules) {
+            ModuleFaultDmod.build(Files.createDirectories(work.resolve("modules")));          // PackagedServer.start adds the install's packages beside them
+        }
         Path engines = Files.createDirectories(work.resolve("config/engines"));
         try (Stream<Path> s = Files.list(PackagedServer.REPO.resolve("config/engines"))) {
             for (Path f : s.toList()) {
@@ -314,11 +321,11 @@ class EngineFaultsTest {
         if (small == null) {
             Path work = FOLDER.resolve("small-heap");
             RiskSideBySideTest.deleteTree(work);
-            home(work, 30);
+            home(work, 30, false);
             String before = System.getProperty("sbs.xmx");
             System.setProperty("sbs.xmx", "256m");
             try {
-                small = PackagedServer.start(work, PackagedServer.sharedLake(), "2026-09-30", Map.of("DRISHTI_ENGINE_LIB_REQUEST_ALLOC_MB", "200"), null, false);
+                small = PackagedServer.startLean(work, PackagedServer.sharedLake(), "2026-09-30", smallEnv(work));
             } finally {
                 if (before == null) {
                     System.clearProperty("sbs.xmx");
@@ -328,6 +335,15 @@ class EngineFaultsTest {
             }
         }
         return small;
+    }
+
+    /** The small child's settings: the host ceiling, and (-Dsbs.small.gclog=true) its collector's log beside server.log (what fills the heap at start). */
+    private static Map<String, String> smallEnv(Path work) {
+        Map<String, String> m = new java.util.HashMap<>(Map.of("DRISHTI_ENGINE_LIB_REQUEST_ALLOC_MB", "200"));
+        if (Boolean.getBoolean("sbs.small.gclog")) {
+            m.put("JAVA_TOOL_OPTIONS", "-Xlog:gc*:file=" + work.resolve("gc.log") + ":time,uptime");
+        }
+        return m;
     }
 
     private static long neighbourAnswers(PackagedServer s, AtomicLong failures, long millis) throws Exception {

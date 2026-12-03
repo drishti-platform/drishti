@@ -23,7 +23,6 @@ import com.ash.engine.host.process.Supervisor;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -52,7 +51,7 @@ public final class PythonFrameChild {
     }
 
     static String sha384(String text) throws Exception {
-        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-384").digest(text.getBytes(StandardCharsets.UTF_8)));
+        return HexFormat.of().formatHex(com.ash.tools.codec.Hashes.digest("SHA-384").digest(text.getBytes(StandardCharsets.UTF_8)));
     }
 
     static Fixtures.Kinds kinds(int rows) throws Exception {

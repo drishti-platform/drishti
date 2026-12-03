@@ -281,7 +281,7 @@
           </execution>
           <execution>
             <!-- drishti-engines' five platform engines into <home>/lib/engines (drishti.engines.version, drishti.engines.home): capacity, indicators, genomics-workbench and query
-                 are one JAR each; python is two (the pool, host side, and the engine's descriptor with its worker package). The same copy-to-.part-then-move pattern; an older JAR of
+                 and python are one JAR each (python's carries the pool, the descriptor and the worker package). The same copy-to-.part-then-move pattern; an older JAR of
                  these names is replaced; the build stops when a JAR is missing. -->
             <id>install-platform-engines</id>
             <phase>package</phase>
@@ -296,10 +296,9 @@
                 <property name="indicators" value="${j}/engine-indicators/target/engine-indicators-${v}.jar"/>
                 <property name="genomics" value="${j}/engine-genomics-workbench/target/engine-genomics-workbench-${v}.jar"/>
                 <property name="query" value="${j}/engine-query/target/engine-query-${v}.jar"/>
-                <property name="pool" value="${p}/pool/target/engines-python-pool-${v}.jar"/>
                 <property name="worker" value="${p}/engine/target/engines-python-${v}.jar"/>
                 <fail message="drishti-engines ${v} is not built at ${drishti.engines.home}: build it (cd java; ./mvnw package -DskipTests) or pass -Ddrishti.engines.home=...">
-                  <condition><not><and><available file="${capacity}"/><available file="${indicators}"/><available file="${genomics}"/><available file="${query}"/><available file="${pool}"/><available file="${worker}"/></and></not></condition>
+                  <condition><not><and><available file="${capacity}"/><available file="${indicators}"/><available file="${genomics}"/><available file="${query}"/><available file="${worker}"/></and></not></condition>
                 </fail>
                 <mkdir dir="${drishti.home.engines}"/>
                 <delete><fileset dir="${drishti.home.engines}" includes="engine-capacity-*.jar,engine-indicators-*.jar,engine-genomics-workbench-*.jar,engine-query-*.jar,engines-python-*.jar"/></delete>
@@ -307,13 +306,11 @@
                 <copy file="${indicators}" tofile="${drishti.home.engines}/engine-indicators-${v}.jar.part"/>
                 <copy file="${genomics}" tofile="${drishti.home.engines}/engine-genomics-workbench-${v}.jar.part"/>
                 <copy file="${query}" tofile="${drishti.home.engines}/engine-query-${v}.jar.part"/>
-                <copy file="${pool}" tofile="${drishti.home.engines}/engines-python-pool-${v}.jar.part"/>
                 <copy file="${worker}" tofile="${drishti.home.engines}/engines-python-${v}.jar.part"/>
                 <move file="${drishti.home.engines}/engine-capacity-${v}.jar.part" tofile="${drishti.home.engines}/engine-capacity-${v}.jar"/>
                 <move file="${drishti.home.engines}/engine-indicators-${v}.jar.part" tofile="${drishti.home.engines}/engine-indicators-${v}.jar"/>
                 <move file="${drishti.home.engines}/engine-genomics-workbench-${v}.jar.part" tofile="${drishti.home.engines}/engine-genomics-workbench-${v}.jar"/>
                 <move file="${drishti.home.engines}/engine-query-${v}.jar.part" tofile="${drishti.home.engines}/engine-query-${v}.jar"/>
-                <move file="${drishti.home.engines}/engines-python-pool-${v}.jar.part" tofile="${drishti.home.engines}/engines-python-pool-${v}.jar"/>
                 <move file="${drishti.home.engines}/engines-python-${v}.jar.part" tofile="${drishti.home.engines}/engines-python-${v}.jar"/>
               </target>
             </configuration>

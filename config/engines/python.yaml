@@ -14,7 +14,7 @@
 
 # config/engines/python.yaml: the python engine of drishti-engines (docs/architecture/ENGINES_IN_DRISHTI.md): one engine on the node's worker
 # supervisor for every approved Python (measures, columns, transforms, visuals, notebook cells, custom aggregates). It comes from the
-# engines-python-pool and engines-python JARs in <home>/lib/engines; without them this file reads "not installed" and nothing else is
+# engines-python JAR in <home>/lib/engines; without them this file reads "not installed" and nothing else is
 # affected. It needs a Python the supervisor offers (DRISHTI_PYTHON / drishti.python); a node with none starts all the same and the engine
 # says why. The workers are processes outside the heap: the slice below is the engine's own bytes. `compute.enabled` (config/compute/compute.yaml)
 # decides whether the compute pools run; this engine follows it (off there, off here).

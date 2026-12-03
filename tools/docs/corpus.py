@@ -137,6 +137,7 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"drishti-console/web/static/vendor/VENDOR\.md", "record", "C", "", ""),
     (r"drishti-console/web/static/vendor/drishti-elements/.+\.md", "notdoc", "C", "", ""),
     (r"drishti-sdk/drishti-module-archetype/.+\.md", "notdoc", "C", "", ""),
+    (r"kernel/drishti-server/src/main/resources/genui/ask_card\.md", "notdoc", "C", "", ""),
     (r"examples/clients/README\.md", "note", "C", "", ""),
     (r"examples/clients/[^/]+/README\.md", "merge", "C", "examples/clients/README.md", ""),
     (r"examples/packs/finance/guides/getting-started\.md", "notdoc", "C", "", ""),

@@ -204,6 +204,7 @@ files:
   - {path: 'docs/guides/FLIGHT_GUIDE.md', class: merge, lane: B}
   - {path: 'docs/guides/FRTB_SA_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/FUNCTIONS.md', class: generate, lane: B, tool: 'FunctionCataloguePage'}
+  - {path: 'docs/guides/GENUI_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/IDE_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/INTEGRATION_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/LIVE_RESULTS_GUIDE.md', class: merge, lane: A}
@@ -377,8 +378,8 @@ files:
   - {path: 'examples/packs/logistics/guides/logistics.md', class: delete, lane: C}
   - {path: 'examples/packs/operational-risk/guides/operational-risk.md', class: delete, lane: C}
   - {path: 'examples/packs/retail-banking/guides/retail-banking.md', class: delete, lane: C}
-  - {path: 'kernel/drishti-server/src/main/resources/genui/ask_card.md', class: notdoc, lane: C}
   - {path: 'external_lib/README.md', class: note, lane: C}
+  - {path: 'kernel/drishti-server/src/main/resources/genui/ask_card.md', class: notdoc, lane: C}
   - {path: 'lib/README.md', class: note, lane: C}
   - {path: 'lib/engines/README.md', class: merge, lane: C}
   - {path: 'modules/banking/docs/README.md', class: generate, lane: C, tool: 'tools/packgen (module manifest)'}

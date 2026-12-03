@@ -82,15 +82,18 @@ public final class TestCompute {
     }
 
     /** Settings from the YAML of a {@code compute:} document, the interpreter set to {@link #python()}, data under {@code dir}. */
+    /** The node's one supervisor of a test service: over the settings' interpreter, in the settings' work folder. */
+    public static com.ash.engine.host.process.Supervisor jobs(ComputeSettings s) {
+        return new com.ash.engine.host.process.Supervisor(s.work().resolve("jobs"), com.ash.engine.host.process.Supervisor.Os.current(), s.python());
+    }
+
     public static ComputeSettings settings(Path dir, String yaml) {
         try {
             Map<String, Object> doc = new ObjectMapper(new YAMLFactory()).readValue(yaml, new TypeReference<Map<String, Object>>() {});
             @SuppressWarnings("unchecked")
             Map<String, Object> c = (Map<String, Object>) doc.get("compute");
-            if (c != null && !c.containsKey("python") && python() != null) {
-                c.put("python", python());
-            }
-            return ComputeSettings.parse(doc, dir, "", UnaryOperator.identity(), "test");
+            ComputeSettings parsed = ComputeSettings.parse(doc, dir, "", UnaryOperator.identity(), "test");
+            return python() == null ? parsed : parsed.withPython(python());
         } catch (java.io.IOException e) {
             throw new IllegalArgumentException(e);
         }
@@ -105,7 +108,7 @@ public final class TestCompute {
 
     public static ComputeService service(ComputeSettings s, Path configDir) {
         Approvals a = new Approvals(new ApprovalStore.Memory(), null, Clock.systemUTC(), 0);
-        return new ComputeService(s, "test", configDir, a, PeerTransport.NONE).start();
+        return new ComputeService(s, "test", configDir, a, PeerTransport.NONE, jobs(s)).start();
     }
 
     /** The request folders left under the scratch root (none, after every request). */

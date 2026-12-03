@@ -141,10 +141,10 @@ class ModulePythonTest {
         assumeTrue(python != null, "no Python 3.10+ interpreter to run workers");
         Path modules = moduleFolder();
         Path data = tmp.resolve("data");
-        ComputeSettings settings = ComputeSettings.parse(Map.of("compute", Map.of("enabled", true, "python", python)), data, "", UnaryOperator.identity(), "test");
+        ComputeSettings settings = ComputeSettings.parse(Map.of("compute", Map.of("enabled", true)), data, "", UnaryOperator.identity(), "test").withPython(python);
         Path site = data.resolve("compute").resolve("modules").resolve("pyeng").resolve("site");
         try (ComputeService compute = new ComputeService(settings, "test", tmp, new Approvals(new ApprovalStore.Memory(), null, Clock.systemUTC(), 0),
-                PeerTransport.NONE).start()) {
+                PeerTransport.NONE, new com.ash.engine.host.process.Supervisor(tmp.resolve("jobs"), com.ash.engine.host.process.Supervisor.Os.current(), python)).start()) {
             ModulePython py = new ModulePython(() -> compute, data, m -> true);
             ModuleRuntime rt = new ModuleRuntime(KernelFacts.ofKernel(), null, ModuleRuntime.class.getClassLoader(), new ModuleHost() {
                 @Override

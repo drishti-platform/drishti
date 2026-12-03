@@ -101,7 +101,7 @@ public final class WorkerProcess implements AutoCloseable {
             p = pb.start();
         } catch (IOException e) {
             throw new ComputeException(Code.REFUSED, "the worker could not be started (" + spec.command().get(0) + "): " + e.getMessage()
-                    + "; set compute.python to a Python 3.10+ interpreter");
+                    + "; set drishti.python (or DRISHTI_PYTHON) to a Python 3.10+ interpreter");
         }
         WorkerProcess w = new WorkerProcess(spec, p);
         long until = System.nanoTime() + spec.startTimeout().toNanos();

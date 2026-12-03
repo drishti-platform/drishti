@@ -152,6 +152,9 @@ public final class HostedEngine implements AutoCloseable {
     private volatile HostContext context;
     /** The host's worker supervisor (Drishti's one), or null: no workers are offered. */
     private volatile Supervisor supervisor;
+    /** Each start's own key at the supervisor ({@code <id>#<n>}): a late release of an old generation never stops a newer one's workers. */
+    private volatile String workersKey = "";
+    private final java.util.concurrent.atomic.AtomicInteger workerStarts = new java.util.concurrent.atomic.AtomicInteger();
     private volatile Sessions sessions;
     /**
      * The engine's slice of the host's engines pool (design S2, section 4): its floor (its own, always given), its ceiling (with the loan
@@ -524,7 +527,7 @@ public final class HostedEngine implements AutoCloseable {
         KeptImages k = kept;
         m.put("mappedBytes", live && k != null ? k.bytes() : 0L);       // the kept images mapped: node RAM outside the heap, never in the slice
         Supervisor sup = supervisor;
-        m.put("workersRamBytes", live && sup != null ? sup.ramBytes(id) : 0L);   // the engine's worker processes (their resident set): outside the heap and the slice
+        m.put("workersRamBytes", live && sup != null ? sup.ramBytes(workersKey) : 0L);   // the engine's worker processes (their resident set): outside the heap and the slice
         Sessions s = sessions;
         m.put("pinned", s == null || !live ? List.of() : s.pinned().stream().map(Snapshot::text).toList());
         return m;
@@ -865,8 +868,10 @@ public final class HostedEngine implements AutoCloseable {
         AskPool askThreads = new AskPool(id, askThreadsFor(file.limits().concurrent()), file.snapshot().hot() + 2);
         Budget b = sl.pool() == null ? new Budget(sl.floor()) : new Budget(sl.floor(), sl.ceiling(), sl.pool());
         Supervisor sup = supervisor;
+        String wk = id + "#" + workerStarts.incrementAndGet();
+        workersKey = wk;
         HostContext ctx = sup == null ? new HostContext(d, options, work, Clock.systemUTC(), ex, b, Map.of(), null, this::inputStamps)
-                : new HostContext(d, options, work, Clock.systemUTC(), ex, b, Map.of(), null, this::inputStamps, sup.workersFor(id, work));
+                : new HostContext(d, options, work, Clock.systemUTC(), ex, b, Map.of(), null, this::inputStamps, sup.workersFor(wk, work));
         EngineInstance inst = new EngineInstance(id, engine, jar.loader(), life, bound, askThreads);
         Watchdog dog = watchdog;
         if (dog != null) {
@@ -988,6 +993,7 @@ public final class HostedEngine implements AutoCloseable {
         AskPool threads;
         Lifecycles life;
         Budget bg;
+        String wk;
         LifecycleState from;
         lock.lock();
         try {
@@ -1006,6 +1012,7 @@ public final class HostedEngine implements AutoCloseable {
             threads = askPool;
             life = gate;
             bg = budget;
+            wk = workersKey;
         } finally {
             lock.unlock();
         }
@@ -1024,7 +1031,7 @@ public final class HostedEngine implements AutoCloseable {
             LOG.warn("engine {}: switched off with {} call(s) still running after twice its cancel latency; their sessions and kept images "
                     + "stay mapped (pinned) and its shutdown waits until they end", id, held.held());
         }
-        held.releaseWhenIdle(release(i, s, k, ex, threads, life, held, true, bg), () -> k == null ? 0 : k.bytes(), opening);
+        held.releaseWhenIdle(release(i, s, k, ex, threads, life, held, true, bg, wk), () -> k == null ? 0 : k.bytes(), opening);
         outputs.forget(id);
     }
 
@@ -1111,7 +1118,7 @@ public final class HostedEngine implements AutoCloseable {
         if (!idle && !pinned.contains(held)) {
             pinned.add(held);
         }
-        held.releaseWhenIdle(release(inst, s, k, ex, threads, null, held, false, bg), () -> k == null ? 0 : k.bytes(), opening);
+        held.releaseWhenIdle(release(inst, s, k, ex, threads, null, held, false, bg, workersKey), () -> k == null ? 0 : k.bytes(), opening);
         LOG.warn("engine {}: quarantined ({}); its sessions abandoned, its memory released when its last call ends", id, inst.failure());
     }
 
@@ -1123,7 +1130,7 @@ public final class HostedEngine implements AutoCloseable {
      * again when it is shut down).
      */
     private Runnable release(EngineInstance i, Sessions s, KeptImages k, ExecutorService ex, AskPool threads, Lifecycles life,
-            CallsInFlight held, boolean shut, Budget bg) {
+            CallsInFlight held, boolean shut, Budget bg, String workers) {
         return () -> {
             try {
                 if (s != null) {
@@ -1146,7 +1153,7 @@ public final class HostedEngine implements AutoCloseable {
                 }
                 Supervisor sup = supervisor;
                 if (sup != null) {
-                    sup.stop(id);                                       // the generation's worker processes end with it
+                    sup.stop(workers);                                     // the generation's worker processes end with it
                 }
                 if (bg != null) {
                     bg.leave();                                         // no longer lends nor borrows: the pool's other slices see its room

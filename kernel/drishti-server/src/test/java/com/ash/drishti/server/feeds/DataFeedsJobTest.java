@@ -41,7 +41,7 @@ class DataFeedsJobTest {
         return p;
     }
 
-    private DataFeeds feeds(String python, Supervisor shared) throws Exception {
+    private DataFeeds feeds(Supervisor jobs) throws Exception {
         Files.createDirectories(tmp.resolve("config"));
         Files.writeString(tmp.resolve("config/demo.yaml"), "title: Demo\n");
         Files.createDirectories(tmp.resolve("root/tools"));
@@ -54,7 +54,7 @@ class DataFeedsJobTest {
                     time.sleep(0.05)
                 print('feed finished')
                 """);
-        return new DataFeeds(tmp.resolve("config"), tmp.resolve("data"), tmp.resolve("root"), python, null, shared);
+        return new DataFeeds(tmp.resolve("config"), tmp.resolve("data"), tmp.resolve("root"), null, jobs);
     }
 
     private static void await(Path file) throws Exception {
@@ -68,7 +68,8 @@ class DataFeedsJobTest {
     @Test
     void runNowIsAJobASecondRunOfTheSameFeedIsRefusedAndTheLogHasItsOutput() throws Exception {
         String py = python();
-        DataFeeds f = feeds(py, null);
+        Supervisor jobs = new Supervisor(tmp.resolve("jobs"), Supervisor.Os.current(), py);
+        DataFeeds f = feeds(jobs);
         try {
             Map<String, Object> first = f.runNow("demo", "ada");
             assertThat(first).containsEntry("started", true).doesNotContainKey("pid");
@@ -87,13 +88,15 @@ class DataFeedsJobTest {
             assertThat(Files.readString(log)).contains("Run now by ada", "feed finished");
         } finally {
             f.stop();
+            jobs.close();
         }
     }
 
     @Test
     void aSupervisorThatCannotRunPythonLandsItsWordsInTheRunLogAndStartsNothing() throws Exception {
         String missing = tmp.resolve("no-such-python").toString();
-        DataFeeds f = feeds(missing, null);
+        Supervisor jobs = new Supervisor(tmp.resolve("jobs"), Supervisor.Os.current(), missing);
+        DataFeeds f = feeds(jobs);
         try {
             assertThat(f.runNow("demo", "ada")).containsEntry("started", true);
             Path log = tmp.resolve("data/datafeeds/demo/admin-run.log");
@@ -105,14 +108,15 @@ class DataFeedsJobTest {
             assertThat(tmp.resolve("data/started.txt")).doesNotExist();
         } finally {
             f.stop();
+            jobs.close();
         }
     }
 
     @Test
-    void theSharedSupervisorIsUsedWhenItsInterpreterIsTheFeedsAndIsNeverClosedByThem() throws Exception {
+    void theNodesSupervisorRunsTheJobAndStoppingTheFeedsNeverClosesIt() throws Exception {
         String py = python();
         try (Supervisor shared = new Supervisor(tmp.resolve("shared"), Supervisor.Os.current(), py)) {
-            DataFeeds f = feeds(py, shared);
+            DataFeeds f = feeds(shared);
             assertThat(f.runNow("demo", "ada")).containsEntry("started", true);
             await(tmp.resolve("data/started.txt"));
             assertThat(shared.running("feed:demo")).as("the run is the shared supervisor's job").isTrue();

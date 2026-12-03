@@ -33,7 +33,7 @@ import java.util.function.UnaryOperator;
  * request's scratch folder.
  *
  * @param enabled the master switch; off: no worker starts and requests are refused with "compute is off"
- * @param python the interpreter workers and environments use (empty: {@code python3}, {@code python} on Windows)
+ * @param python the interpreter workers and environments use: set by the server from {@code PythonSetting} ({@code drishti.python}), never read from the file (empty: {@code python3}, {@code python} on Windows)
  * @param root {@code <data dir>/compute}
  * @param scratch where request folders are made ({@code <root>/scratch} by default)
  * @param build {@code manual} or {@code on-approval}: when an approved environment is built
@@ -152,6 +152,10 @@ public record ComputeSettings(boolean enabled, String python, Path root, Path sc
             }
             indexes.put(k, url);
         }
+        if (!c.text("python", "").isBlank()) {                       // never silently ignored: a retired key stops the start, naming the key to use
+            throw new IllegalStateException("the server cannot start: settings names that were retired are still set; rename each one:\n"
+                    + "  compute.python (set in compute.yaml) is retired: use drishti.python (or DRISHTI_PYTHON), the one Python of every worker, job and check");
+        }
         ConfigValues pools = c.section("pools");
         ConfigValues nodes = c.section("nodes");
         ConfigValues mine = node == null || node.isBlank() ? new ConfigValues(Map.of(), "compute.nodes", resolve) : nodes.section(node).section("pools");
@@ -160,7 +164,7 @@ public record ComputeSettings(boolean enabled, String python, Path root, Path sc
             ps.put(name, PoolSettings.parse(name, pools.section(name), mine.section(name)));
         }
         String shipped = c.text("shipped", null);
-        return new ComputeSettings(c.flag("enabled", false), c.text("python", ""), root,
+        return new ComputeSettings(c.flag("enabled", false), "", root,
                 scratch == null ? root.resolve("scratch") : Path.of(scratch).toAbsolutePath().normalize(),
                 c.text("build", "manual"), c.section("approval").list("roles"),
                 sched.integer("max-inflight-per-user", 4, 1, 1_000_000),

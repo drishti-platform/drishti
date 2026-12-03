@@ -110,7 +110,7 @@ class WorkersSeamWiredTest {
             assertThat(ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false)).isTrue();
             assertThat(gt.budgetView().get("workersRamBytes")).as("the workers' allowance (max x memory limit)").isInstanceOfSatisfying(Long.class,
                     b -> assertThat(b).isEqualTo(512L << 20));
-            assertThat(sup.engines()).contains("group-totals");
+            assertThat(sup.engines()).anyMatch(k -> k.startsWith("group-totals#"));
 
             gt.shutdown("test");
             long end = System.nanoTime() + Duration.ofSeconds(30).toNanos();
@@ -118,7 +118,7 @@ class WorkersSeamWiredTest {
                 Thread.sleep(50);
             }
             assertThat(ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false)).as("the worker ended with the generation").isFalse();
-            assertThat(sup.ramBytes("group-totals")).isZero();
+            assertThat(sup.ramBytes()).isZero();
         }
     }
 
@@ -150,5 +150,45 @@ class WorkersSeamWiredTest {
                 assertThat(ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false)).as("swept at the start").isFalse();
             }
         }
+    }
+
+    @Test
+    void aLateReleaseOfAnOldGenerationNeverStopsTheNewGenerationsWorkers(@TempDir Path root) throws Exception {
+        Path py = Path.of(python());
+        assumeTrue(Files.isExecutable(py), "no interpreter in DRISHTI_PYTHON");
+        try (Supervisor sup = new Supervisor(root.resolve("w"), Supervisor.Os.current(), py.toString());
+                EngineHost host = host(home(root.resolve("h")), sup)) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            long old = startWorker(gt);
+            HostControl call = HostControl.open();
+            CallsInFlight generation = gt.calls();
+            assertThat(generation.enter(call)).isTrue();                // a call holds the old generation: its release waits for the call
+            host.transition("group-totals", "shutdown", "ops", null);
+            host.transition("group-totals", "start", "ops", null);      // the new generation beside the pinned one
+            long current = startWorker(gt);
+            assertThat(gt.budgetView().get("workersRamBytes")).isEqualTo(512L << 20);
+            generation.exit(call);                                      // the old generation is released now, late
+            long end = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+            while (alive(old) && System.nanoTime() < end) {
+                Thread.sleep(50);
+            }
+            assertThat(alive(old)).as("the old generation's worker ended with its release").isFalse();
+            assertThat(alive(current)).as("the new generation's worker is untouched").isTrue();
+            assertThat(gt.budgetView().get("workersRamBytes")).isEqualTo(512L << 20);
+        }
+    }
+
+    private static boolean alive(long pid) {
+        return ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false);
+    }
+
+    private static long startWorker(HostedEngine gt) throws Exception {
+        Path work = gt.context().workDir();
+        Files.createDirectories(work.resolve("code"));
+        Files.writeString(work.resolve("code/hello_worker.py"), WORKER, StandardCharsets.UTF_8);
+        Worker w = gt.context().workers().start(new WorkerSpec("hello", WorkerSpec.Kind.PYTHON, "hello_worker", List.of(), List.of("code"), 0, 1,
+                "warm", "standard", 512L << 20, 0, 0, Duration.ofMinutes(5), Duration.ofSeconds(60), 0.5));
+        return Long.parseLong(new String(w.call("pid", new byte[0], RequestClass.INTERACTIVE, HostControl.open()), StandardCharsets.UTF_8));
     }
 }

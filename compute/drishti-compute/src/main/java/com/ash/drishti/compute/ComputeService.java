@@ -62,8 +62,6 @@ public final class ComputeService implements AutoCloseable {
     private final String node;
     private final Path configDir;
     private final Environments environments;
-    /** The supervisor this service made when it was given none (closed with it), else null. */
-    private final com.ash.engine.host.process.Supervisor ownSupervisor;
     private final Approvals approvals;
     private final PeerTransport peers;
     private final Map<String, Pool> pools = new ConcurrentHashMap<>();
@@ -81,23 +79,14 @@ public final class ComputeService implements AutoCloseable {
      * @param configDir the folder pool lock files are relative to ({@code config/compute})
      * @param approvals the approval of requirements
      * @param peers the other nodes serving pools ({@link PeerTransport#NONE} off a cluster)
-     */
-    public ComputeService(ComputeSettings settings, String node, Path configDir, Approvals approvals, PeerTransport peers) {
-        this(settings, node, configDir, approvals, peers, null);
-    }
-
-    /**
-     * @param supervisor the node's one worker supervisor, whose interpreter is {@code settings.interpreter()}; null: the service makes and
-     *        closes its own over that interpreter (a service whose {@code compute.python} is not the node's shared interpreter)
+     * @param supervisor the node's one worker supervisor, over the interpreter of {@code drishti.python}: it runs the environments' checks as jobs
      */
     public ComputeService(ComputeSettings settings, String node, Path configDir, Approvals approvals, PeerTransport peers,
             com.ash.engine.host.process.Supervisor supervisor) {
         this.settings = settings;
         this.node = node == null || node.isBlank() ? "local" : node;
         this.configDir = configDir;
-        this.ownSupervisor = supervisor == null ? new com.ash.engine.host.process.Supervisor(settings.work().resolve("jobs"),
-                com.ash.engine.host.process.Supervisor.Os.current(), settings.interpreter()) : null;
-        this.environments = new Environments(settings, supervisor == null ? ownSupervisor : supervisor);
+        this.environments = new Environments(settings, supervisor);
         this.approvals = approvals;
         this.peers = peers == null ? PeerTransport.NONE : peers;
         if (approvals != null) {
@@ -259,7 +248,7 @@ public final class ComputeService implements AutoCloseable {
     }
 
     private WorkerProcess.Spec spec(PoolSettings p, int n) {
-        String python = settings.interpreter();                          // the one Python (compute.python, else drishti.python); never a venv
+        String python = settings.interpreter();                          // the one Python (drishti.python); never a venv
         Path site = null;
         if (!p.systemEnvironment()) {
             Optional<String> why = ready(p);
@@ -524,9 +513,6 @@ public final class ComputeService implements AutoCloseable {
                 t.interrupt();
             }
             pools.values().forEach(Pool::close);
-            if (ownSupervisor != null) {
-                ownSupervisor.close();
-            }
             started = false;
         } finally {
             lifecycle.unlock();

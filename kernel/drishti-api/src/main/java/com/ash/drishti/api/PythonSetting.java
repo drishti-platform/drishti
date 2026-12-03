@@ -21,7 +21,8 @@ import java.util.function.UnaryOperator;
  * The one place that decides which Python the server starts. The precedence, first that is not blank:
  * <ol>
  * <li>{@code DRISHTI_PYTHON} (the environment variable): beats everything;</li>
- * <li>the work's own setting ({@code drishti.feeds.python}, {@code compute.python} of compute.yaml);</li>
+ * <li>the caller's own setting, where it still has one (the pivot functions' client; none for feeds, compute and workers: their
+ * {@code drishti.feeds.python} and {@code compute.python} are retired and stop the start);</li>
  * <li>{@code drishti.python}: the interpreter {@code tools/drishti.py setup} ran with, written into the settings file
  * (an absolute path, see the explicit-paths rule);</li>
  * <li>empty: the caller's own last resort (feeds: {@code python3}, {@code python} on Windows; Drishti makes and uses no venv).</li>

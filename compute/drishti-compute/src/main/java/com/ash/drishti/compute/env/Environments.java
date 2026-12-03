@@ -45,7 +45,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Locked Python environments (docs/guides/bi/README.md section 5): one per lock, its id the sha256 of (interpreter version,
  * platform, lock text). Drishti NEVER installs a Python library (owner rule, 2026-11-23: an automatic install can corrupt an
- * environment): "building" an approved environment CHECKS that the configured interpreter ({@code compute.python}, else
+ * environment): "building" an approved environment CHECKS that the configured interpreter ({@code drishti.python}, else
  * {@code drishti.python}) has every pin of the lock at its exact version, and records the check in a read-only manifest under
  * {@code <data dir>/compute/envs/<id>/}. A pin that is missing or at another version fails the build in words, naming each one and the pip
  * command the operator may run himself (from the approved source: the shipped folder, a folder, or the named index); nothing is left
@@ -157,11 +157,11 @@ public final class Environments {
             String python = settings.interpreter();
             Run v = run("python-version", VERSION_PROBE, List.of(), work, log);
             if (v.exit != 0) {
-                throw fail(id, "the interpreter " + python + " cannot be run (compute.python): " + v.last());
+                throw fail(id, "the interpreter " + python + " cannot be run (drishti.python): " + v.last());
             }
             String have = v.out.strip();
             if (!have.equals(py.version())) {
-                throw fail(id, "the lock wants Python " + py.version() + ", compute.python is " + have);
+                throw fail(id, "the lock wants Python " + py.version() + ", drishti.python is " + have);
             }
             List<String> missing = missing(python, lock, work, log);           // CHECKED, never installed (owner rule, 2026-11-23)
             if (!missing.isEmpty()) {

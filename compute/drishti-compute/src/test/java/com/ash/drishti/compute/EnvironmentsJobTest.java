@@ -19,9 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import com.ash.drishti.compute.approval.ApprovalStore;
-import com.ash.drishti.compute.approval.Approvals;
-import com.ash.drishti.compute.cluster.PeerTransport;
 import com.ash.drishti.compute.env.Environments;
 import com.ash.drishti.compute.env.LockFile;
 import com.ash.drishti.compute.env.Requires;
@@ -42,7 +39,7 @@ class EnvironmentsJobTest {
     private static final LockFile LOCK = LockFile.parse("demo-pkg==1.0.0 --hash=sha256:" + "0".repeat(64) + "\n", "test");
 
     private ComputeSettings settings(String python) {
-        return TestCompute.settings(dir, "compute:\n  enabled: true\n  python: \"" + python + "\"\n");
+        return TestCompute.settings(dir, "compute:\n  enabled: true\n").withPython(python);
     }
 
     @Test
@@ -52,7 +49,7 @@ class EnvironmentsJobTest {
         try (Supervisor jobs = new Supervisor(dir.resolve("jobs"), Supervisor.Os.current(), python)) {
             Environments e = new Environments(settings(python), jobs);
             assertThatThrownBy(() -> e.build(new Requires.Python("2.7", "risk.lock", "shipped"), LOCK, "admin"))
-                    .isInstanceOf(ComputeException.class).hasMessageContaining("the lock wants Python 2.7, compute.python is 3.");
+                    .isInstanceOf(ComputeException.class).hasMessageContaining("the lock wants Python 2.7, drishti.python is 3.");
             assertThat(jobs.running("env-build-" + Environments.id("2.7", LOCK))).as("the job ended").isFalse();
         }
     }
@@ -63,20 +60,15 @@ class EnvironmentsJobTest {
         try (Supervisor jobs = new Supervisor(dir.resolve("jobs"), Supervisor.Os.current(), missing)) {
             Environments e = new Environments(settings(missing), jobs);
             assertThatThrownBy(() -> e.build(new Requires.Python("3.12", "risk.lock", "shipped"), LOCK, "admin"))
-                    .isInstanceOf(ComputeException.class).hasMessageContaining("cannot be run (compute.python)")
+                    .isInstanceOf(ComputeException.class).hasMessageContaining("cannot be run (drishti.python)")
                     .hasMessageContaining("cannot start");
         }
     }
 
     @Test
-    void aServiceMakesAndClosesItsOwnSupervisorWhenGivenNone() throws Exception {
-        String python = TestCompute.python();
-        assumeTrue(python != null, "no Python 3.10+ interpreter");
-        ComputeSettings s = settings(python);
-        try (ComputeService c = new ComputeService(s, "test", dir, new Approvals(new ApprovalStore.Memory(), null, java.time.Clock.systemUTC(), 0),
-                PeerTransport.NONE)) {
-            assertThatThrownBy(() -> c.environments().build(new Requires.Python("2.7", "risk.lock", "shipped"), LOCK, "admin"))
-                    .isInstanceOf(ComputeException.class).hasMessageContaining("the lock wants Python 2.7");
-        }
+    void aSiteFileThatStillSetsComputePythonStopsTheStartNamingTheKeyToUse() {
+        assertThatThrownBy(() -> TestCompute.settings(dir, "compute:\n  enabled: true\n  python: /usr/bin/python3\n"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("compute.python").hasMessageContaining("retired")
+                .hasMessageContaining("use drishti.python");
     }
 }

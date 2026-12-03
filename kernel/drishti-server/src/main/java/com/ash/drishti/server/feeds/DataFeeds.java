@@ -63,10 +63,8 @@ public final class DataFeeds {
     private final Path config;
     private final Path data;
     private final Path root;
-    private final String python;
     private final MultiGauge failed;
     private final Supervisor supervisor;
-    private final boolean ownSupervisor;
     /** The sampler and the Run now jobs: one pool, made on first use and ended by {@link #stop}. */
     private ScheduledExecutorService threads;
     /** The longest a Run now's feed may run; then the supervisor stops it. */
@@ -76,25 +74,13 @@ public final class DataFeeds {
      * @param config the feed files' folder ({@code config/feeds})
      * @param data the data folder ({@code drishti.data.dir}): the ledger is {@code <data>/datafeeds/ledger.jsonl}
      * @param root the installation's folder, where {@code tools/drishti.py} is (Run now)
-     * @param python the Python Run now starts (blank: python3, python on Windows)
+     * @param supervisor the node's one worker supervisor, over the interpreter of {@code drishti.python}: Run now is its job
      */
-    public DataFeeds(Path config, Path data, Path root, String python, MeterRegistry registry) {
-        this(config, data, root, python, registry, null);
-    }
-
-    /**
-     * @param supervisor the node's one worker supervisor, started with the interpreter Run now would use; null (or one with another
-     *        interpreter): the feeds make and close their own over {@code python}
-     */
-    public DataFeeds(Path config, Path data, Path root, String python, MeterRegistry registry, Supervisor supervisor) {
+    public DataFeeds(Path config, Path data, Path root, MeterRegistry registry, Supervisor supervisor) {
         this.config = config;
         this.data = data;
         this.root = root;
-        this.python = python == null ? "" : python.trim();
-        String command = pythonCommand();
-        boolean shared = supervisor != null && command.equals(supervisor.python());
-        this.supervisor = shared ? supervisor : new Supervisor(data.resolve("datafeeds").resolve("workers"), Supervisor.Os.current(), command);
-        this.ownSupervisor = !shared;
+        this.supervisor = supervisor;
         this.failed = registry == null ? null
                 : MultiGauge.builder("drishti.datafeed.failed").description("1 when a data feed's last run failed or was refused").register(registry);
     }
@@ -116,13 +102,10 @@ public final class DataFeeds {
         return threads;
     }
 
-    /** Stops the sampler and any Run now's job (the server's shutdown), and the supervisor the feeds made for themselves. */
+    /** Stops the sampler and any Run now's job (the server's shutdown); the supervisor is the node's and is closed by its own bean. */
     public synchronized void stop() {
         if (threads != null) {
             threads.shutdownNow();
-        }
-        if (ownSupervisor) {
-            supervisor.close();
         }
     }
 
@@ -358,11 +341,6 @@ public final class DataFeeds {
         } catch (IOException e) {
             LOG.warn("data feeds: could not write {}: {}", log, e.getMessage());
         }
-    }
-
-    String pythonCommand() {
-        // no DRISHTI_PYTHON, drishti.feeds.python or drishti.python: the PATH's Python (Drishti makes and uses no venv)
-        return com.ash.drishti.api.PythonSetting.orDefault(python);
     }
 
     private static String str(Object o) {

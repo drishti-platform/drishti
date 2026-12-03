@@ -24,7 +24,7 @@
 the ordinary pipeline. This guide is the one home of GenUI on Drishti: how to turn it on, how to use it, what it refuses and why, and how to run
 it. The routes are in [API_REFERENCE.md section 41](API_REFERENCE.md#41-genui-for-outside-agents-apiv1genui); the outside-agent kit (the
 Rachana plugin for sajhamcpserver, its two backends) is in the
-[Rachana GenUI guide](https://github.com/drishti-platform/drishti-rachana/blob/v1.4.0/docs/GENUI_GUIDE.md) (section 5a, the Drishti backend).
+[Rachana GenUI guide](https://github.com/drishti-platform/drishti-rachana/blob/v1.4.1/docs/GENUI_GUIDE.md) (section 5a, the Drishti backend).
 
 ## Contents
 
@@ -122,7 +122,7 @@ model, and Ask is simply absent from the command line.
 
 ## 4. Ask, step by step
 
-**Step 1: type the question.** In the console's command line type `ask` and a question, then press Enter. The line offers one row for it. When
+**Step 1: type the question.** In the console's command line type `ask` and a question, then press Enter. The line offers one row for it. Pressing Enter sends the question to the server (a form post, so it is in no address); a *link* to `/genui/ask?q=...` opens the page with the question and an **Ask** button and asks nothing until you press it. When
 either switch is off, or your AI policy does not allow feature `genui`, there is no `ask` row and the words are not taken as a command.
 
 ```bash
@@ -130,7 +130,7 @@ curl -s -X POST $B/genui/ask -H 'Content-Type: application/json' -H "Authorizati
   -d '{"question":"VaR by desk for the last 10 days vs limit"}'
 ```
 
-A question is at most 400 characters; a token needs the scope `genui:use`.
+A question is at most 400 characters; a token needs the scope `genui:use`. You have **one question in flight at a time** (on a node): a second one answers `refused` until the first ends.
 
 **Step 2: the server runs the loop.** Using the prompt card, the model searches the fragment catalogue and the tables you may use, drafts one
 Sutra, and Drishti checks it as you. A failed check returns the compiler's problems and the model corrects. At most 8 model turns and 3 checks
@@ -177,7 +177,7 @@ libraries: [finance@1]
 | Step | UI | CLI |
 |---|---|---|
 | Open | Views -> **My boards**, or the link the answer gave | `GET $B/genui/boards` and `GET $B/genui/boards/{id}` |
-| Keep | **Keep** on the banner: the banner reads "Kept; private; no expiry" | `POST $B/genui/boards` with the same Sutra and `"keep": true` (a new version) |
+| Keep | **Keep** on the banner: the banner reads "Kept; private; no expiry" | `PUT $B/genui/boards/{id}` with the same Sutra and `"keep": true` (a new version; a version sent without `keep` leaves the board as it is) |
 | Save as Sutra | **Save as Sutra**, confirm: "Proposed; in Approvals; evidence attached" | `POST $B/genui/boards/{id}/save` with `{"note":"..."}` |
 | Delete | **Delete**, confirm (every version goes) | `DELETE $B/genui/boards/{id}` |
 
@@ -192,7 +192,7 @@ Rules worth knowing:
   24 hours after their last version (`drishti.genui.board-ttl-hours`); the last 10 versions are kept (`drishti.genui.board-versions`).
 - **Save as Sutra** always goes through the Approvals queue, whatever the governance setting is for hand-written Sutras. The proposal carries its
   evidence (the question, the Sutra's hash, the check's verdict, the tables and fragments), the Sutra needs a doc block (`doc.summary`,
-  `doc.description`, else `RGK-173`) and must pass the check again as you. A second person approves it in **Approvals** and cannot be you (`DRS-2007`).
+  `doc.description`, else `RGK-173`) and must pass the check again as you. A second person approves it in **Approvals** and cannot be you (`DRS-2007`): this holds whatever `drishti.governance.four-eyes` says, and the proposal's audit note is your note or "Generated view" (the question is evidence only). The saved Sutra is the board's text with `match: { kind: genui-board }` added when it has none, so it is a screen in the library and no entity page. Save is a person's step in the console: it is closed to API tokens.
   Until then only you see the board. See [ADMIN_GUIDE.md section 28](ADMIN_GUIDE.md#28-write-back-and-approvals-switch-on-and-run) for the queue.
 - The board page redraws by itself when a newer version is published (an agent's next version appears without a reload).
 
@@ -202,7 +202,7 @@ Rules worth knowing:
 |---|---|---|
 | A table or fragment is "not offered" / "not in the catalogue" | It is not yours: its pack is off for you, hidden, or none of its kinds is open to your roles. It answers exactly as an unknown name | ask your administrator for the role or pack |
 | `RCH-9161`, a filter, sort or group on a masked column | A column you see masked has no value to the model and cannot steer a result | choose another column |
-| `RGK-114`, an aggregate over a risk figure | Sums and averages of VaR, exposure and similar are wrong unless a contract says additive. Counts, minima and maxima are allowed. A fragment that adds up a figure itself is refused alike (its doc `aggregates:`) | show the table; use the engine's own aggregation |
+| `RGK-114`, an aggregate over a risk figure | Sums and averages of VaR, exposure and similar are wrong unless a contract says additive. Only `count`, `count_distinct`, `distinct`, `nmiss`, `min`, `max`, `first`, `last` and `mode` are allowed; every other aggregate is refused, also over a panel's own `source: {table}`. A fragment that adds up a figure itself is refused alike (its doc `aggregates:`) | show the table; use the engine's own aggregation |
 | `RGK-110`, a data source a model may not write | Rows and records written by a model, or an address, would put model-made numbers on a screen | name a table; every figure comes from Drishti |
 | `RGK-171`, the server's own check failed at publish | Publishing compiles again as you; a check token is trusted for nothing | read `problems`, correct, publish again |
 
@@ -240,7 +240,7 @@ export RACHANA_GENUI_DRISHTI_TOKEN=drk_...   # from the operator's secret store
 curl -s -X POST $B/genui/fragments/search -H 'Content-Type: application/json' -H "Authorization: Bearer $RACHANA_GENUI_DRISHTI_TOKEN" -d '{"query":"limits"}'
 ```
 
-A token without `genui:use` can search, read and check but cannot store, replace or delete boards. A sign-in flow for agents that replaces the
+A token without `genui:use` can search the catalogue, describe the tables and check a Sutra, but it does not see boards at all (every board route answers `404`) and cannot store, replace or delete them. One token is one person: a host that serves several people waits for the sign-in flow. A sign-in flow for agents that replaces the
 fixed token is planned for a later release.
 
 ## 9. Administration: audit, limits, cost cap, the card
@@ -248,15 +248,15 @@ fixed token is planned for a later release.
 - **Audit.** Every board step is one access-log event (kind `genui-board`): `genui.publish`, `genui.read`, `genui.list`, `genui.delete`,
   `genui.expire`; each Ask answer is `genui.ask` with the user, the board, the card's hash, the model, rounds, checks, tokens and cost, **never the
   question, the model's words or a row**. Read them in Admin -> Audit log. The AI layer adds its own `ai` row per model call.
-- **Limits.** Per-minute and per-day rates and the feature's roles are the AI policy's ([section 3](#3-connecting-a-model)); `drishti.genui.ask.rounds`
+- **Limits.** Per-minute and per-day rates and the feature's roles are the AI policy's ([section 3](#3-connecting-a-model)); as shipped the feature `genui` is held to 24 model calls a minute per user (about three questions: `drishti.ai.policy.features."[genui]".per-user-per-minute`), and a user has one question in flight at a time. **These counters and the cost cap are per node**, kept in memory (a restart clears them, and a cluster allows each limit once per node); the cost cap counts only models that have `cost-per-1k-*` prices, so a site that switches Ask on sets prices and `cost-per-user-per-day`; `drishti.genui.ask.rounds`
   (8) and `drishti.genui.ask.checks` (3) bound one question; `drishti.genui.board-cap`, `board-ttl-hours` and `board-versions` bound the store.
 - **Cost cap.** `drishti.ai.policy.cost-per-user-per-day`, in the unit of the models' `cost-per-1k-*` prices. The call that crosses it completes;
   the next is refused with the limit, what the person spent and what to change (`refused` in Ask).
 - **The prompt card.** The model's instructions are the card `genui/ask_card.md`, built in. A site may replace it: point
   `drishti.genui.ask.card` (`DRISHTI_GENUI_ASK_CARD`) at a file with the card's text. A replacement is held to the built-in card's checks; a card
-  that fails them **switches Ask off** (Ask then answers `switched-off`) and the reason is in the log. Each answer's audit event carries the
+  that fails them **switches Ask off** (Ask then answers `switched-off`, in words that point to the server log, never a file path) and the reason is logged once at start-up at WARN. With no usable card or no model the console's probe says so and the command line offers no `ask`. Each answer's audit event carries the
   card's hash, so you can tell which card produced a view.
-- **Cluster.** Boards are one table of the identity database; every node answers for every board and one node records each expiry sweep.
+- **Cluster.** Boards are one table of the identity database; the Ask limits, the one-question bound and the check's attempt counts are per node; every node answers for every board and one node records each expiry sweep.
 - **Where to link boards.** Set `drishti.genui.board-url` to `https://<console>/genui/boards/{id}` when agents run away from the server's own address.
 
 ## 10. Troubleshooting
@@ -264,9 +264,10 @@ fixed token is planned for a later release.
 | You see | Look at |
 |---|---|
 | `404` on every `/genui` route | `drishti.genui.enabled` is false (the routes do not exist) |
-| `404` on `/genui/ask`, no `ask` row in the command line | one of the two switches is off, or the AI policy does not allow feature `genui` for you |
+| `404` on `/genui/ask`, no `ask` row in the command line | one of the two switches is off, no chat model is configured, or the prompt card was refused. (A feature the AI policy does not allow you answers `refused` in words) |
 | Ask answers `switched-off` | no provider file or `enabled: false` in it, or the card override failed its checks ([section 9](#9-administration-audit-limits-cost-cap-the-card)) |
-| `403 DRS-5002` on a board write | the token has only `read`; make one with `genui:use` |
+| `404` on every board route for a token (`403 DRS-5002` on a write) | the token has only `read`; make one with `genui:use`. Save as Sutra is never a token's call |
+| `RGK-182`, `RGK-183`, `RGK-180`, `RGK-181` from the Rachana kit (an outside agent) | the kit's own messages (Rachana 1.4.1): `RGK-182` a table, fragment or board name with a character it does not send (letters, digits, `-` `_` `.`, one segment; nothing was sent); `RGK-183` `drishti.url` is plain http to a host that is not localhost (use https: the token is never sent in clear); `RGK-180` the URL or token setting is missing; `RGK-181` Drishti did not answer |
 | `429 DRS-429` on publish | 50 live boards; delete some or Keep fewer |
 | `404 board not found` for a link | someone else's board, an expired one, or a deleted one: all look alike by design |
 | `422 RGK-172` on a board's view | the stored text no longer compiles for you (a table that is no longer yours) |

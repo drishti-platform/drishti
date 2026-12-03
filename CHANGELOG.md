@@ -17,6 +17,22 @@
 
 ## i9c (unreleased)
 
+### GenUI gate fixes (i9c/genuifix)
+
+- **M1, one YAML reader (`GenUiYaml`)**: every GenUI parse of text a person or a model wrote (check, publish, board view, Save, card) reads with aliases off, a nesting and a size limit; a 430-byte alias bomb is `RGK-102` at once instead of a minute of one core.
+- **M2, D7 is an allow-list**: over a table with a figure no contract calls additive only `count`, `count_distinct`, `distinct`, `nmiss`, `min`, `max`, `first`, `last` and `mode` pass (`RGK-114` for `mean`, `sumproduct`, `trimmean`, `quantile`, ... and any `agg:` outside the list); a panel's own `source: { table }` is judged like a `data:` alias.
+- **M3, Ask bounds**: one question in flight per user on a node (atomic; a second answers `refused`), and a shipped default `drishti.ai.policy.features."[genui]".per-user-per-minute: 24`; the guide says the limits and the cost cap are per node and the cap needs model prices.
+- **M4, four eyes for a generated view whatever the setting**: a proposal with evidence `source: genui` is never approved by its author, also with `drishti.governance.four-eyes: false` (security on); the approve button follows.
+- **M5, Save as Sutra proven with the real governance**: a board has no `match:`, which the governance's own check refuses (`RCH-2010`, a 500); the saved Sutra now carries `match: { kind: genui-board }` (the same the check adds). `POST /genui/boards/*/save` is in `token-never` (a person proposes in the console); the token-scope guard runs with GenUI and AI on; the guides say so.
+- **M7, kept boards stay kept**: a version sent without `keep` inherits the board's, a change of `keep` reaches every version, and expiry is judged on the newest version only (an expired board no longer shows an older version as itself).
+- **M9 (console), Ask only on a gesture**: the command bar POSTs the question; a link or `GET /genui/ask?q=` shows the question and an **Ask** button and spends no model call.
+- **M8 (console)**: one person's 401 or 403 is no longer kept as the server's answer for the Ask and GenUI probes.
+- **M10**: the board controller is `delegated` in the row-rule inventory (`/view` carries rows as the reader); API reference says so.
+- **M11**: the Ask probe answers 404 without a usable card and chat model; the refusal text shows no server path (the reason is logged once at start-up).
+- **M12**: a published board's question is flattened and cut at 400 characters (`note` is the fallback); the proposal's audit note is "Generated view", the question stays in the evidence.
+- **L8**: every board route (list, get, view, version, delete, store) needs the `genui:use` scope for a token; a read token gets `404`.
+- **Rachana 1.4.1 is pinned** (the kit's path-segment validation, `RGK-182`, and the https rule, `RGK-183`): pom, CI, product document copies, links, `check_cases.json`; the guide's troubleshooting names the kit's errors.
+
 ### GenUI Ask entry, Keep and Save as Sutra (i9c/gu)
 
 - **The command line takes `ask <question>`** (owner's option B): one row, Enter opens the generated view in place of the page (`/genui/ask`, which asks the server and replaces itself with the board, so Back returns). The row, the page and the routes exist only while the server's `GET /genui/ask` answers (GenUI and the model on); with either off the bar shows no `ask` row, no hint, nothing, and `/go` does not take the words. Outcomes: published and fallback open the board (fallback with a line saying it is a plain table), declined, ask, refused and switched-off carry the server's words as text.

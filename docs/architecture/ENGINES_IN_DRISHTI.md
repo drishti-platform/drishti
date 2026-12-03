@@ -317,6 +317,39 @@ was made with, which a guard test and the wiring's start check hold. The reserva
 (256; 0: none, the python engine then off in words `ENG-7006`), shared by every instance first come first served, never the instance's heap slice and so never
 the floors above; buffers are children of the process's one Arrow root. The python engine's frames round trip is proven at -Xmx1024m by `PythonFrameRoundTripTest`.
 
+## 9. The Python callers and the fold (W3)
+
+Every Drishti caller of Python compute, what it sends, what it expects back, where it runs, and the python-engine kind it maps to (W3-0, written before
+any code moved). All of them reach Python through one door, `ComputeService` (`ComputeRequest` in, `ComputeResult` out), except the pivot functions
+(`SupervisedPythonClient`, already on the supervisor) and the two kernel jobs (`Supervisor.job`: feeds, library checks).
+
+| Caller | Sends | Expects back | Pool and isolation | python-engine kind | Fold |
+|---|---|---|---|---|---|
+| BI Python items, notebook cells, Python-driven tables and models: `PythonRuns.run` (`server/bi/python`) | kind `run`; params `interface` (`measure`, `column`, `transform`, `visual`, `cell`, `steps`, `profile`), `manifest` (the item: source, entry, packages, inputs, limits), `params`, `limits`; the frames as files (Arrow IPC bytes the BI already ruled and masked as the viewer) | one JSON answer (`kind`, payload, `ms`), a Transform's table as a result file | pool `python`, engine `drishti_compute.items:ItemsEngine`, strict, fork | `measure`, `column`, `transform`, `visual`, `cell` (the same five interfaces); `profile`/`steps` have none | pool on the supervisor; the engine kind does not take its input (see below) |
+| `about` / `check` of the same item: `PythonRuns.unavailable`, `.check` | kinds `about` (the pinned packages) and `check` (manifest, allowed packages) | the interpreter's versions and sandbox state; a list of problems | pool `python`, `ItemsEngine` | `check` (static check; the engine's takes an approved item, this one takes a manifest being edited) | pool on the supervisor |
+| Module Python parts: `ModulePython`, `ModuleWiring` (`server/modules/host`) | nothing itself: adds the pool `m-<id>` with the module's engines and its wheels' folder (`site`) and extra `python-path` | the module's engine classes answer whatever kinds they declare | pool `m-<id>`, `PoolSettings.forModule`, from the module's `python:` section | none: module engines are Python classes, not approved code items | pool on the supervisor; the site folder and path reach the worker as its arguments |
+| Reactive packs: `PythonRunner` (`compute/reactive`), `ReactiveHostImpl` | kind from the entry, `engine` = the entry class, the entry's id and `businessDate` as params, inputs already read as the viewer (Arrow tables), class (interactive, event or batch), the request's timeout and seed | rows, result tables and meta, reduced by the entry's `reduce` | the pool named by the entry (`spec.pool()`) | none: the entry names a Python class, not an item | pool on the supervisor |
+| Fan-out and peers: `FanOut`, `PeerTransport` (`compute/cluster`) | one parent request cut into `chunk` requests (`parent`, `index`, `of`), local ones to the same `submit`, the rest to peer nodes over HTTP | the chunks gathered in order | the same pool on each node | the chunk's own | stays the kernel's (routing); it asks `ComputeService.submit`, which now asks the supervisor |
+| Admin, Compute: `ComputeController`, `ComputeApprovals`, `Environments` | Test = kind `sum` of the sample engine; Build, Approve = the environment's locked libraries; Load = pool statistics | the sample sum; the environment's state; `Pool.stats()` | pool `sample` (any pool for Test) | none | statistics read from the supervisor's `Worker.status()` for process counts; the build and the checks were already `Supervisor.job` |
+| Pivot Python functions: `SupervisedPythonClient` (`server/pivot/functions`) | per cell: `start`, `add` (a batch as Arrow IPC bytes), `merge`, `finish` on one function version's worker set | a state as bytes, then one number | `pivot-fn`, warm, standard, one worker set a function version | `function` is per frame and group (start, add, merge, finish inside one call); the pivot core drives them per cell | stays on `SupervisedPythonClient`: the engine's `function` answers one number per group over a whole frame, the pivot core asks per cell and keeps the states in its cache across nodes; bending the engine to that would be a second contract in it |
+| Feeds Run now, library checks: `DataFeeds`, `Environments` | a script or probe | exit code and log | `Supervisor.job` | none (not compute) | done in H0 |
+| The SDK: `drishti_compute/*.py` against `engine_python/*.py` | the import name code people wrote against (`drishti_compute`, `drishti_pivot`) | n/a | n/a | n/a | `drishti_compute` stays the home (the engine kinds do not replace the item runtime, below); the worker loop and the sandbox are now the supervisor's (`channel`, `guard`) |
+| `config/compute/compute.yaml` | read by `ComputeSettings` / `PoolSettings`: pools, workers, mode, isolation, limits | n/a | n/a | the engine's option `pools` is the same vocabulary (KSD O3) | read unchanged; the pool's workers become `WorkerSpec`s (below) |
+
+**Why the engine's kinds do not take these callers' input.** The python engine's requests name an approved item read from the input kind
+`platform/code-item@1` and frames resolved in the host's catalogue as the person who asks. Drishti's callers hand the frames as files the BI has
+already read and ruled, hand module and reactive Python as engine classes (not items), and ask for kinds (`about`, `steps`, `profile`, a module's own)
+the engine does not have. Mapping them would make the engine accept caller-made frames and arbitrary engine classes, which bends it; so the
+engine is hosted and asked through its routes for approved items read from the catalogue, and Drishti's callers keep their request shape.
+
+**What folds.** The pools' own process machinery goes: `WorkerProcess` (the `ProcessBuilder`, the JSON-lines reader threads, the control protocol) is
+deleted; a pool's worker processes are `Worker`s of the node's one supervisor (`Supervisor.workersFor("compute", ...)`), spoken to over the
+supervisor's frames (`drishti_compute.worker` on `channel`, the guard first on its path). The pool keeps what the supervisor does not do: the
+fair queue (round robin among people, per-class depth and back-pressure answered as `DRS-9203` "busy"), request scratch folders, and result
+reading, so every answer is unchanged. **One global cap**: `drishti.python-workers-max` (0: none) is the most Python worker processes on the
+node over every pool and every engine (`WorkerCap`, around the supervisor's `Workers`); a start over it is refused in words and a set beyond the
+rest is cut down to what is left. Code people write runs strict by default (the pool `python`, or the implicit strict pool the engine makes).
+
 ## Refusal and failure words
 
 An engine's refusals and failures carry a code of the engine specification (section 11.2). The ones a person meets while operating the host:

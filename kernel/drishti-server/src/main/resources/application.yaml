@@ -660,6 +660,7 @@ drishti:
       - PUT /api/v1/tables/editor/prefs         # a person's editor view: personal, in the console
       - "* /api/v1/me/**"
       - "* /api/v1/drafts/**"                  # form drafts: personal, kept per person, saved from the console (ADMIN_GUIDE.md)
+      - "* /api/v1/admin/lakes/maintenance/**"  # lake maintenance (runs, settings, schedules): an administrator in the console; a terminal or cron runs lake maintain --once on the files
       - POST /api/v1/admin/edits/**            # write-back's switches (a connector's writes, withdrawing an overlay): an administrator in the console
       - "* /api/v1/auth/**"
       - "* /api/v1/admin/tokens/**"

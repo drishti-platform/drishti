@@ -158,4 +158,5 @@ gated	modules/genomics/java/genomics/src/main/java/org/helixlab/genomics/Genomic
 gated	modules/genomics/java/genomics/src/main/java/org/helixlab/genomics/ShowcaseController.java	
 none	modules/market-data/java/market-data-service/src/main/java/com/ash/drishti/marketdata/MarketLandingController.java	landing page
 none	modules/trading-systems/java/trading-service/src/main/java/com/ash/drishti/trading/TradingLandingController.java	landing page
+none	kernel/drishti-server/src/main/java/com/ash/drishti/server/lakes/maintain/LakeMaintenanceController.java	administrators only; settings, schedules and runs of lake maintenance, no row data
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/memlake/LakeTablesController.java	

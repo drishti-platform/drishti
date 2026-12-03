@@ -33,8 +33,6 @@ from wb_live import _stack
 #: Help's documents are the console's own (section 4.1): they ship beside it (detached_console.SHIPPED) and are no reader.
 KNOWN_READERS = {
     "core/config_editor.py": "S6: the settings documents for Admin -> Configuration",
-    "core/lakes.py": "S8: the lake build on the console's machine (a console elsewhere says where it runs and reads nothing)",
-    "core/lake_maint.py": "S8: lake maintenance on the console's machine (a console elsewhere says where it runs and reads nothing)",
     "core/external_lib.py": "S6: the external library folder beside the repository (to become an explicit setting)",
     "core/guides.py": "S6: Help's library lists the install folder (help.docs_dir's parent) for the root documents shipped beside docs/",
 }

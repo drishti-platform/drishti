@@ -27,6 +27,34 @@ unknown one (design D8). Each step (publish, read, list, delete, expire, refused
 table names and the verdict codes, never the text or a row. Scope `genui:use` now allows the board writes. New settings `drishti.genui.board-ttl-hours`,
 `board-cap`, `board-versions`, `board-sweep-minutes`, `board-url`.
 
+### Pivot Python functions on the node's worker supervisor (W3, first caller)
+
+The `pivot-fn` pool no longer starts a process of its own (`ProcessPythonClient` and its `ProcessBuilder` are gone, `mk-g4` baseline 2 to 1):
+`SupervisedPythonClient` asks the node's one `Supervisor.workersFor` for one worker set a function version (a worker serves one function
+version only), at most `workers` processes each and none while idle (60 s). A call carries the function's code (a worker loads it once and keeps it),
+its batch as Arrow IPC bytes and its state as bytes, over the supervisor's channel; a call past `timeout-seconds` is ended by the supervisor
+(DRS-5714 in words) and the next call starts a worker. The worker is `drishti_compute.pivot_fn` booted by the supervisor (its `channel` and `guard`
+on the path first); the process's memory is watched by the supervisor guard's working-set watchdog (an address-space limit stopped numpy's threads).
+`drishti.pivot.functions.python.interpreter` is retired like `compute.python`: a site file that still sets it stops the start naming `drishti.python`.
+Behaviour that changes: the bound on processes is per function version, not one for the pool. The compute pools' own launcher
+(`CC/worker/WorkerProcess`) stays until the python engine is hosted (P5) and the compute callers are moved.
+### Lake maintenance is the server's (carried i9c item 4)
+
+Retention, compaction, checkpoint and vacuum of the lake tables now run on the server and nowhere else. New `server/lakes/maintain`
+(`LakeMaintenanceService`, `LakeMaintenanceController`) and the admin API `/api/v1/admin/lakes/maintenance` (overview, `command`, `runs`, `runs/{id}`,
+`runs/{id}/cancel`, `settings`, `schedules`, `schedules/pause`, `schedules/delete`; administrators only; changes and runs audited). Each call is
+the installation's one tool `tools/lake/maintapi.py` started as a supervised job of the server's own Python, over the one YAML
+(`<data>/lakes/lake-maintenance.yaml`) and the one history; the engine underneath is Drishti Lake's `LakeMaintain`. The schedules tick on the server every
+30 seconds, on the one node that owns them in a cluster (the first live node by name; `PlacementService.ownsSingleton`), and the data-load signal
+of each changed table goes out as the administrator who started the run. A node without the tools folder or a usable Python says
+*Lake maintenance is off* in words (`503 DRS-5062`); new codes `DRS-5060` (conflict), `DRS-5061` (no such run or schedule). **Deleted:** the console's
+`core/lake_maint.py`, its schedule loop, its settings `lakes.roots`, `lakes.data_dir`, `lakes.maintenance_schedules` and the `LakeSettings`
+holder (the console's routes under `/admin/api/lakes/maintain` now pass each call to the server), the two console-boundary guard entries, and
+`drishti.py lake maintain --daemon` (`--once` and `--history` stay: a terminal or cron runs once on the same file; the schedules are the server's).
+**The table page** gains **Commits** (version, time, operation, parameters, metrics, engine; newest 50), **Protocol** (reader and writer versions and features) and
+**Properties**, read by the server through Drishti Lake's table-log API (`TableStore.history`, `protocol`, `properties`: Delta from the log through Delta Kernel,
+Iceberg from its snapshots and format version, the files store, which keeps no such log, answers in words). The lake maintenance browser tests (`test_admin_lake_maintain_browser.py`, rewritten on a stand-in server) are unrun until the drill (no Playwright with the console's dependencies here). Documented in
+[OPERATIONS_GUIDE.md section 16](docs/guides/OPERATIONS_GUIDE.md#16-lake-maintenance-and-scheduling) and [API_REFERENCE.md](docs/guides/API_REFERENCE.md).
 ### GenUI: tables and the check of a Sutra, as the caller (GD2)
 
 `GET /api/v1/genui/tables` (`?query&domain&limit`) and `/tables/{name}` describe the tables the caller may use: columns, types, units, the contract's

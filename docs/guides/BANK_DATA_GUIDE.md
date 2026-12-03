@@ -298,7 +298,7 @@ Two guards you must know:
   failed. This protects you from a typo (a window of 3 instead of 30) and from a first run on years of history: shorten the window in steps,
   or run `lake delete` for the old range first. `--force-drop` overrides it, once, on purpose.
 
-Run it on a schedule with `lake maintain --daemon` or the console's schedules ([OPERATIONS_GUIDE.md section 16](OPERATIONS_GUIDE.md#162-maintain-from-the-page-or-the-command-line)). The last runs: `lake maintain --history`.
+Run it on a schedule with Admin → Lakes → Maintain (the server runs the schedules) or from cron with `lake maintain --once` ([OPERATIONS_GUIDE.md section 16](OPERATIONS_GUIDE.md#162-maintain-from-the-page-or-the-command-line)). The last runs: `lake maintain --history`.
 
 ## 6. When something goes wrong
 

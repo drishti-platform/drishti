@@ -1717,8 +1717,9 @@ The commands above are built from these scripts in `tools/lake/`; a person runs 
 | `tools/lake/maintain.py` | `lake maintain` for Delta: retention, relayout, compaction, checkpoint and vacuum, through Drishti Lake's `LakeMaintain` |
 | `tools/lake/maintain_iceberg.py` | the same steps for an Iceberg lake, each one Iceberg commit |
 | `tools/lake/maintain_rows.py` | row retention (`retention: {ttl, on, max-rows}`) as a step of `lake maintain` |
+| `tools/lake/maintapi.py` | the server's lake maintenance entry: a verb, a JSON request, a JSON answer (settings, schedules, due schedules, a run), started as a supervised job by `server/lakes/maintain`; not a command to type |
 | `tools/lake/maintconfig.py` | the maintenance YAML (`lake maintain --config`, Admin -> Lakes) and the history of runs |
-| `tools/lake/maintschedule.py` | the one scheduler of `lake maintain --daemon` and of Admin -> Lakes: cron text or `after-build` |
+| `tools/lake/maintschedule.py` | the one scheduler, run by the server's lake maintenance: cron text or `after-build` |
 
 `drishti.py lake build` reads an export of any size (a JSON array, pretty-printed or on one line, JSON Lines, either gzipped, one
 file or a folder of them, or a `.zip`, `.tar.gz`, `.tgz` or `.tar` archive of them) **as a stream**, and writes it as a Delta table

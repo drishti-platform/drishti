@@ -2686,12 +2686,15 @@ the same way (16.3). The examples use a small lake with two trade tables built b
 
 ### 16.2 Maintain from the page or the command line
 
-**The tables.** **Admin → Data loads → Lakes** (`/admin/lakes`; the tables are the lake files' and the server answers for them; the roots this console may maintain are those of the local tables the server lists and `lakes.roots`, `DRISHTI_LAKE_ROOTS`) lists
+**The tables.** **Admin → Data loads → Lakes** (`/admin/lakes`; the tables are the lake files' and the server answers for them; the roots maintained are those of the local tables the server lists) lists
 every table with its rows, files, size, partitions, business dates, last build and **Maintenance** (its settings, or *Maintained by its publisher: not
 built by drishti.py lake build: read only here*, with its box disabled). Tick tables, **Select all**, or **Select a domain**; the line under the table
 shows the equivalent command with **Copy**. A table's name opens its page, read from its Delta log alone (it opens at once on millions of rows):
 summary, the connectors that read it, business dates with rows and partitions, columns and their roles, its `lake build` runs,
-maintenance and table properties.
+**Commits** (the table's own log: version, time, operation, parameters, metrics, engine; the newest 50), **Protocol** (reader and writer versions
+and features; for a store that keeps none, in words), **Properties** (the table's own, such as `delta.appendOnly` and the retention intervals),
+and maintenance. The server reads them through Drishti Lake's one table-log API: for Delta from the log through Delta Kernel, for Iceberg from the
+snapshots, format version and properties, and a files store, which keeps no such log, says so in words.
 
 ![The lakes with Maintain: a table another system published is read only](../admin/img/lake-maintenance/lake-maintain-tables.png)
 
@@ -2740,7 +2743,7 @@ still use those files); only changed fields are saved. The file holds them; edit
 your comments are not kept, unknown keys are):
 
 ```yaml
-schedule: {at: "02:30", zone: America/New_York}
+schedule: {zone: America/New_York}
 lakes:
   - root: data/delta/demo          # a local path or s3://bucket/path (the server says s3a:// for the same bucket)
     domains: ["*"]
@@ -2759,10 +2762,10 @@ lakes:
 **Schedules.** Tick tables (from one lake), open **Schedules**, name it, and choose **at a time** (tick days and pick the time; the cron text and its plain
 words, *Tue–Sat 02:30*, are written as you pick; or type cron, `*/30 * * * *`; in `schedule.zone`) or **after every build of the table** (whether from
 the page, the command line or cron). **Pause**, **Resume** and **Delete**. A run missed while the console was stopped runs **once** at its next start
-(*catch-up*). Schedules run in the console (`lakes.maintenance_schedules`, checked every 30 s), or without a console in the tool's daemon, which reads the
-same file: `drishti.py lake maintain --daemon` (the file's schedules; with none, every table daily at `schedule.at`; it logs `{"event": "sleeping",
-"until": ...}`). Run them in **one** place: with the daemon set `DRISHTI_LAKE_MAINTENANCE_SCHEDULES=false` on the console. The state is
-`<data>/lakes/maintenance-schedule-state.json`:
+(*catch-up*). Schedules run **on the server**, one place only: it checks them every 30 seconds, and in a cluster the node that does is the first live
+node by name (when it stops, the next one takes over; one run, never two). There is no daemon and no console loop; a terminal or cron runs
+`drishti.py lake maintain --once` for a single run, on the same file. A manual run runs on the node the console is connected to; a lake's lock
+keeps two nodes' runs apart. The state is `<data>/lakes/maintenance-schedule-state.json`:
 
 ```yaml
 lakes:
@@ -2788,10 +2791,15 @@ From the command line:
     risk/var_published: refused: maintained by its publisher: not built by drishti.py lake build (no build record in _drishti-lake); --force-foreign maintains it anyway
 ```
 
-The page calls the console's API under `/admin/api/lakes/maintain` (administrators): `GET` (tables with `owned` and `settings`, schedules, history),
-`POST /runs` (`{tables, dryRun}`; a foreign table `403 DRS-5002`), `GET /runs/{id}`, `POST /runs/{id}/cancel`, `PUT /settings`, `POST /schedules`,
-`/schedules/pause`, `/schedules/delete`, and `POST /command` (the equivalent `lake maintain` line). Console settings: `lakes.data_dir`,
-`lakes.maintenance_schedules`, `lakes.roots` ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
+**Where it runs.** Maintenance is the server's: the settings, schedules, runs and history are its (`<data>/lakes`, `drishti.data.dir`), started
+as a supervised job of the server's own Python (`drishti.python`) over the installation's tools (`drishti.home`, the install folder); the
+engine underneath is Drishti Lake's `LakeMaintain`. The console only displays: its routes under `/admin/api/lakes/maintain` pass each call to the
+server's API `/api/v1/admin/lakes/maintenance` as the signed-in administrator ([API_REFERENCE.md](API_REFERENCE.md)): `GET` (tables with `owned` and
+`settings`, schedules, history, runs going), `POST /runs` (`{tables, dryRun}`; `403 DRS-5002` for a table another system published, `400` for a root
+that is not this server's, `409 DRS-5060` while a run is going on that lake), `GET /runs/{id}`, `POST /runs/{id}/cancel`, `PUT /settings`,
+`POST /schedules`, `/schedules/pause`, `/schedules/delete`, and `POST /command` (the equivalent `lake maintain` line). Administrators only, every
+call; changes and runs are audited. With no tools folder or no usable Python the page says *Lake maintenance is off on the server* and why
+(`503 DRS-5062`); nothing else is affected. Only lakes under the server's own disk are maintained, and only tables lake build made.
 
 ### 16.3 Iceberg lakes
 
@@ -2892,8 +2900,7 @@ Description=Drishti lake maintenance
 [Service]
 User=drishti
 WorkingDirectory=/opt/drishti
-ExecStart=/opt/drishti/python3 tools/drishti.py lake maintain --config /etc/drishti/lake-maintenance.yaml --daemon
-Restart=on-failure
+ExecStart=/opt/drishti/python3 tools/drishti.py lake maintain --config /etc/drishti/lake-maintenance.yaml --once
 [Install]
 WantedBy=multi-user.target
 ```

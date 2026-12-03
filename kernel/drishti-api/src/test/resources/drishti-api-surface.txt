@@ -932,6 +932,9 @@
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.INFERENCE_FAILED
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.INVALID_JSON
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.INVALID_USER
+  error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.LAKE_MAINTENANCE_CONFLICT
+  error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.LAKE_MAINTENANCE_NOT_FOUND
+  error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.LAKE_MAINTENANCE_OFF
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.LAST_ADMIN
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.LATER_WAVE
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.LAYER_DATASET_GENERATED

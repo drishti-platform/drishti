@@ -12,127 +12,82 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Admin → Lakes → Maintain (/admin/api/lakes/maintain/...): the tables with their owner and settings, dry runs and runs in the
-background (progress, cancel), the settings per table, the schedules and the history. Administrators only; see core/lake_maint.py
-and docs/guides/OPERATIONS_GUIDE.md."""
+"""Admin → Lakes → Maintain (/admin/api/lakes/maintain/...): the page's own address for the server's lake maintenance
+(``/api/v1/admin/lakes/maintenance``, docs/guides/API_REFERENCE.md). The console runs no maintenance and keeps no schedule: each call is
+passed to the server as the signed-in administrator and its answer (or refusal, with the server's code) comes back as it is. Administrators only."""
 from __future__ import annotations
-
-import asyncio
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from core.backend import BackendError
 from core.csrf import json_body
-from core.lake_maint import identity_for, maintenance
-from core.lakes import LakeError
-from core import lakes as server_lakes
-from routes.lake_routes import _admin, _err
+from routes.common import ident
 
 router = APIRouter(prefix="/admin/api/lakes/maintain", include_in_schema=False)
+SERVER = "/lakes/maintenance"
+
+
+async def _server(request: Request, method: str, path: str = "", body: dict | None = None, ok: int = 200):
+    me = ident(request)
+    if not me.is_admin:
+        return JSONResponse({"code": "DRS-5002", "detail": "administrators only"}, status_code=403)
+    try:
+        answer = await request.app.state.backend.admin(method, SERVER + path, me, body)
+    except BackendError as e:
+        return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status)
+    return JSONResponse(answer, status_code=ok)
 
 
 @router.get("")
 async def overview(request: Request):
     """{tables[{root, table, domain, owned, owner, reason, settings, files, size}], schedules[], history[] (last 50), configFile, zone, running[]}."""
-    try:
-        me = _admin(request)
-        figures = await server_lakes.tables(request.app.state.backend, me)
-        return await asyncio.to_thread(maintenance(request.app).overview, figures)
-    except LakeError as e:
-        return _err(e)
+    return await _server(request, "GET")
 
 
 @router.post("/command")
 async def command(request: Request):
     """{tables: {root: [domain/table]}, dryRun} → {command}: the lake maintain line doing the same from a terminal or cron."""
-    body = await json_body(request)
-    try:
-        _admin(request)
-        m = maintenance(request.app)
-        sel = m.check_selection(body.get("tables"), owned_only=False)
-        return {"command": m.command(sel, bool(body.get("dryRun"))), "configFile": str(m.config_file)}
-    except LakeError as e:
-        return _err(e)
+    return await _server(request, "POST", "/command", await json_body(request))
 
 
 @router.post("/runs")
 async def start(request: Request):
     """{tables: {root: [domain/table]}, dryRun} → 202 and the run; poll GET /runs/{id}."""
-    body = await json_body(request)
-    try:
-        me = _admin(request)
-        app = request.app
-        run = maintenance(app).start(body.get("tables"), bool(body.get("dryRun")), me.user, lambda: identity_for(app, me.user, me.roles))
-    except LakeError as e:
-        return _err(e)
-    return JSONResponse(run.view(), status_code=202)
+    return await _server(request, "POST", "/runs", await json_body(request), ok=202)
 
 
 @router.get("/runs/{rid}")
 async def run(request: Request, rid: str):
-    try:
-        _admin(request)
-        m = maintenance(request.app)
-        r = m.runs.get(rid)
-        if r is None:
-            raise LakeError(404, "no such maintenance run", "DRS-5033")
-    except LakeError as e:
-        return _err(e)
-    await m.after(request.app.state.backend)          # a finished run's data-load signals, as the admin who started it
-    return r.view()
+    return await _server(request, "GET", f"/runs/{rid}")
 
 
 @router.post("/runs/{rid}/cancel")
 async def cancel(request: Request, rid: str):
     """Stops the run before its next table (the table in hand finishes: a table is never left half maintained)."""
     await json_body(request)
-    try:
-        _admin(request)
-        return maintenance(request.app).cancel(rid).view()
-    except LakeError as e:
-        return _err(e)
+    return await _server(request, "POST", f"/runs/{rid}/cancel", {})
 
 
 @router.put("/settings")
 async def settings(request: Request):
     """{tables: {root: [domain/table]}, settings: {keep-business-days, target-file-mb, checkpoint, vacuum-hours}} → saved, warnings."""
-    body = await json_body(request)
-    try:
-        _admin(request)
-        return await asyncio.to_thread(maintenance(request.app).save_settings, body.get("tables"), body.get("settings"))
-    except LakeError as e:
-        return _err(e)
+    return await _server(request, "PUT", "/settings", await json_body(request))
 
 
 @router.post("/schedules")
 async def add_schedule(request: Request):
     """{name, tables: {root: [domain/table]}, days: [mon..sun], at: HH:MM | cron: text | afterBuild: true} → the schedule."""
-    body = await json_body(request)
-    try:
-        me = _admin(request)
-        return JSONResponse(await asyncio.to_thread(maintenance(request.app).add_schedule, body, me.user, me.roles), status_code=201)
-    except LakeError as e:
-        return _err(e)
+    return await _server(request, "POST", "/schedules", await json_body(request), ok=201)
 
 
 @router.post("/schedules/pause")
 async def pause_schedule(request: Request):
     """{root, name, paused} → the schedule paused or resumed."""
-    body = await json_body(request)
-    try:
-        _admin(request)
-        return await asyncio.to_thread(maintenance(request.app).pause_schedule, str(body.get("root") or ""), str(body.get("name") or ""),
-                                       bool(body.get("paused")))
-    except LakeError as e:
-        return _err(e)
+    return await _server(request, "POST", "/schedules/pause", await json_body(request))
 
 
 @router.post("/schedules/delete")
 async def delete_schedule(request: Request):
     """{root, name} → the schedule removed from the file."""
-    body = await json_body(request)
-    try:
-        _admin(request)
-        return await asyncio.to_thread(maintenance(request.app).delete_schedule, str(body.get("root") or ""), str(body.get("name") or ""))
-    except LakeError as e:
-        return _err(e)
+    return await _server(request, "POST", "/schedules/delete", await json_body(request))

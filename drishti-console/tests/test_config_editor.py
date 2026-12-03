@@ -172,7 +172,7 @@ def test_the_resolved_paths_show_each_root_and_where_it_came_from(editor):
 def test_reset_and_restore_go_to_the_server_and_an_overridden_row_offers_them(editor):
     alice = _as(editor)
     assert alice.post("/admin/configuration/overrides/reset", json={"area": "console", "key": "ui.placeholder", "reason": "back"}).json()["state"] == "proposed"
-    assert alice.get("/admin/configuration/overrides/history", params={"area": "console", "key": "ui.placeholder"}).json()["history"][0]["id"] == "7"
+    assert alice.get("/admin/api/configuration/overrides/history", params={"area": "console", "key": "ui.placeholder"}).json()["history"][0]["id"] == "7"
     assert alice.post("/admin/configuration/overrides/restore", json={"area": "console", "key": "ui.placeholder", "revision": "7", "reason": "first was better"}).json()["kind"] == "restore"
     assert editor.state.override_calls == [("reset", {"area": "console", "key": "ui.placeholder", "revision": "", "reason": "back"}),
                                            ("restore", {"area": "console", "key": "ui.placeholder", "revision": "7", "reason": "first was better"})]

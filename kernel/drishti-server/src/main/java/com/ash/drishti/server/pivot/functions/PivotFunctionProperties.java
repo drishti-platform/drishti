@@ -43,13 +43,12 @@ public record PivotFunctionProperties(Boolean formula, Boolean sqlMacros, Boolea
      * {@code drishti.pivot.functions.python}.
      *
      * @param enabled Python functions on this node
-     * @param interpreter the Python to run (blank: drishti.python of the settings file, else python3, python on Windows)
      * @param workers worker processes in the {@code pivot-fn} pool
      * @param timeoutSeconds the longest one call (a batch, a merge) may take
      * @param memoryMb memory per worker
      * @param batchRows rows in each batch a function is fed
      */
-    public record Python(Boolean enabled, String interpreter, Integer workers, Integer timeoutSeconds, Integer memoryMb, Integer batchRows) {}
+    public record Python(Boolean enabled, Integer workers, Integer timeoutSeconds, Integer memoryMb, Integer batchRows) {}
 
     /** {@code drishti.pivot.functions.java}: plug-in jars in {@code dir}. */
     public record Java(Boolean enabled, String dir) {}
@@ -64,9 +63,8 @@ public record PivotFunctionProperties(Boolean formula, Boolean sqlMacros, Boolea
         harness = harness == null ? new Harness(null, null, null) : harness;
         harness = new Harness(harness.tolerance() == null || harness.tolerance() <= 0 ? 1e-12 : harness.tolerance(),
                 harness.seeds() == null || harness.seeds() <= 0 ? 5 : harness.seeds(), harness.maxNsPerRow() == null ? 2000L : harness.maxNsPerRow());
-        python = python == null ? new Python(false, "", 2, 30, 1024, 65_536) : python;
-        python = new Python(Boolean.TRUE.equals(python.enabled()), python.interpreter() == null ? "" : python.interpreter(),
-                python.workers() == null || python.workers() <= 0 ? 2 : python.workers(),
+        python = python == null ? new Python(false, 2, 30, 1024, 65_536) : python;
+        python = new Python(Boolean.TRUE.equals(python.enabled()), python.workers() == null || python.workers() <= 0 ? 2 : python.workers(),
                 python.timeoutSeconds() == null || python.timeoutSeconds() <= 0 ? 30 : python.timeoutSeconds(),
                 python.memoryMb() == null || python.memoryMb() <= 0 ? 1024 : python.memoryMb(),
                 python.batchRows() == null || python.batchRows() <= 0 ? 65_536 : python.batchRows());

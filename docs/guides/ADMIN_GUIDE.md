@@ -1826,13 +1826,8 @@ built-in feature). Replace the whole policy by providing your own `LlmPolicy` be
 
 #### 27.1.4.1 The model for Ask (GenUI)
 
-Ask inside Drishti (the command bar) uses one model family: **OpenAI-compatible**, the bank's own service or a vLLM / LM Studio / gateway in front of any
-model. Nothing new is built for it: `config/ai/ask_model.yaml.example` is a complete provider file (`type: openai_compatible`, `api-key: ${ENV}`, a model
-with `capabilities: [chat, tool-calls]` and prices). To turn Ask's model on, copy it without `.example`, set `enabled: true`, set `drishti.ai.enabled=true`
-(off as shipped) and give the feature `genui` its roles and limits under `drishti.ai.policy.features`. With no provider file there is no model and Ask is
-simply absent: no error. Streaming is off in this release (the call returns the whole answer). The key comes from the environment only; it is never
-printed, logged or put in an error. Limits that apply to every call: the feature's roles and per-minute rate, the daily cost cap, the call timeout
-(`timeout:` in the file; the endpoint that does not answer in time is reported as a timeout), and the prompt mask. Tool rounds per question are the Ask loop's own setting.
+Ask in the command bar uses one OpenAI-compatible provider file (`config/ai/ask_model.yaml.example`) and the policy feature `genui`. Turning it on,
+connecting the model, the limits, the cost cap, the audit and the prompt card are in [GENUI_GUIDE.md](GENUI_GUIDE.md#3-connecting-a-model).
 
 #### 27.1.5 REST
 

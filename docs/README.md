@@ -176,6 +176,7 @@ repeat.
 | If you want to… | Read |
 |---|---|
 | Create users, give roles and packs, read the audit log | [ADMIN_GUIDE.md](guides/ADMIN_GUIDE.md) |
+| Turn on GenUI, connect a model, let people ask in words and get a screen, give an outside agent a token | [GENUI_GUIDE.md](guides/GENUI_GUIDE.md) |
 | Turn a command (FRTB, EQV, …) or a pack off for everyone, with a reason; every server of a cluster follows | [ADMIN_GUIDE.md (Functions)](guides/ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off) |
 | Define roles, or switch a pack off for everyone | [USER_GUIDE.md › Administration](guides/ADMIN_GUIDE.md#29-the-admin-pages-at-a-glance) |
 | Look up any setting of any kind (server, console, connectors, packs, editions, stores) and its environment variable: the one configuration document, also at Help → Configuration | [CONFIGURATION.md](admin/CONFIGURATION.md) |

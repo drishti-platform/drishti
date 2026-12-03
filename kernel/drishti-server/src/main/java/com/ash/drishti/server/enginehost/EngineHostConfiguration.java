@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.enginehost;
 
+import com.ash.drishti.api.PythonSetting;
 import com.ash.drishti.api.Roots;
 import com.ash.drishti.engine.source.SourceRouter;
 import com.ash.drishti.enginehost.EngineHost;
@@ -32,6 +33,7 @@ import com.ash.drishti.server.engines.EngineRegistry;
 import com.ash.engine.Health;
 import com.ash.engine.LifecycleState;
 import com.ash.engine.host.HealthBoard;
+import com.ash.engine.host.process.Supervisor;
 import io.micrometer.core.instrument.FunctionCounter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -75,8 +77,29 @@ public class EngineHostConfiguration {
     /** The host rules that turn a caller into a visibility ({@code access.visibility}): the server's row rules and masks. */
     public static final Set<String> VISIBILITY_RULES = Set.of("row-rules");
 
+    /**
+     * The one worker supervisor of the node (design D7): it starts every engine's worker processes and runs the kernel's one-shot jobs
+     * (a feed run, a library check) under {@code <data>/engines/workers}, with the one interpreter {@link PythonSetting} resolves
+     * ({@code DRISHTI_PYTHON}, then {@code drishti.python}; none: Python workers are refused in words, the host starts all the same). The
+     * host sweeps what a dead run left when it starts; the bean's close ends every worker (it is destroyed after the host that uses it).
+     */
     @Bean(destroyMethod = "close")
-    public EngineHost engineHost(ConfigurableEnvironment env, SourceRouter router, PackRegistry packs, EngineCatalogue catalogue,
+    public Supervisor workerSupervisor(ConfigurableEnvironment env) {
+        return supervisor(env, System::getenv);
+    }
+
+    static Supervisor supervisor(ConfigurableEnvironment env, java.util.function.UnaryOperator<String> getenv) {
+        Path data = Path.of(env.getProperty("drishti.data.dir", Roots.data()));
+        String python = PythonSetting.resolve(null, env::getProperty, getenv);
+        String refusal = PythonSetting.refusal(python);
+        if (refusal != null) {
+            LOG.warn("workers: {}; Python workers are off until it is fixed", refusal);
+        }
+        return new Supervisor(data.resolve("engines").resolve("workers"), Supervisor.Os.current(), python);
+    }
+
+    @Bean(destroyMethod = "close")
+    public EngineHost engineHost(ConfigurableEnvironment env, Supervisor workerSupervisor, SourceRouter router, PackRegistry packs, EngineCatalogue catalogue,
             ObjectProvider<AuditLog> audit, ObjectProvider<EngineRegistry> registry,
             ObjectProvider<com.ash.drishti.server.caches.MemoryBudget> memory) {
         Path home = Roots.home();
@@ -94,7 +117,8 @@ public class EngineHostConfiguration {
                 Long.class, 60L))), KindContracts.of(manifests), PackUses.of(manifests), new ElWhere(), outputs, auditor, VISIBILITY_RULES,
                 env::resolvePlaceholders, id -> catalogue.get(id).isPresent() || registry.getIfAvailable() != null && registry.getIfAvailable().known(id),
                 EngineHostConfiguration::nextCron,
-                (id, file) -> env.getProperty("drishti.engines." + id + ".enabled", Boolean.class, file));   // the ledger above the file: the one precedence
+                (id, file) -> env.getProperty("drishti.engines." + id + ".enabled", Boolean.class, file),   // the ledger above the file: the one precedence
+                workerSupervisor);
         EngineHost host = new EngineHost(settings, EngineHost.class.getClassLoader(), ports);
         host.hostNotes(EngineHostConfiguration::linearAlgebraNotes);
         host.requestAllocMb(env.getProperty("drishti.engine-lib.request-alloc-mb", Long.class, 0L));
@@ -288,7 +312,7 @@ public class EngineHostConfiguration {
      * fault (the optional-externals rule).
      */
     @Bean
-    public HealthIndicator engineHostHealthIndicator(EngineHost host, ConfigurableEnvironment env) {
+    public HealthIndicator engineHostHealthIndicator(EngineHost host, ConfigurableEnvironment env, Supervisor workerSupervisor) {
         return () -> {
             Map<String, Object> d = new LinkedHashMap<>();
             d.put("platform", host.platform());
@@ -296,6 +320,7 @@ public class EngineHostConfiguration {
                 Health hh = last(host, h.id()).map(HealthBoard.Entry::health).orElse(Health.of(h.lifecycle(), java.time.Instant.now()));   // the board's last poll: no engine is called
                 d.put(h.id(), h.state() + (h.words().isBlank() ? "" : ": " + h.words()) + " | " + hh.state() + (hh.reasons().isEmpty() ? "" : " " + hh.reasons()));
             }
+            d.put("workers", workersRow(workerSupervisor));
             if (!host.packNotes().isEmpty()) {
                 d.put("packs", host.packNotes());
             }
@@ -306,5 +331,15 @@ public class EngineHostConfiguration {
             }
             return org.springframework.boot.actuate.health.Health.up().withDetails(d).build();
         };
+    }
+
+    /** The kernel's {@code workers} row: what the supervisor offers, the RAM its workers may hold and the engines that have workers. */
+    static Map<String, Object> workersRow(Supervisor workers) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("offers", new java.util.TreeSet<>(workers.offers()));
+        m.put("python", workers.python() == null ? "none configured" : workers.python());
+        m.put("ramBytes", workers.ramBytes());
+        m.put("engines", workers.engines());
+        return m;
     }
 }

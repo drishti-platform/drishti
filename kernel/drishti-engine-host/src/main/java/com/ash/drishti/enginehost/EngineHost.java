@@ -77,7 +77,14 @@ public final class EngineHost implements AutoCloseable {
     /** The ports a host is built with. */
     public record Ports(KindData data, KindContracts contracts, PackUses uses, WhereCompiler wheres, Outputs outputs, HostedEngine.Auditor audit,
             Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, CronNext cron,
-            java.util.function.BiPredicate<String, Boolean> switchedOn) {
+            java.util.function.BiPredicate<String, Boolean> switchedOn, com.ash.engine.host.process.Supervisor supervisor) {
+
+        /** Without a supervisor: an engine is offered no workers. */
+        public Ports(KindData data, KindContracts contracts, PackUses uses, WhereCompiler wheres, Outputs outputs, HostedEngine.Auditor audit,
+                Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, CronNext cron,
+                java.util.function.BiPredicate<String, Boolean> switchedOn) {
+            this(data, contracts, uses, wheres, outputs, audit, visibilityRules, placeholders, inTreeEngine, cron, switchedOn, null);
+        }
 
         /** Without a ledger: the engine file's switch decides. */
         public Ports(KindData data, KindContracts contracts, PackUses uses, WhereCompiler wheres, Outputs outputs, HostedEngine.Auditor audit,
@@ -344,6 +351,12 @@ public final class EngineHost implements AutoCloseable {
                     }
                 }
             }
+            if (ports.supervisor() != null) {
+                int swept = ports.supervisor().sweep();                 // a worker or job a dead run left: killed by its PID record, once, before any start
+                if (swept > 0) {
+                    LOG.warn("engines: the start sweep ended {} worker process(es) left by a run that did not end cleanly", swept);
+                }
+            }
             lib = EngineLib.scan(settings.libPath(), platform, settings.provided(), switches, licence);
             Map<String, HostedEngine> all = new LinkedHashMap<>();
             for (EngineLib.Entry e : lib.entries()) {
@@ -362,6 +375,7 @@ public final class EngineHost implements AutoCloseable {
                         ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers, spill);
                 h.onInstance(i -> board.register(h.id(), i));
                 h.watchdog(watchdog);
+                h.supervisor(ports.supervisor());
                 h.onCulprit(culpritHook);
                 h.onRefused(this::answerRefused);
                 h.hostNotes(hostNotes);            // every new instance on the board from its creation ("starting")

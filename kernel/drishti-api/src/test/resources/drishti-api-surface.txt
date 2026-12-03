@@ -497,8 +497,10 @@
   Provenance public java.time.LocalDate com.ash.drishti.api.Provenance.businessDate()
   Provenance public long com.ash.drishti.api.Provenance.generation()
   PythonSetting public static final java.lang.String com.ash.drishti.api.PythonSetting.ENV
+  PythonSetting public static final java.lang.String com.ash.drishti.api.PythonSetting.FLOOR
   PythonSetting public static final java.lang.String com.ash.drishti.api.PythonSetting.PROPERTY
   PythonSetting public static java.lang.String com.ash.drishti.api.PythonSetting.orDefault(java.lang.String)
+  PythonSetting public static java.lang.String com.ash.drishti.api.PythonSetting.refusal(java.lang.String)
   PythonSetting public static java.lang.String com.ash.drishti.api.PythonSetting.resolve(java.lang.String,java.util.function.UnaryOperator<java.lang.String>,java.util.function.UnaryOperator<java.lang.String>)
   ReadDeadline public boolean com.ash.drishti.api.ReadDeadline.abandoned()
   ReadDeadline public long com.ash.drishti.api.ReadDeadline.remainingNanos()

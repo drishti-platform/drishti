@@ -76,13 +76,18 @@ public class ComputeConfiguration {
 
     @Bean(destroyMethod = "close")
     public ComputeService computeService(ComputeSettings settings, Approvals approvals, Environment env, ObjectProvider<RunCluster> cluster,
-            ObjectProvider<com.ash.drishti.server.net.NetService> net, ObjectProvider<ConnectorManager> connectors) {
+            ObjectProvider<com.ash.drishti.server.net.NetService> net, ObjectProvider<ConnectorManager> connectors,
+            ObjectProvider<com.ash.engine.host.process.Supervisor> workers) {
         RunCluster c = cluster.getIfAvailable();
         PeerTransport peers = c == null ? PeerTransport.NONE : new NetComputePeers(c);
         com.ash.drishti.server.net.NetService n = net.getIfAvailable();
         String node = n != null && !n.plannedNodeId().isBlank() ? n.plannedNodeId() : "local";
         Path configDir = file(env).toAbsolutePath().getParent();
-        ComputeService service = new ComputeService(settings, node, configDir, approvals, peers);
+        com.ash.engine.host.process.Supervisor shared = workers.getIfAvailable();
+        if (shared != null && !java.util.Objects.equals(shared.python(), settings.interpreter())) {
+            shared = null;                                  // compute.python is not the node's interpreter: the service runs its own supervisor over it
+        }
+        ComputeService service = new ComputeService(settings, node, configDir, approvals, peers, shared);
         try {
             service.start();
         } catch (RuntimeException e) {

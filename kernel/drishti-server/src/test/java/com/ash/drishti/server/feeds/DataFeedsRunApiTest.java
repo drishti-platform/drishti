@@ -39,7 +39,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Admin, Data loads, Feeds, "Run now" over HTTP: the feed's script is started as the administrator asked (a stand-in {@code tools/drishti.py} in a
+ * Admin, Data loads, Feeds, "Run now" over HTTP: the feed's script is started (as a supervisor job) as the administrator asked (a stand-in {@code tools/drishti.py} in a
  * temporary installation writes what it was asked to a file), the run is audited, a run in progress is not started twice, and an unknown feed, a
  * name that is not a feed's and a person who is not an administrator are refused with their codes.
  */
@@ -61,7 +61,7 @@ class DataFeedsRunApiTest {
         Files.writeString(install.resolve("config/feeds/demo.yaml"), "title: Demo feed\n");
         Files.createDirectories(install.resolve("tools"));
         Files.writeString(install.resolve("tools/drishti.py"),
-                "import os, sys\nout = os.path.join(os.environ['DRISHTI_DATA_DIR'], 'ran-' + sys.argv[3] + '.txt')\n"
+                "import os, sys\nout = os.path.join(sys.argv[sys.argv.index('--data-dir') + 1], 'ran-' + sys.argv[3] + '.txt')\n"
                         + "with open(out + '.part', 'w') as f:\n    f.write(' '.join(sys.argv[1:]))\nos.replace(out + '.part', out)\n");
         r.add("drishti.feeds.config", () -> install.resolve("config/feeds").toString());
         r.add("drishti.feeds.root", install::toString);
@@ -84,7 +84,7 @@ class DataFeedsRunApiTest {
         JsonNode started = JSON.readTree(mvc.perform(post("/api/v1/admin/feeds/demo/run").header("Authorization", ada)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.started").value(true)).andExpect(jsonPath("$.feed").value("demo")).andExpect(jsonPath("$.by").value("ada"))
                 .andReturn().getResponse().getContentAsString());
-        assertThat(started.path("pid").asLong()).isPositive();
+        assertThat(started.has("pid")).as("a job's process is the supervisor's: no pid is named").isFalse();
         Path ran = data.resolve("ran-demo.txt");
         long until = System.currentTimeMillis() + 20_000;
         while (!Files.exists(ran) && System.currentTimeMillis() < until) {

@@ -139,10 +139,19 @@ class EnvironmentTest {
                 Files.write(to, z.readAllBytes());
             }
         }
-        Path py = dir.resolve("owners-python");
-        Files.writeString(py, "#!/bin/sh\nPYTHONPATH=\"" + libs + "${PYTHONPATH:+:$PYTHONPATH}\" exec \"" + TestCompute.python() + "\" \"$@\"\n");
-        assertThat(py.toFile().setExecutable(true)).isTrue();
+        Path venv = dir.resolve("owners-venv");                 // the owner's own interpreter: a virtual environment whose site folder lists his libraries
+        run(TestCompute.python(), "-m", "venv", "--without-pip", venv.toString());
+        Path py = venv.resolve("bin/python");
+        String site = run(py.toString(), "-c", "import site;print(site.getsitepackages()[0])").strip();
+        Files.writeString(Path.of(site).resolve("owner-libs.pth"), libs + "\n");
         return py.toString();
+    }
+
+    private static String run(String... command) throws Exception {
+        Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
+        String out = new String(p.getInputStream().readAllBytes());
+        assertThat(p.waitFor(60, TimeUnit.SECONDS) && p.exitValue() == 0).as(String.join(" ", command) + ": " + out).isTrue();
+        return out;
     }
 
     private ComputeSettings settingsWith(String python) {

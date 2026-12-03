@@ -18,6 +18,11 @@ package com.ash.drishti.compute.env;
 import com.ash.drishti.compute.ComputeException;
 import com.ash.drishti.compute.ComputeSettings;
 import com.ash.drishti.compute.worker.ReadOnly;
+import com.ash.engine.EngineException;
+import com.ash.engine.WorkerSpec;
+import com.ash.engine.host.process.JobResult;
+import com.ash.engine.host.process.JobSpec;
+import com.ash.engine.host.process.Supervisor;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -33,7 +38,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,7 +55,6 @@ import org.slf4j.LoggerFactory;
 public final class Environments {
 
     private static final Logger LOG = LoggerFactory.getLogger(Environments.class);
-    private static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
 
     /** A built environment: its id, folder and the build's log. */
     public record Built(String id, Path dir, List<String> log, boolean reused) {}
@@ -61,8 +64,16 @@ public final class Environments {
     private final Map<String, String> lastFailure = new ConcurrentHashMap<>();
     private volatile Duration buildTimeout = Duration.ofMinutes(15);
 
-    public Environments(ComputeSettings settings) {
+    private final Supervisor supervisor;
+
+    /**
+     * @param settings the compute settings
+     * @param supervisor the supervisor that runs the interpreter checks as jobs (its interpreter is {@code settings.interpreter()}): the one
+     *        way Drishti starts a process
+     */
+    public Environments(ComputeSettings settings, Supervisor supervisor) {
         this.settings = settings;
+        this.supervisor = supervisor;
     }
 
     public Environments buildTimeout(Duration d) {
@@ -144,7 +155,7 @@ public final class Environments {
             Files.createDirectories(work.resolve("tmp"));
             Files.createDirectories(settings.envs());
             String python = settings.interpreter();
-            Run v = run(List.of(python, "-c", "import sys;print('%d.%d'%sys.version_info[:2])"), work, log);
+            Run v = run("python-version", VERSION_PROBE, List.of(), work, log);
             if (v.exit != 0) {
                 throw fail(id, "the interpreter " + python + " cannot be run (compute.python): " + v.last());
             }
@@ -209,15 +220,16 @@ public final class Environments {
         return List.of("--index-url", url);
     }
 
+    private static final String VERSION_PROBE = "import sys\nprint('%d.%d' % sys.version_info[:2])\n";
     private static final String PROBE = "import importlib.metadata as m, sys\nfor a in sys.argv[1:]:\n    n, v = a.split('==', 1)\n"
             + "    try:\n        h = m.version(n)\n    except Exception:\n        h = None\n    if h != v:\n"
             + "        print('MISSING ' + a + ' (' + ('not installed' if h is None else h + ' is installed') + ')')\n";
 
     /** The lock's pins the interpreter has not got at their version, each in words; empty: every one is there. Nothing is installed. */
     private List<String> missing(String python, LockFile lock, Path work, List<String> log) throws IOException {
-        List<String> cmd = new ArrayList<>(List.of(python, "-c", PROBE));
-        lock.pins().forEach(p -> cmd.add(p.name() + "==" + p.version()));
-        Run r = run(cmd, work, log);
+        List<String> pins = new ArrayList<>();
+        lock.pins().forEach(p -> pins.add(p.name() + "==" + p.version()));
+        Run r = run("python-pins", PROBE, pins, work, log);
         if (r.exit != 0) {
             throw new IOException("the interpreter " + python + " could not be asked what it has installed: " + r.last());
         }
@@ -268,44 +280,28 @@ public final class Environments {
         }
     }
 
-    private Run run(List<String> cmd, Path work, List<String> log) throws IOException {
-        ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(work.toFile());
-        Map<String, String> env = pb.environment();
-        Map<String, String> keep = new LinkedHashMap<>();
-        for (String k : List.of("PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "http_proxy", "https_proxy", "no_proxy", "HTTP_PROXY",
-                "HTTPS_PROXY", "NO_PROXY")) {
-            String v = System.getenv(k);
-            if (v != null) {
-                keep.put(k, v);
-            }
-        }
-        env.clear();
-        env.putAll(keep);
-        String tmp = work.resolve("tmp").toString();
-        env.put("TMPDIR", tmp);
-        env.put("TEMP", tmp);
-        env.put("TMP", tmp);
-        env.put("HOME", work.toString());
-        env.put("USERPROFILE", work.toString());
-        env.put("PIP_CONFIG_FILE", WINDOWS ? "NUL" : "/dev/null");
-        env.put("PYTHONNOUSERSITE", "1");
-        env.put("PYTHONDONTWRITEBYTECODE", "1");
-        log.add("$ " + String.join(" ", cmd));
-        Process p = pb.start();
-        byte[] out = p.getInputStream().readAllBytes();
+    /**
+     * A probe script run as a kernel job through the supervisor (the host's interpreter, isolated mode, a clean environment, bounded by the
+     * build time-out, one at a time per work folder): its output, or the words of why it could not start.
+     */
+    private Run run(String name, String script, List<String> args, Path work, List<String> log) throws IOException {
+        Path file = work.resolve(name + ".py");
+        Files.writeString(file, script, StandardCharsets.UTF_8);
+        Path out = work.resolve(name + ".log");
+        log.add("$ " + supervisor.python() + " " + file + (args.isEmpty() ? "" : " " + String.join(" ", args)));
+        JobResult r;
         try {
-            if (!p.waitFor(buildTimeout.toMillis(), TimeUnit.MILLISECONDS)) {
-                p.destroyForcibly();
-                return new Run(-1, "timed out after " + buildTimeout.toMinutes() + " min");
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            p.destroyForcibly();
-            throw new IOException("interrupted");
+            r = supervisor.job(new JobSpec(name, WorkerSpec.Kind.PYTHON, file.toString(), args, work, List.of(), out, buildTimeout,
+                    "env-" + work.getFileName()));
+        } catch (EngineException e) {
+            return new Run(-1, e.getMessage());
         }
-        String text = new String(out, StandardCharsets.UTF_8);
+        if (r.timedOut()) {
+            return new Run(-1, "timed out after " + buildTimeout.toMinutes() + " min");
+        }
+        String text = Files.exists(out) ? Files.readString(out, StandardCharsets.UTF_8) : "";
         text.lines().forEach(log::add);
-        return new Run(p.exitValue(), text);
+        return new Run(r.exitCode(), text);
     }
 
     /** Every environment folder: id, built or not, its manifest's facts (packages, built when and by whom) and its size. */

@@ -15,6 +15,11 @@
  */
 package com.ash.drishti.server.feeds;
 
+import com.ash.engine.EngineException;
+import com.ash.engine.WorkerSpec;
+import com.ash.engine.host.process.JobResult;
+import com.ash.engine.host.process.JobSpec;
+import com.ash.engine.host.process.Supervisor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.MultiGauge;
@@ -60,7 +65,12 @@ public final class DataFeeds {
     private final Path root;
     private final String python;
     private final MultiGauge failed;
-    private ScheduledExecutorService sampler;
+    private final Supervisor supervisor;
+    private final boolean ownSupervisor;
+    /** The sampler and the Run now jobs: one pool, made on first use and ended by {@link #stop}. */
+    private ScheduledExecutorService threads;
+    /** The longest a Run now's feed may run; then the supervisor stops it. */
+    static final java.time.Duration RUN_LIMIT = java.time.Duration.ofHours(6);
 
     /**
      * @param config the feed files' folder ({@code config/feeds})
@@ -69,10 +79,22 @@ public final class DataFeeds {
      * @param python the Python Run now starts (blank: python3, python on Windows)
      */
     public DataFeeds(Path config, Path data, Path root, String python, MeterRegistry registry) {
+        this(config, data, root, python, registry, null);
+    }
+
+    /**
+     * @param supervisor the node's one worker supervisor, started with the interpreter Run now would use; null (or one with another
+     *        interpreter): the feeds make and close their own over {@code python}
+     */
+    public DataFeeds(Path config, Path data, Path root, String python, MeterRegistry registry, Supervisor supervisor) {
         this.config = config;
         this.data = data;
         this.root = root;
         this.python = python == null ? "" : python.trim();
+        String command = pythonCommand();
+        boolean shared = supervisor != null && command.equals(supervisor.python());
+        this.supervisor = shared ? supervisor : new Supervisor(data.resolve("datafeeds").resolve("workers"), Supervisor.Os.current(), command);
+        this.ownSupervisor = !shared;
         this.failed = registry == null ? null
                 : MultiGauge.builder("drishti.datafeed.failed").description("1 when a data feed's last run failed or was refused").register(registry);
     }
@@ -80,18 +102,27 @@ public final class DataFeeds {
     /** Samples the gauge now and every {@code seconds}. */
     public void start(long seconds) {
         sample();
-        sampler = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "datafeeds-sampler");
-            t.setDaemon(true);
-            return t;
-        });
-        sampler.scheduleWithFixedDelay(this::sample, seconds, seconds, TimeUnit.SECONDS);
+        pool().scheduleWithFixedDelay(this::sample, seconds, seconds, TimeUnit.SECONDS);
     }
 
-    /** Stops the sampler (the server's shutdown). */
-    public void stop() {
-        if (sampler != null) {
-            sampler.shutdownNow();
+    private synchronized ScheduledExecutorService pool() {
+        if (threads == null) {
+            threads = Executors.newScheduledThreadPool(4, r -> {
+                Thread t = new Thread(r, "datafeeds");
+                t.setDaemon(true);
+                return t;
+            });
+        }
+        return threads;
+    }
+
+    /** Stops the sampler and any Run now's job (the server's shutdown), and the supervisor the feeds made for themselves. */
+    public synchronized void stop() {
+        if (threads != null) {
+            threads.shutdownNow();
+        }
+        if (ownSupervisor) {
+            supervisor.close();
         }
     }
 
@@ -287,19 +318,46 @@ public final class DataFeeds {
         }
         Files.createDirectories(folder);
         Path log = folder.resolve("admin-run.log");
-        ProcessBuilder pb = new ProcessBuilder(pythonCommand(), script.toString(), "feed", "run", feed, "--trigger", "admin",
-                "--config", config.toAbsolutePath().normalize().toString())     // the feed files the server reads, not the command line's default
-                .directory(root.toFile()).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
-        pb.environment().put("DRISHTI_DATA_DIR", data.toAbsolutePath().normalize().toString());
-        com.ash.drishti.api.TempEnv.apply(pb.environment(), com.ash.drishti.common.TempFiles.root());
         Files.writeString(log, "---- " + Instant.now() + " Run now by " + user + "\n", StandardCharsets.UTF_8,
                 java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
-        Process p = pb.start();
-        p.onExit().thenRun(this::sample);
+        String lock = "feed:" + feed;
+        if (supervisor.running(lock)) {
+            out.put("started", false);
+            out.put("skipped", "a run of " + feed + " is in progress (job " + lock + ")");
+            return out;
+        }
+        JobSpec spec = new JobSpec("feed-" + feed, WorkerSpec.Kind.PYTHON, "drishti",
+                List.of("feed", "run", feed, "--trigger", "admin", "--config", config.toAbsolutePath().normalize().toString(),   // the feed files the server reads, not the command line's default
+                        "--data-dir", data.toAbsolutePath().normalize().toString()),
+                folder.resolve("admin-run"), List.of(root.resolve("tools")), log, RUN_LIMIT, lock);
+        pool().execute(() -> runJob(spec, log));
         out.put("started", true);
-        out.put("pid", p.pid());
         out.put("log", log.toString());
         return out;
+    }
+
+    /** A Run now's job, to its end on a pool thread: the supervisor starts and bounds the process; its refusal or failure goes to the run's log. */
+    private void runJob(JobSpec spec, Path log) {
+        try {
+            JobResult r = supervisor.job(spec);
+            if (r.timedOut()) {
+                note(log, "stopped: the run passed its limit of " + RUN_LIMIT.toHours() + " h");
+            }
+        } catch (EngineException e) {
+            note(log, e.getMessage());
+            LOG.warn("data feeds: {} did not run: {}", spec.name(), e.getMessage());
+        } finally {
+            sample();
+        }
+    }
+
+    private static void note(Path log, String words) {
+        try {
+            Files.writeString(log, "---- " + words + "\n", StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            LOG.warn("data feeds: could not write {}: {}", log, e.getMessage());
+        }
     }
 
     String pythonCommand() {

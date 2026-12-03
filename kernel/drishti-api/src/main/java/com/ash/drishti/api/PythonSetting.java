@@ -33,6 +33,8 @@ public final class PythonSetting {
     public static final String PROPERTY = "drishti.python";
     /** The variable that overrides every setting. */
     public static final String ENV = "DRISHTI_PYTHON";
+    /** The oldest Python that runs Drishti's workers and jobs ({@code major.minor}): the one constant every message and check names. */
+    public static final String FLOOR = "3.10";
 
     private PythonSetting() {
     }
@@ -62,5 +64,33 @@ public final class PythonSetting {
             return configured.strip();
         }
         return System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("windows") ? "python" : "python3";
+    }
+
+    /**
+     * Why Drishti will not run workers or jobs with this interpreter, in words, or {@code null} when it may: a path under a {@code Scripts}
+     * folder (a launcher stub of a virtual environment's installer, not a Python) or under {@code WindowsApps} (the Microsoft Store's alias,
+     * which opens the Store instead of running Python). A bare name ({@code python3}) is the PATH's and is not judged here. The supervisor
+     * judges the rest (found, a Python, at least {@link #FLOOR}).
+     */
+    public static String refusal(String interpreter) {
+        if (interpreter == null || interpreter.isBlank()) {
+            return null;
+        }
+        String path = interpreter.strip();
+        if (path.indexOf('/') < 0 && path.indexOf('\\') < 0) {
+            return null;
+        }
+        String[] parts = path.split("[/\\\\]");
+        for (int i = 0; i < parts.length - 1; i++) {
+            if (parts[i].equalsIgnoreCase("WindowsApps")) {
+                return "the interpreter " + path + " is the Microsoft Store's alias (under WindowsApps), which opens the Store instead of running "
+                        + "Python; set drishti.python (or DRISHTI_PYTHON) to a real Python " + FLOOR + " or later";
+            }
+            if (parts[i].equalsIgnoreCase("Scripts")) {
+                return "the interpreter " + path + " is under a Scripts folder (an installer's launcher, not a Python); set drishti.python "
+                        + "(or DRISHTI_PYTHON) to the Python itself, Python " + FLOOR + " or later";
+            }
+        }
+        return null;
     }
 }

@@ -46,6 +46,7 @@ import com.ash.engine.host.Problem;
 import com.ash.engine.host.Sessions;
 import com.ash.engine.host.StartChecks;
 import com.ash.engine.host.Watchdog;
+import com.ash.engine.host.process.Supervisor;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -149,6 +150,8 @@ public final class HostedEngine implements AutoCloseable {
     /** The schedule triggers whose asks run now (a fire while the last still runs is skipped, said in the log). */
     private final Set<Object> firing = ConcurrentHashMap.newKeySet();
     private volatile HostContext context;
+    /** The host's worker supervisor (Drishti's one), or null: no workers are offered. */
+    private volatile Supervisor supervisor;
     private volatile Sessions sessions;
     /**
      * The engine's slice of the host's engines pool (design S2, section 4): its floor (its own, always given), its ceiling (with the loan
@@ -520,6 +523,8 @@ public final class HostedEngine implements AutoCloseable {
         m.put("memoryBytes", live ? memoryBytes() : 0L);                // what the sessions weigh (heap), beside what is reserved
         KeptImages k = kept;
         m.put("mappedBytes", live && k != null ? k.bytes() : 0L);       // the kept images mapped: node RAM outside the heap, never in the slice
+        Supervisor sup = supervisor;
+        m.put("workersRamBytes", live && sup != null ? sup.ramBytes(id) : 0L);   // the engine's worker processes (their resident set): outside the heap and the slice
         Sessions s = sessions;
         m.put("pinned", s == null || !live ? List.of() : s.pinned().stream().map(Snapshot::text).toList());
         return m;
@@ -589,6 +594,11 @@ public final class HostedEngine implements AutoCloseable {
         Watchdog w = watchdog;
         String head = id + ": ";
         return w == null ? List.of() : w.stuckWords().stream().filter(x -> x.startsWith(head)).map(x -> x.substring(head.length())).toList();
+    }
+
+    /** The live generation's context (package: the tests ask its worker seam). */
+    HostContext context() {
+        return context;
     }
 
     /** The live generation's calls (package: the tests hold a call through it). */
@@ -803,6 +813,11 @@ public final class HostedEngine implements AutoCloseable {
         this.watchdog = w;
     }
 
+    /** The host's one worker supervisor (null: this engine is offered no workers); given before the first start. */
+    void supervisor(Supervisor s) {
+        this.supervisor = s;
+    }
+
     private void initNow(String actor) throws EngineException {
         if (!startable()) {
             throw new EngineException(code() == null ? "ENG-5033" : code(), Kind.REFUSED, id + " cannot start: " + words());
@@ -849,7 +864,9 @@ public final class HostedEngine implements AutoCloseable {
         }
         AskPool askThreads = new AskPool(id, askThreadsFor(file.limits().concurrent()), file.snapshot().hot() + 2);
         Budget b = sl.pool() == null ? new Budget(sl.floor()) : new Budget(sl.floor(), sl.ceiling(), sl.pool());
-        HostContext ctx = new HostContext(d, options, work, Clock.systemUTC(), ex, b, Map.of(), null, this::inputStamps);
+        Supervisor sup = supervisor;
+        HostContext ctx = sup == null ? new HostContext(d, options, work, Clock.systemUTC(), ex, b, Map.of(), null, this::inputStamps)
+                : new HostContext(d, options, work, Clock.systemUTC(), ex, b, Map.of(), null, this::inputStamps, sup.workersFor(id, work));
         EngineInstance inst = new EngineInstance(id, engine, jar.loader(), life, bound, askThreads);
         Watchdog dog = watchdog;
         if (dog != null) {
@@ -1126,6 +1143,10 @@ public final class HostedEngine implements AutoCloseable {
                 }
                 if (life != null) {
                     life.close();
+                }
+                Supervisor sup = supervisor;
+                if (sup != null) {
+                    sup.stop(id);                                       // the generation's worker processes end with it
                 }
                 if (bg != null) {
                     bg.leave();                                         // no longer lends nor borrows: the pool's other slices see its room

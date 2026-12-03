@@ -531,7 +531,9 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
             if (p != null) {
                 try {
                     p.refreshVersions();
-                    if (p.holdsNone(kind)) {
+                    // a switched-off system holds nothing of the kind by design: a restart cannot change that
+                    boolean off = p instanceof ConnectorInstance ci && ci.switchedOff();
+                    if (!off && p.holdsNone(kind) && !restartedEmpty(e.getKey() + "|" + kind)) {
                         stale.add(e.getKey());
                     }
                     n++;
@@ -544,8 +546,26 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
             LOG.info("connector {} holds no {} table although one was just written (opened before it existed): starting it again", name, kind);
             retry.failed(name, "holds no " + kind + " table although one was just written", false);
             retryNow(name);
+            SourcePlugin again = plugins.get(name);
+            String mark = name + "|" + kind;
+            if (again != null && again.holdsNone(kind)) {
+                // restarted and still nothing of the kind (it reads elsewhere): not tried again on every write, only after the pause
+                unproductiveRestarts.put(mark, System.nanoTime());
+            } else {
+                unproductiveRestarts.remove(mark);
+            }
         }
         return n;
+    }
+
+    /** How long a restart that found no table of the kind is not repeated by the writes that follow. */
+    static final long UNPRODUCTIVE_PAUSE_NANOS = java.util.concurrent.TimeUnit.MINUTES.toNanos(5);
+
+    private final Map<String, Long> unproductiveRestarts = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private boolean restartedEmpty(String mark) {
+        Long at = unproductiveRestarts.get(mark);
+        return at != null && System.nanoTime() - at < UNPRODUCTIVE_PAUSE_NANOS;
     }
 
     /** Hears every failure and recovery, for the audit log. */

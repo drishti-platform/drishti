@@ -377,6 +377,7 @@ files:
   - {path: 'examples/packs/logistics/guides/logistics.md', class: delete, lane: C}
   - {path: 'examples/packs/operational-risk/guides/operational-risk.md', class: delete, lane: C}
   - {path: 'examples/packs/retail-banking/guides/retail-banking.md', class: delete, lane: C}
+  - {path: 'kernel/drishti-server/src/main/resources/genui/ask_card.md', class: notdoc, lane: C}
   - {path: 'external_lib/README.md', class: note, lane: C}
   - {path: 'lib/README.md', class: note, lane: C}
   - {path: 'lib/engines/README.md', class: merge, lane: C}

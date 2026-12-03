@@ -631,8 +631,12 @@ drishti:
           - POST /api/v1/ai/mcp/*/tools/*
           - POST /api/v1/bi/ai/*
       "[genui:use]":
-        description: "GenUI for outside agents (with read): search and read the fragment catalogue and describe the tables you may open. Store, replace and delete your own boards (a board is a Sutra text, never a row). Names and shapes only, never a row; needs drishti.genui.enabled."
+        description: "GenUI for outside agents (with read): search and read the fragment catalogue and describe the tables you may open. List, read, view, store, replace and delete your own boards (a board is a Sutra text, never a row; without this scope a token does not see boards at all). Names and shapes only, never a row; needs drishti.genui.enabled."
         allow:
+          - GET /api/v1/genui/boards            # a read the scope opens: without it a token gets not found (a person's boards are theirs to hand over)
+          - GET /api/v1/genui/boards/*
+          - GET /api/v1/genui/boards/*/view
+          - GET /api/v1/genui/boards/*/version
           - POST /api/v1/genui/boards
           - PUT /api/v1/genui/boards/*
           - DELETE /api/v1/genui/boards/*
@@ -642,6 +646,7 @@ drishti:
         allow:
           - POST /api/v1/admin/ai/test
     token-never:                       # never for a token, whatever its scopes: tokens, users, sign-in, personal and collaboration state
+      - POST /api/v1/genui/boards/*/save   # Save as Sutra: a person proposes in the console (an agent's board becomes a Sutra only by a person's decision)
       - PUT /api/v1/homes/me             # the caller's own start Home: a person's choice in the console
       - POST /api/v1/homes/state         # the person's Home layout state (what they moved, hid or collapsed): personal state, saved from the console
       - POST /api/v1/homes/admin/snapshot   # Role Homes: take the snapshot now (an administrator in the console)

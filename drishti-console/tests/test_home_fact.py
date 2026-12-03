@@ -70,6 +70,7 @@ def test_home_draws_the_skeleton_tile(client, with_packs):
 def test_the_route_gives_the_servers_facts_with_links(client, backend, monkeypatch):
     async def send(method, path, ident=None, **kw):
         assert (method, path) == ("GET", "/homes/facts")
+        assert kw["params"] == {"asOf": "2026-09-30"}                  # the person's selected business date, as before
         return {"date": "2026-09-30", "facts": [ROW]}
     monkeypatch.setattr(backend, "_send", send)
     d = client.get("/api/home/fact").json()
@@ -98,3 +99,15 @@ def test_facts_switched_off_draw_no_tile(client, with_packs, monkeypatch):
     real = settings.get
     monkeypatch.setattr(settings, "get", lambda k, d=None: False if k == "ui.facts.enabled" else real(k, d))
     assert "data-dyk" not in client.get("/?home=none").text
+
+
+def test_home_draws_the_quick_cards_of_the_packs_on(client, with_packs):
+    """A card opens a command, and a pack's commands exist in the console only while the module that owns them is loaded: this needs the built
+    module packages (``python tools/drishti.py build modules``). In a checkout that was never built the cards are rightly absent; it was
+    red there on develop, which is the test's missing prerequisite, not a fault of the page."""
+    if not list((Path(__file__).resolve().parents[2] / "modules").glob("*.dmod")):
+        pytest.skip("needs the built module packages: python tools/drishti.py build modules")
+    with_packs("market-risk", "funds")
+    html = client.get("/?home=none").text
+    assert 'data-home-card="VAR BANK"' in html and 'data-home-card="FUND SPY"' in html and 'data-home-card="DATAMAP"' in html
+    assert 'data-home-card="EXP BANK"' not in html                        # counterparty-risk is off

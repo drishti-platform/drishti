@@ -95,8 +95,10 @@ async def home_fact(request: Request):
     me = getattr(request.state, "identity", None)
     if me is None:
         return JSONResponse({"date": None, "facts": []}, headers={"Cache-Control": "no-store"})
+    info = await request.app.state.business_dates.info(request.app.state.backend, me, getattr(request.state, "asof", "live"))
+    day = str((info or {}).get("selected") or (info or {}).get("current") or "")      # the person's selected business date, as before
     try:
-        answer = await request.app.state.backend._send("GET", "/homes/facts", me)
+        answer = await request.app.state.backend._send("GET", "/homes/facts", me, params={"asOf": day} if day else {})
     except BackendError:
         return JSONResponse({"date": None, "facts": []}, headers={"Cache-Control": "no-store"})
     out = fact_view.present(answer, request.app.state.glossary, await library(request))

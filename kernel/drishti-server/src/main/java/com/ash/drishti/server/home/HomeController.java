@@ -98,13 +98,25 @@ public class HomeController {
         this.facts = f;
     }
 
+    /** The date the facts are for: the one asked ({@code asOf}, the person's selected business date), else the Home clock's today. */
+    static java.time.LocalDate factDay(String asOf, java.time.LocalDate today) {
+        if (asOf == null || asOf.isBlank()) {
+            return today;
+        }
+        try {
+            return java.time.LocalDate.parse(asOf.strip());
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "asOf is a date such as 2026-09-30");
+        }
+    }
+
     /**
-     * The facts of the day for the caller ({@code home_fact}, ONE_WAY_AUDIT F12): the facts that hold on the business date for the packs they have
+     * The facts of the day for the caller ({@code home_fact}, ONE_WAY_AUDIT F12): the facts that hold on the business date (the person's selected one, {@code asOf}) for the packs they have
      * on, the day's first. For the public landing, so it needs no Home offered to them; empty when none holds or facts are off.
      */
     @GetMapping("/facts")
-    public Map<String, Object> facts(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
-        java.time.LocalDate day = clock.today();
+    public Map<String, Object> facts(@RequestParam(required = false) String asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        java.time.LocalDate day = factDay(asOf, clock.today());
         List<Map<String, Object>> rows = facts == null ? List.of() : facts.rows(new com.ash.drishti.kernel.api.home.HomeTable.Context(p, null, day, clock.previous()));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("date", day.toString());

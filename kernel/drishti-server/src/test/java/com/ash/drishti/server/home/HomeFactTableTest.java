@@ -122,4 +122,13 @@ class HomeFactTableTest {
         assertThat(t.name()).isEqualTo("home_fact");
         assertThat(Files.exists(Path.of("../../modules/banking/packs/market-risk/config/facts.yaml"))).isTrue();
     }
+
+    @Test
+    void theFactsAreForTheDateAskedElseTheHomeClocksToday() {
+        LocalDate today = LocalDate.of(2026, 10, 2);
+        assertThat(HomeController.factDay(null, today)).isEqualTo(today);
+        assertThat(HomeController.factDay(" ", today)).isEqualTo(today);
+        assertThat(HomeController.factDay("2026-09-30", today)).isEqualTo(DAY);              // the person's selected business date
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> HomeController.factDay("yesterday", today)).hasMessageContaining("asOf is a date");
+    }
 }

@@ -107,6 +107,7 @@ The table is generated from the `# reason:` line of each baseline, `ceilings.txt
 | G11 | catch (Throwable\|Error\|VirtualMachineError) only in ModuleCallGuard (server/modules/host, the module call guard) in this repository; EngineInstance and Supervisor are guarded in drishti-engine | `MicrokernelThreadGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g11.baseline` | 13 |
 | G12 | an engine is found and loaded only in EngineJar; the literal module.yaml appears only in DmodManifest (the one constant, DmodManifest.FILE) | `MicrokernelLauncherAndMemoryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g12.baseline` | 9 |
 | G13 | each containment code has a sentence in the codes file (docs/architecture/ENGINES_IN_DRISHTI.md) | `MicrokernelBoundaryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g13.baseline` | 0 |
+| Ga-doc | every shipped Sutra carries a valid doc block (summary + description; Rachana doc schema) | `SutraDocBlockGuardTest` | `testing/drishti-it/src/test/resources/guards/sutra-doc.baseline` | 0 |
 <!-- guards-table:end -->
 
 ### What each guard can and cannot show

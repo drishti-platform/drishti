@@ -20,6 +20,12 @@ import com.ash.drishti.registry.AccessRegistry;
 import com.ash.drishti.registry.ModuleManifest;
 import com.ash.drishti.server.security.Entitlements;
 import com.ash.drishti.server.security.PackAccess;
+import com.ash.drishti.rachana.LiveCompiler;
+import com.ash.drishti.server.data.DataViewService;
+import com.ash.drishti.server.tables.TablesService;
+import java.util.List;
+import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,6 +42,26 @@ public class GenUiConfiguration {
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     GenUiCatalogue genUiCatalogue(GenUiVisibility visibility) {
         return new GenUiCatalogue(GenUiSource.live(visibility::moduleOfPack));
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiData genUiData(TablesService tables, DataViewService data, Entitlements entitlements,
+            @Value("${drishti.genui.risk-packs:market-risk,counterparty-risk}") List<String> riskPacks) {
+        Set<String> packs = Set.copyOf(riskPacks.stream().map(String::strip).filter(x -> !x.isEmpty()).toList());
+        return new GenUiLiveData(tables, data, entitlements, () -> packs);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiTables genUiTables(GenUiData data, @Value("${drishti.genui.contract-words:true}") boolean words) {
+        return new GenUiTables(data, words);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiCheck genUiCheck(GenUiData data, GenUiCatalogue catalogue, GenUiVisibility visibility, @Value("${drishti.genui.check-attempts:3}") int attempts) {
+        return new GenUiCheck(data, catalogue, visibility, LiveCompiler.current(), attempts);
     }
 
     @Bean

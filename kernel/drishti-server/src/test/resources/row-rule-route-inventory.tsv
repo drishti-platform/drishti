@@ -107,6 +107,7 @@ delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/explain/Num
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/feeds/DataFeedsController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/flight/DataOutController.java	
 none	kernel/drishti-server/src/main/java/com/ash/drishti/server/genui/GenUiController.java	no row of data: fragment names and shapes only, filtered per caller by GenUiVisibility (pack and module switches, the caller's kinds)
+none	kernel/drishti-server/src/main/java/com/ash/drishti/server/genui/GenUiDataController.java	no row of data: table names, columns and the contract's words as the caller sees them (GenUiLiveData: entitlement, hidden-for, masks) and the problems of a check; never a value
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/home/HomeController.java	
 delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/kernelapi/OperationController.java	gate in a called service: prove in the i10 matrix test
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/layout/LayoutController.java	

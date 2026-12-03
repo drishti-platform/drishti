@@ -17,6 +17,16 @@
 
 ## i9c (unreleased)
 
+### GenUI: tables and the check of a Sutra, as the caller (GD2)
+
+`GET /api/v1/genui/tables` (`?query&domain&limit`) and `/tables/{name}` describe the tables the caller may use: columns, types, units, the contract's
+words, masked columns flagged (never a value, no sample row), figures of risk tables flagged `additive: false`. A table the caller may not use is
+unknown (`404`, never `403`). `POST /api/v1/genui/check` (a read-post) compiles a posted Sutra as the caller: the Rachana parser, expression
+check and table plan run over the caller's own tables and fragments, so a table or fragment they may not see is "not offered" with only their own
+names in `expected`. New rules (`RGK-1xx`): rows or addresses written by a model are refused (D6) and so is an aggregate of risk figures no contract
+calls additive (D7, applied to all risk tables because the contracts carry no machine-readable mark yet). Settings `drishti.genui.contract-words`
+(D14), `drishti.genui.check-attempts`, `drishti.genui.risk-packs`.
+
 ### GenUI: the fragment catalogue (GD1)
 
 New endpoint set for outside agents, `/api/v1/genui`, off by default (`drishti.genui.enabled`, default false; off means the routes do not

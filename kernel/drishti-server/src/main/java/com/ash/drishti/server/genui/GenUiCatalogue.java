@@ -91,6 +91,11 @@ public final class GenUiCatalogue {
             return raw.library() + "/" + raw.name() + "@" + raw.major();
         }
 
+        /** How a Sutra's {@code use:} names it (the kit's plain {@code name@N}, a library's {@code lib/name@N}). */
+        public String ref() {
+            return raw.ref();
+        }
+
         public String library() {
             return raw.library();
         }
@@ -285,6 +290,13 @@ public final class GenUiCatalogue {
         return entries().stream().filter(e -> e.library().equals(library) && e.name().equals(name) && (major == null || e.major() == major))
                 .filter(visible).max(Comparator.comparingInt(Entry::major))
                 .map(e -> e.full(tables == null || tables.isEmpty() ? null : GenUiFit.fit(e.shape, tables)));
+    }
+
+    /** Whether the caller sees a fragment a {@code use:} names ({@code lib/name@N}, the kit's {@code name@N}, or either without {@code @N}). */
+    public boolean has(String ref, Predicate<Entry> visible) {
+        boolean major = ref.contains("@");
+        return entries().stream().filter(visible).anyMatch(e -> major ? e.id().equals(ref) || e.ref().equals(ref)
+                : e.id().startsWith(ref + "@") || e.ref().startsWith(ref + "@"));
     }
 
     /** The number of fragments in the unfiltered catalogue (for the operator's overview, never for a caller). */

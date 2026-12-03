@@ -45,9 +45,14 @@ class GenUiSwitchOffTest {
     void byDefaultTheRoutesAreAbsent() throws Exception {
         assertThat(ctx.getBeanNamesForType(GenUiController.class)).isEmpty();
         assertThat(ctx.getBeanNamesForType(GenUiCatalogue.class)).isEmpty();
+        assertThat(ctx.getBeanNamesForType(GenUiDataController.class)).isEmpty();
+        assertThat(ctx.getBeanNamesForType(GenUiCheck.class)).isEmpty();
         String bearer = "Bearer " + tokens.mint("ana", List.of("trader"), 300);
         mvc.perform(post("/api/v1/genui/fragments/search").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/genui/fragments/finance/limit-table").header("Authorization", bearer)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/genui/tables").header("Authorization", bearer)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/genui/check").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content("{\"sutra\":\"x\"}"))
+                .andExpect(status().isNotFound());
     }
 }

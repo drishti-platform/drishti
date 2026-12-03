@@ -3160,6 +3160,23 @@ curl -s -X POST $B/genui/fragments/search -H 'Content-Type: application/json' -H
 
 (`doc` and `shape` are left out of the sample.) A fragment is named in a Sutra as the `use` says: `finance/limit-table@1` for a library, `name@N` for the kit, `pack/name@N` for a pack.
 
+### Tables and the check of a Sutra
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/genui/tables` | the tables the caller may use (the virtual tables whose kind they may open, that the edition shows and none of their roles is hidden from): `?query=` (words, every one must be found in a table's name, title, words or column names), `?domain=`, `?limit=` (1-50, default 20). Answers `{tables[{name, title, in-words, grain, live, dated, columns[{name, type, unit, masked, additive, in-words}], source}], more}`. `source` is `{table: name}`, what a Sutra's `data:` takes |
+| `GET` | `/genui/tables/{name}` | one table, `{tables:[it], more:false}`; `404 DRS-404` for an unknown table and for one the caller may not use alike (never `403`) |
+| `POST` | `/genui/check` | body `{sutra}` (at most 64 KiB); a read-post, so a read token may call it. Compiles the text **as the caller** and answers `{ok, problems[{code, severity, message, path, range{start{line, column}, end}, expected?}], summary, plan{fragments, libraries, tables}, attempt{n, max}, engine: "server", sutra_hash, check_token?, stop?, more?}`. `check_token` (the Sutra's hash, only when `ok`) carries no trust: publishing compiles again |
+
+A column the caller may never see is not in its table; a column they see masked is named with `masked: true` and has no sample value (no route of the set returns a value). A figure of a *risk table* (a table whose kind's pack is in `drishti.genui.risk-packs`, or tagged `risk`) carries `additive: false` unless its contract says sums of it mean something. With `drishti.genui.contract-words: false` (strict sites) a table is described by names and types only, besides those protecting flags.
+
+The check runs over the caller's own tables and fragments: a table or fragment they may not see is "not offered" or "not in the catalogue", and `expected` lists only names the caller has. Codes: `RGK-101` larger than 64 KiB, `RGK-102` not a Sutra, `RGK-103` more than 60 panels, `RGK-110` a data source a model may not write (an address, or `rows:` or `record:`: every figure on a Drishti board comes from Drishti), `RGK-111` a table that was not offered, `RGK-112` a column the offered table does not have (or a filter on a column the caller sees masked, `RCH-9161`), `RGK-114` an aggregate (`sum`, `avg`, `wavg`, `median`, `group`, `agg: sum|avg`, ...) over a risk table with a figure no contract calls additive (counts, minima and maxima are allowed), `RGK-121` a fragment the caller may not see, `RGK-130` text that looks like markup or script, `RGK-140` too many attempts (`stop: true`; `drishti.genui.check-attempts`, default 3, counted per caller and Sutra name, cleared by an ok check); the compiler's own problems keep their `RCH-` codes. A board names no entity, so the check reads the Sutra as a screen (no `match:` needed).
+
+```bash
+curl -s $B/genui/tables?query=limit -H "Authorization: Bearer $TOKEN"
+curl -s -X POST $B/genui/check -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"sutra":"rachana: 1.2\nsutra: s\nversion: 1\n..."}'
+```
+
 ## Error code table
 
 The complete list (from `ErrorCode` in `drishti-common`). The first digit groups them: 1 sources and data,

@@ -54,6 +54,16 @@ class GenUiSwitchOnTest {
         mvc.perform(get("/api/v1/genui/fragments/finance/limit-table").header("Authorization", bearer)).andExpect(status().isOk());
         mvc.perform(get("/api/v1/genui/fragments/finance/nothing").header("Authorization", bearer)).andExpect(status().isNotFound());
         assertThat(catalogue.size()).isGreaterThan(20);
+        mvc.perform(get("/api/v1/genui/tables")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/genui/check").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
+        var tables = mvc.perform(get("/api/v1/genui/tables").header("Authorization", bearer)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(tables).startsWith("{\"tables\":[");
+        mvc.perform(get("/api/v1/genui/tables/no_such_table").header("Authorization", bearer)).andExpect(status().isNotFound());
+        // a read token (a read-post) may check; the text is compiled as the caller, a table nobody offered is refused with the caller's own names
+        var checked = mvc.perform(post("/api/v1/genui/check").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sutra\":\"rachana: 1.2\\nsutra: s\\nversion: 1\\ndata:\\n  t: { table: no_such_table }\\npanels: []\\n\"}")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(checked).contains("\"ok\":false").contains("RGK-111");
     }
 
     @Test

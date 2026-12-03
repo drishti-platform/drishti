@@ -77,7 +77,7 @@ class EngineAnswerSharesTest {
             case "schema" -> schema;
             case "rows" -> rows;
             case "numbers" -> v;
-            case "isNull" -> false;
+            case "isNull", "inPlace" -> false;
             default -> throw new UnsupportedOperationException(m.getName());
         });
     }

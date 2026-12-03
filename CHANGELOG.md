@@ -17,6 +17,11 @@
 
 ## i9c (unreleased)
 
+### Start-up heap (i9c/startheap)
+
+- A server starts holding no column set: a Delta connector no longer reads each promoted table's newest-day columns into the column cache at start (about 58 MB of the full server's live set); the first search or scan of the kind loads them into the same budgeted cache, with the same answers.
+- Demo documents are read on first use of their kind: start-up indexes the catalogue only (search answers from it), `fetch`, `subscribe` and `reverse` load the asked kind (`DemoLazyLoadTest`).
+
 ### i9c item 11: the i9a gate carry-ins
 
 - `SourceRegistry.written` no longer restarts a connector whose system is switched off (it holds nothing of the kind by design), and a restart that
@@ -184,7 +189,6 @@ helper formerly named `BlasProbe` is now `BlasMultiplyProbe`.
 - Item 10: the SIMM page relook by the owner.
 - Item 11 (a to f): the listed i9b follow-ups.
 - Heap pressure with every server test in one JVM fork (10 `DRS-9502` in a single-fork banking-service run).
-- Demo documents are loaded lazily.
 
 ### The memory budget no longer holds itself
 

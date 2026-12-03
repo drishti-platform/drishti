@@ -61,7 +61,6 @@ Both operating systems; the same order.
 - An approved Admin → Configuration key is written to `application.local.yaml`, the one operator file the server writes.
 - Repeated identical risk-speed asks are answered from the cache less often than designed; the figures are the same.
 - Running every server test in one JVM needs more memory than the drill's layout; a production server is unaffected.
-- Demo documents load at start rather than on first use.
 - Planned next: facts expressions in Rachana-EL, the server's lake maintenance API, and a relook at the SIMM page.
 
 ---

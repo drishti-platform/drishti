@@ -55,14 +55,24 @@ setting; point `drishti.genui.board-url` at `/genui/boards/{id}` on the console.
 
 `lib/engines` of a build now holds seven JARs: Drishti Risk's two and the five platform engines of drishti-engines: `capacity`, `indicators`,
 `genomics-workbench`, `query` and `python` (`packaging/dist`, execution `install-platform-engines`: the same copy-to-`.part`-then-move as Risk's, the
-build stops with words when a JAR is missing; `drishti.engines.version`, `drishti.engines.home`). Each has its engine file in `config/engines/`
-(`capacity`, `indicators`, `genomics-workbench`, `query`, `python`), one switch, a floor in the engines pool and a kit that proves it against this host.
+build stops with words when a JAR is missing; `drishti.engines.version`, `drishti.engines.home`). `python` is ONE JAR (`engines-python`: the pool, the
+descriptor and the worker package). Each has its engine file in `config/engines/` (`capacity`, `indicators`, `genomics-workbench`, `query`, `python`), one
+switch, a floor in the engines pool and a kit that proves it against this host (the five kits pass on the released JARs: 9, 8, 16, 94 and 27 cases).
 `query` is shipped and switched off (decision W-2: no third query stack beside the two it will replace); `python` follows `compute.enabled`.
 The seven floors together are 0.246 of the heap and fit the engines pool at 1024m and 1536m without the scaling line (`EngineSlicesTest`).
-The pin `drishti.engines.version` is the SNAPSHOT `0.1.0-SNAPSHOT` of drishti-engines' branch `i9c/w2`; **it becomes the tag `v0.1.0` when drishti-engines
-is released at the i9c gate** (then the pin, the CI ref `ENGINES_REF` and the index repository's i9c row name the tag). The index repository lists
-drishti-engines from i9c (COMPATIBILITY Engines column, `platform.yaml`, `clone_all.py`, `build_all.py`: install order tools, Rachana, Lake, Engine, Engines,
-Risk, Drishti). No consumer moves in this lane.
+The pins are the released tags: drishti-engine `v0.1.3` (every artefact and engine-api 0.1.3: the split ends) and drishti-engines `v0.1.0` (CI `ENGINE_REF`,
+`ENGINES_REF`, `tools/drillkit/dropin.json`). The index repository lists drishti-engines from i9c (COMPATIBILITY Engines column, `platform.yaml`,
+`clone_all.py`, `build_all.py`: install order tools, Rachana, Lake, Engine, Engines, Risk, Drishti). No consumer moves in this lane.
+
+### Table files for the engines: a direct-memory budget (engine API 0.1.3)
+
+An engine's `EngineContext.tableFiles()` is now the host's (`engine-host-arrow`, the official Arrow library; engines never link Arrow): Arrow IPC files in the
+instance's work folder, in and out. Every call reserves `max(16 MB, 65,536 x columns x 64 bytes)` on ONE direct-memory budget the host names,
+`drishti.engine-lib.table-files-mb` (256; 0: no table files, the python engine is then off in words), never on an instance's heap slice: the buffers are children
+of `ArrowMemory`'s one root (busy protection sees them), the budget is a part of the Arrow exchange budget `DRISHTI_ARROW_EXCHANGE_MB`, and it is listed in the
+memory budget's off-heap pools as `engines.tablefiles`. A call the budget cannot hold is `ENG-5002` in words. A 20-column frame holds 80 MB, so the default
+fits two at once. The build's Arrow (`arrow.version`) must be the one the pinned engine API was made with (a guard test and a start-time refusal in words).
+Proof: `TableFilesHostedTest`, `ArrowVersionGuardTest` and `PythonFrameRoundTripTest` (the packaged python engine, a 20-column frame twice at once at -Xmx1024m).
 
 ### GenUI: the board store (GD3)
 

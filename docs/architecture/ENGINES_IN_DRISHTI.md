@@ -309,6 +309,14 @@ asked through the engine routes. Moving a consumer onto its engine is a lane of 
 `query` is shipped and switched off so that a third query stack is not hosted beside the two it will replace; off means gone everywhere (the engine switch
 rule): not listed as running, its route answers 404, its slice is 0. Switch it on in Admin → Engines to try it.
 
+### 8.1 Table files
+
+`EngineContext.tableFiles()` (engine API 0.1.3) is the host's own: `TableFileWiring` over `engine-host-arrow`, one `ArrowTableFiles` per instance, writing and reading
+Arrow IPC files only under the instance's work folder. Engines never link Arrow; the host's Arrow (`arrow.version`) must equal the one the pinned engine release
+was made with, which a guard test and the wiring's start check hold. The reservation of a call is direct memory on one budget, `drishti.engine-lib.table-files-mb`
+(256; 0: none, the python engine then off in words `ENG-7006`), shared by every instance first come first served, never the instance's heap slice and so never
+the floors above; buffers are children of the process's one Arrow root. The python engine's frames round trip is proven at -Xmx1024m by `PythonFrameRoundTripTest`.
+
 ## Refusal and failure words
 
 An engine's refusals and failures carry a code of the engine specification (section 11.2). The ones a person meets while operating the host:

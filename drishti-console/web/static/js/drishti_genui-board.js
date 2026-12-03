@@ -165,7 +165,7 @@
     if (document.hidden) { return; }
     call('GET', api(id, 'version')).then(function (r) {
       if (!r.ok) { if (r.status === 404) { gone(r); } return; }
-      if (r.body.version !== data.version || r.body.hash !== data.hash || r.body.kept !== data.kept) { refresh(false); }
+      if (r.body.version !== data.version) { refresh(false); }
     });
   }
   function stop() { if (timer) { g.clearInterval(timer); timer = null; } }

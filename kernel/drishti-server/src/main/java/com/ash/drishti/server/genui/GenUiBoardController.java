@@ -125,6 +125,19 @@ public class GenUiBoardController {
         return views.view(who, id, b.sutra());
     }
 
+    /**
+     * Only the newest version number of the caller's board, for a page that watches for the next one. Owner-checked and 404 as every route of the set;
+     * it logs no event (a poll is not a read of the board: {@code GET /boards/{id}} stays the audited one).
+     */
+    @GetMapping("/{id}/version")
+    public Map<String, Object> newest(@PathVariable String id, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
+        GenUiBoards.Board b = GenUiBoards.plausibleId(id) ? boards.get(who.user(), id, null).orElse(null) : null;
+        if (b == null) {
+            throw GenUiException.notFound("board");
+        }
+        return Map.of("version", b.version());
+    }
+
     @DeleteMapping("/{id}")
     public Map<String, Object> delete(@PathVariable String id, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         if (!GenUiBoards.plausibleId(id) || !boards.delete(who.user(), id)) {

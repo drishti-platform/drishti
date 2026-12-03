@@ -131,15 +131,15 @@ async def board_api(request: Request, board: str):
 
 @router.get("/api/genui/boards/{board}/version")
 async def board_version(request: Request, board: str):
-    """Only the newest version and when the board expires: what the page asks, now and then, to know whether to draw it again."""
+    """Only the newest version number: what the page asks, now and then, to know whether to draw again. The server's own probe (owner-checked,
+    not an access-log event), so a page left open does not fill the audit."""
     if not ID.match(board) or not await _on(request):
         return JSONResponse({"code": "DRS-404", "detail": "board not found"}, status_code=404, headers=NO_STORE)
     try:
-        got = await _board(request, board)
+        got = await request.app.state.backend._send("GET", f"/genui/boards/{quote(board, safe='')}/version", ident(request))
     except BackendError as e:
         return _problem(e)
-    return JSONResponse({"id": board, "version": got.get("version"), "kept": bool(got.get("kept")), "hash": got.get("sutra_hash"),
-                         "expires": "" if got.get("kept") else genui.expires_text(got.get("expires_minutes"))}, headers=NO_STORE)
+    return JSONResponse({"id": board, "version": got.get("version")}, headers=NO_STORE)
 
 
 @router.get("/api/genui/boards/{board}/raw")

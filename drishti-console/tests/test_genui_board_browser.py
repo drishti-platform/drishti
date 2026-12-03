@@ -60,6 +60,10 @@ class Server(FakeBackend):
         bare = path.partition("?")[0]
         if bare == "/genui/tables":
             return {"tables": [], "more": False}
+        if bare.startswith("/genui/boards/") and bare.endswith("/version"):
+            if self.deleted:
+                raise BackendError(404, "DRS-404", "board not found")
+            return {"version": self.version}
         if bare.startswith("/genui/boards/"):
             bid, _, tail = bare[len("/genui/boards/"):].partition("/")
             if bid != BOARD or self.deleted:

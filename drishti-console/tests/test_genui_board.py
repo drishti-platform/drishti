@@ -42,6 +42,10 @@ def serve(backend, monkeypatch, calls, mine=(BOARD,), view=VIEW, view_error=None
             return {"tables": [], "more": False}
         if path == "/genui/boards" and method == "GET":
             return {"boards": [{k: v for k, v in GOT.items() if k not in ("sutra", "question", "versions")}], "count": 1}
+        if path.startswith("/genui/boards/") and path.endswith("/version"):
+            if path.split("/")[3] not in mine:
+                raise BackendError(404, "DRS-404", "board not found")
+            return {"version": 2}
         if path.startswith("/genui/boards/"):
             rest = path[len("/genui/boards/"):]
             bid, _, tail = rest.partition("/")
@@ -57,6 +61,8 @@ def serve(backend, monkeypatch, calls, mine=(BOARD,), view=VIEW, view_error=None
                 return {**GOT, "version": 3, "kept": True}
             if method == "DELETE":
                 return {"board": bid, "deleted": True}
+        if path.startswith("/rdp/tables/") and path.endswith("/query"):
+            return {"columns": [{"name": "DESK"}], "values": [["RATES"]], "total": 1}
         if path.startswith("/rdp/tables/"):
             name = path.rsplit("/", 1)[1]
             if name in tables:
@@ -132,7 +138,7 @@ def test_a_second_user_gets_not_found_exactly_as_for_a_board_that_never_was(clie
 def test_the_version_is_all_the_live_update_asks(client, backend, monkeypatch):
     serve(backend, monkeypatch, [])
     got = client.get(f"/api/genui/boards/{BOARD}/version").json()
-    assert got == {"id": BOARD, "version": 2, "kept": False, "hash": "9f3ca71e0000", "expires": "expires in 23 h"}
+    assert got == {"id": BOARD, "version": 2}
     again = client.get(f"/api/genui/boards/{BOARD}").json()
     assert again["view"] == VIEW and again["version"] == 2 and again["sutra"] == SUTRA
 
@@ -157,6 +163,12 @@ def test_the_raw_data_is_each_tables_schema_as_the_person_and_a_refused_table_sa
     assert by["limits"] == {"table": "limits", "error": "not available to you"} and "spec" not in by["limits"]
     asked = [c for c in calls if c[1].startswith("/rdp/tables/")]
     assert [c[1] for c in asked] == ["/rdp/tables/var_by_desk", "/rdp/tables/limits"] and all(c[4] is not None for c in asked)
+
+
+def test_the_grid_reads_raw_rows_through_the_kernels_rdp_route(client, backend, monkeypatch):
+    serve(backend, monkeypatch, [])
+    r = client.post("/api/rdp/tables/var_by_desk/query", json={"limit": 10})        # a kernel route: no module owns /api/rdp
+    assert r.status_code == 200 and r.json()["values"] == [["RATES"]]
 
 
 def test_the_banner_is_one_elements_component_and_nothing_here_draws_a_view():

@@ -107,6 +107,7 @@ class GenUiBoardViewTest {
     @Autowired GenUiBoards boards;
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier tokens;
+    @Autowired com.ash.drishti.identity.AccessLog accessLog;
     final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
 
     List<String> column(com.ash.rachana.view.ViewModel v, int col) {
@@ -152,5 +153,29 @@ class GenUiBoardViewTest {
         String out = mvc.perform(get("/api/v1/genui/boards/" + broken.id() + "/view").header("Authorization", ana)).andExpect(status().isUnprocessableEntity()).andReturn().getResponse().getContentAsString();
         assertThat(out).contains("RGK-172");
         assertThatThrownBy(() -> views.view(new Principal("ana", List.of("fut-desk")), broken.id(), "not: [a sutra")).isInstanceOf(GenUiException.class);
+    }
+
+    @Test
+    void theVersionProbeIsOwnerCheckedAndLogsNothingWhileTheFullReadIsAudited() throws Exception {
+        GenUiBoards.Board mine = stored("ana", BOARD);
+        String ana = "Bearer " + tokens.mint("ana", List.of("fut-desk"), 300);
+        String bob = "Bearer " + tokens.mint("bob", List.of("all-desks"), 300);
+        accessLog.flush();
+        int before = events(mine.id());
+        String out = mvc.perform(get("/api/v1/genui/boards/" + mine.id() + "/version").header("Authorization", ana)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(json.readTree(out).path("version").asInt()).isEqualTo(mine.version());
+        assertThat(json.readTree(out).size()).isEqualTo(1);
+        accessLog.flush();
+        assertThat(events(mine.id())).as("the probe is not an access-log event").isEqualTo(before);
+        String theirs = mvc.perform(get("/api/v1/genui/boards/" + mine.id() + "/version").header("Authorization", bob)).andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+        String never = mvc.perform(get("/api/v1/genui/boards/aaaaaaaaaaaaaaaaaaaaaa/version").header("Authorization", bob)).andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+        assertThat(theirs).isEqualTo(never);
+        mvc.perform(get("/api/v1/genui/boards/" + mine.id()).header("Authorization", ana)).andExpect(status().isOk());
+        accessLog.flush();
+        assertThat(events(mine.id())).as("the full read stays audited").isEqualTo(before + 1);
+    }
+
+    int events(String board) {
+        return accessLog.find(new com.ash.drishti.identity.AccessLog.Filter(null, "genui.read", GenUiAudit.KIND, board, null, null, 100)).size();
     }
 }

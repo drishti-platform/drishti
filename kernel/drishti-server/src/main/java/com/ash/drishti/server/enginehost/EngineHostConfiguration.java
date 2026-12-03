@@ -99,6 +99,8 @@ public class EngineHostConfiguration {
         host.hostNotes(EngineHostConfiguration::linearAlgebraNotes);
         host.requestAllocMb(env.getProperty("drishti.engine-lib.request-alloc-mb", Long.class, 0L));
         memory.ifAvailable(m -> enginesPool(host, m));
+        memory.ifAvailable(m -> m.offHeap(new com.ash.drishti.server.caches.MemoryBudget.OffHeap("engines.answers.mapped", host::answersMappedBytes,
+                host::answersMappedMaximum)));                          // the spilled answers: mapped, never heap
         return host;
     }
 

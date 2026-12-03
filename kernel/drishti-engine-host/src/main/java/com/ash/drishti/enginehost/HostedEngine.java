@@ -31,6 +31,7 @@ import com.ash.engine.Visibility;
 import com.ash.engine.host.Admission;
 import com.ash.engine.host.AskPool;
 import com.ash.engine.host.AnswerCache;
+import com.ash.engine.host.AnswerSpill;
 import com.ash.engine.host.KeptImages;
 import com.ash.engine.host.Lifecycles;
 import com.ash.engine.host.Budget;
@@ -174,6 +175,8 @@ public final class HostedEngine implements AutoCloseable {
      * entries leave when an instance starts or shuts down (an options change is a new instance), when their session closes or goes stale.
      */
     private final AnswerCache answers;
+    /** Writes a big answer to a file and reads it in place (null: spilling off); the cache's eviction hook deletes the file. */
+    private final AnswerSpill spill;
     private final AtomicLong cacheHits = new AtomicLong();
     private final AtomicLong cacheMisses = new AtomicLong();
     /** The heaviest answer the cache refused lately (M1b: refused bytes are demand), and when; the hook tells the host to share again. */
@@ -218,9 +221,10 @@ public final class HostedEngine implements AutoCloseable {
     private volatile Instant since = Instant.now();
 
     HostedEngine(String id, EngineLib.Entry entry, EngineFile file, String fileProblem, EngineHostSettings settings, KindData data,
-            KindContracts contracts, WhereCompiler wheres, Outputs outputs, Auditor audit, Set<String> visibilityRules, AnswerCache answers) {
+            KindContracts contracts, WhereCompiler wheres, Outputs outputs, Auditor audit, Set<String> visibilityRules, AnswerCache answers, AnswerSpill spill) {
         this.id = id;
         this.answers = answers;
+        this.spill = spill;
         this.entry = entry;
         this.file = file;
         this.fileProblem = fileProblem;
@@ -1440,15 +1444,12 @@ public final class HostedEngine implements AutoCloseable {
     /** What an ask task installs on its thread: the session key (whose input stamps the answer names), the session and the control. */
     private record AskContext(Sessions.Key key, com.ash.engine.Session session, HostControl control) {}
 
-    /**
-     * An answer that ended after its caller left (its deadline): kept only for the generation that asked it (R4). A quarantined or
-     * switching-off generation drops it (a quarantine purged the cache; the answer must not come back into it).
-     */
+    /** An answer that ended after its caller left: kept only for the generation that asked it (R4), through the spill as any answer; a quarantined or switching-off one drops it. */
     private void kept(EngineInstance i, CallsInFlight held, Answer a, Snapshot snapshot) {
         if (instance == i && !i.quarantined() && !held.stopping()) {
             forwardLog();
             cacheMisses.incrementAndGet();
-            answers.put(a, id, snapshot.text());
+            answers.put(spill == null ? a : spill.keep(a), id, snapshot.text());   // a late answer goes through the spill like any other
         }
     }
 
@@ -1576,11 +1577,12 @@ public final class HostedEngine implements AutoCloseable {
                 Answer a = compute.run();
                 forwardLog();
                 cacheMisses.incrementAndGet();
-                AnswerCache.Kept kept = cache.put(a, id, snapshot.text());   // under its own stamp; an interim answer is never kept
-                if (kept == null && a.stamp() != null && a.status() != com.ash.engine.Status.INTERIM && AnswerCache.weigh(a) > cache.maximum()) {
-                    unmet(AnswerCache.weigh(a));                        // refused as too heavy for the share: it is demand (M1b)
+                Answer k = spill == null ? a : spill.keep(a);          // a big answer's tables move to a mapped file (the cache's hook deletes it again when it is not kept)
+                AnswerCache.Kept kept = cache.put(k, id, snapshot.text());   // under its own stamp; an interim answer is never kept
+                if (kept == null && k.stamp() != null && k.status() != com.ash.engine.Status.INTERIM && AnswerCache.weigh(k) > cache.maximum()) {
+                    unmet(AnswerCache.weigh(k));                        // refused as too heavy for the share: it is demand (M1b)
                 }
-                Flight f = new Flight(a, kept);
+                Flight f = new Flight(kept != null ? kept.answer() : a, kept);   // the kept one (read in place), else the heap answer
                 flight.complete(f);                                     // an interim answer too: the same question, the same answer
                 return f;
             } catch (EngineException | RuntimeException e) {

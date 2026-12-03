@@ -42,9 +42,13 @@ import java.util.function.Function;
  * @param poll         how often health, stats and data versions are looked at
  * @param answersBytes {@code drishti.engine-lib.answers-mb} in bytes: the most the host's one answer cache (specification 13 rule 6) keeps, every
  *                     engine's answers and what the modules derive from them; within the memory budget's {@code engine.answers} pool; 0: off
+ * @param answersSpillBytes {@code drishti.engine-lib.answers-spill-kb} in bytes (default 8 KB): a final answer weighing at least this is
+ *                     written to a file under {@code <data>/engines/<id>/answers} and read in place from its mapping, off the heap; 0: never
+ * @param answersMappedBytes {@code drishti.engine-lib.answers-mapped-mb} in bytes (default 1024): the most all engines' spilled answers
+ *                     map together (disk and page cache, never heap), shared among the engines like the heap share
  */
 public record EngineHostSettings(Path libPath, StartChecks.Trust trust, Path licenceFile, Path enginesDir, Path workRoot, Provided provided,
-        String kitMajor, Duration poll, long answersBytes) {
+        String kitMajor, Duration poll, long answersBytes, long answersSpillBytes, long answersMappedBytes) {
 
     /** The platform library versions of this build (drishti-engine-host.properties, filled from the pins of the root pom). */
     public static Provided builtProvided() {
@@ -76,7 +80,9 @@ public record EngineHostSettings(Path libPath, StartChecks.Trust trust, Path lic
                 anchored(home, value(settings, "drishti.engines.dir", configDir.resolve("engines").toString())),
                 dataDir.resolve("engines").resolve("work").toAbsolutePath().normalize(), builtProvided(), "1",
                 Duration.ofSeconds(Long.parseLong(value(settings, "drishti.engine-lib.poll-seconds", "10"))),
-                Long.parseLong(value(settings, "drishti.engine-lib.answers-mb", "256")) << 20);
+                Long.parseLong(value(settings, "drishti.engine-lib.answers-mb", "256")) << 20,
+                Long.parseLong(value(settings, "drishti.engine-lib.answers-spill-kb", "8")) << 10,
+                Long.parseLong(value(settings, "drishti.engine-lib.answers-mapped-mb", "1024")) << 20);
     }
 
     private static String value(Function<String, String> settings, String key, String dflt) {

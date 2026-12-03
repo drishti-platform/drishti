@@ -19,10 +19,12 @@ import com.ash.engine.Descriptor;
 import com.ash.engine.EngineException;
 import com.ash.engine.EngineException.Kind;
 import com.ash.engine.host.AnswerCache;
+import com.ash.engine.host.AnswerSpill;
 import com.ash.engine.host.EngineFile;
 import com.ash.engine.host.EngineLib;
 import com.ash.engine.host.EngineTemplate;
 import com.ash.engine.host.HealthBoard;
+import com.ash.engine.host.KeptImages;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -104,6 +106,8 @@ public final class EngineHost implements AutoCloseable {
      * another's; together at most {@link #answersMaximum}, split by the engines' floors (an engine switched off keeps a share of zero).
      */
     private final Map<String, AnswerCache> answerCaches = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The engines' answer files, one {@link AnswerSpill} an engine ({@code <data>/engines/<id>/answers}); empty when spilling is off. */
+    private final Map<String, AnswerSpill> answerSpills = new java.util.concurrent.ConcurrentHashMap<>();
     /** The answers' bytes together ({@code drishti.engine-lib.answers-mb}, then the memory budget's {@code engine.answers} share); 0: off. */
     private volatile long answersMaximum;
 
@@ -344,11 +348,18 @@ public final class EngineHost implements AutoCloseable {
             Map<String, HostedEngine> all = new LinkedHashMap<>();
             for (EngineLib.Entry e : lib.entries()) {
                 AnswerCache answers = answersMaximum > 0 ? new AnswerCache(answersMaximum) : null;
+                AnswerSpill spill = null;
                 if (answers != null) {
                     answerCaches.put(e.id(), answers);
+                    spill = answerSpill(e.id());
+                    if (spill != null) {
+                        answers.onEvict(k -> answerSpills.get(e.id()).drop(k.answer()));      // its file goes with its entry
+                        answerSpills.put(e.id(), spill);
+                        spill.clear();                                  // a file is never read by a later run: empty before any engine starts
+                    }
                 }
                 HostedEngine h = new HostedEngine(e.id(), e, files.get(e.id()), fileProblems.get(e.id()), settings, ports.data(), ports.contracts(),
-                        ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers);
+                        ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers, spill);
                 h.onInstance(i -> board.register(h.id(), i));
                 h.watchdog(watchdog);
                 h.onCulprit(culpritHook);
@@ -563,6 +574,18 @@ public final class EngineHost implements AutoCloseable {
         return settings.provided().line();
     }
 
+    /**
+     * The answer files of engine {@code id}, or null when spilling is off ({@code answers-spill-kb} or {@code answers-mapped-mb} 0). The
+     * mapper is the JDK's: a mapping of an answer is released when the last table reading it is collected, never by a call (an answer
+     * has no lease), so {@code HostedEngine::map}, which on Java 22 and later uses an arena closed only by hand, must not be used here.
+     */
+    private AnswerSpill answerSpill(String id) {
+        if (settings.answersSpillBytes() <= 0 || settings.answersMappedBytes() <= 0 || settings.workRoot() == null) {
+            return null;
+        }
+        return new AnswerSpill(settings.workRoot().getParent().resolve(id).resolve("answers"), KeptImages.Mapper.JDK, settings.answersSpillBytes());
+    }
+
     /** Each engine's answer cache by id (empty: off, {@code drishti.engine-lib.answers-mb} 0). */
     public Map<String, AnswerCache> answerCaches() {
         return Map.copyOf(answerCaches);
@@ -571,6 +594,22 @@ public final class EngineHost implements AutoCloseable {
     /** The answers' bytes together now. */
     public long answersBytes() {
         return answerCaches.values().stream().mapToLong(AnswerCache::bytes).sum();
+    }
+
+    /** The bytes the engines' spilled answers map together now (disk and page cache, not heap). */
+    public long answersMappedBytes() {
+        return answerCaches.values().stream().mapToLong(AnswerCache::mappedBytes).sum();
+    }
+
+    /** The most the spilled answers may map together ({@code drishti.engine-lib.answers-mapped-mb}); 0 when spilling is off. */
+    public long answersMappedMaximum() {
+        return answerSpills.isEmpty() ? 0 : settings.answersMappedBytes();
+    }
+
+    /** Answers that could not be written to a file and stayed on the heap, by engine id (never thrown: counted). */
+    public long spillFailures(String id) {
+        AnswerSpill s = answerSpills.get(id);
+        return s == null ? 0 : s.failures();
     }
 
     /** The most the answers may hold together. */
@@ -601,14 +640,21 @@ public final class EngineHost implements AutoCloseable {
         if (sum == 0) {
             for (AnswerCache c : answerCaches.values()) {
                 c.maximum(Math.max(1, answersMaximum / Math.max(1, answerCaches.size())));
+                c.maximumMapped(Math.max(1, settings.answersMappedBytes() / Math.max(1, answerCaches.size())));
             }
             return;
         }
         long[] share = answerShares(answersMaximum, weight, held, unmet);
+        long[] mapped = new long[ids.size()];
+        for (int i = 0; i < ids.size(); i++) {
+            mapped[i] = Math.max(0, answerCaches.get(ids.get(i)).mappedBytes());
+        }
+        long[] mappedShare = answerShares(settings.answersMappedBytes(), weight, mapped, new long[ids.size()]);
         for (int i = 0; i < ids.size(); i++) {
             AnswerCache c = answerCaches.get(ids.get(i));
             if (c != null) {
                 c.maximum(share[i]);
+                c.maximumMapped(mappedShare[i]);
             }
         }
     }
@@ -806,6 +852,7 @@ public final class EngineHost implements AutoCloseable {
             if (l != null) {
                 l.close();
             }
+            answerSpills.values().forEach(AnswerSpill::clear);                  // a file is never read by a later run
 
         } finally {
             lock.unlock();

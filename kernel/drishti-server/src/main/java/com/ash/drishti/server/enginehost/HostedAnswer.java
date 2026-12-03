@@ -102,16 +102,18 @@ final class HostedAnswer implements EngineAnswer {
         return (T) answered.keep(name, made, made instanceof Sized s ? s.bytes() : UNSIZED_BYTES);
     }
 
-    /** One table read in place: each column's array fetched once per reader; {@link #find} indexes kept with the answer. */
+    /** One table read in place: each column's reader made once per reader of the table; {@link #find} indexes kept with the answer. */
     private static final class Columns implements EngineTable {
 
         private final HostedAnswer owner;
         private final Table t;
-        private final Map<String, Object> arrays = new HashMap<>();
+        private final com.ash.engine.Columns cells;
+        private final Map<String, Column> readers = new HashMap<>();
 
         Columns(HostedAnswer owner, Table t) {
             this.owner = owner;
             this.t = t;
+            this.cells = t.columns();
         }
 
         @Override
@@ -129,81 +131,57 @@ final class HostedAnswer implements EngineAnswer {
             return t.rows();
         }
 
-        private Object array(String column) {
-            Object a = arrays.get(column);
-            if (a == null) {
-                ColumnSchema c = t.schema().column(column);
-                if (c == null) {
+        private Column reader(String column) {
+            Column c = readers.get(column);
+            if (c == null) {
+                ColumnSchema s = t.schema().column(column);
+                if (s == null) {
                     throw new IllegalArgumentException(name() + " has no column " + column + "; its columns are " + columns());
                 }
-                a = switch (c.carrier()) {
-                    case TEXT -> t.texts(column);
-                    case INTEGER -> t.integers(column);
-                    case NUMBER -> t.numbers(column);
-                    case FLAG -> t.flags(column);
-                    case LIST -> t.lists(column);
-                };
-                arrays.put(column, a);
+                c = new Column(cells, column, s.carrier());
+                readers.put(column, c);
             }
-            return a;
+            return c;
         }
 
         @Override
         public String text(String column, int row) {
-            return array(column) instanceof String[] s ? s[row] : t.isNull(column, row) ? null : String.valueOf(value(column, row));
+            return reader(column).text(row);
         }
 
         @Override
         public double number(String column, int row) {
-            Object a = array(column);
-            return a instanceof double[] d ? d[row] : a instanceof long[] l ? (t.isNull(column, row) ? Double.NaN : l[row]) : Double.NaN;
+            return reader(column).number(row);
         }
 
         @Override
         public long integer(String column, int row) {
-            Object a = array(column);
-            return a instanceof long[] l ? l[row] : a instanceof double[] d ? (long) d[row] : 0;
+            return reader(column).integer(row);
         }
 
         @Override
         public boolean flag(String column, int row) {
-            return array(column) instanceof boolean[] f && f[row];
+            return reader(column).flag(row);
         }
 
         @Override
         public double[] list(String column, int row) {
-            return array(column) instanceof double[][] l ? l[row] : null;
+            return reader(column).list(row);
         }
 
         @Override
         public boolean isNull(String column, int row) {
-            return t.isNull(column, row);
+            return reader(column).isNull(row);
         }
 
         @Override
         public Object value(String column, int row) {
-            if (t.isNull(column, row)) {
-                return null;
-            }
-            Object a = array(column);
-            if (a instanceof String[] s) {
-                return s[row];
-            }
-            if (a instanceof long[] l) {
-                return l[row];
-            }
-            if (a instanceof double[] d) {
-                return d[row];
-            }
-            if (a instanceof boolean[] f) {
-                return f[row];
-            }
-            return ((double[][]) a)[row];
+            return reader(column).value(row);
         }
 
         @Override
         public EngineColumn column(String column) {
-            return new Column(t, column, array(column));
+            return reader(column);
         }
 
         @Override
@@ -214,57 +192,83 @@ final class HostedAnswer implements EngineAnswer {
         }
     }
 
-    /** One column resolved once: its array read by row (the table's null flags for a cell that is not text). */
-    private record Column(Table t, String name, Object array) implements EngineColumn {
+    /**
+     * One column read through the table's {@link com.ash.engine.Columns} (buffers of the mapped file for a spilled answer, no copy of the
+     * column): the cell by carrier, the way the arrays were read before (a number of an integer column, an integer of a number column,
+     * a text of a non-text cell). A list cell is a fresh {@code double[]} each call.
+     */
+    private static final class Column implements EngineColumn {
+
+        private final com.ash.engine.Columns cells;
+        private final String name;
+        private final ColumnSchema.Carrier carrier;
+        private final java.nio.DoubleBuffer numbers;
+        private final java.nio.LongBuffer integers;
+
+        Column(com.ash.engine.Columns cells, String name, ColumnSchema.Carrier carrier) {
+            this.cells = cells;
+            this.name = name;
+            this.carrier = carrier;
+            this.numbers = carrier == ColumnSchema.Carrier.NUMBER ? cells.numbers(name) : null;
+            this.integers = carrier == ColumnSchema.Carrier.INTEGER ? cells.integers(name) : null;
+        }
+
+        @Override
+        public String name() {
+            return name;
+        }
 
         @Override
         public String text(int row) {
-            return array instanceof String[] s ? s[row] : isNull(row) ? null : String.valueOf(value(row));
+            return carrier == ColumnSchema.Carrier.TEXT ? cells.text(name, row) : isNull(row) ? null : String.valueOf(value(row));
         }
 
         @Override
         public double number(int row) {
-            return array instanceof double[] d ? d[row] : array instanceof long[] l ? (t.isNull(name, row) ? Double.NaN : l[row]) : Double.NaN;
+            return numbers != null ? numbers.get(row) : integers != null ? (isNull(row) ? Double.NaN : integers.get(row)) : Double.NaN;
         }
 
         @Override
         public long integer(int row) {
-            return array instanceof long[] l ? l[row] : array instanceof double[] d ? (long) d[row] : 0;
+            return integers != null ? integers.get(row) : numbers != null ? (long) numbers.get(row) : 0;
         }
 
         @Override
         public boolean flag(int row) {
-            return array instanceof boolean[] f && f[row];
+            return carrier == ColumnSchema.Carrier.FLAG && cells.flag(name, row);
         }
 
         @Override
         public double[] list(int row) {
-            return array instanceof double[][] l ? l[row] : null;
+            if (carrier != ColumnSchema.Carrier.LIST) {
+                return null;
+            }
+            java.nio.DoubleBuffer b = cells.list(name, row);
+            if (b == null) {
+                return null;
+            }
+            double[] out = new double[b.remaining()];
+            b.duplicate().get(out);
+            return out;
         }
 
         @Override
         public boolean isNull(int row) {
-            return t.isNull(name, row);
+            return cells.isNull(name, row);
         }
 
         @Override
         public Object value(int row) {
-            if (t.isNull(name, row)) {
+            if (isNull(row)) {
                 return null;
             }
-            if (array instanceof String[] s) {
-                return s[row];
-            }
-            if (array instanceof long[] l) {
-                return l[row];
-            }
-            if (array instanceof double[] d) {
-                return d[row];
-            }
-            if (array instanceof boolean[] f) {
-                return f[row];
-            }
-            return ((double[][]) array)[row];
+            return switch (carrier) {
+                case TEXT -> cells.text(name, row);
+                case INTEGER -> integers.get(row);
+                case NUMBER -> numbers.get(row);
+                case FLAG -> cells.flag(name, row);
+                case LIST -> list(row);
+            };
         }
     }
 

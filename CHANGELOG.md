@@ -74,6 +74,16 @@ memory budget's off-heap pools as `engines.tablefiles`. A call the budget cannot
 fits two at once. The build's Arrow (`arrow.version`) must be the one the pinned engine API was made with (a guard test and a start-time refusal in words).
 Proof: `TableFilesHostedTest`, `ArrowVersionGuardTest` and `PythonFrameRoundTripTest` (the packaged python engine, a 20-column frame twice at once at -Xmx1024m).
 
+### Engine inputs: open tables and field reads that were never answered
+
+Two host gaps the proof of the hosted engines found. An engine's OPEN input table (the python engine's frames, named by each request) listed no columns, so an
+engine that asks "which of my columns are missing" named every one; it now answers by asking (`OpenColumns`: a column is offered when a bound kind keeps it
+as a column or says nothing of its columns). And the read of a list field's items (`inputs.<name>.field`, the `indicators` engine's `macro-indicator`
+`HISTORY`) gave nothing on a Delta lake connector, which reads documents entity by entity: the whole-kind read answered "cannot", the field read ignored that
+and found no rows (`NOT_FOUND`); it now falls back to the listing and fetch the as-of read always had, and logs why when it still finds nothing. With the world-economy
+data in the lane lake `indicators` answers COMPLETE with 213 economies for GDP, and `YEAR` (text in the contract) is read as an integer by the host's conversion;
+`PlatformEnginesHostedTest` holds one economy's compound growth to the figure worked by hand from its `HISTORY`.
+
 ### GenUI: the board store (GD3)
 
 `POST /api/v1/genui/boards`, `PUT /boards/{id}`, `GET /boards`, `GET /boards/{id}` and `DELETE /boards/{id}` keep the Sutra text an agent published

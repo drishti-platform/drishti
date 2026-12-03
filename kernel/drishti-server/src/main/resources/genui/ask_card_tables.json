@@ -1,0 +1,102 @@
+{
+ "_about": "The five table shapes the Ask card's example Sutras read (columns only, from Rachana eval/fixtures): the card is checked against them at start-up and by GenUiAskCardTest.",
+ "tables": {
+  "limit_use": {
+   "columns": [
+    {
+     "name": "LIMIT_NAME",
+     "type": "text"
+    },
+    {
+     "name": "LIMIT_USD",
+     "type": "number"
+    },
+    {
+     "name": "USED_USD",
+     "type": "number"
+    },
+    {
+     "name": "OWNER",
+     "type": "text"
+    }
+   ]
+  },
+  "var_by_desk": {
+   "columns": [
+    {
+     "name": "DESK",
+     "type": "text"
+    },
+    {
+     "name": "VAR_99",
+     "type": "number"
+    },
+    {
+     "name": "VAR_99_PREV",
+     "type": "number"
+    },
+    {
+     "name": "VAR_CHANGE",
+     "type": "number"
+    }
+   ]
+  },
+  "firm_risk": {
+   "columns": [
+    {
+     "name": "AS_OF",
+     "type": "date"
+    },
+    {
+     "name": "VAR_99",
+     "type": "number"
+    },
+    {
+     "name": "VAR_99_PREV",
+     "type": "number"
+    },
+    {
+     "name": "ES_975",
+     "type": "number"
+    },
+    {
+     "name": "VAR_LIMIT",
+     "type": "number"
+    }
+   ]
+  },
+  "exposure_by_cpty": {
+   "columns": [
+    {
+     "name": "COUNTERPARTY",
+     "type": "text"
+    },
+    {
+     "name": "SECTOR",
+     "type": "text"
+    },
+    {
+     "name": "EXPOSURE_USD",
+     "type": "number",
+     "additive": true
+    },
+    {
+     "name": "PNL_USD",
+     "type": "number"
+    }
+   ]
+  },
+  "pnl_daily": {
+   "columns": [
+    {
+     "name": "BIZ_DATE",
+     "type": "date"
+    },
+    {
+     "name": "PNL_USD",
+     "type": "number"
+    }
+   ]
+  }
+ }
+}

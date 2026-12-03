@@ -25,7 +25,7 @@ import java.util.function.Supplier;
 
 /**
  * Step 8 of design 3.4: one access-log event per GenUI step that touches a board or judges a Sutra: user, action ({@code genui.publish},
- * {@code genui.read}, {@code genui.list}, {@code genui.delete}, {@code genui.expire}, {@code genui.check}), the board id, and in the detail
+ * {@code genui.read}, {@code genui.list}, {@code genui.delete}, {@code genui.expire}, {@code genui.check}, {@code genui.ask}), the board id, and in the detail
  * the version, the Sutra hash, the tables named and the verdict codes. Never a row, never the Sutra, never the question. A write is recorded
  * now (and fails the call if it cannot be recorded); a read or a check is queued, as every other read of the access log.
  */
@@ -78,6 +78,14 @@ public final class GenUiAudit {
         String d = "hash=" + result.get("sutra_hash") + " tables=" + (tables instanceof List<?> t ? String.join(",", t.stream().map(String::valueOf).toList()) : "")
                 + " verdict=" + (Boolean.TRUE.equals(result.get("ok")) ? "ok" : String.join(",", codes));
         queued.accept(event(who.user(), action, boardId, d));
+    }
+
+    /**
+     * One answer of the Ask loop (design D5): user, the board when there is one, and in the detail the card's hash, the model, rounds, checks, tokens, cost and, for a
+     * board, its tables and hash. Never the question, the model's words or a row. Recorded now: an answer that spent a model call is not allowed to go unrecorded.
+     */
+    public void ask(Principal who, String outcome, String boardId, String detail) {
+        durable.accept(event(who.user(), "genui.ask", boardId, "outcome=" + outcome + " " + detail));
     }
 
     private AccessLog.Event event(String user, String action, String id, String detail) {

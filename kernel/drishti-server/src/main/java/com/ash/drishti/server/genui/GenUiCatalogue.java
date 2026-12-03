@@ -300,6 +300,16 @@ public final class GenUiCatalogue {
     }
 
     /** The number of fragments in the unfiltered catalogue (for the operator's overview, never for a caller). */
+    /** The {@code aggregates:} of the doc of the fragment a {@code use:} names (Rachana 1.4.0), empty when it has none or the caller may not see it. */
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> aggregates(String ref, Predicate<Entry> visible) {
+        boolean major = ref.contains("@");
+        return entries().stream().filter(visible).filter(e -> major ? e.id().equals(ref) || e.ref().equals(ref) : e.id().startsWith(ref + "@") || e.ref().startsWith(ref + "@"))
+                .findFirst().map(e -> e.raw.doc().get("aggregates") instanceof List<?> l
+                        ? l.stream().filter(x -> x instanceof Map<?, ?>).map(x -> (Map<String, Object>) x).toList() : List.<Map<String, Object>>of())
+                .orElse(List.of());
+    }
+
     public int size() {
         return entries().size();
     }

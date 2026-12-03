@@ -47,11 +47,15 @@ class GenUiSwitchOffTest {
         assertThat(ctx.getBeanNamesForType(GenUiCatalogue.class)).isEmpty();
         assertThat(ctx.getBeanNamesForType(GenUiDataController.class)).isEmpty();
         assertThat(ctx.getBeanNamesForType(GenUiCheck.class)).isEmpty();
+        assertThat(ctx.getBeanNamesForType(GenUiAsk.class)).isEmpty();
+        assertThat(ctx.getBeanNamesForType(GenUiAskController.class)).isEmpty();
         String bearer = "Bearer " + tokens.mint("ana", List.of("trader"), 300);
         mvc.perform(post("/api/v1/genui/fragments/search").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/genui/fragments/finance/limit-table").header("Authorization", bearer)).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/genui/tables").header("Authorization", bearer)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/genui/ask").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content("{\"question\":\"limits\"}"))
+                .andExpect(status().isNotFound());
         mvc.perform(post("/api/v1/genui/check").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content("{\"sutra\":\"x\"}"))
                 .andExpect(status().isNotFound());
     }

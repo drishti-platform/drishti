@@ -194,11 +194,16 @@ public class GenUiBoardController {
     }
 
     private String url(String id) {
+        return boardUrl(urlTemplate, id);
+    }
+
+    /** The link of a board: the template with {id} in it, or this server's console page. */
+    static String boardUrl(String urlTemplate, String id) {
         String base = urlTemplate.isEmpty() ? ServletUriComponentsBuilder.fromCurrentContextPath().path("/genui/boards/{id}").build().toUriString() : urlTemplate;
         return base.replace("{id}", id);
     }
 
-    private static String name(String text) {
+    static String name(String text) {
         try {
             org.yaml.snakeyaml.nodes.Node root = new org.yaml.snakeyaml.Yaml(new org.yaml.snakeyaml.LoaderOptions()).compose(new java.io.StringReader(text));
             String n = GenUiCheck.nameOf(root);

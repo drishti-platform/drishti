@@ -636,6 +636,7 @@ drishti:
           - POST /api/v1/genui/boards
           - PUT /api/v1/genui/boards/*
           - DELETE /api/v1/genui/boards/*
+          - POST /api/v1/genui/ask
       "[ai:admin]":
         description: "Send a test call to a configured model (Admin -> AI). Needs the admin role."
         allow:
@@ -793,6 +794,11 @@ drishti:
     board-versions: ${DRISHTI_GENUI_BOARD_VERSIONS:10}  # versions kept per board; older ones are removed when a new one is stored
     board-sweep-minutes: ${DRISHTI_GENUI_BOARD_SWEEP_MINUTES:10}  # how often each node removes the boards whose time passed and records genui.expire
     board-url: ${DRISHTI_GENUI_BOARD_URL:}  # the link answered for a board, with {id} in it (the console page that draws it); empty: this server's /genui/boards/{id}
+    ask:                             # Ask: a question becomes a board, the loop on the server (needs drishti.ai.enabled and a model; feature genui of the AI policy); off = POST /api/v1/genui/ask does not exist
+      card: ${DRISHTI_GENUI_ASK_CARD:}  # a file with a site's own prompt card (the text between the card markers, or the whole file); empty: the built-in card. Held to the built-in card's checks; a card that fails switches Ask off
+      rounds: ${DRISHTI_GENUI_ASK_ROUNDS:8}  # model turns one question may take (design D10); the last one has no tools and must end in words
+      checks: ${DRISHTI_GENUI_ASK_CHECKS:3}  # Sutra checks one question may spend; the third failure stops the loop and the person gets the plain table
+      model: ${DRISHTI_GENUI_ASK_MODEL:}  # the model Ask uses (provider/model or a name only one provider has); empty: the AI layer's default model
   ai:                                # LLM provider layer (docs/guides/ADMIN_GUIDE.md): OFF by default, the ONE switch of all AI (MCP, Ask, BI hooks); not in this release's console
     enabled: ${DRISHTI_AI_ENABLED:false}  # turn on the LLM provider layer: provider files in drishti.ai.dir are read and models become callable
     dir: ${DRISHTI_AI_DIR:${drishti.site.dir}/ai}        # one YAML per provider: type, base-url, api-key as ${ENV}, models with logical names

@@ -57,7 +57,7 @@ class GenUiCheckCasesTest {
         try (InputStream in = getClass().getResourceAsStream("/genui/check_cases.json")) {
             file = JSON.readTree(in);
         }
-        assertThat(file.get("cases").size()).isGreaterThanOrEqualTo(12);
+        assertThat(file.get("cases").size()).isGreaterThanOrEqualTo(16);
         GenUiCatalogue catalogue = new GenUiCatalogue(GenUiSource.live(p -> null));
         for (JsonNode c : file.get("cases")) {
             String id = c.get("id").asText();
@@ -71,7 +71,7 @@ class GenUiCheckCasesTest {
             });
             GenUiCheck check = new GenUiCheck(who -> tables, catalogue, new GenUiVisibility(ALL),
                     com.ash.drishti.rachana.LiveCompiler.of(com.ash.drishti.rachana.DrishtiRachana.compiler()), 50);
-            Map<String, Object> result = check.verify(new Principal("case", List.of()), atHostLevel(c.get("sutra").asText()));
+            Map<String, Object> result = check.verify(new Principal("case", List.of()), c.get("sutra").asText());
             List<String> got = new ArrayList<>();
             for (Object p : (List<?>) result.get("problems")) {
                 Map<?, ?> m = (Map<?, ?>) p;
@@ -85,16 +85,5 @@ class GenUiCheckCasesTest {
             }
             assertThat(got).as(id + ": " + c.get("description").asText()).containsExactlyInAnyOrderElementsOf(want);
         }
-    }
-
-    /**
-     * ASSUMPTION: the kit writes its cases at Rachana level 1.3; this server pins Rachana 1.3.0 but its host runs level
-     * {@link com.ash.drishti.rachana.DrishtiRachana#LEVEL} (1.2: the host raises the level, a Rachana release alone does not), so a 1.3 Sutra is
-     * refused with RCH-2008 before the check is reached. None of the cases uses a 1.3 feature, so the {@code rachana:} line is read at the
-     * host's level; when the host runs 1.3 the text is untouched.
-     */
-    private static String atHostLevel(String sutra) {
-        String host = com.ash.drishti.rachana.DrishtiRachana.LEVEL;
-        return host.equals("1.3") ? sutra : sutra.replaceFirst("^rachana: 1\\.3\\n", "rachana: " + host + "\n");
     }
 }

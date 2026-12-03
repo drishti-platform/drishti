@@ -20,6 +20,13 @@
 ### Rachana 1.4.0 (i9c/rachana140)
 
 - Drishti pins Rachana 1.4.0 (pom, CI, Help copies of the product documents under `docs/products/rachana/v1.4.0`).
+- The server runs language level 1.3 (`DrishtiRachana.LEVEL`; Rachana's own default stays 1.2 until a host raises it). Every Sutra and fragment that
+  uses a fragment (core, finance or Drishti's own) is `rachana: 1.3`, through the generators (`corefrag.at_fragment_level`, `make_sutras.LEVEL`) and by hand
+  where hand-written; no `rachana.lock` is kept in the tree (the bundled libraries core 1.4.0 and finance 1.1.0 come from the Rachana jar). A Sutra at 1.2
+  that uses no fragment still reads. A Sutra at level 1.3 may now use `spans`, `sequence`, `thread` and `board` panels (a sample is in
+  `ViewModelSchemaTest`'s resources).
+- GenUI check cases refreshed to Rachana v1.4.0 (16 cases): the server's source check (`GenUiRules`) keeps the kit's `keeps_rows` / `outer_level`
+  (a `group(...)` source or the inside of a nested filter is not judged). `GenUiCheckCasesTest` no longer rewrites the level of a case.
 
 ### Start-up heap (i9c/startheap)
 

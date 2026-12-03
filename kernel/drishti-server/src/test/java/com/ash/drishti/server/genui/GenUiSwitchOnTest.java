@@ -42,6 +42,7 @@ class GenUiSwitchOnTest {
     @Autowired GenUiCatalogue catalogue;
     @Autowired com.ash.drishti.server.security.PackAccess packs;
     @Autowired GenUiVisibility visibility;
+    @Autowired org.springframework.context.ApplicationContext ctx;
 
     @Test
     void switchedOnTheRoutesAnswerToASignedInUserOnly() throws Exception {
@@ -54,6 +55,10 @@ class GenUiSwitchOnTest {
         mvc.perform(get("/api/v1/genui/fragments/finance/limit-table").header("Authorization", bearer)).andExpect(status().isOk());
         mvc.perform(get("/api/v1/genui/fragments/finance/nothing").header("Authorization", bearer)).andExpect(status().isNotFound());
         assertThat(catalogue.size()).isGreaterThan(20);
+        // GenUI on, AI off (the default): the Ask loop and its route do not exist
+        assertThat(ctx.getBeanNamesForType(GenUiAsk.class)).isEmpty();
+        mvc.perform(post("/api/v1/genui/ask").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content("{\"question\":\"limits\"}"))
+                .andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/genui/tables")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/v1/genui/check").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
         var tables = mvc.perform(get("/api/v1/genui/tables").header("Authorization", bearer)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

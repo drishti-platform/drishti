@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -62,18 +63,30 @@ final class GenUiRules {
     private final Node root;
     private final Map<String, GenUiData.Table> offered;
     private final Predicate<String> fragmentSeen;
+    private final Function<String, List<Map<String, Object>>> aggregatesOf;
     private final GenUiProblems out;
     private final Plan plan = new Plan();
     private final Map<String, String> alias = new LinkedHashMap<>();
+    private final Map<String, String> pendingWhere = new LinkedHashMap<>();
 
     /**
      * @param offered      the caller's tables by name
      * @param fragmentSeen whether the caller sees the fragment a {@code use:} names
      */
     GenUiRules(Node root, Map<String, GenUiData.Table> offered, Predicate<String> fragmentSeen, GenUiProblems out) {
+        this(root, offered, fragmentSeen, ref -> List.of(), out);
+    }
+
+    /**
+     * @param aggregatesOf a fragment's doc {@code aggregates:} (Rachana 1.4.0 doc schema) by the {@code use:} that names it: the figures the fragment adds up,
+     *                     averages or otherwise combines itself (design D7)
+     */
+    GenUiRules(Node root, Map<String, GenUiData.Table> offered, Predicate<String> fragmentSeen, Function<String, List<Map<String, Object>>> aggregatesOf,
+            GenUiProblems out) {
         this.root = root;
         this.offered = offered;
         this.fragmentSeen = fragmentSeen;
+        this.aggregatesOf = aggregatesOf;
         this.out = out;
     }
 
@@ -95,6 +108,7 @@ final class GenUiRules {
             }
         }
         data(get(m, "data"));
+        pendingWhere.forEach((p, w) -> masked(w, p));
         Node panels = get(m, "panels");
         int[] count = {0};
         walkPanels(panels, "/panels", count);
@@ -112,6 +126,9 @@ final class GenUiRules {
                     out.error("RGK-113", "'$." + name + "' names no data entry; data: declares " + (alias.isEmpty() ? "nothing" : alias.keySet())
                             + ": add '" + name + ": { table: <offered table> }' to data: or read one of them", p, List.copyOf(alias.keySet()));
                 }
+            }
+            if (v.contains("$.") && v.contains("@.")) {            // a source expression over a table (filter, sort, group): a display bind has no $. in it
+                masked(v, p);
             }
             Matcher f = FIELD_REF.matcher(v);
             while (f.find()) {
@@ -146,6 +163,9 @@ final class GenUiRules {
                             + " board comes from Drishti, so name an offered table ({ table: <name> })", here, null);
                 } else if (get(sm, "table") instanceof ScalarNode tn) {
                     alias.put(name, tn.getValue());
+                    if (get(sm, "where") instanceof ScalarNode w) {
+                        pendingWhere.put(here + "/where", w.getValue());
+                    }
                     table(tn.getValue(), here + "/table");
                 }
             }
@@ -175,6 +195,21 @@ final class GenUiRules {
         } else if (n instanceof SequenceNode s) {
             for (int i = 0; i < s.getValue().size(); i++) {
                 findSources(s.getValue().get(i), path + "/" + i);
+            }
+        }
+    }
+
+    /** Rule 6 of the Ask card: a column masked for the caller may be shown, never filtered, sorted or grouped on (RCH-9161, as the kit words a filter on one). */
+    private void masked(String expr, String path) {
+        TreeSet<String> done = new TreeSet<>();
+        Matcher r = ROW_REF.matcher(expr);
+        while (r.find()) {
+            String col = r.group(1);
+            for (String name : alias.values()) {
+                GenUiData.Table t = offered.get(name);
+                if (t != null && t.columns().stream().anyMatch(c -> c.name().equals(col) && c.masked()) && done.add(t.name() + "." + col)) {
+                    out.error("RCH-9161", "'" + col + "' of table '" + t.name() + "' is masked for you: it can be shown, but not filtered, sorted or grouped on", path, null);
+                }
             }
         }
     }
@@ -220,6 +255,7 @@ final class GenUiRules {
         if (!(get(panel, "with") instanceof MappingNode with)) {
             return;
         }
+        docAggregates(ref, with, here);
         for (NodeTuple t : with.getValue()) {
             if (!(t.getValueNode() instanceof MappingNode val) || !(get(val, "columns") instanceof MappingNode cols)) {
                 continue;
@@ -294,6 +330,23 @@ final class GenUiRules {
         }
     }
 
+    /** Whether an expression with an aggregate call names a column no contract calls additive (or names no column at all: then it is judged by the table). */
+    private static boolean aggregatesAFigure(String expr, List<String> read, Map<String, GenUiData.Table> risky) {
+        Matcher r = ROW_REF.matcher(expr);
+        boolean named = false;
+        while (r.find()) {
+            named = true;
+            String col = r.group(1);
+            for (String a : read) {
+                GenUiData.Table t = risky.get(a);
+                if (t.columns().stream().anyMatch(c -> c.name().equals(col) && t.nonAdditive(c))) {
+                    return true;
+                }
+            }
+        }
+        return !named;
+    }
+
     private void unit(Node n, String path, Map<String, GenUiData.Table> risky) {
         List<String> read = new ArrayList<>();
         strings(n, path, (v, p) -> risky.keySet().forEach(a -> {
@@ -308,7 +361,7 @@ final class GenUiRules {
         String why = "no contract says its figures are additive: adds and averages across nodes give wrong risk numbers (use the figure as it is, or a count, minimum or maximum)";
         strings(n, path, (v, p) -> {
             Matcher m = AGG_CALL.matcher(v);
-            if (m.find()) {
+            if (m.find() && aggregatesAFigure(v, read, risky)) {
                 out.error("RGK-114", m.group(1) + "(...) over " + of + ": " + why, p, null);
             }
         });
@@ -317,6 +370,103 @@ final class GenUiRules {
                 out.error("RGK-114", "agg: " + v + " over " + of + ": " + why, p, null);
             }
         });
+    }
+
+    // ---- D7 again: a fragment that adds up a figure itself (its doc's aggregates:) ----------------------------------------------
+
+    /**
+     * A fragment's doc says which figures it sums, averages or otherwise combines itself ({@code aggregates: [{function, of, in-words}]}, Rachana 1.4.0):
+     * {@code of: rows.value} is the column the Sutra maps onto the fragment's {@code value}, {@code of: columns} the measure columns marked {@code total: true},
+     * {@code of: measure} the column a plain parameter names. A {@code sum}, an {@code average} and a {@code choice} (the parameter {@code agg}, sum unless it says
+     * min, max or count) over a figure no contract calls additive is refused as an expression's {@code sum(...)} is (RGK-114); counts, minima and maxima are allowed.
+     */
+    private void docAggregates(String ref, MappingNode with, String here) {
+        for (Map<String, Object> a : aggregatesOf.apply(ref)) {
+            String fn = String.valueOf(a.get("function")).toLowerCase(java.util.Locale.ROOT);
+            String of = String.valueOf(a.get("of"));
+            if (!combines(fn, with)) {
+                continue;
+            }
+            int dot = of.indexOf('.');
+            String param = dot < 0 ? of : of.substring(0, dot);
+            Node n = get(with, param);
+            List<String[]> hits = new ArrayList<>();                  // column name, path
+            GenUiData.Table tab;
+            if (dot >= 0) {
+                tab = n == null ? null : tableOf(n);
+                if (n instanceof MappingNode nm && get(nm, "columns") instanceof MappingNode cols && get(cols, of.substring(dot + 1)) instanceof ScalarNode c) {
+                    hits.add(new String[] {c.getValue(), here + "/with/" + param + "/columns/" + of.substring(dot + 1)});
+                }
+            } else {
+                tab = tableOf(get(with, "rows"));
+                if (tab == null) {
+                    tab = soleTable(with);
+                }
+                if (n instanceof ScalarNode c) {
+                    hits.add(new String[] {c.getValue(), here + "/with/" + param});
+                } else if (n instanceof SequenceNode items) {
+                    for (int i = 0; i < items.getValue().size(); i++) {
+                        if (items.getValue().get(i) instanceof MappingNode im && get(im, "bind") instanceof ScalarNode b && get(im, "total") instanceof ScalarNode tot
+                                && tot.getValue().equals("true") && b.getValue().startsWith("@.")) {
+                            hits.add(new String[] {b.getValue().substring(2), here + "/with/" + param + "/" + i + "/bind"});
+                        }
+                    }
+                } else if (n == null) {                                  // a concept ("measure"), not a parameter: the plain values that name a column
+                    for (NodeTuple t : with.getValue()) {
+                        if (t.getValueNode() instanceof ScalarNode c) {
+                            hits.add(new String[] {c.getValue(), here + "/with/" + text(t.getKeyNode())});
+                        }
+                    }
+                }
+            }
+            if (tab == null) {
+                continue;
+            }
+            for (String[] h : hits) {
+                for (GenUiData.Col col : tab.columns()) {
+                    if (col.name().equals(h[0]) && tab.nonAdditive(col)) {
+                        out.error("RGK-114", ref + " " + fn + "s " + col.name() + " of " + tab.name() + " itself (" + a.get("in-words") + "): no contract says its figures"
+                                + " are additive, so a total or an average would be wrong risk (show the rows as supplied with a fragment that does not add them up)",
+                                h[1], null);
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean combines(String function, MappingNode with) {
+        return switch (function) {
+            case "sum", "average", "avg" -> true;
+            case "choice" -> !(get(with, "agg") instanceof ScalarNode agg) || !Set.of("min", "max", "count").contains(agg.getValue().toLowerCase(java.util.Locale.ROOT));
+            default -> false;                                  // count, min, max: allowed
+        };
+    }
+
+    /** The one offered table a table parameter reads ({@code $.t}, a filter or a sort of it): a source that builds its own rows has no table to judge. */
+    private GenUiData.Table tableOf(Node n) {
+        String src = n instanceof ScalarNode s ? s.getValue() : n instanceof MappingNode m && get(m, "from") instanceof ScalarNode f ? f.getValue() : "";
+        TreeSet<String> refs = new TreeSet<>();
+        Matcher m = TABLE_REF.matcher(src);
+        while (m.find()) {
+            refs.add(m.group(1));
+        }
+        if (refs.size() != 1 || !keepsRows(src)) {
+            return null;
+        }
+        return offered.get(alias.getOrDefault(refs.first(), refs.first()));
+    }
+
+    private GenUiData.Table soleTable(MappingNode with) {
+        GenUiData.Table found = null;
+        for (NodeTuple t : with.getValue()) {
+            GenUiData.Table x = t.getValueNode() instanceof MappingNode || t.getValueNode() instanceof ScalarNode ? tableOf(t.getValueNode()) : null;
+            if (x != null && (found == null || found == x)) {
+                found = x;
+            } else if (x != null) {
+                return null;
+            }
+        }
+        return found;
     }
 
     // ---- the YAML, walked ------------------------------------------------------------------------------------------------------

@@ -83,6 +83,22 @@ public class GenUiConfiguration {
         return GenUiAudit.of(accessLog);
     }
 
+    /** The prompt card, read once and held to its checks over the five table shapes it teaches (a site's own card through drishti.genui.ask.card is held to the same). */
+    @Bean
+    @ConditionalOnProperty(name = {"drishti.genui.enabled", "drishti.ai.enabled"}, havingValue = "true")
+    GenUiAskCard genUiAskCard(GenUiCatalogue catalogue, @Value("${drishti.genui.ask.card:}") String override) {
+        return GenUiAskCard.load(override, GenUiAskCard.checker(GenUiAskCard.tables(), catalogue, LiveCompiler.current()));
+    }
+
+    /** The Ask loop (design D5): on the AI layer, feature genui; present only with both switches on. */
+    @Bean
+    @ConditionalOnProperty(name = {"drishti.genui.enabled", "drishti.ai.enabled"}, havingValue = "true")
+    GenUiAsk genUiAsk(com.ash.drishti.ai.llm.LLMFactory factory, GenUiCatalogue catalogue, GenUiVisibility visibility, GenUiData data, GenUiTables tables, GenUiCheck check,
+            GenUiBoards boards, GenUiAudit audit, GenUiAskCard card, @Value("${drishti.genui.ask.rounds:8}") int rounds, @Value("${drishti.genui.ask.checks:3}") int checks,
+            @Value("${drishti.genui.ask.model:}") String model) {
+        return new GenUiAsk(factory, catalogue, visibility, data, tables, check, boards, audit, card, new GenUiAsk.Settings(rounds, checks, model));
+    }
+
     /** Removes the boards whose time passed and records each (every node runs it; a board is removed, and recorded, by one). */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")

@@ -158,7 +158,7 @@ public final class GenUiCheck {
         Map<String, GenUiData.Table> offered = new TreeMap<>();
         mine.forEach(t -> offered.put(t.name(), t));
         var visible = visibility.of(who);
-        GenUiRules.Plan plan = new GenUiRules(root, offered, ref -> catalogue.has(ref, visible), problems).run();
+        GenUiRules.Plan plan = new GenUiRules(root, offered, ref -> catalogue.has(ref, visible), ref -> catalogue.aggregates(ref, visible), problems).run();
         planOut.tables().addAll(plan.tables());
         planOut.fragments().addAll(plan.fragments());
         planOut.libraries().addAll(plan.libraries());

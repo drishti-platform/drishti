@@ -323,7 +323,11 @@ public final class GenUiBoards {
                 c.commit();
                 return out;
             } catch (SQLException | RuntimeException e) {
-                c.rollback();
+                try {
+                    c.rollback();
+                } catch (SQLException again) {      // the database already rolled it back (SQLite, on a busy timeout): the first error is the one to report
+                    e.addSuppressed(again);
+                }
                 throw e;
             }
         } catch (SQLException e) {

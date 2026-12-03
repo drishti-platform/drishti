@@ -196,7 +196,11 @@ class EngineSlicesTest {
      */
     @Test
     void theSevenShippedEngineFilesFitTheEnginesPoolAtOneAndAHalfGigabytesAndAt1024m() throws IOException {
-        Path folder = Path.of("").toAbsolutePath().resolve("../../config/engines").normalize();
+        String root = System.getProperty("lake.repo.root");       // anchored on lake.repo.root (TestPathsGuardTest), never the working folder
+        if (root == null) {
+            throw new IllegalStateException("lake.repo.root is not set: run the test through Maven (the root pom names it)");
+        }
+        Path folder = Path.of(root).resolve("config/engines").normalize();
         java.util.regex.Pattern share = java.util.regex.Pattern.compile("(?m)^\\s+memory-share:\\s*([0-9.]+)");
         java.util.Map<String, Double> shares = new java.util.TreeMap<>();
         try (java.util.stream.Stream<Path> files = Files.list(folder)) {

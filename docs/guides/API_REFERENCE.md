@@ -3223,6 +3223,22 @@ The page is drawn by the Drishti Elements painter from the ViewModel of `GET /ge
 
 A board is private to its author: another person's link, an unknown id and an expired board all show the console's not-found page, the same page. The page asks `GET /genui/boards/{id}/version` every 15 seconds while it is visible and draws again when another version was published, so an agent's next version appears without a reload.
 
+### Ask: a question becomes a board
+
+`POST /genui/ask` runs the Ask loop on the server: a person's question is answered by a model that composes one Sutra from the fragments and tables the services above give, **as the signed-in user**. The route exists only while both `drishti.genui.enabled` and `drishti.ai.enabled` are true (otherwise `404`); the model is reached through the AI layer with feature `genui`, so the AI policy's roles, masks, per-user limits, daily cost cap and audit apply. The model sees names and shapes only (never a row) and the prompt card of the server (`genui/ask_card.md`, or the file named by `drishti.genui.ask.card`; a card that fails its checks switches Ask off).
+
+| Method | Path | Notes |
+|---|---|---|
+| `POST` | `/genui/ask` | body `{question}` (at most 400 characters). Answer `{outcome, message, rounds, checks, board?, version?, tables?, url?}`. Needs scope `genui:use` for a token. |
+
+`outcome` is one of: `published` (the checked Sutra is the caller's own board, `url` opens it; `message` is one sentence), `fallback` (the loop ran out of checks or rounds, or the model chose `FALLBACK: <table>`: the server drew a plain table of a table the caller was offered, every unmasked column, nothing computed), `declined` (the data is not there, or the request is a total of a figure that is not additive, or not a view: `message` says so in words), `ask` (the model asks which of two tables or columns is meant), `refused` (the AI policy or the model said no, in words: a role, a rate, the daily cost cap; or the board cap is reached) and `switched-off` (no usable prompt card or no model configured). A reply with none of the four endings is `declined`, never shown raw.
+
+Limits: at most `drishti.genui.ask.rounds` model turns (8) and `drishti.genui.ask.checks` checks (3); each tool result tells the model `budget: {rounds_left, checks_left}`, the third failed check says `stop: true` (`RGK-140`), and the last turn has no tools. A model never writes rows (`RGK-110`), never publishes text that did not pass a check (`RGK-171`), and cannot filter, sort or group on a masked column (`RCH-9161`) or add up a figure no contract calls additive (`RGK-114`, also when a fragment does it itself: its doc `aggregates:`). The board is a normal one: author only, 24 hours, "generated" banner. One access-log event `genui.ask` per answer records the user, the board, the card's hash, the model, rounds, checks, tokens and cost, never the question, the model's words or a row.
+
+```bash
+curl -s -X POST $B/genui/ask -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"question":"which desks carry the most VaR?"}'
+```
+
 ## Error code table
 
 The complete list (from `ErrorCode` in `drishti-common`). The first digit groups them: 1 sources and data,

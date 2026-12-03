@@ -57,6 +57,11 @@ class GenUiApiShapeTest {
         }
 
         @Override
+        public String moduleOfPack(String pack) {
+            return pack.equals("risk") ? "banking" : null;
+        }
+
+        @Override
         public boolean packVisible(Principal who, String pack) {
             return switch (who.user()) {
                 case "banker" -> true;

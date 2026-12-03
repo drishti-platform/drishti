@@ -36,6 +36,9 @@ public final class GenUiVisibility {
          * kinds) the caller's roles may open at least one of them. A pack that owns no kind, a fragment-only pack, needs no role.
          */
         boolean packVisible(Principal who, String pack);
+
+        /** The module that owns the pack (a manifest lists it), or null. */
+        String moduleOfPack(String pack);
     }
 
     private final Access access;
@@ -46,11 +49,16 @@ public final class GenUiVisibility {
 
     /** The test of one caller, for one request. */
     public Predicate<GenUiCatalogue.Entry> of(Principal who) {
-        return e -> {
-            if (e.pack() == null) {
-                return true;
-            }
-            return (e.module() == null || access.moduleOn(e.module())) && access.packVisible(who, e.pack());
-        };
+        return e -> sees(who, e.pack(), e.module());
+    }
+
+    /** Whether the caller sees what belongs to {@code pack} (null: platform or site vocabulary, everyone's) and {@code module} (null: none). */
+    public boolean sees(Principal who, String pack, String module) {
+        return pack == null || (module == null || access.moduleOn(module)) && access.packVisible(who, pack);
+    }
+
+    /** The module that owns the pack, or null. */
+    public String moduleOfPack(String pack) {
+        return access.moduleOfPack(pack);
     }
 }

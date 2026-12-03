@@ -27,6 +27,14 @@ answers `404` exactly as an unknown fragment does (never `403`). Ranking runs ov
 New scope `genui:use` (defined; the board routes join it later). New classes `GenUiCatalogue`, `GenUiFit`, `GenUiSource`, `GenUiVisibility`,
 `GenUiController`, `GenUiConfiguration` in `com.ash.drishti.server.genui`. See API_REFERENCE section 41.
 
+The ranking and shape-fit cases live in one file, `src/test/resources/genui/ranking_cases.json` (from the Rachana kit's catalogue tests,
+commit 72a01214), and `GenUiRankingCasesTest` runs every case through `GenUiCatalogue`, so the kit's Python ranker and Drishti's cannot drift.
+The Java ranker (`GenUiFit`, the scoring in `GenUiCatalogue`) is to move into Rachana's Java library later, so that one owner holds the rules.
+
+`GET /api/v1/sutras/library` and `GET /api/v1/ui-kit` now apply the same visibility rule (`GenUiVisibility`): a pack fragment of a pack or module
+that is off, hidden or not active for the caller, or whose data kinds the caller's roles may not open, is absent from the listing and from the
+single read (unseen = unknown). The answers keep their shape.
+
 ### The BLAS probe child (MK-7)
 
 The server no longer loads the bundled OpenBLAS before it has been proved in a short-lived child `java` run through the node's one worker

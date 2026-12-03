@@ -25,17 +25,17 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * The GenUI endpoint set's beans, present only while {@code drishti.genui.enabled} is true (default false): off means the controller, the
- * catalogue and the rule do not exist, so the routes are absent, not refused.
+ * The GenUI endpoint set's beans. The visibility rule is always there (the fragment listings of the UI kit and Sutra library apply it too: a
+ * fragment the caller may not see is absent); the catalogue and the controller exist only while {@code drishti.genui.enabled} is true
+ * (default false), so off means the routes are absent, not refused.
  */
 @Configuration
-@ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
 public class GenUiConfiguration {
 
     @Bean
-    GenUiCatalogue genUiCatalogue(AccessRegistry registry) {
-        return new GenUiCatalogue(GenUiSource.live(pack -> registry.modules().stream().map(m -> registry.manifest(m.id()))
-                .flatMap(java.util.Optional::stream).filter(m -> m.packs().contains(pack)).map(ModuleManifest::id).findFirst().orElse(null)));
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiCatalogue genUiCatalogue(GenUiVisibility visibility) {
+        return new GenUiCatalogue(GenUiSource.live(visibility::moduleOfPack));
     }
 
     @Bean
@@ -44,6 +44,12 @@ public class GenUiConfiguration {
             @Override
             public boolean moduleOn(String module) {
                 return registry.moduleOn(module);
+            }
+
+            @Override
+            public String moduleOfPack(String pack) {
+                return registry.modules().stream().map(m -> registry.manifest(m.id())).flatMap(java.util.Optional::stream)
+                        .filter(m -> m.packs().contains(pack)).map(ModuleManifest::id).findFirst().orElse(null);
             }
 
             @Override

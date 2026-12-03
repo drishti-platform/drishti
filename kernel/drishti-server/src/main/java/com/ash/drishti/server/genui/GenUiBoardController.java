@@ -182,7 +182,7 @@ public class GenUiBoardController {
     static String docProblem(String text) {
         Object root;
         try {
-            root = new org.yaml.snakeyaml.Yaml(new org.yaml.snakeyaml.LoaderOptions()).load(text);
+            root = GenUiYaml.load(text);
         } catch (RuntimeException e) {
             return "it is not YAML";
         }
@@ -272,7 +272,7 @@ public class GenUiBoardController {
 
     static String name(String text) {
         try {
-            org.yaml.snakeyaml.nodes.Node root = new org.yaml.snakeyaml.Yaml(new org.yaml.snakeyaml.LoaderOptions()).compose(new java.io.StringReader(text));
+            org.yaml.snakeyaml.nodes.Node root = GenUiYaml.compose(text);
             String n = GenUiCheck.nameOf(root);
             return n.isEmpty() ? "board" : n.length() > 200 ? n.substring(0, 200) : n;
         } catch (RuntimeException e) {

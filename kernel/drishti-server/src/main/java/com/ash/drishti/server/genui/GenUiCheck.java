@@ -33,8 +33,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Supplier;
-import org.yaml.snakeyaml.LoaderOptions;
-import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.nodes.Node;
 
@@ -91,7 +89,7 @@ public final class GenUiCheck {
         boolean tooBig = text.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES;
         if (!tooBig) {
             try {
-                root = new Yaml(new LoaderOptions()).compose(new java.io.StringReader(text));
+                root = GenUiYaml.compose(text);
             } catch (YAMLException e) {
                 root = null;
             }

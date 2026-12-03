@@ -29,8 +29,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.yaml.snakeyaml.LoaderOptions;
-import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.nodes.MappingNode;
 import org.yaml.snakeyaml.nodes.Node;
 import org.yaml.snakeyaml.nodes.NodeTuple;
@@ -202,7 +200,7 @@ public final class GenUiAskCard {
     private static void obeys(String block, int n, List<String> why) {
         Node root;
         try {
-            root = new Yaml(new LoaderOptions()).compose(new java.io.StringReader(block));
+            root = GenUiYaml.compose(block);
         } catch (RuntimeException e) {
             why.add("example " + n + " is not YAML");
             return;

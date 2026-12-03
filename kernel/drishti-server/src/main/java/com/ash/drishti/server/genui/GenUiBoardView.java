@@ -28,12 +28,9 @@ import com.ash.rachana.control.ControlValues;
 import com.ash.rachana.model.Sutra;
 import com.ash.rachana.parse.SutraParser;
 import com.ash.rachana.view.ViewModel;
-import java.io.StringReader;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
-import org.yaml.snakeyaml.LoaderOptions;
-import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.nodes.Node;
 
 /**
@@ -65,7 +62,7 @@ public final class GenUiBoardView {
     public ViewModel view(Principal who, String board, String text) {
         Sutra sutra;
         try {
-            Node root = new Yaml(new LoaderOptions()).compose(new StringReader(text));
+            Node root = GenUiYaml.compose(text);
             sutra = DrishtiRachana.parser().parse(GenUiCheck.asScreen(text, root), SutraParser.STUDIO, "genui");
         } catch (SutraException e) {
             throw new GenUiException(422, "RGK-172", "the board's Sutra no longer compiles: " + e.getMessage());

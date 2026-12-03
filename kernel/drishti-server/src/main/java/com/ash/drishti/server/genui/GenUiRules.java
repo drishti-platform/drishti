@@ -46,11 +46,17 @@ final class GenUiRules {
     private static final Pattern FIELD_REF = Pattern.compile("\\$\\.([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)");
     private static final Pattern TABLE_REF = Pattern.compile("\\$\\.([A-Za-z_][A-Za-z0-9_]*)");
     private static final Pattern ROW_REF = Pattern.compile("@\\.([A-Za-z_][A-Za-z0-9_]*)");
-    /** Calls that add up or average what they are given ({@code group} sums by default). */
-    private static final Pattern AGG_CALL = Pattern.compile("\\b(sum|avg|wavg|sum_once|avg_once|median|percentile|variance|stddev|variance_pop|stddev_pop|"
-            + "moving_sum|moving_avg|sum_by|avg_by|avg_over|group)\\s*\\(");
-    private static final Set<String> AGG_NAMES = Set.of("sum", "avg", "wavg", "sum_once", "avg_once", "median", "percentile", "variance", "stddev",
-            "variance_pop", "stddev_pop");
+    /** Any call, {@code name(}: which of them combine rows is decided by {@link #combines}. */
+    private static final Pattern CALL = Pattern.compile("\\b([A-Za-z_][A-Za-z0-9_]*)\\s*\\(");
+    /**
+     * Design D7 is an allow-list: over a table with a figure no contract calls additive, only these aggregates are allowed (they pick or count
+     * rows and add nothing up); any other aggregate, whatever Rachana knows by that name now or later, is refused.
+     */
+    static final Set<String> ADDITIVE_SAFE = Set.of("count", "count_distinct", "distinct", "nmiss", "min", "max", "first", "last", "mode");
+    /** Combining names the engine knows beyond what {@code Catalogue} resolves: the measure-level functions and the grouping call. */
+    private static final Set<String> COMBINING = Set.of("group", "sum_once", "count_once", "avg_once", "measure", "cell", "ratio", "convert", "related", "related_rows", "fx",
+            "avg_by", "sum_by", "min_by", "max_by", "avg_over", "calc", "share_of", "parent_of", "as_of", "ytd", "mtd", "qtd", "prior_period", "same_period_last_year", "running",
+            "fiscal_ytd", "lag", "lead", "rank", "dense_rank", "percent_rank", "moving_avg", "moving_sum", "moving_min", "moving_max", "latest", "earliest", "opening", "closing");
     private static final Set<String> NOT_UNITS = Set.of("data", "libraries", "doc", "rachana", "sutra", "version");
 
     /** What the Sutra reads: the tables, fragments and libraries it names. */
@@ -312,6 +318,12 @@ final class GenUiRules {
                 risky.put(e.getKey(), t);
             }
         }
+        for (String name : sourceTables(top)) {                // a panel's own source: { table } is read like an alias (key: the table's name with a mark)
+            GenUiData.Table t = offered.get(name);
+            if (t != null && t.columns().stream().anyMatch(t::nonAdditive)) {
+                risky.put(SOURCE + name, t);
+            }
+        }
         if (risky.isEmpty()) {
             return;
         }
@@ -327,6 +339,33 @@ final class GenUiRules {
             } else {
                 unit(t.getValueNode(), "/" + k, risky);
             }
+        }
+    }
+
+    private static final String SOURCE = "source:";
+
+    /** The tables named by {@code source: { table: x }} anywhere under the top-level keys that are not data or metadata. */
+    private static Set<String> sourceTables(MappingNode top) {
+        Set<String> out = new TreeSet<>();
+        for (NodeTuple t : top.getValue()) {
+            if (!NOT_UNITS.contains(text(t.getKeyNode()))) {
+                collectSources(t.getValueNode(), out);
+            }
+        }
+        return out;
+    }
+
+    private static void collectSources(Node n, Set<String> out) {
+        if (n instanceof MappingNode m) {
+            for (NodeTuple t : m.getValue()) {
+                if (text(t.getKeyNode()).equals("source") && t.getValueNode() instanceof MappingNode s && get(s, "table") instanceof ScalarNode tn) {
+                    out.add(tn.getValue());
+                } else {
+                    collectSources(t.getValueNode(), out);
+                }
+            }
+        } else if (n instanceof SequenceNode s) {
+            s.getValue().forEach(x -> collectSources(x, out));
         }
     }
 
@@ -347,26 +386,56 @@ final class GenUiRules {
         return !named;
     }
 
+    /** Whether {@code name(} combines rows into a figure and is not on the allow-list: a name Rachana's aggregate catalogue resolves, or a measure-level function. */
+    static boolean combines(String name) {
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        if (ADDITIVE_SAFE.contains(n)) {
+            return false;
+        }
+        if (COMBINING.contains(n)) {
+            return true;
+        }
+        try {
+            return com.ash.rachana.agg.Catalogue.of(n, List.of(), List.of(), List.of()).isPresent();
+        } catch (RuntimeException e) {
+            return true;                                       // it resolves but wants arguments: it is an aggregate
+        }
+    }
+
+    /** The first refused combining call of an expression, or null. */
+    private static String refusedCall(String expr) {
+        Matcher m = CALL.matcher(expr);
+        while (m.find()) {
+            if (combines(m.group(1))) {
+                return m.group(1);
+            }
+        }
+        return null;
+    }
+
     private void unit(Node n, String path, Map<String, GenUiData.Table> risky) {
         List<String> read = new ArrayList<>();
         strings(n, path, (v, p) -> risky.keySet().forEach(a -> {
-            if (Pattern.compile("\\$\\." + Pattern.quote(a) + "(?![A-Za-z0-9_])").matcher(v).find() && !read.contains(a)) {
+            if (!a.startsWith(SOURCE) && Pattern.compile("\\$\\." + Pattern.quote(a) + "(?![A-Za-z0-9_])").matcher(v).find() && !read.contains(a)) {
                 read.add(a);
             }
         }));
+        Set<String> own = new TreeSet<>();
+        collectSources(n, own);
+        own.stream().filter(t -> risky.containsKey(SOURCE + t)).forEach(t -> read.add(SOURCE + t));
         if (read.isEmpty()) {
             return;
         }
         String of = String.join(", ", read.stream().map(a -> risky.get(a).name()).distinct().toList());
         String why = "no contract says its figures are additive: adds and averages across nodes give wrong risk numbers (use the figure as it is, or a count, minimum or maximum)";
         strings(n, path, (v, p) -> {
-            Matcher m = AGG_CALL.matcher(v);
-            if (m.find() && aggregatesAFigure(v, read, risky)) {
-                out.error("RGK-114", m.group(1) + "(...) over " + of + ": " + why, p, null);
+            String call = refusedCall(v);
+            if (call != null && aggregatesAFigure(v, read, risky)) {
+                out.error("RGK-114", call + "(...) over " + of + ": " + why, p, null);
             }
         });
         keyed(n, path, "agg", (v, p) -> {
-            if (AGG_NAMES.contains(v.toLowerCase(java.util.Locale.ROOT))) {
+            if (!ADDITIVE_SAFE.contains(v.toLowerCase(java.util.Locale.ROOT))) {
                 out.error("RGK-114", "agg: " + v + " over " + of + ": " + why, p, null);
             }
         });

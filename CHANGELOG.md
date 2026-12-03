@@ -17,6 +17,13 @@
 
 ## i9c (unreleased)
 
+### i9c drill tooling: a resume reruns what changed main code reaches; pre-flight checks
+
+`drill.sh --resume` at a newer commit carries over the journal's passed tests except those the changed main sources reach (every class of a
+changed Java module and its users, the console and tools files `affected.classify` names), so a module whose main code changed and whose tests did
+not is rerun. New `tools/drillkit/drill_readiness.py`: pyarrow, offline BOMs, disk and stale `*-m2`, `DRISHTI_LOCAL_MAVEN_REPO`, cluster ports
+18783-18785, the exec jar and module packages; the drill takes `cluster-ports.lock`. TEST_HARNESS.md 3.10a.
+
 ### i9c GenUI P4, lane GL: the model provider for Ask (G5)
 
 - The OpenAI-compatible family is proven end to end as Ask will use it: provider file, registry, gateway with the policy, `LLMFactory`, against a fake server

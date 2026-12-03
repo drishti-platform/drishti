@@ -235,4 +235,18 @@ public final class NativeBlas implements LinearAlgebra {
             return null;
         }
     }
+
+    /** The bundled library's jar as a short fingerprint (name, size, time): what a recorded probe verdict is for ({@link BlasProbe#key}). */
+    static String jarFingerprint() {
+        try {
+            var src = org.bytedeco.openblas.global.openblas_nolapack.class.getProtectionDomain().getCodeSource();
+            if (src != null && "file".equals(src.getLocation().getProtocol())) {
+                Path p = Path.of(src.getLocation().toURI());
+                return p.getFileName() + ":" + Files.size(p) + ":" + Files.getLastModifiedTime(p).toMillis();
+            }
+            return String.valueOf(src == null ? "" : src.getLocation());
+        } catch (IOException | java.net.URISyntaxException | RuntimeException e) {
+            return "?";
+        }
+    }
 }

@@ -174,7 +174,7 @@ public final class BlasProbeRunner {
         m.put("at", Instant.now().toString());
         try {
             Files.createDirectories(cacheDir);
-            Path tmp = Files.createTempFile(cacheDir, "probe-verdict", ".tmp");
+            Path tmp = com.ash.drishti.common.TempFiles.createFile(cacheDir, "probe-verdict", ".tmp");
             JSON.writeValue(tmp.toFile(), m);
             Files.move(tmp, verdictFile(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
@@ -288,7 +288,7 @@ public final class BlasProbeRunner {
                 }
                 Path to = lib.resolve(Long.toHexString(e.getSize() * 31 + e.getCrc()) + "-" + base);
                 if (!Files.isRegularFile(to) || Files.size(to) != e.getSize()) {
-                    Path tmp = Files.createTempFile(lib, "copy", ".tmp");
+                    Path tmp = com.ash.drishti.common.TempFiles.createFile(lib, "copy", ".tmp");
                     try (var in = jar.getInputStream(e)) {
                         Files.copy(in, tmp, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                     }

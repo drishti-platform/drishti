@@ -15,13 +15,11 @@
  */
 package com.ash.drishti.compute.linalg;
 
+import com.ash.tools.codec.Hashes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.util.HexFormat;
-import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
@@ -86,26 +84,9 @@ public final class BlasProbe {
      * the JVM's {@code java.vm.version} and the threads per call. A change of any is a new key: the library is checked again.
      */
     public static String key(Blas.Settings st) {
-        String text = String.join("|", String.valueOf(NativeBlas.bundledVersion()), jarFingerprint(), cpu(),
+        String text = String.join("|", String.valueOf(NativeBlas.bundledVersion()), NativeBlas.jarFingerprint(), cpu(),
                 System.getProperty("java.vm.version", ""), "threads=1", "call=" + st.maxCallBytes());
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8))).substring(0, 32);
-        } catch (java.security.NoSuchAlgorithmException e) {
-            return Integer.toHexString(text.hashCode());
-        }
-    }
-
-    private static String jarFingerprint() {
-        try {
-            var src = org.bytedeco.openblas.global.openblas_nolapack.class.getProtectionDomain().getCodeSource();
-            if (src != null && "file".equals(src.getLocation().getProtocol())) {
-                Path p = Path.of(src.getLocation().toURI());
-                return p.getFileName() + ":" + Files.size(p) + ":" + Files.getLastModifiedTime(p).toMillis();
-            }
-            return String.valueOf(src == null ? "" : src.getLocation());
-        } catch (IOException | java.net.URISyntaxException | RuntimeException e) {
-            return "?";
-        }
+        return Hashes.sha256Hex(text).substring(0, 32);
     }
 
     /** The CPU's model line ({@code /proc/cpuinfo} on Linux, {@code PROCESSOR_IDENTIFIER} on Windows), else the architecture. */
@@ -130,10 +111,5 @@ public final class BlasProbe {
     /** True where a native build is bundled (64-bit Linux or Windows on x86-64): elsewhere nothing is tried, so nothing is probed. */
     public static boolean supported() {
         return NativeBlas.unsupported(System.getProperty("os.name", ""), System.getProperty("os.arch", ""), System.getProperty("sun.arch.data.model")) == null;
-    }
-
-    /** The classes the child needs, for a class path assembled by hand (the executable JAR's case). */
-    public static List<Class<?>> needed() {
-        return List.of(Blas.class, org.bytedeco.javacpp.Loader.class, org.bytedeco.openblas.global.openblas_nolapack.class);
     }
 }

@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * What a Home fact needs of Rachana-EL beyond Core's own functions (docs/architecture/HOME_FACTS.md; ONE_WAY_AUDIT F12): {@code pairs},
+ * What a Home fact needs of Rachana-EL beyond Core's own functions (ONE_WAY_AUDIT F12): {@code pairs},
  * {@code common} and {@code overlap}, found by {@link java.util.ServiceLoader}. Everything else a fact reads is Core's: a filter
  * {@code xs[?id == v]}, {@code map}, {@code flatten}, {@code first}, {@code sort} with {@code take}, {@code upper}, {@code ratio}
  * and {@code sum} (Core owns those names; a provider may not give one again). Lists in, values out; a list that is not one, or has nothing

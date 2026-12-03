@@ -49,10 +49,13 @@ public class GenUiAskController {
 
     /**
      * Whether Ask is here: an answer (with the route present only while both switches are on) is the console's one cheap read to decide whether its command bar
-     * offers {@code ask}. It runs no model, writes no board and logs no event; a server with GenUI or AI off has no such route (404).
+     * offers {@code ask}. It runs no model, writes no board and logs no event; a server with GenUI or AI off, with no model configured or with a refused prompt card answers 404 (server-wide facts only, so the console may keep the answer per server).
      */
     @org.springframework.web.bind.annotation.GetMapping("/ask")
     public Map<String, Object> available() {
+        if (!ask.available()) {
+            throw GenUiException.notFound("ask");                        // no usable card or no model: Ask is absent, as with the switches off
+        }
         return Map.of("available", true, "max_question", MAX_QUESTION);
     }
 

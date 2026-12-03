@@ -108,6 +108,8 @@ class GenUiAskTest {
         final Deque<ObjectNode> steps = new ArrayDeque<>();
         final List<JsonNode> requests = new CopyOnWriteArrayList<>();
         final List<String> raw = new CopyOnWriteArrayList<>();
+        /** When set, a reply waits until it is released (a slow model). */
+        volatile java.util.concurrent.CountDownLatch gate;
 
         Scripted() throws IOException {
             server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -118,6 +120,14 @@ class GenUiAskTest {
                     raw.add(body);
                     requests.add(JSON.readTree(body));
                     ObjectNode s = steps.poll();
+                    java.util.concurrent.CountDownLatch g = gate;
+                    if (g != null) {
+                        try {
+                            g.await(20, java.util.concurrent.TimeUnit.SECONDS);
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                    }
                     out = JSON.writeValueAsBytes(s == null ? text("DECLINED: the script ended.") : s);
                 } else {
                     out = "{\"data\":[]}".getBytes(StandardCharsets.UTF_8);
@@ -421,7 +431,7 @@ class GenUiAskTest {
         GenUiAskCard refused = GenUiAskCard.refused("example 1 does not check clean");
         GenUiAsk.Answer a = ask(0, GenUiAsk.Settings.defaults(), refused).ask(ann(), QUESTION);
         assertThat(a.outcome()).isEqualTo("switched-off");
-        assertThat(a.message()).contains("switched off").contains("example 1");
+        assertThat(a.message()).contains("switched off").contains("administrator").contains("server log").doesNotContain("example 1");
         assertThat(llm.requests).isEmpty();
         Files.delete(dir.resolve("bank.yaml"));
         LlmRegistry none = new LlmRegistry(ProviderFactories.discover(List.of()), () -> ProviderConfigLoader.load(dir, k -> null), "");
@@ -432,6 +442,68 @@ class GenUiAskTest {
         GenUiAsk.Answer b = off.ask(ann(), QUESTION);
         assertThat(b.outcome()).isEqualTo("switched-off");
         assertThat(b.message()).contains("switched off").contains("no chat model");
+    }
+
+    @Test
+    void aUserHasOneQuestionInFlightAndTheSlotIsFreedAtTheEnd() throws Exception {
+        llm.then(text("DECLINED: slow one."));
+        java.util.concurrent.CountDownLatch gate = new java.util.concurrent.CountDownLatch(1);
+        llm.gate = gate;
+        GenUiAsk a = ask();
+        java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            java.util.concurrent.Future<GenUiAsk.Answer> first = ex.submit(() -> a.ask(ann(), QUESTION));
+            long until = System.currentTimeMillis() + 15_000;
+            while (llm.requests.isEmpty() && System.currentTimeMillis() < until) {
+                Thread.sleep(10);
+            }
+            assertThat(llm.requests).as("the first question is in the model's hands").hasSize(1);
+            GenUiAsk.Answer second = a.ask(ann(), QUESTION);
+            assertThat(second.outcome()).isEqualTo("refused");
+            assertThat(second.message()).contains("one question at a time");
+            assertThat(llm.requests).as("the second spent no model call").hasSize(1);
+            gate.countDown();
+            assertThat(first.get(20, java.util.concurrent.TimeUnit.SECONDS).outcome()).isEqualTo("declined");
+            llm.gate = null;
+            assertThat(a.ask(ann(), QUESTION).outcome()).as("the slot is free again").isNotEqualTo("refused");
+        } finally {
+            gate.countDown();
+            ex.shutdownNow();
+        }
+    }
+
+    @Test
+    void theShippedPolicyLimitsAskPerUserPerMinute() throws Exception {
+        Object root;
+        try (java.io.InputStream in = getClass().getResourceAsStream("/application.yaml")) {
+            root = new org.yaml.snakeyaml.Yaml().load(in);
+        }
+        Object v = root;
+        for (String k : List.of("drishti", "ai", "policy", "features", "[genui]", "per-user-per-minute")) {
+            v = v instanceof Map<?, ?> m ? m.get(k) : null;
+        }
+        assertThat(v).as("drishti.ai.policy.features.[genui].per-user-per-minute as shipped").isEqualTo(24);
+    }
+
+    @Test
+    void theProbeAnswersOnlyWhenACardAndAModelAreThereAndARefusalShowsNoServerPath() throws Exception {
+        assertThat(new GenUiAskController(ask(), "").available()).containsEntry("available", true);
+        GenUiAsk badCard = ask(0, GenUiAsk.Settings.defaults(), GenUiAskCard.refused("example 1 does not check clean"));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new GenUiAskController(badCard, "").available()).isInstanceOf(GenUiException.class)
+                .satisfies(e -> assertThat(((GenUiException) e).status()).isEqualTo(404));
+        GenUiAskCard missing = GenUiAskCard.load(dir.resolve("secret-place").resolve("card.md").toString(), GenUiAskCard.checker(GenUiAskCard.tables(),
+                new GenUiCatalogue(GenUiSource.live(pk -> null)), com.ash.drishti.rachana.LiveCompiler.of(com.ash.drishti.rachana.DrishtiRachana.compiler())));
+        GenUiAsk.Answer a = ask(0, GenUiAsk.Settings.defaults(), missing).ask(ann(), QUESTION);
+        assertThat(a.outcome()).isEqualTo("switched-off");
+        assertThat(a.message()).doesNotContain("secret-place").doesNotContain(dir.toString());
+        Files.delete(dir.resolve("bank.yaml"));
+        LlmRegistry none = new LlmRegistry(ProviderFactories.discover(List.of()), () -> ProviderConfigLoader.load(dir, k -> null), "");
+        none.reload();
+        GenUiCatalogue catalogue = new GenUiCatalogue(GenUiSource.live(pk -> null));
+        GenUiAsk off = new GenUiAsk(new LLMFactory(new LlmGateway(none, com.ash.drishti.ai.LlmPolicy.none()), Duration.ofSeconds(5)), catalogue, new GenUiVisibility(ALL), DATA,
+                new GenUiTables(DATA, true), null, boards, new GenUiAudit(events::add, events::add, java.time.Instant::now), card(), GenUiAsk.Settings.defaults());
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new GenUiAskController(off, "").available()).isInstanceOf(GenUiException.class)
+                .satisfies(e -> assertThat(((GenUiException) e).status()).isEqualTo(404));
     }
 
     @Test

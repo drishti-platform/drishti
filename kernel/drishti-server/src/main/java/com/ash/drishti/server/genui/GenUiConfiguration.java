@@ -87,7 +87,11 @@ public class GenUiConfiguration {
     @Bean
     @ConditionalOnProperty(name = {"drishti.genui.enabled", "drishti.ai.enabled"}, havingValue = "true")
     GenUiAskCard genUiAskCard(GenUiCatalogue catalogue, @Value("${drishti.genui.ask.card:}") String override) {
-        return GenUiAskCard.load(override, GenUiAskCard.checker(GenUiAskCard.tables(), catalogue, LiveCompiler.current()));
+        GenUiAskCard card = GenUiAskCard.load(override, GenUiAskCard.checker(GenUiAskCard.tables(), catalogue, LiveCompiler.current()));
+        if (!card.usable()) {
+            org.slf4j.LoggerFactory.getLogger(GenUiConfiguration.class).warn("GenUI Ask is switched off: its prompt card was refused: {}", card.problem());
+        }
+        return card;
     }
 
     /** The Ask loop (design D5): on the AI layer, feature genui; present only with both switches on. */

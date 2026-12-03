@@ -131,10 +131,44 @@ public final class GenUiAsk {
         String refusal;
     }
 
-    /** Asks for {@code who}: the loop, then one audit event whatever the ending. */
-    public Answer ask(Principal who, String question) {
+    /** Users with a question in flight on this node (a transient set, emptied as each question ends: nothing outlives a call). */
+    private final Set<String> inFlight = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * Whether Ask can answer on this server: its prompt card passed its checks and a chat model resolves. Server-wide facts only (never a person's), so the
+     * console may keep the answer for the whole server.
+     */
+    public boolean available() {
         if (!card.usable()) {
-            return done(who, new Run(), "switched-off", "Ask is switched off on this server: its prompt card was refused (" + card.problem() + ").", question);
+            return false;
+        }
+        try {
+            factory.gateway().registry().chat(settings.model().isBlank() ? null : settings.model());
+            return true;
+        } catch (LlmException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Asks for {@code who}: the loop, then one audit event whatever the ending. One question per user at a time on a node ({@code refused} for a second one: a
+     * person's parallel questions would each spend up to eight model calls past every per-call limit).
+     */
+    public Answer ask(Principal who, String question) {
+        String key = who.user().trim().toLowerCase(java.util.Locale.ROOT);
+        if (!inFlight.add(key)) {                                       // atomic: only one of two simultaneous calls gets in
+            return done(who, new Run(), "refused", "one question at a time: your previous question is still being answered; wait for it, then ask again.", question);
+        }
+        try {
+            return loop(who, question);
+        } finally {
+            inFlight.remove(key);
+        }
+    }
+
+    private Answer loop(Principal who, String question) {
+        if (!card.usable()) {
+            return done(who, new Run(), "switched-off", "Ask is switched off on this server: its prompt card was refused; an administrator finds the reason in the server log.", question);
         }
         LLMModel model;
         try {

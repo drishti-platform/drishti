@@ -812,7 +812,10 @@ drishti:
       per-user-per-minute: 0         # 0 = no limit
       per-user-per-day: 0  # calls a user may make per day (0 = no limit)
       cost-per-user-per-day: 0       # in the unit of the models' cost-per-1k-* prices
-      features: {}                   # per feature: "[ask]": {roles: [..], per-user-per-minute: 6}
+      # per feature: "[ask]": {roles: [..], per-user-per-minute: 6}. Shipped: GenUI Ask (feature genui) may make 24 model calls a minute per user (about three questions);
+      # the limits and the cost cap count per node, and the cap needs models with cost-per-1k-* prices (docs/guides/GENUI_GUIDE.md section 9)
+      features:
+        "[genui]": {per-user-per-minute: 24}
       # BI hooks use the features bi-draft, bi-ask and bi-explain (docs/guides/bi/README.md), e.g. "[bi-ask]": {roles: [analyst], per-user-per-minute: 10}
   mcp:                               # MCP client (docs/guides/ADMIN_GUIDE.md): OFF by default
     enabled: ${DRISHTI_MCP_ENABLED:false}  # turn on the MCP client (also needs drishti.ai.enabled): server files in drishti.mcp.dir are read and their tools become callable

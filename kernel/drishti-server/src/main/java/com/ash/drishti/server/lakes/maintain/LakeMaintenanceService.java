@@ -469,7 +469,7 @@ public final class LakeMaintenanceService {
         Path script = tools.resolve("lake").resolve("maintapi.py");
         if (!Files.isRegularFile(script)) {
             throw new DrishtiException(ErrorCode.LAKE_MAINTENANCE_OFF,
-                    "lake maintenance is off: no " + script + " (the installation's tools folder; drishti.feeds.root names the installation)");
+                    "lake maintenance is off: no " + script + " (the installation's tools folder; drishti.home names the installation)");
         }
         List<String> args = new ArrayList<>(List.of(verb, "--data", data.toString(), "--in", in.toString(), "--out", out.toString()));
         if (cancel != null) {

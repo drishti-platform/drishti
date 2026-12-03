@@ -32,7 +32,7 @@ holder (the console's routes under `/admin/api/lakes/maintain` now pass each cal
 `drishti.py lake maintain --daemon` (`--once` and `--history` stay: a terminal or cron runs once on the same file; the schedules are the server's).
 **The table page** gains **Commits** (version, time, operation, parameters, metrics, engine; newest 50), **Protocol** (reader and writer versions and features) and
 **Properties**, read by the server through Drishti Lake's table-log API (`TableStore.history`, `protocol`, `properties`: Delta from the log through Delta Kernel,
-Iceberg from its snapshots and format version, the files store, which keeps no such log, answers in words). Documented in
+Iceberg from its snapshots and format version, the files store, which keeps no such log, answers in words). The lake maintenance browser tests (`test_admin_lake_maintain_browser.py`, rewritten on a stand-in server) are unrun until the drill (no Playwright with the console's dependencies here). Documented in
 [OPERATIONS_GUIDE.md section 16](docs/guides/OPERATIONS_GUIDE.md#16-lake-maintenance-and-scheduling) and [API_REFERENCE.md](docs/guides/API_REFERENCE.md).
 
 ### The BLAS probe child (MK-7)

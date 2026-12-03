@@ -18,6 +18,8 @@ reason in view, a dry run shows files and size before → after, Maintain now ru
 schedule is created with the day-and-time picker and paused, a table's page shows its commits, protocol and properties, and the page at
 phone width scrolls no sideways. Chromium through Playwright; skipped when Playwright or its Chromium is missing.
 
+UNRUN until the drill: written without a Playwright that has the console's dependencies.
+
 DRISHTI_DOC_SHOTS=<folder> also saves the screenshots of docs/guides/OPERATIONS_GUIDE.md there."""
 import os
 import threading

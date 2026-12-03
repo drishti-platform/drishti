@@ -78,7 +78,7 @@
   root.querySelectorAll('[data-earlier]').forEach(function (b) {
     b.addEventListener('click', function () {
       var tr = b.closest('tr');
-      fetch(drishti_url('/admin/configuration/overrides/history?area=') + encodeURIComponent(tr.dataset.area) + '&key=' + encodeURIComponent(tr.dataset.key))
+      fetch(drishti_url('/admin/api/configuration/overrides/history?area=') + encodeURIComponent(tr.dataset.area) + '&key=' + encodeURIComponent(tr.dataset.key))
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j, status: r.status }; }); }).then(function (r) {
           if (!r.ok) { say(why(r), true); return; }
           var h = r.body.history || [];

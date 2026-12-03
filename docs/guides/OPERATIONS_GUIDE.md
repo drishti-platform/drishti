@@ -2792,7 +2792,7 @@ From the command line:
 ```
 
 **Where it runs.** Maintenance is the server's: the settings, schedules, runs and history are its (`<data>/lakes`, `drishti.data.dir`), started
-as a supervised job of the server's own Python (`drishti.python`) over the installation's tools (`drishti.feeds.root` names the installation); the
+as a supervised job of the server's own Python (`drishti.python`) over the installation's tools (`drishti.home`, the install folder); the
 engine underneath is Drishti Lake's `LakeMaintain`. The console only displays: its routes under `/admin/api/lakes/maintain` pass each call to the
 server's API `/api/v1/admin/lakes/maintenance` as the signed-in administrator ([API_REFERENCE.md](API_REFERENCE.md)): `GET` (tables with `owned` and
 `settings`, schedules, history, runs going), `POST /runs` (`{tables, dryRun}`; `403 DRS-5002` for a table another system published, `400` for a root

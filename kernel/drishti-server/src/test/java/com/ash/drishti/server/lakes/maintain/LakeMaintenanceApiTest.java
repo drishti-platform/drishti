@@ -89,7 +89,7 @@ class LakeMaintenanceApiTest {
                 else:
                     write({'verb': verb, 'saved': req.get('settings'), 'name': (req.get('body') or {}).get('name'), 'paused': req.get('paused'), 'deleted': True})
                 """);
-        r.add("drishti.feeds.root", install::toString);
+        r.add("drishti.home", install::toString);
         r.add("drishti.data.dir", () -> install.resolve("data").toString());
         r.add("drishti.python", () -> py);
     }

@@ -33,7 +33,7 @@ import org.springframework.core.env.Environment;
 
 /**
  * Lake maintenance on the server: the service (settings and history under {@code drishti.data.dir}, the tools of the installation named by
- * {@code drishti.feeds.root}, the node's one worker supervisor over {@code drishti.python}) with its 30-second schedule tick, and the admin
+ * {@code drishti.home}, the node's one worker supervisor over {@code drishti.python}) with its 30-second schedule tick, and the admin
  * endpoints. Which node runs the schedules in a cluster is placement's singleton rule: the first live node by name.
  */
 @Configuration
@@ -45,7 +45,7 @@ public class LakeMaintenanceConfiguration {
     @Bean(destroyMethod = "stop")
     public LakeMaintenanceService lakeMaintenanceService(Environment env, Supervisor workerSupervisor, ObjectProvider<LoadService> loads,
             ObjectProvider<PeerCalls> peers, ObjectProvider<PlacementService> placement) {
-        Path root = java.util.Optional.ofNullable(env.getProperty("drishti.feeds.root")).filter(s -> !s.isBlank()).map(com.ash.drishti.api.Roots::anchored)
+        Path root = java.util.Optional.ofNullable(env.getProperty(com.ash.drishti.api.Roots.HOME)).filter(s -> !s.isBlank()).map(Path::of)
                 .orElseGet(com.ash.drishti.api.Roots::home);
         LoadForwarding forwarding = new LoadForwarding(peers.getIfAvailable());
         LakeMaintenanceService.Signals signals = (pack, body, by) -> {

@@ -22,7 +22,7 @@ import java.util.List;
  * answers {@code hold:<bytes>} by reserving that much more from its memory budget for its session (kept until the session closes, and
  * counted in its weight): the budget tests' warm state. Either engine answers {@code sleep:<ms>[:tag]} after sleeping that long (an
  * interrupt ends the sleep as a cancellation). The faulty engine's stuck asks (MK-2): {@code spin[:tag]} (a loop that ignores cancel and
- * interrupt), {@code park[:tag]} (parks again after every interrupt), {@code deadlock:a} and {@code deadlock:b} (two asks that take two monitors in
+ * interrupt), {@code alloc:<mb>} (MK-3: allocates that many MB on its thread, then waits for its cancel), {@code park[:tag]} (parks again after every interrupt), {@code deadlock:a} and {@code deadlock:b} (two asks that take two monitors in
  * opposite orders: a monitor wait ends by no interrupt).
  */
 public abstract class FaultBase extends EngineBase {
@@ -121,6 +121,16 @@ public abstract class FaultBase extends EngineBase {
                 long bytes = Long.parseLong(fault.substring(5));
                 holds.add(context().memory().reserve(bytes, "a test hold of " + bytes + " bytes"));
                 held.addAndGet(bytes);
+            }
+            if (fault.startsWith("alloc:")) {                  // MK-3: allocates that many MB on this thread, then waits (up to 20 s) for its cancel
+                int mb = Integer.parseInt(fault.split(":")[1]);
+                long sink = 0;
+                for (int k = 0; k < mb; k++) {
+                    sink += new byte[1 << 20].length;
+                }
+                for (int w = 0; w < 1000 && sink > 0 && !control.cancelled(); w++) {
+                    sleep(20);
+                }
             }
             if (fault.startsWith("sleep:")) {
                 String[] parts = fault.split(":");

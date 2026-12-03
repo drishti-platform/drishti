@@ -1354,6 +1354,7 @@ public final class HostedEngine implements AutoCloseable {
         LakeInputs.CURRENT.set(asking.control());
         ASKING.set(asking.key());
         ASKING_SESSION.set(session);
+        allocWatch.begin(asking.control());
         try {
             Answer a = session.ask(request, asking.control());
             EngineException refused = refusedIn(session);
@@ -1373,7 +1374,34 @@ public final class HostedEngine implements AutoCloseable {
             ASKING.remove();
             ASKING_SESSION.remove();
             LakeInputs.CURRENT.remove();
+            String words = allocWatch.end(asking.control());
+            if (words != null) {                                        // cancelled for what it allocated (the ceiling, or level 4): the caller is told why
+                throw new EngineException("ENG-5002", Kind.LIMIT, id + ": " + words);
+            }
         }
+    }
+
+    /** The allocation of each running call of this engine (MK-3): the request ceiling and the governor's level 4. */
+    private final AllocWatch allocWatch = new AllocWatch();
+
+    /** Cancels the calls that allocated over {@code limitMb} (0: none); the host's watch tick calls it. */
+    void watchAllocation(long limitMb) {
+        allocWatch.over(limitMb);
+    }
+
+    /** Calls of this engine being watched for allocation now. */
+    int allocRunning() {
+        return allocWatch.running();
+    }
+
+    /** The bytes the heaviest running call has allocated (0: none runs). */
+    long heaviestBytes() {
+        return allocWatch.heaviestBytes();
+    }
+
+    /** Level 4: cancels the running call that allocated most; its megabytes in words, or null when none runs. */
+    String cancelHeaviest() {
+        return allocWatch.cancelHeaviest();
     }
 
     /** What an ask task installs on its thread: the session key (whose input stamps the answer names), the session and the control. */

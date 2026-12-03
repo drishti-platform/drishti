@@ -99,10 +99,6 @@ public final class MemoryBudget implements AutoCloseable {
         default String cancelHeaviest() {
             return null;
         }
-
-        /** The out-of-memory culprit rule: an engine was quarantined by an out-of-memory error (the governor runs level 2 once). */
-        default void culprit() {
-        }
     }
 
     private final MemoryGovernor governor = new MemoryGovernor();
@@ -157,12 +153,12 @@ public final class MemoryBudget implements AutoCloseable {
         return heapMax;
     }
 
-    /** The engine host joins: its slices show in the ledger, and a squeeze asks it for what the engines borrowed. */
     /** The engines pool's hooks now (none until the engine host joins). */
     public Engines engines() {
         return engines;
     }
 
+    /** The engine host joins: its slices show in the ledger, and a squeeze asks it for what the engines borrowed. */
     public void engines(Engines e) {
         engines = e;
     }

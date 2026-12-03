@@ -97,6 +97,7 @@ public class EngineHostConfiguration {
                 (id, file) -> env.getProperty("drishti.engines." + id + ".enabled", Boolean.class, file));   // the ledger above the file: the one precedence
         EngineHost host = new EngineHost(settings, EngineHost.class.getClassLoader(), ports);
         host.hostNotes(EngineHostConfiguration::linearAlgebraNotes);
+        host.requestAllocMb(env.getProperty("drishti.engine-lib.request-alloc-mb", Long.class, 0L));
         memory.ifAvailable(m -> enginesPool(host, m));
         return host;
     }
@@ -142,6 +143,11 @@ public class EngineHostConfiguration {
             @Override
             public void refuseOpens(java.time.Duration howLong) {
                 host.refuseOpens(howLong);
+            }
+
+            @Override
+            public String cancelHeaviest() {
+                return host.cancelHeaviest();
             }
         });
     }

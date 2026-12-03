@@ -153,6 +153,42 @@ public final class EngineHost implements AutoCloseable {
         engines.values().forEach(e -> e.refuseOpens(howLong));
     }
 
+    /**
+     * Level 4: cancels the one running call that has allocated most, in the engine furthest over its floor (engines that run nothing are
+     * passed over); its caller gets {@code ENG-5002} with the megabytes. Answers "engine, N MB", or null when no call runs.
+     */
+    public String cancelHeaviest() {
+        HostedEngine pick = null;
+        for (HostedEngine e : engines.values()) {
+            if (e.heaviestBytes() <= 0 && e.allocRunning() == 0) {
+                continue;
+            }
+            if (pick == null || e.overFloor() > pick.overFloor() || e.overFloor() == pick.overFloor() && e.heaviestBytes() > pick.heaviestBytes()) {
+                pick = e;
+            }
+        }
+        String c = pick == null ? null : pick.cancelHeaviest();
+        return c == null ? null : pick.id() + ", " + c;
+    }
+
+    /** {@code drishti.engine-lib.request-alloc-mb}: the most one request may allocate (the watch tick cancels past it); 0: none. */
+    public void requestAllocMb(long mb) {
+        requestAllocMb = Math.max(0, mb);
+    }
+
+    private volatile long requestAllocMb;
+
+    private void watchAllocation() {
+        long limit = requestAllocMb;
+        if (limit > 0) {
+            try {
+                engines.values().forEach(e -> e.watchAllocation(limit));
+            } catch (RuntimeException x) {
+                LOG.warn("engines: the allocation watch failed: {}", x.toString());     // never ends the scheduled run
+            }
+        }
+    }
+
     /** The hook run when an engine is quarantined by an out-of-memory error (the server wires the governor's culprit rule). */
     public void onCulprit(Runnable hook) {
         culpritHook = hook;
@@ -341,6 +377,7 @@ public final class EngineHost implements AutoCloseable {
             timers.add(board.every(scheduler, poll, TimeUnit.SECONDS));
             timers.add(scheduler.scheduleWithFixedDelay(this::lookAtDataVersions, poll, poll, TimeUnit.SECONDS));
             timers.add(scheduler.scheduleWithFixedDelay(() -> watchdog.tick(System.currentTimeMillis()), 250, 250, TimeUnit.MILLISECONDS));
+            timers.add(scheduler.scheduleWithFixedDelay(this::watchAllocation, 250, 250, TimeUnit.MILLISECONDS));
             all.values().forEach(this::schedule);
 
         } finally {

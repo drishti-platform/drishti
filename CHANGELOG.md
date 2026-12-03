@@ -57,6 +57,7 @@
 ### Memory governor (levels 1 to 4)
 
 - Each further reading over `squeeze-at` climbs a ladder (squeeze; idle sessions closed; new session opens refused for a minute with `ENG-5002`; the heaviest request cancelled), and each minute without one falls a level. The Caches page shows `governor: level, since, last`. An out-of-memory quarantine closes idle sessions once.
+- `drishti.engine-lib.request-alloc-mb` (default 0: none) bounds the megabytes one engine request may allocate on its ask thread: the host's watch tick (the existing `drishti-engine-watch` scheduler, no new thread) cancels a request past it and its caller gets `ENG-5002` with the figure. Level 4 reads the same per-thread counter. The ceiling is one host setting for every engine; a per-engine `limits.request-alloc-mb` waits for the engine library.
 
 ### Derived pages on disk by default
 

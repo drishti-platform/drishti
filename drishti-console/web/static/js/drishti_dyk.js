@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-/* Did you know: fills the Home tile (templates/_dyk.html) from /api/home/facts once the page has drawn. The facts come first-of-the-day
+/* Did you know: fills the Home tile (templates/_dyk.html) from /api/home/fact once the page has drawn. The facts come first-of-the-day
    first; "Another fact" walks the rest and wraps. No fact today (or no answer): the tile is removed and the headline centres again.
    Everything is set as text (never HTML); **words** in a fact's sentence are drawn emphasised. */
 (function () {
@@ -165,7 +165,7 @@
   });
 
   function load() {
-    fetch(drishti_url('/api/home/facts'), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    fetch(drishti_url('/api/home/fact'), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : { facts: [] }; })
       .then(function (d) {
         facts = (d && d.facts) || [];

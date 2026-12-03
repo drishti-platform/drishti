@@ -1,0 +1,84 @@
+{
+  "id": "weights-over-net-assets",
+  "pack": "funds",
+  "asOf": "2026-09-30",
+  "answers": [
+    {
+      "kind": "search",
+      "target": "FUND where TOTAL_ASSETS > 0 order by TOTAL_ASSETS desc limit 1000",
+      "params": {},
+      "answer": {
+        "rows": [
+          {
+            "values": {
+              "$.NET_ASSETS": 100.0,
+              "$.TOTAL_ASSETS": 120.0
+            },
+            "ref": {
+              "id": "F-A"
+            }
+          },
+          {
+            "values": {
+              "$.NET_ASSETS": 50.0,
+              "$.TOTAL_ASSETS": 90.0
+            },
+            "ref": {
+              "id": "F-LEV"
+            }
+          },
+          {
+            "values": {
+              "$.NET_ASSETS": 0,
+              "$.TOTAL_ASSETS": 70.0
+            },
+            "ref": {
+              "id": "F-ZERO"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "raw",
+      "target": "fund/F-LEV",
+      "params": {},
+      "answer": {
+        "data": {
+          "NAME": "Lever Fund",
+          "TICKER": "LEVX",
+          "TOTAL_ASSETS": 90000000,
+          "NET_ASSETS": 50000000,
+          "BY_ASSET": [
+            {
+              "PCT": 90.5
+            },
+            {
+              "PCT": 70.25
+            },
+            {
+              "PCT": null
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expected": {
+    "id": "weights-over-net-assets",
+    "pack": "funds",
+    "domain": "Funds and companies",
+    "text": "Lever Fund (LEVX) holds investments weighing **160.75%** of its net assets.",
+    "why": "A weight is a holding's value over the fund's net assets: what it owns less what it owes. LEVX owns 90.0m but its net assets are 50.0m: it has bought securities it has yet to pay for, and borrowed, so its weights add up to more than 100%.",
+    "command": "FUND LEVX",
+    "what": "NAV",
+    "knowledge": "world.md#companies-funds-and-etfs-common-confusions",
+    "picture": {
+      "type": "share",
+      "ratio": 1.6075,
+      "display": "160.75%",
+      "label": "weights added up",
+      "caption": "Total assets 90.0m, net assets 50.0m"
+    }
+  }
+}

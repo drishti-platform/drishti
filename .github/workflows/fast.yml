@@ -25,7 +25,7 @@ env:
   RACHANA_TAG: v1.3.0
   LAKE_TAG: v0.9.3
   ENGINE_REF: v0.1.1           # Drishti Engine and Drishti Risk (i8): the refs of the platform release (platform.yaml); the tag v0.1.0 of Risk at the release
-  RISK_REF: v0.2.1
+  RISK_REF: v0.2.2
 jobs:
   verify:
     runs-on: ubuntu-latest

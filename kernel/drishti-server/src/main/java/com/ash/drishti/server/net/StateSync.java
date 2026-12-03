@@ -366,7 +366,7 @@ public final class StateSync implements AutoCloseable {
             List<Change> batch = new ArrayList<>();
             lock.lock();
             try {
-                Deque<Change> q = pending.get(peer);
+                Deque<Change> q = held ? null : pending.get(peer);   // held is read here, under the lock the changes are queued under: a pass that began before hold(true) takes none after it
                 while (q != null && !q.isEmpty() && batch.size() < BATCH) {
                     batch.add(q.pollFirst());
                 }

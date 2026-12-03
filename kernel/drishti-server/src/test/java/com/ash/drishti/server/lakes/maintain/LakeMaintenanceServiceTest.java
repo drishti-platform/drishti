@@ -39,7 +39,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The service over the installation's real {@code tools/lake/maintapi.py} and a small Delta lake: the owner of a table (only what lake build
  * made is maintained), a table another system published is refused with 403, a root that is not this server's with 400, settings and schedules
- * in the one YAML, and a dry run as a supervised job polled to its end (it needs the server's exec jar in lib/, where Lake's classes are). Needs {@code DRISHTI_PYTHON}.
+ * in the one YAML, and a dry run as a supervised job polled to its end (Lake's classes come from the test's own class path through LAKE_CLASSPATH, no exec jar needed). Needs {@code DRISHTI_PYTHON}.
  */
 class LakeMaintenanceServiceTest {
 
@@ -59,6 +59,26 @@ class LakeMaintenanceServiceTest {
         return p;
     }
 
+    /**
+     * The interpreter the jobs start: a one-line launcher that sets {@code LAKE_CLASSPATH} to this build's own test class path (where Lake's
+     * classes are) and runs the real interpreter, so a run needs no exec jar in {@code <home>/lib}; the tools' own development switch, and what
+     * DeltaAfterMaintenanceTest does. The production code is untouched.
+     */
+    private String withLakeClasspath(String python) throws Exception {
+        String cp = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
+        boolean windows = System.getProperty("os.name", "").toLowerCase().contains("win");
+        Files.createDirectories(tmp.resolve("launcher"));
+        // the supervisor accepts only an interpreter named python, python3 or python3.N, so the launcher carries that name
+        Path launcher = tmp.resolve("launcher").resolve(windows ? "python.cmd" : "python3");
+        if (windows) {
+            Files.writeString(launcher, "@echo off\r\nset \"LAKE_CLASSPATH=" + cp + "\"\r\n\"" + python + "\" %*\r\n");
+        } else {
+            Files.writeString(launcher, "#!/bin/sh\nLAKE_CLASSPATH='" + cp.replace("'", "'\\''") + "'\nexport LAKE_CLASSPATH\nexec '" + python + "' \"$@\"\n");
+        }
+        assertThat(launcher.toFile().setExecutable(true)).as("the launcher is executable").isTrue();
+        return launcher.toString();
+    }
+
     @BeforeEach
     void setUp() throws Exception {
         String py = System.getenv("DRISHTI_PYTHON");
@@ -74,7 +94,7 @@ class LakeMaintenanceServiceTest {
         Files.createDirectories(lake.resolve("_drishti-lake"));
         Files.writeString(lake.resolve("_drishti-lake/tables-built.json"),
                 "{\"trading/trade\": {\"pack\": \"trading\", \"kind\": \"trade\", \"firstBuild\": \"2026-10-14T00:00:00Z\", \"lastBuild\": \"2026-10-16T00:00:00Z\", \"run\": \"r1\"}}");
-        jobs = new Supervisor(tmp.resolve("jobs"), Supervisor.Os.current(), py);
+        jobs = new Supervisor(tmp.resolve("jobs"), Supervisor.Os.current(), withLakeClasspath(py));
         List<Map<String, Object>> tables = new ArrayList<>();
         for (String[] t : new String[][] {{"trading", "trade"}, {"risk", "published"}}) {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -145,9 +165,6 @@ class LakeMaintenanceServiceTest {
     @SuppressWarnings("unchecked")
     @Test
     void aDryRunIsAJobThePageSeesToItsEndAndOnlyOneRunsPerLake() throws Exception {
-        Path lib = installation().resolve("lib");
-        assumeTrue(Files.isDirectory(lib) && Files.list(lib).anyMatch(p -> p.getFileName().toString().endsWith("-exec.jar")),
-                "a run starts Lake's LakeMaintain in the server's exec jar: none in lib/ (drishti.py build jar)");
         Map<String, Object> started = service.start(Map.of("tables", Map.of(lake.toString(), List.of("trading/trade")), "dryRun", true), ada, null, null);
         assertThat(started).containsEntry("state", "running").containsEntry("by", "ada").containsEntry("total", 1);
         assertThatThrownBy(() -> service.start(Map.of("tables", Map.of(lake.toString(), List.of("trading/trade"))), ada, null, null))

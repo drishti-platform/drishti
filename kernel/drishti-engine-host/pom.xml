@@ -31,6 +31,10 @@
     from config/engines/&lt;id&gt;.yaml (inputs to kinds and lake tables over the read API, options, schedules, outputs to lake and live tables,
     access), with the caller's row rules and masks applied on inputs and outputs. Plain Java: the server wires it to Spring, the router and
     the access rules through small ports.</description>
+  <properties>
+    <!-- Arrow's memory module (table files in the tests) needs it, as the server's launch flags carry it -->
+    <argLine>--add-opens=java.base/java.nio=ALL-UNNAMED</argLine>
+  </properties>
   <dependencies>
     <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-api</artifactId></dependency>
     <!-- SharedLib: the one test of an engine JAR found in the shared folder (lib/ext) -->
@@ -40,6 +44,11 @@
     <!-- the server's own, shared with every engine JAR (ENGINE_INTEGRATION_DESIGN section 0.5): provided here, compile in drishti-server -->
     <dependency><groupId>com.ash.engine</groupId><artifactId>engine-api</artifactId><scope>provided</scope></dependency>
     <dependency><groupId>com.ash.engine</groupId><artifactId>engine-host</artifactId><scope>provided</scope></dependency>
+    <!-- the host side of Arrow for table files (EngineContext.tableFiles, engine API 0.1.3): engines never link Arrow, the host does -->
+    <dependency><groupId>com.ash.engine</groupId><artifactId>engine-host-arrow</artifactId></dependency>
+    <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-vector</artifactId></dependency>
+    <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-core</artifactId></dependency>
+    <dependency><groupId>org.apache.arrow</groupId><artifactId>arrow-memory-netty</artifactId><scope>test</scope></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
     <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>
     <dependency><groupId>com.ash.tools</groupId><artifactId>tools-codec</artifactId></dependency>
@@ -86,6 +95,7 @@
         <configuration>
           <systemPropertyVariables>
             <engine.sample.jar>${project.build.directory}/engines/engine-sample-1.0.0.jar</engine.sample.jar>
+            <engine.bom.pom>${settings.localRepository}/com/ash/engine/engine-bom/${drishti.engine.version}/engine-bom-${drishti.engine.version}.pom</engine.bom.pom>
           </systemPropertyVariables>
         </configuration>
       </plugin>

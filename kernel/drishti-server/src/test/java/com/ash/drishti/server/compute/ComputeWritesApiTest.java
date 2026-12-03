@@ -130,7 +130,6 @@ class ComputeWritesApiTest {
         Files.writeString(work.resolve("compute.yaml"), """
                 compute:
                   enabled: true
-                  python: %s
                   pools:
                     sample:
                       engines: [%s, %s]
@@ -142,7 +141,8 @@ class ComputeWritesApiTest {
                       engines: [demo_pkg.engine:DemoEngine]
                       workers: { min: 0, max: 1 }
                       environment: { python: "%s", lock: risk.lock, index: shipped }
-                """.formatted(python.replace("\\", "/"), VECTORS, FAULTS, testEngines, version));
+                """.formatted(VECTORS, FAULTS, testEngines, version));
+        r.add("drishti.python", () -> python == null ? "" : python);
         r.add("drishti.compute.file", () -> work.resolve("compute.yaml").toString());
         r.add("drishti.data.dir", () -> work.resolve("data").toString());
     }

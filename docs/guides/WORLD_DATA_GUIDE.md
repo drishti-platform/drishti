@@ -803,7 +803,7 @@ last error in words and the licence (internal only marked), then the latest runs
 filter, keyboard). **Run now** starts `tools/drishti.py feed run <feed> --trigger admin` on the server's machine in the background,
 with the server's data folder (its output in `data/datafeeds/<feed>/admin-run.log`); while a run of the feed holds its lock it says so
 instead. The same over REST: `GET /api/v1/admin/feeds`, `POST /api/v1/admin/feeds/{feed}/run` (audited `feed.run`). The server finds
-the feed files, the tools and Python by `drishti.feeds.config`, `drishti.feeds.root` and `drishti.feeds.python`
+the feed files, the tools and Python by `drishti.feeds.config` and `drishti.feeds.root` (the Python is the node's one, `drishti.python`; the old `drishti.feeds.python` is retired and stops the start)
 ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
 
 **Alerts.** A failed (or refused, or partial) last run sets the gauge `drishti.datafeed.failed{feed}` to 1, and the platform alert rule

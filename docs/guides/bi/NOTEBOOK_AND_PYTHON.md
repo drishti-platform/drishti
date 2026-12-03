@@ -964,7 +964,7 @@ in [OPERATIONS_GUIDE.md › Compute workers](../OPERATIONS_GUIDE.md#15-compute-w
 
 1. Use a **Linux** server with Landlock (kernel 5.13 or later) and unprivileged user namespaces ([section 7.1](#71-what-the-sandbox-enforces)).
 2. In `config/compute/compute.yaml` set `compute.enabled: true` (or the environment variable `DRISHTI_COMPUTE_ENABLED=true`), and point
-   `compute.python` (`DRISHTI_PYTHON`) at the interpreter the workers use (empty: `python3`).
+   `drishti.python` (`DRISHTI_PYTHON`) at the interpreter the workers use (the one Python of the node; the old `compute.python` key in compute.yaml is retired and stops the start).
 3. Keep the shipped pool `python` as it is: `engines: [drishti_compute.items:ItemsEngine]`, `isolation: strict`, `mode: fork`. A pool that
    is missing or not strict makes every run answer `DRS-9074`.
 4. Restart the server, then check `GET /api/v1/bi/python/runtime` (or open the Notebook): `"runs": true`.

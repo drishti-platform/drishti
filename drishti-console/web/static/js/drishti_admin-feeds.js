@@ -47,7 +47,7 @@
           return;
         }
         if (j.started) {
-          say(feed + ' started (process ' + j.pid + '); its output goes to ' + j.log + '. The run appears below when it ends.');
+          say(feed + ' started' + (j.pid ? ' (process ' + j.pid + ')' : '') + '; its output goes to ' + j.log + '. The run appears below when it ends.');
           setTimeout(function () { window.location.reload(); }, 8000);
         } else {
           b.disabled = false;

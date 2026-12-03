@@ -79,7 +79,7 @@ class FanOutTest {
         try (ComputeService remote = TestCompute.service(TestCompute.settings(dir.resolve("b"), TestCompute.onePool("p", 0, 2, mode, null)), dir)) {
             InProcessPeer peer = new InProcessPeer("node-b", remote, new AtomicInteger(), false);
             ComputeSettings s = TestCompute.settings(dir.resolve("a"), TestCompute.onePool("p", 0, 3, mode, null));
-            try (ComputeService local = new ComputeService(s, "node-a", dir, new Approvals(new ApprovalStore.Memory(), null, Clock.systemUTC(), 0), peer)
+            try (ComputeService local = new ComputeService(s, "node-a", dir, new Approvals(new ApprovalStore.Memory(), null, Clock.systemUTC(), 0), peer, TestCompute.jobs(s))
                     .start()) {
                 List<Map<String, Object>> progress = new CopyOnWriteArrayList<>();
                 ComputeRequest req = ComputeRequest.on("p", "echo", "asha").engine(TestCompute.VECTORS).input("trades", trades(2_000))
@@ -113,7 +113,7 @@ class FanOutTest {
         try (ComputeService remote = TestCompute.service(TestCompute.settings(dir.resolve("b"), TestCompute.onePool("p", 0, 2, mode, null)), dir)) {
             InProcessPeer dead = new InProcessPeer("node-b", remote, new AtomicInteger(), true);
             ComputeSettings s = TestCompute.settings(dir.resolve("a"), TestCompute.onePool("p", 0, 2, mode, null));
-            try (ComputeService local = new ComputeService(s, "node-a", dir, new Approvals(new ApprovalStore.Memory(), null, Clock.systemUTC(), 0), dead)
+            try (ComputeService local = new ComputeService(s, "node-a", dir, new Approvals(new ApprovalStore.Memory(), null, Clock.systemUTC(), 0), dead, TestCompute.jobs(s))
                     .start()) {
                 ComputeResult r = local.fanOut(ComputeRequest.on("p", "echo", "asha").engine(TestCompute.VECTORS).input("trades", trades(500)).build(),
                         "trades", 50, ProgressSink.NONE).await(Duration.ofSeconds(120));

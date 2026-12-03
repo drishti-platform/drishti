@@ -238,11 +238,10 @@ drishti:
       file: ${DRISHTI_ALERTS_FILE:${drishti.config.dir}/alerts/platform-alerts.yaml}  # the rules: metric, threshold, how long, severity (a missing file: no rules, and Health says so)
       notify-roles: admin            # the roles told in their inbox (and the bell) when an alert opens, comma-separated; blank: nobody
       keep: 200                      # alerts opened and closed kept for the page, newest first (in memory: a restart starts afresh)
-  python: ${DRISHTI_PYTHON:}         # the ONE Python (the console, the tools and the server's Python work: yours, Drishti makes no virtual environment), as an absolute path (tools/drishti.py setup writes the Python it ran with into the settings file; a value naming a missing file is replaced): used where the work's own setting (drishti.feeds.python, compute.python) is blank; DRISHTI_PYTHON beats every setting; blank: the work's own default (python3, python on Windows)
+  python: ${DRISHTI_PYTHON:}         # the ONE Python (the console, the tools and the server's Python work: yours, Drishti makes no virtual environment), as an absolute path (tools/drishti.py setup writes the Python it ran with into the settings file; a value naming a missing file is replaced): used by every worker, job and check (feed runs, library checks, engine workers); DRISHTI_PYTHON beats the setting; blank: the PATH's Python (python3, python on Windows) (the old drishti.feeds.python and compute.python are retired and stop the start)
   feeds:                             # the data feeds as the server sees them (docs/guides/WORLD_DATA_GUIDE.md section 19.6; Admin -> Data loads -> Feeds)
     config: ${DRISHTI_FEEDS_CONFIG:${drishti.config.dir}/feeds}   # the feed files' folder (config/feeds/<feed>.yaml); the run ledger is <data folder>/datafeeds/ledger.jsonl
     root: ${DRISHTI_FEEDS_ROOT:${drishti.home}}    # the installation's folder (the one holding tools/drishti.py): Run now starts `tools/drishti.py feed run <feed>` there
-    python: ${DRISHTI_FEEDS_PYTHON:}  # the Python Run now starts (blank: drishti.python, else python3, python on Windows)
     sample-seconds: 60               # how often the ledger is read for the gauge drishti.datafeed.failed (the alert rule data-feed-failed)
   store:
     # The content store (docs/architecture/DATA_ARCHITECTURE.md): user content every node of a cluster can reach. Its settings are in their own file.

@@ -79,12 +79,14 @@ public final class ComputeService implements AutoCloseable {
      * @param configDir the folder pool lock files are relative to ({@code config/compute})
      * @param approvals the approval of requirements
      * @param peers the other nodes serving pools ({@link PeerTransport#NONE} off a cluster)
+     * @param supervisor the node's one worker supervisor, over the interpreter of {@code drishti.python}: it runs the environments' checks as jobs
      */
-    public ComputeService(ComputeSettings settings, String node, Path configDir, Approvals approvals, PeerTransport peers) {
+    public ComputeService(ComputeSettings settings, String node, Path configDir, Approvals approvals, PeerTransport peers,
+            com.ash.engine.host.process.Supervisor supervisor) {
         this.settings = settings;
         this.node = node == null || node.isBlank() ? "local" : node;
         this.configDir = configDir;
-        this.environments = new Environments(settings);
+        this.environments = new Environments(settings, supervisor);
         this.approvals = approvals;
         this.peers = peers == null ? PeerTransport.NONE : peers;
         if (approvals != null) {
@@ -246,7 +248,7 @@ public final class ComputeService implements AutoCloseable {
     }
 
     private WorkerProcess.Spec spec(PoolSettings p, int n) {
-        String python = settings.interpreter();                          // the one Python (compute.python, else drishti.python); never a venv
+        String python = settings.interpreter();                          // the one Python (drishti.python); never a venv
         Path site = null;
         if (!p.systemEnvironment()) {
             Optional<String> why = ready(p);

@@ -52,4 +52,27 @@ class PythonSettingTest {
         assertThat(new String(p.getInputStream().readAllBytes()).strip()).isEqualTo("1");
         assertThat(p.waitFor()).isZero();
     }
+
+    @Test
+    void theFloorIsOneConstantAndAScriptsOrWindowsAppsPathIsRefusedInWords() {
+        assertThat(PythonSetting.FLOOR).isEqualTo("3.10");
+        assertThat(PythonSetting.refusal("C:\\Users\\ann\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe")).contains("WindowsApps", "Store",
+                PythonSetting.FLOOR);
+        assertThat(PythonSetting.refusal("C:\\Python313\\Scripts\\python.exe")).contains("Scripts", "not a Python", PythonSetting.FLOOR);
+        assertThat(PythonSetting.refusal("/home/a/venv/scripts/python")).as("any case").contains("Scripts");
+        assertThat(PythonSetting.refusal("/opt/py/bin/python3")).isNull();
+        assertThat(PythonSetting.refusal("python3")).as("a bare name is the PATH's").isNull();
+        assertThat(PythonSetting.refusal("/opt/Scripts")).as("the file's own name is not a folder").isNull();
+        assertThat(PythonSetting.refusal(" ")).isNull();
+        assertThat(PythonSetting.refusal(null)).isNull();
+    }
+
+    @Test
+    void theNodesInterpreterFallsBackToThePathsPythonWhenNothingIsSet() {
+        boolean windows = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("windows");
+        assertThat(PythonSetting.interpreter(k -> null, k -> null)).isEqualTo(windows ? "python" : "python3");
+        assertThat(PythonSetting.interpreter(k -> " ", k -> "")).isEqualTo(windows ? "python" : "python3");
+        assertThat(PythonSetting.interpreter(k -> "/set/python3", k -> null)).isEqualTo("/set/python3");
+        assertThat(PythonSetting.interpreter(k -> "/set/python3", k -> "/env/python3")).isEqualTo("/env/python3");
+    }
 }

@@ -139,23 +139,31 @@ class EnvironmentTest {
                 Files.write(to, z.readAllBytes());
             }
         }
-        Path py = dir.resolve("owners-python");
-        Files.writeString(py, "#!/bin/sh\nPYTHONPATH=\"" + libs + "${PYTHONPATH:+:$PYTHONPATH}\" exec \"" + TestCompute.python() + "\" \"$@\"\n");
-        assertThat(py.toFile().setExecutable(true)).isTrue();
+        Path venv = dir.resolve("owners-venv");                 // the owner's own interpreter: a virtual environment whose site folder lists his libraries
+        run(TestCompute.python(), "-m", "venv", "--without-pip", venv.toString());
+        Path py = venv.resolve("bin/python");
+        String site = run(py.toString(), "-c", "import site;print(site.getsitepackages()[0])").strip();
+        Files.writeString(Path.of(site).resolve("owner-libs.pth"), libs + "\n");
         return py.toString();
+    }
+
+    private static String run(String... command) throws Exception {
+        Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
+        String out = new String(p.getInputStream().readAllBytes());
+        assertThat(p.waitFor(60, TimeUnit.SECONDS) && p.exitValue() == 0).as(String.join(" ", command) + ": " + out).isTrue();
+        return out;
     }
 
     private ComputeSettings settingsWith(String python) {
         return TestCompute.settings(dir, """
                 compute:
                   enabled: true
-                  python: "%s"
                   pools:
                     risk:
                       engines: [demo_pkg.engine:DemoEngine]
                       workers: { min: 0, max: 2 }
                       environment: { python: "%s", lock: risk.lock, index: shipped }
-                """.formatted(python, version));
+                """.formatted(version)).withPython(python);
     }
 
     @Test
@@ -166,7 +174,7 @@ class EnvironmentTest {
         String python = ownersPython(w);
         Approvals approvals = new Approvals(new ApprovalStore.Memory(), null, Clock.systemUTC(), 0);
         ComputeSettings s = settingsWith(python);
-        try (ComputeService c = new ComputeService(s, "test", dir, approvals, PeerTransport.NONE).start()) {
+        try (ComputeService c = new ComputeService(s, "test", dir, approvals, PeerTransport.NONE, TestCompute.jobs(s)).start()) {
             ComputeRequest req = ComputeRequest.on("risk", "value", "asha").build();
             assertThatThrownBy(() -> c.run(req)).isInstanceOfSatisfying(ComputeException.class, e -> {
                 assertThat(e.code()).isEqualTo(ComputeException.Code.REFUSED);
@@ -188,7 +196,7 @@ class EnvironmentTest {
             assertThat(String.valueOf(r.rows().get(0).get("file"))).startsWith(dir.resolve("owner-libs").toString());   // the owner's own
             assertThat(c.build("risk", "admin1").reused()).isTrue();
             ReadOnly.delete(dir.resolve("owner-libs").resolve("demo_pkg-1.0.0.dist-info"));       // the owner removed it since
-            try (ComputeService fresh = new ComputeService(s, "test", dir, approvals, PeerTransport.NONE).start()) {
+            try (ComputeService fresh = new ComputeService(s, "test", dir, approvals, PeerTransport.NONE, TestCompute.jobs(s)).start()) {
                 assertThatThrownBy(() -> fresh.run(req)).isInstanceOfSatisfying(ComputeException.class, e -> {
                     assertThat(e.code()).isEqualTo(ComputeException.Code.REFUSED);
                     assertThat(e.getMessage()).contains("lacks demo-pkg==1.0.0 (not installed)").contains("Drishti installs nothing")
@@ -204,7 +212,7 @@ class EnvironmentTest {
         ship(w, w);
         Approvals approvals = new Approvals(new ApprovalStore.Memory(), null, Clock.systemUTC(), 0);
         ComputeSettings s = settings(null);
-        try (ComputeService c = new ComputeService(s, "test", dir, approvals, PeerTransport.NONE).start()) {
+        try (ComputeService c = new ComputeService(s, "test", dir, approvals, PeerTransport.NONE, TestCompute.jobs(s)).start()) {
             approvals.approve(approvals.recent(5).get(0).id(), "admin1", "ok");
             assertThatThrownBy(() -> c.build("risk", "admin1")).isInstanceOfSatisfying(ComputeException.class, e -> {
                 assertThat(e.getMessage()).contains("lacks demo-pkg==1.0.0 (not installed)").contains("Drishti installs nothing")

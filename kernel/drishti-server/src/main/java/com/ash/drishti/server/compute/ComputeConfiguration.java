@@ -59,7 +59,7 @@ public class ComputeConfiguration {
         String node = n == null ? "" : n.plannedNodeId();
         try {
             ComputeSettings s = ComputeSettings.load(file(env), data, node, env::resolvePlaceholders);
-            return s.withPython(com.ash.drishti.api.PythonSetting.resolve(s.python(), env::getProperty, System::getenv));
+            return s.withPython(com.ash.drishti.api.PythonSetting.interpreter(env::getProperty, System::getenv));
         } catch (IllegalArgumentException e) {
             LOG.error("compute: {} is not usable ({}); compute stays off", file(env), e.getMessage());
             return ComputeSettings.defaults(data);
@@ -76,13 +76,14 @@ public class ComputeConfiguration {
 
     @Bean(destroyMethod = "close")
     public ComputeService computeService(ComputeSettings settings, Approvals approvals, Environment env, ObjectProvider<RunCluster> cluster,
-            ObjectProvider<com.ash.drishti.server.net.NetService> net, ObjectProvider<ConnectorManager> connectors) {
+            ObjectProvider<com.ash.drishti.server.net.NetService> net, ObjectProvider<ConnectorManager> connectors,
+            com.ash.engine.host.process.Supervisor workerSupervisor) {
         RunCluster c = cluster.getIfAvailable();
         PeerTransport peers = c == null ? PeerTransport.NONE : new NetComputePeers(c);
         com.ash.drishti.server.net.NetService n = net.getIfAvailable();
         String node = n != null && !n.plannedNodeId().isBlank() ? n.plannedNodeId() : "local";
         Path configDir = file(env).toAbsolutePath().getParent();
-        ComputeService service = new ComputeService(settings, node, configDir, approvals, peers);
+        ComputeService service = new ComputeService(settings, node, configDir, approvals, peers, workerSupervisor);
         try {
             service.start();
         } catch (RuntimeException e) {

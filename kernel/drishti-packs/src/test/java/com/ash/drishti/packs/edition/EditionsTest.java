@@ -87,6 +87,14 @@ class EditionsTest {
     }
 
     @Test
+    void aSitesOldFeedsPythonKeyStopsTheStartNamingDrishtiPython() {
+        StandardEnvironment env = env(map("drishti.feeds.python", "/usr/bin/python3"), map("drishti.packs.enabled", "${DRISHTI_PACKS:default}"));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new EditionEnvironmentPostProcessor().postProcessEnvironment(env, new SpringApplication()))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("drishti.feeds.python").hasMessageContaining("is retired")
+                .hasMessageContaining("use drishti.python");
+    }
+
+    @Test
     void theServerKnowsOnlyTheLensNames() {
         StandardEnvironment env = env(map("drishti.lenses", "risk, world"), map());
         assertThat(Editions.lensNames(env)).containsExactly("risk", "world");

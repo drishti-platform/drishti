@@ -97,7 +97,7 @@ pool's share and split by the engines' floors; an engine that is switched off ke
 on Admin → Caches. Answers over the spill threshold are read in place from a mapped file (section 4).
 
 **Where an operator sees it.** Admin → Caches draws a table of the slices below the pools: each engine's floor, ceiling (`pool` when it has
-none), use and loan, and the engines pool among the pools. Admin → Engines draws the engine's budget pill
+none), use, loan and workers RAM, and the engines pool among the pools. Admin → Engines draws the engine's budget pill
 ([ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md) section 21). The JSON of `GET /api/v1/admin/caches` carries `enginesPoolBytes`, `inFlightShare`
 and the pool's `slices`. An engine sees only its own budget ([ENGINE_DEVELOPER_GUIDE.md](../guides/ENGINE_DEVELOPER_GUIDE.md) section 7).
 
@@ -106,6 +106,10 @@ and the pool's `slices`. An engine sees only its own budget ([ENGINE_DEVELOPER_G
 A file is mapped only in `FileMaps` (guard G7). The kept images of an engine are mapped outside the heap. After an engine is switched off, what
 a running call holds stays mapped and shows as `pinnedBytes` until that call ends ([ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 7.3).
 An engine's own bounds are its slice (section 3.1) and `limits.disk-gb` (the engine file, ENGINES_IN_DRISHTI section 3).
+
+**The workers' RAM.** An engine's worker processes (`ctx.workers()`, the node's one supervisor) live outside the heap and outside the slice; the slice's
+`workersRamBytes` is what they may hold (the largest number of processes times each one's memory limit, summed over the engine's worker sets), shown
+as the Workers RAM column of Admin -> Caches and in the engine's budget view. The workers end with the engine's generation.
 
 **The spilled answers.** A final answer whose heap weight is at least `drishti.engine-lib.answers-spill-kb` (default 8 KB; 0: never) is
 written once to `<data>/engines/<id>/answers/<2 hex>/<40 hex>.ans` and its tables are read in place from the mapping of that file; only their

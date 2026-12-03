@@ -80,11 +80,16 @@ public final class BlasProbe {
     }
 
     /**
-     * What a recorded verdict is for: the bundled library's version and the fingerprint of its jar (name, size, time), the CPU's model line,
+     * What a recorded verdict is for: the bundled library's version and the sha256 of its file, the CPU's model line,
      * the JVM's {@code java.vm.version} and the threads per call. A change of any is a new key: the library is checked again.
      */
     public static String key(Blas.Settings st) {
-        String text = String.join("|", String.valueOf(NativeBlas.bundledVersion()), NativeBlas.jarFingerprint(), cpu(),
+        return key(st, NativeBlas.libraryHash());
+    }
+
+    /** {@link #key(Blas.Settings)} for a library file of the given content hash (a test changes the content). */
+    public static String key(Blas.Settings st, String libraryHash) {
+        String text = String.join("|", String.valueOf(NativeBlas.bundledVersion()), libraryHash, cpu(),
                 System.getProperty("java.vm.version", ""), "threads=1", "call=" + st.maxCallBytes());
         return Hashes.sha256Hex(text).substring(0, 32);
     }

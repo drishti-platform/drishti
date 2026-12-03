@@ -144,6 +144,9 @@ class BlasProbeRunnerTest {
         String other = BlasProbe.key(new Blas.Settings(Blas.Mode.AUTO, cache, 128L << 20, 1024L << 20));
         assertThat(other).as("a changed key").isNotEqualTo(key);
         assertThat(again.fit(other)).as("a changed key probes again").isEqualTo(BlasProbeRunner.Fit.NONE);
+        String changedFile = BlasProbe.key(st, "another-library-content");
+        assertThat(changedFile).as("the library file's content is in the key").isNotEqualTo(key);
+        assertThat(again.fit(changedFile)).as("changed content probes again").isEqualTo(BlasProbeRunner.Fit.NONE);
     }
 
     @Test

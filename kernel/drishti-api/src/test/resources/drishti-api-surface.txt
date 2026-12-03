@@ -1367,6 +1367,7 @@
   resolution.ConfigResolution public static com.ash.drishti.api.resolution.ConfigResolution com.ash.drishti.api.resolution.ConfigResolution.offline(java.util.function.Function<java.lang.String, java.lang.String>)
   resolution.ConfigResolution public static com.ash.drishti.api.resolution.ConfigResolution com.ash.drishti.api.resolution.ConfigResolution.repository(java.nio.file.Path)
   resolution.ConfigResolution public static java.lang.AutoCloseable com.ash.drishti.api.resolution.ConfigResolution.onChange(java.util.function.Consumer<com.ash.drishti.api.resolution.ConfigResolution>)
+  resolution.ConfigResolution public static void com.ash.drishti.api.resolution.ConfigResolution.release(com.ash.drishti.api.resolution.ConfigResolution)
   resolution.ModuleHomes public boolean com.ash.drishti.api.resolution.ModuleHomes.equals(java.lang.Object)
   resolution.ModuleHomes public int com.ash.drishti.api.resolution.ModuleHomes.hashCode()
   resolution.ModuleHomes public java.lang.String com.ash.drishti.api.resolution.ModuleHomes.fingerprint()
@@ -1581,6 +1582,7 @@
   resolution.SwitchSnapshot public java.util.List<com.ash.drishti.api.resolution.SwitchSnapshot$Entry> com.ash.drishti.api.resolution.SwitchSnapshot.entries()
   resolution.SwitchSnapshot public java.util.Map<java.lang.String, java.lang.Boolean> com.ash.drishti.api.resolution.SwitchSnapshot.modules()
   resolution.SwitchSnapshot public java.util.Map<java.lang.String, java.lang.Object> com.ash.drishti.api.resolution.SwitchSnapshot.engineSettings()
+  resolution.SwitchSnapshot public java.util.Map<java.lang.String, java.lang.Object> com.ash.drishti.api.resolution.SwitchSnapshot.settingOverrides(java.lang.String...)
   resolution.SwitchSnapshot public java.util.Map<java.lang.String, java.lang.String> com.ash.drishti.api.resolution.SwitchSnapshot.overrideTexts(java.lang.String)
   resolution.SwitchSnapshot public java.util.Optional<com.ash.drishti.api.resolution.SwitchSnapshot$Entry> com.ash.drishti.api.resolution.SwitchSnapshot.all(java.lang.String,java.lang.String)
   resolution.SwitchSnapshot public java.util.Optional<com.ash.drishti.api.resolution.SwitchSnapshot$Entry> com.ash.drishti.api.resolution.SwitchSnapshot.mine(java.lang.String,java.lang.String)
@@ -1592,6 +1594,7 @@
   resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.EVERYONE
   resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.MODULE
   resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.PROPERTY_SOURCE
+  resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.SETTING_OVERRIDE
   resolution.SwitchSnapshot$Carrier public abstract com.ash.drishti.api.resolution.SwitchSnapshot com.ash.drishti.api.resolution.SwitchSnapshot$Carrier.switchSnapshot()
   resolution.SwitchSnapshot$Document public boolean com.ash.drishti.api.resolution.SwitchSnapshot$Document.hidden()
   resolution.SwitchSnapshot$Document public boolean com.ash.drishti.api.resolution.SwitchSnapshot$Document.removed()

@@ -17,6 +17,8 @@
 
 ## i9c (unreleased)
 
+- **GenUI check follows the Rachana kit's two new rules (GD2)**: tables and columns inside a `from` source expression (`sort(...)`, a filter) are checked (RGK-112) and a `$.name` no `data:` entry declares is refused (RGK-113); a `map(...)` source is not judged. The 12 shared cases (`genui/check_cases.json`, Rachana commit fe96c265) run through `GenUiCheck` in `GenUiCheckCasesTest`; they are written at level 1.3 and read at the host's level (1.2) until the host raises it.
+
 ### sutra design refuses to draft with no pack loaded
 
 `sutra design` ran with no module package in the modules folder (a checkout whose modules were not built: `python tools/drishti.py build modules`) loaded no

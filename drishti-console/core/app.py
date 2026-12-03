@@ -241,6 +241,12 @@ class AuthGate(BaseHTTPMiddleware):
                 request.state.pack_switcher = await request.app.state.packs.assigned(request.app.state.backend, request.state.identity)
             except Exception:  # noqa: BLE001 - the switcher is a convenience; never fail a page for it
                 request.state.pack_switcher = []
+            try:                                   # whether the server serves GenUI (kept a minute per server): the menus draw My boards only then
+                from core import genui as _genui
+
+                await _genui.refresh(request)
+            except Exception:  # noqa: BLE001 - a convenience; off until the server answers
+                pass
         await _edition_of(request, path)
         need = None if path.startswith(("/static/", PYODIDE, EMBED)) or request.state.identity is None else _edition_gate.needs_data(path)
         if need is not None:                       # here, waiting for data: the page explains itself (200), an API call says why (409)
@@ -362,7 +368,7 @@ def create_app(settings: Settings) -> FastAPI:
     from routes import edition_routes
     from routes import data_out_routes
     from routes import elements_routes, render_routes
-    from routes import explain_routes
+    from routes import explain_routes, genui_routes
     from routes import admin_commands_routes, admin_engines_routes, artifact_routes, changes_routes, live_routes, compute_admin_routes, data_routes, datamap_routes, drafts_routes, functions_routes, history_routes, phone_routes, lake_maint_routes, lake_routes, net_routes
 
     def _warm_help(app) -> None:
@@ -761,6 +767,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(net_routes.router)
     from routes import module_admin_routes
     app.include_router(module_admin_routes.router)     # Admin -> Modules; a module's paths when it is off or unknown (KERNEL_AND_MODULES.md)
+    app.include_router(genui_routes.router)            # the board page and My boards: only while the server's drishti.genui.enabled answers (GENUI_GUIDE.md)
     app.include_router(explain_routes.router)          # Explain: one for every number, the preview, the drawer and the page (THIN_CONSOLE_DESIGN.md 8.3)
     app.include_router(lake_maint_routes.router)
     app.include_router(form_routes.router)

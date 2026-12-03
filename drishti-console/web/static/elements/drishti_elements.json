@@ -9,7 +9,8 @@
       ],
       "css": [
         "css/drishti_explain.css",
-        "css/drishti_approvals.css"
+        "css/drishti_approvals.css",
+        "css/drishti_generated.css"
       ]
     },
     "drishti-risk": {

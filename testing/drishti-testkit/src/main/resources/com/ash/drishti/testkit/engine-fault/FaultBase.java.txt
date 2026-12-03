@@ -131,6 +131,9 @@ public abstract class FaultBase extends EngineBase {
                 for (int w = 0; w < 1000 && sink > 0 && !control.cancelled(); w++) {
                     sleep(20);
                 }
+                if (control.cancelled() && !fault.endsWith(":finish")) {   // a cooperative engine leaves on its cancel; ":finish" answers anyway
+                    throw new EngineException("ENG-5010", EngineException.Kind.CANCELLED, "fault: cancelled");
+                }
             }
             if (fault.startsWith("sleep:")) {
                 String[] parts = fault.split(":");

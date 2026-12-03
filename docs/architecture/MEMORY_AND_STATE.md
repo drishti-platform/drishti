@@ -85,7 +85,7 @@ out-of-memory error runs level 2 once. The level, when it was entered and the la
 
 **The request ceiling.** The bytes each engine ask thread has allocated since its call began are read from the JVM's per-thread counter by the host's
 watch tick (every 250 ms, on the scheduler that ticks the watchdog; no thread of its own). A request past `drishti.engine-lib.request-alloc-mb`
-(0: no ceiling) is cancelled and its caller gets `ENG-5002` with the megabytes; level 4 cancels the request with the largest counter in the engine
+(0: no ceiling) is cancelled and, when the call leaves without an answer, its caller gets `ENG-5002` with the megabytes (a call that finished with its answer keeps it); level 4 cancels the request with the largest counter in the engine
 furthest over its floor by the same counter. A request is entered when its call starts and removed when it ends, so an idle thread is referred to by nothing.
 
 **Answers.** The answers of the engines are kept by `engine.answers` in the cache budget, one answer cache for each engine, together within that

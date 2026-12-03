@@ -141,4 +141,18 @@ class GovernorActsTest {
             host.close();
         }
     }
+
+    @Test
+    void aCallThatFinishedWithItsAnswerKeepsItWhenFlagged(@TempDir Path root) throws Exception {
+        EngineHost host = EngineSlicesTest.host(root, 40 * MB, "        memory-share: 0.1\n", "        memory-share: 0.1\n");
+        try {
+            host.requestAllocMb(8);
+            host.start();
+            HostedEngine faulty = host.require(EngineFaultJar.FAULTY);
+            var ask = new HostedEngine.Ask(List.of("result"), Map.of("fault", "alloc:20:finish"), Map.of(), RequestClass.INTERACTIVE, false);
+            assertThat(faulty.ask(ask, FaultHome.ANN)).as("flagged over the ceiling, but it answered").isNotNull();
+        } finally {
+            host.close();
+        }
+    }
 }

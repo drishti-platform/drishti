@@ -1354,6 +1354,7 @@ public final class HostedEngine implements AutoCloseable {
         LakeInputs.CURRENT.set(asking.control());
         ASKING.set(asking.key());
         ASKING_SESSION.set(session);
+        boolean answered = false;
         allocWatch.begin(asking.control());
         try {
             Answer a = session.ask(request, asking.control());
@@ -1362,6 +1363,7 @@ public final class HostedEngine implements AutoCloseable {
                 sessions.discard(session);
                 throw refused;
             }
+            answered = true;                                            // a call that finished with its answer keeps it, flagged or not
             return a;
         } catch (EngineException e) {
             EngineException refused = refusedIn(session);
@@ -1375,7 +1377,7 @@ public final class HostedEngine implements AutoCloseable {
             ASKING_SESSION.remove();
             LakeInputs.CURRENT.remove();
             String words = allocWatch.end(asking.control());
-            if (words != null) {                                        // cancelled for what it allocated (the ceiling, or level 4): the caller is told why
+            if (words != null && !answered) {                           // cancelled for what it allocated (the ceiling, or level 4) and left with no answer: told why
                 throw new EngineException("ENG-5002", Kind.LIMIT, id + ": " + words);
             }
         }

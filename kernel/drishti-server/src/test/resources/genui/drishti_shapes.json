@@ -1,0 +1,68 @@
+{
+  "_about": "Recorded shapes of Drishti's GenUI endpoint set (design i9c 3.3, with D12): what GD1-GD3 must serve and what the Drishti backend of the kit reads. One place: the GD lanes reuse this file (and fake_drishti.py) as the contract. Names and shapes only, never a row of data.",
+  "token": "drs_test_personal_token",
+  "routes": [
+    "POST /api/v1/genui/fragments/search",
+    "GET /api/v1/genui/fragments/{library}/{name}",
+    "GET /api/v1/genui/tables",
+    "GET /api/v1/genui/tables/{name}",
+    "POST /api/v1/genui/check",
+    "POST /api/v1/genui/boards",
+    "PUT /api/v1/genui/boards/{id}",
+    "GET /api/v1/genui/boards",
+    "GET /api/v1/genui/boards/{id}",
+    "DELETE /api/v1/genui/boards/{id}"
+  ],
+  "search": {
+    "results": [{
+      "id": "finance/limit-table@1", "library": "finance", "name": "limit-table", "major": 1, "origin": "library",
+      "doc": {"summary": "Many limits at once: name, limit, used, headroom and the share used.",
+              "use-when": ["The limits of the day, breaches first."]},
+      "shape": {"tables": {"rows": {"required": true, "columns": {"name": {"type": "text"}, "limit": {"type": "number"}, "used": {"type": "number"}}}}},
+      "fit": {"coverage": 1.0, "tables": {"rows": {"table": "limit_use", "coverage": 1.0, "missing": []}}},
+      "use": {"use": "finance/limit-table@1", "with": {"rows": {"from": "$.limit_use", "columns": {"name": "LIMIT_NAME", "limit": "LIMIT_USD", "used": "USED_USD"}}}},
+      "score": 21.9
+    }],
+    "count": 1, "categories": ["tables"]
+  },
+  "fragment": {
+    "found": true, "id": "finance/limit-table@1", "library": "finance", "name": "limit-table", "major": 1, "origin": "library",
+    "doc": {"summary": "Many limits at once: name, limit, used, headroom and the share used."},
+    "params": {"rows": {"type": "table", "required": true, "doc": "One row per limit."}}, "slots": {}, "emits": [],
+    "use": {"use": "finance/limit-table@1", "with": {"rows": {"from": "$.limit_use", "columns": {"name": "LIMIT_NAME", "limit": "LIMIT_USD", "used": "USED_USD"}}}},
+    "libraries_line": "finance@1",
+    "source": "fragment: limit-table\n", "example_sutra": "rachana: 1.2\nsutra: example\nversion: 1\npanels: []\n"
+  },
+  "tables": {
+    "tables": [{
+      "name": "limit_use", "title": "Limit use", "in-words": "One row per limit: what is used against what is allowed.",
+      "grain": "limit", "live": false, "dated": true,
+      "columns": [
+        {"name": "LIMIT_NAME", "type": "text", "in-words": "the limit's name"},
+        {"name": "LIMIT_USD", "type": "number", "unit": "USD", "additive": false},
+        {"name": "USED_USD", "type": "number", "unit": "USD", "additive": false},
+        {"name": "OWNER", "type": "text", "masked": true}
+      ],
+      "sample-row": {"LIMIT_NAME": "Rates Desk", "LIMIT_USD": 2500000, "USED_USD": 1850000},
+      "source": {"table": "limit_use"}
+    }],
+    "more": false
+  },
+  "check_ok": {
+    "ok": true, "problems": [], "summary": "ok: 1 fragment over limit_use", "plan": {"fragments": ["finance/limit-table@1"], "libraries": ["finance"]},
+    "attempt": {"n": 1, "max": 3}, "engine": "server", "sutra_hash": "h-ok", "check_token": "h-ok"
+  },
+  "check_bad": {
+    "ok": false,
+    "problems": [{"code": "RGK-112", "severity": "error", "message": "column USED is not in limit_use", "path": "/panels/0/with/rows/columns/used",
+                  "range": {"start": {"line": 13, "column": 1}, "end": {"line": 13, "column": 5}}, "expected": ["LIMIT_NAME", "LIMIT_USD", "USED_USD"]}],
+    "summary": "1 problem", "attempt": {"n": 1, "max": 3}, "engine": "server", "sutra_hash": "h-bad"
+  },
+  "board": {"board": "b1", "version": 1, "url": "https://drishti.example/genui/boards/b1", "expires_minutes": 1440,
+            "fragments": ["finance/limit-table@1"], "summary": "Board b1 v1"},
+  "errors": {
+    "unauthorised": {"error": {"code": "DRS-401", "message": "a token is needed"}},
+    "unknown_board": {"error": {"code": "DRS-404", "message": "board not found"}},
+    "unchecked": {"error": {"code": "RGK-171", "message": "the Sutra does not pass the server's check"}}
+  }
+}

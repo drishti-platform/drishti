@@ -668,6 +668,12 @@ public enum ErrorCode {
     CONTENT_BAD_KEY("DRS-5058", 400),
     /** Content store: the backing store (database, bucket, shared folder) could not be reached or answered with an error. */
     CONTENT_UNAVAILABLE("DRS-5059", 503),
+    /** Lake maintenance: a run is already going on that lake, or a schedule of that name already exists. */
+    LAKE_MAINTENANCE_CONFLICT("DRS-5060", 409),
+    /** Lake maintenance: no such run, or no such schedule on that lake. */
+    LAKE_MAINTENANCE_NOT_FOUND("DRS-5061", 404),
+    /** Lake maintenance is off on this node: the tools folder or a usable Python is missing (the message says which). */
+    LAKE_MAINTENANCE_OFF("DRS-5062", 503),
     /** Compute workers (docs/guides/bi/README.md): compute is off on this server ({@code compute.enabled}). */
     COMPUTE_OFF("DRS-9201", 503),
     /** Compute: refused before any work (unknown pool, requirements not approved, an environment not built, four eyes, a bad request). */

@@ -249,12 +249,10 @@ class MaintainTest(unittest.TestCase):
                 self.assertIsNotNone(a.get("min.id"))                                          # each file its own id range, by statistics
             self.assertEqual(maintain.maintain(uri, conf, day, dry_run=False)["compact"].get("relaid-dates"), [])   # in the layout now
 
-    def test_the_schedule(self):
-        from datetime import datetime
-        from zoneinfo import ZoneInfo
-        ny = ZoneInfo("America/New_York")
-        self.assertEqual(maintain.next_run(datetime(2026, 9, 30, 1, 0, tzinfo=ny), "02:30"), datetime(2026, 9, 30, 2, 30, tzinfo=ny))
-        self.assertEqual(maintain.next_run(datetime(2026, 9, 30, 3, 0, tzinfo=ny), "02:30"), datetime(2026, 10, 1, 2, 30, tzinfo=ny))
+    def test_there_is_no_daemon_the_server_runs_the_schedules(self):
+        self.assertFalse(hasattr(maintain, "daemon") or hasattr(maintain, "next_run"))
+        with self.assertRaises(SystemExit):
+            maintain.main(["--daemon"])
 
 
 if __name__ == "__main__":

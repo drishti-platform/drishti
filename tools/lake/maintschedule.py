@@ -12,14 +12,14 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""When lake maintenance runs: the one scheduler of ``lake maintain`` (its --daemon) and of Admin → Lakes (the console runs the same
-code), so a schedule behaves the same wherever it is run.
+"""When lake maintenance runs: the one scheduler, run by the server's lake maintenance (``tools/lake/maintapi.py due``, every 30 seconds on
+the one node that owns it); ``lake maintain`` from a terminal or cron runs once and has no scheduler.
 
 A schedule is either a time, as five-field cron text (minute hour day-of-month month weekday: ``30 2 * * 2-6`` is Tue–Sat 02:30,
 weekday 0 or 7 Sunday, names mon..sun and jan..dec accepted), or ``after-build``: after every build of one of its tables (a new
 ``lastBuild`` in the lake tool's build record). Times are in the schedule zone (``schedule.zone``, default America/New_York).
 
-Missed runs: a timed schedule whose last fire time passed while nothing was running (the console or daemon was down) runs once at
+Missed runs: a timed schedule whose last fire time passed while nothing was running (the server was down) runs once at
 the next start, and the history says it was a catch-up (the systemd ``Persistent=true`` behaviour); several missed times still make
 one run."""
 from __future__ import annotations
@@ -201,7 +201,7 @@ def due(schedule: dict, state: dict, now: datetime, built: dict[str, str] | None
 
 class Scheduler:
     """The schedules' state between ticks ({"<root>|<name>": {created, lastFire, lastRun, builds}}), kept in a JSON file beside the
-    history so a restart knows what ran (and catches up what was missed). Used by ``lake maintain --daemon`` and the console."""
+    history so a restart knows what ran (and catches up what was missed). Used by the server's lake maintenance (maintapi.py)."""
 
     def __init__(self, path):
         self.path = pathlib.Path(path)

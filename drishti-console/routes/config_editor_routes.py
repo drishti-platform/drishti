@@ -117,7 +117,7 @@ async def decide(request: Request, pid: str, verb: str):
     return got
 
 
-@router.get("/configuration/overrides/history")
+@router.get("/api/configuration/overrides/history")
 async def override_history(request: Request, area: str = "", key: str = ""):
     """The earlier values of one setting's override row (newest first), for the restore choice."""
     me = ident(request)

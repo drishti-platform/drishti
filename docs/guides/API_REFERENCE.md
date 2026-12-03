@@ -65,6 +65,7 @@ numbers and times will differ. The OpenAPI document is at `/api/docs` and the Sw
 - [38. Module APIs: `/api/v1/<module>`](#38-module-apis-apiv1module)
 - [39. Hosted engines and lifecycle](#39-hosted-engines-and-lifecycle)
 - [40. Role Homes](#40-role-homes)
+- [41. GenUI for outside agents: `/api/v1/genui`](#41-genui-for-outside-agents-apiv1genui)
 - [Error code table](#error-code-table)
 
 ## 1. Conventions
@@ -1280,8 +1281,17 @@ as an administrator's announcement.
 | `POST` | `/admin/dataload/retry` | body `{file}` (or `?file=`): a failed file and its `.ready` back into the inbox: `{file, from, to, next}`. `404 DRS-1001` no failed file of that name, `400 DRS-5001` a bad name or one in the inbox already. Audited `dataload.retry` |
 | `POST` | `/admin/dataload/undo` | body `{loadId}`: what undoing that load would do, nothing changed; `{loadId, confirm}` with `confirm` the same id: the load undone, its rows removed from every Delta and Iceberg table of the inbox's lake, one commit per table and date, a replace restored ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#55-undo-a-load) section 5.5): `{loadId, undone, lines: [{table, format, date, removed, restored, replaced}], text}`. `400 DRS-5001` no id, or the undo failed. Audited (`dataload.undo`). |
 | `GET` | `/admin/lakes/tables` | Every table of every lake file with its figures, read from the table's own log (no data file is opened): `{tables: [{lake, root, name, kind, location, format, how, domain, folder, rows, files, bytes, partitionBy, partitions, dates, firstDate, latestDate, version, lastBuild}]}`; a table that cannot be read (on an object store, held in memory, unreadable) carries `error` instead of the figures. Administrators. The console's Admin → Lakes reads it; the console opens no lake folder |
-| `GET` | `/admin/lakes/tables/detail?lake=&name=` | One table in full by its symbolic name in its lake file: the figures above and `byDate: [{date, rows, files, bytes, partitions: [[label, rows]]}]` (newest first), `columns: [{name, type, partition, promoted}]`, `partitionColumns`, `idColumn`, `loads: [{run, startedAt, status, mode, dates, rows, rejected, seconds, engine, error}]` (the lake build's run summaries under the lake root, newest 20). `404 DRS-1001` no such table. Administrators |
+| `GET` | `/admin/lakes/tables/detail?lake=&name=` | One table in full by its symbolic name in its lake file: the figures above and `byDate: [{date, rows, files, bytes, partitions: [[label, rows]]}]` (newest first), `columns: [{name, type, partition, promoted}]`, `partitionColumns`, `idColumn`, `loads: [{run, startedAt, status, mode, dates, rows, rejected, seconds, engine, error}]` (the lake build's run summaries under the lake root, newest 20), and the table's own log as Drishti Lake reads it: `history: [{version, committed, operation, parameters, metrics, engine}]` (newest 50, newest first), `protocol: {applicable, readerVersion, writerVersion, readerFeatures, writerFeatures, words}` (a store that keeps no protocol, such as the files store, has `applicable: false` and says so in `words`) and `properties: {name: value}`. `404 DRS-1001` no such table. Administrators |
 | `GET` | `/admin/lakes/runs?limit=` | The newest lines (default 20, at most 500) of each lake root's run log: `{runs: [{lake, line}]}`. Administrators |
+| `GET` | `/admin/lakes/maintenance` | Lake maintenance (Admin → Lakes → Maintain, [OPERATIONS_GUIDE.md section 16](OPERATIONS_GUIDE.md#16-lake-maintenance-and-scheduling)): `{tables: [{root, table, lake, name, domain, format, owned, owner, reason, settings, files, size, bytes, error}], schedules: [{name, when, friendly, next, lastRun, tables, paused, by}], history: [last 50 runs], configFile, historyFile, zone, vacuumSafeHours, defaults, running: [run]}`. `owned` is true for a table lake build made; any other is read only (`reason`). Administrators; `503 DRS-5062` in words when the node has no tools folder or no usable Python |
+| `POST` | `/admin/lakes/maintenance/command` | `{tables: {root: [domain/table]}, dryRun}` gives `{command, configFile}`: the `drishti.py lake maintain` line doing the same |
+| `POST` | `/admin/lakes/maintenance/runs` | `{tables: {root: [domain/table]}, dryRun}` starts a run on this node (`202` and the run `{id, by, dryRun, state: running|done|failed|cancelled, current, done, total, results, entry, error, cancelling, seconds}`); `403 DRS-5002` a table lake build did not make, `400 DRS-5001` a root that is not one of this server's lakes or a bad table name, `409 DRS-5060` a run is already going on that lake. Audited as `lake.maintain.run` |
+| `GET` | `/admin/lakes/maintenance/runs/{id}` | One run's progress; the data-load signal of each changed table (sent as the administrator who started it) is in its results once it ends. `404 DRS-5061` no such run |
+| `POST` | `/admin/lakes/maintenance/runs/{id}/cancel` | Stops the run before its next table (the table in hand finishes) |
+| `PUT` | `/admin/lakes/maintenance/settings` | `{tables, settings: {keep-business-days, target-file-mb, checkpoint, vacuum-hours}}` gives `{saved, warnings, tables}` (saved per table in `<data>/lakes/lake-maintenance.yaml`) |
+| `POST` | `/admin/lakes/maintenance/schedules` | `{name, tables: {root: [domain/table]}, days: [mon..sun], at: HH:MM | cron | afterBuild: true}` gives `201` and the schedule; `409 DRS-5060` the name is taken. Schedules run on the server, on the one node that owns them in a cluster |
+| `POST` | `/admin/lakes/maintenance/schedules/pause` | `{root, name, paused}`; `404 DRS-5061` no such schedule |
+| `POST` | `/admin/lakes/maintenance/schedules/delete` | `{root, name}`; `404 DRS-5061` no such schedule |
 | `GET` | `/admin/dataload/choices` | The Upload page's pickers ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#35-upload-a-file-and-build-its-ready-admin--data-loads--upload) section 3.5): `{on, node, maxGb, accepted, newTables, defaultLake, lakes, tables: [{table, kind, pack, connector, key, label}], packs, waiting}` |
 | `POST` | `/admin/dataload/upload?file=` | The data file as the raw body (`application/octet-stream`), streamed to `<dataload>/staging/`; `.jsonl`, `.gz`, `.zip`, `.tar`, `.tar.gz`. Refused: a name with a folder, `..` or a leading dot, another type (`400 DRS-5001`), over `upload.max-gb` or the disk floor (`413 DRS-5005`). `{id, file, source, state, size, sha256, rows, suggest, tar, folders}` |
 | `POST` | `/admin/dataload/upload/part?file=&id=&last=` | One part of an upload relayed by another node of the cluster |
@@ -3134,6 +3144,48 @@ A role's Home is built from the Home template over the home tables the server se
 | `POST` | `/homes/admin/snapshot` | administrator: take the snapshot now (after a late load) |
 | `POST` | `/homes/admin/reload` | administrator: read the Home files again |
 
+## 41. GenUI for outside agents: `/api/v1/genui`
+
+An agent outside Drishti (the Rachana GenUI kit's Drishti backend, in sajhamcpserver or a Python app) asks which building blocks it may compose a screen from. Off by default: with `drishti.genui.enabled` false the routes do not exist (`404`); no model is needed or called. The answers carry names and shapes only, never a row; the user's own token is the user's rights (scope `read`; `genui:use` is defined for the board routes that follow).
+
+Every answer is filtered to what the caller sees. A fragment of a pack that is off for the caller (switched off, hidden, not active for them, or none of its data kinds open to their roles), or of a module that is not on here, is **absent, not forbidden**: a fragment the caller may not see answers exactly as an unknown one does (`404`, never `403`), so search cannot map what exists. The Rachana libraries (`core`, `finance`, `ops`, `ai`), the UI kit (library `kit`) and the site's own fragments (library `site`) are everyone's. Errors are `{"error": {"code": "DRS-nnn", "message": "..."}}`.
+
+| Method | Path | Notes |
+|---|---|---|
+| `POST` | `/genui/fragments/search` | body `{query?, tables?, library?, category?, limit? (1-25, default 10)}`; a read-post, so a read token may call it. `query` is words (at most 400 characters); `tables` is the shape of the data in hand, `{name: {columns: [{name, type}], as?: "rows" or "record"}}` (names and types, never rows). Answers `{results[{id, library, name, major, origin, doc, shape, fit?, use, score}], count, categories}`. `origin` is `library`, `pack` or `module`. With `tables`, each result has `fit` (`coverage`, and per table parameter the best caller table with its column `mapping` and what is `missing`) and `use` is a ready `use:` mapped to the caller's columns |
+| `GET` | `/genui/fragments/{library}/{name}` | one fragment, the newest major (`?major=N` for another): `{found, id, library, name, major, origin, doc, shape, params, slots, emits, use, libraries_line, library_version, source}`; `404 DRS-404` for an unknown or unseen one. `libraries_line` is what a Sutra declares (`finance@1`), empty for the kit, site and packs |
+
+```bash
+curl -s -X POST $B/genui/fragments/search -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" \
+  -d '{"query":"limits","tables":{"limit_use":{"columns":[{"name":"LIMIT_NAME","type":"text"},{"name":"LIMIT_USD","type":"number"},{"name":"USED_USD","type":"number"}]}}}'
+```
+
+```json
+{"results":[{"id":"finance/limit-table@1","library":"finance","name":"limit-table","major":1,"origin":"library",
+  "fit":{"coverage":1.0,"tables":{"rows":{"table":"limit_use","coverage":1.0,"mapping":{"name":"LIMIT_NAME","limit":"LIMIT_USD","used":"USED_USD"},"missing":[]}},"values":{}},
+  "use":{"use":"finance/limit-table@1","with":{"rows":{"from":"$.limit_use","columns":{"name":"LIMIT_NAME","limit":"LIMIT_USD","used":"USED_USD"}}}},"score":21.9}],
+ "count":1,"categories":["limits"]}
+```
+
+(`doc` and `shape` are left out of the sample.) A fragment is named in a Sutra as the `use` says: `finance/limit-table@1` for a library, `name@N` for the kit, `pack/name@N` for a pack.
+
+### Tables and the check of a Sutra
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/genui/tables` | the tables the caller may use (the virtual tables whose kind they may open, that the edition shows and none of their roles is hidden from): `?query=` (words, every one must be found in a table's name, title, words or column names), `?domain=`, `?limit=` (1-50, default 20). Answers `{tables[{name, title, in-words, grain, live, dated, columns[{name, type, unit, masked, additive, in-words}], source}], more}`. `source` is `{table: name}`, what a Sutra's `data:` takes |
+| `GET` | `/genui/tables/{name}` | one table, `{tables:[it], more:false}`; `404 DRS-404` for an unknown table and for one the caller may not use alike (never `403`) |
+| `POST` | `/genui/check` | body `{sutra}` (at most 64 KiB); a read-post, so a read token may call it. Compiles the text **as the caller** and answers `{ok, problems[{code, severity, message, path, range{start{line, column}, end}, expected?}], summary, plan{fragments, libraries, tables}, attempt{n, max}, engine: "server", sutra_hash, check_token?, stop?, more?}`. `check_token` (the Sutra's hash, only when `ok`) carries no trust: publishing compiles again |
+
+A column the caller may never see is not in its table; a column they see masked is named with `masked: true` and has no sample value (no route of the set returns a value). A figure of a *risk table* (a table whose kind's pack is in `drishti.genui.risk-packs`, or tagged `risk`) carries `additive: false` unless its contract says sums of it mean something. With `drishti.genui.contract-words: false` (strict sites) a table is described by names and types only, besides those protecting flags.
+
+The check runs over the caller's own tables and fragments: a table or fragment they may not see is "not offered" or "not in the catalogue", and `expected` lists only names the caller has. Codes: `RGK-101` larger than 64 KiB, `RGK-102` not a Sutra, `RGK-103` more than 60 panels, `RGK-110` a data source a model may not write (an address, or `rows:` or `record:`: every figure on a Drishti board comes from Drishti), `RGK-111` a table that was not offered, `RGK-112` a column the offered table does not have (or a filter on a column the caller sees masked, `RCH-9161`), `RGK-114` an aggregate (`sum`, `avg`, `wavg`, `median`, `group`, `agg: sum|avg`, ...) over a risk table with a figure no contract calls additive (counts, minima and maxima are allowed), `RGK-121` a fragment the caller may not see, `RGK-130` text that looks like markup or script, `RGK-140` too many attempts (`stop: true`; `drishti.genui.check-attempts`, default 3, counted per caller and Sutra name, cleared by an ok check); the compiler's own problems keep their `RCH-` codes. A board names no entity, so the check reads the Sutra as a screen (no `match:` needed).
+
+```bash
+curl -s $B/genui/tables?query=limit -H "Authorization: Bearer $TOKEN"
+curl -s -X POST $B/genui/check -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"sutra":"rachana: 1.2\nsutra: s\nversion: 1\n..."}'
+```
+
 ## Error code table
 
 The complete list (from `ErrorCode` in `drishti-common`). The first digit groups them: 1 sources and data,
@@ -3283,6 +3335,9 @@ and the fix for the codes that need more than the meaning.
 | DRS-5057 | 409 | content conflict | content conflict (HTTP 409): the item (a Design) was changed by another node or tab since you read it, or it already exists. Reload and make the change again (docs/architecture/DATA_ARCHITECTURE.md) |
 | DRS-5058 | 400 | content bad key | a content-store key that is not valid (HTTP 400): empty, too long, a `..` segment or control characters |
 | DRS-5059 | 503 | content unavailable | the content store could not be reached (HTTP 503): its database, bucket or shared folder failed; see the server log and `config/store/store.yaml` |
+| DRS-5060 | 409 | lake maintenance conflict | a maintenance run is already going on that lake, or the schedule's name is taken on it (HTTP 409): wait for the run or cancel it; pick another name |
+| DRS-5061 | 404 | lake maintenance not found | no such maintenance run or no such schedule on that lake (HTTP 404; a run is kept in memory, the newest 20, until the server restarts) |
+| DRS-5062 | 503 | lake maintenance off | lake maintenance is off on this node (HTTP 503): the installation's tools folder (`drishti.home`) or a usable Python (`drishti.python`) is missing; the message says which. Nothing else is affected |
 | DRS-5215 | 503 | var shard unavailable | VaR sharding: a shard the scope needs has no live owner that holds it (every replica down, draining or refusing); the message names the shard, its range and what each member said. Never a partial VaR. Node figures still answer. Bring an owner back, or wait `drishti.var.sharding.stable-seconds` for other members to own and build it; keep `replicas` at 2 or more ([DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#14-var-sharding-for-operators)) |
 | DRS-5216 | 409 | var shard stale | VaR sharding: a partial sum or a shard's skeleton was asked for another data version or shard map than the owner holds (a load landed between two members, or the members read different lakes). The asking member tries the next owner, and when all refuse it reads the date again: ask again in a moment. Persistent: check every member reads the same tables (`drishti.py var shards` shows the maps) |
 | DRS-5217 | 422 | var not shardable | VaR sharding: the date cannot be put together from its shards because its data does not cut along the shard key: a book under two legal entities or desks that fall in two shards, or (with a hierarchy built from columns) one position id under two shards. Correct the trades' hierarchy columns upstream, shard by `[LEGAL_ENTITY]` only, or switch sharding off; one server answers the date |

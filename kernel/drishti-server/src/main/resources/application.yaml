@@ -396,6 +396,8 @@ drishti:
     token-read-posts:
       - /api/v1/engines/*/output         # a hosted engine's answer as the caller (ENGINES_IN_DRISHTI.md): an ask, writes nothing
       - /api/v1/admin/settings/secret-keys   # which of the console's own setting keys are secrets (keys only, no values): reads, writes nothing
+      - /api/v1/genui/check              # GenUI: a posted Sutra compiled as the caller (problems and names only, no row): reads, writes nothing
+      - /api/v1/genui/fragments/search   # GenUI: the fragment catalogue's search by words and table shape (names only, as the caller sees them): reads, writes nothing
       - /api/v1/modules/needs            # which saved items need a switched-off or removed module ("needs module X"): reads, writes nothing
       - /api/v1/pivot/query              # the pivot engine (bi/PIVOT.md): a view's answer, its estimate, a node opened, two dates compared,
       - /api/v1/pivot/estimate           # a cell's rows and an export: each reads as the caller and writes nothing
@@ -628,6 +630,9 @@ drishti:
           - POST /api/v1/ai/chat
           - POST /api/v1/ai/mcp/*/tools/*
           - POST /api/v1/bi/ai/*
+      "[genui:use]":
+        description: "GenUI for outside agents (with read): search and read the fragment catalogue and describe the tables you may open. Board writes join this scope with the board store. Names and shapes only, never a row; needs drishti.genui.enabled."
+        allow: []
       "[ai:admin]":
         description: "Send a test call to a configured model (Admin -> AI). Needs the admin role."
         allow:
@@ -652,6 +657,7 @@ drishti:
       - PUT /api/v1/tables/editor/prefs         # a person's editor view: personal, in the console
       - "* /api/v1/me/**"
       - "* /api/v1/drafts/**"                  # form drafts: personal, kept per person, saved from the console (ADMIN_GUIDE.md)
+      - "* /api/v1/admin/lakes/maintenance/**"  # lake maintenance (runs, settings, schedules): an administrator in the console; a terminal or cron runs lake maintain --once on the files
       - POST /api/v1/admin/edits/**            # write-back's switches (a connector's writes, withdrawing an overlay): an administrator in the console
       - "* /api/v1/auth/**"
       - "* /api/v1/admin/tokens/**"
@@ -774,6 +780,11 @@ drishti:
     jitter: 0.2                      # each wait varies by up to this fraction either way
     permanent-after: 3               # a failure waiting cannot fix (refused credentials, bad settings) seen this often in a row is retried only every max
     # packs: {initial: 2s}           # drishti.retry.<area>.<key> overrides any of these for one area: packs, connectors, ai, mcp
+  genui:                             # GenUI endpoint set for outside agents (docs/guides/API_REFERENCE.md, GenUI): OFF by default; no model is needed or called
+    enabled: ${DRISHTI_GENUI_ENABLED:false}  # serve /api/v1/genui/*: the fragment catalogue (search, get), the tables the caller may use and the check of a Sutra, all as the caller sees them; off = the routes do not exist (404)
+    contract-words: ${DRISHTI_GENUI_CONTRACT_WORDS:true}  # true: describe a table with its title, unit and the contract's words (design D14 a); false: names and types only, for strict sites (D14 b)
+    check-attempts: ${DRISHTI_GENUI_CHECK_ATTEMPTS:3}  # failed checks per caller and Sutra name before the check says stop and simplify (RGK-140); an ok check clears the count
+    risk-packs: ${DRISHTI_GENUI_RISK_PACKS:market-risk,counterparty-risk}  # packs whose tables carry risk figures: a generated Sutra may not add up or average a figure of one that no contract calls additive (D7, RGK-114)
   ai:                                # LLM provider layer (docs/guides/ADMIN_GUIDE.md): OFF by default, the ONE switch of all AI (MCP, Ask, BI hooks); not in this release's console
     enabled: ${DRISHTI_AI_ENABLED:false}  # turn on the LLM provider layer: provider files in drishti.ai.dir are read and models become callable
     dir: ${DRISHTI_AI_DIR:${drishti.site.dir}/ai}        # one YAML per provider: type, base-url, api-key as ${ENV}, models with logical names

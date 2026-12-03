@@ -53,6 +53,48 @@ class LakeTableFiguresTest {
         assertThat(f.get("lastBuild")).isNotNull();
     }
 
+    private Path loaded(String format, String domain, String name, int commits) throws Exception {
+        Path table = tmp.resolve("mart").resolve(domain).resolve(name);
+        for (int d = 1; d <= commits; d++) {
+            List<LakeRowsLoad.Row> rows = List.of(new LakeRowsLoad.Row("T-1", "{\"id\":\"T-1\"}", Map.of("DESK", "A")));
+            LakeRowsLoad.load(format, table.toString(), domain, name, LocalDate.of(2026, 11, d), "replace-date", rows, List.of("DESK"), List.of(), Map.of(), Map.of());
+        }
+        return table;
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aDeltaTablesCommitsProtocolAndPropertiesComeFromLakesOwnLog() throws Exception {
+        Path table = loaded("delta", "risk", "pnl", 3);
+        Map<String, Object> c = LakeTableFigures.commits("delta", table.toString());
+        List<Map<String, Object>> history = (List<Map<String, Object>>) c.get("history");
+        assertThat(history).as(String.valueOf(c)).hasSize(3);
+        assertThat(history.get(0).get("version")).as("newest first").isEqualTo(2L);
+        assertThat(history.get(0)).containsKeys("committed", "operation", "parameters", "metrics", "engine");
+        assertThat(String.valueOf(history.get(0).get("operation"))).isNotBlank();
+        Map<String, Object> protocol = (Map<String, Object>) c.get("protocol");
+        assertThat(protocol).containsEntry("applicable", true);
+        assertThat((Integer) protocol.get("readerVersion")).isGreaterThanOrEqualTo(1);
+        assertThat((Integer) protocol.get("writerVersion")).isGreaterThanOrEqualTo(2);
+        assertThat(c.get("properties")).isInstanceOf(Map.class);
+        assertThat(LakeTableFigures.read("delta", table.toString(), true).get("version")).as("the page's version is the history's newest").isEqualTo(history.get(0).get("version"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void anIcebergTablesCommitsAreItsSnapshotsAndAStoreWithoutALogSaysSoInWords() throws Exception {
+        Path table = loaded("iceberg", "risk", "pnl_ice", 2);
+        Map<String, Object> c = LakeTableFigures.commits("iceberg", table.toString());
+        assertThat((List<?>) c.get("history")).hasSize(2);
+        assertThat(((Map<String, Object>) c.get("protocol")).get("applicable")).isEqualTo(true);
+        Map<String, Object> files = LakeTableFigures.commits("files", table.toString());
+        assertThat((List<?>) files.get("history")).isEmpty();
+        assertThat(((Map<String, Object>) files.get("protocol")).get("words").toString()).isNotBlank();
+        assertThat(((Map<String, Object>) files.get("protocol")).get("applicable")).isEqualTo(false);
+        Map<String, Object> remote = LakeTableFigures.commits("delta", "s3://bucket/t");
+        assertThat(((Map<String, Object>) remote.get("protocol")).get("words").toString()).contains("not on this server");
+    }
+
     @Test
     void anAbsentOrRemoteTableSaysSoInsteadOfFailing() {
         assertThat(LakeTableFigures.read("delta", tmp.resolve("x/y/none").toString(), false)).containsKey("error");

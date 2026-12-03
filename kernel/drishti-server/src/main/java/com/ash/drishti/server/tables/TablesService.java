@@ -129,9 +129,12 @@ public final class TablesService {
         return out;
     }
 
-    /** The tables {@code p} may read: their names and titles, in the catalogue's order (a table whose source they may not open is left out). */
-    public Map<String, String> visible(ViewerContext who) {
-        Map<String, String> out = new java.util.LinkedHashMap<>();
+    /** A table a person may read, with the kind it is rooted in (the Data view's dataset behind it). */
+    public record Visible(TableDef def, String kind) {}
+
+    /** The tables {@code who} may read, in the catalogue's order: a table whose source they may not open, or the edition hides, is left out. */
+    public List<Visible> visibleTables(ViewerContext who) {
+        List<Visible> out = new ArrayList<>();
         Loaded l = current();
         for (TableDef t : l.catalogue().tables()) {
             if (l.refused().contains(t.name())) {
@@ -139,9 +142,18 @@ public final class TablesService {
             }
             String kind = rootKind(l.catalogue(), t);
             if (kind != null && who.mayOpen().test(kind) && edition.kindShown(kind)) {
-                Object title = t.about().get("title");
-                out.put(t.name(), title == null ? t.name() : String.valueOf(title));
+                out.add(new Visible(t, kind));
             }
+        }
+        return out;
+    }
+
+    /** The tables {@code p} may read: their names and titles, in the catalogue's order (a table whose source they may not open is left out). */
+    public Map<String, String> visible(ViewerContext who) {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        for (Visible v : visibleTables(who)) {
+            Object title = v.def().about().get("title");
+            out.put(v.def().name(), title == null ? v.def().name() : String.valueOf(title));
         }
         return out;
     }

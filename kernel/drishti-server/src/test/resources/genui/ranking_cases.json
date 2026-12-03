@@ -1,0 +1,114 @@
+{
+ "_about": "Ranking and shape-fit cases shared by the two rankers (the Rachana kit's catalogue.py and Drishti's GenUiCatalogue). Source: drishti-rachana tools/sajha/tests/test_tools.py (test_search_by_text_and_by_shape, test_shape_search_prefers_name_semantics_over_type) at Rachana commit 72a01214. Each case: query + tables -> the first result's id, its fit coverage, its ready use. A case that changes here changes in both rankers. A null expectation is not asserted.",
+ "cases": [
+  {
+   "name": "text only: var es tiles",
+   "query": "var es tiles",
+   "tables": {},
+   "first": "finance/var-tiles@1",
+   "coverage": null,
+   "use": null
+  },
+  {
+   "name": "shape: limits table fills every column, owner too",
+   "query": "limits",
+   "tables": {
+    "limit_use": {
+     "columns": [
+      {
+       "name": "LIMIT_NAME",
+       "type": "text"
+      },
+      {
+       "name": "LIMIT_USD",
+       "type": "number"
+      },
+      {
+       "name": "USED_USD",
+       "type": "number"
+      },
+      {
+       "name": "OWNER",
+       "type": "text"
+      }
+     ]
+    }
+   },
+   "first": "finance/limit-table@1",
+   "coverage": 1.0,
+   "use": {
+    "use": "finance/limit-table@1",
+    "with": {
+     "rows": {
+      "from": "$.limit_use",
+      "columns": {
+       "name": "LIMIT_NAME",
+       "limit": "LIMIT_USD",
+       "used": "USED_USD",
+       "owner": "OWNER"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "shape: a record fills value parameters",
+   "query": "var tiles",
+   "tables": {
+    "firm": {
+     "as": "record",
+     "columns": [
+      {
+       "name": "VAR_99",
+       "type": "number"
+      },
+      {
+       "name": "VAR_99_PREV",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "first": null,
+   "coverage": null,
+   "useWith": {
+    "var": "$.firm.VAR_99",
+    "previous-var": "$.firm.VAR_99_PREV"
+   }
+  },
+  {
+   "name": "shape: name semantics beat type (news headlines)",
+   "query": "news headlines newest first",
+   "tables": {
+    "news": {
+     "columns": [
+      {
+       "name": "TITLE",
+       "type": "text"
+      },
+      {
+       "name": "PUBLISHER",
+       "type": "text"
+      },
+      {
+       "name": "URL",
+       "type": "text"
+      },
+      {
+       "name": "PUBLISHED",
+       "type": "datetime"
+      }
+     ]
+    }
+   },
+   "first": "core/headline-list@1",
+   "coverage": 1.0,
+   "useRowsColumns": {
+    "date": "PUBLISHED",
+    "headline": "TITLE",
+    "source": "PUBLISHER",
+    "link": "URL"
+   }
+  }
+ ]
+}

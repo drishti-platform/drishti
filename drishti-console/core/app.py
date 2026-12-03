@@ -375,14 +375,6 @@ def create_app(settings: Settings) -> FastAPI:
         except Exception:  # noqa: BLE001 - only a head start: a search renders what it needs as before
             pass
 
-    def _lake_schedules(app):
-        from core.lake_maint import maintenance
-        try:
-            m = maintenance(app)
-        except Exception:  # noqa: BLE001 - a console without the lake settings still starts
-            return None
-        return asyncio.create_task(m.loop_forever(app)) if m.lakes.cfg.schedules else None
-
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         pool = getattr(app.state, "cluster", None)
@@ -417,15 +409,12 @@ def create_app(settings: Settings) -> FastAPI:
         except Exception:  # noqa: BLE001 - the server is not up yet: the watch learns it later
             pass
         backend_task = asyncio.create_task(app.state.backend_watch.run()) if app.state.backend_watch.enabled else None
-        maint_task = _lake_schedules(app)                    # Admin -> Lakes -> Maintain: the schedules (core/lake_maint.py)
         app.state.help_warm = asyncio.ensure_future(asyncio.to_thread(_warm_help, app))   # kept, so it is not collected; a thread, not cancelled
         from core import channel_relay
 
         await channel_relay.start(app)                      # several workers: live-channel calls reach the worker holding the stream
         yield
         await channel_relay.stop(app)
-        if maint_task is not None:
-            maint_task.cancel()
         if backend_task is not None:
             backend_task.cancel()
         if cluster_task is not None:

@@ -42,22 +42,42 @@ import org.springframework.web.bind.annotation.RestController;
 public class SutraLibraryController {
 
     private final SutraRegistry sutras;
+    private final com.ash.drishti.server.genui.GenUiVisibility visibility;
 
-    public SutraLibraryController(SutraRegistry sutras) {
+    public SutraLibraryController(SutraRegistry sutras, com.ash.drishti.server.genui.GenUiVisibility visibility) {
         this.sutras = sutras;
+        this.visibility = visibility;
+    }
+
+    /**
+     * Whether the caller sees the block: the UI kit's and the site's are everyone's; a pack's namespaced block follows the pack and the
+     * module that owns it (switches and the caller's rights, as the GenUI catalogue): unseen is absent.
+     */
+    public boolean sees(com.ash.drishti.kernel.api.security.Principal who, SutraBlocks.Block b) {
+        int slash = b.name().indexOf('/');
+        if (slash < 0 || com.ash.drishti.rachana.DrishtiRachana.blocks().fromKit(b)) {
+            return true;
+        }
+        String pack = b.name().substring(0, slash);
+        return visibility.sees(who, pack, visibility.moduleOfPack(pack));
     }
 
     @GetMapping
-    public Map<String, Object> library(@RequestParam(name = "blocks", defaultValue = "false") boolean blocks) {
+    public Map<String, Object> library(@RequestParam(name = "blocks", defaultValue = "false") boolean blocks,
+            @org.springframework.web.bind.annotation.RequestAttribute(com.ash.drishti.kernel.api.security.Principal.ATTRIBUTE)
+            com.ash.drishti.kernel.api.security.Principal who) {
         List<Map<String, Object>> out = new ArrayList<>();
-        com.ash.drishti.rachana.DrishtiRachana.blocks().blocks().stream().filter(b -> blocks || b.fragment()).forEach(b -> out.add(describe(b, false)));
+        com.ash.drishti.rachana.DrishtiRachana.blocks().blocks().stream().filter(b -> blocks || b.fragment()).filter(b -> sees(who, b))
+                .forEach(b -> out.add(describe(b, false)));
         out.addAll(com.ash.drishti.rachana.DrishtiLibraries.fragments(com.ash.drishti.rachana.DrishtiRachana.libraries()));   // Rachana libraries: core/..., finance/...
         return Map.of("fragments", out, "count", out.size());
     }
 
     @GetMapping("/{name}/{version}")
-    public Map<String, Object> fragment(@PathVariable String name, @PathVariable int version) {
-        return com.ash.drishti.rachana.DrishtiRachana.blocks().find(name + "@" + version).map(b -> describe(b, true))
+    public Map<String, Object> fragment(@PathVariable String name, @PathVariable int version,
+            @org.springframework.web.bind.annotation.RequestAttribute(com.ash.drishti.kernel.api.security.Principal.ATTRIBUTE)
+            com.ash.drishti.kernel.api.security.Principal who) {
+        return com.ash.drishti.rachana.DrishtiRachana.blocks().find(name + "@" + version).filter(b -> sees(who, b)).map(b -> describe(b, true))
                 .or(() -> com.ash.drishti.rachana.DrishtiLibraries.fragments(com.ash.drishti.rachana.DrishtiRachana.libraries()).stream()
                         .filter(m -> (name + "@" + version).equals(m.get("ref"))).findFirst())
                 .orElseThrow(() -> new DrishtiException(ErrorCode.SUTRA_NOT_FOUND, "no fragment " + name + "@" + version));

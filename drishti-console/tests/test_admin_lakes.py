@@ -14,18 +14,14 @@
 
 """Admin → Data loads → Lakes: the lakes and tables are the SERVER's answers (``/api/v1/admin/lakes/tables``, ``…/tables/detail``, ``…/runs``,
 ``…/files``): the console opens no lake folder and no longer builds a lake itself (a file goes through the data inbox, Admin → Data loads →
-Upload). The console's own lake settings are lake maintenance's only.
+Upload); lake maintenance is the server's too (test_admin_lake_maintain.py).
 
     python -m pytest drishti-console/tests/test_admin_lakes.py -q
 """
-from pathlib import Path
-
 import pytest
 
 from core.backend import BackendError
-from core.lakes import Lakes, LakeSettings, figure_of
-
-REPO = Path(__file__).resolve().parents[2]
+from core.lakes import figure_of
 
 TABLE = {"lake": "demo", "root": "/srv/lakes/demo", "name": "book.deal", "kind": "deal", "location": "/srv/lakes/demo/book/deal", "format": "delta",
          "how": "configured", "domain": "book", "folder": "deal", "rows": 1200, "files": 6, "bytes": 3 << 20, "partitionBy": ["PRODUCT_TYPE"],
@@ -36,6 +32,11 @@ DETAIL = {**TABLE, "partitionColumns": ["business_date", "PRODUCT_TYPE"], "idCol
           "columns": [{"name": "id", "type": "string", "partition": False, "promoted": False}, {"name": "doc", "type": "string", "partition": False, "promoted": False},
                       {"name": "NOTIONAL", "type": "double", "partition": False, "promoted": True},
                       {"name": "business_date", "type": "date", "partition": True, "promoted": False}],
+          "history": [{"version": 3, "committed": "2026-10-02T21:30:00Z", "operation": "WRITE", "parameters": {"mode": "Append", "partitionBy": "[\"business_date\"]"},
+                       "metrics": {"numFiles": "3", "numOutputRows": "600"}, "engine": "Drishti Lake 0.9.3"},
+                      {"version": 2, "committed": "2026-10-01T21:30:00Z", "operation": "OPTIMIZE", "parameters": {}, "metrics": {"numRemovedFiles": "4"}, "engine": None}],
+          "protocol": {"applicable": True, "readerVersion": 1, "writerVersion": 2, "readerFeatures": [], "writerFeatures": ["appendOnly"], "words": "Delta protocol 1/2"},
+          "properties": {"delta.appendOnly": "false", "delta.logRetentionDuration": "interval 30 days"},
           "loads": [{"run": "r1", "startedAt": "2026-10-02T21:30:00Z", "status": "done", "mode": "overwrite-dates", "dates": "2026-10-02", "rows": 600,
                      "rejected": 0, "seconds": 2.5, "engine": "java", "error": None}]}
 
@@ -67,15 +68,7 @@ def fake(backend, monkeypatch, calls=None, tables=(TABLE,), detail=DETAIL, lake_
     monkeypatch.setattr(backend, "admin", admin)
 
 
-@pytest.fixture
-def lakes(client, tmp_path):
-    lk = Lakes(LakeSettings(roots=[], tools_dir=tmp_path / "no-tools"))          # a console without the tools: no maintenance, the pages still answer
-    client.app.state.lakes = lk
-    yield lk
-    del client.app.state.lakes
-
-
-def test_the_page_lists_the_servers_tables_with_their_figures_and_points_to_the_upload(client, backend, monkeypatch, lakes):
+def test_the_page_lists_the_servers_tables_with_their_figures_and_points_to_the_upload(client, backend, monkeypatch):
     calls = []
     fake(backend, monkeypatch, calls)
     page = client.get("/admin/lakes")
@@ -90,12 +83,12 @@ def test_the_page_lists_the_servers_tables_with_their_figures_and_points_to_the_
     assert 'href="/admin/lakes"' in client.get("/admin/loads").text
 
 
-def test_a_table_the_server_cannot_read_says_why_beside_its_name(client, backend, monkeypatch, lakes):
+def test_a_table_the_server_cannot_read_says_why_beside_its_name(client, backend, monkeypatch):
     fake(backend, monkeypatch, tables=({**TABLE, "rows": None, "error": "the table is not on this server's local disk"},))
     assert "not on this server" in client.get("/admin/lakes").text
 
 
-def test_a_table_opens_its_own_page_with_dates_columns_loads_and_readers(client, backend, monkeypatch, lakes):
+def test_a_table_opens_its_own_page_with_dates_columns_loads_and_readers(client, backend, monkeypatch):
     fake(backend, monkeypatch)
     page = client.get("/admin/lakes/table", params={"lake": "demo", "table": "book.deal"})
     assert page.status_code == 200
@@ -109,7 +102,7 @@ def test_a_table_opens_its_own_page_with_dates_columns_loads_and_readers(client,
     assert client.get("/admin/lakes/table", params={"lake": "demo", "table": "book.nothing"}).status_code == 404
 
 
-def test_the_old_build_routes_are_gone(client, backend, monkeypatch, lakes):
+def test_the_old_build_routes_are_gone(client, backend, monkeypatch):
     fake(backend, monkeypatch)
     for method, path in (("post", "/admin/api/lakes/upload"), ("get", "/admin/api/lakes/targets"), ("post", "/admin/api/lakes/jobs")):
         assert getattr(client, method)(path).status_code in (404, 405), path
@@ -121,10 +114,36 @@ def test_figure_of_names_the_table_by_its_folder_and_derives_the_root():
     assert "table" not in figure_of({**TABLE, "location": "s3://bucket/deal", "folder": None, "domain": None})      # an object store: no folder table
 
 
-def test_the_settings_are_lake_maintenances_only(tmp_path):
-    s = LakeSettings.from_settings({"lakes.data_dir": "/srv/drishti-data"}, REPO / "drishti-console")
-    assert s.roots == [] and s.lake_roots() == [] and s.data_dir == Path("/srv/drishti-data")       # nothing is found by walking a folder
-    s = LakeSettings.from_settings({"lakes.roots": "/a,/b"}, REPO / "drishti-console")
-    assert s.lake_roots() == [Path("/a"), Path("/b")]
-    s.seen.append(Path("/c"))
-    assert s.lake_roots() == [Path("/a"), Path("/b"), Path("/c")]
+
+def test_a_tables_page_shows_its_commits_protocol_and_properties_as_the_server_read_them(client, backend, monkeypatch):
+    """Delta commits, protocol and properties are the server's answer (Drishti Lake's table log); the console only lays them out."""
+    fake(backend, monkeypatch)
+    t = client.get("/admin/lakes/table", params={"lake": "demo", "table": "book.deal"}).text
+    assert "data-lt-commits" in t and "data-lt-protocol" in t and "data-lt-properties" in t
+    commits = t[t.index("data-lt-commits"):t.index("data-lt-protocol")]
+    assert commits.index(">3<") < commits.index(">2<")                                  # newest first, as the server sent them
+    assert "WRITE" in commits and "OPTIMIZE" in commits and "numOutputRows" in commits and "Drishti Lake 0.9.3" in commits
+    proto = t[t.index("data-lt-protocol"):t.index("data-lt-properties")]
+    assert "appendOnly" in proto and "Delta protocol 1/2" in proto
+    props = t[t.index("data-lt-properties"):]
+    assert "delta.logRetentionDuration" in props and "interval 30 days" in props
+
+
+def test_a_store_without_a_table_log_says_so_in_words_not_with_an_empty_grid(client, backend, monkeypatch):
+    files = {**DETAIL, "history": [], "properties": {}, "protocol": {"applicable": False, "words": "the files store keeps no protocol"}}
+    fake(backend, monkeypatch, detail=files)
+    t = client.get("/admin/lakes/table", params={"lake": "demo", "table": "book.deal"}).text
+    assert "the files store keeps no protocol" in t and "No commits" in t and "No table properties" in t
+
+
+def test_the_lakes_page_says_in_words_when_the_server_has_lake_maintenance_off(client, backend, monkeypatch):
+    fake(backend, monkeypatch)
+    was = backend.admin
+
+    async def admin(method, path, ident, body=None, **kw):
+        if path == "/lakes/maintenance":
+            raise BackendError(503, "DRS-5062", "lake maintenance is off: no tools/lake/maintapi.py")
+        return await was(method, path, ident, body, **kw)
+    monkeypatch.setattr(backend, "admin", admin)
+    t = client.get("/admin/lakes").text
+    assert "Lake maintenance is off on the server" in t and "no tools/lake/maintapi.py" in t and "drishti_admin-lake-maintain.js" not in t

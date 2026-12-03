@@ -76,11 +76,37 @@
   </table></div>
   {% else %}<p class="text-muted-d">No load of this table by lake build is recorded under this lake (another system may write it).</p>{% endif %}
 
+  <h2 class="ws-h">Commits <small class="text-muted-d">(the table's own log, newest {{ (t.history or []) | length }})</small></h2>
+  {% if t.history %}<div class="tbl-wrap"><table class="tbl" data-lt-commits>
+    <thead><tr><th scope="col" class="num">Version</th><th scope="col">Committed</th><th scope="col">Operation</th><th scope="col">Parameters</th><th scope="col">Metrics</th><th scope="col">Engine</th></tr></thead>
+    <tbody>{% for c in t.history %}<tr><th scope="row" class="num mono">{{ c.version }}</th><td class="mono">{{ c.committed or '' }}</td><td class="mono">{{ c.operation or '' }}</td>
+      <td class="mono lt-parts">{% for k, v in (c.parameters or {}).items() %}{{ k }}={{ v | truncate(60) }}{{ ' · ' if not loop.last }}{% endfor %}</td>
+      <td class="mono lt-parts">{% for k, v in (c.metrics or {}).items() %}{{ k }}={{ v }}{{ ' · ' if not loop.last }}{% endfor %}</td><td class="mono">{{ c.engine or '' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="text-muted-d">No commits to show: {{ (t.protocol.words if t.protocol else none) or 'this table keeps no log the server can read' }}.</p>{% endif %}
+
+  <h2 class="ws-h">Protocol</h2>
+  {% if t.protocol and t.protocol.applicable %}<dl class="lt-dl" data-lt-protocol>
+    <dt>Reader version</dt><dd class="mono">{{ t.protocol.readerVersion }}</dd>
+    <dt>Writer version</dt><dd class="mono">{{ t.protocol.writerVersion }}</dd>
+    <dt>Reader features</dt><dd class="mono">{{ (t.protocol.readerFeatures or []) | join(', ') or 'none' }}</dd>
+    <dt>Writer features</dt><dd class="mono">{{ (t.protocol.writerFeatures or []) | join(', ') or 'none' }}</dd>
+    {% if t.protocol.words %}<dt>As the store words it</dt><dd>{{ t.protocol.words }}</dd>{% endif %}
+  </dl>
+  {% else %}<p class="text-muted-d" data-lt-protocol>{{ (t.protocol.words if t.protocol else none) or 'The server gave no protocol for this table' }}.</p>{% endif %}
+
+  <h2 class="ws-h">Properties</h2>
+  {% if t.properties %}<div class="tbl-wrap"><table class="tbl" data-lt-properties>
+    <thead><tr><th scope="col">Property</th><th scope="col">Value</th></tr></thead>
+    <tbody>{% for k, v in t.properties.items() %}<tr><td class="mono">{{ k }}</td><td class="mono">{{ v }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="text-muted-d" data-lt-properties>No table properties are set on this table.</p>{% endif %}
+
   <h2 class="ws-h">Maintenance</h2>
   {% if maint and maint.owned %}<p>Kept {% if maint.settings['keep-business-days'] %}<b>{{ maint.settings['keep-business-days'] }}</b> business days{% else %}<b>every</b> business date{% endif %}
     · files compacted to <b>{{ maint.settings['target-file-mb'] }} MB</b> · checkpoints <b>{{ 'on' if maint.settings.checkpoint else 'off' }}</b>
     · vacuum after <b>{{ maint.settings['vacuum-hours'] }} h</b>{% if maint.settings.own %} <small class="text-muted-d">(this table's own: {{ maint.settings.own | join(', ') }})</small>{% endif %}.
-    Change them on <a href="{{ BASE }}/admin/lakes#maintain">Lakes → Maintain</a>.</p>
+    Change them on <a href="{{ BASE }}/admin/lakes#maintain">Lakes → Maintain</a> (the server maintains the lakes).</p>
   {% if maint.row_retention %}<p>Rows kept: <b>{% if maint.row_retention.ttl %}{{ maint.row_retention.ttl }}{% if maint.row_retention.on %} by {{ maint.row_retention.on }}{% else %} since the row's business date{% endif %}{% endif %}{% if maint.row_retention['max-rows'] %}{% if maint.row_retention.ttl %} · {% endif %}the newest {{ maint.row_retention['max-rows'] }}{% endif %}</b>
     <small class="text-muted-d">(the table's <code>retention:</code>; older rows are dropped by the maintenance run, as in a memory table)</small>.</p>{% endif %}
   {% else %}<p class="text-muted-d">{{ (maint.reason if maint else none) or 'Not maintained here' }}: lake build did not build this table under this root, so Lakes → Maintain leaves it alone.</p>{% endif %}

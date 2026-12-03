@@ -396,6 +396,7 @@ drishti:
     token-read-posts:
       - /api/v1/engines/*/output         # a hosted engine's answer as the caller (ENGINES_IN_DRISHTI.md): an ask, writes nothing
       - /api/v1/admin/settings/secret-keys   # which of the console's own setting keys are secrets (keys only, no values): reads, writes nothing
+      - /api/v1/genui/fragments/search   # GenUI: the fragment catalogue's search by words and table shape (names only, as the caller sees them): reads, writes nothing
       - /api/v1/modules/needs            # which saved items need a switched-off or removed module ("needs module X"): reads, writes nothing
       - /api/v1/pivot/query              # the pivot engine (bi/PIVOT.md): a view's answer, its estimate, a node opened, two dates compared,
       - /api/v1/pivot/estimate           # a cell's rows and an export: each reads as the caller and writes nothing
@@ -628,6 +629,9 @@ drishti:
           - POST /api/v1/ai/chat
           - POST /api/v1/ai/mcp/*/tools/*
           - POST /api/v1/bi/ai/*
+      "[genui:use]":
+        description: "GenUI for outside agents (with read): search and read the fragment catalogue and describe the tables you may open. Board writes join this scope with the board store. Names and shapes only, never a row; needs drishti.genui.enabled."
+        allow: []
       "[ai:admin]":
         description: "Send a test call to a configured model (Admin -> AI). Needs the admin role."
         allow:
@@ -774,6 +778,8 @@ drishti:
     jitter: 0.2                      # each wait varies by up to this fraction either way
     permanent-after: 3               # a failure waiting cannot fix (refused credentials, bad settings) seen this often in a row is retried only every max
     # packs: {initial: 2s}           # drishti.retry.<area>.<key> overrides any of these for one area: packs, connectors, ai, mcp
+  genui:                             # GenUI endpoint set for outside agents (docs/guides/API_REFERENCE.md, GenUI): OFF by default; no model is needed or called
+    enabled: ${DRISHTI_GENUI_ENABLED:false}  # serve /api/v1/genui/*: the fragment catalogue (search, get) as the caller sees it; off = the routes do not exist (404)
   ai:                                # LLM provider layer (docs/guides/ADMIN_GUIDE.md): OFF by default, the ONE switch of all AI (MCP, Ask, BI hooks); not in this release's console
     enabled: ${DRISHTI_AI_ENABLED:false}  # turn on the LLM provider layer: provider files in drishti.ai.dir are read and models become callable
     dir: ${DRISHTI_AI_DIR:${drishti.site.dir}/ai}        # one YAML per provider: type, base-url, api-key as ${ENV}, models with logical names

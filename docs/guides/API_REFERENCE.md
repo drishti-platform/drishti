@@ -65,6 +65,7 @@ numbers and times will differ. The OpenAPI document is at `/api/docs` and the Sw
 - [38. Module APIs: `/api/v1/<module>`](#38-module-apis-apiv1module)
 - [39. Hosted engines and lifecycle](#39-hosted-engines-and-lifecycle)
 - [40. Role Homes](#40-role-homes)
+- [41. GenUI for outside agents: `/api/v1/genui`](#41-genui-for-outside-agents-apiv1genui)
 - [Error code table](#error-code-table)
 
 ## 1. Conventions
@@ -3133,6 +3134,31 @@ A role's Home is built from the Home template over the home tables the server se
 | `PUT` | `/homes/me` | the caller's own start Home, one they are offered |
 | `POST` | `/homes/admin/snapshot` | administrator: take the snapshot now (after a late load) |
 | `POST` | `/homes/admin/reload` | administrator: read the Home files again |
+
+## 41. GenUI for outside agents: `/api/v1/genui`
+
+An agent outside Drishti (the Rachana GenUI kit's Drishti backend, in sajhamcpserver or a Python app) asks which building blocks it may compose a screen from. Off by default: with `drishti.genui.enabled` false the routes do not exist (`404`); no model is needed or called. The answers carry names and shapes only, never a row; the user's own token is the user's rights (scope `read`; `genui:use` is defined for the board routes that follow).
+
+Every answer is filtered to what the caller sees. A fragment of a pack that is off for the caller (switched off, hidden, not active for them, or none of its data kinds open to their roles), or of a module that is not on here, is **absent, not forbidden**: a fragment the caller may not see answers exactly as an unknown one does (`404`, never `403`), so search cannot map what exists. The Rachana libraries (`core`, `finance`, `ops`, `ai`), the UI kit (library `kit`) and the site's own fragments (library `site`) are everyone's. Errors are `{"error": {"code": "DRS-nnn", "message": "..."}}`.
+
+| Method | Path | Notes |
+|---|---|---|
+| `POST` | `/genui/fragments/search` | body `{query?, tables?, library?, category?, limit? (1-25, default 10)}`; a read-post, so a read token may call it. `query` is words (at most 400 characters); `tables` is the shape of the data in hand, `{name: {columns: [{name, type}], as?: "rows" or "record"}}` (names and types, never rows). Answers `{results[{id, library, name, major, origin, doc, shape, fit?, use, score}], count, categories}`. `origin` is `library`, `pack` or `module`. With `tables`, each result has `fit` (`coverage`, and per table parameter the best caller table with its column `mapping` and what is `missing`) and `use` is a ready `use:` mapped to the caller's columns |
+| `GET` | `/genui/fragments/{library}/{name}` | one fragment, the newest major (`?major=N` for another): `{found, id, library, name, major, origin, doc, shape, params, slots, emits, use, libraries_line, library_version, source}`; `404 DRS-404` for an unknown or unseen one. `libraries_line` is what a Sutra declares (`finance@1`), empty for the kit, site and packs |
+
+```bash
+curl -s -X POST $B/genui/fragments/search -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" \
+  -d '{"query":"limits","tables":{"limit_use":{"columns":[{"name":"LIMIT_NAME","type":"text"},{"name":"LIMIT_USD","type":"number"},{"name":"USED_USD","type":"number"}]}}}'
+```
+
+```json
+{"results":[{"id":"finance/limit-table@1","library":"finance","name":"limit-table","major":1,"origin":"library",
+  "fit":{"coverage":1.0,"tables":{"rows":{"table":"limit_use","coverage":1.0,"mapping":{"name":"LIMIT_NAME","limit":"LIMIT_USD","used":"USED_USD"},"missing":[]}},"values":{}},
+  "use":{"use":"finance/limit-table@1","with":{"rows":{"from":"$.limit_use","columns":{"name":"LIMIT_NAME","limit":"LIMIT_USD","used":"USED_USD"}}}},"score":21.9}],
+ "count":1,"categories":["limits"]}
+```
+
+(`doc` and `shape` are left out of the sample.) A fragment is named in a Sutra as the `use` says: `finance/limit-table@1` for a library, `name@N` for the kit, `pack/name@N` for a pack.
 
 ## Error code table
 

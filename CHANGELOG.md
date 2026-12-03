@@ -17,6 +17,16 @@
 
 ## i9c (unreleased)
 
+### GenUI: the fragment catalogue (GD1)
+
+New endpoint set for outside agents, `/api/v1/genui`, off by default (`drishti.genui.enabled`, default false; off means the routes do not
+exist). First part: `POST /genui/fragments/search` (words and the shape of the caller's tables, a read-post) and
+`GET /genui/fragments/{library}/{name}`, over a catalogue built once from the Rachana libraries, the UI kit and the pack fragments and
+filtered per request: a fragment of a switched-off, hidden or not-active pack, or of a module that is not on, is absent for the caller and
+answers `404` exactly as an unknown fragment does (never `403`). Ranking runs over what the caller sees only. Errors are `{error:{code,message}}`.
+New scope `genui:use` (defined; the board routes join it later). New classes `GenUiCatalogue`, `GenUiFit`, `GenUiSource`, `GenUiVisibility`,
+`GenUiController`, `GenUiConfiguration` in `com.ash.drishti.server.genui`. See API_REFERENCE section 41.
+
 ### The BLAS probe child (MK-7)
 
 The server no longer loads the bundled OpenBLAS before it has been proved in a short-lived child `java` run through the node's one worker

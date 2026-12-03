@@ -23,6 +23,7 @@ version: 1
 description: "One variant in one cohort: where it is, what it does, how frequent it is and who carries it."
 doc:
   summary: "A variant call: position, gene and consequence, allele frequency against the cohort, carriers and their QC"
+  description: "One page per variant call: the header strip shows the gene, the consequence, the allele frequency, the carrier count, the Hardy-Weinberg p value and the cohort (a link). The carriers table lists the samples with at least one alternate allele, each with its genotype, depth and QC status; a click opens the sample. A note points to the variant explorer. F7 opens the cohort."
   params: {}
   emits: []
   expects: []

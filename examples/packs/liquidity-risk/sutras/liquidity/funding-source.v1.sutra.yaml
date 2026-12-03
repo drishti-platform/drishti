@@ -17,6 +17,19 @@ rachana: 1.2
 sutra: funding-source
 version: 1
 description: "A source of funding: deposits, repo or issuance, with its LCR run-off assumption."
+doc:
+  summary: "A source of funding: deposits, repo or issuance, with its LCR run-off assumption."
+  description: "A source of funding: deposits, repo or issuance, with its LCR run-off assumption. The header strip shows Provider, Type, Amount, Currency, Maturity, Run-off. The panels are: Terms (record). Linked entities open the records it points to."
+  category: "Liquidity"
+  tags: ["funding-source", "liquidity", "record"]
+  use-when: "You have one funding source (its id, or a link from another screen) and want to read it in full: A source of funding: deposits, repo or issuance, with its LCR run-off assumption."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One funding source record (kind funding-source); the page reads fundingId, counterpartyName, type, amount, currency, maturity, runOffRate, terms, counterparty."
+    sample-row: {"fundingId": "FUND-ALDERSHOT-1", "counterpartyName": "Aldershot Pension Trust", "type": "Wholesale time deposit", "amount": 565900000.0, "currency": "USD", "maturity": "2026-11-01", "runOffRate": 0.4, "counterparty": "CP-ALDERSHOT"}
+  see-also: ["counterparty"]
+  keywords: ["funding source", "liquidity"]
+  since: "2.9.11"
 match: { kind: funding-source, priority: 10 }
 title: { pill: Liquidity · Funding source, id: $.fundingId }
 strip:

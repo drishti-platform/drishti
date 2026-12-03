@@ -97,6 +97,8 @@ def _flow(v) -> str:
 
 
 def _lower(s: str) -> str:
+    if re.match(r"\w+ [A-Z]{2,}\b", s):
+        return s                                       # "Basel III LCR": a proper noun then an acronym keeps its capital
     return s[0].lower() + s[1:] if s[1:2].islower() else s
 
 
@@ -116,6 +118,8 @@ def extra_lines(path: Path, y: dict) -> list[str]:
     pill = ((y.get("title") or {}).get("pill") or "")
     cat, _, what = pill.partition(" · ")
     cat, what = cat.strip() or kind, (what.strip() or kind.replace("-", " "))
+    if "${" in what or "${" in cat:                    # a pill that names the record by an expression: the kind names the screen
+        cat, what = (kind.split("-")[0].capitalize() if "${" in cat else cat), kind.replace("-", " ")
     summary = (d.get("summary") or y.get("description") or "").strip().rstrip(".")
     panels = y.get("panels") or []
     words = sorted({PANEL_WORDS[p["kind"]] for p in panels if isinstance(p, dict) and p.get("kind") in PANEL_WORDS})
@@ -142,9 +146,61 @@ def extra_lines(path: Path, y: dict) -> list[str]:
     return out
 
 
+def _quote(t: str) -> str:
+    return json.dumps(t, ensure_ascii=False)
+
+
+def _panel_words(y: dict) -> str:
+    """The panels of a Sutra in words: each one's title and kind, or the fragment it uses."""
+    parts = []
+    for p in y.get("panels") or []:
+        if not isinstance(p, dict):
+            continue
+        title = p.get("title") or (p.get("with") or {}).get("title") if isinstance(p.get("with"), dict) else p.get("title")
+        what = PANEL_WORDS.get(p.get("kind"), p.get("kind")) or p.get("use")
+        if p.get("kind") in ("provenance", "links") or str(p.get("use", "")).startswith(("data-provenance", "linked-entities")):
+            continue                                   # the standing panels every page has (how it was built, the linked entities)
+        parts.append(f"{title} ({what})" if title else str(what))
+    return "; ".join(parts)
+
+
+def ensure_doc(text: str, path: Path) -> str:
+    """A Sutra without a doc: block gets one, written from the Sutra's own text (description, strip, panels, links) and its pack's
+    committed sample: only what the Sutra shows is said. The Sutras of the risk packs and the guides' examples pass through here;
+    a Sutra that has a doc: is left as it is."""
+    if re.search(r"(?m)^doc:", text) or not str(path).endswith(".sutra.yaml"):
+        return text
+    y = yaml.safe_load(text)
+    if not isinstance(y, dict) or not y.get("description"):
+        return text
+    desc = str(y["description"]).strip()
+    summary = desc if len(desc) <= 120 else desc[:117].rsplit(" ", 1)[0] + "..."
+    strip = [s["label"] for s in y.get("strip") or [] if isinstance(s, dict) and s.get("label")]
+    words = _panel_words(y)
+    sentences = [desc if desc.endswith(".") else desc + "."]
+    if strip:
+        sentences.append("The header strip shows " + ", ".join(strip) + ".")
+    if words:
+        sentences.append("The panels are: " + words + ".")
+    if "links" in {p.get("kind") for p in y.get("panels") or [] if isinstance(p, dict)} or any(
+            isinstance(p, dict) and str(p.get("use", "")).startswith("linked-entities") for p in y.get("panels") or []):
+        sentences.append("Linked entities open the records it points to.")
+    block = ["doc:", "  summary: " + _quote(summary), "  description: " + _quote(" ".join(sentences)), "  since: \"2.9.11\""]
+    probe = dict(y, doc={"summary": summary, "description": desc})
+    block[4:4] = extra_lines(path, probe)
+    block = [b for b in block if not b.startswith("  since:")] + ["  since: \"2.9.11\""]
+    lines = text.split("\n")
+    at = next((i for i, ln in enumerate(lines) if ln.startswith("description:")), None)
+    if at is None:
+        return text
+    end = next((i for i in range(at + 1, len(lines)) if lines[i] and not lines[i][0] in " #-"), len(lines))
+    return "\n".join(lines[:end] + block + lines[end:])
+
+
 def enrich(text: str, path: Path) -> str:
     """The Sutra's text with the structured doc fields (_enrich), and its inline table, record and tabs panels written as uses of the
     Rachana Core fragments (corefrag.py, H2): the one place every generator passes a non-risk Sutra through."""
+    text = ensure_doc(text, path)
     text = _enrich(text, path)
     if skipped(path) or not str(path).endswith(".sutra.yaml"):
         return text

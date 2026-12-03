@@ -35,7 +35,7 @@ class GuardBaselinesNeverGrowTest {
 
     /** The guards that have a baseline file (each is listed so a deleted file is caught). */
     static final List<String> GUARDS = List.of("mk-g1", "mk-g2", "mk-g4", "mk-g5", "mk-g6", "mk-g7", "mk-g8", "mk-g9", "mk-g10",
-            "mk-g11", "mk-g12", "mk-g13");
+            "mk-g11", "mk-g12", "mk-g13", "sutra-doc");
 
     @Test
     void everyBaselineHasItsCeilingAndNeverExceedsIt() throws IOException {

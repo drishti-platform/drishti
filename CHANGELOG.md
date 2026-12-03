@@ -17,6 +17,13 @@
 
 ## i9c (unreleased)
 
+### GenUI: every shipped Sutra carries a doc block (GS)
+
+The 36 Sutras of the example packs (liquidity, climate, operational risk) and the guides' examples that had no `doc:` now have one (summary, description,
+category, tags, use-when, data in words with a committed sample row, see-also), written by `tools/packgen/common/sutradoc.py` from what each Sutra shows;
+the two architecture examples gained their description. New guard `SutraDocBlockGuardTest` (baseline `guards/sutra-doc.baseline`, empty, ceiling 0): every
+shipped `*.sutra.yaml` has a valid doc block. No Sutra changed but its `doc` key.
+
 ### GenUI: the board page and My boards in the console (GP)
 
 With `drishti.genui.enabled` on, the console has `/genui/boards` (My boards) and `/genui/boards/{id}`: the board is drawn by the Drishti Elements painter from

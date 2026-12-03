@@ -17,6 +17,19 @@ rachana: 1.2
 sutra: financed-emissions
 version: 1
 description: "PCAF financed emissions of a book: each exposure's share of its counterparty's emissions."
+doc:
+  summary: "PCAF financed emissions of a book: each exposure's share of its counterparty's emissions."
+  description: "PCAF financed emissions of a book: each exposure's share of its counterparty's emissions. The header strip shows Book, Financed (tCO2e), Exposure, Intensity (t per USD m), PCAF data quality. The panels are: By counterparty (table); By sector (tCO2e) (chart). Linked entities open the records it points to."
+  category: "Climate"
+  tags: ["financed-emissions", "climate", "chart", "table"]
+  use-when: "You have one financed emissions (its id, or a link from another screen) and want to read it in full: PCAF financed emissions of a book: each exposure's share of its counterparty's emissions."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One financed emissions record (kind financed-emissions); the page reads resultId, book, financed, exposure, intensity, dataQuality, byCounterparty, bySector."
+    sample-row: {"resultId": "FE-COMM-1", "book": "BOOK-COMM-1", "financed": 10771, "exposure": 177428010, "intensity": 61, "dataQuality": 3.67}
+  see-also: ["book"]
+  keywords: ["financed emissions", "climate"]
+  since: "2.9.11"
 match: { kind: financed-emissions, priority: 10 }
 title: { pill: Climate · Financed emissions, id: $.resultId }
 strip:

@@ -16,6 +16,17 @@ rachana: 1.2
 sutra: pnl-explain
 version: 1
 description: "Where a trade's P&L came from: a waterfall of the explain, bars of sensitivity and the figures in a key-value panel."
+doc:
+  summary: "Where a trade's P&L came from: a waterfall of the explain, bars of sensitivity and the figures in a key-value panel."
+  description: "Where a trade's P&L came from: a waterfall of the explain, bars of sensitivity and the figures in a key-value panel. The panels are: P&L explain (USD) (chart); Figures (record); DV01 by bucket (USD) (chart)."
+  category: "P&L explain"
+  tags: ["trade", "p-l-explain", "chart", "record"]
+  use-when: "You have one trade (its id, or a link from another screen) and want to read it in full: where a trade's P&L came from: a waterfall of the explain, bars of sensitivity and the figures in a key-value panel."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One trade record (kind trade); the page reads TRADE_ID, PNL_EXPLAIN, MTM, PNL1D, RISK, TERMS, SENSITIVITIES."
+  keywords: ["trade", "p&l explain"]
+  since: "2.9.11"
 match: { kind: trade }
 title: { pill: "P&L explain · ${$.TRADE_ID}", id: $.TRADE_ID }
 panels:

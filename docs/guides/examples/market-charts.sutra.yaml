@@ -16,6 +16,17 @@ rachana: 1.2
 sutra: market-charts
 version: 1
 description: "Market data charts: candlestick bars with volume, a rotatable volatility surface and a line of closes."
+doc:
+  summary: "Market data charts: candlestick bars with volume, a rotatable volatility surface and a line of closes."
+  description: "Market data charts: candlestick bars with volume, a rotatable volatility surface and a line of closes. The panels are: Daily bars with volume (USD/bbl) (chart); Closing price (chart); Implied vol by contract month and moneyness (%) (chart)."
+  category: "Market"
+  tags: ["instrument", "market", "chart"]
+  use-when: "You have one instrument (its id, or a link from another screen) and want to read it in full: market data charts: candlestick bars with volume, a rotatable volatility surface and a line of closes."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One instrument record (kind instrument); the page reads INSTRUMENT, OHLC, HISTORY, GRID."
+  keywords: ["instrument", "market"]
+  since: "2.9.11"
 match: { kind: instrument }
 title: { pill: "Market · ${$.INSTRUMENT}", id: $.INSTRUMENT }
 panels:

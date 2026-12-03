@@ -16,6 +16,19 @@ rachana: 1.2
 sutra: ticket
 version: 1
 description: A support ticket with its history, agent and client.
+doc:
+  summary: "A support ticket with its history, agent and client."
+  description: "A support ticket with its history, agent and client. The header strip shows Subject, Status, Priority, Age, Agent, Client. The panels are: History (schedule). Linked entities open the records it points to."
+  category: "Ticket"
+  tags: ["ticket", "schedule"]
+  use-when: "You have one ticket (its id, or a link from another screen) and want to read it in full: A support ticket with its history, agent and client."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One ticket record (kind ticket); the page reads TICKET_ID, CLIENT_NAME, SUBJECT, STATUS, PRIORITY, AGE_HOURS, ASSIGNEE, CLIENT, HISTORY."
+    sample-row: {"TICKET_ID": "TKT-1001", "SUBJECT": "Cannot sign in", "STATUS": "Open", "PRIORITY": "High", "ASSIGNEE": "AGT-07", "CLIENT": "CLI-ACME", "CLIENT_NAME": "Acme Freight Ltd", "AGE_HOURS": 30}
+  see-also: ["agent", "client"]
+  keywords: ["ticket"]
+  since: "2.9.11"
 match: { kind: ticket, priority: 10 }
 title: { pill: "Ticket", id: $.TICKET_ID, with: $.CLIENT_NAME }
 strip:

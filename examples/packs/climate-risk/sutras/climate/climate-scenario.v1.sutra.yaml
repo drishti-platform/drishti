@@ -17,6 +17,18 @@ rachana: 1.2
 sutra: climate-scenario
 version: 1
 description: "An NGFS climate scenario: carbon price path, warming and sector shocks."
+doc:
+  summary: "An NGFS climate scenario: carbon price path, warming and sector shocks."
+  description: "An NGFS climate scenario: carbon price path, warming and sector shocks. The header strip shows Scenario, Category, Warming by 2100, Carbon price 2030, Carbon price 2050. The panels are: Carbon price (USD per tCO2e) (chart); Sector shocks (equity value, 2030) (table)."
+  category: "Climate"
+  tags: ["climate-scenario", "climate", "chart", "table"]
+  use-when: "You have one climate scenario (its id, or a link from another screen) and want to read it in full: An NGFS climate scenario: carbon price path, warming and sector shocks."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One climate scenario record (kind climate-scenario); the page reads scenarioId, name, category, warming, carbon2030, carbon2050, carbonPath, shocks."
+    sample-row: {"scenarioId": "NGFS-CURRENTPOLICIES", "name": "Current policies", "category": "Hot house world", "warming": 2.9, "carbon2030": 22, "carbon2050": 35, "source": "NGFS Phase V (illustrative calibration)"}
+  keywords: ["climate scenario", "climate"]
+  since: "2.9.11"
 match: { kind: climate-scenario, priority: 10 }
 title: { pill: Climate · Climate scenario, id: $.scenarioId }
 strip:

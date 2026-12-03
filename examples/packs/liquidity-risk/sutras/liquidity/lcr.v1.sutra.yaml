@@ -17,6 +17,19 @@ rachana: 1.2
 sutra: lcr
 version: 1
 description: "Basel III LCR: high-quality liquid assets against 30-day stressed net outflows."
+doc:
+  summary: "Basel III LCR: high-quality liquid assets against 30-day stressed net outflows."
+  description: "Basel III LCR: high-quality liquid assets against 30-day stressed net outflows. The header strip shows Entity, LCR, HQLA, Net outflows (30d), Minimum, Buffer over minimum, As of. The panels are: HQLA after haircuts by level (chart); Stressed outflows and inflows (30 days) (table); LCR, last 30 business days (chart). Linked entities open the records it points to."
+  category: "Liquidity"
+  tags: ["lcr", "liquidity", "chart", "table"]
+  use-when: "You have one liquidity coverage ratio (its id, or a link from another screen) and want to read it in full: Basel III LCR: high-quality liquid assets against 30-day stressed net outflows."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One liquidity coverage ratio record (kind lcr); the page reads lcrId, legalEntityName, lcr, hqla, netOutflows, minimum, buffer, asOf, hqlaByLevel, flows, trend, legalEntity."
+    sample-row: {"lcrId": "LCR-FRA", "legalEntityName": "Drishti Bank Europe AG", "lcr": 2.1085, "hqla": 6623015000, "netOutflows": 3141150000, "minimum": 1.0, "buffer": 3481865000, "asOf": "2026-09-30"}
+  see-also: ["legal-entity"]
+  keywords: ["lcr", "liquidity coverage ratio", "liquidity"]
+  since: "2.9.11"
 match: { kind: lcr, priority: 10 }
 title: { pill: Liquidity · Liquidity coverage ratio, id: $.lcrId }
 strip:

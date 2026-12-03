@@ -20,9 +20,9 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 ## i9b — platform depth
 1. Microkernel hardening (I9_MICROKERNEL_HARDENING.md) + common engine behaviour in the engine API interfaces.
 2. Platform engines wired: python, genomics-workbench, indicators; capacity + query.
-3. One-way audit rows: four switch stores, Jinja entity pages, browser risk maths, facts_expr → Rachana-EL, F7 javacmd error base.
+3. One-way audit rows: four switch stores, Jinja entity pages, browser risk maths, facts_expr → Rachana-EL, F7 javacmd error base. [3-rest: carried to i9c (owner 2026-12-02)]
    (Lake 0.9.3 rows moved to i9c, owner 2026-11-29.)
-4. Console lake maintenance API + Delta commits/protocol/properties on the table page.
+4. Console lake maintenance API + Delta commits/protocol/properties on the table page. [carried to i9c (owner 2026-12-02)]
 8. (owner 2026-11-30) Drill speed: drishti-modules-it's engine classes share ONE built lake and ONE packaged server per lane
    (today each builds its own lake and starts its own server(s): ~100 min of class time, java21 lane ~2 h); modules-it as its own
    stage-2 lane; forks by RAM. Target: that lane 20-30 min. Guard test (ratchet, list may only shrink): a test class that starts
@@ -125,12 +125,12 @@ the three are sized about even (i9a large, i9b large, i9c medium-large).
 13. (owner 2026-12-01) Microkernel documents: audit now (read-only, ~/drishti-bench-scratch/plans/i9b-docs-audit.md), REWRITE when i9b
    functionality is complete and before the i9b drill; the Fable microkernel review covers code AND docs together.
 12. i9b finding (lane C, 2026-12-01): BrokenPartsStartTest once failed early on 'zz-nowhere' — a pack-retry timing race unrelated to switches; diagnose before the i9b drill (the test is otherwise red by design until lane H, H-T5).
-11. i9a carry-ins from the Fable gate re-read (2026-12-01 06:50): (a) SourceRegistry.written may restart connectors that legitimately hold
+11. i9a carry-ins from the Fable gate re-read (2026-12-01 06:50): (a) SourceRegistry.written may restart connectors that legitimately hold [carried to i9c (owner 2026-12-02)]
    nothing of the kind (switched-off systems) on every write — verify, bound it; (b) a wholly unknown scope name on the exposure engine path
    may still answer 503 if the engine refuses the resolution ask — test it; (c) the fix14 lane's bi_reports_cross red (no lake ccr-official)
    was a lane-build artefact (8/8 on the RC after clean install) — confirm and document; (d) test_phone_pages_browser over its 300 s budget;
    (e) the webkit, embed and Flight skips; (f) Layers.range files an empty dated partition as valid (Fable review of fix14).
-10. i9a carry-in (owner 2026-12-01): relook at the SIMM page snapshots (4.1-6.5% pixel difference at 1366/1920, light+dark); i9a accepted
+10. i9a carry-in (owner 2026-12-01): relook at the SIMM page snapshots (4.1-6.5% pixel difference at 1366/1920, light+dark); i9a accepted [carried to i9c (owner 2026-12-02)]
    and re-recorded them on the owner's OK; the owner reviews the pages again in i9b.
 9. i9a carry-in: a module switched back ON at runtime reloads its source-system packs (PackReloader.desired() + ModuleWiring); un-@Disable ModuleSwitchFollowsTest.
 7. (owner 2026-11-30) Portable column types: no BOOLEAN or BIT in any schema (flags as numbers; BLOB stays allowed).
@@ -178,6 +178,12 @@ Platform and outward
 15. GenAI: one sajha plugin, two backends; GenUI kit follow-ups.
 16. Windows CI remaining steps.
 17. The 12 risky production items (PRODUCTION_RISKY_TRIAGE.md).
+18. (carried from i9b, owner 2026-12-02) Item 3 rest: facts_expr -> Rachana-EL (drishti-console/core/facts.py), F7 javacmd error base, Jinja entity pages (I9B_ANALYSIS P1).
+19. (carried from i9b, owner 2026-12-02) Item 4: server lake maintenance API (server/lakes/maintain) replacing drishti-console/core/lake_maint.py; Delta commits/protocol/properties on the table page.
+20. (carried from i9b, owner 2026-12-02) Item 10: the owner relooks at the SIMM page snapshots (4.1-6.5% pixel difference at 1366/1920, light+dark).
+21. (carried from i9b, owner 2026-12-02) Item 11 (a-f): the i9a carry-ins from the Fable gate re-read, all six.
+22. (carried from i9b, owner 2026-12-02) Single-fork heap pressure: 10 DRS-9502 in a one-JVM banking-service run (every server test in one fork, stricter than the drill).
+23. (carried from i9b, owner 2026-12-02) Demo documents loaded lazily.
 After i9c (owner 2026-12-02): adversarial soak; i10 = RBAC & controls + Drishti Analytics + query engine with BI live tables; i11 = market-risk expansion; i12 = CCR expansion.
 Not in i9c: console on Spring Boot (eventually; docs/plans/CONSOLE_ON_SPRING_BOOT.md), Drishti Analytics engine (i10).
 

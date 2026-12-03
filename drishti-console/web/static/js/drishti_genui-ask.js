@@ -15,7 +15,7 @@
  */
 (function (g) {
   'use strict';
-  /* The Ask view (/genui/ask?q=): one POST of the question to the console's /api/genui/ask (the server's Ask loop as the person), then either the board
+  /* The Ask view (/genui/ask): one POST of the question to the console's /api/genui/ask (the server's Ask loop as the person), then either the board
      opens in place (location.replace: Back returns to the page before the question) or the outcome is said in the server's words, as text only.
      published: the board; fallback: the plain table with the banner (?from=fallback); declined: the sentence; ask: the model's question back, with the
      way to answer it (the command line, filled); refused / switched-off: the words (a role, a rate, the cost cap, no model). Nothing is drawn or decided here. */
@@ -45,7 +45,9 @@
     out.appendChild(box);
     root.setAttribute('data-genui-state', outcome);
   }
+  function run() {
   root.setAttribute('data-genui-state', 'asking');
+  status.textContent = 'Composing a view from the data you may read; the server checks it before you see it\u2026';
   fetch(drishti_url('/api/genui/ask'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
     body: JSON.stringify({ question: question }) })
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, body: b }; }); })
@@ -59,4 +61,11 @@
       show(b.outcome, b.message);
     })
     .catch(function () { show('refused', 'The question could not be asked: the server did not answer.'); });
+  }
+  /* A model call is spent on a gesture only: the command bar's POST opens this page with data-genui-auto; anything else (a link, the address bar) shows an
+     Ask button and waits for the press. */
+  if (root.hasAttribute('data-genui-auto')) { run(); return; }
+  root.setAttribute('data-genui-state', 'waiting');
+  var go = root.querySelector('[data-genui-go]');
+  if (go) { go.addEventListener('click', function () { go.disabled = true; run(); }); }
 })(typeof window !== 'undefined' ? window : globalThis);

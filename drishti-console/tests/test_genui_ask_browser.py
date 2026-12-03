@@ -182,6 +182,9 @@ def test_an_ask_outcome_shows_the_models_question_back(browser, site):
     base, server = site
     server.next = "ask"
     pg = opened(browser, base, "/genui/ask?q=VaR%20by%20desk")
+    pg.wait_for_selector("[data-genui-go]")                                           # a link asks nothing: the person presses Ask
+    assert pg.locator("[data-genui-outcome-kind]").count() == 0
+    pg.click("[data-genui-go]")
     pg.wait_for_selector("[data-genui-outcome-kind='ask']", timeout=15000)
     assert WORDS_ASK in pg.locator("[data-genui-outcome]").inner_text()
     assert pg.locator("[data-genui-outcome] a[data-fill]").count() == 1

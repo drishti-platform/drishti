@@ -224,3 +224,35 @@ def test_one_persons_401_or_403_is_not_kept_as_the_servers_answer(client, backen
     client.app.state.genui_switch = {}
     client.get("/genui/ask", params={"q": QUESTION})
     assert client.app.state.genui_switch == {}
+
+
+def test_a_link_never_spends_a_model_call_it_shows_the_question_and_an_ask_button(client, backend, monkeypatch):
+    calls = []
+    serve(backend, monkeypatch, calls)
+    page = client.get("/genui/ask", params={"q": QUESTION})
+    assert page.status_code == 200 and "data-genui-go" in page.text and "data-genui-auto" not in page.text
+    r = client.get("/go", params={"q": "ask " + QUESTION}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("/genui/ask?q=")
+    assert not [c for c in calls if c[0] == "POST"], "no GET may ask the server's model"
+
+
+def test_the_command_bars_post_opens_the_ask_page_already_running(client, backend, monkeypatch):
+    serve(backend, monkeypatch, [])
+    page = client.post("/genui/ask", data={"question": "  " + QUESTION + "  "})
+    assert page.status_code == 200 and 'data-genui-auto="1"' in page.text and html.escape(QUESTION) in page.text.replace("&#x27;", "'")
+    assert "data-genui-go" not in page.text
+    assert client.post("/genui/ask", data={"question": ""}).status_code in (200, 303)
+
+
+def test_a_post_with_ask_off_falls_back_to_the_command_line(client, backend, monkeypatch):
+    serve(backend, monkeypatch, [], ask_on=False)
+    r = client.post("/genui/ask", data={"question": QUESTION}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("/go?q=")
+
+
+def test_the_scripts_ask_only_on_a_gesture():
+    root = Path(__file__).resolve().parent.parent / "web"
+    ask = (root / "static/js/drishti_genui-ask.js").read_text(encoding="utf-8")
+    assert "data-genui-auto" in ask and "data-genui-go" in ask and "addEventListener('click'" in ask
+    command = (root / "static/js/drishti_command.js").read_text(encoding="utf-8")
+    assert "/genui/ask" in command and "method = 'post'" in command

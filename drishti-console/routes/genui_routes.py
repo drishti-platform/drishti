@@ -25,7 +25,7 @@ import re
 from urllib.parse import quote
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from core import genui, live_results
 from core.backend import BackendError
@@ -86,11 +86,25 @@ OUTCOMES = ("published", "fallback", "declined", "ask", "refused", "switched-off
 
 @router.get("/genui/ask")
 async def ask_page(request: Request, q: str = ""):
-    """The Ask view (command bar ``ask <question>``): a page that asks the server and then opens the board **in place** (the page replaces itself, so Back
-    returns to where the person was), or says in words why there is none. Absent unless GenUI and the model are on (the console's probe of ``GET /genui/ask``)."""
+    """The Ask view, opened by a link or the address bar: it shows the question and an **Ask** button and calls nothing until the button is pressed (a link
+    must never spend a person's model budget, fill their board cap or run someone else's words through the model as them). Absent unless GenUI and the model
+    are on (the console's probe of ``GET /genui/ask``)."""
     if not await genui.refresh_ask(request):
         return _missing(request)
-    return render(request, "genui/ask.html", question=" ".join(q.split())[:ASK_MAX])
+    return render(request, "genui/ask.html", question=" ".join(q.split())[:ASK_MAX], auto=False)
+
+
+@router.post("/genui/ask")
+async def ask_run(request: Request):
+    """The command bar's hand-over (``ask <question>`` + Enter): a same-origin form POST, which is a gesture, so the page opens already asking. The question
+    travels in the body, never in an address (history, proxy and request logs). With Ask off the words go to the command line as any other."""
+    from urllib.parse import parse_qs
+
+    got = parse_qs((await request.body()).decode("utf-8", "replace"), keep_blank_values=True)
+    question = " ".join(((got.get("question") or [""])[0]).split())[:ASK_MAX]
+    if not await genui.refresh_ask(request):
+        return RedirectResponse("/go?q=" + quote(("ask " + question).strip()), status_code=303)
+    return render(request, "genui/ask.html", question=question, auto=bool(question))
 
 
 @router.post("/api/genui/ask")

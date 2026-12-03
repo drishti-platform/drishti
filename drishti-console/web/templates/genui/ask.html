@@ -20,11 +20,16 @@
 {% block screen %}genui-ask{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_generated.css?v={{ ASSET_V }}">{% endblock %}
 {% block content %}
-<section class="dg-page" data-genui-ask="{{ question }}" aria-label="Generated view">
+<section class="dg-page" data-genui-ask="{{ question }}"{% if auto %} data-genui-auto="1"{% endif %} aria-label="Generated view">
   <header class="dg-head"><h1>Generated view</h1><p class="dg-sub">opened in place of the page you were on; Back returns to it</p></header>
   {% if question %}
   <p class="dg-raw-note" data-genui-asked>Asked: <span class="dg-q">&ldquo;{{ question }}&rdquo;</span></p>
+  {% if auto %}
   <div data-genui-status role="status" aria-live="polite" class="dg-raw-note">Composing a view from the data you may read; the server checks it before you see it&hellip;</div>
+  {% else %}
+  <div data-genui-status role="status" aria-live="polite" class="dg-raw-note">Asking runs the model as you and may cost money. Nothing has been asked yet.
+    <button type="button" class="dg-btn" data-genui-go>Ask</button></div>
+  {% endif %}
   {% else %}
   <p class="dg-failed" role="alert" data-genui-empty>Type <b>ask</b> and your question in the command line, for example <i>ask VaR by desk for the last 10 days vs limit</i>.</p>
   {% endif %}

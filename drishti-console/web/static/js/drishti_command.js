@@ -47,11 +47,26 @@
       if (e.key === 'ArrowUp' && box.active < 0 && recalling()) { e.preventDefault(); recall(1); return true; }
       if (e.key === 'ArrowDown' && box.active < 0 && hIdx >= 0) { e.preventDefault(); recall(-1); return true; }
       if (e.key === 'Tab' && !box.list.hidden && box.items.length) { e.preventDefault(); complete(box.active < 0 ? 0 : box.active); return true; }
-      if (e.key === 'Enter') { e.preventDefault(); if (box.active >= 0) { go(box.active); } else { form.submit(); } return true; }
+      if (e.key === 'Enter') { e.preventDefault(); if (box.active >= 0) { go(box.active); } else { send(); } return true; }
       if (e.key === 'Escape') { box.close(); input.blur(); return true; }
       return false;
     }
   });
+
+  /** Enter on the line: ``ask <question>`` is handed over as a form POST (a gesture: the model is asked only now, and the question is in no address); the
+      rest goes to /go. The server sends an ``ask`` line it cannot take (no model) back to /go. */
+  function send() {
+    var m = /^\s*ask\s+(\S[\s\S]*)$/i.exec(input.value.replace(/<\s*GO\s*>/ig, ''));
+    if (!m) { form.submit(); return; }
+    var f = document.createElement('form');
+    f.method = 'post';
+    f.action = drishti_url('/genui/ask');
+    var q = document.createElement('input');
+    q.type = 'hidden'; q.name = 'question'; q.value = m[1].trim();
+    f.appendChild(q);
+    document.body.appendChild(f);
+    f.submit();
+  }
 
   function complete(i) {
     var s = box.items[i];
@@ -64,6 +79,7 @@
 
   function go(i) {
     var s = box.items[i];
+    if (s && s.type === 'ask') { send(); return; }                                    // ask <question>: the POST, never a link
     if (s && s.href) { window.location.href = drishti_url(s.href); return; }          // FORM <pack> [kind]: the pack's search form
     if (s && s.type === 'range') { input.value = s.complete; form.submit(); return; }   // TRD 1000015 30: the history page, through <GO>
     if (s && s.id) {
@@ -71,7 +87,7 @@
       return;
     }
     if (s) { complete(i); return; }
-    form.submit();
+    send();
   }
 
   // History: ↑ in an empty box (or while stepping through history, with no suggestion picked) recalls earlier commands,

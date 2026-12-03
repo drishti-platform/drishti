@@ -60,7 +60,8 @@ Under any other `--dist` (the other lane, the gate, a single run) the marks chan
 The two render suites are spread: one test per pack Sutra (both widths, both modes or both renderers in it), per edge case, per
 captured view and per theme. The page-width sweep is spread one test per page (`test_page_widths_browser.py`: the page's three widths opened side by
 side on the worker's Chromium, against a stand-in console of the file, one per worker); its phone sweep on a real server is a file group
-of its own (`test_phone_pages_browser.py`: one server, the pages four at a time in one touch context).
+of its own (`test_phone_pages_browser.py`: one server, the pages four at a time in one touch context, in four spread shards each under 300 s; the Elements API
+reference that once held a shard over its budget is split into pages under the help size budget, `test_help.py`).
 
 ### 3.2 Per-worker fixtures
 
@@ -376,6 +377,15 @@ WebKit on a Linux host without its system libraries and without root: `tools/bro
 unpacks them under `DRISHTI_WEBKIT_LIBS` (default `~/.cache/drishti-lanes/webkit-libs`), and gives the browser `LD_PRELOAD` of those files and
 `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1`. `python tools/browser/webkit_env.py --check` says whether WebKit can start. The Playwright
 version must match the installed browser build (`playwright install webkit`).
+
+The embed browser files (`embed_stack.py`: Chromium, Firefox and WebKit each) start WebKit through the same helper. An engine that still cannot
+start fails in a drill and skips elsewhere with the reason and what lifts it (`testenv.missing`). The skips that remain are platform limits, each
+saying what lifts it: a port in use (stop what listens), the framework builds not fetched (`fetch-vendor.sh`, needs the network), no Flight server
+(`DRISHTI_FLIGHT_URL` and a token: the heavy run's server) and a missing `pyarrow`, `pyarrow.flight` or `cryptography`.
+
+The BI report browser files (`bi_report_stack.py`) read the official-results lakes (`ccr-official`, `var-official`) that the loaded module
+packages register: a lane's server built without them (`python tools/drishti.py build modules` not run beside the jar) has no `ccr-official`
+and `test_bi_reports_cross_browser.py` is red for that reason alone; build the modules first.
 
 ### 3.18 The memory budget and the Java 25 lane
 

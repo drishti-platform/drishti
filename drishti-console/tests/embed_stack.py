@@ -210,11 +210,18 @@ def stack(request, tmp_path_factory):
 
 @pytest.fixture(scope="module", params=BROWSERS)
 def browser(request, stack):
+    if request.param == "webkit" and sys.platform.startswith("linux"):
+        # WebKit on a host without its system libraries: the helper unpacks them without root (the same one DRISHTI_BROWSER=webkit uses)
+        sys.path.insert(0, str(ROOT / "tools" / "browser"))
+        import webkit_env
+        webkit_env.apply()
     with sync_playwright() as p:
         try:
             b = getattr(p, request.param).launch()
         except Exception as e:  # noqa: BLE001
-            pytest.skip(f"{request.param} is not installed or cannot start: {str(e)[:120]}")
+            lift = ("python tools/browser/webkit_env.py --check says what is missing; playwright install webkit" if request.param == "webkit"
+                    else f"playwright install {request.param}")
+            testenv.missing(f"the {request.param} embed run needs the browser: {request.param} cannot start here ({str(e)[:100]}); lifted by: {lift}")
         yield b
         b.close()
 

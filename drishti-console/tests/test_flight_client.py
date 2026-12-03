@@ -24,9 +24,9 @@ from pathlib import Path
 
 import pytest
 
-pa = pytest.importorskip("pyarrow")
-fl = pytest.importorskip("pyarrow.flight")
-crypto = pytest.importorskip("cryptography")
+pa = pytest.importorskip("pyarrow", reason="needs pyarrow: the console venv has it (python tools/drishti.py setup prints the install command)")
+fl = pytest.importorskip("pyarrow.flight", reason="needs pyarrow built with Flight (the standard pyarrow wheel has it)")
+crypto = pytest.importorskip("cryptography", reason="needs cryptography (the Flight TLS test certificates)")
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "clients" / "python"))
 from drishti_flight import Flight, FlightRefused, main  # noqa: E402

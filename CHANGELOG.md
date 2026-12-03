@@ -17,6 +17,17 @@
 
 ## i9c (unreleased)
 
+### i9c item 11: the i9a gate carry-ins
+
+- `SourceRegistry.written` no longer restarts a connector whose system is switched off (it holds nothing of the kind by design), and a restart that
+  still found no table of the kind is not repeated by the writes that follow for five minutes. Test: `SourceWrittenTest`.
+- A wholly unknown scope on the exposure engine path answers 404 in words even when the ccr engine refuses the resolution ask itself (it was 503
+  `ENGINE_BLOCKED`). Test: `ExposureEngineDateTest`.
+- `Layers` no longer files an empty dated partition as valid when the source cannot name its data version: it is read again, as data may have
+  landed since. Test: `LayersEmptyPartitionTest`.
+- Test harness: the embed run starts WebKit through the WebKit helper and an engine that cannot start fails in a drill with what lifts it; the
+  Flight tests' `importorskip` lines say why; the `bi_reports_cross` and phone-sweep budget causes are written in `TEST_HARNESS.md`.
+
 ### sutra design refuses to draft with no pack loaded
 
 `sutra design` ran with no module package in the modules folder (a checkout whose modules were not built: `python tools/drishti.py build modules`) loaded no

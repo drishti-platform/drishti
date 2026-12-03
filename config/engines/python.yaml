@@ -1,0 +1,36 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# config/engines/python.yaml: the python engine of drishti-engines (docs/architecture/ENGINES_IN_DRISHTI.md): one engine on the node's worker
+# supervisor for every approved Python (measures, columns, transforms, visuals, notebook cells, custom aggregates). It comes from the
+# engines-python-pool and engines-python JARs in <home>/lib/engines; without them this file reads "not installed" and nothing else is
+# affected. It needs a Python the supervisor offers (DRISHTI_PYTHON / drishti.python); a node with none starts all the same and the engine
+# says why. The workers are processes outside the heap: the slice below is the engine's own bytes. `compute.enabled` (config/compute/compute.yaml)
+# decides whether the compute pools run; this engine follows it (off there, off here).
+drishti:
+  engines:
+    python:
+      enabled: ${DRISHTI_COMPUTE_ENABLED:false}   # follows compute.enabled (config/compute/compute.yaml, off as shipped); Admin -> Engines switches it on this node; false: gone everywhere
+      inputs:
+        code: { kinds: [ code-item ] }   # the approved code items (platform/code-item@1) arrive with the first caller lane (W3)
+      options:
+        workers-min: 0       # no worker is kept warm at rest
+        workers-max: 4       # as many as this node should run
+      triggers:   # what makes the engine run: an ask (request) only; no work at start (the engine loads no data)
+        - { on: request }
+      limits:
+        memory-share: 0.002   # its floor: 0.2% of the heap, always its own (the workers are RAM outside the heap)
+        memory-mb: 16         # the ceiling with the loan from the engines pool
+      access:
+        visibility: row-rules   # who sees which rows: row-rules (frames are read as the person who asks)

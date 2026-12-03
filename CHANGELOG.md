@@ -17,6 +17,13 @@
 
 ## i9c (unreleased)
 
+### sutra design refuses to draft with no pack loaded
+
+`sutra design` ran with no module package in the modules folder (a checkout whose modules were not built: `python tools/drishti.py build modules`) loaded no
+pack at all, so the designer saw none of the packs' graph configuration (the core pack's `^CP-` id-pattern) and drafted every Sutra without the counterparty
+link in the title and F7 and without the `links` panel (generated-Sutra quality 80% against the 90% bar), silently. It now stops with the cause and the fix
+(build the packages, or name the folder: `DRISHTI_MODULES_HOME`). Test: `CliLauncherPacksTest`.
+
 ### GenUI: every shipped Sutra carries a doc block (GS)
 
 The 36 Sutras of the example packs (liquidity, climate, operational risk) and the guides' examples that had no `doc:` now have one (summary, description,

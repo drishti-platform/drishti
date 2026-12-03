@@ -79,8 +79,9 @@ class WorkerSupervisorBeanTest {
             assertThat(s.offers()).doesNotContain("python");
         }
         try (Supervisor s = EngineHostConfiguration.supervisor(env(data, null), k -> null)) {
-            assertThat(s.python()).as("none configured").isNull();
-            assertThat(EngineHostConfiguration.workersRow(s)).containsEntry("python", "none configured");
+            boolean windows = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("windows");
+            assertThat(s.python()).as("none configured: the PATH's Python").isEqualTo(windows ? "python" : "python3");
+            assertThat(s.offers()).contains("python");
         }
     }
 }

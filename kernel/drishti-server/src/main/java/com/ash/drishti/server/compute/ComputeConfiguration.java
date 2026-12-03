@@ -59,7 +59,7 @@ public class ComputeConfiguration {
         String node = n == null ? "" : n.plannedNodeId();
         try {
             ComputeSettings s = ComputeSettings.load(file(env), data, node, env::resolvePlaceholders);
-            return s.withPython(com.ash.drishti.api.PythonSetting.resolve(null, env::getProperty, System::getenv));
+            return s.withPython(com.ash.drishti.api.PythonSetting.interpreter(env::getProperty, System::getenv));
         } catch (IllegalArgumentException e) {
             LOG.error("compute: {} is not usable ({}); compute stays off", file(env), e.getMessage());
             return ComputeSettings.defaults(data);

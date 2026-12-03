@@ -57,6 +57,14 @@ public final class PythonSetting {
     }
 
     /**
+     * The interpreter of the node's workers, jobs and checks: {@link #resolve} with no setting of the caller's own, and when nothing is
+     * configured the PATH's Python by its name on this operating system ({@link #orDefault}: {@code python3}, {@code python} on Windows).
+     */
+    public static String interpreter(UnaryOperator<String> property, UnaryOperator<String> env) {
+        return orDefault(resolve(null, property, env));
+    }
+
+    /**
      * {@code configured} when it is not blank, else the PATH's Python by its name on this operating system: {@code python} on Windows
      * (where the installer and the Store put no {@code python3}), {@code python3} elsewhere. Every place that starts Python asks here.
      */

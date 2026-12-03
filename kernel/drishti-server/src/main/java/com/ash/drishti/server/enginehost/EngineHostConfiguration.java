@@ -90,7 +90,7 @@ public class EngineHostConfiguration {
 
     static Supervisor supervisor(ConfigurableEnvironment env, java.util.function.UnaryOperator<String> getenv) {
         Path data = Path.of(env.getProperty("drishti.data.dir", Roots.data()));
-        String python = PythonSetting.resolve(null, env::getProperty, getenv);
+        String python = PythonSetting.interpreter(env::getProperty, getenv);
         String refusal = PythonSetting.refusal(python);
         if (refusal != null) {
             LOG.warn("workers: {}; Python workers are off until it is fixed", refusal);

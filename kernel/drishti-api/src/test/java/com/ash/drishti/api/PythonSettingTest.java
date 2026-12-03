@@ -66,4 +66,13 @@ class PythonSettingTest {
         assertThat(PythonSetting.refusal(" ")).isNull();
         assertThat(PythonSetting.refusal(null)).isNull();
     }
+
+    @Test
+    void theNodesInterpreterFallsBackToThePathsPythonWhenNothingIsSet() {
+        boolean windows = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("windows");
+        assertThat(PythonSetting.interpreter(k -> null, k -> null)).isEqualTo(windows ? "python" : "python3");
+        assertThat(PythonSetting.interpreter(k -> " ", k -> "")).isEqualTo(windows ? "python" : "python3");
+        assertThat(PythonSetting.interpreter(k -> "/set/python3", k -> null)).isEqualTo("/set/python3");
+        assertThat(PythonSetting.interpreter(k -> "/set/python3", k -> "/env/python3")).isEqualTo("/env/python3");
+    }
 }

@@ -17,20 +17,25 @@
 
 ## i9c (unreleased)
 
-### i9c item 3 rest (1): Home facts move to Rachana-EL (in progress, F12)
+### i9c item 3 rest (1): Home facts move to Rachana-EL (F12)
 
-- **Answer key**: `kernel/drishti-server/src/test/resources/facts/recorded/*.json` holds the seven shipped facts' output as the console's own
-  language (`core/facts.py`, `core/facts_expr.py`) computed it over fixed engine answers: same figures, same words, same pictures.
-- **`FactFunctions`** (`drishti-rachana`, a `FunctionProvider`): `pairs`, `common`, `overlap`. Core owns `find`, `first`, `upper`, `ratio`,
-  `flatten`, `map`, `sort`, `take` and `sum`, so a fact reads a filter (`xs[?id == $.row.parent]`), `first`, `flatten(map(...))` and `??`
-  in their place; `JavaNodes` carries plain Java data to and from the language. Test: `ElFactFunctionsTest`.
-- **`FactService`** (`drishti-server`, package `facts`): reads a pack's `config/facts.yaml` (`facts: 2`, every expression and text compiled when
-  the file is read), runs the steps through a `FactFetcher` as the person, evaluates `let`, `pick`, `when`, text, why and picture with the one
-  expression language, rotates by the date, and gives the `home_fact` rows. Test: `FactServiceTest` (the seven facts equal the answer key; the
-  file's rules; holes, refusals and a false condition hide a fact; the formats).
-- Not yet switched: the packs' `facts.yaml` still carry the console's language; the EL versions are in `src/test/resources/facts/el/`.
-  The `FactFetcher` for the engines and the `home_fact` table, the console reading it, and the deletion of `facts.py`, `facts_expr.py`,
-  `GET /api/home/facts` and `test_home_facts.py` follow in one step.
+The console's second expression language is gone: the server works the Home facts out with Rachana-EL, as the person, and the console draws the rows.
+
+- **`FactService`** (`drishti-server`, package `facts`) reads a pack's `config/facts.yaml` (`facts: 2`; every expression and text is compiled when the
+  file is read), runs the steps as the person, evaluates `let`, `pick`, `when`, text, why and picture with the one language, and rotates by the
+  date. The packs' three files are rewritten in Rachana-EL (a filter, `first`, `flatten(map(...))`, `&&`, `??`).
+- **`FactFunctions`** (`drishti-rachana`): `pairs`, `common`, `overlap` (Core owns `find`, `first`, `upper`, `ratio`, `flatten`, `map`, `sort`, `take`,
+  `sum`); `JavaNodes` carries plain data to and from the language.
+- **`FactSource`** (kernel API, one extension type, three lines added to `kernel-api-surface.txt`): an engine's module answers the fact's fetches as the
+  person by the API's own methods: `VarFacts` (`/tree`, `/scope`, `/scope/contributions`) and `ExposureFacts` (`/tree`, `/scope`). `search` and `raw` are
+  the kernel's own readers (`HomeFactFetcher`).
+- **`home_fact`** home table (`HomeFacts`: kept six hours per person, date and set of packs; one computation shared; a page waits at most ninety
+  seconds) and `GET /api/v1/homes/facts` for the landing. The pack's console answer no longer carries the facts file.
+- **Console**: `core/fact_view.py` dresses the rows (picture, links) for `GET /api/home/fact`; **deleted** `core/facts.py`, `core/facts_expr.py`,
+  `GET /api/home/facts` and `tests/test_home_facts.py`; `ui.facts.cache_seconds` and `ui.facts.timeout_seconds` are gone (`ui.facts.enabled` stays: it
+  draws or leaves out the tile). The engine-computed fund overlap case left `ConsoleFiguresTest`.
+- Tests: `FactServiceTest` (the seven facts equal the recorded answer key: `facts/recorded/*.json`, recorded from the console's own language),
+  `HomeFactTableTest`, `ElFactFunctionsTest`, `ExposureFactsTest`, `VarApiTest.theHomeFactsSourceAnswersWhatTheApiAnswers`, console `test_home_fact.py`.
 
 ### i9c item 11: the i9a gate carry-ins
 

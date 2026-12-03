@@ -24,6 +24,15 @@
 - Pinned to Drishti Engine `0.1.2.1-SNAPSHOT` (engine-api `0.1.2-SNAPSHOT`) on this branch only; the release re-pins both to their tags.
 - Tests: `AskHandOffTest` (5,000 asks with deadlines of 1 to 20 ms from 16 threads: every lease closed once, admission and calls in flight whole again, no ask or open thread after the host closed); `EngineFaultsTest` gains `spin`, `park` and `deadlock` (a stuck ask quarantines the engine, the neighbour answers throughout).
 
+### Answers off the heap (E-A, E-D)
+
+- M1b: the engines' answer shares always add up to the total; an answer the cache refuses as too heavy for its share is demand, and the pool is shared again at once (on the host's watch thread, no thread of its own); a member with room under its last maximum lends the rest of its share.
+- Engine answers of `drishti.engine-lib.answers-spill-kb` (8) or more are written once to a file under `<data>/engines/<id>/answers` and read in place from its mapping (JDK mapper; the garbage collector releases it, nothing calls an unmap); the file goes with its cache entry, the folder is emptied at the host's start and close. New settings: `drishti.engine-lib.answers-spill-kb` (0: never spill) and `drishti.engine-lib.answers-mapped-mb` (1024, disk and page cache, split among the engines like the heap share).
+- The kernel API's `EngineAnswer` tables and the output gate read through `Table.columns()` (buffers and cell reads); a masked column of a spilled table reads null, NaN, 0, false and no list. An answer that ended after its caller left now goes through the spill like the others.
+- Admin -> Caches, `engines.answers`: `mappedBytes`, `mappedEntries` and `spillFailures` an engine, `mappedBytes` and `mappedLimitBytes` in total; the budget lists `engines.answers.mapped` among the off-heap pools.
+- Guard `EngineTablesReadInPlaceGuardTest`: nothing outside the engine library calls `Table.texts`, `integers`, `numbers`, `flags` or `lists`.
+- Tests: `SpilledAnswersTest`, `OutputGateTest`, `HostedAnswerTest`, `EngineAnswerSharesTest`.
+
 ### Settings edits are override rows
 
 - An approved change in **Admin → Configuration** is now a row of `drishti_override` (scope `setting`, name `<area>/<key>`), the store the connector edits use, spread with the switches. Neither the server's nor the console's `application.local.yaml` is written any more: a setting resolves as the file's value replaced by the row in memory (below environment variables and `--arguments`), the server through the `switch ledger` property source read at start, the console through the `settings-overrides` of the server's installation answer. *In effect* says `override`.

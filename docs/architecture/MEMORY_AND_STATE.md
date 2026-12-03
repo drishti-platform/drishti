@@ -94,7 +94,7 @@ furthest over its floor by the same counter. A request is entered when its call 
 
 **Answers.** The answers of the engines are kept by `engine.answers` in the cache budget, one answer cache for each engine, together within that
 pool's share and split by the engines' floors; an engine that is switched off keeps a share of zero. Its entries, bytes, hits and misses are
-on Admin → Caches.
+on Admin → Caches. Answers over the spill threshold are read in place from a mapped file (section 4).
 
 **Where an operator sees it.** Admin → Caches draws a table of the slices below the pools: each engine's floor, ceiling (`pool` when it has
 none), use and loan, and the engines pool among the pools. Admin → Engines draws the engine's budget pill
@@ -106,6 +106,15 @@ and the pool's `slices`. An engine sees only its own budget ([ENGINE_DEVELOPER_G
 A file is mapped only in `FileMaps` (guard G7). The kept images of an engine are mapped outside the heap. After an engine is switched off, what
 a running call holds stays mapped and shows as `pinnedBytes` until that call ends ([ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 7.3).
 An engine's own bounds are its slice (section 3.1) and `limits.disk-gb` (the engine file, ENGINES_IN_DRISHTI section 3).
+
+**The spilled answers.** A final answer whose heap weight is at least `drishti.engine-lib.answers-spill-kb` (default 8 KB; 0: never) is
+written once to `<data>/engines/<id>/answers/<2 hex>/<40 hex>.ans` and its tables are read in place from the mapping of that file; only their
+handles (`512 + 96 x columns` bytes) stay on the heap, so a date's answer is counted a few KB instead of megabytes of `double[]` and `String`. The
+mapping is the JDK's (`KeptImages.Mapper.JDK`) and is never released by a call: it goes when the last table reading it is collected, and the file is
+deleted when its entry leaves the cache (a purge, an eviction, a refusal). The folder is emptied at the host's start and close. The mapped bytes have
+their own bound, `drishti.engine-lib.answers-mapped-mb` (default 1024; disk and page cache, never heap), shared among the engines like the heap
+share, and at most 16,384 spilled answers an engine; the pool `engines.answers.mapped` shows them in the budget's off-heap list and Admin -> Caches
+lists `mappedBytes`, `mappedEntries` and `spillFailures` per engine (a file that could not be written leaves the answer on the heap, counted).
 
 ## 5. The search index
 

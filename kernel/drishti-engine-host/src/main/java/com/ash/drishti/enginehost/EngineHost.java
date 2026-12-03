@@ -726,8 +726,8 @@ public final class EngineHost implements AutoCloseable {
     }
 
     /**
-     * An engine's answer was too heavy for its share (M1b): the shares are set again at once, at most once a second, on its own thread and
-     * never under a cache lock.
+     * An engine's answer was too heavy for its share (M1b): the shares are set again at once, at most once a second, on the host's watch
+     * thread (no thread of its own) and never under a cache lock.
      */
     public void answerRefused() {
         long now = System.currentTimeMillis();
@@ -735,7 +735,11 @@ public final class EngineHost implements AutoCloseable {
         if (now - was < 1000 || !pressureAt.compareAndSet(was, now)) {
             return;
         }
-        Thread.ofVirtual().name("drishti-answers-pressure").start(() -> {
+        ScheduledExecutorService watch = scheduler;
+        if (watch == null || watch.isShutdown()) {
+            return;
+        }
+        watch.execute(() -> {
             try {
                 Runnable r = pressure;
                 if (r != null) {

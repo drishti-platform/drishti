@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 /**
@@ -75,8 +74,10 @@ final class VarMatrix {
     private final VarViews views;
     private final VarMatrixLake lake;
     private final int maxDays;
+    private final com.ash.drishti.kernel.api.services.ModuleExecutors executors;
 
-    VarMatrix(VarService svc, VarViews views, VarMatrixLake lake, int maxDays) {
+    VarMatrix(VarService svc, VarViews views, VarMatrixLake lake, int maxDays, com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
+        this.executors = executors;
         this.svc = svc;
         this.views = views;
         this.lake = lake;
@@ -265,7 +266,8 @@ final class VarMatrix {
         List<Integer> engine = new ArrayList<>();
         List<Future<Col>> reads = new ArrayList<>();
         List<Integer> readAt = new ArrayList<>();
-        try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+        ExecutorService pool = executors.perTask("var-matrix");
+        try {
             for (int i = 0; i < dates.size(); i++) {
                 LocalDate d = dates.get(i);
                 if (open.contains(d) || d.equals(t.anchor().date().date())) {
@@ -293,6 +295,8 @@ final class VarMatrix {
                     out[readAt.get(r)] = c;
                 }
             }
+        } finally {
+            reads.forEach(f -> f.cancel(true));                              // an early exit leaves no read running
         }
         engine.sort(null);
         for (int i : engine) {                                                // one date at a time: a date opened is a date in memory

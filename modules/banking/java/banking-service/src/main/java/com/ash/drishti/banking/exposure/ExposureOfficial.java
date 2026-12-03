@@ -49,11 +49,7 @@ final class ExposureOfficial implements AutoCloseable {
     private static final long START_RETRY_MS = 5_000;
     private final ExposureService svc;
     private final ExposurePublisher publisher;
-    private final ExecutorService runner = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "drishti-exposure-official");
-        t.setDaemon(true);
-        return t;
-    });
+    private final ExecutorService runner;
     private final ReentrantLock lock = new ReentrantLock();
 
     /** Run after each commit to the published tables: the results connectors that read them are tried at once (a fresh lake has no tables
@@ -72,7 +68,8 @@ final class ExposureOfficial implements AutoCloseable {
         this.published = r == null ? () -> { } : r;
     }
 
-    ExposureOfficial(ExposureService svc, ExposurePublisher publisher) {
+    ExposureOfficial(ExposureService svc, ExposurePublisher publisher, com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
+        this.runner = executors.pool("exposure-official", 1);
         this.svc = svc;
         this.publisher = publisher;
     }

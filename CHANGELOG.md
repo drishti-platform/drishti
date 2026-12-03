@@ -43,6 +43,10 @@
 
 - A squeeze no longer starts a sleeping thread per collection: the minute's restore is done by the periodic rebalance (or the next reading under the line), at most one squeeze starts a minute, on one short-lived thread (the engines' yield runs inside it; nothing waits on the JVM's Notification Thread). `MemoryBudget` is closeable (listeners removed, engines and pools dropped), and `Signals` removes its collector listener on close, so a closed context's budget and engine host are collectable.
 
+### Module executors (MK-6)
+
+- The kernel API (0.7) gives every module `ModuleExecutors`: named, bounded pools, per-task virtual threads, a scheduler and fork-join pools, stopped when the module stops. Conformance has a fifteenth check, C15: a module that makes a thread itself is refused. Banking, market data and trading systems use the executors; they need kernel API 0.7 or later.
+
 ### Derived pages on disk by default
 
 - The `derived` connector's `store` now defaults to `disk` (was `heap`): the grouped pages of the gleif, us-equities, world-economy, counterparty-risk and market-risk packs no longer sit in the heap as `DataNode` trees; each group's totals stay in the heap and its members' rows go to a sorted store under `<data dir>/derived/<connector>`. A connector may still say `store: heap`. Search on `store: disk` reads the group's totals and builds no page. A row decimal is kept as the double it is on disk, so a page is the same on either store. The Caches page shows `nodes` for a connector that holds its pages in the heap.

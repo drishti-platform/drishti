@@ -3198,7 +3198,7 @@ python3 tools/drishti.py module pack . --jar java/freight/build/libs/freight.jar
 
 **5. Check it.** `module verify --conformance` (or `mvn verify`, which runs it) runs the fourteen checks of
 [section 1.7](#17-what-a-module-can-contribute), each line `C<n> <title>: passed` or `FAILED` followed by its problems in words, then
-`all 14 conformance checks passed` or `<n> of 14 checks failed`. Exit 0 passed, 1 a check failed or the module was refused, 2 usage.
+`all 15 conformance checks passed` or `<n> of 15 checks failed`. Exit 0 passed, 1 a check failed or the module was refused, 2 usage.
 
 ```bash
 python3 tools/drishti.py module verify java/freight/build/dmod/freight-0.1.0.dmod --conformance --project .     # --project: the sources C10 reads
@@ -3630,7 +3630,7 @@ home:
 `python3 tools/drishti.py module visual . --id freight --name lane-flow --title "Lane flow"` adds the visual, which the page draws with its script. The Help:
 `docs/README.md`, `docs/help.yaml`, `docs/guide.md`, `docs/tutorial.md`.
 
-**Step 5 · Build and check.** *CLI*: `mvn verify`, which ends with `all 14 conformance checks passed` and
+**Step 5 · Build and check.** *CLI*: `mvn verify`, which ends with `all 15 conformance checks passed` and
 `java/freight/target/dmod/freight-0.1.0.dmod`; `python3 tools/drishti.py module inspect java/freight/target/dmod/freight-0.1.0.dmod` shows the manifest and
 `hashes: every file matches META-INF/DMOD.MF`. A failure names the check and the file (section 12.1, step 5).
 

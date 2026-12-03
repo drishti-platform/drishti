@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
 
 /**
  * What the conformance checks need of a class file, read from its bytes (no class is loaded): the types it names (every constant-pool
- * string, which covers imports, signatures and descriptors) and its static fields.
+ * string, which covers imports, signatures and descriptors), the members it refers to and its static fields.
  */
 final class ClassFiles {
 
@@ -83,7 +83,7 @@ final class ClassFiles {
     }
 
     /** A class file's name, the types it names and its static fields. */
-    record Info(String name, Set<String> types, List<StaticField> statics) {
+    record Info(String name, Set<String> types, List<StaticField> statics, Set<String> members) {
     }
 
     private static final Pattern TYPE = Pattern.compile("[a-z][a-z0-9_]*(?:/[a-z0-9_]+)+/[A-Za-z0-9_$]+");
@@ -193,7 +193,14 @@ final class ClassFiles {
                 }
             }
         }
-        return new Info(name, types, statics);
+        // the members it calls or reads, as owner.name (java/lang/Thread.<init>): what finding C15 looks for
+        Set<String> members = new TreeSet<>();
+        for (int i = 1; i < count; i++) {
+            if (refClass[i] != 0 && classIndex[refClass[i]] != 0 && ntName[refNameType[i]] != 0) {
+                members.add(utf8[classIndex[refClass[i]]] + "." + utf8[ntName[refNameType[i]]]);
+            }
+        }
+        return new Info(name, types, statics, members);
     }
 
     private static final Set<String> UNMODIFIABLE_OWNERS = Set.of("java/util/List", "java/util/Set", "java/util/Map");

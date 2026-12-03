@@ -78,7 +78,7 @@ class ModuleCliTest {
     }
 
     @Test
-    void aGoodPackagePassesTheFourteenChecksAndTheJsonAnswersBoth() throws Exception {
+    void aGoodPackagePassesTheFifteenChecksAndTheJsonAnswersBoth() throws Exception {
         Path project = generate("hello");
         Path dmod = pack(project, "hello");
         assertThat(dmod.getFileName()).hasToString("hello-0.1.0.dmod");
@@ -87,14 +87,13 @@ class ModuleCliTest {
         assertThat(cli("module", "verify", dmod.toString())).as(said()).isZero();
         assertThat(out.toString()).contains("verified hello 0.1.0");
         assertThat(cli("module", "verify", dmod.toString(), "--conformance", "--project", project.toString())).as(said()).isZero();
-        assertThat(out.toString()).contains("C1 No kernel internals: passed", "C14 Absent everywhere: passed", "all 14 conformance checks passed")
-                .doesNotContain("C15");
+        assertThat(out.toString()).contains("C1 No kernel internals: passed", "C14 Absent everywhere: passed", "C15 No thread of its own: passed", "all 15 conformance checks passed");
 
         assertThat(cli("module", "verify", dmod.toString(), "--conformance", "--json")).as(said()).isZero();
         JsonNode j = new ObjectMapper().readTree(out.toString());
         assertThat(j.path("verified").asBoolean()).isTrue();
         assertThat(j.path("module").asText()).isEqualTo("hello");
-        assertThat(j.path("checks")).hasSize(14);
+        assertThat(j.path("checks")).hasSize(15);
 
         assertThat(cli("module", "inspect", dmod.toString())).as(said()).isZero();
         assertThat(out.toString()).contains("hello 0.1.0", "every file matches META-INF/DMOD.MF");
@@ -172,7 +171,7 @@ class ModuleCliTest {
         assertThat(out.toString()).contains("checks failed");
         Map<String, ModuleConformance.Check> byId = new LinkedHashMap<>();
         ModuleConformance.run(dmod, project, tmp.resolve("rogue-conformance")).forEach(c -> byId.put(c.id(), c));
-        assertThat(byId.keySet()).containsExactly("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14");
+        assertThat(byId.keySet()).containsExactly("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15");
         assertThat(byId.get("C1").problems()).anyMatch(p -> p.contains("com.example.rogue.Leaky uses com.ash.drishti.module.runtime.Dmod, a kernel internal"));
         assertThat(byId.get("C2").problems()).anyMatch(p -> p.startsWith("console/pages/hello.html draws its own <table>"))
                 .anyMatch(p -> p.contains("imports https://cdn.example.com/lib.js"));
@@ -221,7 +220,7 @@ class ModuleCliTest {
         // verified first-party on its own build: honoured
         assertThat(cli("module", "verify", dmod.toString(), "--conformance", "--first-party", list.toString(), "--kernel-build", "9.9.9+build-1",
                 "--project", project.toString())).as(said()).isZero();
-        assertThat(out.toString()).contains("origin: first-party (verified", "all 14 conformance checks passed");
+        assertThat(out.toString()).contains("origin: first-party (verified", "all 15 conformance checks passed");
 
         // not in the list: the allowance is refused
         Path none = tmp.resolve("none.yaml");

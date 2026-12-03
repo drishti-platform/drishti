@@ -49,8 +49,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * The conformance suite of section 8.6: fourteen checks, C1 to C14, run on a packed {@code .dmod} (and, for C10, the project's sources).
- * C1-C10 and C12 read the files; C11, C13 and C14 load the module into the module runtime (load, route, unload). Every failure is a sentence
+ * The conformance suite of section 8.6: fifteen checks, C1 to C15, run on a packed {@code .dmod} (and, for C10, the project's sources).
+ * C1-C10, C12 and C15 read the files; C11, C13 and C14 load the module into the module runtime (load, route, unload). Every failure is a sentence
  * that names the file and says what to do. Signing (and the publisher key's refusal of a module that has not passed) comes in release j.
  */
 public final class ModuleConformance {
@@ -58,7 +58,7 @@ public final class ModuleConformance {
     /** A check's outcome. */
     public enum Status { PASS, FAIL }
 
-    /** One check: its id (C1-C14), its title, its outcome and the problems in plain words. */
+    /** One check: its id (C1-C15), its title, its outcome and the problems in plain words. */
     public record Check(String id, String title, Status status, List<String> problems) {
 
         /** One line for the build log. */
@@ -93,7 +93,7 @@ public final class ModuleConformance {
     }
 
     /**
-     * Runs C1-C14 on a package. {@code project} is the module project's folder (C10 reads its Java sources; null: only the package's
+     * Runs C1-C15 on a package. {@code project} is the module project's folder (C10 reads its Java sources; null: only the package's
      * scripts and styles are read); {@code work} an empty folder for the runtime's checks.
      */
     public static List<Check> run(Path dmod, Path project, Path work) {
@@ -101,7 +101,7 @@ public final class ModuleConformance {
     }
 
     /**
-     * Runs C1-C14 for a kernel: its build and first-party list decide whether a kernel-internals allowance is honoured (C1) and the
+     * Runs C1-C15 for a kernel: its build and first-party list decide whether a kernel-internals allowance is honoured (C1) and the
      * runtime checks load the module as that kernel would.
      */
     public static List<Check> run(Path dmod, Path project, Path work, KernelFacts facts) {
@@ -134,6 +134,7 @@ public final class ModuleConformance {
         out.add(check("C10", "Licence headers", licenceHeaders(dir, files, project)));
         out.addAll(runtimeChecks(dmod, m, work, facts, with));
         out.add(11, check("C12", "Two people at once", twoPeople(dir, m)));
+        out.add(check("C15", "No thread of its own", threads(classes(dir, m))));
         return out;
     }
 
@@ -188,6 +189,32 @@ public final class ModuleConformance {
                     out.add(c.name().replace('/', '.') + " uses " + t.replace('/', '.') + ", a kernel internal: a module may use only "
                             + "drishti-kernel-api (com.ash.drishti.kernel.api) and its own classes" + (allowance.isEmpty() ? ""
                             : ", and this one its declared kernel-internals allowance"));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** What a module's class may not refer to: its threads come from {@code ModuleExecutors} (the kernel's named, bounded, stopped executors). */
+    private static final List<String> THREAD_MAKERS = List.of("java/lang/Thread.<init>", "java/lang/Thread.ofPlatform", "java/lang/Thread.ofVirtual",
+            "java/lang/Thread.startVirtualThread", "java/util/concurrent/ForkJoinPool.commonPool");
+
+    /** C15: a class that makes a thread itself (finding naming the class and the reference); the threads are the kernel's. */
+    static List<String> threads(List<ClassFiles.Info> classes) {
+        List<String> out = new ArrayList<>();
+        for (ClassFiles.Info c : classes) {
+            for (String ref : c.members()) {
+                String what = null;
+                if (THREAD_MAKERS.contains(ref)) {
+                    what = ref.substring(ref.lastIndexOf('/') + 1);
+                } else if (ref.startsWith("java/util/concurrent/Executors.")) {
+                    what = "Executors." + ref.substring(ref.indexOf('.') + 1);
+                } else if (ref.endsWith(".parallelStream")) {
+                    what = "parallelStream";
+                }
+                if (what != null) {
+                    out.add(c.name().replace('/', '.') + " refers to " + what + ": a module makes no thread of its own; take named executors from "
+                            + "com.ash.drishti.kernel.api.services.ModuleExecutors (a bean of its context)");
                 }
             }
         }

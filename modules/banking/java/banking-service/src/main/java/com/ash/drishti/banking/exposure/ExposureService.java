@@ -115,14 +115,17 @@ final class ExposureService implements AutoCloseable {
     private final com.ash.tools.concurrent.SingleFlight<String> pathLoads = new com.ash.tools.concurrent.SingleFlight<>();
     /** The dates' loads (2.9.7): {@code drishti.ccr.exposure.load-threads} workers of their own, never the common pool. */
     private final java.util.concurrent.ForkJoinPool loads;
+    private final com.ash.drishti.kernel.api.services.ModuleExecutors executors;
 
-    ExposureService(ExposureProperties props, ExposureLoader loader, ExposureAccess access, ExposureOfficialStore official, AuditLog audit) {
+    ExposureService(ExposureProperties props, ExposureLoader loader, ExposureAccess access, ExposureOfficialStore official, AuditLog audit,
+            com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
+        this.executors = executors;
         this.props = props;
         this.loader = loader;
         this.access = access;
         this.official = official;
         this.audit = audit;
-        this.loads = com.ash.drishti.server.compute.LoadPools.named("drishti-exposure-load", props.loadThreads());
+        this.loads = executors.forkJoin("exposure-load", props.loadThreads());
         this.watch = new com.ash.drishti.server.compute.VersionWatch("exposure", props.versionCheck(), loader::version);
         this.room = new com.ash.drishti.server.caches.Refusals(java.util.Set.of(ErrorCode.EXPOSURE_CAPACITY, ErrorCode.DISK_GUARD),
                 props::refusalTtlSeconds, System::currentTimeMillis);
@@ -320,7 +323,7 @@ final class ExposureService implements AutoCloseable {
             return java.util.Optional.of(f.join());
         }
         if (f == null) {
-            Thread.ofVirtual().name("drishti-exposure-open-" + d).start(() -> {   // it waits for the load: never on the load pool itself
+            executors.perTask("exposure-open").execute(() -> {   // it waits for the load: never on the load pool itself
                 try {
                     date(d);
                 } catch (RuntimeException e) {
@@ -391,7 +394,7 @@ final class ExposureService implements AutoCloseable {
         CompletableFuture<ExposureDate> f = dates.computeIfAbsent(d, x -> {
             com.ash.drishti.server.admission.AdmissionGate.Slot slot = loadSlot(x);   // busy protection: refused here, nothing is held
             try {
-                return CompletableFuture.supplyAsync(() -> {
+                return new CompletableFuture<ExposureDate>().completeAsync(() -> {
                     try {
                         return loader.load(x);
                     } finally {

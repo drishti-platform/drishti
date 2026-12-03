@@ -31,7 +31,7 @@ import java.util.function.Supplier;
  */
 public final class DrishtiRachana {
 
-    /** The language level of this server: 1.3, the level of the bundled core and finance libraries (Rachana 1.4.0; a Rachana release alone does not raise a host). */
+    /** The language level of this server: 1.3, the level of the bundled core and finance libraries (Rachana 1.4.1; a Rachana release alone does not raise a host). */
     public static final String LEVEL = "1.3";
 
     private static final Object LOCK = new Object();

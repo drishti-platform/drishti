@@ -1,5 +1,5 @@
 {
- "_about": "Source: drishti-rachana tools/sajha/tests/fixtures/check_cases.json at tag v1.4.0. The kit's source checks (RGK-111, RGK-112, RGK-113): a Sutra, the tables offered (name and columns only), and the error problems expected as (code, JSON Pointer). The kit's test_check_cases.py runs them; Drishti's GenUiCheck reads this file too, so both checkers give the same answers. Light cases: the compiler is not involved (no engine needed). A case that changes here changes in both checkers.",
+ "_about": "Source: drishti-rachana tools/sajha/tests/fixtures/check_cases.json at tag v1.4.1. The kit's source checks (RGK-111, RGK-112, RGK-113): a Sutra, the tables offered (name and columns only), and the error problems expected as (code, JSON Pointer). The kit's test_check_cases.py runs them; Drishti's GenUiCheck reads this file too, so both checkers give the same answers. Light cases: the compiler is not involved (no engine needed). A case that changes here changes in both checkers.",
  "cases": [
   {
    "id": "path-ok",

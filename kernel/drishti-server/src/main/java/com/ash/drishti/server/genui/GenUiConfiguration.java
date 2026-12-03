@@ -73,6 +73,12 @@ public class GenUiConfiguration {
 
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiBoardView genUiBoardView(com.ash.drishti.engine.ViewPipeline pipeline, Entitlements entitlements, com.ash.drishti.common.JsonCodec codec) {
+        return new GenUiBoardView(pipeline, entitlements, codec);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     GenUiAudit genUiAudit(com.ash.drishti.identity.AccessLog accessLog) {
         return GenUiAudit.of(accessLog);
     }

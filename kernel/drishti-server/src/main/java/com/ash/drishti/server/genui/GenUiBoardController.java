@@ -16,6 +16,7 @@
 package com.ash.drishti.server.genui;
 
 import com.ash.drishti.kernel.api.security.Principal;
+import com.ash.rachana.view.ViewModel;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -53,12 +54,19 @@ public class GenUiBoardController {
     private final GenUiCheck check;
     private final GenUiAudit audit;
     private final String urlTemplate;
+    private final GenUiBoardView views;
 
     public GenUiBoardController(GenUiBoards boards, GenUiCheck check, GenUiAudit audit, @Value("${drishti.genui.board-url:}") String urlTemplate) {
+        this(boards, check, audit, urlTemplate, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public GenUiBoardController(GenUiBoards boards, GenUiCheck check, GenUiAudit audit, @Value("${drishti.genui.board-url:}") String urlTemplate, GenUiBoardView views) {
         this.boards = boards;
         this.check = check;
         this.audit = audit;
         this.urlTemplate = urlTemplate == null ? "" : urlTemplate.strip();
+        this.views = views;
     }
 
     @PostMapping
@@ -100,6 +108,34 @@ public class GenUiBoardController {
         Map<String, Object> out = summary(b, true);
         out.put("versions", boards.versions(who.user(), id));
         return out;
+    }
+
+    /**
+     * The board as the reader sees it: its newest version (or {@code ?version=N}) compiled as the caller into a ViewModel, for the console's board
+     * page. Another user's, an unknown and an expired board answer 404 as every other route of the set does; a Sutra that no longer compiles for the
+     * reader (a table that is no longer theirs) answers {@code 422 RGK-172}. The page's read of the board ({@code GET /boards/{id}}) is the access-log event;
+     * this one adds none (the rows it draws are read, and logged, as any table read is).
+     */
+    @GetMapping("/{id}/view")
+    public ViewModel view(@PathVariable String id, @RequestParam(name = "version", required = false) Integer version, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
+        GenUiBoards.Board b = GenUiBoards.plausibleId(id) ? boards.get(who.user(), id, version).orElse(null) : null;
+        if (b == null || views == null) {
+            throw GenUiException.notFound("board");
+        }
+        return views.view(who, id, b.sutra());
+    }
+
+    /**
+     * Only the newest version number of the caller's board, for a page that watches for the next one. Owner-checked and 404 as every route of the set;
+     * it logs no event (a poll is not a read of the board: {@code GET /boards/{id}} stays the audited one).
+     */
+    @GetMapping("/{id}/version")
+    public Map<String, Object> newest(@PathVariable String id, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
+        GenUiBoards.Board b = GenUiBoards.plausibleId(id) ? boards.get(who.user(), id, null).orElse(null) : null;
+        if (b == null) {
+            throw GenUiException.notFound("board");
+        }
+        return Map.of("version", b.version());
     }
 
     @DeleteMapping("/{id}")

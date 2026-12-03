@@ -17,6 +17,17 @@ rachana: 1.2
 sutra: map
 version: 1
 description: "A country on the map: the world with the country highlighted, and the country's own regions. A click on another country would open its page."
+doc:
+  summary: "A country on the map: the world with the country highlighted, and the country's own regions. A click on another..."
+  description: "A country on the map: the world with the country highlighted, and the country's own regions. A click on another country would open its page. The header strip shows Country, Capital, Population (m). The panels are: The world (map); Its regions (map); Facts (record)."
+  category: "Country"
+  tags: ["country-brief", "country", "map", "record"]
+  use-when: "You have one country brief (its id, or a link from another screen) and want to read it in full: A country on the map: the world with the country highlighted, and the country's own regions. A click on another."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One country brief record (kind country-brief); the page reads NAME, COUNTRY_ID, CAPITAL, POPULATION_M, ISO3, FACTS."
+  keywords: ["country brief", "country"]
+  since: "2.9.11"
 match: { kind: country-brief }
 title: { pill: "Country · ${$.NAME}", id: $.COUNTRY_ID }
 strip:

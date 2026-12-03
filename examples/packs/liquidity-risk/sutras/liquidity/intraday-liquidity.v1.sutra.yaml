@@ -17,6 +17,19 @@ rachana: 1.2
 sutra: intraday-liquidity
 version: 1
 description: "Intraday use of liquidity in a payment system: usage through the day and the largest payments."
+doc:
+  summary: "Intraday use of liquidity in a payment system: usage through the day and the largest payments."
+  description: "Intraday use of liquidity in a payment system: usage through the day and the largest payments. The header strip shows Entity, Currency, Peak usage, Available, Usage. The panels are: Liquidity used through the day (chart); Largest payments (table). Linked entities open the records it points to."
+  category: "Liquidity"
+  tags: ["intraday-liquidity", "liquidity", "chart", "table"]
+  use-when: "You have one intraday liquidity (its id, or a link from another screen) and want to read it in full: intraday use of liquidity in a payment system: usage through the day and the largest payments."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One intraday liquidity record (kind intraday-liquidity); the page reads reportId, legalEntityName, currency, peakUsage, available, usagePct, usage, largePayments, legalEntity."
+    sample-row: {"reportId": "IDL-FRA-EUR", "legalEntityName": "Drishti Bank Europe AG", "currency": "EUR", "peakUsage": 1172000000.0, "available": 2350000000.0, "usagePct": 0.4987, "paymentSystem": "TARGET2", "legalEntity": "LE-FRA"}
+  see-also: ["legal-entity"]
+  keywords: ["intraday liquidity", "liquidity"]
+  since: "2.9.11"
 match: { kind: intraday-liquidity, priority: 10 }
 title: { pill: Liquidity · Intraday liquidity, id: $.reportId }
 strip:

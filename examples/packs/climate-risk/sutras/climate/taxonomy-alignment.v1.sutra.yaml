@@ -17,6 +17,19 @@ rachana: 1.2
 sutra: taxonomy-alignment
 version: 1
 description: "EU taxonomy alignment of a legal entity's balance sheet: eligible and aligned assets by objective."
+doc:
+  summary: "EU taxonomy alignment of a legal entity's balance sheet: eligible and aligned assets by objective."
+  description: "EU taxonomy alignment of a legal entity's balance sheet: eligible and aligned assets by objective. The header strip shows Entity, Green asset ratio, Eligible, Covered assets. The panels are: Aligned assets by objective (chart). Linked entities open the records it points to."
+  category: "Climate"
+  tags: ["taxonomy-alignment", "climate", "chart"]
+  use-when: "You have one green asset ratio (its id, or a link from another screen) and want to read it in full: EU taxonomy alignment of a legal entity's balance sheet: eligible and aligned assets by objective."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One green asset ratio record (kind taxonomy-alignment); the page reads reportId, legalEntityName, gar, eligible, covered, objectives, legalEntity."
+    sample-row: {"reportId": "GAR-FRA", "legalEntityName": "Drishti Bank Europe AG", "gar": 0.1277, "eligible": 0.5, "covered": 47084000000.0, "legalEntity": "LE-FRA"}
+  see-also: ["legal-entity"]
+  keywords: ["taxonomy alignment", "green asset ratio", "climate"]
+  since: "2.9.11"
 match: { kind: taxonomy-alignment, priority: 10 }
 title: { pill: Climate · Green asset ratio, id: $.reportId }
 strip:

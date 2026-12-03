@@ -1,0 +1,38 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+/* The generated-view banner (drishti-insight's GeneratedBanner) and the board page around it (GenUI design D13; mock-up
+   drishti_board_banner.html): the accent with a bar at the left, so it never reads as an error or as data. Tokens only. */
+.dg-banner { display: flex; align-items: center; gap: var(--d-sp-10); flex-wrap: wrap; background: var(--d-accent-tint); border: 1px solid var(--d-accent); border-left-width: var(--d-sp-4); border-radius: var(--d-radius-4); padding: var(--d-sp-8) var(--d-sp-12); margin-bottom: var(--d-sp-10); font-size: var(--d-fs-12); color: var(--d-ink); }
+.dg-tag { font-family: var(--d-font-mono); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; font-size: var(--d-fs-11); color: var(--d-accent-strong); }
+.dg-q { font-style: italic; }
+.dg-chip { font-family: var(--d-font-mono); font-size: var(--d-fs-10); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); padding: var(--d-sp-1) var(--d-sp-6); color: var(--d-muted); }
+.dg-acts { margin-left: auto; display: flex; gap: var(--d-sp-6); }
+.dg-btn { font-size: var(--d-fs-12); border: 1px solid var(--d-border); background: var(--d-surface-2); color: var(--d-ink); border-radius: var(--d-radius-4); padding: var(--d-sp-4) var(--d-sp-10); cursor: pointer; }
+.dg-btn:hover, .dg-btn[aria-expanded="true"] { border-color: var(--d-accent); }
+.dg-page { max-width: 1480px; margin: 0 auto; padding: var(--d-sp-16); }
+.dg-head h1 { font-size: var(--d-fs-16); margin: 0 0 var(--d-sp-2); }
+.dg-sub { color: var(--d-muted); font-family: var(--d-font-mono); font-size: var(--d-fs-11); margin: 0 0 var(--d-sp-10); }
+.dg-sutra { margin-bottom: var(--d-sp-10); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); background: var(--d-surface); }
+.dg-sutra-h { padding: var(--d-sp-6) var(--d-sp-10); border-bottom: 1px solid var(--d-border); font-family: var(--d-font-mono); font-size: var(--d-fs-11); letter-spacing: 0.06em; text-transform: uppercase; color: var(--d-accent-strong); }
+.dg-sutra-h span { margin-left: var(--d-sp-10); color: var(--d-muted); text-transform: none; letter-spacing: 0; }
+.dg-sutra-b { padding: var(--d-sp-10) var(--d-sp-12); }
+.dg-failed, .dg-gone { padding: var(--d-sp-10) var(--d-sp-12); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); background: var(--d-surface); color: var(--d-ink); }
+.dg-raw-table { margin-bottom: var(--d-sp-16); }
+.dg-raw-table h2 { font-size: var(--d-fs-13); margin: 0 0 var(--d-sp-6); font-family: var(--d-font-mono); }
+.dg-raw-note { color: var(--d-muted); font-size: var(--d-fs-12); }
+.dg-list { width: 100%; border-collapse: collapse; font-size: var(--d-fs-12); }
+.dg-list th, .dg-list td { text-align: left; padding: var(--d-sp-6) var(--d-sp-10); border-bottom: 1px solid var(--d-border); }
+.dg-list th { color: var(--d-muted); font-weight: 500; }

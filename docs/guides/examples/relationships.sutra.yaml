@@ -16,6 +16,17 @@ rachana: 1.2
 sutra: relationships
 version: 1
 description: "How entities relate: a graph of the group and its agreements, one tab per netting set, and a links panel."
+doc:
+  summary: "How entities relate: a graph of the group and its agreements, one tab per netting set, and a links panel."
+  description: "How entities relate: a graph of the group and its agreements, one tab per netting set, and a links panel. The panels are: Group, agreements and netting sets (network); Netting sets (tabs). Linked entities open the records it points to."
+  category: "Relationships"
+  tags: ["counterparty-summary", "relationships", "network", "tabs"]
+  use-when: "You have one counterparty summary (its id, or a link from another screen) and want to read it in full: how entities relate: a graph of the group and its agreements, one tab per netting set, and a links panel."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One counterparty summary record (kind counterparty-summary); the page reads COUNTERPARTY, HIERARCHY, NETTING_SETS."
+  keywords: ["counterparty summary", "relationships"]
+  since: "2.9.11"
 match: { kind: counterparty-summary }
 title: { pill: "Relationships · ${$.COUNTERPARTY.NAME}", id: $.COUNTERPARTY.ID }
 panels:

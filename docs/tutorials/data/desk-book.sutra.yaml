@@ -18,6 +18,17 @@ version: 1
 description: >
   One desk on one page: the figures that matter, then a tab for each currency with its terms and its trades. A slider narrows the trades
   by size and every column has its own filter.
+doc:
+  summary: "One desk on one page: the figures that matter, then a tab for each currency with its terms and its trades. A slider..."
+  description: "One desk on one page: the figures that matter, then a tab for each currency with its terms and its trades. A slider narrows the trades by size and every column has its own filter. The header strip shows Net MTM (USD), VaR 99%, Limit used, Open trades, Head of desk. The panels are: By currency (tabs)."
+  category: "Desk"
+  tags: ["desk", "tabs"]
+  use-when: "You have one desk (its id, or a link from another screen) and want to read it in full: one desk on one page: the figures that matter, then a tab for each currency with its terms and its trades. A slider."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One desk record (kind desk); the page reads REGION, DESK_ID, NAME, MTM, VAR_99, LIMIT_USE, OPEN_TRADES, HEAD_OF_DESK, CURRENCIES."
+  keywords: ["desk"]
+  since: "2.9.11"
 match: { kind: desk }
 title:
   pill: "Desk · ${$.REGION}"

@@ -17,6 +17,19 @@ rachana: 1.2
 sutra: climate-stress
 version: 1
 description: "Expected credit loss on a desk's portfolio under a climate scenario, by sector and horizon."
+doc:
+  summary: "Expected credit loss on a desk's portfolio under a climate scenario, by sector and horizon."
+  description: "Expected credit loss on a desk's portfolio under a climate scenario, by sector and horizon. The header strip shows Scenario, Desk, Loss (2030), Loss (2050), Share of capital. The panels are: Loss by sector (2030) (chart); Loss by horizon (chart). Linked entities open the records it points to."
+  category: "Climate"
+  tags: ["climate-stress", "climate", "chart"]
+  use-when: "You have one climate stress result (its id, or a link from another screen) and want to read it in full: expected credit loss on a desk's portfolio under a climate scenario, by sector and horizon."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One climate stress result record (kind climate-stress); the page reads resultId, scenarioName, deskName, loss2030, loss2050, capitalShare, bySector, byHorizon, climateScenario."
+    sample-row: {"resultId": "CST-CURRENTPOLICIES-COMM", "scenarioName": "Current policies", "deskName": "Commodities", "loss2030": -10255140, "loss2050": -16408224, "capitalShare": 0.00256, "climateScenario": "NGFS-CURRENTPOLICIES", "desk": "DESK-COMM"}
+  see-also: ["climate-scenario"]
+  keywords: ["climate stress", "climate stress result", "climate"]
+  since: "2.9.11"
 match: { kind: climate-stress, priority: 10 }
 title: { pill: Climate · Climate stress result, id: $.resultId }
 strip:

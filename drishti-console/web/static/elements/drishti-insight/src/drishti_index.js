@@ -28,6 +28,7 @@ export { installSearch } from './drishti_insight-search.js';
 export { startApprovals } from './drishti_insight-approvals.js';
 export { workbookLinks, exportWorkbook } from './drishti_insight-workbook.js';
 export { SnapshotStore } from './drishti_insight-snapshot.js';
+export { GeneratedBanner } from './drishti_insight-banner.js';
 
 /**
  * Installs the components in a page (the bundle calls it when it loads): search always, Explain unless the script tag says

@@ -17,6 +17,22 @@
 
 ## i9c (unreleased)
 
+### GenUI: every shipped Sutra carries a doc block (GS)
+
+The 36 Sutras of the example packs (liquidity, climate, operational risk) and the guides' examples that had no `doc:` now have one (summary, description,
+category, tags, use-when, data in words with a committed sample row, see-also), written by `tools/packgen/common/sutradoc.py` from what each Sutra shows;
+the two architecture examples gained their description. New guard `SutraDocBlockGuardTest` (baseline `guards/sutra-doc.baseline`, empty, ceiling 0): every
+shipped `*.sutra.yaml` has a valid doc block. No Sutra changed but its `doc` key.
+
+### GenUI: the board page and My boards in the console (GP)
+
+With `drishti.genui.enabled` on, the console has `/genui/boards` (My boards) and `/genui/boards/{id}`: the board is drawn by the Drishti Elements painter from
+the new `GET /api/v1/genui/boards/{id}/view` (the stored Sutra compiled as the reader: their rows, masks and links), under a banner "Generated; not
+reviewed" (a new drishti-insight component, `GeneratedBanner`) with Show Sutra (read-only), Keep, Delete (after a confirmation) and a Raw data tab (each
+table the Sutra reads, in the records grid as the reader, masks kept). Off, the console has no route, link or menu item; another user's board is the
+console's not-found page. A next version published elsewhere shows without a reload (the page asks the version every 15 seconds). Needs no new
+setting; point `drishti.genui.board-url` at `/genui/boards/{id}` on the console.
+
 ### GenUI: the board store (GD3)
 
 `POST /api/v1/genui/boards`, `PUT /boards/{id}`, `GET /boards`, `GET /boards/{id}` and `DELETE /boards/{id}` keep the Sutra text an agent published

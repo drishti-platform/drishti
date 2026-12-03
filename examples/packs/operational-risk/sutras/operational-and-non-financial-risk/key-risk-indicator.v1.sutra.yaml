@@ -17,6 +17,19 @@ rachana: 1.2
 sutra: key-risk-indicator
 version: 1
 description: "A metric watched against amber and red thresholds, with its recent history."
+doc:
+  summary: "A metric watched against amber and red thresholds, with its recent history."
+  description: "A metric watched against amber and red thresholds, with its recent history. The header strip shows Indicator, Desk, Value, Amber, Red, Status. The panels are: Last 20 business days (chart); Definition (record). Linked entities open the records it points to."
+  category: "Operational and non-financial risk"
+  tags: ["key-risk-indicator", "operational-and-non-financial-risk", "chart", "record"]
+  use-when: "You have one key risk indicator (its id, or a link from another screen) and want to read it in full: A metric watched against amber and red thresholds, with its recent history."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One key risk indicator record (kind key-risk-indicator); the page reads kriId, name, deskName, value, amber, red, status, history, definition, desk."
+    sample-row: {"kriId": "KRI-COMM-1", "name": "Trade breaks older than 2 days", "deskName": "Commodities", "value": 8.83, "amber": 20.0, "red": 32.0, "status": "Green", "desk": "DESK-COMM"}
+  see-also: ["desk"]
+  keywords: ["key risk indicator", "operational and non-financial risk"]
+  since: "2.9.11"
 match: { kind: key-risk-indicator, priority: 10 }
 title: { pill: Operational and non-financial risk · Key risk indicator, id: $.kriId }
 strip:

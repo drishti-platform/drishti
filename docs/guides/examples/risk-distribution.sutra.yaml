@@ -16,6 +16,17 @@ rachana: 1.2
 sutra: risk-distribution
 version: 1
 description: "How risk is spread: a histogram of scenario P&L with VaR markers, a scatter of books and a gauge of a limit."
+doc:
+  summary: "How risk is spread: a histogram of scenario P&L with VaR markers, a scatter of books and a gauge of a limit."
+  description: "How risk is spread: a histogram of scenario P&L with VaR markers, a scatter of books and a gauge of a limit. The header strip shows VaR 99%, ES 97.5%. The panels are: Scenario P&L (USD) (histogram); Books: MTM against trades (chart); Usage of the VaR limit (gauge)."
+  category: "Risk"
+  tags: ["risk-run", "risk", "chart"]
+  use-when: "You have one risk run (its id, or a link from another screen) and want to read it in full: how risk is spread: a histogram of scenario P&L with VaR markers, a scatter of books and a gauge of a limit."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One risk run record (kind risk-run); the page reads PORTFOLIO, VAR99, ES975, SCENARIO_PNL, MEAN_PNL, BOOKS, USAGE, LIMIT."
+  keywords: ["risk run", "risk"]
+  since: "2.9.11"
 match: { kind: risk-run }
 title: { pill: "Risk · ${$.PORTFOLIO}", id: $.PORTFOLIO }
 strip:

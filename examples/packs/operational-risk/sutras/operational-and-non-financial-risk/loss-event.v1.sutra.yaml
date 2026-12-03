@@ -17,6 +17,19 @@ rachana: 1.2
 sutra: loss-event
 version: 1
 description: "An operational loss: Basel event type, business line, gross loss, recoveries and its timeline."
+doc:
+  summary: "An operational loss: Basel event type, business line, gross loss, recoveries and its timeline."
+  description: "An operational loss: Basel event type, business line, gross loss, recoveries and its timeline. The header strip shows Event type, Desk, Gross loss, Recoveries, Net loss, Status, Occurred. The panels are: Event (record); Timeline (schedule). Linked entities open the records it points to."
+  category: "Operational and non-financial risk"
+  tags: ["loss-event", "operational-and-non-financial-risk", "record", "schedule"]
+  use-when: "You have one operational loss event (its id, or a link from another screen) and want to read it in full: an operational loss: Basel event type, business line, gross loss, recoveries and its timeline."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One operational loss event record (kind loss-event); the page reads eventId, eventType, deskName, grossLoss, recoveries, netLoss, status, occurred, details, timeline, desk."
+    sample-row: {"eventId": "LOSS-2025-0001", "deskName": "Rates · Swaps and options", "grossLoss": 172900.0, "recoveries": 17300.0, "netLoss": 155600.0, "status": "Open", "occurred": "2024-11-22", "desk": "DESK-RATES"}
+  see-also: ["desk"]
+  keywords: ["loss event", "operational loss event", "operational and non-financial risk"]
+  since: "2.9.11"
 match: { kind: loss-event, priority: 10 }
 title: { pill: Operational and non-financial risk · Operational loss event, id: $.eventId }
 strip:

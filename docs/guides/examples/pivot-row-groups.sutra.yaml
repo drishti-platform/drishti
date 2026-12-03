@@ -16,6 +16,17 @@ rachana: 1.2
 sutra: pivot-row-groups
 version: 1
 description: Pivot tables with nested row groups, subtotals and expand, beside a flat pivot with heat.
+doc:
+  summary: "Pivot tables with nested row groups, subtotals and expand, beside a flat pivot with heat."
+  description: "Pivot tables with nested row groups, subtotals and expand, beside a flat pivot with heat. The panels are: MTM by desk, book and product family (USD), across currency (pivot); Trades by desk and book, every level open (pivot); Flat pivot with heat, one field down the side (pivot)."
+  category: "Pivot"
+  tags: ["portfolio", "pivot"]
+  use-when: "You have one portfolio (its id, or a link from another screen) and want to read it in full: pivot tables with nested row groups, subtotals and expand, beside a flat pivot with heat."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One portfolio record (kind portfolio); the page reads DESK_NAME, POSITIONS."
+  keywords: ["portfolio", "pivot"]
+  since: "2.9.11"
 match: { kind: portfolio }
 title: { pill: "Pivot · ${$.DESK_NAME}", id: $.DESK_NAME }
 panels:

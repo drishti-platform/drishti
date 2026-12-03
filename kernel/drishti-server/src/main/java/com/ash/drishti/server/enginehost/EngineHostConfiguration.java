@@ -88,6 +88,15 @@ public class EngineHostConfiguration {
         return supervisor(env, System::getenv);
     }
 
+    /**
+     * The node's one cap on Python worker processes ({@code drishti.python-workers-max}; 0: none): the compute pools, every hosted engine and
+     * the pivot functions each reserve their sets' {@code max} from it, and a set that does not fit is cut down or refused in words.
+     */
+    @Bean
+    public com.ash.drishti.api.WorkerCap workerCap(ConfigurableEnvironment env) {
+        return new com.ash.drishti.api.WorkerCap(env.getProperty("drishti.python-workers-max", Integer.class, 64));
+    }
+
     static Supervisor supervisor(ConfigurableEnvironment env, java.util.function.UnaryOperator<String> getenv) {
         Path data = Path.of(env.getProperty("drishti.data.dir", Roots.data()));
         String python = PythonSetting.interpreter(env::getProperty, getenv);
@@ -101,7 +110,7 @@ public class EngineHostConfiguration {
     @Bean(destroyMethod = "close")
     public EngineHost engineHost(ConfigurableEnvironment env, Supervisor workerSupervisor, SourceRouter router, PackRegistry packs, EngineCatalogue catalogue,
             ObjectProvider<AuditLog> audit, ObjectProvider<EngineRegistry> registry,
-            ObjectProvider<com.ash.drishti.server.caches.MemoryBudget> memory) {
+            ObjectProvider<com.ash.drishti.server.caches.MemoryBudget> memory, com.ash.drishti.api.WorkerCap workerCap) {
         Path home = Roots.home();
         Path config = Path.of(env.getProperty(Roots.SITE, Roots.site()));     // the site folder: the engines' files and the licence (never the release)
         Path data = Path.of(env.getProperty("drishti.data.dir", Roots.data()));
@@ -121,6 +130,7 @@ public class EngineHostConfiguration {
                 workerSupervisor);
         EngineHost host = new EngineHost(settings, EngineHost.class.getClassLoader(), ports);
         host.hostNotes(EngineHostConfiguration::linearAlgebraNotes);
+        host.workerCap(workerCap);
         host.requestAllocMb(env.getProperty("drishti.engine-lib.request-alloc-mb", Long.class, 0L));
         long tableFilesMb = env.getProperty("drishti.engine-lib.table-files-mb", Long.class, 256L);
         if (tableFilesMb > 0) {                                         // table files (API 0.1.3): Arrow buffers under the one root, reserved on a direct budget

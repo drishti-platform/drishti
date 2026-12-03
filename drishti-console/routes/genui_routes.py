@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The board page and "My boards" (docs/guides/GENUI_GUIDE.md, "The board page"; docs/guides/API_REFERENCE.md section 41). A board is a Sutra a
+"""The board page and "My boards" (docs/guides/API_REFERENCE.md section 41, "The board page in the console"). A board is a Sutra a
 model composed and the server checked, kept as text for its author alone. ``/genui/boards/<id>`` draws it with the Drishti Elements painter from
 the ViewModel the server compiles *as the reader* (``GET /genui/boards/<id>/view``: their rows, their masks); the banner says it was generated and not
 reviewed; Show Sutra shows the text; Raw data opens each table the board reads through the console's records grid under the same rights and masks.

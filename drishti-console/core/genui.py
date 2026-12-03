@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""GenUI on the console (docs/guides/GENUI_GUIDE.md, "The board page"): whether this server serves GenUI at all, and the words a board's banner
+"""GenUI on the console (docs/guides/API_REFERENCE.md section 41, "The board page in the console"): whether this server serves GenUI at all, and the words a board's banner
 carries. The switch is the server's (``drishti.genui.enabled``, off as shipped); the console learns it by asking the one read that costs
 the server nothing and writes no access-log line (``GET /genui/tables?limit=1``): an answer means on, a 404 means the routes are absent. The
 answer is kept per server for a short time (the switch changes with a restart), never per person. Off: no board route, link or menu item here."""

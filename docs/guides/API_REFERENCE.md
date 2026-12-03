@@ -3196,6 +3196,7 @@ A board is the Sutra **text** an agent published (never a row, never a snapshot)
 | `PUT` | `/genui/boards/{id}` | the same body: the next version of your board (the last `drishti.genui.board-versions`, default 10, are kept); `409 DRS-409` when a concurrent write took the version (read and publish again) |
 | `GET` | `/genui/boards` | your live boards, most recently changed first: `{boards[...], count}` (no Sutra text) |
 | `GET` | `/genui/boards/{id}` | the newest version, or `?version=N`: the summary plus `sutra`, `question` and `versions[]`. `tables` names what the Sutra reads: open the rows through the data view under the reader's rights |
+| `GET` | `/genui/boards/{id}/view` | the newest version (or `?version=N`) compiled as the reader by the same pipeline as every screen, answered as a ViewModel: their rows, their masks, links they may not open left out. It is what the console's board page draws; `422 RGK-172` when the stored text no longer compiles for the reader (a table that is no longer theirs). Same owner check and `404` as the rest; logs no event of its own (the page's `GET /boards/{id}` is the `genui.read`) |
 | `DELETE` | `/genui/boards/{id}` | every version of your board: `{board, deleted: true}` |
 
 The id is 128 random bits **and** every call checks the owner (design D8: author only): another user's board, an unknown one and an expired one all answer `404 DRS-404 board not found` with the same body. `url` is `drishti.genui.board-url` with `{id}` filled in (default: this server's `/genui/boards/{id}`). **Audit:** each step is one access-log event (kind `genui-board`, the board id as the entity): `genui.publish`, `genui.read`, `genui.list`, `genui.delete`, `genui.expire` (the sweep every `drishti.genui.board-sweep-minutes` removes the boards whose time passed; one node records each), `genui.refuse` (a publish that failed the check) and `genui.check`; the detail holds the version, the Sutra hash, the table names and the verdict codes, never the Sutra, the question or a row. A generated board offers **Show Sutra** (`sutra`) and the **raw data** (`tables`) in the console.
@@ -3204,6 +3205,21 @@ The id is 128 random bits **and** every call checks the owner (design D8: author
 curl -s -X POST $B/genui/boards -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"sutra":"rachana: 1.2\nsutra: s\n...","question":"limits today"}'
 curl -s $B/genui/boards/$ID -H "Authorization: Bearer $TOKEN"
 ```
+
+#### The board page in the console
+
+With `drishti.genui.enabled` on, the console offers **My boards** (Views menu, `/genui/boards`: the caller's live boards with their expiry, Delete after a confirmation) and one page per board, `/genui/boards/{id}` (point `drishti.genui.board-url` at it: `https://<console>/genui/boards/{id}`). With the switch off the console has no such route, link or menu item (it asks the server's `/genui/tables` once a minute per server and takes a 404 as "off").
+
+The page is drawn by the Drishti Elements painter from the ViewModel of `GET /genui/boards/{id}/view`, so every row, mask and link is the reader's own. Above it sits the banner: **Generated; not reviewed**, the question that was asked, when it was written, how long it lasts, and the buttons:
+
+| Button / tab | What it does |
+|---|---|
+| **Show Sutra** | opens the generated Sutra, read-only, with its version and hash |
+| **Keep** (ephemeral boards) | publishes the same text again with `keep: true` (the server's one way: a new version), so the board stops expiring; the banner then reads "Kept · private · no expiry" |
+| **Delete** | asks first, then `DELETE /genui/boards/{id}` and returns to My boards |
+| **Raw data** tab | each table the Sutra reads, in the console's records grid through the Data Protocol as the reader (their columns, masks and refusals; a table that is no longer theirs says "not available to you") |
+
+A board is private to its author: another person's link, an unknown id and an expired board all show the console's not-found page, the same page. The page asks the board's version every 15 seconds while it is visible and draws again when another version was published, so an agent's next version appears without a reload.
 
 ## Error code table
 

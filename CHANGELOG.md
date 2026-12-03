@@ -51,6 +51,18 @@ reviewed" (a new drishti-insight component, `GeneratedBanner`) with Show Sutra (
 table the Sutra reads, in the records grid as the reader, masks kept). Off, the console has no route, link or menu item; another user's board is the
 console's not-found page. A next version published elsewhere shows without a reload (the page asks the version every 15 seconds). Needs no new
 setting; point `drishti.genui.board-url` at `/genui/boards/{id}` on the console.
+### The five platform engines hosted (P5)
+
+`lib/engines` of a build now holds seven JARs: Drishti Risk's two and the five platform engines of drishti-engines: `capacity`, `indicators`,
+`genomics-workbench`, `query` and `python` (`packaging/dist`, execution `install-platform-engines`: the same copy-to-`.part`-then-move as Risk's, the
+build stops with words when a JAR is missing; `drishti.engines.version`, `drishti.engines.home`). Each has its engine file in `config/engines/`
+(`capacity`, `indicators`, `genomics-workbench`, `query`, `python`), one switch, a floor in the engines pool and a kit that proves it against this host.
+`query` is shipped and switched off (decision W-2: no third query stack beside the two it will replace); `python` follows `compute.enabled`.
+The seven floors together are 0.246 of the heap and fit the engines pool at 1024m and 1536m without the scaling line (`EngineSlicesTest`).
+The pin `drishti.engines.version` is the SNAPSHOT `0.1.0-SNAPSHOT` of drishti-engines' branch `i9c/w2`; **it becomes the tag `v0.1.0` when drishti-engines
+is released at the i9c gate** (then the pin, the CI ref `ENGINES_REF` and the index repository's i9c row name the tag). The index repository lists
+drishti-engines from i9c (COMPATIBILITY Engines column, `platform.yaml`, `clone_all.py`, `build_all.py`: install order tools, Rachana, Lake, Engine, Engines,
+Risk, Drishti). No consumer moves in this lane.
 
 ### GenUI: the board store (GD3)
 

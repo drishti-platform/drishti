@@ -1,0 +1,31 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# config/engines/query.yaml: the query engine of drishti-engines, engine-query-<version>.jar in <home>/lib/engines (docs/architecture/ENGINES_IN_DRISHTI.md; docs/QUERY_ENGINE.md of that
+# repository): one planner and one executor over the host's grouped scan, for the pivot core and the BI query engine it is meant to
+# replace. SHIPPED AND SWITCHED OFF (decision W-2): hosting a third query stack beside the two it replaces is against one way per job, and
+# the two consumers move only when the open points of its E0 (the two avg_once answers) are decided. Off means gone everywhere: the engine
+# is not listed, its route is 404 and its slice is 0. Its kit runs in the build; Admin -> Engines switches it on to try it.
+drishti:
+  engines:
+    query:
+      enabled: false   # OFF (W-2): switched on in Admin -> Engines for a trial; true here makes it start with the node
+      # inputs: `tables` is open: any table the request's document names, read as the caller (nothing to bind)
+      triggers:   # what makes the engine run: an ask (request) only; no work at start (the engine loads no data)
+        - { on: request }
+      limits:
+        memory-share: 0.010   # its floor once on: 1% of the heap (none while off), always its own
+        memory-mb: 128        # the ceiling with the loan from the engines pool
+      access:
+        visibility: row-rules   # who sees which rows: row-rules (the row rules of the person, applied before the rows reach the engine)

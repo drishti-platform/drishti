@@ -1,0 +1,33 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# config/engines/indicators.yaml: the indicators engine of drishti-engines (docs/architecture/ENGINES_IN_DRISHTI.md): derived figures over the
+# yearly observations of an indicator for an economy (latest, change, percentage change, compound growth, mean, spread, z-score, rank). It comes
+# from engine-indicators-<version>.jar in <home>/lib/engines; without the JAR this file reads "not installed" and nothing else is affected.
+# Its outputs are new tables, engine.indicators.series and engine.indicators.ranks: nothing in the economy module computes them today.
+# The one input is the economy pack's macro-indicator kind, whose HISTORY list is one observation a year: each year becomes a row beside
+# its record's ECONOMY, INDICATOR and UNIT (economy/observation@1). The row rule of the person is by ECONOMY.
+drishti:
+  engines:
+    indicators:
+      enabled: true   # run the indicators engine on this node (Admin -> Engines); false: gone everywhere
+      inputs:
+        observation: { kinds: [ macro-indicator ], field: HISTORY }   # the observations: the items of each indicator's yearly HISTORY
+      triggers:   # what makes the engine run: an ask (request) only; no work at start (the engine loads no data)
+        - { on: request }
+      limits:
+        memory-share: 0.004   # its floor: 0.4% of the heap, always its own
+        memory-mb: 32         # the ceiling with the loan from the engines pool
+      access:
+        visibility: row-rules   # who sees which rows: row-rules (the row rules of the person, by ECONOMY)

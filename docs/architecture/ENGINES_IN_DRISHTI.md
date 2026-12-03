@@ -268,6 +268,10 @@ stop, running calls are cancelled, its sessions are abandoned and its answer cac
 its last call ends. Neighbours are untouched. Health adds "out of memory met in a call of <id>; the cause may be elsewhere". An administrator
 starts the engine again.
 
+### 7.4a Asks on their own threads and the watchdog
+
+Each generation of an engine has two pools of platform threads that end with it: asks (`drishti-engine-<id>-ask-N`, at most the sum of `limits.concurrent` over the three classes, a class the file does not name counting 64) and session opens (`drishti-engine-<id>-open-N`, `snapshot.hot + 2`). A full ask pool is `ENG-5001` at once; nothing queues. The admission permit, the session lease and the place in the calls in flight belong to the call, not to the caller: they are released once, when the call ends (or by the caller when it never reached the engine), so a caller that left at its deadline never frees what a running call still reads. A late answer is kept only for the generation that asked it. The server's one watchdog (ticked every 250 ms on `drishti-engine-watch`) interrupts a request once its caller has left and the cancel latency has passed, reads the engine DEGRADED ("a request did not stop") after the longer of three cancel latencies and 5 s, and quarantines the engine (`ENG-5026`) when `limits.stuck-requests` (default 2) requests are stuck at once or one is stuck for 60 s. The engine card carries `stuckRequests` and `stuckWords` (the stacks). An administrator's start makes a new generation with new pools.
+
 ### 7.5 Scheduling
 
 One host thread only dispatches. Each engine's data-version looks and scheduled asks run on that engine's own threads, one look at a time, and a
@@ -294,6 +298,7 @@ An engine's refusals and failures carry a code of the engine specification (sect
 | `ENG-5020` | REFUSED | a call in a state that does not allow it, for example a second lifecycle transition while one runs |
 | `ENG-5023` | REFUSED | the engine is suspended or switching off: the words say which and why |
 | `ENG-5025` | UNAVAILABLE | the snapshot is being prepared: its session is opening, with the stage and a retry time (shown by the console as one busy message) |
+| `ENG-5026` | UNAVAILABLE | the instance is quarantined because requests did not stop after cancel and interrupt (`limits.stuck-requests`, default 2, or one for 60 s): the stacks are on the card; start it again |
 | `ENG-5027` | UNAVAILABLE | the instance is quarantined after an error of the virtual machine in one of its calls: start it again |
 | `ENG-7004` | UNAVAILABLE | the sandbox or mode a worker asks for is not offered on this node, so that worker is off in words and others run on |
 | `ENG-7005` | UNAVAILABLE | the host has no worker seam, so it starts no worker processes |

@@ -73,6 +73,7 @@ drishti:
         memory-mb: 768     # the ceiling with the loan: the engine declares 16 MB fixed + 2 KB per exposure-path row (10,000 trades over the 24 grid dates: ~500 MB of rows, the matrices on the mapped tier outside it) + ~10 MB for SIMM at 10,000 trades (measured)
         request-seconds: 300   # the longest one request may take
         open-wait-seconds: 2   # an interactive ask waits at most this for an opening date, then "preparing" (ENG-5025)
+        stuck-requests: 2   # requests that did not stop after cancel and interrupt (their caller has left) that quarantine the engine, ENG-5026; one stuck for 60 s does too
         disk-gb: ${DRISHTI_CCR_KEPT_GB:20}   # the paths kept on disk (a number: block style, so the placeholder stays unquoted and reads as a number)
       access:
         visibility: row-rules   # who sees which rows: row-rules (the row rules of the person)

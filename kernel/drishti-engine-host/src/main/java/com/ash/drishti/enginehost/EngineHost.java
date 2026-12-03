@@ -96,6 +96,8 @@ public final class EngineHost implements AutoCloseable {
     private volatile EngineLib lib;
     private volatile FileLicence licence;
     private ScheduledExecutorService scheduler;
+    /** The one watchdog of the host's engines (MK-2): ticked every 250 ms by the watch scheduler; no thread of its own. */
+    private final com.ash.engine.host.Watchdog watchdog = new com.ash.engine.host.Watchdog();
 
     /**
      * The engines' answer caches (specification 13 rule 6; heap review item 8): one an engine, so one engine's many answers never evict
@@ -282,6 +284,7 @@ public final class EngineHost implements AutoCloseable {
                 HostedEngine h = new HostedEngine(e.id(), e, files.get(e.id()), fileProblems.get(e.id()), settings, ports.data(), ports.contracts(),
                         ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers);
                 h.onInstance(i -> board.register(h.id(), i));
+                h.watchdog(watchdog);
                 h.hostNotes(hostNotes);            // every new instance on the board from its creation ("starting")
                 all.put(e.id(), h);
             }
@@ -306,6 +309,7 @@ public final class EngineHost implements AutoCloseable {
             long poll = Math.max(1, settings.poll().toSeconds());
             timers.add(board.every(scheduler, poll, TimeUnit.SECONDS));
             timers.add(scheduler.scheduleWithFixedDelay(this::lookAtDataVersions, poll, poll, TimeUnit.SECONDS));
+            timers.add(scheduler.scheduleWithFixedDelay(() -> watchdog.tick(System.currentTimeMillis()), 250, 250, TimeUnit.MILLISECONDS));
             all.values().forEach(this::schedule);
 
         } finally {

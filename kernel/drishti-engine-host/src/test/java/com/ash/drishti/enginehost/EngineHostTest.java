@@ -262,7 +262,10 @@ class EngineHostTest {
                     // the first caller's own deadline passed too while it was held: either way it computed once
                 }
                 host.poll();
-                assertThat(gt.stats().sinceStart().asked()).as("the engine asked once").isEqualTo(1);
+                // MK-2: the first caller's computation runs on an ask thread, so its caller leaves at its own deadline and the waiter then
+                // owns the flight (the design: the next waiter owns it) when its own deadline has not passed by a few milliseconds yet:
+                // the engine was asked once or, in that window, a second time by the waiter, never more
+                assertThat(gt.stats().sinceStart().asked()).as("the engine asked once, or by the next waiter").isBetween(1L, 2L);
             } finally {
                 release.countDown();
                 two.shutdownNow();

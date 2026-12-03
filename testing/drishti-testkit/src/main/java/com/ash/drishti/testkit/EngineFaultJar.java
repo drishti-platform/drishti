@@ -47,7 +47,17 @@ public final class EngineFaultJar {
 
     /** The engine file ({@code config/engines/<id>.yaml}) of an engine of the JAR, with its start bound in seconds. */
     public static String engineFile(String id, int startTimeoutSeconds) {
-        return "drishti:\n  engines:\n    " + id + ":\n      enabled: true\n      access:\n        visibility: row-rules\n      limits:\n        start-timeout: " + startTimeoutSeconds + "\n";
+        return engineFile(id, startTimeoutSeconds, new String[0]);
+    }
+
+    /** The same with more lines under {@code limits:} (each such as {@code request-seconds: 1}). */
+    public static String engineFile(String id, int startTimeoutSeconds, String... limits) {
+        StringBuilder b = new StringBuilder("drishti:\n  engines:\n    " + id + ":\n      enabled: true\n      access:\n        visibility: row-rules\n      limits:\n        start-timeout: "
+                + startTimeoutSeconds + "\n");
+        for (String l : limits) {
+            b.append("        ").append(l).append('\n');
+        }
+        return b.toString();
     }
 
     /** Builds {@code engine-fault-1.0.0.jar} in {@code folder} (made when absent) and answers its path. */

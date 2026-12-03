@@ -111,7 +111,9 @@
     <drishti.lake.version>0.9.3</drishti.lake.version>
     <!-- Drishti Engine (github.com/drishti-platform/drishti-engine, docs/architecture/ENGINES_IN_DRISHTI.md): engine-api and engine-host, the
          server's own, shared with every engine JAR of <home>/lib/engines; provided in each module (the exec jar carries them). the released tag v0.1.1. -->
-    <drishti.engine.version>0.1.1</drishti.engine.version>
+    <drishti.engine.version>0.1.2.1-SNAPSHOT</drishti.engine.version>
+    <!-- i9c/mk2 only: engine-api stays 0.1.2-SNAPSHOT while engine-host and the rest are 0.1.2.1-SNAPSHOT; the release re-pins both to the tags -->
+    <drishti.engine.api.version>0.1.2-SNAPSHOT</drishti.engine.api.version>
     <!-- Drishti Risk (github.com/drishti-platform/drishti-risk): the market-risk and ccr engine JARs the build places in <home>/lib/engines (packaging/dist), the
          ones the R2 default route (the engine is the default route; var.route = in-tree asks the in-tree path) asks. Pinned like the other products: i9b builds against 0.2.1 (the released tag v0.2.1; 0.1.0 is the released v0.1.0 that i8 ships). drishti.risk.home is the built drishti-risk checkout (its java/risk-engine-*/target holds the JARs); -Ddrishti.risk.home=... names another. -->
     <drishti.risk.version>0.2.1</drishti.risk.version>
@@ -190,7 +192,7 @@
   <dependencyManagement>
     <dependencies>
       <dependency><groupId>com.ash.tools</groupId><artifactId>tools-bom</artifactId><version>${drishti.tools.version}</version><type>pom</type><scope>import</scope></dependency>
-      <dependency><groupId>com.ash.engine</groupId><artifactId>engine-api</artifactId><version>${drishti.engine.version}</version></dependency>
+      <dependency><groupId>com.ash.engine</groupId><artifactId>engine-api</artifactId><version>${drishti.engine.api.version}</version></dependency>
       <dependency><groupId>com.ash.engine</groupId><artifactId>engine-host</artifactId><version>${drishti.engine.version}</version></dependency>
       <!-- one Parquet version everywhere: Delta Kernel brings parquet-hadoop 1.16, Iceberg parquet-column 1.18; mixed, the page index fails -->
       <dependency><groupId>org.apache.parquet</groupId><artifactId>parquet-hadoop</artifactId><version>${parquet.version}</version></dependency>

@@ -17,6 +17,13 @@
 
 ## i9c (unreleased)
 
+### The ask pool and the watchdog (MK-2)
+
+- An engine's ask runs on an ask thread of its own instance (`drishti-engine-<id>-ask-N`; a session opens on `-open-N`), not on the caller's thread. The caller leaves at its deadline with `ENG-5011`; the permit, the session lease and the place in the calls in flight belong to the call (one compare-and-set release, `Running`) and are given back when it ends. A late answer is kept only for the generation that asked it. A full ask pool is `ENG-5001`.
+- One watchdog for the host's engines, ticked every 250 ms on `drishti-engine-watch`: a request that outlives its caller is interrupted, reads DEGRADED "a request did not stop", and `limits.stuck-requests` of them (default 2) or one for 60 s quarantine the engine (`ENG-5026`). The engine card shows `stuckRequests` and `stuckWords`. New: `limits.stuck-requests` in `config/engines/*.yaml`.
+- Pinned to Drishti Engine `0.1.2.1-SNAPSHOT` (engine-api `0.1.2-SNAPSHOT`) on this branch only; the release re-pins both to their tags.
+- Tests: `AskHandOffTest` (5,000 asks with deadlines of 1 to 20 ms from 16 threads: every lease closed once, admission and calls in flight whole again, no ask or open thread after the host closed); `EngineFaultsTest` gains `spin`, `park` and `deadlock` (a stuck ask quarantines the engine, the neighbour answers throughout).
+
 ### Settings edits are override rows
 
 - An approved change in **Admin → Configuration** is now a row of `drishti_override` (scope `setting`, name `<area>/<key>`), the store the connector edits use, spread with the switches. Neither the server's nor the console's `application.local.yaml` is written any more: a setting resolves as the file's value replaced by the row in memory (below environment variables and `--arguments`), the server through the `switch ledger` property source read at start, the console through the `settings-overrides` of the server's installation answer. *In effect* says `override`.

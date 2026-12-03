@@ -54,7 +54,7 @@ An engine sees the JDK and the platform packages only: `com.ash.engine.`, `com.a
 
 ## 4. Limits
 
-- An engine's ask runs on the caller's thread and stops only by co-operation: the call's cancel is honoured by the engine, not forced.
+- An engine's ask runs on an ask thread of its own instance (`drishti-engine-<id>-ask-N`; a session opens on `-open-N`), never on the caller's: the caller leaves at its deadline with `ENG-5011` and the call is cancelled and then interrupted by the host's watchdog. A thread that still ignores both cannot be stopped (Java has no forced stop): the engine reads DEGRADED "a request did not stop", and with `limits.stuck-requests` such requests (default 2), or one for 60 s, it is quarantined (`ENG-5026`); the stuck thread stays listed on the engine's card until it ends or the node restarts.
 - A module's code loads and unloads at the next start; its lenses, functions and packs follow a switch at once.
 - Banking reaches kernel packages beyond the API (the allowance file of section 2).
 - The run-time half of guard G2 is not checked: only what a module imports is.

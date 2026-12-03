@@ -69,6 +69,11 @@ public final class GuardedBlas implements LinearAlgebra {
         }
     }
 
+    /** Stops telling a listener (a closed server's). */
+    public void removeTrip(Consumer<String> listener) {
+        listeners.remove(listener);
+    }
+
     /** Switches to Java for the rest of the run (once; the first reason stays). */
     public void trip(String reason) {
         synchronized (this) {

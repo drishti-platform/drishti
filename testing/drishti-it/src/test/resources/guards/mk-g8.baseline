@@ -13,7 +13,6 @@ modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/expos
 modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/ExposureService.java : common pool x1
 modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/ExposureTier.java : Executors.* x1
 modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/exposure/ExposureTier.java : new Thread x1
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarConfiguration.java : Thread.of* x1
 modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarMatrix.java : Executors.* x1
 modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarOfficial.java : Executors.* x1
 modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarOfficial.java : new Thread x1

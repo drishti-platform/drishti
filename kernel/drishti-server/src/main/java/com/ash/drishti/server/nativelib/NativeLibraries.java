@@ -62,6 +62,7 @@ public class NativeLibraries {
     private MultiGauge path;
     private MultiGauge fallback;
     private volatile DigestService digests;
+    private Runnable unlisten = () -> { };
 
     public NativeLibraries(Environment env, ObjectProvider<MeterRegistry> registry) {
         String mode = env.getProperty("drishti.native.blas.mode", "auto");
@@ -88,7 +89,7 @@ public class NativeLibraries {
             LOG.warn("BLAS: drishti.native.blas.mode '{}' is not auto or java; read as auto", unknownMode);
         }
         say(s);
-        Blas.onTrip(reason -> {
+        unlisten = Blas.onTrip(reason -> {
             say(Blas.status());
             gauges();
             DigestService d = digests;
@@ -106,6 +107,13 @@ public class NativeLibraries {
                     .register(r);
             gauges();
         }
+    }
+
+    /** The context closed: its trip listener leaves the process-wide list (it reaches the digests, the net and the whole context). */
+    @jakarta.annotation.PreDestroy
+    void close() {
+        unlisten.run();
+        digests = null;
     }
 
     /** The log: a WARN banner for a fallback, else one INFO line. */

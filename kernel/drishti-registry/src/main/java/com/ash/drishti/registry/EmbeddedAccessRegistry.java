@@ -387,6 +387,7 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
 
     @Override
     public void close() {
+        AccessRegistries.release(this);
         AutoCloseable w = watch;
         if (w != null) {
             try {

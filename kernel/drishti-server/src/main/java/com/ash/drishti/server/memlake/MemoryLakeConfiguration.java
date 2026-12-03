@@ -56,7 +56,7 @@ public class MemoryLakeConfiguration {
     public MemoryLake memoryLake(MemoryLakeSettings configured, SourceRegistry registry,
             ObjectProvider<com.ash.drishti.server.net.NetService> net,
             ObjectProvider<com.ash.drishti.server.admission.RequestsInFlight> inFlight,
-            ObjectProvider<com.ash.drishti.server.engines.EngineSwitches> switches) {
+            ObjectProvider<com.ash.drishti.server.engines.EngineSwitches> switches, com.ash.drishti.common.Scope scope) {
         // off (config/engines/memory-lake.yaml, ADMIN_GUIDE.md): no store, no table, no job; on needs a restart (the direct-memory limit)
         com.ash.drishti.server.engines.EngineSwitches sw = switches.getIfAvailable();
         MemoryLakeSettings props = sw == null || sw.of("memory-lake").on() ? configured : MemoryLakeSettings.none();
@@ -64,16 +64,10 @@ public class MemoryLakeConfiguration {
         com.ash.drishti.server.admission.RequestsInFlight f = inFlight.getIfAvailable();
         MemoryLake lake = new MemoryLake(com.ash.drishti.lakehost.DrishtiLake.runtime(), props, new ReplenishSource(new ConnectorRows(registry)), owned, () -> f == null || f.counter().get() <= 1,
                 (line, after) -> CronExpression.parse(line).next(after));
-        MemoryBinding.install(lake, registry);
+        scope.hold(MemoryBinding.install(lake, registry));             // the registry holds the whole context's connectors and caches: it leaves with the context
         lake.onChange(() -> registry.plugins().stream().filter(com.ash.drishti.api.SourcePlugin::memoryOnly)
                 .forEach(com.ash.drishti.api.SourcePlugin::refreshVersions));
         return lake;
-    }
-
-    /** Takes the static binding back when the context closes: the registry holds the whole context's connectors and caches. */
-    @Bean
-    public org.springframework.beans.factory.DisposableBean memoryBindingRelease(MemoryLake lake, SourceRegistry registry) {
-        return () -> MemoryBinding.release(lake, registry);
     }
 
     /**
@@ -96,11 +90,11 @@ public class MemoryLakeConfiguration {
     }
 
     @Bean
-    public Retention retention(SourceRegistry registry, ObjectProvider<Mnemonics> mnemonics, MemoryLakeSettings props) {
+    public Retention retention(SourceRegistry registry, ObjectProvider<Mnemonics> mnemonics, MemoryLakeSettings props, com.ash.drishti.common.Scope scope) {
         Mnemonics m = mnemonics.getIfAvailable();
         Retention r = new Retention(new ConnectorRows(registry), m == null ? k -> null : m::codeFor,
                 store -> props.stores().containsKey(store) ? props.stores().get(store).contract() : "");
-        RetentionHolder.install(r);
+        scope.hold(RetentionHolder.install(r));
         return r;
     }
 

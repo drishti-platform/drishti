@@ -306,12 +306,19 @@ public final class Blas {
      * Told once, with the reason, if the native path is switched off during the run (a failed call, a divergence, a failed scheduled
      * self-test): the server logs the banner, raises the alert and marks health DEGRADED. Nothing happens on a Java binding.
      */
-    public static void onTrip(Consumer<String> listener) {
+    public static Runnable onTrip(Consumer<String> listener) {
         TRIP_LISTENERS.add(listener);
         Binding b = bound;
         if (b != null && b.guard() != null) {
             b.guard().onTrip(listener);
         }
+        return () -> {
+            TRIP_LISTENERS.remove(listener);
+            Binding now = bound;
+            if (now != null && now.guard() != null) {
+                now.guard().removeTrip(listener);
+            }
+        };
     }
 
     /**

@@ -206,12 +206,13 @@ public class PivotConfiguration {
      * pivot engine is switched off they are refused with the reason.
      */
     @Bean
-    public RachanaFigures rachanaFigures(PivotCore core, PivotViews views, ObjectProvider<com.ash.drishti.server.engines.EngineRegistry> engines) {
+    public RachanaFigures rachanaFigures(PivotCore core, PivotViews views, ObjectProvider<com.ash.drishti.server.engines.EngineRegistry> engines,
+            com.ash.drishti.common.Scope scope) {
         RachanaFigures figures = new RachanaFigures(core, views, () -> {
             com.ash.drishti.server.engines.EngineRegistry r = engines.getIfAvailable();
             return r == null || !r.known("pivot") || r.running("pivot");
         });
-        com.ash.drishti.bicompute.rachana.EngineFunctions.figures(figures);
+        scope.hold(com.ash.drishti.bicompute.rachana.EngineFunctions.figures(figures));
         return figures;
     }
 }

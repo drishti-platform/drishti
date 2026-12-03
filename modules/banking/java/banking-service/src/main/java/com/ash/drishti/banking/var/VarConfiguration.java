@@ -62,7 +62,8 @@ public class VarConfiguration {
             ObjectProvider<com.ash.drishti.server.net.NetService> net, ObjectProvider<com.ash.drishti.server.net.DigestService> digests,
             ObjectProvider<com.ash.drishti.server.disk.DiskBudget> disk, VarReadProperties reads,
             ObjectProvider<com.ash.drishti.engine.time.BusinessDates> businessDates,
-            ObjectProvider<com.ash.drishti.server.nativelib.NativeLibraries> nativeLibraries, org.springframework.core.env.Environment env) {
+            ObjectProvider<com.ash.drishti.server.nativelib.NativeLibraries> nativeLibraries, org.springframework.core.env.Environment env,
+            com.ash.drishti.common.Scope scope) {
         nativeLibraries.getIfAvailable();                                 // BLAS bound from drishti.native.* before any sum (OPERATIONS_GUIDE.md 2.1)
         ParallelSums sums = new ParallelSums(props.threads(), props.parallelRows());
         com.ash.drishti.banking.compute.var.VarBook.positionCacheBytes(props.memoryBudgetMb() * 1024 * 1024 / 4);   // heap tier: a quarter of a date's budget
@@ -80,7 +81,7 @@ public class VarConfiguration {
         java.util.function.Supplier<VarSharding> shardSettings = VarSharding.of(sharding, props, packs::getIfAvailable);
         svc.shards(new VarShards(props, sharding, shardSettings, loader, new com.ash.drishti.server.shard.ShardPeers(VarSharding.MEASURE.service(), net::getIfAvailable, digests::getIfAvailable), access,
                 sums).start());
-        VarPositions.install(new VarPositions(svc));
+        scope.hold(VarPositions.install(new VarPositions(svc)));
         svc.onEngineRoute(() -> VarService.engineRoute(env));          // i9a heap A2: no in-tree currency books built ahead on the engine route
         seedSystemBaskets(svc, packs, env);
         return svc;
@@ -238,9 +239,9 @@ public class VarConfiguration {
     }
 
     @Bean
-    VarViews varViews(VarService svc, VarParametricProperties parametric, com.ash.drishti.banking.RiskLimits limits) {
+    VarViews varViews(VarService svc, VarParametricProperties parametric, com.ash.drishti.banking.RiskLimits limits, com.ash.drishti.common.Scope scope) {
         VarViews v = new VarViews(svc).parametric(new VarParametric(parametric)).limits(limits);
-        VarResultEngine.install(v);                                    // the computed kind var-result (the reactive connector var-engine)
+        scope.hold(VarResultEngine.install(v));                                    // the computed kind var-result (the reactive connector var-engine)
         return v;
     }
 
@@ -295,8 +296,8 @@ public class VarConfiguration {
 
     @Bean
     Object varPvStreamSinks(VarService svc, VarOfficial official, VarProperties props, ObjectProvider<LoadService> loads,
-            ObjectProvider<PackRegistry> packs, com.ash.drishti.engine.source.SourceRegistry registry) {
-        VarPvStreamPlugin.install(settings -> {
+            ObjectProvider<PackRegistry> packs, com.ash.drishti.engine.source.SourceRegistry registry, com.ash.drishti.common.Scope scope) {
+        java.util.function.Function<Map<String, String>, VarPvStream> sink = settings -> {
             String root = pvLake(settings.get("lake"));
             if (root == null || root.isBlank()) {
                 throw new com.ash.drishti.api.PluginNotConfigured("var-pv-stream needs settings.lake (the lake the PVs go to: demo)");
@@ -318,7 +319,8 @@ public class VarConfiguration {
                         .forEach(com.ash.drishti.api.SourcePlugin::refreshVersions);   // the new version seen at once
                 official.onLoad(kind, date);
             });
-        }, props.intraday().kafka());
+        };
+        scope.hold(VarPvStreamPlugin.install(sink, props.intraday().kafka()));   // closing the context takes it back
         return new Object();                                            // a marker: the install is what this bean is for
     }
 
@@ -351,8 +353,9 @@ public class VarConfiguration {
 
     /** The VaR figures views show (the kernel collects every ViewAugmenter: its own context's beans, a module's through the bridge). */
     @Bean
-    VarFigures varFigures(VarService svc, VarViews views, org.springframework.beans.factory.ObjectProvider<VarEnginePath> engine) {
-        VarResultEngine.installEngine(engine.getIfAvailable());       // R2: var-result's figures from the engine on var.consumers.route
+    VarFigures varFigures(VarService svc, VarViews views, org.springframework.beans.factory.ObjectProvider<VarEnginePath> engine,
+            com.ash.drishti.common.Scope scope) {
+        scope.hold(VarResultEngine.installEngine(engine.getIfAvailable()));       // R2: var-result's figures from the engine on var.consumers.route
         return new VarFigures(svc, views, engine.getIfAvailable());   // R2: var.consumers.route
     }
 
@@ -393,7 +396,7 @@ public class VarConfiguration {
                 official.then(() -> openPrevious(svc));
             }
         } else if (previous) {
-            Thread.ofVirtual().name("drishti-var-previous").start(() -> openPrevious(svc));
+            e.getApplicationContext().getBean(com.ash.drishti.common.Scope.class).start("drishti-var-previous", () -> openPrevious(svc));   // close interrupts it
         }
     }
 

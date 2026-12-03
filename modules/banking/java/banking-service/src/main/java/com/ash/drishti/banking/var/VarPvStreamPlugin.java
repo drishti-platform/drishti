@@ -97,10 +97,18 @@ public final class VarPvStreamPlugin implements SourcePlugin {
     @com.ash.drishti.kernel.api.module.EngineWide("the engine's window settings, drishti.var.intraday.kafka")
     private static volatile VarProperties.Kafka kafka = new VarProperties.Kafka(null, null);
 
-    static void install(java.util.function.Function<Map<String, String>, VarPvStream> s, VarProperties.Kafka k) {
+    /** Installs the sink; gives back the undo (the sink reaches the whole context: it goes with it; a later context's stays). */
+    static synchronized Runnable install(java.util.function.Function<Map<String, String>, VarPvStream> s, VarProperties.Kafka k) {
         sinks = s;
         kafka = k;
         RUNNING.values().forEach(VarPvStreamPlugin::settingsChanged);
+        return () -> {
+            synchronized (VarPvStreamPlugin.class) {
+                if (sinks == s) {
+                    sinks = null;
+                }
+            }
+        };
     }
 
     /** A window made before the server's settings came (a replay at start) takes them, keeping its records. */

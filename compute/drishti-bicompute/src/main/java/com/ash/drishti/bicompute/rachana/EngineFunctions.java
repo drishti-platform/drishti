@@ -43,8 +43,9 @@ public final class EngineFunctions implements FunctionProvider {
     private static final AtomicReference<FigureSource> FIGURES = new AtomicReference<>();
 
     /** The server's figures for {@code measure(...)} and {@code cell(...)}, registered once at start (null: none). */
-    public static void figures(FigureSource source) {
+    public static Runnable figures(FigureSource source) {
         FIGURES.set(source);
+        return () -> FIGURES.compareAndSet(source, null);              // a later context's figures stay
     }
 
     @Override

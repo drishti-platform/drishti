@@ -46,12 +46,29 @@ public final class ReactiveHub {
         return SHARED;
     }
 
-    /** Installs the server's host, and keeps sandboxes under {@code <data dir>/compute/sandboxes}. */
-    public void install(ReactiveHost h, Path dataDir) {
-        host = h == null ? ReactiveHost.NONE : h;
+    /**
+     * Installs the server's host, and keeps sandboxes under {@code <data dir>/compute/sandboxes}. Gives back the undo: the hub holds no
+     * host and the default sandboxes again, unless a later install replaced this one.
+     */
+    public synchronized Runnable install(ReactiveHost h, Path dataDir) {
+        ReactiveHost mine = h == null ? ReactiveHost.NONE : h;
+        host = mine;
+        Sandboxes mineBoxes = null;
         if (dataDir != null) {
-            sandboxes = new Sandboxes(dataDir.resolve("compute").resolve("sandboxes"), Clock.systemUTC());
+            mineBoxes = new Sandboxes(dataDir.resolve("compute").resolve("sandboxes"), Clock.systemUTC());
+            sandboxes = mineBoxes;
         }
+        Sandboxes boxes = mineBoxes;
+        return () -> {
+            synchronized (this) {
+                if (host == mine) {
+                    host = ReactiveHost.NONE;
+                }
+                if (boxes != null && sandboxes == boxes) {
+                    sandboxes = new Sandboxes(null, Clock.systemUTC());
+                }
+            }
+        };
     }
 
     public ReactiveHost host() {

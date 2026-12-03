@@ -55,6 +55,11 @@ public final class AccessRegistries {
         return SHARED.computeIfAbsent(key, k -> embedded(property, loader));
     }
 
+    /** Forgets a registry that closed with its server, so the shared map keeps nothing of a closed context (its value reaches its key). */
+    static synchronized void release(EmbeddedAccessRegistry registry) {
+        SHARED.values().removeIf(r -> r == registry);
+    }
+
     private static String orDefault(String v, String d) {
         return v == null || v.isBlank() ? d : v.strip();
     }

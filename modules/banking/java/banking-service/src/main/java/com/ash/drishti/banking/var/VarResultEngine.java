@@ -59,12 +59,15 @@ public final class VarResultEngine implements ComputeEngine {
     /** R2: the market-risk engine's path; its figures replace the in-tree ones when {@code var.consumers.route} is engine. */
     private static final AtomicReference<VarEnginePath> ENGINE = new AtomicReference<>();
 
-    static void install(VarViews views) {
+    /** Installs {@code views}; gives back the undo (a later context's views stay). */
+    static Runnable install(VarViews views) {
         INSTALLED.set(views);
+        return () -> INSTALLED.compareAndSet(views, null);
     }
 
-    static void installEngine(VarEnginePath engine) {
+    static Runnable installEngine(VarEnginePath engine) {
         ENGINE.set(engine);
+        return engine == null ? () -> { } : () -> ENGINE.compareAndSet(engine, null);
     }
 
     @Override

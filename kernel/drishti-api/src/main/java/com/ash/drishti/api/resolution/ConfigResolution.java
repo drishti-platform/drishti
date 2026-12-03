@@ -132,6 +132,16 @@ public record ConfigResolution(ResolutionSettings settings, Predicate<String> ac
         return true;
     }
 
+    /**
+     * Takes {@code mine} out of the process-wide slot when it is still the current one (its "what is on" predicate reaches the registry and
+     * so a closed context); a later context's resolution stays.
+     */
+    public static void release(ConfigResolution mine) {
+        if (mine != null) {
+            CURRENT.compareAndSet(mine, null);
+        }
+    }
+
     /** Tells {@code listener} of every new resolution ({@code resolution.changed}); close the answer to stop. */
     public static AutoCloseable onChange(Consumer<ConfigResolution> listener) {
         LISTENERS.add(listener);

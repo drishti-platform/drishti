@@ -53,8 +53,10 @@ public final class ExposureResultEngine implements ComputeEngine {
     public static final String KIND = "exposure-result";
     private static final AtomicReference<ExposureViews> INSTALLED = new AtomicReference<>();
 
-    static void install(ExposureViews views) {
+    /** Installs {@code views}; gives back the undo (a later context's views stay). */
+    static Runnable install(ExposureViews views) {
         INSTALLED.set(views);
+        return () -> INSTALLED.compareAndSet(views, null);
     }
 
     @Override

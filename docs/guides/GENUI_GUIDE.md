@@ -24,7 +24,7 @@
 the ordinary pipeline. This guide is the one home of GenUI on Drishti: how to turn it on, how to use it, what it refuses and why, and how to run
 it. The routes are in [API_REFERENCE.md section 41](API_REFERENCE.md#41-genui-for-outside-agents-apiv1genui); the outside-agent kit (the
 Rachana plugin for sajhamcpserver, its two backends) is in the
-[Rachana GenUI guide](https://github.com/drishti-platform/drishti-rachana/blob/v1.4.1/docs/GENUI_GUIDE.md) (section 5a, the Drishti backend).
+[Rachana GenUI guide](https://github.com/drishti-platform/drishti-rachana/blob/v1.4.2/docs/GENUI_GUIDE.md) (section 5a, the Drishti backend).
 
 ## Contents
 
@@ -267,7 +267,7 @@ fixed token is planned for a later release.
 | `404` on `/genui/ask`, no `ask` row in the command line | one of the two switches is off, no chat model is configured, or the prompt card was refused. (A feature the AI policy does not allow you answers `refused` in words) |
 | Ask answers `switched-off` | no provider file or `enabled: false` in it, or the card override failed its checks ([section 9](#9-administration-audit-limits-cost-cap-the-card)) |
 | `404` on every board route for a token (`403 DRS-5002` on a write) | the token has only `read`; make one with `genui:use`. Save as Sutra is never a token's call |
-| `RGK-182`, `RGK-183`, `RGK-180`, `RGK-181` from the Rachana kit (an outside agent) | the kit's own messages (Rachana 1.4.1): `RGK-182` a table, fragment or board name with a character it does not send (letters, digits, `-` `_` `.`, one segment; nothing was sent); `RGK-183` `drishti.url` is plain http to a host that is not localhost (use https: the token is never sent in clear); `RGK-180` the URL or token setting is missing; `RGK-181` Drishti did not answer |
+| `RGK-182`, `RGK-183`, `RGK-180`, `RGK-181` from the Rachana kit (an outside agent) | the kit's own messages (Rachana 1.4.2): `RGK-182` a table, fragment or board name with a character it does not send (letters, digits, `-` `_` `.`, one segment; nothing was sent); `RGK-183` `drishti.url` is plain http to a host that is not localhost (use https: the token is never sent in clear); `RGK-180` the URL or token setting is missing; `RGK-181` Drishti did not answer |
 | `429 DRS-429` on publish | 50 live boards; delete some or Keep fewer |
 | `404 board not found` for a link | someone else's board, an expired one, or a deleted one: all look alike by design |
 | `422 RGK-172` on a board's view | the stored text no longer compiles for you (a table that is no longer yours) |

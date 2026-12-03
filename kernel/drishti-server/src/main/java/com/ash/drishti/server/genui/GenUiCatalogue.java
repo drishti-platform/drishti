@@ -42,7 +42,10 @@ public final class GenUiCatalogue {
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
     private static final Pattern WORD = Pattern.compile("[a-z0-9&]+");
     private static final Set<String> STOP = Set.of("a", "an", "the", "by", "of", "for", "and", "or", "in", "on", "to", "with", "per", "show", "me",
-            "what", "is", "it", "its", "as", "at", "from", "each", "one", "all", "my", "our", "screen", "panel", "board", "view");
+            "what", "is", "it", "its", "as", "at", "from", "each", "one", "all", "my", "our", "screen", "panel", "board", "view",
+            // pronouns and question words carry no subject ("who" and "when" stay: they name a column's subject)
+            "their", "they", "them", "we", "you", "your", "us", "whom", "which", "how", "where", "that", "this", "are", "was", "were", "be", "do",
+            "did", "does", "can", "i", "have", "has", "much", "many");
     private static final Map<String, Double> WEIGHTS = new LinkedHashMap<>();
     /** The most results one search answers. */
     public static final int MAX_LIMIT = 25;
@@ -337,8 +340,32 @@ public final class GenUiCatalogue {
             if (STOP.contains(w)) {
                 continue;
             }
-            out.add(w.length() > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.substring(0, w.length() - 1) : w);
+            out.add(stem(w));
         }
         return out;
+    }
+
+    /** One light, deterministic stem for both sides of a match (a request's word and a doc's word), as in the Rachana kit's catalogue.py:
+     * quote, quoted and quotes meet, as do breach, breaching and breaches. Short words, words ending in "ss" and words with digits are left alone. */
+    static String stem(String word) {
+        String w = word;
+        if (w.length() <= 3 || !w.chars().allMatch(c -> c >= 'a' && c <= 'z')) {
+            return w;
+        }
+        if (w.endsWith("ies") && w.length() > 4) {
+            w = w.substring(0, w.length() - 3) + "y";
+        } else if (w.endsWith("ing") && w.length() > 5) {
+            w = w.substring(0, w.length() - 3);
+        } else if (w.endsWith("ed") && w.length() > 4) {
+            w = w.substring(0, w.length() - 2);
+        } else if ((w.endsWith("es") && w.length() > 4 && "sxz".indexOf(w.charAt(w.length() - 3)) >= 0) || w.endsWith("ches") || w.endsWith("shes")) {
+            w = w.substring(0, w.length() - 2);
+        } else if (w.endsWith("s") && !w.endsWith("ss")) {
+            w = w.substring(0, w.length() - 1);
+        }
+        if (w.length() > 4 && w.endsWith("e")) {
+            w = w.substring(0, w.length() - 1);
+        }
+        return w;
     }
 }

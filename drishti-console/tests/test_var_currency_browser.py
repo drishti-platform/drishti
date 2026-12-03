@@ -37,17 +37,21 @@ from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and he
 from var_stack import shared_lake, var_server
 from select_helpers import choose, options, value, values  # <drishti-select>: drishti-inputs' Select
 
+#: the trade-grain files share one own server, on one worker (trade_grain_stack.GROUP, wb_live.own_group_stack)
+pytestmark = pytest.mark.xdist_group("own-trade-grain")
+
+
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
     yield from var_server(tmp_path_factory, shared_lake(tmp_path_factory), shared=True)   # reads only: the pool guards it
 
 
 @pytest.fixture(scope="module")
-def trade_stack(tmp_path_factory):
-    """A small trade-grain date (trade_grain_stack: a copy of the shared lake in the cache's own folder): the engine\'s trade paths."""
-    from trade_grain_stack import trade_grain_lake
-    from var_stack import shared_lake, var_server
-    yield from var_server(tmp_path_factory, trade_grain_lake(shared_lake(tmp_path_factory)))
+def trade_stack(request, tmp_path_factory):
+    """A small trade-grain date (trade_grain_stack: a copy of the shared lake in the cache's own folder): the engine's trade paths, on the
+    own server the trade-grain files share (one start for the group, on one worker)."""
+    from trade_grain_stack import trade_grain_server
+    yield from trade_grain_server(request, tmp_path_factory)
 
 
 def requests_to(pg, part):

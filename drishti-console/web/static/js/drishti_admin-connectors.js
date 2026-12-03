@@ -109,7 +109,7 @@
         if (!yes) { return; }
         say(msg, (on ? 'Enabling ' : 'Disabling ') + name + '…');
         var done = busy(btn, on ? 'Enabling…' : 'Disabling…');
-        call('POST', '/' + q(name) + '/enabled', { enabled: on }, d.body.etag ? { 'If-Match': d.body.etag } : {}, uses.length && !on ? '?confirm=true' : '').then(function (r) {
+        call('POST', '/' + q(name) + '/enabled', { enabled: on }, {}, uses.length && !on ? '?confirm=true' : '').then(function (r) {
           if (!r.ok) { done(); say(msg, why(r), true); if (btn) { btn.title = why(r); } return; }
           done(on ? 'Disable' : 'Enable');
           if (btn && btn.hasAttribute('data-toggle')) { btn.setAttribute('data-toggle', on ? 'disable' : 'enable'); }
@@ -124,11 +124,11 @@
     fetchDetail(name).then(function (d) {
       if (!d.ok) { say(msg, why(d), true); return; }
       ask('Reset ' + name + ' to the default of pack ' + d.body.template + '?',
-        'The file is replaced by the pack\'s suggestion; your current text is kept in the history and can be restored.', usesOf(d.body), 'Reset').then(function (yes) {
+        'What you saved here is withdrawn: the pack\'s suggestion and your own site file decide again. Your text is kept in the history and can be restored.', usesOf(d.body), 'Reset').then(function (yes) {
         if (!yes) { return; }
         call('POST', '/' + q(name) + '/reset', null, d.body.etag ? { 'If-Match': d.body.etag } : {}).then(function (r) {
           if (!r.ok) { say(msg, why(r), true); return; }
-          say(msg, name + ' is back to the pack\'s default.');
+          say(msg, name + ' is back to the pack\'s default and your site file.');
           reloadSoon();
         });
       });
@@ -386,9 +386,9 @@
       if (!r.ok) { say(msg, why(r), true); return; }
       var c = r.body;
       var d = { isNew: false, hasFile: !!c.text, name: name, plugin: c.plugin, enabled: c.enabled, kinds: c.kinds || [], description: c.description || '', settings: c.settings || {}, etag: c.etag, template: c.template, text: c.text, proxy: c.proxy };
-      var note = c.origin === 'file' ? 'Defined by ' + (c.file || name + '.yaml') + '.' + (c.template ? ' Pack ' + c.template + ' suggests a default; Reset in the list puts it back.' : '')
-        : c.origin === 'pack' ? 'Defined by pack ' + c.template + ' and not yet a file: saving writes ' + name + '.yaml.'
-        : 'Not a file yet: saving writes ' + name + '.yaml. Credentials show as *** and must be re-entered as ${ENV_VAR} references.';
+      var note = c.origin === 'file' ? 'Defined by your site file ' + (c.file || name + '.yaml') + ' (read only here; what you save is kept in the database, over it).' + (c.template ? ' Pack ' + c.template + ' suggests a default; Reset in the list withdraws what you saved.' : '')
+        : c.origin === 'pack' ? 'Defined by pack ' + c.template + '. What you save is kept in the database over it; no file is written.'
+        : 'Created here and kept in the database; no file is written. Credentials show as *** and must be re-entered as ${ENV_VAR} references.';
       var go2 = c.text ? call('POST', '/' + q(name) + '/parse', { text: c.text }) : Promise.resolve(null);
       return go2.then(function (p) {
         if (p && p.ok && p.body.plugin) {
@@ -491,7 +491,7 @@
     var pre = $('[data-diff]');
     pre.textContent = '';
     var cur = draft.text || '';
-    pre.appendChild(el('span', { class: 'conn-diff-h', text: '--- ' + label + '\n+++ current file\n' }));
+    pre.appendChild(el('span', { class: 'conn-diff-h', text: '--- ' + label + '\n+++ current text\n' }));
     diffLines(oldText, cur).forEach(function (l) {
       pre.appendChild(el('span', { class: l[0] === '+ ' ? 'conn-add' : l[0] === '- ' ? 'conn-del' : 'conn-same', text: l[0] + l[1] + '\n' }));
     });
@@ -525,7 +525,7 @@
           call('GET', '/' + q(draft.name) + '/history/' + q(h.id)).then(function (v) { if (v.ok) { showDiff(v.body.text, h.id); } else { say(editMsg, why(v), true); } });
         });
         put.addEventListener('click', function () {
-          ask('Restore version ' + h.id + '?', 'It becomes the connector\'s file and is applied at once; the current text is kept in the history.', [], 'Restore').then(function (yes) {
+          ask('Restore version ' + h.id + '?', 'It becomes the connector\'s Admin edit and is applied at once, on every node; the current text is kept in the history.', [], 'Restore').then(function (yes) {
             if (!yes) { return; }
             call('POST', '/' + q(draft.name) + '/restore/' + q(h.id), null, draft.etag ? { 'If-Match': draft.etag } : {}, '?confirm=true').then(function (x) {
               if (!x.ok) { say(editMsg, why(x), true); return; }

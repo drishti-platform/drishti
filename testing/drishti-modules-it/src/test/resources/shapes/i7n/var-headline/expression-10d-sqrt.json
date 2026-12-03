@@ -233,7 +233,15 @@
             "[]" : "string"
           },
           "rows" : {
-            "[]" : "empty"
+            "[]" : {
+              "position" : "string",
+              "trades" : {
+                "[]" : {
+                  "maturity" : "string",
+                  "trade" : "string"
+                }
+              }
+            }
           },
           "more" : "boolean"
         }

@@ -436,32 +436,28 @@ public final class JdbcSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
+        Instant now = Instant.now();
         String e = lastError;
         if (pool == null) {
-            return "DOWN: not started";
+            return com.ash.engine.Health.down(now, "not started");
         }
         if (e != null) {
-            return "DOWN: " + e + " (reconnecting)";
+            return com.ash.engine.Health.down(now, e + " (reconnecting)");
         }
-        return tlsPlan.tls() == null ? healthDetail() : tlsPlan.tls().annotate(healthDetail(), Instant.now());
-    }
-
-    private String healthDetail() {
         if (catalog != null && catalog.problem() != null) {
-            return "UP (" + catalog.problem() + ")";
+            return com.ash.drishti.api.lifecycle.ConnectionNotes.up(now, tlsPlan.tls(), catalog.problem());
         }
         String queries = queryMode == null ? null : queryMode.problem();
         if (queries != null) {
             // a failing query fails every read of its kind: DEGRADED; ids repeated by a columns query are a warning
-            return queryMode.degraded() ? "DEGRADED: " + queries : "UP (" + queries + ")";
+            return queryMode.degraded() ? com.ash.engine.Health.degraded(now, queries) : com.ash.drishti.api.lifecycle.ConnectionNotes.up(now, tlsPlan.tls(), queries);
         }
         java.util.List<String> notLaidOut = catalog == null ? java.util.List.of() : catalog.notLaidOut();
-        String index = catalog != null && catalog.dated().enabled() ? catalog.dated().summary() : null;
         if (notLaidOut.isEmpty()) {
-            return index == null ? "UP" : "UP (" + index + ")";
+            return catalog != null && catalog.dated().enabled() ? com.ash.drishti.api.lifecycle.ConnectionNotes.up(now, tlsPlan.tls(), catalog.dated().summary()) : com.ash.drishti.api.lifecycle.ConnectionNotes.up(now, tlsPlan.tls());
         }
-        return "UP (not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents)";
+        return com.ash.drishti.api.lifecycle.ConnectionNotes.up(now, tlsPlan.tls(), "not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents");
     }
 
     @Override

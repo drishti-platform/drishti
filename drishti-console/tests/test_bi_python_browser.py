@@ -26,8 +26,6 @@ import sys
 
 import pytest
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18955")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17955")
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 pytest.importorskip("pandas")
 pytest.importorskip("pyarrow")
@@ -35,7 +33,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import clean, open_report, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL, ROOT, trade  # noqa: E402
+from bi_report_stack import ROOT, trade  # noqa: E402
 
 DAY = "2026-10-08"
 SAMPLE = ROOT / "config/bi/reports/banking/python-desk-risk.report.yaml"
@@ -44,33 +42,22 @@ SAMPLE = ROOT / "config/bi/reports/banking/python-desk-risk.report.yaml"
 def variant(run: str) -> str:
     """The shipped sample report, pinned to one business day and to one place to run."""
     text = SAMPLE.read_text(encoding="utf-8").replace("report: python-desk-risk", f"report: py-{run}").replace("sample: true", "sample: false")
-    text = text.replace("model: trades-basic@1", f"model: trades-basic@1\ndates: {{ from: {DAY}, to: {DAY} }}")
+    text = text.replace("model: trades-basic@1", f"model: {bi_report_stack.MODEL}@1\ndates: {{ from: {DAY}, to: {DAY} }}")
     return text.replace("format: { run: auto }", f"format: {{ run: {run} }}").replace("params: { bins: 24 }, run: auto", f"params: {{ bins: 24 }}, run: {run}")
 
 
 class Stack(bi_report_stack.ReportStack):
     def prepare(self, work):
-        python = work / "config/bi/python"
-        python.mkdir(parents=True, exist_ok=True)
-        for f in (ROOT / "config/bi/python").glob("*/*.python.yaml"):
-            (python / f.name).write_text(f.read_text(encoding="utf-8"))
+        # the shipped Python items and python-desk-risk are the lane's; this file's own: the sample pinned to a day and a place to run, over
+        # the fixture model (the figures are the fixture's trades)
         reports = work / "config/bi/reports"
-        reports.joinpath("python-desk-risk.report.yaml").write_text(SAMPLE.read_text(encoding="utf-8"))
         for run in ("server", "browser"):
             reports.joinpath(f"py-{run}.report.yaml").write_text(variant(run))
-        # the server runs Python on its compute pool python, in the interpreter that runs this test (it carries the pinned libraries)
-        self.server_args += ["--DRISHTI_COMPUTE_ENABLED=true", f"--DRISHTI_PYTHON={os.environ.get('DRISHTI_PYTHON') or sys.executable}", f"--drishti.compute.file={ROOT}/config/compute/compute.yaml"]
 
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    try:
-        s = Stack(tmp_path_factory.mktemp("pybi"), delta_root="").start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = Stack(tmp_path_factory).start()
     yield s
     s.close()
 
@@ -131,7 +118,7 @@ def test_the_sample_runs_on_the_server_sandboxed(stack, browser):
 
 def test_the_sample_as_shipped_asks_the_server_first(stack, browser):
     page = sign_in(browser, "wes", "/bi/catalogue")
-    page.goto(f"{CONSOLE_URL}/bi/r/file:report:python-desk-risk")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/r/file:report:python-desk-risk")
     page.wait_for_selector("[data-ready=yes]", timeout=30000)
     settled(page)
     assert page.eval_on_selector_all(".bi-py-foot", "els => els.map(e => e.dataset.target)") == ["server", "server", "server"]
@@ -147,7 +134,7 @@ def test_a_report_that_asks_for_the_browser_runs_on_the_console_under_the_strict
     open_report(page, "file:report:py-browser")
     settled(page)
     check_figures(page, "server")
-    policy = page.request.get(f"{CONSOLE_URL}/bi/r/file:report:py-browser").headers["content-security-policy"]
+    policy = page.request.get(f"{bi_report_stack.CONSOLE_URL}/bi/r/file:report:py-browser").headers["content-security-policy"]
     assert "wasm-unsafe-eval" not in policy and "unsafe-eval" not in policy
     assert wasm == [], wasm
     clean(page)
@@ -156,6 +143,6 @@ def test_a_report_that_asks_for_the_browser_runs_on_the_console_under_the_strict
 
 def test_the_designer_offers_the_python_visual(stack, browser):
     page = sign_in(browser, "wes", "/bi/catalogue")
-    cat = page.request.get(f"{CONSOLE_URL}/bi/api/reports/catalogue").json()
+    cat = page.request.get(f"{bi_report_stack.CONSOLE_URL}/bi/api/reports/catalogue").json()
     assert cat["visuals"]["python"]["group"] == "python" and "python" not in cat["reserved"]
     page.close()

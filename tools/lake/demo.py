@@ -76,7 +76,8 @@ import urllib.parse
 import urllib.request
 from datetime import date, datetime, timezone
 
-HEAP_MB = 4096                                           # one Java loader's heap (the loader's own default)
+HEAP_MB = 1024                                           # one Java loader's heap: its writers stream (memory.budget-mb, half the heap,
+                                                         # spills); measured 2026-12-01 (owner: heap never to 18 GB; was 4096)
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
@@ -270,7 +271,7 @@ class DemoLake:
         self.run_id = datetime.now().strftime("%Y%m%dT%H%M%S")
         self.server_note = ""
         self.jobs = max(1, getattr(a, "jobs", None) or self.default_jobs())
-        if not getattr(a, "jobs", None):                    # the default jobs: as many as the memory has 4 GB heaps for
+        if not getattr(a, "jobs", None):                    # the default jobs: as many as the memory has loader heaps for
             self.jobs = max(1, min(self.jobs, self.default_memory_mb() // HEAP_MB))
         self.memory_mb = getattr(a, "memory_mb", None) or self.jobs * HEAP_MB
         self.engine = getattr(a, "engine", "auto")
@@ -396,8 +397,18 @@ class DemoLake:
                       f"fell back to the {name} engine ({why})")
 
     @staticmethod
+    def cpu_budget() -> int:
+        """The CPUs a build may use: ``DRISHTI_LAKE_BUILD_THREADS`` when it is a positive number (a drill sets it, so the lake build does not
+        take the whole machine), else the machine's CPU count."""
+        try:
+            n = int(os.environ.get("DRISHTI_LAKE_BUILD_THREADS", ""))
+        except ValueError:
+            n = 0
+        return n if n > 0 else (os.cpu_count() or 4)
+
+    @staticmethod
     def default_jobs() -> int:
-        return max(1, min(6, (os.cpu_count() or 4) // 4))
+        return max(1, min(6, DemoLake.cpu_budget() // 2))
 
     @staticmethod
     def default_memory_mb() -> int:
@@ -415,7 +426,7 @@ class DemoLake:
         """The loader's own settings for this job: its share of the cores (a table is written by this many threads)."""
         out = ["--engine", self.engine]
         if self.engine == "java":
-            out += ["--loader-set", f"parallel.writers={max(1, (os.cpu_count() or 4) // self.jobs)}"]
+            out += ["--loader-set", f"parallel.writers={max(1, self.cpu_budget() // self.jobs)}"]
         for k in ("jar", "java"):
             if getattr(self.a, k, None):
                 out += [f"--{k}", getattr(self.a, k)]
@@ -476,28 +487,40 @@ class DemoLake:
         return worst
 
     def run_in_processes(self, order: list[int]) -> dict[int, tuple]:
-        """The groups, ``jobs`` at a time, each in a forked process of its own (not a daemon: a dated dataset stages its dates in
-        processes too); the result of each comes back through a queue."""
+        """The groups, ``jobs`` at a time, by ``jobs`` long-lived processes (forked, not daemons: a dated dataset stages its dates in processes
+        too) that take the next group, the largest first, until none is left; each process has ONE loader JVM for all its groups
+        (javaload.worker), so a build of hundreds of tables starts ``jobs`` JVMs. The result of each group comes back through a queue."""
         import multiprocessing
         import queue
         ctx = multiprocessing.get_context("fork")
-        q = ctx.Queue()
-        pending, running, results = list(order), {}, {}
-        while pending or running:
-            while pending and len(running) < self.jobs:
-                i = pending.pop(0)
-                running[i] = ctx.Process(target=_group_child, args=(self, i, q), daemon=False)
-                running[i].start()
+        tasks, q = ctx.Queue(), ctx.Queue()
+        for i in order:
+            tasks.put(i)
+        workers = min(self.jobs, len(order))
+        for _ in range(workers):
+            tasks.put(None)
+        running = [ctx.Process(target=_group_worker, args=(self, tasks, q), daemon=False) for _ in range(workers)]
+        for pr in running:
+            pr.start()
+        results: dict[int, tuple] = {}
+        while len(results) < len(order):
             try:
                 i, r = q.get(timeout=2)
                 results[i] = r
-                running.pop(i).join()
             except queue.Empty:
-                for i, pr in list(running.items()):       # one that died without an answer (killed): failed, the rest go on
-                    if not pr.is_alive() and pr.exitcode:
-                        print(f"  {self.group_key(self.groups[i][0])}: the process ended with code {pr.exitcode}", file=sys.stderr)
-                        results[i] = (1, [], [], [], set())
-                        running.pop(i)
+                if not any(pr.is_alive() for pr in running):      # all gone without answering the rest (killed): those groups failed
+                    try:
+                        while True:
+                            i, r = q.get(timeout=1)
+                            results[i] = r
+                    except queue.Empty:
+                        pass
+                    for i in order:
+                        if i not in results:
+                            print(f"  {self.group_key(self.groups[i][0])}: the build process ended before it", file=sys.stderr)
+                            results[i] = (1, [], [], [], set())
+        for pr in running:
+            pr.join()
         return results
 
     def run_group(self, i: int) -> tuple[int, tuple]:
@@ -723,7 +746,8 @@ class DemoLake:
         import multiprocessing
         if self.engine != "deltalake" and len(days) > 1 and "fork" in multiprocessing.get_all_start_methods():
             # each date is its own file: staged by a process each (a date's rows are moved by Python, one core a date)
-            with multiprocessing.get_context("fork").Pool(min(len(days), max(2, (os.cpu_count() or 4) // 2))) as pool:
+            # the staging processes: this group's share of the build's CPU budget (DRISHTI_LAKE_BUILD_THREADS), never the machine's count
+            with multiprocessing.get_context("fork").Pool(min(len(days), max(1, self.cpu_budget() // max(1, self.jobs)))) as pool:
                 done = pool.map(_stage_dated_day, days)
         else:
             done = [self.stage_dated_day(day) for day in days]
@@ -909,17 +933,14 @@ class DemoLake:
         """A reader of the official results (var-results, exposure-results: domain risk-results) reads where the server publishes them
         (drishti.var.official.root, drishti.ccr.exposure.official.root), not the demo lake, and follows the publishing format
         (OfficialReaders): it is left to the server, which generates it at start with its template stamp. A file an earlier lake demo
-        wrote (no stamp: it counted as edited and never followed the format) is moved to the history, so the server writes the stamped one."""
+        wrote (no stamp: it counted as edited and never followed the format) is removed (no history folder), so the server writes the stamped one."""
         if not f.is_file():
             return f"{name}: generated by the server at its start (reads the official results where the server publishes them)"
         text = f.read_text(encoding="utf-8")
         if not text.startswith("# Written by drishti.py lake demo"):
             return f"{name}: left as it is ({f})"
-        hist = self.data / "connectors" / "history"
-        hist.mkdir(parents=True, exist_ok=True)
-        (hist / f"{name}.{datetime.now().strftime('%Y%m%dT%H%M%S%f')[:-3]}.yaml").write_text(text, encoding="utf-8")
         f.unlink()
-        return (f"{name}: the file an earlier lake demo wrote is removed (kept in {hist}); the server generates it at its next start, "
+        return (f"{name}: the file an earlier lake demo wrote is removed; the server generates it at its next start, "
                 "stamped, so it follows the official format")
 
     # ---- what next -----------------------------------------------------------------------------------------------------------------------
@@ -970,8 +991,8 @@ def add_arguments(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
                    "the server's current business date, so the demo opens on data), data (the test data's own dates) or a date")
     p.add_argument("--engine", choices=("auto", "deltalake", "java"), default="auto", help="the lake writer (default auto: the parallel lake loader "
                    "when the server's exec jar is found, else the Python deltalake package; a table the Java loader fails on is loaded again by the deltalake package)")
-    p.add_argument("--jobs", type=int, metavar="N", help="datasets loaded at the same time (default: a quarter of the cores, at most 6)")
-    p.add_argument("--memory-mb", type=int, metavar="MB", help="the loaders' heaps together, shared by the jobs (default: 4 GB a job)")
+    p.add_argument("--jobs", type=int, metavar="N", help="datasets loaded at the same time (default: half of the build's threads, at most 6; one loader JVM each)")
+    p.add_argument("--memory-mb", type=int, metavar="MB", help="the loaders' heaps together, shared by the jobs (default: 1024 MB a job)")
     p.add_argument("--jar", help="the drishti-server exec jar for the Java loader (default: the newest in <home>/lib, made by drishti.py build jar)")
     p.add_argument("--java", help="the java executable (default: drishti.java.home of --settings, DRISHTI_JAVA_HOME, then JAVA_HOME, then java on the PATH; Java 21+)")
     p.add_argument("--with-real", metavar="FILE[,FILE]", help="LOCAL ONLY: real trade extracts (JSON) whose counterparties, agreements and "
@@ -1002,8 +1023,18 @@ def build_parser(add_help: bool = True) -> argparse.ArgumentParser:
                                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n", 1)[1]))
 
 
-def _group_child(lake: "DemoLake", i: int, q) -> None:
-    q.put(lake.run_group(i))
+def _group_worker(lake: "DemoLake", tasks, q) -> None:
+    """One build process: groups from ``tasks`` until the ``None``, each answered on ``q``; its loader JVM ends with it."""
+    import javaload
+    try:
+        for i in iter(tasks.get, None):
+            try:
+                q.put(lake.run_group(i))
+            except Exception as e:                            # noqa: BLE001 - this group failed, the process goes on with the next
+                print(f"  {lake.group_key(lake.groups[i][0])}: {type(e).__name__}: {e}", file=sys.stderr)
+                q.put((i, (1, [], [], [], set())))
+    finally:
+        javaload.close_workers()
 
 
 _STAGER = None

@@ -1,0 +1,138 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The banking module's panels for the Home template (docs/architecture/ROLE_HOME_SUTRAS.md 6; the kernel's are core/core.panels.yaml). Each is
+# left out of a Home while its table is absent (the VaR or exposure engine off, the module off) or its mnemonic is not active. Every figure is
+# the engine's own as the person sees it; nothing here prices or estimates (Drishti is not a valuation engine).
+panels:
+
+  desk-limits:                             # VaR by desk against its limit, fullest first (home_desk_limits)
+    tables: [ home_desk_limits ]
+    requires: VAR
+    place: { draw: { Change: toned, 30d: spark, Use: bullet }, rows: 11, open: "VAR DESK {DESK}" }
+    sutra:
+      kind: table
+      title: "VaR by desk · ${size($.home_desk_limits[?@.TONE == 'bad'])} at limit · ${size($.home_desk_limits[?@.TONE == 'warn'])} near"
+      search: false
+      rows: "$.home_desk_limits"
+      highlight: "@.TONE == 'bad'"
+      empty: "No desk VaR for the business date"
+      columns:
+        - { label: Desk, bind: "@.DESK" }
+        - { label: VaR, bind: "@.VAR", fmt: compact }
+        - { label: Change, bind: "@.CHANGE_CELL" }
+        - { label: 30d, bind: "@.HIST" }
+        - { label: Limit, bind: "@.LIMIT", fmt: compact }
+        - { label: Use, bind: "@.USE_BAR" }
+        - { label: ES, bind: "@.ES", fmt: compact }
+
+  book-limits:                             # VaR by book against its limit, the person's books (home_book_limits)
+    tables: [ home_book_limits ]
+    requires: VAR
+    place: { draw: { Change: toned, 30d: spark, Use: bullet }, rows: 10, open: "VAR BOOK {BOOK}" }
+    sutra:
+      kind: table
+      title: "VaR by book · ${size($.home_book_limits)} books · ${size($.home_book_limits[?@.TONE == 'warn' || @.TONE == 'bad'])} near or at limit"
+      search: false
+      rows: "$.home_book_limits"
+      highlight: "@.TONE == 'bad'"
+      empty: "No book VaR for the business date"
+      columns:
+        - { label: Book, bind: "@.BOOK" }
+        - { label: VaR, bind: "@.VAR", fmt: compact }
+        - { label: Change, bind: "@.CHANGE_CELL" }
+        - { label: 30d, bind: "@.HIST" }
+        - { label: Limit, bind: "@.LIMIT", fmt: compact }
+        - { label: Use, bind: "@.USE_BAR" }
+        - { label: ES, bind: "@.ES", fmt: compact }
+
+  exposure:                                # potential future exposure by counterparty against its limit, fullest first (home_exposure)
+    tables: [ home_exposure ]
+    requires: EXP
+    place: { draw: { Change: toned, 30d: spark, Use: bullet }, rows: 11, open: "EXP CPTY:{CPTY}" }
+    sutra:
+      kind: table
+      title: "Counterparty exposure · PFE · ${size($.home_exposure[?@.TONE == 'warn' || @.TONE == 'bad'])} near or at limit"
+      search: false
+      rows: "$.home_exposure"
+      highlight: "@.TONE == 'bad'"
+      empty: "No exposure for the business date"
+      columns:
+        - { label: Counterparty, bind: "@.CPTY" }
+        - { label: PFE, bind: "@.EXPOSURE", fmt: compact }
+        - { label: Change, bind: "@.CHANGE_CELL" }
+        - { label: 30d, bind: "@.HIST" }
+        - { label: Limit, bind: "@.LIMIT", fmt: compact }
+        - { label: Use, bind: "@.USE_BAR" }
+
+  backtest:                                # the firm's backtest: one tick a day, exceptions marked, the light (home_backtest_summary)
+    tables: [ home_backtest_summary ]
+    requires: VAR
+    place: { draw: { Light: chip, Days: strip }, open: "VHIST BANK" }
+    sutra:
+      kind: table
+      title: Backtest
+      search: false
+      rows: "$.home_backtest_summary"
+      empty: "No VaR history to backtest"
+      columns:
+        - { label: Light, bind: "upper(@.LIGHT) + ' ' + @.TONE" }
+        - { label: Days, bind: "@.STRIP" }
+        - { label: Note, bind: "@.NOTE" }
+
+  stress:                                  # the firm under each stress scenario against its limit (home_stress; absent until the stress results are served)
+    tables: [ home_stress ]
+    requires: STRESS
+    place: { rows: 8, open: "STRESS {SCENARIO}" }
+    sutra:
+      kind: table
+      title: "Stress scenarios · ${size($.home_stress)}"
+      search: false
+      rows: "$.home_stress"
+      empty: "No stress result for the business date"
+      columns:
+        - { label: Scenario, bind: "@.SCENARIO" }
+        - { label: P&L, bind: "@.PNL", fmt: compact }
+        - { label: Limit, bind: "@.LIMIT", fmt: compact }
+
+  margin-calls:                            # margin calls due or disputed (home_margin_calls; absent until the collateral engine serves it)
+    tables: [ home_margin_calls ]
+    requires: COLL
+    place: { draw: { State: chip }, rows: 8, open: "COLL CPTY:{CPTY}" }
+    sutra:
+      kind: table
+      title: "Margin calls · ${size($.home_margin_calls)}"
+      search: false
+      rows: "$.home_margin_calls"
+      empty: "No margin call is due"
+      columns:
+        - { label: Counterparty, bind: "@.CPTY" }
+        - { label: Amount, bind: "@.AMOUNT", fmt: compact }
+        - { label: Due, bind: "@.DUE" }
+        - { label: State, bind: "@.STATE + ' ' + @.TONE" }
+
+  model-runs:                              # last night's model runs: state, how long, the result (home_model_runs; absent until the run ledger is served)
+    tables: [ home_model_runs ]
+    place: { draw: { State: chip }, rows: 8, open: "{COMMAND}" }
+    sutra:
+      kind: table
+      title: "Model runs · ${size($.home_model_runs[?@.TONE == 'bad'])} failed of ${size($.home_model_runs)}"
+      search: false
+      rows: "$.home_model_runs"
+      empty: "No model run since the cut-off"
+      columns:
+        - { label: Run, bind: "@.RUN" }
+        - { label: Model, bind: "@.MODEL" }
+        - { label: State, bind: "@.STATE + ' ' + @.TONE" }
+        - { label: Took, bind: "@.TOOK" }

@@ -22,8 +22,10 @@
   Help) at 1366 and 1920 px, dark and light: no sideways scroll, no overlapping controls, labels beside their controls, no field group
   taller than its content, the main content using the width; a drishti-inputs Form on the page by tests/form_layout.py's measure.
 
-The visual snapshots run on this file's stack (started again, over the same cached lake) in test_snapshots_<group>_browser.py, four files of
-their own (snapshot_pages.py GROUPS) so the lane's workers capture them side by side.
+The walk and the visual snapshots (test_snapshots_<group>_browser.py, four files: snapshot_pages.py GROUPS) are the PRISTINE phase
+(TEST_HARNESS 3.32): marked ``pristine``, they run first, on the lane's common server S1 (tools/lane_profile.py
+``auth``: the data inbox on, the Markets lens beside the default ones) before any other test has saved anything there, so every page shows
+shipped content only. The sitemap walk is four shards (SHARDS) and every test here is ``spread``: the lane's workers walk side by side.
 
 DRISHTI_PAGEWALK_BASE=<console URL> walks a console that is already running instead of starting one (an owner's stack, a QA machine).
 Skipped when Playwright, Chromium, the built server jar or a JDK is missing."""
@@ -48,18 +50,21 @@ WALK_DATA = VAR_TRADES + tuple("counterparty-risk/" + k for k in ("simulation-ru
 WALK_PACKS = "core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,funds"
 #: in-context pages opened from a link on the page that lists them (they need its parameters)
 FROM = {"/admin/lakes/table": "/admin/lakes"}
+#: the sitemap walk's shards (one test each, spread over the lane's workers: 714 s on one worker was the lane's floor)
+SHARDS = 4
+
+pytestmark = pytest.mark.pristine
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="session")       # the lane's common server: one for the session (the walk's tests are spread over the workers)
 def stack(tmp_path_factory):
     if os.environ.get("DRISHTI_PAGEWALK_BASE"):
         yield os.environ["DRISHTI_PAGEWALK_BASE"].rstrip("/")
         return
     lake = shared_lake(tmp_path_factory)
-    # the data inbox on (Admin -> Data loads -> Inbox and Upload are its pages), over an empty folder of its own; the full product's packs and
-    # the capital-markets module's (on by default, like every shipped pack), and the Markets lens beside the four default ones
-    for st in var_server(tmp_path_factory, lake, DRISHTI_DATALOAD_ENABLED="true", DRISHTI_DATALOAD_DIR=str(tmp_path_factory.mktemp("walk-dataload")),
-                         DRISHTI_PACKS=WALK_PACKS, DRISHTI_LENSES="risk,world,market,trading,markets"):
+    # the lane's common server: the profile has the data inbox on (Admin -> Data loads -> Inbox and Upload are its pages) over an empty
+    # folder of the server's own, every shipped pack, and the Markets lens beside the four default ones (tools/lane_profile.py)
+    for st in var_server(tmp_path_factory, lake, shared=True):
         _packs_ready(st.server, WALK_PACKS.split(","))
         _why_ready(str(st))
         _connectors_settled(st.server)
@@ -180,10 +185,14 @@ def _assert_clean(results: list[dict]) -> None:
     assert not bad and not slow, "\n".join(["faults:"] + bad + [f"over {BUDGET_S:.0f} s:"] + slow)
 
 
-def test_every_sitemap_page_opens_clean(stack, browser):
-    _assert_clean(_walk(browser, str(stack), sitemap_addresses()))
+@pytest.mark.spread
+@pytest.mark.parametrize("shard", range(SHARDS))
+def test_every_sitemap_page_opens_clean(stack, browser, shard):
+    """Shard ``shard`` of the sitemap's pages (every SHARDS-th, in the sitemap's order): the four shards together open every page."""
+    _assert_clean(_walk(browser, str(stack), sitemap_addresses()[shard::SHARDS]))
 
 
+@pytest.mark.spread
 def test_every_top_bar_link_in_the_product_and_each_lens_opens_clean(stack, browser):
     """The links the top bar draws (the full product's, then each lens's) that the sitemap walk did not open already."""
     base, done = str(stack), set(sitemap_addresses())
@@ -203,6 +212,7 @@ def test_every_top_bar_link_in_the_product_and_each_lens_opens_clean(stack, brow
     _assert_clean(results)
 
 
+@pytest.mark.spread
 @pytest.mark.parametrize("width", [1366, 1920])
 @pytest.mark.parametrize("theme", sorted(THEMES))
 def test_the_key_pages_are_laid_out(stack, browser, width, theme):
@@ -232,13 +242,14 @@ def _distribution_console(server_url: str, name: str):
 
     import uvicorn
 
-    from conftest import CONSOLE
+    import lane_profile
     from core.app import create_app
-    from core.config import Settings, load_settings
+    from core.config import Settings
+    from lane_console import console_settings
     from wb_live import free_port
 
-    data = load_settings(CONSOLE / "config").as_dict()
-    data.setdefault("backend", {})["url"] = server_url
+    # sign-in on, as the lane's console (the same session secret: the worker's signed-in session holds on it too)
+    data = console_settings(server_url, True, lane_profile.TOKEN_SECRET).as_dict()
     data["distribution"] = name
     app = create_app(Settings(data))
     port = free_port("")
@@ -252,6 +263,7 @@ def _distribution_console(server_url: str, name: str):
     return f"http://127.0.0.1:{port}", srv, th
 
 
+@pytest.mark.spread
 @pytest.mark.parametrize("name,product,shown,gone", [("risk", "Drishti Risk", "/var", "MACRO"), ("finance", "Drishti Finance", None, "/var")])
 def test_the_page_walk_per_distribution(stack, browser, name, product, shown, gone):
     """Each distribution's console over the one server: its top bar's every link opens clean, its brand is drawn, and a page of a module

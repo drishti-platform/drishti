@@ -164,33 +164,48 @@ class Stack:
             f.write(json.dumps({key: value}) + "\n")
 
 
+#: the embed files (test_embed_controls_browser.py, test_embed_elements2_browser.py) share one own stack (embedding, the public and console
+#: URLs fixed at start, the registered host): one xdist group, one worker, one start (wb_live.own_group_stack)
+GROUP = "own-embed"
+
+
 @pytest.fixture(scope="module")
 def stack(request, tmp_path_factory):
-    use_ports(getattr(request.module, "PORTS", PORTS))
-    for port in (CONSOLE_PORT, HOST_PORT):
-        if _listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there (this test starts its own console and host)")
-    tmp = tmp_path_factory.mktemp("elements")
-    s = Stack(tmp)
-    if not _listening(SERVER_PORT):
-        jars = server_jars()
-        java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
-        if not jars or not Path(java).exists():
-            testenv.missing("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
-        work = tmp / "server"
-        work.mkdir()
-        env = clean_env(DRISHTI_PACKS=with_source_packs("trading,counterparty-risk,market-risk"), DRISHTI_SECURITY_ENABLED="true",
-                   DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_PUBLIC_URL=SERVER, DRISHTI_CONSOLE_URL=CONSOLE_URL)
-        s.procs["server"] = subprocess.Popen(java_cmd(java, ["-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false"], tmp=tmp / "jvm-tmp", cwd=work, env=env),
-                                             cwd=work, env=env, stdout=open(tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
-        _wait(SERVER + "/actuator/health/readiness", 120)
-    s.app_secret = register_host()
-    s.start_console()
-    s.procs["host"] = subprocess.Popen([sys.executable, str(ROOT / "tools/elements-demo/server.py"), "--port", str(HOST_PORT), "--console", CONSOLE_URL,
-                                        "--server", SERVER, "--secret", s.app_secret], stdout=open(tmp / "host.log", "ab"), stderr=subprocess.STDOUT)
-    _wait(HOST + "/api/me")
-    yield s
-    s.close()
+    import wb_live
+
+    def make():
+        use_ports(getattr(request.module, "PORTS", PORTS))
+        for port in (CONSOLE_PORT, HOST_PORT):
+            if _listening(port):
+                pytest.skip(f"port {port} is in use: stop whatever listens there (this test starts its own console and host)")
+        tmp = tmp_path_factory.mktemp("elements")
+        s = Stack(tmp)
+        try:
+            if not _listening(SERVER_PORT):
+                jars = server_jars()
+                java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
+                if not jars or not Path(java).exists():
+                    testenv.missing("needs the built server: ./mvnw -o -q package -DskipTests -pl :drishti-app -am")
+                work = tmp / "server"
+                work.mkdir()
+                env = clean_env(DRISHTI_PACKS=with_source_packs("trading,counterparty-risk,market-risk"), DRISHTI_SECURITY_ENABLED="true",
+                           DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_PUBLIC_URL=SERVER, DRISHTI_CONSOLE_URL=CONSOLE_URL)
+                s.procs["server"] = subprocess.Popen(java_cmd(java, ["-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false"], tmp=tmp / "jvm-tmp", cwd=work, env=env),
+                                                     cwd=work, env=env, stdout=open(tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
+                _wait(SERVER + "/actuator/health/readiness", 120)
+            s.app_secret = register_host()
+            s.start_console()
+            s.procs["host"] = subprocess.Popen([sys.executable, str(ROOT / "tools/elements-demo/server.py"), "--port", str(HOST_PORT), "--console", CONSOLE_URL,
+                                                "--server", SERVER, "--secret", s.app_secret], stdout=open(tmp / "host.log", "ab"), stderr=subprocess.STDOUT)
+            _wait(HOST + "/api/me")
+            s.ports = (SERVER_PORT, CONSOLE_PORT, HOST_PORT)
+            yield s
+        finally:
+            s.close()
+
+    for s in wb_live.own_group_stack(request, GROUP, ("embed",), make):
+        use_ports(s.ports)                     # the group's stack, on the ports of the file that started it
+        yield s
 
 
 @pytest.fixture(scope="module", params=BROWSERS)

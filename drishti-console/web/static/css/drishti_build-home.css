@@ -67,4 +67,5 @@
 .bh-fy-star[aria-pressed="true"] { color: var(--d-warn); }
 .bh-fy-msg:empty { display: none; }
 @media (max-width: 900px) { .bh-fy-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .bh-fy-row { grid-template-columns: 1fr; } .bh-fy-star { min-width: 44px; min-height: 44px; } }
+@media (max-width: 600px) { .bh-fy-row { grid-template-columns: 1fr; } .bh-fy-star { min-width: 44px; min-height: 44px; }
+  .bh-fy-item a { display: flex; align-items: center; min-height: 44px; } }   /* the whole row is the hit area */

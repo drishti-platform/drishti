@@ -109,7 +109,7 @@ class QueryModeProblemsTest {
     void aFailingPartQueryIsNamedInTheErrorWithoutItsSql() {
         assertThatThrownBy(() -> plugin.fetch(EntityRef.of("trade", "MX-1"), AsOf.of(D2))).isInstanceOf(UnreadableData.class)
                 .hasMessageContaining("query.trade.broken").hasMessageContaining("MX-1").hasMessageNotContainingAny("select", "no_such_column", "jdbc:h2", URL);
-        assertThat(plugin.health()).startsWith("DEGRADED").contains("query.trade.broken");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(plugin.health())).startsWith("DEGRADED").contains("query.trade.broken");
     }
 
     @Test
@@ -122,6 +122,6 @@ class QueryModeProblemsTest {
         ColumnSet c = plugin.columns("trade", List.of("mtm", "book"), AsOf.of(D2)).orElseThrow();
         assertThat(c.ids()).containsExactly("MX-1", "MX-2");
         assertThat(c.numbers().get("mtm")).containsExactly(1_600_000, -250_000);
-        assertThat(plugin.health()).contains("columns.trade").contains("5 rows for 2 entities").contains("MX-2");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(plugin.health())).contains("columns.trade").contains("5 rows for 2 entities").contains("MX-2");
     }
 }

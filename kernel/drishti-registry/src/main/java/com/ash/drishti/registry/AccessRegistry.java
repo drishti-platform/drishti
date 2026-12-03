@@ -143,12 +143,6 @@ public interface AccessRegistry {
     /** What could not be read or decided, in words (never fatal). */
     List<String> warnings();
 
-    /**
-     * Sets the administrator's switch of a module. Takes effect at the next start: a module's beans, engines, jobs and API are loaded
-     * when the server starts.
-     */
-    void setEnabled(String module, boolean on, String by);
-
     /** A value that changes whenever a decision may have changed. */
     long version();
 

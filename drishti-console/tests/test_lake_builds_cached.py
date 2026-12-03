@@ -82,7 +82,8 @@ def test_a_shared_lake_server_asks_for_no_less_than_the_var_heap():
     bad = []
     for p in _files():
         text = p.read_text(encoding="utf-8")
-        if p.name == "var_stack.py" or not re.search(r"shared_(lake|folder)\(", text):
+        # wb_live: its 768m is a private server's default; the lane's common server on the shared lake takes lane_profile.HEAP (8g)
+        if p.name in ("var_stack.py", "wb_live.py") or not re.search(r"shared_(lake|folder)\(", text):
             continue
         for n, line in enumerate(text.splitlines(), 1):
             for h in re.findall(r"""\bheap\s*=\s*["'](\d+[mMgG])["']""", line):
@@ -97,7 +98,8 @@ def test_every_server_over_the_shared_lake_has_the_lake_s_last_date_for_today():
     the lake's connectors (shared_connectors) passes it too."""
     text = (HERE / "var_stack.py").read_text(encoding="utf-8")
     assert 'SHARED_TODAY = {"DRISHTI_BUSINESS_TODAY": SHARED_AS_OF}' in text
-    assert re.search(r"_stack\(tmp_path_factory, \{[^}]*\*\*SHARED_TODAY", text), "var_server starts its server without SHARED_TODAY"
+    assert re.search(r"settings = \{[^}]*\*\*SHARED_TODAY", text), "var_server starts its server without SHARED_TODAY"
+    assert "_stack(tmp_path_factory, settings," in text and "own_stack(tmp_path_factory, settings," in text, "a var_server start without its settings"
     bad = [p.name for p in _files() if p.name not in ("var_stack.py", "test_lake_builds_cached.py")
            and re.search(r"\bshared_connectors\(", p.read_text(encoding="utf-8")) and "SHARED_TODAY" not in p.read_text(encoding="utf-8")]
     assert not bad, "a server over the shared lake without its today at the lake's last date (var_stack.SHARED_TODAY): " + ", ".join(bad)

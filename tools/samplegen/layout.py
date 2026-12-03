@@ -67,7 +67,7 @@ class Layout:
         nested = (settings.get("layout") or {}).get(kind) if isinstance(settings.get("layout"), dict) else None
         prefix = f"layout.{kind}."
         flat = {k[len(prefix):]: v for k, v in settings.items() if isinstance(k, str) and k.startswith(prefix)}
-        spec = {**flat, **(nested or {})}
+        spec = {k: v for k, v in {**flat, **(nested or {})}.items() if k != "search"}   # `search` scopes the search index (HitIndex), no file layout
         if not spec:
             return None
         cols = spec.get("columns") or []

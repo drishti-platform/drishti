@@ -71,13 +71,13 @@ class VarEngineRouteStartTest {
     @Autowired com.ash.drishti.server.caches.MemoryBudget budget;
 
     /**
-     * i9a heap A3 and A5: on the engine routes the in-tree answers (and exposure's trade paths) join no pool, so the host's answer cache
-     * gets the pool's share; the engine path's names and references are pool members.
+     * i9a heap A5 and i9b M1: on the engine routes exposure's trade paths join no pool; the in-tree VaR answers DO (the side-by-side walk
+     * fills them, and the pool lends the part of a member that holds nothing); the engine path's names and references are pool members.
      */
     @Test
-    void onTheEngineRouteTheInTreeAnswersJoinNoPool() {
+    void onTheEngineRouteTheInTreeVarAnswersAreCountedAndExposurePathsJoinNoPool() {
         java.util.Set<String> members = budget.memberNames();
-        assertThat(members).as(members.toString()).doesNotContain("var.answers").contains("var.names", "var.views");
+        assertThat(members).as(members.toString()).contains("var.answers", "var.names", "var.views");
         if (members.contains("exposure.views")) {                       // the exposure engine's caches joined in this context
             assertThat(members).doesNotContain("exposure.answers", "exposure.trade-paths").contains("exposure.reference");
         }

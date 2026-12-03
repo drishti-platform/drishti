@@ -14,5 +14,6 @@
 
 # config/modules/market-data.yaml: the market-data module at this site (docs/architecture/KERNEL_AND_MODULES.md, KERNEL_AND_MODULES.md): content
 # only (the market-data pack: curves, FX, quotes, surfaces), shipped with the core server; banking requires it. This file holds the
-# administrator's switch; the setting drishti.modules.market-data.enabled wins over it. A change takes effect at the next start.
+# site's default switch; Admin -> Modules records a switch in the switch ledger, which wins over it (the server never writes it), and the
+# setting drishti.modules.market-data.enabled given at launch wins over both. A change takes effect at the next start.
 enabled: true

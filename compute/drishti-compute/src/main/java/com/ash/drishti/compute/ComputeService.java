@@ -289,11 +289,7 @@ public final class ComputeService implements AutoCloseable {
             env.put(k, "1");                                                // the pool, not the library, decides parallelism
         }
         env.put("ARROW_DEFAULT_MEMORY_POOL", "system");                     // no allocator threads in a parent that forks
-        String tmp = settings.work().resolve("tmp").toString();
-        env.put("TMPDIR", tmp);
-        env.put("TEMP", tmp);
-        env.put("TMP", tmp);
-        env.put("QLRISK_TMP_DIR", tmp);
+        com.ash.drishti.api.TempEnv.apply(env, settings.work().resolve("tmp"));
         env.put("HOME", settings.work().toString());
         if (WINDOWS) {
             env.put("USERPROFILE", settings.work().toString());

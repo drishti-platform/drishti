@@ -120,7 +120,8 @@ def test_the_old_pages_are_gone_and_a_person_with_no_home_goes_to_the_landing():
     c = _in(app, "qa-risk")
     assert c.get("/api/home/cards").status_code in (404, 405) and c.get("/home/role", follow_redirects=False).status_code in (404, 405)
     r = _in(app, "qa-none").get("/home", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/"
+    assert r.status_code == 303 and r.headers["location"] == "/?home=none", "the product's Home: / sends a signed-in person to /home"
+    assert c.get("/", follow_redirects=False).headers["location"] == "/home", "signed in, / opens the role Home (one Home machinery)"
 
 
 def test_a_home_the_server_refuses_shows_the_reason_not_a_blank_error():

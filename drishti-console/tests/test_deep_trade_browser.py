@@ -23,13 +23,13 @@ from pathlib import Path
 import pytest
 
 from test_workbench_browser import browser, page, wait  # noqa: F401 - fixtures and helpers
-from wb_live import _stack
+from wb_live import lane_stack
 
 
 @pytest.fixture(scope="module")
 def live_console(tmp_path_factory):
-    """A real server with the trading pack (its ENDUR swaps are the deep trades), and a console in front of it."""
-    yield from _stack(tmp_path_factory, {"DRISHTI_PACKS": "core,market-data,trading"})
+    """The lane's common server (the shared lake holds the trading pack's ENDUR swaps, the deep trades, under the samples' ids) and its console."""
+    yield lane_stack(tmp_path_factory)
 
 
 def samples() -> Path:

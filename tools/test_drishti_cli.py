@@ -29,6 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import drishti as D  # noqa: E402
+import javacmd  # noqa: E402
 
 ROOT = D.ROOT
 
@@ -115,9 +116,9 @@ class Tools(unittest.TestCase):
     def test_sutra_lint_runs_the_jar_with_absolute_paths_and_returns_its_exit_code(self):
         code, _, _ = run("sutra", "lint", self.pack, "--strict", *self.jvm(), env=self.env)
         self.assertEqual(0, code)
-        # -Djava.io.tmpdir= first (tools/javacmd.py): the server's temp base, here DRISHTI_TMP_DIR, made before java starts
+        # -Djava.io.tmpdir= first (tools/javacmd.py): the server's temp base, here DRISHTI_TMP_DIR, made before java starts; a command's heap is explicit
         named = f" -Ddrishti.settings.file={self.tmp / 'named.ini'}"          # the settings file named for the trust rule, handed on
-        self.assertEqual([f"-Djava.io.tmpdir={(self.tmp / 'jvm').resolve()}{named} -Djdk.nio.maxCachedBufferSize=262144 -jar {self.jar} sutra lint {self.pack} --strict"],
+        self.assertEqual([f"-Djava.io.tmpdir={(self.tmp / 'jvm').resolve()}{named} -Xmx1536m -Djdk.nio.maxCachedBufferSize=262144 -jar {self.jar} sutra lint {self.pack} --strict"],
                          self.calls())
         self.assertTrue((self.tmp / "jvm").is_dir())
         self.assertEqual(1, run("sutra", "test", self.pack, "--junit", self.tmp / "t.xml", *self.jvm(), env={**self.env, "FAKE_EXIT": "1"})[0])
@@ -289,7 +290,7 @@ class Rest(unittest.TestCase):
         return run(*argv, env=env or self.env)
 
     def test_health_reads_the_token_from_the_environment_and_never_prints_it(self):
-        FakeServer.routes[("GET", "/api/v1/admin/health")] = (200, {"status": "OK", "summary": {"packs": 1}, "server": {"version": "9"}, "sources": []})
+        FakeServer.routes[("GET", "/api/v1/admin/health")] = (200, {"status": "UP", "summary": {"packs": 1}, "server": {"version": "9"}, "sources": []})
         code, out, err = self.go("server", "health")
         self.assertEqual(0, code)
         self.assertEqual("Bearer s3cret-token", FakeServer.requests[0][2])
@@ -469,8 +470,8 @@ class History(unittest.TestCase):
 class RealJar(unittest.TestCase):
     def test_sutra_lint_on_a_shipped_pack(self):
         try:
-            D.find_jar()
-        except D.CliError:
+            javacmd.server_jar()
+        except javacmd.ResolveError:
             self.skipTest("no drishti-server exec jar built")
         import argparse
         r = D.run_java(argparse.Namespace(jar=None, java=None), ["lint", str(ROOT / "examples" / "packs" / "retail-banking")], capture=True)    # the engine's output stays quiet

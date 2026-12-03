@@ -16,7 +16,7 @@
 them), on a server over the page walk's lake (test_page_walk_browser.py's stack: the same cached lake, ending on SNAPSHOT_DATE so the
 figures never move).
 
-The pages are in four groups (GROUPS), one test file each (test_snapshots_<group>_browser.py), so the lane's workers capture them side
+The pages are in six groups (GROUPS), one test file each (test_snapshots_<group>_browser.py), so the lane's workers capture them side
 by side; each file's server has opened nothing before its snapshots (no recent pages, no workspaces). A page is captured once it says it
 has drawn: the page's settled signal (``Drishti.settled``: every chart drawn and its animation done, every grid drawn, no request of
 the page's own unanswered, the page quiet) and the page's own ready state where it has one (``wait``); a second capture must then
@@ -42,9 +42,6 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
     "home": ("/", {}),
     "home-risk": ("/lens/risk", {}),
     "home-trading": ("/lens/trading", {}),
-    "home-market": ("/lens/market", {}),
-    "home-markets": ("/lens/markets", {}),
-    "world": ("/lens/world", {}),
     # the VaR page marks itself painted (data-painted) once its headline and its tab have drawn
     "var-bank": ("/var?scope=BANK", {"wait": "!!document.querySelector('[data-var][data-painted]')"}),
     "var-desk": ("/var?scope=DESK:DESK-RATES", {"wait": "!!document.querySelector('[data-var][data-painted]')"}),
@@ -60,7 +57,10 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
     "mr-cube": ("/pivot?preset=mr", {"tolerance": 0.02, "wait": "!/Computing the grid/i.test(document.querySelector('#main').innerText)"}),
     "pivot": ("/pivot", {}),
     # a live board: its trend's time axis moves with the clock (1%)
-    "bi-report": ("/bi/r/file:report:desk-wall", {"tolerance": 0.01, "wait": "/Net MTM/.test(document.querySelector('#main').innerText)"}),
+    # the lane has no live feed (demo off: a live table follows its kind's change stream), so the tiles show their empty live state ("Listening");
+    # the capture waits until every tile has been answered once (each sets data-updated when it draws), never for a title that shows before any data
+    "bi-report": ("/bi/r/file:report:desk-wall", {"tolerance": 0.01,
+                  "wait": "(() => { const t = [...document.querySelectorAll('#main [data-tile]')]; return t.length > 0 && t.every(x => !!x.getAttribute('data-updated')); })()"}),
     "frtb": (go("FRSA BANK"), {"wait": "!/loading/i.test(document.querySelector('#main').innerText)"}),
     "simm": (go("SIMM"), {"wait": "!/Loading/i.test(document.querySelector('#main').innerText)"}),
     "exposure": (go("EXP"), {}),
@@ -75,7 +75,8 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
     "admin-connectors": ("/admin/connectors", {"tolerance": 0.02}),   # live connector states settle at their own pace
     "admin-loads": ("/admin/loads", {}),
     "admin-upload": ("/admin/loads/upload", {}),
-    "admin-bindings": ("/admin/bindings", {}),
+    # steady: the page is drawn again until this is true (a required need is momentarily unbound while an engine or connector blinks under load)
+    "admin-bindings": ("/admin/bindings", {"steady": "!document.querySelector('[data-bindings-banner]')"}),
     "admin-cluster-modules": ("/admin/net?tab=modules", {}),
     "admin-modules": ("/admin/modules", {}),
     "admin-white-label": ("/admin/white-label", {}),
@@ -85,10 +86,12 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
 }
 
 #: the four groups, each about a quarter of the captures' time: every key page in exactly one (test_snapshot_groups.py checks it)
-GROUPS: dict[str, tuple[str, ...]] = {
-    "home": ("home", "home-risk", "home-trading", "home-market", "home-markets", "world", "help", "elements-gallery", "elements-playground"),
+GROUPS: dict[str, tuple[str, ...]] = {    # six, each under 300 s (home and pages took 342 s and 391 s as one file each)
+    "home": ("home", "home-risk", "home-trading"),
+    "world": ("help", "elements-gallery", "elements-playground"),
     "var": ("var-bank", "var-desk", "var-basket", "why-it-moved", "mr-cube", "frtb", "simm", "exposure"),
-    "pages": ("pivot", "bi-report", "form", "trades", "curves", "fund", "useq"),
+    "pages": ("pivot", "bi-report", "form", "trades"),
+    "data": ("curves", "fund", "useq"),
     "admin": ("admin-connectors", "admin-loads", "admin-upload", "admin-bindings", "admin-cluster-modules", "admin-modules",
               "admin-white-label"),
 }
@@ -181,6 +184,11 @@ def run_group(group: str, stack, browser, request, tmp_path) -> None:
                             _until(pg, opts["wait"], failed=opts.get("failed"))
                         except AssertionError as e:
                             raise AssertionError(f"{name} at {width} {theme}: {e}; requests that failed: {lost[-6:]}") from None
+                    if opts.get("steady"):
+                        steady_until = time.monotonic() + 120
+                        while not pg.evaluate(opts["steady"]) and time.monotonic() < steady_until:
+                            pg.wait_for_timeout(3000)   # wait-ok: the page's state is momentary; it is drawn again until it is the steady one
+                            pg.reload(wait_until="load")
                     faults += [f"{name}: {f}" for f in r["faults"]]
                     pg.evaluate("(t) => document.documentElement.setAttribute('data-theme', t)", THEMES[theme])
                     png = still(pg, opts, stats)

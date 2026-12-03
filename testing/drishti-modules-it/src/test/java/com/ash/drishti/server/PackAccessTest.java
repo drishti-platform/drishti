@@ -101,23 +101,24 @@ class PackAccessTest {
     }
 
     @Test
+    // genomics is a module pack now (loaded with its module, never from the overlay); the overlay loads a pack of the site's own folders: genomics-fixture
     void adminsLoadAndUnloadPacksThroughTheOverlay() throws Exception {
         String admin = as("drishti-dev-admin", "admin");
         java.nio.file.Files.deleteIfExists(TestRun.root().resolve("packaccess-overlay/added.yaml"));
-        mvc.perform(post("/api/v1/admin/packs/genomics/load").header("Authorization", admin))
+        mvc.perform(post("/api/v1/admin/packs/genomics-fixture/load").header("Authorization", admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.added[0]").value("genomics"))
+                .andExpect(jsonPath("$.added[0]").value("genomics-fixture"))
                 .andExpect(jsonPath("$.restarting").value(false));                    // tests do not restart: next start
         org.assertj.core.api.Assertions.assertThat(java.nio.file.Files.readString(TestRun.root().resolve("packaccess-overlay/added.yaml")))
-                .contains("added:", "- genomics");
+                .contains("added:", "- genomics-fixture");
         mvc.perform(post("/api/v1/admin/packs/finance/load").header("Authorization", admin)).andExpect(status().isBadRequest());     // loaded
         mvc.perform(post("/api/v1/admin/packs/astrology/load").header("Authorization", admin)).andExpect(status().isBadRequest());   // no such pack
         mvc.perform(post("/api/v1/admin/packs/trading/load").header("Authorization", admin))                                   // clashes with finance
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("defined by both")));
         mvc.perform(post("/api/v1/admin/packs/finance/unload").header("Authorization", admin)).andExpect(status().isBadRequest());   // site config
-        mvc.perform(post("/api/v1/admin/packs/genomics/load").header("Authorization", as("lena", "ops"))).andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/admin/packs/genomics/unload").header("Authorization", admin)).andExpect(jsonPath("$.added").isEmpty());
-        mvc.perform(get("/api/v1/admin/audit").param("subject", "genomics").header("Authorization", admin))
+        mvc.perform(post("/api/v1/admin/packs/genomics-fixture/load").header("Authorization", as("lena", "ops"))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/admin/packs/genomics-fixture/unload").header("Authorization", admin)).andExpect(jsonPath("$.added").isEmpty());
+        mvc.perform(get("/api/v1/admin/audit").param("subject", "genomics-fixture").header("Authorization", admin))
                 .andExpect(jsonPath("$[*].action").value(hasItem("pack-loaded")));
     }
 }

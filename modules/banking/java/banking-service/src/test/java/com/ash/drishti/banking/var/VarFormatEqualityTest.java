@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.banking.var;
 
+import com.ash.drishti.banking.SiteFiles;
 import com.ash.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -239,7 +240,7 @@ class VarFormatEqualityTest {
     private void use(String plugin, Path root) throws Exception {
         String before = svc.loader().version(DAY);
         Object loaded = svc.date(DAY).inputs().get("pnl-vector");
-        connectors.write("risk-lake", riskLake(plugin, root));
+        SiteFiles.write(connectors, "risk-lake", riskLake(plugin, root));
         manager.scan();
         long until = System.currentTimeMillis() + 60_000;
         while (svc.loader().version(DAY).equals(before) && System.currentTimeMillis() < until) {

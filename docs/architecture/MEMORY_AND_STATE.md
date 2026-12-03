@@ -1,0 +1,114 @@
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+-->
+
+# Memory and state
+
+How the server uses memory and where it keeps its temporary state: the heap is read in one place, caches are weighed against it, data that can
+be mapped is mapped and shared, and everything temporary lives in one folder of the process's own. How an operator sets the heap and the cache
+settings is [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md) section 14; every setting and its default is
+[CONFIGURATION.md](../admin/CONFIGURATION.md).
+
+## 1. Principles
+
+Use as little heap as possible. Data that can be mapped is mapped, shared, and held in one copy: the caches, the Arrow data and the mapped files
+are shared by the kernel, the modules and the engines. The tiers of data are in [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md) and
+[VAR_GUIDE.md](../guides/VAR_GUIDE.md) Part III; they are not restated here.
+
+## 2. The heap is read in one place
+
+`KernelMemory.heapBytes()` is the one read of the largest heap the JVM will use, and `KernelMemory.share(name, fraction)` is a named fraction of
+it. `MemoryBudget` asks it; modules and plugins size their caches as a share and never read `Runtime` themselves (guard G7 in
+[MICROKERNEL.md](MICROKERNEL.md)). An engine takes its memory from its context, not from here. The heap an operator gives a server depends on
+how it is started; the table is OPERATIONS_GUIDE section 14.
+
+## 3. The budget
+
+`drishti.memory.cache-share` (0.35 as shipped) is the share of the heap that every cache in the budget may take together, divided in weighted
+pools. Caches are weighed in bytes. When the heap after a collection passes `drishti.memory.squeeze-at` (0.85), the pools with the highest
+squeeze order are halved for a minute. A squeeze needs two collections in a row over the line, so one collection that still holds garbage is not
+one. Admin → Caches (`GET /api/v1/admin/caches`) lists each cache with its bytes and limit.
+
+### 3.1 The engines pool
+
+Three shares divide the heap: the caches (`cache-share`, 0.35), the requests in flight (`drishti.memory.in-flight-share`, 0.25, given to no
+pool) and the engines pool, which is what `squeeze-at` leaves: heap × (0.85 − 0.35 − 0.25), a quarter of the heap as shipped (384 MB at a heap of
+1536 MB). The server computes it once (`MemoryBudget.enginesPoolBytes()`) and hands it to the engine host before the engines start.
+
+**A slice for each engine.** Each hosted engine's budget is a slice of the pool, `Budget(floor, ceiling, pool)`:
+
+| The engine file names | Floor (always the engine's own) | Ceiling |
+|---|---|---|
+| `limits.memory-share` | that fraction of the heap | none, or `limits.memory-mb` when it is also named |
+| `limits.memory-mb` alone | that many MB | the same |
+| neither | 0.02 of the heap | none |
+
+Within its floor an engine is always given what it reserves. Above it the engine borrows while the pool has room, up to its ceiling. Bytes over
+the floor are warm by definition and are the first to be asked back. The shipped files: market-risk has a share of 0.10 and a ceiling of 256 MB
+(a floor of 153 MB at a heap of 1536 MB), ccr a share of 0.12 and a ceiling of 768 MB.
+
+**When the shares do not fit.** The floors of the engines that are switched on are added up. Shares that sum over the pool are scaled down in
+proportion, and the start log writes the figures. An explicit `memory-mb` that does not fit beside the explicit ones before it (in id order)
+leaves its engine off with `ENG-1016`, in words that name the size asked and the room left; lower it or name `limits.memory-share` instead
+([ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 3).
+
+**A request that does not fit.** The engine asks for room before it refuses, outside every lock, in this order: (1) its own warm sessions that
+no call holds, least recently used first; (2) `Session.trim` on the sessions left; (3) what other engines borrowed over their floors, by the
+same two steps; (4) its own pinned sessions that no call holds, the previous date before the newest. Only then is the answer `ENG-5002`, whose
+words say what was given back and what running calls hold. A session a call holds is never closed. Pinned dates are kept longest, not always.
+
+**Sessions.** The sessions of an engine weigh at most its ceiling, or the pool when it has none; the least recently used warm session leaves
+first. `snapshot.hot` is an upper bound on open business dates; below it the bytes decide. `snapshot.grace-seconds` (default 120, `0` for
+none) keeps a date used within it from being closed for `hot` alone; memory wins over the grace, the floor and the ceiling.
+
+**Under pressure.** When the heap stays over `squeeze-at`, the engines give back every byte they borrowed over their floors, the most borrowed
+first, before the caches are halved (the squeeze waits for them up to two seconds). A floor, a pinned session and a session a call holds are
+never taken. A quarantined engine (`ENG-5027`) is released when its last call ends: its sessions close and its budget leaves the pool.
+
+**Answers.** The answers of the engines are kept by `engine.answers` in the cache budget, one answer cache for each engine, together within that
+pool's share and split by the engines' floors; an engine that is switched off keeps a share of zero. Its entries, bytes, hits and misses are
+on Admin → Caches.
+
+**Where an operator sees it.** Admin → Caches draws a table of the slices below the pools: each engine's floor, ceiling (`pool` when it has
+none), use and loan, and the engines pool among the pools. Admin → Engines draws the engine's budget pill
+([ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md) section 21). The JSON of `GET /api/v1/admin/caches` carries `enginesPoolBytes`, `inFlightShare`
+and the pool's `slices`. An engine sees only its own budget ([ENGINE_DEVELOPER_GUIDE.md](../guides/ENGINE_DEVELOPER_GUIDE.md) section 7).
+
+## 4. Mapped memory and pinned bytes
+
+A file is mapped only in `FileMaps` (guard G7). The kept images of an engine are mapped outside the heap. After an engine is switched off, what
+a running call holds stays mapped and shows as `pinnedBytes` until that call ends ([ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 7.3).
+An engine's own bounds are its slice (section 3.1) and `limits.disk-gb` (the engine file, ENGINES_IN_DRISHTI section 3).
+
+## 5. The search index
+
+Which kinds of a Delta, Iceberg or file connector are searched is one rule (`SearchScope`):
+
+1. `layout.<kind>.search: true|false` decides the kind when present;
+2. else a non-empty `layout.<kind>.type-ahead` indexes it, and the columns' words join its entries;
+3. else a kind with neither key is indexed, unless the connector names such a key for some kind (its layout then lists what is searched) or the
+   kind is a bulk kind by name (`pnl-vector`, `scenario-pv`, `exposure-path`, `trade-valuation`, `frtb-sensitivity`,
+   `position-sensitivity`), which is read by its keys and never searched by name.
+
+An entry keeps the kind, the id, a title that differs from the id and its own subtitle words. The index's bytes are on Admin → Caches as
+`searchIndexBytes`. The how-to is DATA_GUIDE "Which kinds are searched".
+
+## 6. Temp folders
+
+Nothing uses the machine's temp folder. The base is `drishti.tmp-dir`, else `DRISHTI_TMP_DIR`, else `<data dir>/tmp/server`. The server keeps a
+per-process folder `drishti-<pid>` under it and removes it at a clean stop. The folders of dead processes are listed in Health and never
+removed. Child processes inherit the folder through `TMPDIR`, `TEMP` and `TMP`; JavaCPP's cache is `<base>/javacpp`; the command-line tools use
+`<data>/tmp/cli`. Stale native-library copies in the base are removed at start. The settings are in
+[CONFIGURATION.md](../admin/CONFIGURATION.md); the guards are in [MICROKERNEL.md](MICROKERNEL.md) section 6.

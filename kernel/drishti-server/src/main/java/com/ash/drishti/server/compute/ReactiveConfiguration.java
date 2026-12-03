@@ -59,14 +59,14 @@ public class ReactiveConfiguration {
      * Installs {@code host} in the process's one hub, with sandboxes under {@code <data dir>/compute/sandboxes}. The hub is shared by every
      * application context of the process; a server has one, a test run of several contexts calls this again to take the hub back.
      */
-    public static void install(ReactiveHostImpl host, Environment env) {
-        ReactiveHub.get().install(host, Path.of(env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data())));
+    public static Runnable install(ReactiveHostImpl host, Environment env) {
+        return ReactiveHub.get().install(host, Path.of(env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data())));
     }
 
     @Bean(destroyMethod = "shutdownNow")
-    public ScheduledExecutorService reactiveSweeper(ReactiveHostImpl host, Environment env) {
+    public ScheduledExecutorService reactiveSweeper(ReactiveHostImpl host, Environment env, com.ash.drishti.common.Scope scope) {
         boolean inProcess = inProcessJava(ComputeConfiguration.file(env));
-        install(host, env);
+        scope.hold(install(host, env));
         ScheduledExecutorService s = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("reactive-sweep").factory());
         s.scheduleWithFixedDelay(() -> {
             try {

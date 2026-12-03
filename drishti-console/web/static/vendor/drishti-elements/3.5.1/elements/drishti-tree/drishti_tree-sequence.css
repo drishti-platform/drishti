@@ -1,0 +1,74 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* drishti-tree's sequence part: styles (S0 stub; its lane fills it). */
+
+.dq { font-family: var(--d-font-sans); font-size: 12.5px; color: var(--d-ink); border: 1px solid var(--d-border); border-radius: var(--d-radius, 10px); background: var(--d-surface); overflow: hidden; }
+.dq[data-density="comfortable"] { font-size: 13.5px; }
+.dq[data-density="terminal"] { font-family: var(--d-font-mono); font-size: 11.5px; border-radius: 3px; }
+.dq *, .dq *::before, .dq *::after { box-sizing: border-box; }
+.dq button { font: inherit; color: inherit; }
+.dq :focus-visible { outline: 2px solid var(--d-accent); outline-offset: -2px; }
+.dq-tb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border-bottom: 1px solid var(--d-border); background: var(--d-surface-2); }
+.dq-frame { position: relative; }
+.dq-scroll { height: var(--dq-height, 420px); overflow: auto; position: relative; background: var(--d-surface); }
+.dq-inner { position: relative; min-width: 100%; }
+.dq-head { display: flex; position: sticky; top: 0; z-index: 4; height: var(--dq-head, 44px); background: var(--d-surface-2); border-bottom: 1px solid var(--d-border); }
+.dq-corner { position: sticky; inset-inline-start: 0; z-index: 5; flex: 0 0 var(--dq-gutter, 64px); background: var(--d-surface-2); border-inline-end: 1px solid var(--d-border); }
+.dq-heads { position: relative; flex: 0 0 auto; height: 100%; }
+.dq-head-b, .dq-head-p { position: absolute; top: 5px; height: calc(var(--dq-head, 44px) - 10px); display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.dq-head-p { color: var(--d-ink); }
+.dq-head-b { background: var(--d-surface); }
+.dq-hl { overflow: hidden; text-overflow: ellipsis; }
+.dq-badge { background: var(--d-accent-tint); color: var(--d-accent); border-radius: 9px; padding: 0 6px; font-size: 0.9em; }
+.dq-main { display: flex; position: relative; }
+.dq-gutter { position: sticky; inset-inline-start: 0; z-index: 3; flex: 0 0 var(--dq-gutter, 64px); background: var(--d-surface-2); border-inline-end: 1px solid var(--d-border); overflow: hidden; }
+.dq-tick, .dq-brk { position: absolute; inset-inline: 0; padding: 0 6px; color: var(--d-muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--d-border); }
+.dq-brk { inset-inline: auto 2px; border-top: 0; color: var(--d-warn); font-weight: 700; }
+.dq-body { position: relative; flex: 0 0 auto; }
+.dq-plot { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: block; }
+.dq-list { position: absolute; inset: 0; }
+.dq-life { stroke: var(--d-border); stroke-width: 1; stroke-dasharray: 2 4; }
+.dq-act { fill: var(--d-accent-tint); stroke: var(--d-accent); stroke-width: 1; }
+.dq-selbar { fill: var(--d-accent-tint); }
+.dq-line, .dq-head-open, .dq-cross { stroke: var(--d-ink); stroke-width: 1.5; fill: none; }
+.dq-head-fill { fill: var(--d-ink); stroke: none; }
+.dq-l-dashed .dq-line { stroke-dasharray: 7 4; }
+.dq-l-dotted .dq-line { stroke-dasharray: 2 3; }
+.dq-cross { stroke-width: 2; stroke-dasharray: none; }
+.dq-crit .dq-line, .dq-crit .dq-head-open, .dq-crit .dq-cross { stroke-width: 3; }
+.dq-t-good { --dq-c: var(--d-ok); } .dq-t-warn { --dq-c: var(--d-warn); } .dq-t-bad { --dq-c: var(--d-bad); } .dq-t-info { --dq-c: var(--d-link); } .dq-t-muted { --dq-c: var(--d-faint); }
+[class*="dq-t-"] .dq-line, [class*="dq-t-"] .dq-head-open, [class*="dq-t-"] .dq-cross { stroke: var(--dq-c); } [class*="dq-t-"] .dq-head-fill { fill: var(--dq-c); }
+.dq-on .dq-line { stroke-width: 3; }
+.dq-ev { position: absolute; display: flex; align-items: flex-start; gap: 6px; padding: 2px 4px; overflow: hidden; cursor: pointer; border-radius: 4px; }
+.dq-ev:hover { background: var(--d-highlight); }
+.dq-ev.dq-on { font-weight: 600; }
+.dq-lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dq-st, .dq-flag { flex: 0 0 auto; color: var(--d-muted); font-size: 0.88em; border: 1px solid var(--d-border); border-radius: 8px; padding: 0 5px; white-space: nowrap; }
+.dq-flag { color: var(--d-ink); border-color: var(--d-ink); }
+.dq-new { position: absolute; inset-block-end: 10px; inset-inline-end: 14px; z-index: 6; background: var(--d-accent); color: var(--d-surface); border-color: var(--d-accent); }
+.dq-new[hidden] { display: none; }
+.dq-status { margin: 0; padding: 4px 10px; color: var(--d-muted); min-height: 1.6em; border-top: 1px solid var(--d-border); }
+.dq-alt { border-top: 1px solid var(--d-border); padding: 4px 10px; max-height: 320px; overflow: auto; }
+.dq-alt[hidden] { display: none; }
+.dq-table { border-collapse: collapse; width: 100%; }
+.dq-table th, .dq-table td { border: 1px solid var(--d-border); padding: 2px 6px; text-align: start; }
+.dq-table tr.dq-crit td:first-child { font-weight: 700; }
+@media (pointer: coarse) { .dq .dt-btn, .dq .dt-seg button, .dq-head-b { min-height: 44px; min-width: 44px; } .dq-ev { min-height: 44px; } }
+@media (forced-colors: active) {
+  .dq-line, .dq-head-open, .dq-cross, .dq-life { stroke: CanvasText; } .dq-head-fill { fill: CanvasText; } .dq-act { fill: Canvas; stroke: CanvasText; } .dq-selbar { fill: Highlight; opacity: 0.35; }
+  .dq-ev:focus-visible { outline-color: Highlight; }
+}
+@media (prefers-reduced-motion: reduce) { .dq * { transition: none; animation: none; scroll-behavior: auto; } }

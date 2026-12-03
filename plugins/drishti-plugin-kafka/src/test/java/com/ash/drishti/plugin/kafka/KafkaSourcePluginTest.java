@@ -61,7 +61,7 @@ class KafkaSourcePluginTest {
         plugin = new KafkaSourcePlugin();
         plugin.start(DatedSourceContract.context(Map.of("bootstrap-servers", broker.getBrokersAsString(), "topics", "trades,entities",
                 "kind.trades", "trade", "id-field.trades", "tradeId", "source-name", "trade-stream", "poll-ms", "50")));
-        waitFor(() -> "UP".equals(plugin.health()), 30);
+        waitFor(() -> "UP".equals(com.ash.drishti.api.lifecycle.HealthView.line(plugin.health())), 30);
     }
 
     @AfterAll
@@ -163,7 +163,7 @@ class KafkaSourcePluginTest {
         lean.start(DatedSourceContract.context(Map.of("bootstrap-servers", broker.getBrokersAsString(), "topics", "trades",
                 "kind", "trade", "id-field", "tradeId", "cache-mb", "0", "source-name", "lean")));
         try {
-            waitFor(() -> "UP".equals(lean.health()), 30);
+            waitFor(() -> "UP".equals(com.ash.drishti.api.lifecycle.HealthView.line(lean.health())), 30);
             assertThat(lean.fetch(EntityRef.of("trade", "T-1")).orElseThrow().data().get("tradeId").asText()).isEqualTo("T-1");
             assertThat(lean.fetch(EntityRef.of("trade", "T-2"))).isEmpty();                 // deleted by its tombstone
         } finally {
@@ -179,7 +179,7 @@ class KafkaSourcePluginTest {
                 "kind", "trade", "id-field", "tradeId", "cache-mb", "0", "source-name", "desk-stream",
                 "disk-cache.enabled", "true", "disk-cache.root", root.toString(), "disk-cache.reset-at", "02:00")));
         try {
-            waitFor(() -> "UP".equals(disked.health()), 30);
+            waitFor(() -> "UP".equals(com.ash.drishti.api.lifecycle.HealthView.line(disked.health())), 30);
             assertThat(disked.fetch(EntityRef.of("trade", "T-1")).orElseThrow().data().get("tradeId").asText()).isEqualTo("T-1");
             assertThat(disked.diskCache().hits()).isPositive();                         // served from RocksDB, not Kafka
             assertThat(root.resolve("desk-stream")).isDirectory();                      // the connector's own store
@@ -197,7 +197,7 @@ class KafkaSourcePluginTest {
         ticks.start(DatedSourceContract.context(Map.of("bootstrap-servers", broker.getBrokersAsString(), "topics", "trades",
                 "kind", "trade", "id-field", "tradeId", "mode", "ticks", "source-name", "ticks")));
         try {
-            waitFor(() -> "UP".equals(ticks.health()), 30);
+            waitFor(() -> "UP".equals(com.ash.drishti.api.lifecycle.HealthView.line(ticks.health())), 30);
             assertThat(ticks.fetch(EntityRef.of("trade", "T-1"))).isEmpty();                 // the store serves the entity
             CompletableFuture<EntityDocument> pushed = new CompletableFuture<>();
             try (var sub = ticks.subscribe(EntityRef.of("trade", "T-9"), pushed::complete)) {
@@ -215,7 +215,7 @@ class KafkaSourcePluginTest {
         ticks.start(DatedSourceContract.context(Map.of("bootstrap-servers", broker.getBrokersAsString(), "topics", "trades",
                 "kind", "trade", "id-field", "tradeId", "mode", "ticks", "source-name", "ticks")));
         try {
-            waitFor(() -> "UP".equals(ticks.health()), 30);
+            waitFor(() -> "UP".equals(com.ash.drishti.api.lifecycle.HealthView.line(ticks.health())), 30);
             assertThat(ticks.fetch(EntityRef.of("trade", "T-1"))).isEmpty();                   // keeps nothing: the lake answers reads
             assertThat(ticks.pushes(EntityRef.of("trade", "T-1"))).isTrue();
             assertThat(ticks.pushes(EntityRef.of("curve", "C-1"))).isFalse();

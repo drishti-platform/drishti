@@ -30,14 +30,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
 /**
- * R2 side by side for the exposure family (docs/plans/R2_CUT_PLAN.md, "Switching a route"): one packaged server over the counterparty-risk
- * sample day with Drishti Risk's JARs dropped into {@code lib/engines}; the exposure scope route asked in-tree and through the {@code ccr}
+ * R2 side by side for the exposure family (docs/plans/R2_CUT_PLAN.md, "Switching a route"): the lane's server of the release default
+ * ({@code engine}) over the one shared lake, Drishti Risk's JARs in its {@code lib/engines}; the exposure scope route asked in-tree and through the {@code ccr}
  * engine for the bank, every legal entity, every counterparty and every netting set with paths: the figures, the peak date and the profile
  * must be equal; the engine's exact doubles must equal the recorder's raw bits ({@code drishti-risk tck/recorded/ccr}, the in-tree answers at
  * the freeze commit) for every recorded scope. Run:
@@ -46,7 +45,6 @@ import org.yaml.snakeyaml.Yaml;
  */
 class ExposureSideBySideTest {
 
-    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("side-by-side-ccr");
     static final String DATE = "2026-09-30";
     static final String ONLY = "counterparty-risk/simulation-run,counterparty-risk/exposure-path,counterparty-risk/netting-set,counterparty-risk/csa,"
             + "counterparty-risk/collateral-balance,counterparty-risk/credit-limit,market-risk/trade-valuation,core/counterparty,core/counterparty-group,"
@@ -61,14 +59,65 @@ class ExposureSideBySideTest {
         "imHeld", "netMtm", "trades"};
     /** The tier both paths keep the netting-set matrices in: mapped (the default) unless {@code -Dsbs.tier=heap}. */
     static final boolean MAPPED = !"heap".equals(System.getProperty("sbs.tier", ""));
+    /**
+     * The questions asked of every scope (the floors follow the lake, never the other way: a lake of 8 netting sets meets them by asking more, not by
+     * lowering them): the confidences (the default, 0.95, 0.975 and 0.99) and both collateral options, as route parameters.
+     */
+    static final List<String> QUANTILES = List.of("", "&q=0.95", "&q=0.975", "&q=0.99");
+    static final List<String> COLLATERALS = List.of("&collateral=none", "&collateral=current");
+    static final List<String> MATRIX = matrix();
     static PackagedServer server;
     static List<Map<String, Object>> recorded;
+
+    private static List<String> matrix() {
+        List<String> out = new ArrayList<>();
+        for (String c : COLLATERALS) {
+            for (String q : QUANTILES) {
+                out.add(c + q);
+            }
+        }
+        return out;
+    }
+
+    /** What the lake's tree names: legal entities, counterparties and netting sets, and how many of each have paths (the coverage every count is held to). */
+    record Lake(int legalEntities, int counterparties, int counterpartiesWithPaths, int nettingSets, int nettingSetsWithPaths) {
+        /** Scopes the loops walk: the bank, every legal entity, every counterparty with paths, every netting set with paths. */
+        int scopes() {
+            return 1 + legalEntities + counterpartiesWithPaths + nettingSetsWithPaths;
+        }
+    }
+
+    static Lake lake() throws IOException, InterruptedException {
+        JsonNode t = server.get("/api/v1/risk/exposure/tree?asOf=" + DATE);
+        int cp = 0;
+        int cpPaths = 0;
+        int ns = 0;
+        int nsPaths = 0;
+        for (JsonNode g : t.path("groups")) {
+            for (JsonNode c : g.path("children")) {
+                cp++;
+                cpPaths += c.path("noPaths").asBoolean() ? 0 : 1;
+                for (JsonNode n : c.path("children")) {
+                    ns++;
+                    nsPaths += n.path("noPaths").asBoolean() ? 0 : 1;
+                }
+            }
+        }
+        return new Lake(t.path("legalEntities").size(), cp, cpPaths, ns, nsPaths);
+    }
+
+    /** Coverage: the scopes the loops walk are exactly the lake's (the bank, each legal entity, each counterparty and netting set with paths). */
+    static Lake covered(Set<String> scopes) throws IOException, InterruptedException {
+        Lake lake = lake();
+        assertThat(scopes).as("scopes walked: every netting set, counterparty and legal entity of the lake").hasSize(lake.scopes());
+        assertThat(scopes.stream().filter(s -> s.startsWith("NSET:")).count()).as("netting sets of the lake walked").isEqualTo(lake.nettingSetsWithPaths());
+        return lake;
+    }
 
     @BeforeAll
     @SuppressWarnings("unchecked")
     static void start() throws Exception {
-        String jars = SideBySide.riskJars();
-        SideBySide.requireRiskJars(jars);
+        SideBySide.requireRiskJars(SideBySide.riskJars());
         String rec = System.getProperty("drishti.risk.recorded", "");
         if (System.getenv("DRILL_REQUIRE_ENGINES") != null) {          // as requireRiskJars: the drill needs it, a skip would prove nothing
             org.junit.jupiter.api.Assertions.assertTrue(!rec.isBlank() && Files.isRegularFile(Path.of(rec)),
@@ -78,22 +127,10 @@ class ExposureSideBySideTest {
         try (Reader r = Files.newBufferedReader(Path.of(rec))) {
             recorded = (List<Map<String, Object>>) ((Map<String, Object>) new Yaml().load(r)).get("cases");
         }
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, ONLY);
-        Path work = FOLDER.resolve("server");
-        deleteTree(work);
-        SideBySide.dropJars(Path.of(jars), work);
-        // both tiers (R2 MC-12): the default mapped tier keeps the netting-set matrices float32 in the hot file and the engine follows it
-        // (config/engines/ccr.yaml vector-tier from drishti.ccr.exposure.tier); -Dsbs.tier=heap: float64 on both paths
-        String tier = System.getProperty("sbs.tier", "");
-        server = tier.isBlank() ? PackagedServer.start(work, lake, DATE) : PackagedServer.start(work, lake, DATE, Map.of("DRISHTI_EXPOSURE_TIER", tier));
-    }
-
-    @AfterAll
-    static void stop() {
-        if (server != null) {
-            server.close();
-        }
+        // the lane's server of the release default over the one shared lake, both paths asked of it (path=). Both tiers (R2 MC-12): the
+        // default mapped tier keeps the netting-set matrices float32 in the hot file and the engine follows it (config/engines/ccr.yaml
+        // vector-tier from drishti.ccr.exposure.tier); -Dsbs.tier=heap: float64 on both paths, the lane's heap-tier server (Profile.onTier)
+        server = PackagedServer.shared(PackagedServer.Profile.ENGINE.onTier());
     }
 
     /**
@@ -104,11 +141,14 @@ class ExposureSideBySideTest {
     void theUncollateralisedExposureOfEveryScopeIsTheSameOnBothPaths() throws Exception {
         SideBySide sbs = new SideBySide();
         Set<String> scopes = scopes();
-        for (String extra : List.of("&collateral=none", "&collateral=none&q=0.99")) {
+        Lake lake = covered(scopes);
+        for (String extra : MATRIX) {
             compare(sbs, scopes, extra);
         }
-        System.out.println("side by side, uncollateralised exposure: " + sbs.compared + " answers on both paths; first differences: "
+        System.out.println("side by side, exposure of every scope: " + sbs.compared + " answers on both paths (" + scopes.size() + " scopes x " + MATRIX.size()
+                + " parameter rows x scope and profile route; " + lake.nettingSetsWithPaths() + " netting sets); first differences: "
                 + sbs.differences.stream().limit(Integer.getInteger("sbs.show", 10)).toList());
+        assertThat(sbs.compared).as("every scope x every parameter row x scope and profile route was compared").isEqualTo(scopes.size() * MATRIX.size() * 2);
         assertThat(sbs.compared).as("answers compared").isGreaterThan(4 * 50);
         assertThat(sbs.differences).as("route answers that differ between in-tree and engine").isEmpty();
     }
@@ -127,9 +167,11 @@ class ExposureSideBySideTest {
                 tree.add(s);
             }
         }
-        for (Double q : java.util.Arrays.asList(null, 0.99)) {
+        int questions = 0;
+        for (Double q : java.util.Arrays.asList(null, 0.95, 0.975, 0.99)) for (String collateral : List.of("none", "current")) {
+            questions++;
             Map<String, Object> params = new java.util.LinkedHashMap<>();
-            params.put("collateral", "none");
+            params.put("collateral", collateral);
             if (q != null) {
                 params.put("confidence", q);
             }
@@ -142,9 +184,9 @@ class ExposureSideBySideTest {
             for (JsonNode r : t.path("rows")) {
                 String scope = "CPTY:" + r.get(cols.indexOf("COUNTERPARTY")).asText();
                 seen.add(scope);
-                String what = scope + (q == null ? "" : " q=" + q);
+                String what = scope + " " + collateral + (q == null ? "" : " q=" + q);
                 JsonNode in = server.get("/api/v1/risk/exposure/scope?scope=" + URLEncoder.encode(scope, StandardCharsets.UTF_8) + "&asOf=" + DATE
-                        + "&collateral=none" + (q == null ? "" : "&q=" + q) + "&path=in-tree");
+                        + "&collateral=" + collateral + (q == null ? "" : "&q=" + q) + "&path=in-tree");
                 sbs.compared++;
                 String[][] f = {{"CE", "ce"}, {"EPE", "epe"}, {"EEPE", "eepe"}, {"PEAK_EE", "peakEe"}, {"PEAK_PFE", "peakPfe"}};
                 for (String[] x : f) {
@@ -168,6 +210,8 @@ class ExposureSideBySideTest {
         }
         System.out.println("side by side, counterparty grain: " + sbs.compared + " counterparty rows; first differences: "
                 + sbs.differences.stream().limit(Integer.getInteger("sbs.show", 10)).toList());
+        assertThat(sbs.compared).as("every counterparty of the lake x every parameter row was compared").isEqualTo(tree.size() * questions);
+        assertThat(tree).as("counterparties with paths of the lake").hasSize(lake().counterpartiesWithPaths());
         assertThat(sbs.compared).as("counterparty rows compared").isGreaterThan(2 * 10);
         assertThat(sbs.differences).as("counterparty rows that differ between in-tree and engine").isEmpty();
     }
@@ -185,15 +229,8 @@ class ExposureSideBySideTest {
             "limit.useBefore", "limit.useAfter", "limit.status", "exposure.base.ead", "exposure.with.ead"};
         String[] bucket = {"bucket", "limit", "before", "after", "useAfter", "status"};
         for (JsonNode g : t.path("groups")) {
-            for (JsonNode cp : g.path("children")) {
-                JsonNode ns = null;
-                for (JsonNode n : cp.path("children")) {
-                    if (!n.path("noPaths").asBoolean()) {
-                        ns = n;
-                        break;
-                    }
-                }
-                if (ns == null) {
+            for (JsonNode cp : g.path("children")) for (JsonNode ns : cp.path("children")) {      // every netting set with paths, not each counterparty's first
+                if (ns.path("noPaths").asBoolean()) {
                     continue;
                 }
                 JsonNode c = server.get("/api/v1/risk/exposure/scope/contributions?scope=" + URLEncoder.encode(ns.path("scope").asText(), StandardCharsets.UTF_8)
@@ -232,6 +269,7 @@ class ExposureSideBySideTest {
         }
         System.out.println("side by side, pre-deal: " + sbs.compared + " checks on both paths; first differences: "
                 + sbs.differences.stream().limit(Integer.getInteger("sbs.show", 10)).toList());
+        assertThat(sbs.compared).as("every netting set of the lake x both checks was compared").isEqualTo(2 * lake().nettingSetsWithPaths());
         assertThat(sbs.compared).as("checks compared").isGreaterThan(10);
         assertThat(sbs.differences).as("pre-deal answers that differ between in-tree and engine").isEmpty();
     }
@@ -247,13 +285,21 @@ class ExposureSideBySideTest {
         SideBySide sbs = new SideBySide();
         String[] fields = {"canonical", "by", "figure", "date", "total", "rows", "parts", "truncated"};
         int rows = 0;
-        for (String scope : scopes()) {
+        int expected = 0;
+        Set<String> walked = scopes();
+        covered(walked);
+        for (String scope : walked) {
             List<String> asks = new ArrayList<>(List.of("by=netting-set&figure=PFE", "by=netting-set&figure=EE", "by=netting-set&figure=EPE",
                     "by=legal-entity&figure=PFE", "by=asset&figure=PFE", "by=netting-set&figure=EE&date=1Y", "by=asset&figure=EE&date=5Y"));
             if (scope.equals("BANK") || scope.startsWith("CPTY:")) {
                 asks.add("figure=PFE");
                 asks.add("by=child&figure=EPE&collateral=none");
             }
+            for (String m : MATRIX) {                           // every confidence and both collateral options, by netting set and by legal entity
+                asks.add("by=netting-set&figure=PFE" + m);
+                asks.add("by=legal-entity&figure=EE" + m);
+            }
+            expected += asks.size();
             for (String a : asks) {
                 String what = scope + " " + a;
                 JsonNode[] both = sbs.both(server, what, "/api/v1/risk/exposure/scope/contributions?scope=" + URLEncoder.encode(scope, StandardCharsets.UTF_8)
@@ -263,6 +309,7 @@ class ExposureSideBySideTest {
         }
         System.out.println("side by side, contributions (tier " + (MAPPED ? "mapped" : "heap") + "): " + sbs.compared + " answers, " + rows
                 + " rows on both paths; first differences: " + sbs.differences.stream().limit(Integer.getInteger("sbs.show", 10)).toList());
+        assertThat(sbs.compared).as("every scope of the lake x every ask was compared").isEqualTo(expected);
         assertThat(rows).as("contribution rows compared").isGreaterThan(500);
         assertThat(sbs.differences).as("contributions that differ between in-tree and engine").isEmpty();
     }
@@ -296,8 +343,17 @@ class ExposureSideBySideTest {
     void theDistributionOfEveryScopeIsTheSameOnBothPaths() throws Exception {
         SideBySide sbs = new SideBySide();
         int[] values = {0};
-        for (String scope : scopes()) {
-            for (String a : List.of("", "&date=1Y", "&bins=10&bands=true", "&collateral=none&q=0.99&date=5Y&bands=true")) {
+        Set<String> walked = scopes();
+        covered(walked);
+        List<String> asks = new ArrayList<>(List.of("", "&date=1Y", "&bins=10&bands=true", "&collateral=none&q=0.99&date=5Y&bands=true"));
+        for (String q : QUANTILES.subList(1, 4)) {
+            asks.add(q + "&bands=true");
+        }
+        for (String c : COLLATERALS) {
+            asks.add(c + "&date=1Y&bins=10");
+        }
+        for (String scope : walked) {
+            for (String a : asks) {
                 String what = scope + " distribution" + a;
                 JsonNode[] both = sbs.both(server, what, "/api/v1/risk/exposure/scope/distribution?scope=" + URLEncoder.encode(scope, StandardCharsets.UTF_8)
                         + "&asOf=" + DATE + a);
@@ -306,6 +362,7 @@ class ExposureSideBySideTest {
         }
         System.out.println("side by side, distribution (tier " + (MAPPED ? "mapped" : "heap") + "): " + sbs.compared + " answers, " + values[0]
                 + " values on both paths; first differences: " + sbs.differences.stream().limit(Integer.getInteger("sbs.show", 10)).toList());
+        assertThat(sbs.compared).as("every scope of the lake x every ask was compared").isEqualTo(walked.size() * asks.size());
         assertThat(values[0]).as("distribution values compared").isGreaterThan(10_000);
         assertThat(sbs.differences).as("distribution values that differ between in-tree and engine").isEmpty();
     }
@@ -419,11 +476,17 @@ class ExposureSideBySideTest {
             }
         }
         int engineFigures = 0;
+        int expected = 0;
         for (String scope : scopes) {
             List<Map<String, Object>> bodies = new ArrayList<>(List.of(Map.of("scope", scope, "note", "side by side")));
-            if (scope.startsWith("CPTY:")) {
-                bodies.add(Map.of("scope", scope, "note", "side by side", "q", 0.99, "collateral", "none"));
+            if (scope.startsWith("CPTY:") || scope.startsWith("LE:")) {      // counterparty and legal-entity scopes: every confidence, both collateral options
+                for (String c : List.of("none", "current")) {
+                    for (double q : List.of(0.95, 0.975, 0.99)) {
+                        bodies.add(Map.of("scope", scope, "note", "side by side", "q", q, "collateral", c));
+                    }
+                }
             }
+            expected += bodies.size();
             for (Map<String, Object> body : bodies) {
                 String what = "capture " + body;
                 String json = PackagedServer.JSON.writeValueAsString(body);
@@ -455,6 +518,7 @@ class ExposureSideBySideTest {
         System.out.println("side by side, captures and compare (tier " + (MAPPED ? "mapped" : "heap") + "): " + sbs.compared + " captures and compares, "
                 + values[0] + " values on both paths, " + engineFigures + " engine captures say figuresFrom engine; first differences: "
                 + sbs.differences.stream().limit(Integer.getInteger("sbs.show", 10)).toList());
+        assertThat(sbs.compared).as("every scope of the lake x every capture body, captured and compared").isEqualTo(2 * expected);
         assertThat(sbs.compared).as("captures and compares").isGreaterThan(100);
         assertThat(engineFigures).as("engine captures with the engine's figures").isEqualTo(sbs.compared / 2);
         assertThat(sbs.differences).as("captures and compares that differ between in-tree and engine").isEmpty();
@@ -482,24 +546,29 @@ class ExposureSideBySideTest {
         SideBySide sbs = new SideBySide();
         int[] values = {0};
         JsonNode t = server.get("/api/v1/risk/exposure/tree?asOf=" + DATE);
+        int expected = 0;
         for (JsonNode g : t.path("groups")) {
             for (JsonNode cp : g.path("children")) {
-                JsonNode ns = null;
-                for (JsonNode n : cp.path("children")) {
-                    if (!n.path("noPaths").asBoolean()) {
-                        ns = n;
-                        break;
-                    }
-                }
-                if (ns == null) {
-                    continue;
-                }
-                String trade = server.get("/api/v1/risk/exposure/scope/contributions?scope=" + URLEncoder.encode(ns.path("scope").asText(), StandardCharsets.UTF_8)
-                        + "&by=trade&asOf=" + DATE).path("rows").path(0).path("key").asText();
                 String id = cp.path("id").asText();
-                for (Map<String, Object> body : List.of(Map.<String, Object>of("counterparty", id, "assetClass", "RATES", "notional", "250m", "maturity", "5Y"),
-                        Map.<String, Object>of("counterparty", id, "assetClass", "FX", "notional", "40m", "maturity", "18M", "side", "REVERSE", "mtm", "2m"),
-                        Map.<String, Object>of("counterparty", id, "like", trade, "mtm", "1m", "nettingSet", ns.path("id").asText()))) {
+                boolean first = true;
+                for (JsonNode ns : cp.path("children")) {          // every netting set with paths: the exact method with a supplied MtM, and its reverse
+                    if (ns.path("noPaths").asBoolean()) {
+                        continue;
+                    }
+                    String trade = server.get("/api/v1/risk/exposure/scope/contributions?scope=" + URLEncoder.encode(ns.path("scope").asText(), StandardCharsets.UTF_8)
+                            + "&by=trade&asOf=" + DATE).path("rows").path(0).path("key").asText();
+                    List<Map<String, Object>> bodies = new ArrayList<>(List.of(
+                            Map.<String, Object>of("counterparty", id, "like", trade, "mtm", "1m", "nettingSet", ns.path("id").asText()),
+                            Map.<String, Object>of("counterparty", id, "like", trade, "mtm", "2m", "notional", "100m", "side", "REVERSE", "nettingSet", ns.path("id").asText())));
+                    if (first) {                                   // the proxies are the counterparty's: asked once, four ways
+                        first = false;
+                        bodies.add(Map.of("counterparty", id, "assetClass", "RATES", "notional", "250m", "maturity", "5Y"));
+                        bodies.add(Map.of("counterparty", id, "assetClass", "FX", "notional", "40m", "maturity", "18M", "side", "REVERSE", "mtm", "2m"));
+                        bodies.add(Map.of("counterparty", id, "assetClass", "RATES", "notional", "1bn", "maturity", "10Y"));
+                        bodies.add(Map.of("counterparty", id, "assetClass", "FX", "notional", "5m", "maturity", "3M", "side", "REVERSE"));
+                    }
+                    expected += bodies.size();
+                    for (Map<String, Object> body : bodies) {
                     JsonNode in = post("/api/v1/risk/exposure/predeal?path=in-tree&asOf=" + DATE, body);
                     JsonNode en = post("/api/v1/risk/exposure/predeal?path=engine&asOf=" + DATE, body);
                     sbs.compared++;
@@ -507,11 +576,13 @@ class ExposureSideBySideTest {
                         ((com.fasterxml.jackson.databind.node.ObjectNode) x).remove(List.of("checkId", "engine"));
                     }
                     diff(sbs, "predeal " + body, in, en, values);
+                    }
                 }
             }
         }
         System.out.println("side by side, pre-deal proxy and supplied MtM (tier " + (MAPPED ? "mapped" : "heap") + "): " + sbs.compared + " checks, "
                 + values[0] + " values on both paths; first differences: " + sbs.differences.stream().limit(Integer.getInteger("sbs.show", 10)).toList());
+        assertThat(sbs.compared).as("every netting set and counterparty of the lake x every check was compared").isEqualTo(expected);
         assertThat(sbs.compared).as("checks compared").isGreaterThan(30);
         assertThat(sbs.differences).as("pre-deal values that differ between in-tree and engine").isEmpty();
     }
@@ -588,14 +659,7 @@ class ExposureSideBySideTest {
     }
 
     private static JsonNode post(String path, Object body) throws IOException, InterruptedException {
-        java.net.http.HttpResponse<String> r = java.net.http.HttpClient.newHttpClient().send(java.net.http.HttpRequest.newBuilder(
-                java.net.URI.create(server.base + path)).timeout(java.time.Duration.ofMinutes(5)).header("Content-Type", "application/json")
-                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(PackagedServer.JSON.writeValueAsString(body))).build(),
-                java.net.http.HttpResponse.BodyHandlers.ofString());
-        if (r.statusCode() != 200) {
-            throw new IllegalStateException(r.statusCode() + " for " + path + ": " + r.body().substring(0, Math.min(300, r.body().length())));
-        }
-        return PackagedServer.JSON.readTree(r.body());
+        return server.post(path, PackagedServer.JSON.writeValueAsString(body));     // the handle's request: the shared lake's dates
     }
 
     @Test
@@ -734,15 +798,5 @@ class ExposureSideBySideTest {
     @SuppressWarnings("unchecked")
     private static List<String> columns(Map<String, Object> tables, String name) {
         return (List<String>) ((Map<String, Object>) tables.get(name)).get("columns");
-    }
-
-    private static void deleteTree(Path p) throws IOException {
-        if (Files.isDirectory(p)) {
-            try (var s = Files.walk(p)) {
-                for (Path x : s.sorted(java.util.Comparator.reverseOrder()).toList()) {
-                    Files.delete(x);
-                }
-            }
-        }
     }
 }

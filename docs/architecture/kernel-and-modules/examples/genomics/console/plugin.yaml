@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (design, not built): console/plugin.yaml of the genomics sample module, format 2 (docs/architecture/KERNEL_AND_MODULES.md
+# EXAMPLE (a sample file, not shipped): console/plugin.yaml of the genomics sample module, format 2 (docs/architecture/KERNEL_AND_MODULES.md
 # section 9). Everything the console shows for the module is DECLARED here and nowhere else: routes, menus, functions' pages, Home cards,
 # slots, settings page, the API proxy list. No code registers a route at import; the kernel reads this file into its live route table, and
 # withdrawing the file's entries withdraws every page (section 12).

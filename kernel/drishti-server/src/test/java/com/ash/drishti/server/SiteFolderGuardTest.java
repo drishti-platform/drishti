@@ -36,13 +36,7 @@ class SiteFolderGuardTest {
 
     /** The Admin writers of site files: each must ask the guard (or write through FileReplace, which does). */
     static final List<String> WRITERS = List.of(
-            "kernel/drishti-packs/src/main/java/com/ash/drishti/packs/ConnectorFiles.java",
-            "kernel/drishti-packs/src/main/java/com/ash/drishti/packs/bindings/BindingsFile.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/engines/EngineFiles.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/settings/SettingProposals.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/placement/PlacementService.java",
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/admin/ArtifactService.java",
-            "kernel/drishti-registry/src/main/java/com/ash/drishti/registry/YamlAccessStore.java");
+            "kernel/drishti-server/src/main/java/com/ash/drishti/server/settings/SettingProposals.java");   // the others (bindings, placement, artifacts) write Drishti's own copies under the data folder: OperatorFilesGuardTest
 
     /** Classes that write files and name the release's configuration folder, and why that is right. */
     static final List<String> RELEASE_CONFIG_WRITERS_ALLOWED = List.of(

@@ -167,7 +167,7 @@ class PostgresTlsTest {
         JdbcSourcePlugin p = open(settings("localhost", "pwuser", "pw", enabled(pki.trustOnlySettings())));
         try {
             assertThat(p.fetch(EntityRef.of("trade", "T-1"))).isPresent();
-            assertThat(p.health()).isEqualTo("UP");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP");
         } finally {
             p.close();
         }
@@ -179,7 +179,7 @@ class PostgresTlsTest {
         JdbcSourcePlugin p = open(settings("localhost", "client", "", enabled(pki.clientSettings())));
         try {
             assertThat(p.fetch(EntityRef.of("trade", "T-1"))).isPresent();
-            assertThat(p.health()).startsWith("UP").containsPattern("TLS certificate CN=client \\(tls.cert-file\\) expires in \\d+ days");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP").containsPattern("TLS certificate CN=client \\(tls.cert-file\\) expires in \\d+ days");
         } finally {
             p.close();
         }
@@ -191,7 +191,7 @@ class PostgresTlsTest {
         JdbcSourcePlugin p = open(settings("localhost", "client", "whatever", enabled(pki.trustOnlySettings())));
         try {
             assertThatThrownBy(() -> p.fetch(EntityRef.of("trade", "T-1"))).hasMessageContaining("requires a valid client certificate");
-            assertThat(p.health()).startsWith("DOWN");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN");
         } finally {
             p.close();
         }
@@ -203,7 +203,7 @@ class PostgresTlsTest {
         JdbcSourcePlugin p = open(settings("localhost", "pwuser", "pw", enabled(pki.wrongCaSettings())));
         try {
             assertThatThrownBy(() -> p.fetch(EntityRef.of("trade", "T-1"))).hasStackTraceContaining("PKIX path building failed");
-            assertThat(p.health()).startsWith("DOWN");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN");
         } finally {
             p.close();
         }

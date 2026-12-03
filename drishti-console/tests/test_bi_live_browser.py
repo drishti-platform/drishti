@@ -35,17 +35,29 @@ ROUND = "() => Number(document.getElementById('biCanvas').getAttribute('data-liv
 TIME = re.compile(r"Last update \d\d:\d\d:\d\d")
 
 
+#: the LiveStack files (this one, test_wave_b_browser.py) share one own server (the demo ticker every 200 ms, fixed at start, would tick for
+#: every file on the lane's common server): one xdist group, one worker, one start (wb_live.own_group_stack)
+GROUP = "own-livestack"
+pytestmark = pytest.mark.xdist_group(GROUP)
+
+
 @pytest.fixture(scope="module")
-def stack(tmp_path_factory):
-    for port in (S.SERVER_PORT, S.CONSOLE_PORT):
-        if S.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    try:
-        s = S.LiveStack(tmp_path_factory.mktemp("bilive")).start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
-    yield s
-    s.close()
+def stack(request, tmp_path_factory):
+    import wb_live
+
+    def make():
+        for port in (S.SERVER_PORT, S.CONSOLE_PORT):
+            if S.listening(port):
+                pytest.skip(f"port {port} is in use: stop whatever listens there")
+        try:
+            s = S.LiveStack(tmp_path_factory.mktemp("bilive")).start()
+        except FileNotFoundError as e:
+            pytest.skip(str(e))
+        try:
+            yield s
+        finally:
+            s.close()
+    yield from wb_live.own_group_stack(request, GROUP, ("live-stack",), make)
 
 
 @pytest.fixture(scope="module")

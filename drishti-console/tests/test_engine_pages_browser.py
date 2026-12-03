@@ -25,9 +25,9 @@ from var_stack import shared_lake, var_server
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    """The VaR server and console, this file's own: opening every Risk page writes (the person's BI workspace, the trade pages, the
-    audit), so it never shares a read-only server (TEST_HARNESS.md, "Shared read-only servers")."""
-    yield from var_server(tmp_path_factory, shared_lake(tmp_path_factory))
+    """The lane's common server (TEST_HARNESS 3.32): opening every Risk page writes only this worker's own user's items (its BI
+    workspace, the trade pages, the audit)."""
+    yield from var_server(tmp_path_factory, shared_lake(tmp_path_factory), shared=True)
 
 _LINKS = """() => { const b = [...document.querySelectorAll('.tbar-menu-btn')].find((x) => ['Risk', 'Domains'].includes(x.textContent.trim()));
   const m = b && b.closest('.tbar-menu');

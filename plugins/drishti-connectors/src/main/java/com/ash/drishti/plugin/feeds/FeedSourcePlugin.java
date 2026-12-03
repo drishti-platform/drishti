@@ -70,7 +70,7 @@ public final class FeedSourcePlugin implements SourcePlugin {
     private SourceContext context;
     private String userAgent = "public-data-feed-connector";
     private String sourceName = "feed";
-    private volatile String health = "DOWN: not fetched yet";
+    private volatile com.ash.engine.Health health = com.ash.engine.Health.down(Instant.now(), "not fetched yet");
     /** The last refresh that brought data. */
     private volatile java.time.Instant lastUpdate;
 
@@ -125,7 +125,7 @@ public final class FeedSourcePlugin implements SourcePlugin {
             List<Feed.Series> parsed = feed.parse(bodies, context.settings());
             parsed = parsed.stream().filter(x -> !x.observations().isEmpty()).toList();   // a series without a single row is no answer
             if (parsed.isEmpty()) {                            // an answer with no rows: keep serving the last good data
-                health = series.isEmpty() ? "DOWN: the feed returned no data" : "DOWN: the feed returned no data (serving the last data)";
+                health = com.ash.engine.Health.down(Instant.now(), series.isEmpty() ? "the feed returned no data" : "the feed returned no data (serving the last data)");
                 return;
             }
             List<EntityHit> hits = new ArrayList<>();
@@ -136,10 +136,10 @@ public final class FeedSourcePlugin implements SourcePlugin {
             }
             index.replaceAll(hits);
             fetchedAt = Instant.now();
-            health = proxy.annotate(tls == null ? "UP" : tls.annotate("UP", Instant.now()), proxyTarget);
+            health = com.ash.drishti.api.lifecycle.ConnectionNotes.up(Instant.now(), tls, proxy, proxyTarget, List.of());
             lastUpdate = java.time.Instant.now();
         } catch (Exception e) {
-            health = proxy.annotate("DOWN: " + e.getClass().getSimpleName() + ": " + e.getMessage(), proxyTarget);
+            health = com.ash.drishti.api.lifecycle.ConnectionNotes.down(Instant.now(), proxy, proxyTarget, e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
@@ -199,7 +199,7 @@ public final class FeedSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
         return health;
     }
 }

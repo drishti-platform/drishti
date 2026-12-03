@@ -132,7 +132,10 @@ def passed(journal: str, lane: str, commit: str) -> list[dict]:
     last: dict[str, dict] = {}
     for r in read(journal):
         if r.get("lane") == lane and r.get("commit") == commit:
-            last[r["id"]] = r
+            i = r["id"]
+            if not i.endswith("#"):   # a test of the class ran after a class-level line (a fork that died, run again): that line is stale
+                last.pop(i.split("#", 1)[0] + "#", None)
+            last[i] = r
     return list(last.values())
 
 

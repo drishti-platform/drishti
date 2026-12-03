@@ -18,19 +18,16 @@ package com.ash.drishti.it;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.zip.GZIPInputStream;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -53,7 +50,6 @@ class PackagedVarGoldenTest {
     /** The tables the VaR engine reads (the browser files' lake: VaR tables, limits, the desk, book and entity masters, and both trade sets). */
     static final String ONLY = "market-risk/scenario-pv,market-risk/fx-scenario,market-risk/scenario-set,market-risk/var-limit,core/desk,core/book,core/legal-entity,"
             + "trades/murex,trades/endur";
-    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath();
 
     /**
      * The answers re-recorded for the server on packages by the owner's decision of 2026-11-27 (R2_CUT_PLAN 6.6 (2), convert first: a
@@ -78,33 +74,39 @@ class PackagedVarGoldenTest {
 
     @BeforeAll
     static void start() throws Exception {
+        if (server != null) {
+            return;
+        }
         try (InputStream in = new GZIPInputStream(Files.newInputStream(PackagedServer.REPO.resolve(GOLDEN)))) {
             golden = PackagedServer.JSON.readTree(in);
         }
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, ONLY);
-        Path work = FOLDER.resolve("server");
-        deleteTree(work);
-        server = PackagedServer.start(work, lake, "2026-09-30");
+        server = PackagedServer.shared(PackagedServer.Profile.ENGINE);      // the lane's server of the release default, on the one shared lake
     }
 
-    @AfterAll
-    static void stop() throws IOException {
-        if (server != null) {
-            server.close();
-        }
-        deleteTree(FOLDER.resolve("server"));
-    }
-
+    /**
+     * The golden's cases of one date (two windows x two currencies), each class a date (each under 300 s, TEST_HARNESS 3.32):
+     * this class 2026-09-28, {@link PackagedVarGoldenSept29Test} and {@link PackagedVarGoldenSept30Test} the others. The three dates together
+     * ask more than 1,500 scopes, as the one class did: each date more than a third of them.
+     */
     @Test
     void everyCaseOfTheGoldenMatrixAsTheServerOnPackagesAnswersIt() throws Exception {
+        everyCaseOf("2026-09-28");
+    }
+
+    /** Every case of {@code date} in the golden file, asked of the lane's server and compared; the scopes asked, more than 1,500 / 3. */
+    static void everyCaseOf(String date) throws Exception {
         assertThat(golden.size()).as("three dates x two windows x two currencies").isEqualTo(12);
         List<String> wrong = new ArrayList<>();
         int compared = 0;
+        int ofDate = 0;
         Iterator<String> cases = golden.fieldNames();
         while (cases.hasNext()) {
             String c = cases.next();
             String[] k = c.split("/");
+            if (!k[0].equals(date)) {
+                continue;
+            }
+            ofDate++;
             JsonNode want = golden.get(c);
             for (String section : List.of("nodes", "baskets")) {
                 Iterator<Map.Entry<String, JsonNode>> it = want.get(section).fields();
@@ -115,7 +117,8 @@ class PackagedVarGoldenTest {
                 }
             }
         }
-        assertThat(compared).as("scopes asked").isGreaterThan(1500);
+        assertThat(ofDate).as("the cases of " + date + ": two windows x two currencies").isEqualTo(4);
+        assertThat(compared).as("scopes asked on " + date + " (more than 1,500 over the three dates)").isGreaterThan(1500 / 3);
         assertThat(wrong).as("figures that differ from the golden").isEmpty();
     }
 
@@ -149,16 +152,6 @@ class PackagedVarGoldenTest {
     private static void same(List<String> wrong, String what, Object want, Object got) {
         if (!java.util.Objects.equals(want, got)) {
             wrong.add(what + ": golden " + want + ", server " + got);
-        }
-    }
-
-    private static void deleteTree(Path p) throws IOException {
-        if (Files.isDirectory(p)) {
-            try (var s = Files.walk(p)) {
-                for (Path x : s.sorted(java.util.Comparator.reverseOrder()).toList()) {
-                    Files.delete(x);
-                }
-            }
         }
     }
 

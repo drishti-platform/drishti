@@ -36,12 +36,12 @@ class Helpers(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             src, dst = Path(t) / "a.jar", Path(t) / "b.jar"
             with zipfile.ZipFile(src, "w") as z:
-                z.writestr("META-INF/drishti-engine/wmean.engine.yaml", 'id: wmean\napi: "0.1"\n')
-                z.writestr("META-INF/drishti-engine/group-totals.engine.yaml", 'id: group-totals\napi: "0.1"\n')
-            D.rewrite_jar(src, dst, "wmean", 'api: "0.1"', 'api: "0.9"')
+                z.writestr("META-INF/drishti-engine/wmean.engine.yaml", 'id: wmean\napi: "0.1.1"\n')
+                z.writestr("META-INF/drishti-engine/group-totals.engine.yaml", 'id: group-totals\napi: "0.1.1"\n')
+            D.rewrite_jar(src, dst, "wmean", 'api: "0.1.1"', 'api: "0.9"')
             with zipfile.ZipFile(dst) as z:
                 self.assertIn('"0.9"', z.read("META-INF/drishti-engine/wmean.engine.yaml").decode())
-                self.assertIn('"0.1"', z.read("META-INF/drishti-engine/group-totals.engine.yaml").decode())
+                self.assertIn('"0.1.1"', z.read("META-INF/drishti-engine/group-totals.engine.yaml").decode())
             with self.assertRaises(SystemExit):
                 D.rewrite_jar(src, dst, "wmean", "nothing-here", "x")
 

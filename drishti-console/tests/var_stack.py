@@ -58,8 +58,9 @@ def last_weekday() -> str:
 
 
 #: the shared lake's last business date (fixed, so the visual snapshots and the walk's pages are the same every day) and its options
-SHARED_AS_OF = "2026-11-06"
-SHARED_EXTRA = ("--exposure", "committed")
+import lane_profile  # noqa: E402 - tools/: the lane profile holds the one definition
+SHARED_AS_OF = lane_profile.AS_OF
+SHARED_EXTRA = lane_profile.EXTRA
 
 #: what every server over the shared lake is started with: its "today" is the lake's last date (drishti.business-date.today), so a live
 #: read is for a date the lake holds on every day the tests run. With the clock's today, a snapshot read looks back at most its
@@ -128,7 +129,8 @@ def own_folders(tmp_path_factory, shared: bool = False) -> dict[str, str]:
             "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": ccr_root, "LAKE_CCR_OFFICIAL_ROOT": ccr_root}
 
 
-def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = False, heap: str = VAR_HEAP, route: str | None = None, **env: str):
+def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = False, heap: str = VAR_HEAP, route: str | None = None, own: bool = False,
+               **env: str):
     """A real server and console over ``lake`` (the shared lake: its today is the lake's last date, :data:`SHARED_TODAY`), its VaR engine
     ready; ``env``: more DRISHTI_* settings. Its VaR hot folder and the roots
     it publishes the official VaR and exposure results to (``<root>/risk-results``, VAR_GUIDE section 19, EXPOSURE_GUIDE section 20; the
@@ -141,11 +143,14 @@ def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = 
 
     ``shared``: the file only reads (TEST_HARNESS.md, "Shared read-only servers"): the next file on this worker asking for the same lake
     and settings gets this server without a start. Its own folders are then inside the server's scratch folder (relative to it), so the
-    settings are the same for every file that asks, and the pool's guard fails a file that writes there."""
+    settings are the same for every file that asks, and the pool's guard fails a file that writes there.
+
+    ``own``: a server of its own started at once, never the lane's or the pool's (the caller, wb_live.own_group_stack, keeps it for its
+    group's files and holds the own-server slot)."""
     from test_var_explorer_browser import _engine_ready
     from wb_live import _stack
 
-    own = own_folders(tmp_path_factory, shared)
+    folders = own_folders(tmp_path_factory, shared)
     if route is not None:
         env = {"DRISHTI_VAR_ROUTE": route, "DRISHTI_VAR_CONSUMERS_ROUTE": route, "DRISHTI_EXPOSURE_ROUTE": route, "DRISHTI_SIMM_ROUTE": route, **env}
 
@@ -153,8 +158,13 @@ def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = 
         _engine_ready(str(st), opener=signed_in(str(st)) if auth else None)
         _start_captures_done(st.server)
 
-    for st in _stack(tmp_path_factory, {"DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true", "DRISHTI_VAR_SYSTEM_BASKETS_SEED": "true",
-                                        **SHARED_TODAY, **own, **env}, auth=auth, heap=heap, shared=shared, ready=ready):
+    settings = {"DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true", "DRISHTI_VAR_SYSTEM_BASKETS_SEED": "true",
+                **SHARED_TODAY, **folders, **env}
+    if own:
+        from wb_live import own_stack
+        yield from own_stack(tmp_path_factory, settings, auth=auth, heap=heap, ready=ready)
+        return
+    for st in _stack(tmp_path_factory, settings, auth=auth, heap=heap, shared=shared, ready=ready):
         yield st
 
 

@@ -45,6 +45,17 @@ public final class HomeClock {
         return dates.zone();
     }
 
+    /** Whether {@code d} is a business day of the site's calendar. */
+    public boolean businessDay(LocalDate d) {
+        return dates.calendar().isBusinessDay(d);
+    }
+
+    /** {@code d} as a status line writes it: "Mon 30 Nov 2026". */
+    public static String day(LocalDate d) {
+        return d.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH) + " " + d.getDayOfMonth() + " "
+                + d.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH) + " " + d.getYear();
+    }
+
     public Instant cutoff(LocalDate day, LocalTime at) {
         return day.atTime(at).atZone(zone()).toInstant();
     }

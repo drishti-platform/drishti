@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 /**
  * The kernel's side of a module's computed kind (docs/architecture/KERNEL_AND_MODULES.md section 5.7): a {@link KindProvider} routed like any
@@ -37,16 +38,25 @@ import java.util.function.Consumer;
  */
 public final class ComputedKindSource implements SourcePlugin {
 
-    private final KindProvider provider;
+    private final KindProvider provider;                                   // the module's own object: fresh() makes new ones from its class
+    private final UnaryOperator<KindProvider> view;                        // how the host looks at a provider (identity by default)
+    private final KindProvider calls;                                      // what every method below calls: view.apply(provider)
 
     public ComputedKindSource(KindProvider provider) {
+        this(provider, UnaryOperator.identity());
+    }
+
+    /** As above, with the host's view of the provider (the module call guard's): every call below goes through it. */
+    public ComputedKindSource(KindProvider provider, UnaryOperator<KindProvider> view) {
         this.provider = provider;
+        this.view = view;
+        this.calls = view.apply(provider);
     }
 
     /** A new instance of a discovered plugin for one connector: a computed kind's source wraps a new provider of the same class. */
     static SourcePlugin fresh(SourcePlugin proto) throws ReflectiveOperationException {
         if (proto instanceof ComputedKindSource c) {
-            return new ComputedKindSource(c.provider.getClass().getDeclaredConstructor().newInstance());
+            return new ComputedKindSource(c.provider.getClass().getDeclaredConstructor().newInstance(), c.view);
         }
         return proto.getClass().getDeclaredConstructor().newInstance();
     }
@@ -58,7 +68,7 @@ public final class ComputedKindSource implements SourcePlugin {
 
     @Override
     public PluginManifest manifest() {
-        return new PluginManifest(provider.name(), "1.0", provider.kinds(), new SourceCapabilities(false, false, true, true));
+        return new PluginManifest(calls.name(), "1.0", calls.kinds(), new SourceCapabilities(false, false, true, true));
     }
 
     @Override
@@ -68,52 +78,52 @@ public final class ComputedKindSource implements SourcePlugin {
 
     @Override
     public Optional<EntityDocument> fetch(EntityRef ref) {
-        return provider.fetch(ref, AsOf.LATEST);
+        return calls.fetch(ref, AsOf.LATEST);
     }
 
     @Override
     public Optional<EntityDocument> fetch(EntityRef ref, AsOf asOf) {
-        return provider.fetch(ref, asOf);
+        return calls.fetch(ref, asOf);
     }
 
     @Override
     public boolean documents(String kind, AsOf asOf, Consumer<EntityDocument> sink) {
-        return provider.documents(kind, asOf, sink);
+        return calls.documents(kind, asOf, sink);
     }
 
     @Override
     public List<EntityHit> search(String kind, String text, int limit) {
-        return provider.search(kind, text, limit, AsOf.LATEST);
+        return calls.search(kind, text, limit, AsOf.LATEST);
     }
 
     @Override
     public List<EntityHit> search(String kind, String text, int limit, AsOf asOf) {
-        return provider.search(kind, text, limit, asOf);
+        return calls.search(kind, text, limit, asOf);
     }
 
     @Override
     public Optional<LocalDate> latestDate(String kind) {
-        return provider.latestDate(kind);
+        return calls.latestDate(kind);
     }
 
     @Override
     public Optional<String> dataVersion(String kind) {
-        return provider.dataVersion(kind, null);
+        return calls.dataVersion(kind, null);
     }
 
     @Override
     public Optional<String> dataVersion(String kind, LocalDate date) {
-        return provider.dataVersion(kind, date);
+        return calls.dataVersion(kind, date);
     }
 
     @Override
     public boolean dependsOn(String kind) {
-        return provider.dependsOn(kind);
+        return calls.dependsOn(kind);
     }
 
     @Override
     public Map<String, Object> cacheStats() {
-        return provider.stats();
+        return calls.stats();
     }
 
     @Override

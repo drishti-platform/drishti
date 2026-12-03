@@ -31,6 +31,7 @@ import com.ash.engine.Visibility;
 import com.ash.engine.host.Admission;
 import com.ash.engine.host.AnswerCache;
 import com.ash.engine.host.KeptImages;
+import com.ash.engine.host.Lifecycles;
 import com.ash.engine.host.Budget;
 import com.ash.engine.host.EngineFile;
 import com.ash.engine.host.EngineInstance;
@@ -60,7 +61,9 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * One engine id on this node: its JAR's registration, its engine file, the start checks' verdict, the binding of its inputs, and (when it
@@ -70,7 +73,10 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class HostedEngine implements AutoCloseable {
 
-    /** Guards the blocking work below (a ReentrantLock: synchronized would pin a virtual thread). */
+    /**
+     * Guards the swap of a generation's fields (instance, sessions, images, threads): held for field reads and writes only, never across a
+     * call of the engine's code (review D2: no engine code under a kernel lock; a ReentrantLock: synchronized would pin a virtual thread).
+     */
     private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
 
     /** One data-version look at a time (it runs asks and preparations: a ReentrantLock, as synchronized would pin a virtual thread). */
@@ -111,10 +117,54 @@ public final class HostedEngine implements AutoCloseable {
     private final Map<Sessions.Key, LakeInputs> inputsByKey = new ConcurrentHashMap<>();
     private volatile String isolation = "per-viewer";
     private volatile EngineInstance instance;
+    /**
+     * The generation's lifecycle gate (review D2): its own daemon thread, {@code drishti-engine-<id>-life}, on which create, init, start,
+     * suspend, resume and shutdown of the engine run, each bounded by {@code limits.start-timeout}. A new generation has a new gate.
+     */
+    private volatile Lifecycles gate;
+    /** The lifecycle transition running now, one at a time (a second is {@code ENG-5020} at once; a switch-off is never refused). */
+    private final AtomicReference<Busy> busy = new AtomicReference<>();
+    /** A transition running: which and since when. */
+    private record Busy(String step, long since) {}
+    /** Moves on at each switch-off: a boot whose create returns after it is discarded (its engine shut down, never used). */
+    private final AtomicLong generation = new AtomicLong();
+    /** The gates of lifecycle calls given up on after their bound (ENG-1017): while one still runs, its thread is left (counted). */
+    private final List<Lifecycles> lateGates = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** Why the last start failed before an instance existed (its create refused or late), in words; null otherwise. */
+    private volatile String startFailure;
+    /** The code of the last start's failure ({@code ENG-1017} late, {@code ENG-1009} not made, the engine's own), null when it did not fail. */
+    private volatile String failureCode;
+    /**
+     * The instance switched off while a call still held it (item 7.2): Admin reads "off" at once, and the engine's own shutdown runs in
+     * the generation's release, after the last call and after its sessions closed, never under a running ask.
+     */
+    private volatile EngineInstance switchedOff;
+    /** The host's hook for each new instance (the health board registers it at its creation, so Health reads "starting" from the first second). */
+    private volatile java.util.function.Consumer<EngineInstance> onInstance = x -> { };
+    /** A data-version look dispatched and not ended (one at a time; the host's watch thread never runs it itself, review D3). */
+    private final AtomicBoolean lookDispatched = new AtomicBoolean();
+    /** The schedule triggers whose asks run now (a fire while the last still runs is skipped, said in the log). */
+    private final Set<Object> firing = ConcurrentHashMap.newKeySet();
     private volatile HostContext context;
     private volatile Sessions sessions;
+    /**
+     * The engine's slice of the host's engines pool (design S2, section 4): its floor (its own, always given), its ceiling (with the loan
+     * from the pool) and the pool; set by the host at its start, before any generation is made ({@link #slice}).
+     */
+    private volatile Slice slice;
+    /** The live generation's budget: a slice of the engines pool, wired to its sessions' yields; null before the first start. */
+    private volatile Budget budget;
+    /** The snapshots pinned now (newest first), and the newest date they were derived from (a look re-pins only when it moves). */
+    private volatile String pinnedFor = "";
+
+    /** An engine's slice: its floor and ceiling in bytes, the pool it borrows from, and how they were resolved, in words. */
+    public record Slice(long floor, long ceiling, com.ash.engine.host.BudgetPool pool, String words) {}
     /** The engine's kept images (ENGINE_SPEC 18 rule 8): {@code <data>/engines/<id>/kept}, mapped through the kernel's FileMaps. */
     private volatile KeptImages kept;
+    /** The calls of the live generation (review D1): each ask that leases a session is counted; a switch-off drains them, then pins. */
+    private volatile CallsInFlight calls = new CallsInFlight();
+    /** Generations switched off while a call still held them: their sessions and images stay mapped until it ends (owner Q1). */
+    private final List<CallsInFlight> pinned = new java.util.concurrent.CopyOnWriteArrayList<>();
     /**
      * The host's answer cache (engine specification 13 rule 6), one for every engine of the host (null: off): a final answer kept by its
      * stamp (engine version, descriptor, options, the input stamps of the session that answered, the request with its visibility
@@ -122,8 +172,8 @@ public final class HostedEngine implements AutoCloseable {
      * entries leave when an instance starts or shuts down (an options change is a new instance), when their session closes or goes stale.
      */
     private final AnswerCache answers;
-    private final AtomicLong answerHits = new AtomicLong();
-    private final AtomicLong answerMisses = new AtomicLong();
+    private final AtomicLong cacheHits = new AtomicLong();
+    private final AtomicLong cacheMisses = new AtomicLong();
     /** The session key of the request on this thread: the input stamps a stamp names are that session's own (never another viewer's). */
     private static final ThreadLocal<Sessions.Key> ASKING = new ThreadLocal<>();
     /** A snapshot being prepared (a {@code prepare} ask running): since when, its control (the engine's stage words) and its end. */
@@ -239,9 +289,9 @@ public final class HostedEngine implements AutoCloseable {
         if (entry.state() == EngineLib.State.BLOCKED || !problems.isEmpty()) {
             return "blocked";
         }
-        EngineInstance i = instance;
+        EngineInstance i = current();
         if (i == null) {
-            return "off";
+            return booting() ? "starting" : startFailure != null ? "failed" : "off";
         }
         return switch (i.state()) {
             case RUNNING -> "running";
@@ -252,6 +302,48 @@ public final class HostedEngine implements AutoCloseable {
         };
     }
 
+    /**
+     * The live instance: null when there is none, or when it was switched off and only waits for its last call to end before the engine's
+     * own shutdown runs (item 7.2: Admin reads "off" from the first moment, and no ask reaches it).
+     */
+    private EngineInstance current() {
+        EngineInstance i = instance;
+        return i != null && i == switchedOff ? null : i;
+    }
+
+    /** True while a start (create, init, start) runs and its bound has not passed. */
+    boolean booting() {
+        Busy b = busy.get();
+        return b != null && ("start".equals(b.step()) || "init".equals(b.step()));     // a late one ends FAILED and clears it
+    }
+
+    /** "<engine> is starting (12 s)" while a start runs, else null. */
+    private String startingWords() {
+        Busy b = busy.get();
+        if (!booting() || b == null) {
+            return null;
+        }
+        return id + " is starting (" + Duration.ofNanos(System.nanoTime() - b.since()).toSeconds() + " s)";
+    }
+
+    /** Lifecycle calls of this engine given up on after their bound ({@code ENG-1017}) whose threads still run (left, daemon). */
+    public int stuckStarts() {
+        lateGates.removeIf(g -> !g.stuck());
+        return lateGates.size();
+    }
+
+    /** A lifecycle call given up on: its gate counted while its thread still runs. */
+    private void late(EngineException e, Lifecycles g) {
+        if ("ENG-1017".equals(e.code()) && g != null && !lateGates.contains(g)) {
+            lateGates.add(g);
+        }
+    }
+
+    /** The host's hook for each new instance: called once, as the instance is made, before its init runs. */
+    void onInstance(java.util.function.Consumer<EngineInstance> hook) {
+        onInstance = hook == null ? x -> { } : hook;
+    }
+
     /** Why it is in its state, in words (empty for running). */
     public String words() {
         if (entry.state() != EngineLib.State.RUNNING && entry.state() != EngineLib.State.OFF) {
@@ -260,9 +352,14 @@ public final class HostedEngine implements AutoCloseable {
         if (!problems.isEmpty()) {
             return problems.get(0).words();
         }
-        EngineInstance i = instance;
+        EngineInstance i = current();
         if (i == null) {
-            return id + " is switched off";
+            String starting = startingWords();
+            return starting != null ? starting : startFailure != null ? startFailure : id + " is switched off";
+        }
+        if (i.starting() || i.state() == LifecycleState.NEW || i.state() == LifecycleState.INITIALISED) {
+            String starting = startingWords();
+            return starting == null ? "" : starting;
         }
         if (i.state() == LifecycleState.SUSPENDED) {
             return i.suspendedBecause();
@@ -275,20 +372,28 @@ public final class HostedEngine implements AutoCloseable {
         if (entry.state() != EngineLib.State.RUNNING && entry.state() != EngineLib.State.OFF) {
             return entry.code();
         }
-        return problems.isEmpty() ? null : problems.get(0).code();
+        if (!problems.isEmpty()) {
+            return problems.get(0).code();
+        }
+        EngineInstance i = current();
+        if (i != null && i.quarantined()) {
+            return "ENG-5027";
+        }
+        return "failed".equals(state()) ? failureCode : null;
     }
 
     public LifecycleState lifecycle() {
-        EngineInstance i = instance;
+        EngineInstance i = current();
         return i == null ? LifecycleState.SHUTDOWN : i.state();
     }
 
     /** The instance's health (the host's correction of the engine's own verdict), or DOWN with the state's words when there is none. */
     public Health health() {
-        EngineInstance i = instance;
+        EngineInstance i = current();
         if (i == null) {
             String w = words();
-            return Health.down(Instant.now(), w == null || w.isBlank() ? state() : w);
+            Health down = Health.down(Instant.now(), w == null || w.isBlank() ? state() : w);
+            return instance == null ? down : withNotes(down);         // switched off, a call still running: its pinned memory said
         }
         return withNotes(i.health());
     }
@@ -307,6 +412,17 @@ public final class HostedEngine implements AutoCloseable {
     private Health withNotes(Health h) {
         List<String> extra = new ArrayList<>();
         preparing.keySet().stream().map(sn -> "preparing " + sn.text()).sorted().forEach(extra::add);
+        extra.addAll(calls.notes());                                    // switching off: calls in flight (review D1)
+        pinned.forEach(g -> extra.addAll(g.notes()));                   // switched off, a call still running: memory pinned (owner Q1)
+        EngineInstance i = current();
+        if (i != null && i.quarantined() && i.failure() != null && i.failure().startsWith("out of memory")) {
+            extra.add("out of memory met in a call of " + id + "; the cause may be elsewhere");   // owner Q4
+        }
+        int stuck = stuckStarts();
+        if (stuck > 0) {
+            extra.add(stuck + " lifecycle call" + (stuck == 1 ? "" : "s") + " of " + id + " did not end within its bound; "
+                    + (stuck == 1 ? "its thread is" : "their threads are") + " left running");
+        }
         extra.addAll(hostNotes.get());
         if (extra.isEmpty()) {
             return h;
@@ -322,7 +438,7 @@ public final class HostedEngine implements AutoCloseable {
 
     /** The engine's counters, or empty when there is no instance. */
     public EngineStats stats() {
-        EngineInstance i = instance;
+        EngineInstance i = current();
         return i == null ? EngineStats.empty(Instant.now()) : i.stats();
     }
 
@@ -338,6 +454,105 @@ public final class HostedEngine implements AutoCloseable {
     public long memoryBytes() {
         Sessions s = sessions;
         return s == null ? 0 : s.memoryBytes();
+    }
+
+    /** Sets this engine's slice of the engines pool (the host, at its start, before any generation is made). */
+    void slice(Slice s) {
+        slice = s;
+    }
+
+    /** The host found no room in the engines pool for this engine's explicit {@code memory-mb} ({@code ENG-1016}): off in words. */
+    void noRoom(String words) {
+        problems.add(new Problem("ENG-1016", words));
+    }
+
+    /** This engine's slice of the engines pool, or null before the host's start. */
+    public Slice slice() {
+        return slice;
+    }
+
+    /**
+     * The engine's memory as Admin shows it (design S2): its floor and ceiling, what it holds now, what of that it borrowed from the pool
+     * over its floor, its peak, how many reservations fitted only after something was given back and the last one's words, its refusals,
+     * the snapshots pinned; empty before the host gave it a slice.
+     */
+    public Map<String, Object> budgetView() {
+        Slice sl = slice;
+        if (sl == null) {
+            return Map.of();
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("floorBytes", sl.floor());
+        m.put("ceilingBytes", sl.ceiling() == Long.MAX_VALUE ? null : sl.ceiling());
+        m.put("how", sl.words());
+        Budget b = budget;
+        boolean live = b != null && current() != null && current().state() != LifecycleState.SHUTDOWN;
+        m.put("usedBytes", live ? b.used() : 0L);
+        m.put("borrowedBytes", live ? b.borrowed() : 0L);
+        m.put("peakBytes", b == null ? 0L : b.peak());
+        m.put("yields", b == null ? 0L : b.yields());
+        m.put("lastYield", b == null ? "" : b.lastYield());
+        m.put("refusals", b == null ? 0L : b.refusals());
+        m.put("memoryBytes", live ? memoryBytes() : 0L);                // what the sessions weigh (heap), beside what is reserved
+        KeptImages k = kept;
+        m.put("mappedBytes", live && k != null ? k.bytes() : 0L);       // the kept images mapped: node RAM outside the heap, never in the slice
+        Sessions s = sessions;
+        m.put("pinned", s == null || !live ? List.of() : s.pinned().stream().map(Snapshot::text).toList());
+        return m;
+    }
+
+    /**
+     * Pins the shared sessions of the newest dates the engine file names ({@code snapshot.pinned: { date: [latest, previous] }}, design S2):
+     * they stay while any warm session exists and yield last. Set at the start and again whenever the newest date moves; a date that
+     * leaves the list is warm from then on. No {@code pinned} key: nothing is pinned.
+     */
+    private void pinNewest() {
+        Sessions s = sessions;
+        Descriptor d = descriptor();
+        if (s == null || d == null || file == null) {
+            return;
+        }
+        Descriptor.Dimension dim = d.snapshot().stream().filter(x -> "date".equals(x.type())).findFirst().orElse(null);
+        List<String> words = dim == null ? List.of() : file.snapshot().pinnedOf(dim.name());
+        if (words.isEmpty()) {
+            return;
+        }
+        Optional<LocalDate> newest = latestDate();
+        String key = newest.map(LocalDate::toString).orElse("");
+        if (key.equals(pinnedFor)) {
+            return;
+        }
+        List<Snapshot> pins = new ArrayList<>();
+        for (String w : words) {
+            Optional<LocalDate> date = "latest".equals(w) ? newest : previousDate();
+            if (date.isPresent()) {
+                try {
+                    Snapshot snap = snapshot(d, Map.of(dim.name(), date.get().toString()));
+                    if (!pins.contains(snap)) {
+                        pins.add(snap);
+                    }
+                } catch (EngineException e) {
+                    LOG.info("engine {}: {} not pinned: {}", id, date.get(), e.getMessage());   // another snapshot dimension has no value
+                }
+            }
+        }
+        s.pin(pins);
+        pinnedFor = key;
+    }
+
+    /** Bytes kept mapped for calls that were running when the engine was switched off (owner Q1: pinned until they end or the node restarts). */
+    public long pinnedBytes() {
+        return pinned.stream().mapToLong(CallsInFlight::pinnedBytes).sum();
+    }
+
+    /** Calls still running in generations already switched off (their sessions and images pinned). */
+    public int pinnedCalls() {
+        return pinned.stream().mapToInt(CallsInFlight::held).sum();
+    }
+
+    /** The live generation's calls (package: the tests hold a call through it). */
+    CallsInFlight calls() {
+        return calls;
     }
 
     /** The engine's own log lines (its context's log) into the server's log, each once, as they are written. */
@@ -358,7 +573,7 @@ public final class HostedEngine implements AutoCloseable {
     /** This engine's part of the answer cache for Admin, Caches: entries, bytes, hits and misses since the start (zeros when off). */
     public long[] answerCache() {
         long[] mine = answers == null ? new long[2] : answers.of(id);
-        return new long[] {mine[0], mine[1], answerHits.get(), answerMisses.get()};
+        return new long[] {mine[0], mine[1], cacheHits.get(), cacheMisses.get()};
     }
 
     /** Drops this engine's kept answers ({@code date} null: all; else those of snapshots of that business date); the next asks run again. */
@@ -393,7 +608,7 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     EngineInstance instance() {
-        return instance;
+        return current();
     }
 
     /** The class loader of the engine's JAR (its own, under the JDK; the platform packages from the server), or null when not installed. */
@@ -403,127 +618,372 @@ public final class HostedEngine implements AutoCloseable {
 
     // ------------------------------------------------------------------------------------------------------------- the lifecycle
 
+    /**
+     * The lifecycle (review D2, I9B_KERNEL_STATE_DESIGN section 1): no engine code runs on the caller's thread or under a lock of the host.
+     * Each generation has its own gate ({@link Lifecycles}: one daemon thread, made before any class of the engine is touched); create,
+     * init, start, suspend, resume and shutdown run there, each bounded by {@code limits.start-timeout}. A call still running at its bound
+     * is late: the generation is FAILED in words ({@code ENG-1017}), its thread is left and counted ({@link #stuckStarts}), and the next
+     * start is a new generation on a new gate. One transition at a time: a second is {@code ENG-5020} at once; a switch-off is never refused.
+     */
+    private void enter(String step) throws EngineException {
+        Busy mine = new Busy(step, System.nanoTime());
+        if (!busy.compareAndSet(null, mine)) {
+            Busy b = busy.get();
+            String doing = b == null ? "busy" : switch (b.step()) {
+                case "init", "start" -> "starting";
+                case "suspend" -> "suspending";
+                case "resume" -> "resuming";
+                default -> "in " + b.step();
+            };
+            long s = b == null ? 0 : Duration.ofNanos(System.nanoTime() - b.since()).toSeconds();
+            throw new EngineException("ENG-5020", Kind.REFUSED, id + " is " + doing + " (" + s + " s); ask again", Map.of("step", step), null);
+        }
+    }
+
+    private void leave() {
+        busy.set(null);
+    }
+
     /** A new instance, initialised (NEW to INITIALISED); refused when the engine may not run or an instance is live. */
     public void init(String actor) throws EngineException {
+        enter("init");
+        try {
+            initNow(actor);
+        } finally {
+            leave();
+        }
+    }
+
+    /** INITIALISED to RUNNING; from nothing, after a shutdown or after a failure (a new generation) a new instance is made first. Bounded. */
+    public void start(String actor) throws EngineException {
+        enter("start");
+        try {
+            startNow(actor);
+        } finally {
+            leave();
+        }
+    }
+
+    /**
+     * The host's start of this engine (review D2): the start runs on a thread of its own, so the server's start never waits for engine
+     * code; this returns at once. Health and Admin read "starting (N s)" meanwhile, then running, or failed in words.
+     */
+    void boot() {
+        try {
+            enter("start");
+        } catch (EngineException e) {
+            return;                                                     // a transition runs already
+        }
+        background("boot", () -> {
+            try {
+                startNow("");
+            } catch (EngineException e) {
+                LOG.warn("engines: {} did not start: {} {}", id, e.code(), e.getMessage());
+            } catch (RuntimeException e) {
+                LOG.warn("engines: {} did not start: {}", id, e.toString());
+            } finally {
+                leave();
+            }
+        });
+    }
+
+    private void startNow(String actor) throws EngineException {
+        failureCode = null;
+        try {
+            startGeneration(actor);
+        } catch (EngineException e) {
+            failureCode = e.code();
+            throw e;
+        }
+    }
+
+    private void startGeneration(String actor) throws EngineException {
+        EngineInstance now = current();
+        if (now != null && now.state() == LifecycleState.FAILED) {
+            shutdown(actor);                                            // a failed or quarantined generation released; the start is a new one
+            now = null;
+        }
+        if (now == null || now.state() == LifecycleState.SHUTDOWN) {
+            initNow(actor);
+            now = instance;
+        }
+        EngineInstance i = now;
+        try {
+            transition(actor, "start", i::start);
+        } catch (EngineException e) {
+            late(e, gate);
+            throw e;
+        } finally {
+            onInstance.accept(i);                                       // the board polls again at once: RUNNING is never answered with the stale verdict of NEW
+        }
+        pinNewest();                                                    // the newest dates' shared sessions yield last (design S2)
+        prepareOn("start", null);                                       // 9.3: after RUNNING, the newest snapshot prepared before any user asks
+    }
+
+    private void initNow(String actor) throws EngineException {
+        if (!startable()) {
+            throw new EngineException(code() == null ? "ENG-5033" : code(), Kind.REFUSED, id + " cannot start: " + words());
+        }
+        EngineInstance now = current();
+        if (now != null && now.state() != LifecycleState.SHUTDOWN) {
+            throw new EngineException("ENG-5020", Kind.REFUSED, id + " is " + now.state() + "; init needs no live instance (shut it down first)");
+        }
+        long gen = generation.get();
+        Descriptor d = descriptor();
+        EngineJar jar = entry.jar();
+        Duration bound = file.limits().startTimeout();
+        Lifecycles life = new Lifecycles(id);                           // its thread made before any class of the engine is touched
+        startFailure = null;
+        Engine engine;
+        try {
+            engine = life.call("create", bound, () -> create(jar), this::discard);
+        } catch (EngineException e) {
+            late(e, life);
+            life.close();                                               // a late create ends on its own thread: the engine shut down there
+            startFailure = e.getMessage();
+            if (audit != null) {
+                audit.record(actor == null ? "" : actor, "engine-init-failed", "engine/" + id, "NEW: " + e.code() + " " + e.getMessage());
+            }
+            throw e;
+        }
+        SortedMap<String, Object> options = Params.options(d, file.options());
+        Path work = settings.workRoot().resolve(id);
+        try {
+            Files.createDirectories(work);
+        } catch (java.io.IOException e) {
+            life.close();
+            discard(engine);
+            throw new EngineException("ENG-1009", Kind.FAILED, id + ": its work folder " + work + " cannot be made: " + e.getMessage(), Map.of(), e);
+        }
+        int threads = file.limits().threads() > 0 ? file.limits().threads() : Math.max(1, Runtime.getRuntime().availableProcessors() / 2);
+        ExecutorService ex = Executors.newFixedThreadPool(threads, Thread.ofPlatform().daemon(true).name("drishti-engine-" + id + "-", 0).factory());
+        Slice sl = slice;
+        if (sl == null) {                                               // a host always sets it; never a share of the heap read here (G7)
+            life.close();
+            ex.shutdownNow();
+            discard(engine);
+            throw new EngineException("ENG-1016", Kind.FAILED, id + " has no memory slice: the host sets one at its start");
+        }
+        Budget b = sl.pool() == null ? new Budget(sl.floor()) : new Budget(sl.floor(), sl.ceiling(), sl.pool());
+        HostContext ctx = new HostContext(d, options, work, Clock.systemUTC(), ex, b, Map.of(), null, this::inputStamps);
+        EngineInstance inst = new EngineInstance(id, engine, jar.loader(), life, bound);
+        inst.onQuarantine(() -> quarantined(inst));
         lock.lock();
         try {
-            if (!startable()) {
-                throw new EngineException(code() == null ? "ENG-5033" : code(), Kind.REFUSED, id + " cannot start: " + words());
+            if (generation.get() != gen) {                              // switched off while it was made: never used
+                b.leave();
+                ex.shutdownNow();
+                life.close();
+                discard(engine);
+                throw new EngineException("ENG-5020", Kind.REFUSED, id + " was switched off while it started");
             }
-            EngineInstance now = instance;
-            if (now != null && now.state() != LifecycleState.SHUTDOWN) {
-                throw new EngineException("ENG-5020", Kind.REFUSED, id + " is " + now.state() + "; init needs no live instance (shut it down first)");
-            }
-            Descriptor d = descriptor();
-            EngineJar jar = entry.jar();
-            Engine engine;
-            try {
-                engine = jar.create(entry.engine());
-            } catch (ReflectiveOperationException | LinkageError e) {
-                throw new EngineException("ENG-1009", Kind.FAILED, id + " could not be made from " + jar.path().getFileName() + ": " + e, Map.of(), e);
-            }
-            SortedMap<String, Object> options = Params.options(d, file.options());
-            Path work = settings.workRoot().resolve(id);
-            try {
-                Files.createDirectories(work);
-            } catch (java.io.IOException e) {
-                throw new EngineException("ENG-1009", Kind.FAILED, id + ": its work folder " + work + " cannot be made: " + e.getMessage(), Map.of(), e);
-            }
-            int threads = file.limits().threads() > 0 ? file.limits().threads() : Math.max(1, Runtime.getRuntime().availableProcessors() / 2);
-            ExecutorService ex = Executors.newFixedThreadPool(threads, Thread.ofPlatform().daemon(true).name("drishti-engine-" + id + "-", 0).factory());
-            long budget = file.limits().memoryMb() > 0 ? file.limits().memoryMb() << 20 : Runtime.getRuntime().maxMemory() / 4;
-            HostContext ctx = new HostContext(d, options, work, Clock.systemUTC(), ex, new Budget(budget), Map.of(), null, this::inputStamps);
-            EngineInstance inst = new EngineInstance(id, engine, jar.loader());
+            gate = life;
             executor = ex;
             context = ctx;
+            calls = new CallsInFlight();                                 // a new generation: its own calls (an old one may still be pinned)
             admission = new Admission(file.limits().concurrent());
             instance = inst;
+            switchedOff = null;
             sessions = new Sessions(inst, file.snapshot().hot(), file.snapshot().viewers(), this::inputsFor, this::sessionClosed);
+            sessions.grace(Duration.ofSeconds(file.snapshot().graceSeconds()));   // snapshot.grace-seconds: the file's word, not the default
             Sessions pool = sessions;
+            b.yielding(pool.asYield());                                 // a reservation that does not fit asks these sessions for room first
+            // what the sessions weigh (memoryBytes: reserved or not) stays within the ceiling, or the pool when the slice names none:
+            // warm sessions no call holds leave first, least recently used (memory always wins over hot and the grace)
+            pool.target(Math.min(sl.ceiling(), sl.pool() == null ? sl.ceiling() : sl.pool().total()));
+            budget = b;
+            pinnedFor = "";
             kept = new KeptImages(settings.workRoot().getParent().resolve(id).resolve("kept"), d.id(), d.version(), ctx.descriptorHash(),
                     com.ash.engine.host.Stamping.options(options), session -> keyed(pool, session), HostedEngine::map,
                     (long) file.limits().diskGb() << 30);
             KeptImages images = kept;
             pool.onClose(images::release);                              // a closed session's leases end with it
             ctx.kept(images);
-            logged.set(0);
-            purgeAnswers(null);                                          // a new instance (a start, an options change) answers afresh
-            transition(actor, "init", () -> inst.init(ctx));
-
         } finally {
             lock.unlock();
         }
+        onInstance.accept(inst);                                        // the health board reads "starting" from here
+        logged.set(0);
+        purgeAnswers(null);                                              // a new instance (a start, an options change) answers afresh
+        try {
+            transition(actor, "init", () -> inst.init(ctx));
+        } catch (EngineException e) {
+            late(e, life);
+            throw e;
+        } finally {
+            onInstance.accept(inst);                                    // the board polls again at once: never "not initialised" from the poll made at NEW
+        }
     }
 
-    /** INITIALISED to RUNNING; from nothing (or after a shutdown) a new instance is made first. */
-    public void start(String actor) throws EngineException {
-        lock.lock();
+    /** The engine made from its JAR (on the gate: the first run of its static initialisers). */
+    private Engine create(EngineJar jar) throws EngineException {
         try {
-            EngineInstance now = instance;
-            if (now == null || now.state() == LifecycleState.SHUTDOWN) {
-                init(actor);
-                now = instance;
-            }
-            EngineInstance i = now;
-            transition(actor, "start", i::start);
-            prepareOn("start", null);                                   // 9.3: on start, the newest snapshot prepared before any user asks
+            return jar.create(entry.engine());
+        } catch (ReflectiveOperationException | LinkageError e) {
+            throw new EngineException("ENG-1009", Kind.FAILED, id + " could not be made from " + jar.path().getFileName() + ": " + e, Map.of(), e);
+        }
+    }
 
-        } finally {
-            lock.unlock();
+    /** An engine made but never used (its create returned late, or the engine was switched off meanwhile): shut down at once, at the boundary. */
+    private void discard(Engine engine) {
+        if (engine != null) {
+            new EngineInstance(id, engine, engineClassLoader()).shutdown();   // through the instance: the one boundary for engine calls (G5)
         }
     }
 
     /** RUNNING to SUSPENDED: new requests refused at once (ENG-5023), those in flight drain within the cancel latency; state and sessions kept. */
     public void suspend(String actor, String why) throws EngineException {
-        EngineInstance i = require("suspend");
-        Duration grace = descriptor().limits() == null || descriptor().limits().cancelLatency() == null ? Duration.ofSeconds(1) : descriptor().limits().cancelLatency();
-        String reason = (why == null || why.isBlank() ? "suspended" : why) + (actor == null || actor.isBlank() ? "" : " (by " + actor + " at " + Instant.now() + ")");
-        transition(actor, "suspend", () -> i.suspend(reason, grace, null));
+        enter("suspend");
+        try {
+            EngineInstance i = require("suspend");
+            Duration grace = cancelLatency();
+            String reason = (why == null || why.isBlank() ? "suspended" : why) + (actor == null || actor.isBlank() ? "" : " (by " + actor + " at " + Instant.now() + ")");
+            transition(actor, "suspend", () -> i.suspend(reason, grace, null));
+        } finally {
+            leave();
+        }
     }
 
     /** SUSPENDED to RUNNING: nothing reloaded, the same answers as before. */
     public void resume(String actor) throws EngineException {
-        EngineInstance i = require("resume");
-        transition(actor, "resume", i::resume);
-    }
-
-    /** Sessions closed, then the instance shut down and its threads released; harmless twice. The live outputs are forgotten. */
-    public void shutdown(String actor) {
-        lock.lock();
+        enter("resume");
         try {
-            EngineInstance i = instance;
-            if (i == null || i.state() == LifecycleState.SHUTDOWN) {
-                return;
-            }
-            Sessions s = sessions;
-            if (s != null) {
-                s.close();
-            }
-            KeptImages k = kept;
-            if (k != null) {
-                k.close();                                              // unmapped; the files stay for the next start to find
-            }
-            inputsByKey.clear();
-            viewers.clear();
-            purgeAnswers(null);
-            try {
-                transition(actor, "shutdown", () -> i.shutdown());
-            } catch (EngineException e) {
-                // shutdown never throws; recorded by transition
-            }
-            ExecutorService ex = executor;
-            if (ex != null) {
-                ex.shutdownNow();
-            }
-            outputs.forget(id);
-
+            EngineInstance i = require("resume");
+            transition(actor, "resume", i::resume);
         } finally {
-            lock.unlock();
+            leave();
         }
     }
 
+    /** The descriptor's cancel latency (one second when it names none): the bounded wait of a suspend and of a switch-off. */
+    private Duration cancelLatency() {
+        Descriptor d = descriptor();
+        return d == null || d.limits() == null || d.limits().cancelLatency() == null ? Duration.ofSeconds(1) : d.limits().cancelLatency();
+    }
+
+    /**
+     * The switch-off (review D1, owner Q1; item 7.2): Admin reads "off" and new asks are refused at once ({@code ENG-5023}, "switching
+     * off"); the calls in flight get the cancel latency to end, are cancelled through their controls, and get it again. The generation's
+     * release (its sessions closed, then the engine's own shutdown, then its kept images unmapped and its threads ended) runs at once when
+     * no call holds it; a call still running (one that ignores its cancel) holds it: it stays mapped, <b>pinned</b> ({@link #pinnedBytes},
+     * said in the health), and is released when the last such call ends, never under it: the engine's shutdown never runs under its own
+     * ask, and an unmap under a reading thread is a fault of the process. A start meanwhile is a new generation beside the pinned one. A
+     * start still running (a stuck init) is not waited for: its own thread shuts the engine down when it returns. Never refused, harmless
+     * twice. The live outputs are forgotten.
+     */
+    public void shutdown(String actor) {
+        EngineInstance i;
+        CallsInFlight held;
+        Sessions s;
+        KeptImages k;
+        ExecutorService ex;
+        Lifecycles life;
+        Budget bg;
+        LifecycleState from;
+        lock.lock();
+        try {
+            generation.incrementAndGet();                               // a create still running is discarded when it returns
+            i = current();
+            if (i == null || i.state() == LifecycleState.SHUTDOWN) {
+                startFailure = null;
+                return;
+            }
+            from = i.state();
+            switchedOff = i;                                            // "off" from this moment (item 7.2)
+            held = calls;
+            s = sessions;
+            k = kept;
+            ex = executor;
+            life = gate;
+            bg = budget;
+        } finally {
+            lock.unlock();
+        }
+        java.util.function.BooleanSupplier opening = () -> s != null && s.states().stream().anyMatch(x -> "opening".equals(x.state()));
+        boolean idle = held.stop(cancelLatency(), opening);           // no new ask; bounded wait, cancel, bounded wait
+        inputsByKey.clear();
+        viewers.clear();
+        purgeAnswers(null);
+        by = actor == null ? "" : actor;
+        since = Instant.now();
+        if (actor != null && !actor.isBlank() && audit != null) {
+            audit.record(actor, "engine-shutdown", "engine/" + id, from + " -> " + LifecycleState.SHUTDOWN);
+        }
+        if (!idle) {
+            pinned.add(held);
+            LOG.warn("engine {}: switched off with {} call(s) still running after twice its cancel latency; their sessions and kept images "
+                    + "stay mapped (pinned) and its shutdown waits until they end", id, held.held());
+        }
+        held.releaseWhenIdle(release(i, s, k, ex, life, held, true, bg), () -> k == null ? 0 : k.bytes(), opening);
+        outputs.forget(id);
+    }
+
+    /**
+     * An error of the virtual machine in a call quarantined {@code inst} (review D4, {@code ENG-5027}): on the thread that met it, its
+     * sessions are abandoned (each closes when the call that holds it ends, never under it), new asks are refused, and the generation's
+     * release runs when its last call ends: the sessions' memory and budget come back, the kept images are unmapped, the threads end. The
+     * instance stays FAILED in words ("out of memory met in a call of ...") until an administrator starts it again (a new generation).
+     */
+    private void quarantined(EngineInstance inst) {
+        if (instance != inst) {
+            return;
+        }
+        CallsInFlight held = calls;
+        Sessions s = sessions;
+        KeptImages k = kept;
+        ExecutorService ex = executor;
+        Budget bg = budget;
+        java.util.function.BooleanSupplier opening = () -> s != null && s.states().stream().anyMatch(x -> "opening".equals(x.state()));
+        boolean idle = held.stop(Duration.ZERO, opening);              // no new ask, no wait: the calls running are cancelled
+        if (s != null) {
+            s.abandon();
+        }
+        inputsByKey.clear();
+        purgeAnswers(null);
+        if (!idle && !pinned.contains(held)) {
+            pinned.add(held);
+        }
+        held.releaseWhenIdle(release(inst, s, k, ex, null, held, false, bg), () -> k == null ? 0 : k.bytes(), opening);
+        LOG.warn("engine {}: quarantined ({}); its sessions abandoned, its memory released when its last call ends", id, inst.failure());
+    }
+
+    /**
+     * The one release of a generation (a switch-off, a quarantine): its sessions closed (none is held any more), then the engine's own
+     * shutdown when {@code shut} (after its sessions, as the engine API says; bounded on its gate), then its kept images unmapped, its
+     * threads ended and its gate closed, and its budget leaves the engines pool (its sessions' bytes came back as they closed; what the
+     * engine itself still reserved stays counted until it releases it). Each step is harmless twice (a quarantined generation is released
+     * again when it is shut down).
+     */
+    private Runnable release(EngineInstance i, Sessions s, KeptImages k, ExecutorService ex, Lifecycles life, CallsInFlight held, boolean shut,
+            Budget bg) {
+        return () -> {
+            try {
+                if (s != null) {
+                    s.close();                                          // the calls ended: no session is held
+                }
+                if (shut && i != null) {
+                    i.shutdown();                                       // the engine's own shutdown: after its last call (item 7.2)
+                }
+                if (k != null) {
+                    k.close();                                          // unmapped; the files stay for the next start to find
+                }
+                if (ex != null) {
+                    ex.shutdownNow();
+                }
+                if (life != null) {
+                    life.close();
+                }
+                if (bg != null) {
+                    bg.leave();                                         // no longer lends nor borrows: the pool's other slices see its room
+                }
+            } finally {
+                pinned.remove(held);
+            }
+        };
+    }
+
     private EngineInstance require(String what) throws EngineException {
-        EngineInstance i = instance;
+        EngineInstance i = current();
         if (i == null) {
             throw new EngineException("ENG-5020", Kind.REFUSED, id + " has no instance; " + what + " needs one (start it first)");
         }
@@ -536,7 +996,8 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     private void transition(String actor, String what, Step step) throws EngineException {
-        LifecycleState from = instance == null ? LifecycleState.NEW : instance.state();
+        EngineInstance was = current();
+        LifecycleState from = was == null ? LifecycleState.NEW : was.state();
         try {
             step.run();
             by = actor == null ? "" : actor;
@@ -551,6 +1012,11 @@ public final class HostedEngine implements AutoCloseable {
             }
             throw e;
         }
+    }
+
+    /** Runs {@code work} on a virtual thread of this engine's own ({@code drishti-engine-<id>-<what>}): never on a thread of the host's. */
+    private Thread background(String what, Runnable work) {
+        return Thread.ofVirtual().name("drishti-engine-" + id + "-" + what).start(work);
     }
 
     /** Who made the last transition and when. */
@@ -614,7 +1080,7 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     private Answered doAsk(Ask ask, ViewerAccess viewer) throws EngineException {
-        EngineInstance i = instance;
+        EngineInstance i = current();
         if (i == null) {
             throw unavailable();
         }
@@ -661,53 +1127,67 @@ public final class HostedEngine implements AutoCloseable {
             String now = currentStamp(key, snapshot, request);
             entry = now == null ? null : cache.get(now);
             if (entry != null) {
-                answerHits.incrementAndGet();
+                cacheHits.incrementAndGet();
                 answer = entry.answer();
             }
         }
-        for (int attempt = 0; answer == null && attempt < 2; attempt++) {   // none kept: asked of a session (once more when its input moved)
-            // the first try waits (briefly) the open wait; the once more after a moved input waits for the successor's preparation up
-            // to the request's own deadline: a commit is never a reason to say "ask again" (a real timeout still is, in words)
-            Duration wait = attempt == 0 ? openWait(ask.requestClass()) : untilDeadline(ask.requestClass(), deadline);
-            if (mine != null) {
-                mine.control().set(control);                            // the stage the engine names while it prepares, for those who wait
-            } else if (attempt > 0 || !sessions.servesStale(key)) {
-                awaitPrepared(snapshot, wait);                          // no stale version answers meanwhile: wait for the preparation
+        CallsInFlight held = calls;                                     // review D1: a call that leases a session is counted
+        boolean entered = false;
+        if (answer == null) {
+            if (!held.enter(control)) {
+                throw new EngineException("ENG-5023", Kind.REFUSED, id + " is switching off; ask again when it is started");
             }
-            try (Admission.Permit permit = admission.admit(ask.requestClass(), id); Sessions.Lease lease = sessions.lease(key, control, wait, mine != null)) {
-                LakeInputs.CURRENT.set(control);
-                ASKING.set(key);
-                ASKING_SESSION.set(lease.session());
-                try {
-                    // the stamp after the lease: the session is open, so the stamp names the input versions it holds; a stamp naming a
-                    // source with no version is never kept nor served (two contents could share it)
-                    String stamp = cache == null || unversioned(lease.session()) ? null : context.stamp(snapshot, request).text();
-                    Flight got = stamp == null ? null : singleFlight(stamp, cache, control, () -> askSession(i, lease, request, control), snapshot);
-                    if (got == null) {
-                        answer = askSession(i, lease, request, control);
-                        forwardLog();
-                    } else {
-                        answer = got.answer();
-                        entry = got.kept();
-                    }
-                    if (lease.note() != null) {                         // a stale session answering while its successor opens (7.2 rule 4)
-                        List<String> notes = new ArrayList<>(answer.notes());
-                        notes.add(lease.note());
-                        answer = new Answer(answer.status(), answer.tables(), answer.missing(), answer.stamp(), notes);
-                    }
-                } finally {
-                    ASKING.remove();
-                    ASKING_SESSION.remove();
-                    LakeInputs.CURRENT.remove();
+            entered = true;
+        }
+        try {
+            for (int attempt = 0; answer == null && attempt < 2; attempt++) {   // none kept: asked of a session (once more when its input moved)
+                // the first try waits (briefly) the open wait; the once more after a moved input waits for the successor's preparation up
+                // to the request's own deadline: a commit is never a reason to say "ask again" (a real timeout still is, in words)
+                Duration wait = attempt == 0 ? openWait(ask.requestClass()) : untilDeadline(ask.requestClass(), deadline);
+                if (mine != null) {
+                    mine.control().set(control);                            // the stage the engine names while it prepares, for those who wait
+                } else if (attempt > 0 || !sessions.servesStale(key)) {
+                    awaitPrepared(snapshot, wait);                          // no stale version answers meanwhile: wait for the preparation
                 }
-            } catch (EngineException e) {
-                // an input moved past the version the session opened on (a capture, a seeding, the start's source systems): that session
-                // is out of service; the ask is made once more on a session of the new version (an interactive ask waits for the
-                // successor's preparation up to its own deadline, a preparation waits for its open), so neither a user nor a preparation is told "ask again" for a commit
-                if (attempt > 0 || !LakeInputs.movedSinceOpened(e)) {
-                    throw e;
+                try (Admission.Permit permit = admission.admit(ask.requestClass(), id); Sessions.Lease lease = sessions.lease(key, control, wait, mine != null)) {
+                    LakeInputs.CURRENT.set(control);
+                    ASKING.set(key);
+                    ASKING_SESSION.set(lease.session());
+                    try {
+                        // the stamp after the lease: the session is open, so the stamp names the input versions it holds; a stamp naming a
+                        // source with no version is never kept nor served (two contents could share it)
+                        String stamp = cache == null || unversioned(lease.session()) ? null : context.stamp(snapshot, request).text();
+                        Flight got = stamp == null ? null : singleFlight(stamp, cache, control, () -> askSession(i, lease, request, control), snapshot);
+                        if (got == null) {
+                            answer = askSession(i, lease, request, control);
+                            forwardLog();
+                        } else {
+                            answer = got.answer();
+                            entry = got.kept();
+                        }
+                        if (lease.note() != null) {                         // a stale session answering while its successor opens (7.2 rule 4)
+                            List<String> notes = new ArrayList<>(answer.notes());
+                            notes.add(lease.note());
+                            answer = new Answer(answer.status(), answer.tables(), answer.missing(), answer.stamp(), notes);
+                        }
+                    } finally {
+                        ASKING.remove();
+                        ASKING_SESSION.remove();
+                        LakeInputs.CURRENT.remove();
+                    }
+                } catch (EngineException e) {
+                    // an input moved past the version the session opened on (a capture, a seeding, the start's source systems): that session
+                    // is out of service; the ask is made once more on a session of the new version (an interactive ask waits for the
+                    // successor's preparation up to its own deadline, a preparation waits for its open), so neither a user nor a preparation is told "ask again" for a commit
+                    if (attempt > 0 || !LakeInputs.movedSinceOpened(e)) {
+                        throw e;
+                    }
+                    LOG.info("engine {}: {} {}: {}; asked once more on the new version", id, ask.outputs(), snapshot.text(), e.getMessage());
                 }
-                LOG.info("engine {}: {} {}: {}; asked once more on the new version", id, ask.outputs(), snapshot.text(), e.getMessage());
+            }
+        } finally {
+            if (entered) {
+                held.exit(control);                                     // the last call of a switched-off generation releases it
             }
         }
         Answer gated = OutputGate.apply(d, answer, viewer, binding);   // on every answer, kept or not
@@ -780,7 +1260,7 @@ public final class HostedEngine implements AutoCloseable {
         while (true) {
             AnswerCache.Kept have = cache.get(stamp);
             if (have != null) {
-                answerHits.incrementAndGet();
+                cacheHits.incrementAndGet();
                 return new Flight(have.answer(), have);
             }
             java.util.concurrent.CompletableFuture<Flight> flight = new java.util.concurrent.CompletableFuture<>();
@@ -788,7 +1268,7 @@ public final class HostedEngine implements AutoCloseable {
             if (other != null) {
                 Flight f = awaitFlight(other, control);
                 if (f != null) {
-                    answerHits.incrementAndGet();
+                    cacheHits.incrementAndGet();
                     return f;
                 }
                 continue;                                               // its owner stopped on its own deadline: one waiter owns it next
@@ -796,14 +1276,14 @@ public final class HostedEngine implements AutoCloseable {
             try {
                 have = cache.get(stamp);                                // put by an owner that ended between the first look and now
                 if (have != null) {
-                    answerHits.incrementAndGet();
+                    cacheHits.incrementAndGet();
                     Flight f = new Flight(have.answer(), have);
                     flight.complete(f);
                     return f;
                 }
                 Answer a = compute.run();
                 forwardLog();
-                answerMisses.incrementAndGet();
+                cacheMisses.incrementAndGet();
                 AnswerCache.Kept kept = cache.put(a, id, snapshot.text());   // under its own stamp; an interim answer is never kept
                 Flight f = new Flight(a, kept);
                 flight.complete(f);                                     // an interim answer too: the same question, the same answer
@@ -824,12 +1304,12 @@ public final class HostedEngine implements AutoCloseable {
      * Waits within this ask's deadline for another caller's computation of the same stamp: its answer; null when its owner stopped on
      * its own deadline or was interrupted (this caller may own it next); its failure rethrown otherwise.
      */
-    private static Flight awaitFlight(java.util.concurrent.CompletableFuture<Flight> f, HostControl control) throws EngineException {
+    private Flight awaitFlight(java.util.concurrent.CompletableFuture<Flight> f, HostControl control) throws EngineException {
         try {
-            if (control.deadline().equals(Instant.MAX)) {
-                return f.get();
-            }
-            long left = Math.max(1, Duration.between(Instant.now(), control.deadline()).toMillis());
+            // review D3: never unbounded; a control without a deadline waits at most the engine's request time
+            Instant until = control.deadline().equals(Instant.MAX) ? Instant.now().plusSeconds(Math.max(1, file.limits().requestSeconds()))
+                    : control.deadline();
+            long left = Math.max(1, Duration.between(Instant.now(), until).toMillis());
             return f.get(left, java.util.concurrent.TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -1416,18 +1896,82 @@ public final class HostedEngine implements AutoCloseable {
             }
         };
         if (!"start".equals(on)) {
-            Thread.ofVirtual().name("drishti-engine-" + id + "-" + on).start(work);
+            background(on, work);
             return;
         }
         // i9a heap A7: the start's preparations run one engine at a time (each reads its tables onto the heap; all at once filled it
-        // before anyone asked), and the start's other warm-up work waits for them (StartPreparations.busy)
+        // before anyone asked), and the start's other warm-up work waits for them (StartPreparations.busy). Review D3: a preparation
+        // holds the turn at most its trigger's max-wait; one still running then gives the turn up (it goes on, the engine says
+        // "preparing"), so an engine whose preparation never ends never stops another's
+        Duration turnFor = startTurn();
         com.ash.drishti.api.StartPreparations.Ticket turn = com.ash.drishti.api.StartPreparations.enqueue();
         startQueued = true;
-        Thread.ofVirtual().name("drishti-engine-" + id + "-" + on).start(() -> {
+        background(on, () -> {
             try {
-                turn.run(work);
+                turn.run(() -> {
+                    Thread running = background(on + "-asks", work);
+                    try {
+                        if (!running.join(turnFor)) {
+                            LOG.warn("engine {}: its preparation at start still runs after {} s; the next engine's turn begins (it goes on)", id,
+                                    turnFor.toSeconds());
+                        }
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
             } finally {
                 startQueued = false;
+            }
+        });
+    }
+
+    /** How long a preparation at start holds the turn: its {@code on: start} trigger's {@code max-wait}, else {@link #START_TURN}. */
+    private Duration startTurn() {
+        long ms = file.triggers().stream().filter(t -> "start".equals(t.on())).mapToLong(t -> millis(t.maxWait(), START_TURN.toMillis())).max()
+                .orElse(START_TURN.toMillis());
+        return Duration.ofMillis(Math.max(1, ms));
+    }
+
+    /** The turn of a preparation at start when its trigger names no {@code max-wait}. */
+    static final Duration START_TURN = Duration.ofMinutes(5);
+
+    /**
+     * The data-version look, dispatched from the host's watch thread to a thread of this engine (review D3): the watch thread never runs
+     * an engine's asks or preparations. One at a time: a look still running when the next poll comes is not stacked.
+     */
+    void lookSoon() {
+        if (lookDispatched.compareAndSet(false, true)) {
+            background("look", () -> {
+                try {
+                    lookAtDataVersions();
+                } catch (RuntimeException e) {
+                    LOG.warn("engines: looking at {}'s data versions failed: {}", id, e.toString());
+                } finally {
+                    lookDispatched.set(false);
+                }
+            });
+        }
+    }
+
+    /**
+     * A {@code schedule} trigger's asks, dispatched from the host's watch thread to a thread of this engine (review D3): a slow scheduled
+     * ask never stalls another engine's health poll or data-version look. A fire while the trigger's last asks still run is skipped.
+     */
+    void fireSoon(Object trigger, List<String> asks) {
+        if (!"running".equals(state())) {
+            return;
+        }
+        if (!firing.add(trigger)) {
+            LOG.info("engine {}: the scheduled asks {} still run; this fire is skipped", id, asks);
+            return;
+        }
+        background("schedule", () -> {
+            try {
+                runAsks(asks, RequestClass.BATCH);
+            } catch (EngineException | RuntimeException e) {
+                LOG.warn("engines: {}'s scheduled asks {} did not answer: {}", id, asks, e.getMessage());
+            } finally {
+                firing.remove(trigger);
             }
         });
     }
@@ -1441,6 +1985,10 @@ public final class HostedEngine implements AutoCloseable {
      * successor preparing) is not waited for: the date answers, noted.
      */
     public String preparingWords() {
+        String starting = startingWords();
+        if (starting != null) {
+            return starting;                                            // readiness waits for a start at most its bound (then FAILED in words)
+        }
         Sessions s = sessions;
         java.util.Set<String> answering = new java.util.HashSet<>();
         if (s != null) {
@@ -1512,10 +2060,11 @@ public final class HostedEngine implements AutoCloseable {
 
     private List<Snapshot> lookAtDataVersionsLocked() {
         Sessions s = sessions;
-        EngineInstance i = instance;
+        EngineInstance i = current();
         if (s == null || i == null || i.state() != LifecycleState.RUNNING) {
             return List.of();                                           // every running engine's sessions are watched; a trigger only adds its asks
         }
+        pinNewest();                                                    // the pin follows a new newest date
         List<Snapshot> stale = new ArrayList<>();
         java.util.Set<String> movedWatched = new java.util.HashSet<>();
         boolean prepareNow = false;
@@ -1566,7 +2115,7 @@ public final class HostedEngine implements AutoCloseable {
                 p[1] = nowMs;
                 if (first) {                                            // looked at again when the quiet period ends, not at the next poll
                     long wait = millis(trig.quiet(), 0) + 50;
-                    Thread.ofVirtual().name("drishti-engine-" + id + "-quiet").start(() -> {
+                    background("quiet", () -> {
                         try {
                             Thread.sleep(wait);
                             lookAtDataVersions();

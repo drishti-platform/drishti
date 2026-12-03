@@ -21,6 +21,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import math
+import re
 from pathlib import Path
 
 import pytest
@@ -338,13 +339,6 @@ def test_kupiec_against_the_chi_squared_distribution():
     assert q.kupiec_pof(12, 250)["light"] == "red"
 
 
-def test_drawdown_sharpe_and_concentration():
-    dd = q.max_drawdown([100, 120, 90, 95, 130, 70, 80])
-    assert dd["drawdown"] == -60 and dd["peak"] == 4 and dd["trough"] == 5
-    assert close(q.sharpe([1, -1, 1, -1, 2], 1), 0.4 / np.std([1, -1, 1, -1, 2], ddof=1))
-    assert q.hhi([5, -5]) == 0.5 and q.hhi([1, 0, 0]) == 1.0
-
-
 # ---- credit and FRTB ----------------------------------------------------------------------------------------------------
 
 def test_hazard_survival_and_cva():
@@ -362,9 +356,32 @@ def test_hazard_survival_and_cva():
     assert close(out["cva"], want, 1e-12)
 
 
-def test_frtb_aggregation_formulas():
-    assert close(q.frtb_bucket_charge([3, 4], 0.0), 5.0)
-    assert close(q.frtb_bucket_charge([3, 4], 0.5), math.sqrt(9 + 16 + 2 * 0.5 * 12))
-    assert close(q.frtb_bucket_charge([3, -4], 1.0), 1.0)
-    assert close(q.frtb_across_buckets([5, 5], [5, -5], 0.5), math.sqrt(50 - 2 * 0.5 * 25))
-    assert q.frtb_across_buckets([1, 1], [1, -1], 1.0) == 0.0
+# ---- no risk maths in the browser ---------------------------------------------------------------------------------------
+
+PRICING = {
+    "tenor_years", "month_code_years", "year_fraction", "brent", "newton", "norm_cdf", "norm_pdf", "norm_ppf",
+    "ZeroCurve", "df_from_zero", "zero_from_df", "forward_rate", "annuity", "par_swap_rate", "swap_pv", "bootstrap_par",
+    "bond_cashflows", "bond_price", "bond_yield", "bond_risk", "z_spread",
+    "black_scholes", "bs_greeks", "black76", "black76_greeks", "garman_kohlhagen", "gk_greeks", "bachelier",
+    "implied_vol", "fx_strike_from_delta", "smile_from_rr_bf", "svi_total_variance",
+    "close_to_close_vol", "parkinson_vol", "garman_klass_vol",
+    "historical_var", "expected_shortfall", "parametric_var", "kupiec_pof",     # the VaR functions and their backtest wait for the market-risk engine
+    "hazard_from_spread", "forward_hazards", "survival", "cva_from_profile",
+}
+
+
+def test_quant_holds_pricing_and_the_three_var_functions_only():
+    """The server computes drawdown, Sharpe, HHI and FRTB aggregation; VaR, ES, parametric VaR and Kupiec stay here until the
+    market-risk engine serves them (its Backtest has the one Kupiec: no third copy) (no second VaR implementation on the server). A new public name needs a decision."""
+    public = {n for n in dir(q) if not n.startswith("_") and getattr(getattr(q, n), "__module__", None) == q.__name__}
+    assert public == PRICING, f"added {sorted(public - PRICING)}, missing {sorted(PRICING - public)}"
+    assert set(q.__all__) == PRICING
+
+
+def test_the_risk_functions_are_gone_and_snippets_ask_the_server():
+    for gone in ("max_drawdown", "sharpe", "hhi", "frtb_bucket_charge", "frtb_across_buckets"):
+        assert not hasattr(q, gone), gone
+    for folder in ("tools/packgen/banking/snippets", "modules", "config/packs", "examples/packs"):
+        for f in (ROOT / folder).rglob("*.py"):
+            text = f.read_text(encoding="utf-8")
+            assert not re.search(r"\bq\.(max_drawdown|sharpe|hhi|frtb_\w+)\(", text), f

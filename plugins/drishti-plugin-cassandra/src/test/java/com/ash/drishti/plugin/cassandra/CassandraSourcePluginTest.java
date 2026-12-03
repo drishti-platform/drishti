@@ -128,6 +128,6 @@ class CassandraSourcePluginTest extends DatedSourceContract {
         assertThat(stats.open()).isPositive();
         assertThat(stats.inUse()).isZero();
         assertThat(stats.waiting()).isZero();
-        assertThat(p.health()).isEqualTo("UP");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP");
     }
 }

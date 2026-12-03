@@ -40,6 +40,8 @@ connectors:
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [event-country]
     settings:
+      layout:
+        event-country: { search: true }
       lake: newslake
       lake-tables: gdelt.event-country
       mode.event-country: effective

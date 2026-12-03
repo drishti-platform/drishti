@@ -100,7 +100,7 @@ class ConnectorProxyTest {
     @Test
     void theDetailShowsTheConnectorsProxyMaskedAndWhereItCameFrom(@TempDir Path dir) throws Exception {
         ConnectorManager m = manager(dir);
-        m.files().write("quotes", file("  proxy:\n    url: http://proxy.corp:3128\n    username: svc\n    password: ${PX_PW}\n    no-proxy: [.corp.example]\n"));
+        com.ash.drishti.server.SiteFiles.write(m.files(), "quotes", file("  proxy:\n    url: http://proxy.corp:3128\n    username: svc\n    password: ${PX_PW}\n    no-proxy: [.corp.example]\n"));
         Map<String, Object> d = m.detail("quotes");
         assertThat(proxyOf(d)).containsEntry("enabled", true).containsEntry("source", "connector").containsEntry("url", "http://proxy.corp:3128")
                 .containsEntry("username", "svc").containsEntry("password", "***").containsEntry("viaProxy", true);
@@ -111,8 +111,8 @@ class ConnectorProxyTest {
     void theSiteDefaultIsInheritedAndProxyNoneSaysSo(@TempDir Path dir) throws Exception {
         ConnectorManager m = manager(dir);
         SiteProxy.configure(Map.of("proxy.url", "http://site-proxy:8080", "proxy.no-proxy", "127.0.0.1"), false);
-        m.files().write("quotes", file(""));
-        m.files().write("direct", file("  proxy: none\n"));
+        com.ash.drishti.server.SiteFiles.write(m.files(), "quotes", file(""));
+        com.ash.drishti.server.SiteFiles.write(m.files(), "direct", file("  proxy: none\n"));
         assertThat(proxyOf(m.detail("quotes"))).containsEntry("source", "site").containsEntry("sourceLabel", "site default")
                 .containsEntry("viaProxy", false).containsKey("note");                         // 127.0.0.1 is on the site's no-proxy list
         assertThat(proxyOf(m.detail("direct"))).containsEntry("enabled", false).containsEntry("source", "disabled")
@@ -122,7 +122,7 @@ class ConnectorProxyTest {
     @Test
     void aConnectorOfAPluginWithoutHttpHasNoProxySection(@TempDir Path dir) throws Exception {
         ConnectorManager m = manager(dir);
-        m.files().write("plain", "plugin: feed\nsettings:\n  feed: ecb-estr\n");
+        com.ash.drishti.server.SiteFiles.write(m.files(), "plain", "plugin: feed\nsettings:\n  feed: ecb-estr\n");
         assertThat(proxyOf(m.detail("plain"))).isNotNull();            // feed speaks HTTP
         assertThat(m.plugins()).filteredOn(p -> "feed".equals(p.get("name"))).singleElement().satisfies(p -> assertThat(p.get("proxy")).isEqualTo(true));
     }

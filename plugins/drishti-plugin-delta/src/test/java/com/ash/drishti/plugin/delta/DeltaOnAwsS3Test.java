@@ -129,6 +129,8 @@ class DeltaOnAwsS3Test extends DatedSourceContract {
         System.setProperty("aws.secretAccessKey", e.secretKey());
         Map<String, String> s = template(Map.of("AWS_REGION", "us-east-1"));
         s.keySet().removeIf(k -> k.startsWith("layout."));                 // the risk kinds' layouts: the fixture lake has its own tables
+        s.put("layout.trade.search", "true");
+        s.put("layout.counterparty.search", "true");
         s.put("domain", "desk");                                            // the fixture's domain in place of the risk one
         s.put("mode.counterparty", "effective");
         s.put("source-name", "delta-s3");

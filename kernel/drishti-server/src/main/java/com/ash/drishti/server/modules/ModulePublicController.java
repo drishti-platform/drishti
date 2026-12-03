@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * What the server tells the console and its peers about the modules it booted (KERNEL_AND_MODULES.md sections 4.7 and 14.2.1):
+ * What the server tells the console and its peers about the modules it booted (KERNEL_AND_MODULES.md section 4.7):
  * {@code /api/v1/modules/…} for every signed-in person (what a saved artefact needs, a console path's route), {@code /public/modules/…}
  * for the console (the console parts, the manifests a distribution reads), and {@code /api/v1/net/modules/status} for the cluster's nodes.
  * Nothing here changes a module: a module is a file beside the server and a restart. Every read is over the boot result

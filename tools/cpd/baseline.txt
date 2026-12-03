@@ -1,4 +1,4 @@
 # Duplicated lines per language (tools/duplicates.py). Only ever lowered: python3 tools/duplicates.py --write
-java 3560
-javascript 560
-python 284
+java 3470
+javascript 394
+python 245

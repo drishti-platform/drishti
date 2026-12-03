@@ -100,6 +100,7 @@ def _repo(tmp_path: Path) -> Path:
 
 def test_the_cache_builds_once_per_hash(tmp_path, monkeypatch):
     r = _repo(tmp_path)
+    monkeypatch.delenv("DRISHTI_LAKE_HASH", raising=False)
     monkeypatch.setenv("DRISHTI_LAKE_CACHE", str(tmp_path / "cache"))
     built = []
 
@@ -160,10 +161,11 @@ def test_the_java25_list_names_real_modules_and_tests():
 
 
 def test_the_key_changes_with_the_loader(tmp_path, monkeypatch):
-    """F10: a Lake re-pin, a changed pin or wheel, and a rebuilt loader jar under the same version each make a new cache hash."""
+    """F10: a Lake re-pin, a changed pin or wheel, and a development loader classpath each make a new cache hash."""
     import zipfile
     r = _repo(tmp_path)
     monkeypatch.delenv("LAKE_CLASSPATH", raising=False)
+    monkeypatch.delenv("DRISHTI_LAKE_HASH", raising=False)       # the drill exports it (a copy has no .git): these tests compute the hash
     (r / "pom.xml").write_text("<p><drishti.lake.version>0.9.0</drishti.lake.version></p>")
     (r / "lib" / "wheels").mkdir(parents=True)
     (r / "lib" / "lake-wheel.pin").write_text("ref=v0.9.0\nversion=0.9.0\nsha256=x\n")
@@ -182,8 +184,16 @@ def test_the_key_changes_with_the_loader(tmp_path, monkeypatch):
     new()
     (r / "lib" / "lake-wheel.pin").write_text("ref=v0.9.1\nversion=0.9.0\nsha256=y\n")
     new()                                                                   # the pin
-    for body in (b"loader one", b"loader two"):                             # the loader jar, same version
-        with zipfile.ZipFile(r / "lib" / "drishti-server-1-exec.jar", "w") as z:
-            z.writestr("BOOT-INF/lib/lake-load-0.9.1-SNAPSHOT.jar", body)
-        new()
+    jar = r / "lib" / "drishti-server-1-exec.jar"                           # a built jar's bytes are never part of the key (two builds of one commit differ)
+    before = lake_cache.source_hash(r)
+    with zipfile.ZipFile(jar, "w") as z:
+        z.writestr("BOOT-INF/lib/lake-load-0.9.1-SNAPSHOT.jar", b"loader one")
+    assert lake_cache.source_hash(r) == before
+    dev = tmp_path / "lake-classes"                                          # a development LAKE_CLASSPATH: its files' names and sizes
+    dev.mkdir()
+    (dev / "Loader.class").write_bytes(b"one")
+    monkeypatch.setenv("LAKE_CLASSPATH", str(dev))
+    new()
+    (dev / "Loader.class").write_bytes(b"longer")
+    new()
     assert lake_cache.source_hash(r) == lake_cache.source_hash(r)

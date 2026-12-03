@@ -3,7 +3,7 @@
 #        delegated = takes the principal but names no gate itself: the gate sits in a service it calls (to be proven by the i10 matrix test);
 #        none = no row data; the note says why. A new controller must be added here, with a reason when it is none.
 # format: class<TAB>path<TAB>note
-gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/admin/ArtifactController.java	
+gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/admin/ArtifactAdminController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/admission/AdmissionController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/alerts/AlertController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/api/AccessController.java	
@@ -86,7 +86,7 @@ gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/collab/ShareCon
 delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/collab/thread/ThreadController.java	gate in a called service: prove in the i10 matrix test
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/compute/ComputeController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/compute/ReactiveController.java	
-gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/connectors/ConnectorController.java	
+gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/connectors/ConnectorAdminController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/connectors/ConnectorTypeReadmeController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/connectors/IndexReloadController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/console/ConsoleController.java	

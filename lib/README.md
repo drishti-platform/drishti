@@ -47,8 +47,8 @@ An upgrade keeps this folder; Drishti's server jar never goes here (one found he
 
 The build and the release bundle put Drishti Risk's two engine JARs (`drishti-risk-market-<version>.jar`, `drishti-risk-ccr-<version>.jar`) here: VaR runs in the module's own code as shipped and asks these engines when `DRISHTI_VAR_ROUTE=engine` / `DRISHTI_VAR_CONSUMERS_ROUTE=engine`. An upgrade replaces these two (any older `drishti-risk-*.jar` goes) and keeps every other JAR.
 
-An engine JAR is built outside Drishti against drishti-engine's `engine-api`, read once at start in a class loader of its own, and sees
+An engine JAR is built outside Drishti against drishti-engine's `engine-api` (engine API 0.1.1; an engine whose descriptor says an older API than its classes use is refused), read once at start in a class loader of its own, and sees
 only the platform packages the server provides and its own classes. Each engine is bound from `config/engines/<id>.yaml`; Admin → Engines
-lists each JAR with its SHA-384, its engines and versions. Restart after a change. Only administrators should write here: what is in it runs
+lists each JAR with its SHA-384, its engines and versions. A JAR that references `System.exit`, `Runtime.exit` or `Runtime.halt` is refused at discovery (`ENG-1018`). Restart after a change. Only administrators should write here: what is in it runs
 inside the server (trust `folder`); under `drishti.engine-lib.trust: pinned` an engine also needs its version and SHA-384 in its engine file.
 The repository keeps the folder empty. Details: docs/architecture/ENGINES_IN_DRISHTI.md.

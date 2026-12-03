@@ -127,7 +127,7 @@ class NewsSourcePluginTest {
     void anXxeAttemptIsRefusedAndReadsNothing() {
         NewsSourcePlugin p = plugin(Map.of());
         assertThatThrownBy(() -> doc(p, "NEWS-Evil")).hasMessageContaining("not a readable RSS");
-        assertThat(p.health()).startsWith("DOWN");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN");
     }
 
     @Test
@@ -142,7 +142,7 @@ class NewsSourcePluginTest {
         NewsSourcePlugin p = plugin(Map.of("retries", "1"));
         assertThatThrownBy(() -> doc(p, "NEWS-Slow")).hasMessageContaining("timed out");
         assertThat(fake.calls("Slow")).isEqualTo(2);
-        assertThat(p.health()).startsWith("DOWN");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN");
     }
 
     @Test
@@ -150,7 +150,7 @@ class NewsSourcePluginTest {
         NewsSourcePlugin p = plugin(Map.of("retries", "2"));
         assertThat(titles(doc(p, "NEWS-Flaky"))).isNotEmpty();
         assertThat(fake.calls("Flaky")).isEqualTo(3);
-        assertThat(p.health()).isEqualTo("UP");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP");
         NewsSourcePlugin q = plugin(Map.of("retries", "1"));
         assertThat(titles(doc(q, "NEWS-Limited"))).isNotEmpty();         // one 429 then ok
     }
@@ -159,10 +159,10 @@ class NewsSourcePluginTest {
     void aServerThatKeepsFailingGivesUpAndReportsDownUntilItRecovers() throws Exception {
         NewsSourcePlugin p = plugin(Map.of("retries", "0", "cache-ttl-seconds", "60"));
         assertThatThrownBy(() -> doc(p, "NEWS-Forbidden")).hasMessageContaining("HTTP 403");
-        assertThat(p.health()).startsWith("DOWN: HTTP 403");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN: HTTP 403");
         assertThat(fake.calls("Forbidden")).isEqualTo(1);               // a 403 is not repeated
         doc(p, "NEWS-Acme");
-        assertThat(p.health()).isEqualTo("UP");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP");
     }
 
     @Test
@@ -191,7 +191,7 @@ class NewsSourcePluginTest {
         NewsSourcePlugin p = plugin(Map.of());
         assertThat(p.manifest().kinds()).containsExactly("news");
         assertThat(p.manifest().capabilities().dated()).isFalse();
-        assertThat(p.health()).startsWith("UP");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP");
         EntityDocument d = p.fetch(EntityRef.of("news", "NEWS-Acme")).orElseThrow();
         assertThat(d.ref()).isEqualTo(EntityRef.of("news", "NEWS-Acme"));
         assertThat(d.provenance().source()).isEqualTo("news");

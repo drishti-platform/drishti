@@ -111,13 +111,32 @@ class EngineRegistryTest {
     }
 
     final List<String> audited = new ArrayList<>();
+    /** The switch ledger's engine entries of this node (what Admin records after an apply: {@link #admin}). */
+    final Map<String, com.ash.drishti.identity.SwitchLedger.Entry> ledger = new java.util.concurrent.ConcurrentHashMap<>();
+
+    final com.ash.drishti.server.switches.Switchboard board = new com.ash.drishti.server.switches.Switchboard() {
+        @Override
+        public java.util.Optional<com.ash.drishti.identity.SwitchLedger.Entry> engine(String id) {
+            return java.util.Optional.ofNullable(ledger.get(id));
+        }
+
+        @Override
+        public java.util.Optional<com.ash.drishti.identity.SwitchLedger.Entry> connector(String name) {
+            return java.util.Optional.empty();
+        }
+
+        @Override
+        public String node() {
+            return "n-aaaaaaaaaa";
+        }
+    };
 
     EngineRegistry registry(Map<String, Object> props, Fake... fakes) {
         StandardEnvironment env = new StandardEnvironment();
         env.getPropertySources().addFirst(new MapPropertySource("Config resource 'file [" + dir.resolve("engines") + "/var.yaml]' via location 'x'", props));
         EngineCatalogue c = EngineCatalogue.load();
         EngineFiles files = new EngineFiles(dir.resolve("engines"), n -> null);
-        return new EngineRegistry(c, new EngineSwitches(c, env), files, new EngineHistory(dir.resolve("history.jsonl")),
+        return new EngineRegistry(c, new EngineSwitches(c, env), files, board, new EngineHistory(dir.resolve("history.jsonl")),
                 new com.ash.drishti.identity.AuditLog() {
                     @Override
                     public void record(String actor, String action, String subject, String detail) {
@@ -132,8 +151,18 @@ class EngineRegistryTest {
                 List.of(fakes));
     }
 
-    static Fake[] all() {
-        return new Fake[] {new Fake("var"), new Fake("exposure"), new Fake("sensitivities"), new Fake("frtb-sa"), new Fake("simm"), new Fake("memory-lake")};
+    final List<Fake> made = new ArrayList<>();
+
+    Fake[] all() {
+        Fake[] f = {new Fake("var"), new Fake("exposure"), new Fake("sensitivities"), new Fake("frtb-sa"), new Fake("simm"), new Fake("memory-lake")};
+        made.addAll(List.of(f));
+        return f;
+    }
+
+    /** Every fake's thread ends with its test, so no test counts another's threads (the counts are by thread name, JVM-wide). */
+    @org.junit.jupiter.api.AfterEach
+    void stopTheFakes() {
+        made.stream().filter(x -> x.thread != null).forEach(Fake::stop);
     }
 
     @Test
@@ -150,7 +179,7 @@ class EngineRegistryTest {
         assertThat(f[0].memoryBytes()).isEqualTo(64L << 20);
         assertThatThrownBy(() -> r.enter("exposure")).isInstanceOf(EngineOffException.class)
                 .hasMessageContaining("DRS-1020 Exposure is not running on this server");
-        r.apply(List.of(new EngineRegistry.Change("var", false)), "tidy", "ann", false, true, null);
+        r.apply(List.of(new EngineRegistry.Change("var", false)), "tidy", "ann", false, true);
         assertThat(ComputeEngine.threadsNamed(f[0].threadPrefixes())).as("its threads end").isZero();
     }
 
@@ -158,25 +187,25 @@ class EngineRegistryTest {
     void theDependenciesAreEnforcedWithWordsAndTheFlagsAddWhatIsNeeded() {
         Fake[] f = all();
         EngineRegistry r = registry(Map.of(), f);
-        assertThatThrownBy(() -> r.apply(List.of(new EngineRegistry.Change("var", false)), "market-risk elsewhere", "ann", false, false, null))
+        assertThatThrownBy(() -> r.apply(List.of(new EngineRegistry.Change("var", false)), "market-risk elsewhere", "ann", false, false))
                 .isInstanceOf(DrishtiException.class).extracting(e -> ((DrishtiException) e).errorCode()).isEqualTo(ErrorCode.ENGINE_DEPENDENCY);
-        assertThatThrownBy(() -> r.apply(List.of(new EngineRegistry.Change("sensitivities", false)), "x", "ann", false, false, null))
+        assertThatThrownBy(() -> r.apply(List.of(new EngineRegistry.Change("sensitivities", false)), "x", "ann", false, false))
                 .hasMessageContaining("Sensitivities is needed by FRTB-SA and SIMM on this server. Turn them off first, or all three together.");
         assertThat(r.running("var")).as("nothing changed").isTrue();
         // FRTB-SA off, then VaR off: allowed; FRTB-SA on again is refused while VaR is off
-        r.apply(List.of(new EngineRegistry.Change("frtb-sa", false), new EngineRegistry.Change("var", false)), "capital on node b", "ann", false, false, null);
-        assertThatThrownBy(() -> r.apply(List.of(new EngineRegistry.Change("frtb-sa", true)), "back", "ann", false, false, null))
+        r.apply(List.of(new EngineRegistry.Change("frtb-sa", false), new EngineRegistry.Change("var", false)), "capital on node b", "ann", false, false);
+        assertThatThrownBy(() -> r.apply(List.of(new EngineRegistry.Change("frtb-sa", true)), "back", "ann", false, false))
                 .hasMessageContaining("FRTB-SA needs VaR on this server: its scopes (desks, books, limit letters) are VaR's")
                 .hasMessageContaining("Turn on VaR first, or both together.");
-        var out = r.apply(List.of(new EngineRegistry.Change("frtb-sa", true)), "back", "ann", true, false, null);
+        var out = r.apply(List.of(new EngineRegistry.Change("frtb-sa", true)), "back", "ann", true, false);
         assertThat(out).extracting(EngineRegistry.Outcome::engine).containsExactly("var", "frtb-sa");
         assertThat(r.running("frtb-sa")).isTrue();
-        out = r.apply(List.of(new EngineRegistry.Change("sensitivities", false)), "x", "ann", false, true, null);
+        out = r.apply(List.of(new EngineRegistry.Change("sensitivities", false)), "x", "ann", false, true);
         assertThat(out).extracting(EngineRegistry.Outcome::engine).containsExactly("simm", "frtb-sa", "sensitivities");
         assertThat(r.history().newestFirst(50)).anyMatch(c -> "refused".equals(c.outcome()) && c.detail().contains("needed by"));
         assertThat(audited).anyMatch(a -> a.startsWith("engine-refused engine/var"));
         assertThat(audited).anyMatch(a -> a.startsWith("engine-disabled engine/sensitivities ann"));
-        assertThatThrownBy(() -> r.apply(List.of(new EngineRegistry.Change("var", true)), " ", "ann", false, false, null))
+        assertThatThrownBy(() -> r.apply(List.of(new EngineRegistry.Change("var", true)), " ", "ann", false, false))
                 .hasMessageContaining("give a reason");
     }
 
@@ -197,7 +226,7 @@ class EngineRegistryTest {
         AutoCloseable inFlight = r.enter("exposure");
         CountDownLatch done = new CountDownLatch(1);
         Thread.ofVirtual().start(() -> {
-            r.apply(List.of(new EngineRegistry.Change("exposure", false)), "moved to node b", "ann", false, false, null);
+            r.apply(List.of(new EngineRegistry.Change("exposure", false)), "moved to node b", "ann", false, false);
             done.countDown();
         });
         Thread.sleep(150);
@@ -209,37 +238,53 @@ class EngineRegistryTest {
         assertThat(f[1].stops).isEqualTo(1);
         assertThat(f[1].memoryBytes()).isZero();
         assertThat(r.history().newestFirst(1).get(0).detail()).contains("1 request(s) in flight finished; 64 MB released");
-        r.apply(List.of(new EngineRegistry.Change("exposure", true)), "back", "ann", false, false, null);
+        r.apply(List.of(new EngineRegistry.Change("exposure", true)), "back", "ann", false, false);
         r.enter("exposure").close();
     }
 
     @Test
-    void theInMemoryLakeOnIsWrittenAndWaitsForARestart() throws Exception {
+    void theInMemoryLakeOnIsRecordedInTheLedgerAndWaitsForARestart() throws Exception {
         Fake[] f = all();
         EngineRegistry r = registry(Map.of(), f);
-        var out = r.apply(List.of(new EngineRegistry.Change("memory-lake", true)), "news feed must not touch disk", "a.sinha", false, false, null);
+        var out = r.apply(List.of(new EngineRegistry.Change("memory-lake", true)), "news feed must not touch disk", "a.sinha", false, false);
         assertThat(out.get(0).outcome()).isEqualTo("restart needed");
         assertThat(r.restartNeeded("memory-lake")).contains("by a.sinha");
         assertThat(r.state("memory-lake")).isEqualTo(EngineRegistry.State.OFF);
-        assertThat(Files.readString(dir.resolve("engines/memory-lake.yaml"))).contains("enabled: ${DRISHTI_MEMORY_LAKE_ENABLED:true}")
-                .contains("reason: \"news feed must not touch disk\"").doesNotContain("stores:");
+        assertThat(out.get(0).detail()).isEqualTo("recorded in the switch ledger; it starts at the next restart");
+        assertThat(dir.resolve("engines/memory-lake.yaml")).as("no engine file is written").doesNotExist();
+        assertThat(r.ledgerNode()).as("the grantee Admin records the entry for").isEqualTo("n-aaaaaaaaaa");
     }
 
     @Test
-    void anEditByHandTakesEffectAndLandsInHistoryWithoutANameOrReason() throws Exception {
+    void anEditByHandTakesEffectWithoutALedgerEntryAndIsRecordedButNotAppliedUnderOne() throws Exception {
         Fake[] f = all();
         EngineRegistry r = registry(Map.of(), f);
-        r.apply(List.of(new EngineRegistry.Change("simm", false)), "IM on ccr-1 only", "ann", false, false, null);
-        Path file = dir.resolve("engines/simm.yaml");
-        String text = Files.readString(file, StandardCharsets.UTF_8);
-        Files.writeString(file, text.replace("${DRISHTI_SIMM_ENABLED:false}", "${DRISHTI_SIMM_ENABLED:true}"));
+        String shipped;
+        try (var in = EngineFiles.class.getClassLoader().getResourceAsStream("engines/simm.yaml")) {
+            shipped = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        Path file = Files.createDirectories(dir.resolve("engines")).resolve("simm.yaml");
+        Files.writeString(file, shipped.replace("${DRISHTI_SIMM_ENABLED:true}", "${DRISHTI_SIMM_ENABLED:false}"));
         r.scan();
-        assertThat(r.running("simm")).isTrue();
+        assertThat(r.running("simm")).as("no ledger entry: the file's edit takes effect").isFalse();
         var last = r.history().newestFirst(1).get(0);
-        assertThat(last.change()).isEqualTo("edited in the file (on)");
+        assertThat(last.change()).isEqualTo("edited in the file (off)");
         assertThat(last.who()).isEmpty();
         assertThat(last.why()).isEmpty();
         assertThat(last.outcome()).isEqualTo("live");
+
+        r.apply(List.of(new EngineRegistry.Change("simm", true)), "IM back on this node", "ann", false, false);
+        ledger.put("simm", new com.ash.drishti.identity.SwitchLedger.Entry("engine", "simm", "n-aaaaaaaaaa", true, "IM back on this node", "ann", 1,
+                "n-aaaaaaaaaa", java.time.Instant.now()));                      // what Admin records after the apply
+        assertThat(r.running("simm")).isTrue();
+        Files.writeString(file, shipped.replace("${DRISHTI_SIMM_ENABLED:true}", "${DRISHTI_SIMM_ENABLED:false}") + "# off again by hand\n");
+        r.scan();
+        assertThat(r.running("simm")).as("the ledger's entry stays in force").isTrue();
+        last = r.history().newestFirst(1).get(0);
+        assertThat(last.change()).isEqualTo("edited in the file (off)");
+        assertThat(last.outcome()).isEqualTo("not applied");
+        assertThat(last.detail()).contains("the switch ledger's entry (on, by ann").contains("stays in force");
+        assertThat(audited).anyMatch(a -> a.startsWith("engine-file-edited engine/simm"));
     }
 
     /** Admin -> Engines' answer within its budget (owner 2026-11-09: the page took "forever"): one engine's figures slow on purpose. */

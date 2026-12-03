@@ -308,7 +308,7 @@ def test_edit_test_save_disable_and_uninstall_is_the_only_way_out(browser, conn_
     dlg.get_by_role("button", name=re.compile("Show what changed")).first.click()
     dlg.locator("[data-diff]:not([hidden])").wait_for()
     diff = dlg.locator("[data-diff]").inner_text()
-    assert "--- 2026" in diff and "+++ current file" in diff and "+ description: Orders database" in diff and "+   pool-size: 12" in diff
+    assert "--- 2026" in diff and "+++ current text" in diff and "+ description: Orders database" in diff and "+   pool-size: 12" in diff
     dlg.locator("[data-close]").click()
 
     # --- disable and enable from the list (nothing uses it: no question)

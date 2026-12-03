@@ -38,28 +38,21 @@ from playwright.sync_api import expect, sync_playwright  # noqa: E402
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import clean, open_report, settled, sign_in  # noqa: E402
 from bi_report_stack import CONSOLE_URL  # noqa: E402
-from dist_stack import REPORT, DistStack  # noqa: E402
+from dist_stack import GROUP, REPORT, mail_stack  # noqa: E402
 from fake_smtp import FakeSmtp  # noqa: E402
 
-@pytest.fixture(scope="module")
-def smtp():
-    s = FakeSmtp().start()
-    yield s
-    s.stop()
+#: one own stack with test_wave_d_browser.py (dist_stack.GROUP: one worker, one start)
+pytestmark = pytest.mark.xdist_group(GROUP)
 
 
 @pytest.fixture(scope="module")
-def stack(tmp_path_factory, smtp):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    s = DistStack(tmp_path_factory.mktemp("dist"), smtp.port)
-    try:
-        s.start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
-    yield s
-    s.close()
+def stack(request, tmp_path_factory):
+    yield from mail_stack(request, tmp_path_factory)
+
+
+@pytest.fixture(scope="module")
+def smtp(stack):
+    return stack.smtp
 
 
 @pytest.fixture(scope="module")

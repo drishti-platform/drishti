@@ -1242,7 +1242,7 @@ Points to remember:
 
 - **A file is the whole definition.** It names no kinds: which connectors serve a kind is `config/bindings.yaml` (Admin → Data bindings), and the connector serves what its plugin and lake hold. **Reset to pack default**
   (Admin → Connectors, or `drishti.py connector reset <name>`) puts the pack's template back and keeps your text in the history.
-- **Switch one off with `enabled: false`** in its file (`drishti.py connector disable fred-feed`).
+- **Switch one off** with `drishti.py connector disable fred-feed`: the command records a ledger entry for the whole cluster; or set `enabled: false` in the site file ([SWITCHES.md](../architecture/SWITCHES.md)).
 - **Keys the plugin does not read are ignored** (with a warning on the form and from the validator). Switching `trade-endur` to `jdbc` and leaving `root` in the file is
   harmless. (Aerospike *does* read `domain`, as its set, and `layout`, as its promoted bins.)
 - **A file with no `plugin:`** fails to start. A file name that no pack names and that is not a typo of one defines a new site connector; a pack that names a
@@ -1256,7 +1256,7 @@ Points to remember:
 
 | To | Do |
 |---|---|
-| switch one connector off | `enabled: false` in its file (Admin → Connectors **Disable**, or `drishti.py connector disable <name>`) |
+| switch one connector off | Admin → Connectors **Disable**, or `drishti.py connector disable <name>`: an entry of the switch ledger for the whole cluster, above the file's `enabled` (the file is never rewritten) |
 | switch every pack's lake off | `DRISHTI_LAKE_ENABLED=false` |
 | switch the samples off | `DRISHTI_DEMO_ENABLED=false` |
 | switch a plugin running as itself off | `drishti.sources.plugins.<plugin>.enabled: false` (`DRISHTI_REST_ENABLED`, `DRISHTI_JDBC_ENABLED`, `DRISHTI_S3_ENABLED`, `DRISHTI_ACTIVEMQ_ENABLED`, `DRISHTI_RABBITMQ_ENABLED`) |
@@ -1289,8 +1289,7 @@ show settings. Prefer the AWS credential chain (instance roles) to `access-key` 
 #### A pack with several connectors, worked through
 
 A pack for an equities desk, `config/packs/equity-desk/pack.yaml` (illustrative; the structure is exactly that of the
-shipped `trading` pack), keeps history in Delta Lake and takes live orders from Kafka. Its `connectors:` mapping is the pack's **suggested templates**: at the first start the server writes
-`config/connectors/equity-store.yaml` and `config/connectors/equity-orders.yaml` from them, and those files are then the site's (a pack that only wants to name its connectors writes
+shipped `trading` pack), keeps history in Delta Lake and takes live orders from Kafka. Its `connectors:` mapping is the pack's **templates** (`equity-store`, `equity-orders`): they are in force as shipped, and a file of the same name in `config/connectors/` changes only the keys it names (a pack that only wants to name its connectors writes
 `connectors: [equity-store, equity-orders]` and lets the site create the files):
 
 ```yaml
@@ -1454,19 +1453,19 @@ config/connectors/                          the site's files: an override of a t
   trade-endur.yaml                          site connector; empty on a fresh install: the templates run as they are
   my-warehouse.yaml
   …
-data/connectors/                            <data dir>/connectors (DRISHTI_DATA_DIR moves the data folder)
-  history/trade-endur.20261017T213854795.yaml   every earlier text of a file Admin saved, kept before each save
 ```
 
-The server writes here only when an administrator saves (Admin → Connectors, `drishti.py connector`). The markers an earlier release
-kept in `data/connectors/generated/` are read only to recognise the files it generated ([Connector layers](#connector-layers)).
+The files in this folder are yours: **the server never writes, rewrites or removes one**. What an administrator saves in Admin → Connectors (or
+`drishti.py connector apply`) is stored in the Drishti database as the connector's *Admin override* (`drishti_override`, every earlier text in
+`drishti_override_log`) and merged over the pack's template and your file in memory, on every node of a cluster. To get a file from an edit, `drishti.py connector export NAME`
+(the override) or `connector export NAME --effective` (the merged connector) prints it, or writes where you say with `--out`.
 
 Names are lower case letters, digits and hyphens, starting with a letter or digit, at most 64 characters (`trade-endur`,
 `risk-store-2`). `plugins` and `history` are reserved. A file whose name breaks the rule (`Upper.yaml`, `a b.yaml`, `.yml`) is not
 loaded; the server lists it in the log and on the Connectors page.
 
 **Keep this folder in version control** if you manage configuration as code; it holds no secret ([9.5](#95-credentials-and-tls)). Back it up with the rest
-of the site configuration; `<data dir>/connectors/history/` is a convenience, not a backup.
+of the site configuration. The Admin edits are in the Drishti database: back it up with the rest of the identity data.
 
 ### 9.3 The file
 
@@ -1498,7 +1497,7 @@ settings:                         # the plugin's settings; nesting is flattened 
   configuration. An unset variable without a default refuses that file (the last good configuration keeps running).
 - Lists become comma lists (`topics: [a, b]` is `topics: a,b`). Values are strings to the plugin.
 - Comments are kept when you edit the YAML in an editor or in the YAML tab. Saving from the **Form** tab rewrites the file from the
-  fields (comments are not kept; the earlier text is in `<data dir>/connectors/history/`).
+  fields (comments are not kept; the earlier text is in the connector's History).
 
 #### Compute requirements: `requires:`
 
@@ -1558,6 +1557,14 @@ settings:
 `source-name`. The `layout.trade.columns` are the attributes promoted beside each document as Delta columns (UPPER_SNAKE, as in the
 documents), so searches, type-ahead and BI read them without opening documents. `drishti.py lake demo` writes these three tables;
 `drishti.py lake build` writes one from your own export ([CLI_REFERENCE.md](CLI_REFERENCE.md)).
+
+**Which kinds are searched.** The delta, iceberg and file connectors hold the newest day's ids of a kind in a search index on the
+heap, one rule for all three. `layout.<kind>.search: true|false` decides a kind; a non-empty `layout.<kind>.type-ahead` (promoted
+columns whose values the search also matches) indexes it. When a connector names any such key, its layout decides and a kind it does
+not name is not held (a pack lists what a person searches by id or name). A connector with no such key, such as a site connector
+written before this rule, holds every kind except the bulk kinds by name: [`pnl-vector`](../contracts/packs/market-risk.md#example-market-risk-pnl-vector) ([contract](../contracts/packs/market-risk.md#pnlv-pl-vector-one-pl-per-scenario-pnl-vector)), [`scenario-pv`](../contracts/packs/market-risk.md#example-market-risk-scenario-pv) ([contract](../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv)), [`exposure-path`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-exposure-path) ([contract](../contracts/packs/counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path)),
+`trade-valuation`, [`frtb-sensitivity`](../contracts/packs/market-risk.md#example-market-risk-frtb-sensitivity) ([contract](../contracts/packs/market-risk.md#frtb-frtb-sensitivities-frtb-sensitivity)) and [`position-sensitivity`](../contracts/packs/market-risk.md#example-market-risk-position-sensitivity) ([contract](../contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity)), which are read by their keys, not searched. Admin, Caches shows each
+connector's index entries and bytes.
 
 **A derived connector** (the trading pack's `trade-pages` template): no store behind it; it computes the
 counterparty, portfolio, legal-entity and index pages from the `trade` kind (whichever connectors serve it). The first of its four
@@ -1834,33 +1841,28 @@ on a deploy. The connector that runs is computed in memory from three layers (th
 A relative file in a setting (`map: mappings/endur-trade.yaml`) is read from the folder of the layer that set the key.
 
 ```yaml
-# config/connectors/trade-endur.yaml: the site's override, written by Admin -> Connectors (only what differs)
+# config/connectors/trade-endur.yaml: the site's override (only what differs); an Admin edit has the same shape, as a database row
 template: module source-endur
 settings:
   lake-tables: trading.trade_endur_v2      # the rest (plugin, kinds, set: SOURCE_SYSTEM, map:) is the template's
 ```
 
-**Admin → Connectors** shows each connector's layer (template, override, site) and the layer of every setting, and the template's owner
-(`pack trading`, `module source-endur`). **Save** writes only the keys that differ from the template, with `template: <owner>`;
-**Reset** deletes the override, so the template is in force as it is; switching a connector off writes `enabled: false` alone, and
-switching it on again removes that key (an override left with nothing removes itself). A module switched off takes its templates with it:
-its connectors stop, and a site override of one of them is listed as *not used* (DRS-1046) until the module is on again.
+**Admin → Connectors** shows each connector's layers (the template, your site file, the Admin override) and the layer of every setting, and the template's owner
+(`pack trading`, `module source-endur`). **Save** stores only the keys that differ from the template and the site file, as the connector's Admin override (a row of the
+Drishti database; no file is written); **Reset** withdraws the override, so the template and your file decide again, and the withdrawn text stays in the History; **Restore**
+puts an earlier text back; **Delete** of a connector only an override defines removes it, and of one a file or template still defines switches it off and hides it, naming the file
+to remove yourself. Switching a connector off or on is a ledger entry ([SWITCHES.md section 7](../architecture/SWITCHES.md)). A module switched off takes its templates with it:
+its connectors stop, and a site file for one of them is listed as *not used* (DRS-1046) until the module is on again.
 
-**Files an earlier release left.** Earlier releases wrote a whole file per template at first start. Such a file is recognised by its
-header or its stamp (`# Generated at first start from the connector template of pack '…'`, `# drishti-template: …`) or by its marker in
-`<data dir>/connectors/generated/`:
+**Generated files.** A file that carries the header of a generated template (`# Generated at first start from the connector template of pack '…'`, `# drishti-template: …`) or a marker in
+`<data dir>/connectors/generated/` is recognised as one:
 
 | The file… | is… |
 |---|---|
 | generated and never edited | **superseded**: not read, the template is in force; listed in Health as *safe to delete* (never deleted) |
-| generated, then edited | an override like any other: its keys win, the template supplies the rest |
+| generated, then edited | a site file like any other: its keys win, the template supplies the rest |
 | generated, and its template is no longer here (its module is off or removed) | **not used**, listed with the module and why it is off (DRS-1046); never run as a site connector |
 | says `template: <owner>` and that template is not here | **not used** (DRS-1046) |
-
-So an upgrade needs no step: a release that moves a template (the trade connectors moved from the trading pack into the source modules)
-keeps every trade, because the old generated files are superseded by the templates wherever they now are. Connector edits that an older
-release kept in the content store and this node never folded into files are listed in Health (*save it in Admin → Connectors*) and not
-applied. `.history` and `.generated` folders an earlier release left are read only to recognise a generated file; nothing moves them.
 
 #### A pack names a connector nobody defined
 
@@ -1956,9 +1958,9 @@ On the demo lakes it lists the seven packs' connectors: the three trade connecto
 ![Admin → Connectors: every connector with origin, plugin, kinds, status, who uses it and when it changed](img/connector_files/01-connectors-list.jpg)
 
 **Uninstalling safely.** The page has one way out for a connector that has a file, **Uninstall…** (there is no separate Delete button;
-`DELETE /{name}` remains for scripts and keeps the text in `<data dir>/connectors/history/`). It asks what depends on the connector
+`DELETE /{name}` remains for scripts: it switches the connector off and hides it, and never removes your file). It asks what depends on the connector
 (the packs and kinds that read through it, BI datasets that scan it, whether a pack's template would write it back), refuses while
-anything does, and otherwise **moves the file** to `<data dir>/uninstalled/` where **Admin → Artifacts → Uninstalled** restores it as a file. A
+anything does, and otherwise **switches the connector off and hides it**: your file is never moved or deleted, and the answer names it (*remove that file to remove the connector for good*). A
 connector a pack's template names is only disabled or reset. See [OPERATIONS_GUIDE.md section 18](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely).
 
 The list shows each connector's **origin** (`file`, `pack` for a template with no file yet), plugin, kinds, **status** with the plugin's own health beside it, which packs use it (and for which kinds), and when it
@@ -1966,7 +1968,7 @@ last changed. Filter by text, status or origin. `n` creates a connector and `/` 
 
 #### Connector files on a cluster
 
-The file `config/connectors/<name>.yaml` is the connector: there is nothing else to look at. Every Admin save (create, edit, enable or disable, restore, reset, delete) writes that file, with the earlier text kept in the history and the action in the audit trail, and hot-reloads the connector. A connector's file is per node, like everything in that folder: a save on one node changes the file of that node. Admin → Health warns when a connector present on two nodes has different text on them; deploy the file to the others, or save it on each. The text is kept exactly as saved: `${VAR}` placeholders stay unresolved, masked credentials are never written, and a credential is only ever an environment or `file:` reference.
+The connector is its template, your file `config/connectors/<name>.yaml` and the Admin override, merged in memory; Admin → Connectors shows each layer. An Admin save (create, edit, restore, reset, delete) is a row of the Drishti database with the earlier text kept in the history and the action in the audit trail; the connector reloads on every node after one gossip round, and no file is written. Your site file is per node, like everything in that folder: deploy it to every node that runs the connector. Admin → Health warns when a connector present on two nodes has different text on them. The text is kept exactly as saved: `${VAR}` placeholders stay unresolved, masked credentials are never written, and a credential is only ever an environment or `file:` reference.
 
 #### One connector: its own page
 
@@ -2021,13 +2023,12 @@ sent, with the message above; the server refuses it too.
 
 ![History: the earlier versions, and what changed](img/connector_files/06-history-diff.jpg)
 
-**Save** writes the file atomically (a timestamped copy of the old text goes to `<data dir>/connectors/history/`), applies it to that
-connector and says what state it reached. **Two editors cannot overwrite each other**: the page sends the version it read (the file's
+**Save** stores the edit as the connector's Admin override in the database (the earlier text goes to its History; no file is written), applies it to that
+connector on every node and says what state it reached. **Two editors cannot overwrite each other**: the page sends the version it read (the file's
 ETag) and the server refuses a stale one with *changed since you read it*, offering **Load the current version**.
 
-Row actions: **Disable / Enable** (keeps the rest of the file), **Reset to pack default** (for a connector a pack suggests: the file is
-replaced by the suggestion and your text is kept in the history), and **Uninstall…** (a file no pack suggests; it moves to the archive
-and **Admin → Artifacts → Uninstalled** restores it). A connector a pack suggests is never uninstalled: reset it or disable it. Before
+Row actions: **Disable / Enable** (keeps the rest of the file), **Reset to pack default** (for a connector a pack suggests: the Admin override is
+withdrawn, so the suggestion decides again, and your text is kept in the history), and **Uninstall…** (a file no pack suggests; it is switched off and hidden, and the page names the file for you to remove). A connector a pack suggests is never uninstalled: reset it or disable it. Before
 you disable or uninstall a connector that packs use, the page lists them and asks:
 
 ![Disabling a connector a pack uses asks first](img/connector_files/09-disable-asks.jpg)
@@ -2166,11 +2167,10 @@ drishti: the server said 409 DRS-5032: DRS-5032 disabling connector 'trade-endur
 [exit 1]
 
 $ drishti.py connector delete trade-endur
-drishti: the server said 409 DRS-5032: DRS-5032 connector 'trade-endur' is named by pack trading's template, so it is not deleted: reset it to the pack's default, or disable it
-[exit 1]
+trade-endur is switched off and hidden; pack trading's template still defines it: remove that pack to remove the connector for good
 
 $ drishti.py connector delete docs-notes
-deleted docs-notes (its text is kept in <data>/connectors/history/)
+docs-notes is switched off and hidden; /srv/drishti/config/connectors/docs-notes.yaml still defines it: remove that file to remove the connector for good
 [exit 0]
 ```
 
@@ -2198,22 +2198,8 @@ the files in the folder: `config/connectors.examples/<store>/` holds one file pe
 `mongodb`, `iceberg`, `redis`, `files` and `cassandra`; point `DRISHTI_CONNECTORS_DIR` at that folder (read only, nothing is written) or
 copy the files you want into `config/connectors/` (mind the trade connectors' names, section 4).
 
-**The Admin → Packs → Data source override** (`<data dir>/packs/settings/<pack>.yaml`, written by the earlier Data source panel) is
-**unified** with connector files. At the first start after the upgrade the server **migrates** each override into the connector file
-of the same name: the override's `enabled` and `settings` are applied on top of the file (or, when there is none, on top of the pack's
-template), the original override file is moved to `<data dir>/packs/settings/migrated/<pack>.yaml.<timestamp>` as a backup, and the
-file's earlier text, if there was one, goes to `<data dir>/connectors/history/`. An override the server cannot place (no template and
-no file say which plugin to use) is **left in place and reported**; nothing an administrator saved is dropped. It is logged and audited
-as `connector-migrated`:
-
-```
-connectors: data-source override of pack 'risk' for connector 'risk-store' moved into risk-store.yaml
-connectors: original override file of pack 'risk' kept in data/packs/settings/migrated
-```
-
-The panel itself is now a **view** of the pack's connectors with links to Admin → Connectors; the `PUT`, `DELETE` and `…/test` calls of
-`/admin/packs/{name}/datasource` and `drishti.py server packs datasource set|test|reset` are gone (use the connector API and
-`drishti.py connector`).
+**Admin → Packs → Data source** is a view of the pack's connectors with links to Admin → Connectors; the change calls are the connector API and
+`drishti.py connector`.
 
 ### 9.12 Health and problems
 
@@ -2244,7 +2230,7 @@ The panel itself is now a **view** of the pack's connectors with links to Admin 
 
 | Field | Meaning |
 |---|---|
-| `status` | `OK`; `DEGRADED` (a connector is down or stale, one failed to start, or a pack has problems); `DOWN` (no connector is up) |
+| `status` | `UP`; `DEGRADED` (a connector is down or stale, one failed to start, or a pack has problems); `DOWN` (no connector is up) |
 | `summary` | counts: `sources`, `sourcesDown`, `failedToStart`, `packs`, `packsWithProblems` |
 | `sources[]` | one row per running connector: `status` (`UP` when `health` starts with `UP`, else `DOWN`), `health` text, `kinds`, `live`, `dated`, `search`, `reads` (`reads`, `found`, `notHeld`, `errors`, `lastError`, `lastErrorAt`, `lastOkAt`, `p50Ms`, `p99Ms`), `cache`, `lastUpdate` (when it last received new data; null for sources read on demand), `staleAfter` and `stale` (nothing new within the connector's `stale-after` setting, see [CONFIGURATION.md](../admin/CONFIGURATION.md#connector-settings-plugin-by-plugin)). Down connectors are listed first |
 | `failedToStart` | connector name → error message |
@@ -2391,8 +2377,8 @@ it.
   running connector down; it is flagged instead.
 - **Unknown settings and kinds are warnings.** Plugins read free-form keys, and a connector may be created before its pack is loaded.
 - **Reset, not delete, for a pack's connector**, so a deleted file does not silently reappear at the next start.
-- **What the server keeps about the files is in the data folder**, visible (`generated/`, `history/`), so the connector folder holds
-  only what the site wrote.
+- **The server keeps nothing in the connector folder**: it holds only what the site wrote. An Admin edit is a row of the Drishti database
+  (`drishti_override`), the same on every node.
 - **Restarts drain.** A restart waits `connectors-drain` before closing the old instance so reads in flight finish; during that window
   and the new instance's start the connector's kinds are not served: their reads wait for the new instance (up to 30 s, then
   `DRS-1015`).

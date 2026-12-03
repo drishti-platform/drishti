@@ -12,42 +12,32 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""`drishti.py connector list|get|apply|delete|test|plugins|enable|disable|reset|history`: Admin -> Connectors from the terminal.
+"""`drishti.py connector list|get|apply|delete|test|plugins|enable|disable|reset|history|export`: Admin -> Connectors from the terminal.
 
     list                    every connector: origin (file, pack, application), plugin, kinds, state, who uses it
     get NAME [--yaml]       one connector: the effective settings (credentials masked), its file text, version and history
     apply FILE [--name N]   create or change a connector from a YAML file (the name is the file's name without .yaml); the version is
                             read first and sent back as If-Match, so a concurrent edit is refused instead of overwritten (GitOps-safe)
-    delete NAME             remove a connector's file (a pack's connector is reset or disabled instead)
+    delete NAME             switch the connector off and hide it (an operator's file or a pack's template is never removed by the server)
     test NAME | --file F    start a throwaway instance on the saved (or the file's) settings and try it; exit 1 when it does not work
     plugins [NAME]          the plugins and the settings each reads (type, required, default, secret)
     enable | disable NAME   switch a connector on or off, keeping the rest of its file
-    reset NAME              put the pack's suggested default back
-    history NAME            the kept earlier versions
+    reset NAME              withdraw the Admin override: the pack's template and the site file decide again
+    history NAME            the kept earlier texts of the Admin override
+    export NAME [--effective] [--out F]   the Admin override (or the merged connector) as YAML; this tool writes the file, the server never does
 
 An administrator is needed; a personal API token also needs the packs:admin scope. Output is text, or JSON with --json. Exit: 0 done,
 1 refused by the server or the test failed, 2 usage.
 """
 from __future__ import annotations
 
+import json
 import pathlib
 import re
-import urllib.parse
+
+from clitable import q, ruled_table as _table
 
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
-
-
-def q(s: str) -> str:
-    return urllib.parse.quote(s, safe="")
-
-
-def _table(rows: list[list], headers: list[str], say=print) -> None:
-    cells = [[str(c if c is not None else "") for c in r] for r in rows]
-    w = [max([len(h)] + [len(r[i]) for r in cells]) for i, h in enumerate(headers)]
-    say("  " + "  ".join(h.ljust(w[i]) for i, h in enumerate(headers)).rstrip())
-    say("  " + "  ".join("-" * x for x in w))
-    for r in cells:
-        say("  " + "  ".join(r[i].ljust(w[i]) for i in range(len(headers))).rstrip())
 
 
 def _name(cli, name: str) -> str:
@@ -100,7 +90,7 @@ def cmd_get(cli, a, extra) -> int:
     if c.get("health") and c.get("level") in ("warn", "down"):
         print(f"  health: {c['health']}")
     if c.get("file"):
-        print(f"  file {c['file']}")
+        print(f"  site file {c['file']} (the operator's; read only here)")
     if c.get("kinds"):
         print(f"  kinds {', '.join(c['kinds'])}")
     for u in c.get("usedBy") or []:
@@ -152,7 +142,7 @@ def cmd_delete(cli, a, extra) -> int:
     name = _name(cli, a.name)
     etag = a.if_match or api.json("GET", f"/api/v1/admin/connectors/{q(name)}").get("etag")
     res = api.json("DELETE", f"/api/v1/admin/connectors/{q(name)}" + _query(a.confirm), extra={"If-Match": etag} if etag else None)
-    cli.say_json(res) if a.json else print(f"deleted {name} (its text is kept in <data>/connectors/history/)")
+    cli.say_json(res) if a.json else print(res.get("message") or f"deleted {name}")
     return 0
 
 
@@ -216,7 +206,7 @@ def cmd_enabled(cli, a, extra) -> int:
 
 def cmd_reset(cli, a, extra) -> int:
     res = cli.Api.from_args(a).json("POST", f"/api/v1/admin/connectors/{q(_name(cli, a.name))}/reset")
-    cli.say_json(res) if a.json else print(f"{a.name} is back to the pack's default ({str(res.get('state', '')).lower()})")
+    cli.say_json(res) if a.json else print(f"{a.name}: the Admin override is withdrawn; the pack's template and the site file decide again ({str(res.get('state', '')).lower()})")
     return 0
 
 
@@ -226,6 +216,35 @@ def cmd_history(cli, a, extra) -> int:
         cli.say_json(c.get("history") or [])
         return 0
     _table([[h["id"], h["at"], h["bytes"]] for h in c.get("history") or []], ["version", "kept at", "bytes"])
+    return 0
+
+
+def _yaml_scalar(v) -> str:
+    return json.dumps(v) if isinstance(v, (str, list, bool, int, float)) or v is None else json.dumps(str(v))
+
+
+def cmd_export(cli, a, extra) -> int:
+    """The override (default) or the merged connector as YAML text; written where the operator says (--out), else printed."""
+    c = cli.Api.from_args(a).json("GET", f"/api/v1/admin/connectors/{q(_name(cli, a.name))}")
+    if a.effective:
+        lines = [f"plugin: {_yaml_scalar(c.get('plugin'))}", f"enabled: {_yaml_scalar(bool(c.get('enabled', True)))}"]
+        if c.get("kinds"):
+            lines.append(f"kinds: {_yaml_scalar(c['kinds'])}")
+        if c.get("description"):
+            lines.append(f"description: {_yaml_scalar(c['description'])}")
+        if c.get("settings"):
+            lines.append("settings:")
+            lines += [f"  {_yaml_scalar(k)}: {_yaml_scalar(v)}" for k, v in c["settings"].items()]
+        text = "\n".join(lines) + "\n"
+    else:
+        text = ((c.get("layers") or {}).get("override") or {}).get("text")
+        if not text:
+            raise cli.CliError(f"{a.name} has no Admin override; `connector export {a.name} --effective` prints the merged connector", 1)
+    if a.out:
+        pathlib.Path(a.out).write_text(text, encoding="utf-8")
+        print(f"wrote {a.out}")
+    else:
+        print(text, end="")
     return 0
 
 
@@ -253,7 +272,7 @@ def register(cli, sub, add, srv) -> None:
     p.add_argument("--test-first", action="store_true", help="try the settings on the real source first; apply only if it works")
     p.add_argument("--confirm", action="store_true", help="go ahead when the change switches off a connector that packs use")
 
-    p = add(sub, "delete", wrap(cmd_delete), "connector delete: remove a connector's file (its text is kept in <data>/connectors/history)", [srv])
+    p = add(sub, "delete", wrap(cmd_delete), "connector delete: switch a connector off and hide it (no file is removed; the answer says which file to remove yourself)", [srv])
     p.add_argument("name")
     p.add_argument("--if-match", help="the version you expect")
     p.add_argument("--confirm", action="store_true", help="go ahead although packs use this connector")
@@ -271,8 +290,12 @@ def register(cli, sub, add, srv) -> None:
         p.add_argument("name")
         p.add_argument("--confirm", action="store_true", help="go ahead although packs use this connector")
         p.set_defaults(cmd=act)
-    p = add(sub, "reset", wrap(cmd_reset), "connector reset: put the pack's suggested default back as the connector's file", [srv])
+    p = add(sub, "reset", wrap(cmd_reset), "connector reset: withdraw the Admin override (the pack's template and the site file decide again)", [srv])
     p.add_argument("name")
-    p = add(sub, "history", wrap(cmd_history), "connector history: the kept earlier versions of a connector's file", [srv])
+    p = add(sub, "export", wrap(cmd_export), "connector export: the Admin override (or the merged connector) as YAML, written where you say", [srv])
+    p.add_argument("name")
+    p.add_argument("--effective", action="store_true", help="the merged connector (template, site file, override) instead of the override")
+    p.add_argument("--out", help="write the YAML to this file (default: print it)")
+    p = add(sub, "history", wrap(cmd_history), "connector history: the kept earlier texts of a connector's Admin override", [srv])
     p.add_argument("name")
 

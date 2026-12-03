@@ -81,7 +81,7 @@ public final class NewsSourcePlugin implements SourcePlugin {
     private volatile NewsPipeline pipeline;
     private volatile HttpFetcher fetcher;
     private volatile SourceContext context;
-    private volatile String health = "UP";
+    private volatile com.ash.engine.Health health = com.ash.engine.Health.up(java.time.Instant.now());
     private com.ash.tools.net.ProxySettings proxy = com.ash.tools.net.ProxySettings.none();
     private volatile Instant lastUpdate;
     private final java.util.concurrent.atomic.AtomicLong webCalls = new java.util.concurrent.atomic.AtomicLong();
@@ -181,11 +181,11 @@ public final class NewsSourcePlugin implements SourcePlugin {
             Fetched f = new Fetched(load(q), Instant.now());
             cache.put(key, f);
             lastUpdate = f.at();
-            health = proxy.annotate("UP", settings.baseUrl());
+            health = com.ash.drishti.api.lifecycle.ConnectionNotes.up(java.time.Instant.now(), null, proxy, settings.baseUrl(), java.util.List.of());
             mine.complete(f);
             return f;
         } catch (Exception e) {
-            health = proxy.annotate("DOWN: " + e.getMessage() + " (tried again on the next request)", settings.baseUrl());
+            health = com.ash.drishti.api.lifecycle.ConnectionNotes.down(java.time.Instant.now(), proxy, settings.baseUrl(), e.getMessage() + " (tried again on the next request)");
             if (cached != null) {                                  // the web failed but an older answer is held: serve it rather than nothing
                 mine.complete(cached);
                 return cached;
@@ -257,7 +257,7 @@ public final class NewsSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
         return health;
     }
 }

@@ -14,10 +14,9 @@
 
 # config/engines/openblas.yaml: linear algebra on the bundled OpenBLAS (docs/guides/OPERATIONS_GUIDE.md section 2.1). Read at start, imported by
 # application.yaml after the jar's copy of this file, so a key here wins over the shipped one and application.local.yaml and the environment
-# win over both (docs/guides/ADMIN_GUIDE.md section 3). Admin -> Engines writes the switch and changed: only; every other key is
+# win over both (docs/guides/ADMIN_GUIDE.md section 3). Admin -> Engines never writes it (a switch is a switch-ledger entry); every other key is
 # edited here. Off: the pure-Java path, chosen (no warning); on: OpenBLAS after its self-test, else the switch is refused in words.
 drishti:
   engines:
     openblas:
       enabled: ${DRISHTI_OPENBLAS_ENABLED:false}  # off as shipped (the Java kernels, the same figures); on: linear algebra on the bundled OpenBLAS on this node (live, no restart) for faster many-scope sums
-      changed: { by: "", at: "", reason: "" }   # the last change made from Admin -> Engines or drishti.py (written by the server)

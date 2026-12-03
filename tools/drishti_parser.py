@@ -72,7 +72,7 @@ def build_parser(h) -> argparse.ArgumentParser:
     """The whole command line: every group, command and option (``drishti.py --help``); ``h`` is drishti.py's module (its commands,
     its Api, its errors and helpers)."""
     Api, ApiError, CliError, say_json, load_module, sutragen = h.Api, h.ApiError, h.CliError, h.say_json, h.load_module, h.sutragen
-    busy_wait, problem_error, find_jar, find_java, load_date, q, LOADERS = h.busy_wait, h.problem_error, h.find_jar, h.find_java, h.load_date, h.q, h.LOADERS
+    busy_wait, problem_error, load_date, q, LOADERS = h.busy_wait, h.problem_error, h.load_date, h.q, h.LOADERS
     ap = argparse.ArgumentParser(prog="drishti.py", description=h.__doc__.split("\n\n")[0], epilog=h.__doc__.split("\n\n", 1)[1],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     groups = ap.add_subparsers(dest="group", metavar="GROUP", required=True)
@@ -284,7 +284,7 @@ def build_parser(h) -> argparse.ArgumentParser:
 
     # server -----------------------------------------------------------------------------------------------
     sv = group("server", "A running server over REST: health and pack management (administrator)")
-    add(sv, "health", h.cmd_server_health, "server health: GET /api/v1/admin/health (exit 1 unless the status is OK)", [srv])
+    add(sv, "health", h.cmd_server_health, "server health: GET /api/v1/admin/health (exit 1 unless the status is UP)", [srv])
     sc = add(sv, "caches", h.cmd_server_caches, "server caches [purge NAME|all [--date D] [--cluster]] [--dates NAME]: list every cache, its dates, or purge", [srv])
     sc.add_argument("action", nargs="?", choices=["list", "purge"], default="list")
     sc.add_argument("name", nargs="?", help="the cache to purge: var.hot-files, a connector's name, engine, ... or all")
@@ -452,7 +452,7 @@ def build_parser(h) -> argparse.ArgumentParser:
     load_module("calcruntime", "calcruntime.py").register(groups)                                                    # calc install (Pyodide for Calc)
     load_module("bicompute_unit", "dev/bicompute_unit.py").register(groups)                                          # dev bicompute-unit
     load_module("contracts", "contracts.py").register(groups)                                                       # contract list|show|check|docs|bootstrap
-    load_module("tablescli", "tablescli.py").register(groups, {"find_java": find_java, "find_jar": find_jar, "CliError": CliError})   # tables list|check|preview|lineage|offer (2.9.11.e)
+    load_module("tablescli", "tablescli.py").register(groups, {"CliError": CliError})   # tables list|check|preview|lineage|offer (2.9.11.e)
     vw = group("view", "A rendered entity view in the terminal, as the caller's token sees it (masks apply)")
     for name, what in (("get", "the strip and every panel as text tables (--json: the raw view)"), ("explain", "the About answer: what you are looking at, glossary, data source, why this layout and its match trace")):
         p = add(vw, name, h.cmd_view, f"view {name}: {what}", [srv], f"examples:\n  drishti.py view {name} trade/BBG-60000001\n  drishti.py view {name} trade/BBG-60000001 --date 2026-10-02")

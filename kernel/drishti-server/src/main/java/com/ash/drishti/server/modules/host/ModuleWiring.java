@@ -43,6 +43,7 @@ public final class ModuleWiring {
     private static final Logger LOG = LoggerFactory.getLogger(ModuleWiring.class);
 
     private final ModuleBridge bridge;
+    private final ModuleCallGuard guard;
     private final Supplier<SourceRouter> router;
     private final Supplier<AuditLog> audit;
     private final ConfigurableEnvironment env;
@@ -63,7 +64,13 @@ public final class ModuleWiring {
         this.audit = audit;
         this.env = env;
         this.dataDir = Path.of(env == null ? com.ash.drishti.api.Roots.data() : env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data())).toAbsolutePath().normalize();
-        this.bridge = new ModuleBridge(sources, engines, (id, p) -> folders.getOrDefault(id, Map.of()), budget);
+        this.guard = new ModuleCallGuard(ModuleCallGuard.Settings.of(env));
+        this.bridge = new ModuleBridge(sources, engines, (id, p) -> folders.getOrDefault(id, Map.of()), budget, guard);
+    }
+
+    /** The module call guard: what a module contributes is seen through it (docs/architecture/MICROKERNEL.md section 3). */
+    public ModuleCallGuard guard() {
+        return guard;
     }
 
     private volatile Supplier<com.ash.drishti.kernel.api.services.Kernel> kernel = () -> null;
@@ -191,6 +198,11 @@ public final class ModuleWiring {
         names.add(name);
     }
 
+    /** The entries of {@code id} started by {@link #started}, while it is loaded; none otherwise. */
+    public List<DrishtiModule> entries(String id) {
+        return List.copyOf(entries.getOrDefault(id, List.of()));
+    }
+
     /** A module started: its contributions connected, then its entry started. A failure fails the module's start (nothing stays). */
     public void started(LoadedModule module, Contributions contributions) {
         Map<String, String> where = new java.util.LinkedHashMap<>();
@@ -200,6 +212,10 @@ public final class ModuleWiring {
         where.put("data-dir", dataDir.resolve("modules").resolve(module.id()).toString());
         folders.put(module.id(), Map.copyOf(where));
         int n = bridge.connect(module, contributions);
+        if (module.manifest() != null && module.manifest().api() != null && module.manifest().api().prefix() != null) {
+            String prefix = "/api/v1/" + module.manifest().api().prefix();
+            contributions.add(module.id(), Contributions.Surface.ROUTE, "call guard of " + prefix, null, guard.routes(module.id(), prefix));
+        }
         operations(module, contributions);
         List<DrishtiModule> started = new ArrayList<>();
         try {
@@ -259,6 +275,7 @@ public final class ModuleWiring {
         if (names != null && env != null) {
             names.forEach(env.getPropertySources()::remove);
         }
+        guard.forget(module.id());
     }
 
     /** A site's content module brings its packs: loaded now if not yet (at start the pack loader enabled them already). */

@@ -15,8 +15,8 @@
 """Admin → Engines (/admin/engines; docs/guides/ADMIN_GUIDE.md section 8, mock-up A): the compute engines of this server with
 their switch, state, memory, threads, needs, used by and where each switch is set; a change is staged, reviewed in the side panel (the
 dependency check, what disappears for people, live or restart) and applied with a reason; History below; the cluster as a second tab. The
-page carries the administrator's batch to the server as same-origin JSON; the server decides (administrators only), writes the engine's
-file, audits it, and refuses with words (DRS-1021, DRS-1023). After a change the console learns at once what runs, so words, menus and Help
+page carries the administrator's batch to the server as same-origin JSON; the server decides (administrators only), records the switch in
+the switch ledger for that node (never in a file), audits it, and refuses with words (DRS-1021). After a change the console learns at once what runs, so words, menus and Help
 follow without waiting for the next about poll."""
 from __future__ import annotations
 
@@ -86,14 +86,11 @@ async def listing(request: Request):
 
 @router.post("/api/engines")
 async def change(request: Request):
-    """Body ``{reason, node, changes: [{engine, on}], withNeeds, withDependents, expected: {id: sha}}``: the batch the page reviewed."""
+    """Body ``{reason, node, changes: [{engine, on}], withNeeds, withDependents}``: the batch the page reviewed."""
     body = await json_body(request)
     changes = [{"engine": str(c.get("engine", "")), "on": bool(c.get("on"))} for c in (body.get("changes") or []) if isinstance(c, dict)]
-    expected = {str(k): str(v) for k, v in (body.get("expected") or {}).items()} if isinstance(body.get("expected"), dict) else None
     out = {"reason": str(body.get("reason") or "")[:500], "node": str(body.get("node") or ""), "changes": changes,
            "withNeeds": bool(body.get("withNeeds")), "withDependents": bool(body.get("withDependents"))}
-    if expected:
-        out["expected"] = expected
     try:
         res = await request.app.state.backend.admin("POST", "/engines", ident(request), out)
     except BackendError as e:

@@ -77,7 +77,8 @@ public class EngineHostConfiguration {
 
     @Bean(destroyMethod = "close")
     public EngineHost engineHost(ConfigurableEnvironment env, SourceRouter router, PackRegistry packs, EngineCatalogue catalogue,
-            ObjectProvider<AuditLog> audit, ObjectProvider<EngineRegistry> registry) {
+            ObjectProvider<AuditLog> audit, ObjectProvider<EngineRegistry> registry,
+            ObjectProvider<com.ash.drishti.server.caches.MemoryBudget> memory) {
         Path home = Roots.home();
         Path config = Path.of(env.getProperty(Roots.SITE, Roots.site()));     // the site folder: the engines' files and the licence (never the release)
         Path data = Path.of(env.getProperty("drishti.data.dir", Roots.data()));
@@ -92,10 +93,46 @@ public class EngineHostConfiguration {
         EngineHost.Ports ports = new EngineHost.Ports(new RouterKindData(router, Duration.ofSeconds(env.getProperty("drishti.engine-lib.read-seconds",
                 Long.class, 60L))), KindContracts.of(manifests), PackUses.of(manifests), new ElWhere(), outputs, auditor, VISIBILITY_RULES,
                 env::resolvePlaceholders, id -> catalogue.get(id).isPresent() || registry.getIfAvailable() != null && registry.getIfAvailable().known(id),
-                EngineHostConfiguration::nextCron);
+                EngineHostConfiguration::nextCron,
+                (id, file) -> env.getProperty("drishti.engines." + id + ".enabled", Boolean.class, file));   // the ledger above the file: the one precedence
         EngineHost host = new EngineHost(settings, EngineHost.class.getClassLoader(), ports);
         host.hostNotes(EngineHostConfiguration::linearAlgebraNotes);
+        memory.ifAvailable(m -> enginesPool(host, m));
         return host;
+    }
+
+    /**
+     * The engines pool (design S2): the memory budget resolves it (heap x (squeeze-at - cache share - in-flight share)) and the host's
+     * slices are floors in it; the budget's ledger lists the slices, and its squeeze asks the engines for what they borrowed.
+     */
+    static void enginesPool(EngineHost host, com.ash.drishti.server.caches.MemoryBudget m) {
+        host.memory(m.heapMaxBytes(), m.enginesPoolBytes());
+        m.engines(new com.ash.drishti.server.caches.MemoryBudget.Engines() {
+            @Override
+            public long usedBytes() {
+                return host.pool().used();
+            }
+
+            @Override
+            public List<Map<String, Object>> slices() {
+                List<Map<String, Object>> out = new ArrayList<>();
+                for (HostedEngine h : host.engines()) {
+                    Map<String, Object> v = h.budgetView();
+                    if (!v.isEmpty() && (h.lifecycle() == com.ash.engine.LifecycleState.RUNNING || h.lifecycle() == com.ash.engine.LifecycleState.SUSPENDED)) {
+                        Map<String, Object> r = new LinkedHashMap<>();
+                        r.put("id", h.id());
+                        r.putAll(v);
+                        out.add(r);
+                    }
+                }
+                return out;
+            }
+
+            @Override
+            public long yieldWarm(long bytes) {
+                return host.yieldWarm(bytes);
+            }
+        });
     }
 
     /** The linear-algebra binding as a health reason line when {@code auto} fell back to Java (the engines stay serving: DEGRADED never down). */
@@ -221,15 +258,9 @@ public class EngineHostConfiguration {
         };
     }
 
-    /** LIFECYCLE.md section 7: 0 up, 1 degraded, 2 suspended, 3 down. */
+    /** LIFECYCLE.md section 7: 0 up, 1 degraded, 2 suspended, 3 down ({@link Health.State#severity}: the same numbers, by name). */
     static double health(EngineHost host, String id) {
-        Health.State s = last(host, id).map(e -> e.health().state()).orElse(Health.State.DOWN);
-        return switch (s) {
-            case UP -> 0;
-            case DEGRADED -> 1;
-            case SUSPENDED -> 2;
-            case DOWN -> 3;
-        };
+        return last(host, id).map(e -> e.health().state()).orElse(Health.State.DOWN).severity();
     }
 
     /**
@@ -243,7 +274,7 @@ public class EngineHostConfiguration {
             Map<String, Object> d = new LinkedHashMap<>();
             d.put("platform", host.platform());
             for (HostedEngine h : host.engines()) {
-                Health hh = h.health();
+                Health hh = last(host, h.id()).map(HealthBoard.Entry::health).orElse(Health.of(h.lifecycle(), java.time.Instant.now()));   // the board's last poll: no engine is called
                 d.put(h.id(), h.state() + (h.words().isBlank() ? "" : ": " + h.words()) + " | " + hh.state() + (hh.reasons().isEmpty() ? "" : " " + hh.reasons()));
             }
             if (!host.packNotes().isEmpty()) {

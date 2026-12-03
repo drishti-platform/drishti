@@ -92,7 +92,7 @@ inbox nor the in-memory lake, the disk cache sees nothing of `common`, and so on
 | `drishti-inference` | `inference` | Layout inference: semantic hints, rules, the merge of a Sutra with inferred panels. | `InferenceEngine`, `Rules`, `Semantics`, `LayoutMerger`, `EffectiveLayout` |
 | `drishti-engine` | `engine`, `graph` | Sources and routing (including a **union** of connectors that serve one kind together), the view pipeline, binding, the ViewModel, commands and type-ahead, search, history, impact, business dates, live topics; entity references (which fields link to which kinds) and link badges. | `ViewPipeline`, `source.SourceRegistry`, `source.SourceRouter`, `source.ConnectorInstance`, `bind.Binder`, `view.ViewModel`, `view.PanelData`, `live.TopicHub`, `live.ViewStream`, `command.CommandParser`, `search.StructuredSearch` |
 | `drishti-identity` | `identity` | Users, passwords, roles, lockout, preferences, pack switches and the audit trail, in SQLite or PostgreSQL through JPA. | `UserService`, `JpaUserStore`, `RoleStore`, `PackStateStore`, `JpaAuditLog`, `IdentityDatabase`, `db.IdentityRepositories` |
-| `drishti-packs` | `packs` | Loads the enabled packs and turns them into the lowest-precedence property source; writes connector files from the packs' templates. | `PackLoader`, `PackLineage`, `PackEnvironmentPostProcessor` (registered in `META-INF/spring.factories`), `ConnectorBootstrap` |
+| `drishti-packs` | `packs` | Loads the enabled packs and turns them into the lowest-precedence property source; reads the packs' connector templates (it writes no connector file). | `PackLoader`, `PackLineage`, `PackEnvironmentPostProcessor` (registered in `META-INF/spring.factories`) |
 | `drishti-ai` | `ai` | The LLM provider layer and the MCP client: providers (Anthropic, OpenAI-compatible through Spring AI, a mock), model registry, call policy, prompt masking, MCP clients over streamable HTTP. Depends on `api` and `common` only (`ArchitectureRulesTest.aiLayerDependsOneWay`). **Off by default**; see [ADMIN_GUIDE.md › 27.1 Model providers](ADMIN_GUIDE.md#271-model-providers) and [ADMIN_GUIDE.md › 27.2 The MCP client: other servers' tools, behind Drishti's policy](ADMIN_GUIDE.md#272-the-mcp-client-other-servers-tools-behind-drishtis-policy). | `LlmGateway`, `LlmRegistry`, `LlmProvider`, `AnthropicProvider`, `SpringAiOpenAiProvider`, `McpGateway`, `McpRegistry`, `McpClient` |
 | `drishti-lake-host` | `lakehost` | Drishti's side of Drishti Lake (the product's jars: `lake-api`, `lake-io`, `lake-config`, `lake-delta`, `lake-iceberg`, `lake-files`, `lake-load`, `lake-memory`; its own repository, its own gate). `DrishtiLakeCatalog`: the shipped lakes (every jar's and live module's `drishti/lakes/shipped.txt`), the packs' files from the one resolution, the connectors' templates, the named lake writers and the modules' `ReadyRule` extensions. `DrishtiLake`: the one `LakeRuntime` of the process, built once from the server's settings (`lake.*`, `LAKE_*`) with the catalog and the `mem://` storage. `DrishtiLakeCli load` and `check`: the loader and `LakeCheck` with that runtime (the server's loader child process and `tools/drishti.py lake` start it). `LakeReads`: opens a connector's lake through the product's read API and maps a failed read to `UnreadableData`. | `DrishtiLakeCatalog`, `DrishtiLake`, `DrishtiLakeCli`, `LakeReads` |
 | `drishti-testkit` | `testkit` | Contract tests every source plugin of a kind must pass. | `DatedSourceContract`, `MessageSourceContract`, `BrokerOutage` |
@@ -166,7 +166,7 @@ server nor Spring, and the Delta and Iceberg source plugins read the lake throug
 | `drishti-console/` | The web console: `run_drishti_web.py` (entry point), `core/` (app factory, backend client, auth, business date, packs, config loader, `ai/` for the console's LLM clients, and one module per feature such as `forms.py`, `bi.py`, `controls.py`, `calc.py`, `retry.py`), `routes/` (one router per area), `web/templates/` (Jinja2, with `_macros/panels.html` holding one macro per panel kind), `web/static/` (`js/`, `css/`, `img/`, and third-party code under `vendor/`), `web/guides/` (in-app guides), `config/` (`application.yaml`, `help.yaml`, `workspaces.yaml`), `tests/` (pytest, with a fake backend in `conftest.py`; 255 files, 89 of them Chromium tests named `*_browser.py`) |
 | `modules/<module>/packs/<name>/` | One domain pack: `pack.yaml`, `sutras/`, `samples/` (`catalog.jsonl` and one `<kind>.jsonl` per kind), `config/` (formats, semantics, help, workspaces), `guides/`, `python/` (Calc snippets) and `tests/`. Seven ship: `core`, `market-data`, `trading`, `counterparty-risk`, `market-risk`, `world-economy`, `news-and-markets`. The trading pack's Sutras are organised `sutras/common/` (shared blocks), `sutras/endur/`, `sutras/calypso/`, `sutras/murex/` (one per product type) and `sutras/pages/` (cross-system pages); the folders are organisation only: each Sutra's `match` (`SOURCE_SYSTEM` and `PRODUCT_TYPE`) decides ([BUILD_GUIDE.md](BUILD_GUIDE.md)) |
 | `examples/packs/` | The retired packs (`finance`, `genomics`, `logistics`, `retail-banking`, `climate-risk`, `operational-risk`, `liquidity-risk`), kept as examples and as fixtures for tests written against them; loaded only with `DRISHTI_PACKS_EXTRA_DIRS=examples/packs` |
-| `config/connectors/`, `config/connectors.examples/` | The site's connector files (written by the server at its first start from the packs' templates; not committed) and ready-made examples per store ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)) |
+| `config/connectors/`, `config/connectors.examples/` | The site's connector files (yours: only what differs from a template, or a whole site connector; the server never writes one; not committed) and ready-made examples per store ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)) |
 | `config/bi/` | Shipped BI files: datasets, models, reports, boards |
 | `run-configs/`, `drishti-console/run-configs/` | The IDE launchers, each project's own (IntelliJ opens `drishti`, PyCharm `drishti-console`), in the folders **IntelliJ-drishti-build/-run/-test** and **PyCharm-console-setup/-data/-run/-check**; as ordinary `*.run.xml` files, no `.idea` in the source: [IDE_GUIDE.md](IDE_GUIDE.md) |
 | `data/testdata/` | The committed test data: sixty business days of every dataset the seven packs read (5,000 trades a day per source system), `.jsonl.gz`, with `testdata.yaml` and a README ([data/testdata/README.md](../../data/testdata/README.md)) |
@@ -184,7 +184,7 @@ server nor Spring, and the Delta and Iceberg source plugins read the lake throug
 | `tools/` (files) | `drill.sh` (verify and publish), `calcruntime.py` (`drishti.py calc install`: installs Calc's Python runtime, pinned and verified, into `drishti-console/web/static/vendor/pyodide/`), `storeload.py` (`drishti.py data load`: the demo data into any of the nine stores), `render_sheet.py` (regenerates the renderer's stylesheet), `make_icons.py` (favicon and app icons), `ingest_jsonl.py` and `ingest_watch.py` (`data ingest`), `serverpacks.py`, `serverconnectors.py`, `doctor.py`, `completion.py`, `viewcmd.py`, `dataprofile.py`, `license_headers.py` (check or insert the copyright header), `test_no_hidden_names.py` (no hidden names, section 8), `rachana/md_to_yaml.py` (converts Markdown Sutras to `*.sutra.yaml`) |
 | `deploy/` | `server.Dockerfile`, `console.Dockerfile`, `compose.yaml`, `compose.data.yaml`, `lake-maintenance.yaml`, `grafana/` |
 | `config/license-header.txt` | The text of the copyright header that `license_headers.py` inserts |
-| `data/` | The **data folder** (`DRISHTI_DATA_DIR`): everything Drishti writes at run time, all git-ignored except `testdata/`: `delta/` (the demo lakes), `bi-store/` (BI columns and rollups), `connectors/` (`generated/` and `history/`), `identity/`, `feeds/`, `packs/` (`added.yaml`, installed archives), `loads/`, `governance/`, `collab/`, `reports/`, `qa/` (the QA profile), `build/` (tool output and staging), `drill/` (the drill's logs) |
+| `data/` | The **data folder** (`DRISHTI_DATA_DIR`): everything Drishti writes at run time, all git-ignored except `testdata/`: `delta/` (the demo lakes), `bi-store/` (BI columns and rollups), `identity/`, `feeds/`, `packs/` (`added.yaml`, installed archives), `loads/`, `governance/`, `collab/`, `reports/`, `qa/` (the QA profile), `build/` (tool output and staging), `drill/` (the drill's logs) |
 | `docs/` | These documents, by audience: `guides/` (getting started, user, developer, API, Rachana, reports and troubleshooting guides), `tutorials/` (18 hands-on tutorials), `connectors/` (the connector and plugin guides, a design document per store, demo data), `admin/` (operations, configuration, users, performance; the runbooks are in OPERATIONS_GUIDE.md), `architecture/` (architecture, design notes and the ADRs under `architecture/adr/`); `README.md` is the index; reference mockups and logos under `requirements/` |
 | `.github/workflows/fast.yml`, `windows.yml` | CI: `fast.yml` builds Tools, Rachana and Lake from their release tags, packages Drishti (`./mvnw -B -q package -DskipTests`; Java 21, and a compile on 25), then runs the header check, `docs generate --check` and the docs and Help tests on Python 3.13; `windows.yml` builds on Windows, runs the native Delta engine, the Delta connector and server tests, then the Python commands (`build jar`, `setup`, `setup --check`, `start server`, `status`, `stop server`) with the server on a small lake asked for a view, a search and a past date |
 
@@ -691,7 +691,7 @@ once; by default the first failure stops the rest), `--gate` (the gate only, sta
 branch; a check of a few minutes before a drill), `--affected [--base REF] [--dry-run]` (only the Maven modules and test files the diff can reach, for a builder's
 iterations: [TEST_HARNESS.md](../architecture/TEST_HARNESS.md) section 3.16; `tools/docs/shots_affected.py` does the same for screenshots), `--fix` (a fix drill: the gate,
 then only the lanes that have not passed at an ancestor of HEAD or that the commits since their last pass can reach; below), `--lanes a,b` (the gate and
-these lanes only, to verify: `browser`, `other`, `tools-a`, `tools-b`, `java21` (or `java-core` and `java-it`), `java25`, `containers`, `anywhere`, `dropin`; a gate that already passed at this exact commit with a clean tree is not run again, one line says so, and `--regate` runs it anyway), `--staged` (the browser lane alone, then the other lanes at once, tracked files reset between the stages, no push; by default every lane starts at once, the browser lane at normal priority and the rest niced), `--plan` (print the lanes, their workers, priorities and wall budgets, and run nothing). The VaR proof of a patch is the
+these parts only, to verify: a part by its name (`E-console`, `N-java`, ...) or every part of a lane: `browser`, `other`, `tools-a`, `tools-b`, `java21` (or `java-core` and `java-it`), `java25`, `containers`, `anywhere`, `dropin`; `--parts a,b` is the same; a gate that already passed at this exact commit with a clean tree is not run again, one line says so, and `--regate` runs it anyway), `--plan` (print the parts and their threads and GB by window, and run nothing; exit 1 over 22 threads or 40 GB), `--dry-run` (the admission loop alone, each part sleeping: [TEST_HARNESS.md](../architecture/TEST_HARNESS.md) section 3.36). The VaR proof of a patch is the
 in-process `VarGoldenMatrixTest`; the server-against-server API comparison runs for releases only. `DRILL_MVN_ARGS="..."` adds Maven arguments to every Maven run (for example
 `-Ddrishti.test.forks=1` to run the test classes serially). `DRILL_BROWSER_WORKERS` and `DRILL_OTHER_WORKERS` set the console
 lanes' workers and `DRILL_TOOLS_WORKERS` each tools lane's (by the machine: browser max(2, CPUs/3), other max(2, CPUs/4), tools max(2, CPUs/6); 24 CPUs give 8, 6 and 4), `DRILL_BUDGET_<LANE>` a lane's wall budget in seconds, `DRILL_JAVA_CORE_ARGS` and `DRILL_JAVA_IT_ARGS` the Java 21 verify as two concurrent lanes, `DRILL_BROWSER_RERUNS` the browser-lane files re-run at a time (default 2), `DRILL_CONTAINERS` the containers lane (`full`: every
@@ -725,31 +725,11 @@ Before it starts, with no server running from the checkout, the drill moves a se
 run (`identity/`, `net/`, `compute/`, `fstore/`, `cache/`) aside to `<data dir>/tmp/stale-<stamp>/` and lists it,
 so every drill starts from the same data folder; nothing is deleted.
 
-**Stage 2** (the long runs side by side, each with its own log in `<data dir>/drill/`; all must pass):
-
-- **The console suite in two lanes**: a **browser lane** (every file that drives Chromium or starts a live stack on the scratch
-  ports, handed out by test on as many workers as the memory holds) and an **other lane** (the rest, against the fake backend, a
-  file per worker). Each lane runs longest first, from the seconds each file took last time (`<data dir>/drill/durations.json`);
-  a browser file over 300 s is flagged in `budget-browser.txt`. How the lanes are sized and why is in
-  [TEST_HARNESS.md](../architecture/TEST_HARNESS.md).
-- **Re-runs.** A failed console test runs once more, file by file, without xdist: one that then passes is printed as `FLAKY` and
-  logged in `<data dir>/drill/flakes.log`; one listed in `tools/drill-known.txt` (its pytest id, `|`, the reason) is reported as known
-  and accepted; one that fails twice fails the lane. Each re-run's output is in `rerun-<file>.log`.
-- **The Python tool tests** in two lanes (`tools-a.log`, `tools-b.log`): every `tools/**/test_*.py` and `tests/` folder, found rather
-  than listed, each file in its own pytest process under a 15-minute limit, plus `make_testdata.py --check` and
-  `tools/api_docs.py check-java`.
-- **Java 21** (`java21.log`), the production runtime: `./mvnw -q -o clean verify -P api-docs`, every test and rule but the container
-  tests (Docker hidden), in a copy of the committed tree (`DRISHTI_DRILL_COPY_DIR`), test classes in parallel forks (`drishti.test.forks`, 4).
-  Anything a test writes at a fixed path carries `${surefire.forkNumber}`; a test must not change a JVM-wide setting for the classes
-  after it in the same fork. A failed test runs once more (`FLAKY` when it then passes).
-- **Java 25** (`java25.log`; `JAVA25_HOME`, skipped when absent): the same tests in a copy of its own, Docker hidden, at the lowest
-  priority.
-- **The containers** (`containers.log`): the server and console images built from `deploy/docker/` and booted on the host network
-  (no bridge, so Chromium beside it sees no network change) over the page walk's cached lake: health, the VaR golden through the
-  server's API (`tools/drillkit/container_smoke.json`; `container_smoke.py record` after a change that moves the demo figures on
-  purpose), four console pages. About a minute with the images' layers cached. Every Testcontainers test runs as well, after the
-  browser lane (its copy built at once), when the diff since the last release touches the Dockerfiles, a pom (the JDK, a native
-  library, an image version), the Maven wrapper, `.java-version`, the native maths (`linalg`) or a module with container tests (`container_smoke.py full-needed`).
+**Stage 2** runs the drill's **parts** side by side under one admission loop, each with its own log in `<data dir>/drill/`: the console
+suite's browser and other parts, the Python tool tests, Java 21 (production's runtime) and Java 25, the containers' smoke test, the
+release-from-another-folder and drop-in tests. What each part holds, how the parts are admitted, the shared lane servers and the one
+shared lake, re-runs of a failed test, the journal and `--resume`, and fix drills (`--fix`) are in
+[TEST_HARNESS.md](../architecture/TEST_HARNESS.md) (sections 3.36, 3.10a, 3.22, 3.32 and 3.15).
 
 **After the tests** the drill checks that they left `config/` and the data folder (`DRISHTI_DATA_DIR`, else `data/`) as they found
 them: a file added or changed there fails the drill with its name (a server running from the repository turns the data-folder check
@@ -759,21 +739,9 @@ into a warning). Every test writes to its own scratch folder (`@TempDir`, pytest
 **Then** it pushes `develop`, fast-forwards `main` to `develop`, pushes `main`, returns to `develop`, and prints
 `drilled (full): <the last commit>`.
 
-**Fix drills** (`--fix`). Every lane that passes records the commit it passed at (`<data dir>/drill/lanes-state.json`); a lane that
-failed records the console files that failed. A fix drill runs the gate, then each lane that has not passed at an ancestor of HEAD,
-and each lane that a path changed since its pass can reach (`tools/drillkit/drill_lanes.py`: the drill itself, `config/`, the test
-data and the console's own code reach every lane; Java reaches every lane that starts the jar; documents reach the lanes whose tests
-read them; the console's tests reach the console lanes; a path no rule names reaches every lane). A console lane that failed in some
-files runs those files plus every console test file the fix can reach (`affected.py`; a path it cannot place selects the whole
-lane). It never skips a lane the commits touch, and pushes like a full drill when all it ran passed. The release drill is `--full`.
-
 **Docs mode** runs the gate without its Java build, then the other documentation console tests and the Python tool tests, then the
-same checks, push and merge.
-
-**Where the time goes.** On a 24-CPU, 64 GB machine the gate takes about three minutes; the browser lane and Java 21 (about 43
-minutes) are the longest jobs, the tools' lanes take 20 and 30 minutes, Java 25 about 12, the containers lane about a minute. The
-measured lanes before and after the faster-drills work, and the projected full and fix drills, are in
-[BENCHMARK.md](../admin/BENCHMARK.md) (the drill's lanes); one that fails at the gate stops within a few minutes.
+same checks, push and merge. The drill's times and the lanes' benchmarks are in [BENCHMARK.md](../admin/BENCHMARK.md) (the drill's lanes);
+a drill that fails at the gate stops within a few minutes.
 
 The drill removes its own temporary files on exit. The console suite needs `pytest-xdist` 3.7 or newer (in `requirements-test.txt`).
 The inotify watch limit of a loaded desktop (`fs.inotify.max_user_watches`) can make the Sutra hot-reload tests fail in any mode:
@@ -950,6 +918,13 @@ attributes; widths and colours come from classes and `data-*` values that a scri
 - Work happens on `develop`; `main` only moves by fast-forward through the drill.
 - Commits are authored as the repository owner (`ajsinha`). Do not add co-author or tool-attribution trailers.
 - Commit messages say what changed for a user or an operator, in plain sentences (see `git log`).
+
+### 3.9 Temp files, heap and operator folders
+
+New code asks the kernel: a temporary file or folder comes from `TempFiles`, never from `java.io.tmpdir` or `Files.createTempFile`; a
+memory budget is a share of `KernelMemory`, never read from `Runtime.maxMemory()` by the module or engine itself; and nothing writes under a
+folder an operator owns (`config/`, the connector and pack folders, `lib/`). The reasons and the design are in
+[MICROKERNEL.md](../architecture/MICROKERNEL.md) (the guards) and [MEMORY_AND_STATE.md](../architecture/MEMORY_AND_STATE.md).
 
 ## 4. How a request travels through the code
 
@@ -1260,7 +1235,7 @@ to end: grammar, binder, console, workbench, export, accessibility and the guard
 
 See [BUILD_GUIDE.md](BUILD_GUIDE.md): the complete walk-through (a help-desk pack from an empty folder), every
 `pack.yaml` key, generators, signing and the tests that cover packs. Users and admins: the packs that ship, turning them on and who sees which are in [BUILD_GUIDE.md](BUILD_GUIDE.md). Give the pack's documents
-UPPER_SNAKE attribute names, its samples as `samples/<kind>.jsonl`, its connectors as templates (the server writes the files), and its
+UPPER_SNAKE attribute names, its samples as `samples/<kind>.jsonl`, its connectors as templates (read in place; a site file overrides keys of one), and its
 Sutras a folder layout that suits it (folders are organisation only).
 
 After you change a pack, a setting, a contract, a mapping or a registry, run `python3 tools/drishti.py docs generate`: it rewrites every
@@ -1328,8 +1303,10 @@ A composite key is an `@Embeddable` class (the one place `Serializable` is allow
 ```
 
 **3. Both schema files.** Add the table to **both** `db/schema-sqlite.sql` and `db/schema-postgres.sql`, idempotent, with matching
-names. Follow the existing type mapping: SQLite `TEXT`, `INTEGER` for booleans, `TIMESTAMP`; PostgreSQL `VARCHAR(n)`/`TEXT`, `BOOLEAN`,
-`TIMESTAMP WITH TIME ZONE`.
+names. Follow the existing type mapping: SQLite `TEXT`, `INTEGER`, `TIMESTAMP`; PostgreSQL `VARCHAR(n)`/`TEXT`, `INTEGER`,
+`TIMESTAMP WITH TIME ZONE`. A flag is `INTEGER NOT NULL` holding 0 or 1 in **both** databases, never a boolean or bit column type: the entity keeps a
+Java `boolean` and the auto-applied flag converter (`FlagConverter` in `drishti-identity`) maps it. A guard refuses a boolean or bit
+column in either file (`OverrideSchemaTest`, with `SchemaParityTest` holding the two files to one shape).
 
 ```sql
 -- schema-sqlite.sql
@@ -1347,7 +1324,7 @@ CREATE TABLE IF NOT EXISTS drishti_notice (
 CREATE TABLE IF NOT EXISTS drishti_notice (
     name       VARCHAR(64)  PRIMARY KEY,
     text       TEXT         NOT NULL DEFAULT '',
-    active     BOOLEAN      NOT NULL,
+    active     INTEGER      NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_by VARCHAR(64)  NOT NULL DEFAULT ''
 );
@@ -1823,7 +1800,7 @@ Habits that keep the suite fast and reliable:
 
 ### 6.1 Testing the engine path
 
-VaR runs on Drishti Risk's `market-risk` engine ([ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host)), and the
+VaR runs on Drishti Risk's `market-risk` engine ([OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions)), and the
 module's own code stays as the other path, so every test of it asks both. They live in `testing/drishti-modules-it` and need the folder of Risk's
 engine JARs: the ones the Drishti build placed in `<repo>/lib/engines` (linked into the test server's `lib/engines`), or the folder `-Ddrishti.risk.jars=<folder>` names; with neither they skip with that reason. Run them with
 `./mvnw -o verify -pl testing/drishti-modules-it -Dtest=<names>` (one Maven run, every name in it) after the products are installed ([QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md) section 2).
@@ -1832,7 +1809,7 @@ engine JARs: the ones the Drishti build placed in `<repo>/lib/engines` (linked i
 |---|---|
 | `RiskSideBySideTest`, `RiskSideBySideCadTest`, `RiskMaxPartsSideBySideTest` | one packaged server asked each VaR route twice, `path=in-tree` and `path=engine` (tree, contributions, scope kinds, lenses, what-ifs, history, statistics, backtesting, captures, another reporting currency, the largest-parts cut): the named fields are equal, VaR and ES to the last bit. Any difference is listed with its words and fails the test |
 | `ConsumersSideBySideTest`, `HomesSideBySideTest` | the same for what reads VaR inside Drishti: the role Homes' tables and the reports' records |
-| `ExposureSideBySideTest`, `ExposureHomesSideBySideTest`, `SimmSideBySideTest` | the same for exposure and SIMM (the engine is their default; these keep it equal to the in-tree path) |
+| `ExposureSideBySideTest`, `ExposureHomesTablesSideBySideTest`, `ExposureHomesOfficialSideBySideTest`, `SimmSideBySideTest` | the same for exposure and SIMM (the engine is their default; these keep it equal to the in-tree path) |
 | `PackagedVarGoldenTest` | the headline figures of the committed sample lake, asserted by name |
 | `RiskSpeedCheckTest` (`-Dspeed.gate=true -Dspeed.pages=true`) | a lake of 100,000 positions: the engine's figures equal in-tree's, the page families' timings (bank, desk, book, tree, positions, role Homes) against the page bar, two viewers of one date in turn, a warm repeat with no cache miss. Figures and method: [BENCHMARK.md](../admin/BENCHMARK.md) |
 | `PreparedDateTest` | an ask at start is told "preparing", the date is ready shortly after, a load committed while people ask never produces an error or a stale figure, and the first ask after it is answered from the cache |
@@ -1842,6 +1819,8 @@ engine JARs: the ones the Drishti build placed in `<repo>/lib/engines` (linked i
 Both tiers of the engine's rows are run (`-Dsbs.tier=mapped|heap`). The speed check and the side-by-sides start a server and build lakes with
 the Python that has Drishti's libraries (`-Dspeed.python=<python>` or `-Ddrishti.python=<python>`); keep the lakes small unless you are measuring ([the
 rule](#6-testing-strategy): thousands of trades on a laptop, 100,000 positions only for the speed check, one heavy job at a time).
+
+Java tests share the lane's servers and never build a lake: how they ask for a server ([TEST_HARNESS.md section 3.32](../architecture/TEST_HARNESS.md#332-lane-servers-one-server-per-lane)) and why no test builds a lake (section 3.15) are in the test harness document.
 
 The browser and PDF tests need Playwright with Chromium in that Python: the check and the install commands are in [QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment). A test that needs it
 skips, with the reason, when it is absent; nothing installs it.
@@ -1875,8 +1854,7 @@ With sign-in on (the run configurations), every `/api/v1` call needs `-H "Author
 ### 7.2 Logs
 
 Both programs log to standard output. The server logs each plugin it starts (`source plugin started: …`), plugins left idle (`…
-installed but not configured …`), the connector files it generated (`connectors: connector file trade-endur.yaml generated from the
-template of pack 'trading'`), failures with stack traces, the identity database it opened (`identity database ready: …`), a lake rebuilt
+installed but not configured …`), failures with stack traces, the identity database it opened (`identity database ready: …`), a lake rebuilt
 while it was stopped (`The lake was rebuilt while the server was stopped …`), and every 5xx answer (`request failed: …`). Raise the
 level for Drishti's packages with Spring's usual environment form:
 
@@ -2048,7 +2026,7 @@ kind that some enabled pack gives a mnemonic (or an id pattern) to; through the 
 | **plugin** | a piece of software that knows how to talk to one *type* of store | `jdbc` talks to databases, `kafka` to Kafka |
 | **connector** | one plugin pointed at one *particular* store, with a name and its own settings | `desk-db`: the `jdbc` plugin, pointed at `jdbc:postgresql://db.bank.example/desk` |
 | **connector file** | one YAML file, `config/connectors/<name>.yaml`; the file name is the connector's name. Connectors belong to the site, not to a pack ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)) | `config/connectors/trade-endur.yaml` (Delta Lake) |
-| **pack template** | what a pack suggests for a connector it names (its `pack.yaml` `connectors:` mapping); the server writes it to the file once, at the first start, and never overwrites the file | the trading pack's templates for `trade-endur` (Delta Lake) and `trading-stream` (Kafka) |
+| **pack template** | what a pack suggests for a connector it names (its `pack.yaml` `connectors:` mapping); it runs as shipped, read in place and merged in memory with the site's override | the trading pack's templates for `trade-endur` (Delta Lake) and `trading-stream` (Kafka) |
 | **site connector** | a connector file no pack suggests | anything you add yourself |
 | **route** | "for this kind, ask this connector first" | `trade: trade-endur` |
 | **default route** | the connector asked second, for every kind | `demo` (the sample data), as shipped |
@@ -2160,13 +2138,14 @@ You should see:
 A connector is configured by **one file**, `config/connectors/<name>.yaml`, edited in your editor, in **Admin → Connectors**, or with
 `drishti.py connector apply`, and applied to the running server without a restart. A pack does not carry connection settings: it **names** the connectors it
 reads through (`connectors: [trade-endur]` and `routes:` in its `pack.yaml`) and may **suggest** a template for each. Precedence, highest first
-(the full table and the rules are in [DATA_GUIDE.md section 9](DATA_GUIDE.md#connector-layers)):
+(the layers and the rules are in [DATA_GUIDE.md section 9](DATA_GUIDE.md#connector-layers)):
 
 | Source | Role |
 |---|---|
 | environment variables, and `drishti.sources.connectors.*` in `application.yaml` / `application.local.yaml` (**deprecated**) | override a file setting by setting until you move them to the file; a warning names the file to write |
-| `config/connectors/<name>.yaml` | the site's definition; it **replaces** the pack's template for that name **wholesale** (settings are not merged) |
-| the pack's template (the `connectors:` mapping in `pack.yaml`) | the pack's suggestion; written to the file once at the first start, and used in memory when the file cannot be written |
+| the Admin override (a row of `drishti_override`) | what an administrator saved in Admin → Connectors: only the keys that differ, merged over the layers below in memory |
+| `config/connectors/<name>.yaml` | the site's file: an override of a template (only the keys it changes) or a whole site connector; the server never writes it |
+| the pack's template (the `connectors:` mapping in `pack.yaml`) | the pack's suggestion, read in place; it runs as shipped until a file or an override changes a key |
 
 A file with no template of that name is a new site connector. A connector file holds `plugin`, `enabled`, `kinds`, `description` and `settings`; nesting under
 `settings` is flattened to dotted keys. Values like `${DRISHTI_DELTA_ROOT:${lake.data.dir:${drishti.data.dir}}/delta/demo}` are placeholders: the environment variable if set, else the default
@@ -2452,7 +2431,7 @@ public interface SourcePlugin extends AutoCloseable {
     default void purgeCaches();
     default Optional<FieldNote> describeField(String kind, String field);
     default Map<LocalDate, Long> inventory(String kind, int maxDates);
-    default String health();
+    default Health health();
     default void close();
     default List<SettingSpec> settingSpecs();
 }
@@ -2649,7 +2628,7 @@ data is, and the connector's `stale-after` setting turns it into a warning.
 
 | Method | Contract |
 |---|---|
-| `health()` | `"UP"`, `"UP (detail)"`, `"DEGRADED: reason"` (serving, but some data cannot be read: amber in Admin → Health, overall status `DEGRADED`) or anything else, which is *down* (`"DOWN: reason (reconnecting)"`). Cheap, no secrets, no remote call |
+| `health()` | a `com.ash.engine.Health`, the family's one shape ([LIFECYCLE.md](../architecture/LIFECYCLE.md)): `Health.up(now)`, `Health.degraded(now, reasons...)` (serving, but some data cannot be read: amber in Admin → Health, overall status `DEGRADED`) or `Health.down(now, reasons...)` (`DOWN: reason (reconnecting)`), one reason per failed check, each starting with the check's name. A field read: no I/O, no blocking, no secrets; the kernel asks it only through a bounded call (a throw or a late answer reads `DEGRADED`) |
 | `cacheStats()` | a small `Map` for Admin → Caches (entry counts, sizes, hits); empty when nothing is cached |
 | `purgeCaches()` | drop everything cached (memory and disk) so the next reads refill from the source of truth. Called by an admin at any time; must be safe while reads are in flight. Never purge the only copy of data (the message-queue state stores do not) |
 | `close()` | stop background tasks and release connections; called at shutdown and when a connector is reloaded |
@@ -2747,7 +2726,7 @@ needs one, stays idle (see below). `GET /api/v1/sources` lists the running conne
 A plugin runs in one of two ways. **As itself**, under `drishti.sources.plugins.<plugin>`: one instance, one set of
 settings. **As named connectors**, each a **file** in `config/connectors/` (`config/connectors/<name>.yaml`; the file name is the connector's name): the
 same plugin several times, each with its own settings, name and, optionally, kinds. A pack names the connectors it reads through and may suggest a template for
-each, which the server writes to the file at the first start ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)).
+each, which runs as shipped until the site overrides it ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)).
 
 ```yaml
 # application.local.yaml: the server's own settings
@@ -2826,8 +2805,8 @@ client.sslContext(tlsMaterial.sslContext());                  // or tlsMaterial.
 socket.setSSLParameters(tlsMaterial.sslParameters());         // protocols, ciphers, the hostname check: on every SSLSocket/SSLEngine
 
 @Override
-public String health() {
-    return tlsMaterial == null ? current : tlsMaterial.annotate(current, Instant.now());   // "UP (TLS certificate … expires in 12 days …)"
+public Health health() {
+    return ConnectionNotes.up(Instant.now(), tlsMaterial);   // UP, with the reason "tls: TLS certificate … expires in 12 days …" when it does
 }
 ```
 
@@ -2840,7 +2819,7 @@ Rules the shipped connectors follow, which a new one should too:
    cipher suites live there. A library that takes only an `SSLContext` and cannot take parameters needs its own
    hostname option (ActiveMQ's `socket.verifyHostName`).
 4. **Do not log or show secrets**; `TlsSettings.toString()` and `TlsMaterial.warnings()` carry none.
-5. **Wrap `annotate` around `health()`** so an expiring certificate reaches Admin → Health.
+5. **Build `health()` with `ConnectionNotes`** so an expiring certificate reaches Admin → Health.
 6. **Test with generated certificates**: `drishti-testkit` has `TestPki` (a CA and certificates made at test time with the
    JDK alone, written as PEM in every key format, PKCS12 or JKS, with chosen validity), so tests need neither keytool nor
    openssl. The shipped connectors' tests (`KafkaSecureBrokerTest`, `ActiveMqTlsTest`, `RabbitMqTlsTest`) run a real
@@ -2881,7 +2860,7 @@ HttpClient.Builder b = proxy.apply(HttpClient.newBuilder());            // selec
 ...
 HttpResponse<String> r = proxy.send(client, request, BodyHandlers.ofString());   // I/O errors come back in plain words (407, CONNECT refused, DNS)
 ...
-public String health() { return proxy.annotate("UP", baseUrl); }        // "... via proxy host:port (connector)" or "(proxy ... not used for host: no-proxy)"
+public Health health() { return ConnectionNotes.up(Instant.now(), tlsMaterial, proxy, baseUrl, List.of()); }   // reason "via proxy host:port (connector)" or "proxy ... not used for host: no-proxy"
 ```
 
 `resolve` throws `ProxyException` for a malformed block (a literal password, an `https://` proxy, a username without a password): let it fail the start with its message.
@@ -2895,7 +2874,7 @@ proxy on a local port that tunnels `CONNECT`, counts what passes and can demand 
 
 Every connector recovers from an outage without a restart of Drishti, and starts even when its store is down. Your
 plugin should too: **start must not fail because the store is down.** Keep the connection lazy or retry in the
-background, answer `health()` with `DOWN: … (reconnecting)` meanwhile, and throw from `fetch` (never return empty) until
+background, answer `health()` with `Health.down(now, "… (reconnecting)")` meanwhile, and throw from `fetch` (never return empty) until
 you know what you hold. How each shipped connector does it:
 
 | Connector | How |
@@ -3453,7 +3432,7 @@ the server's distribution.
 
 ### 12.5 How to create a compute
 
-**(a) A compute engine inside a module.** An engine is a long-running computation the site switches on or off per node
+**(a) A built-in engine inside a module (`ComputeEngine`).** To deliver a computation as a JAR that is dropped in, write a hosted engine instead: [ENGINE_DEVELOPER_GUIDE.md](ENGINE_DEVELOPER_GUIDE.md). A built-in engine is a long-running computation the site switches on or off per node
 ([ADMIN_GUIDE.md section 21](ADMIN_GUIDE.md#21-compute-engines-on-or-off)). A module contributes one in four pieces:
 
 | Piece | Where | What it does |
@@ -3465,7 +3444,7 @@ the server's distribution.
 
 **Admin → Engines** lists it like the kernel's own (switch, state, memory, needs, where the switch is set); `drishti.py admin engines
 list|show|on|off` does the same from a terminal. Banking's engines (`var`, `exposure`, `sensitivities`, `frtb-sa`, `simm`, `mr-cube`) arrive
-exactly this way: the catalogue in its jar, the six settings files in its jar's `engines/`, the switch read from `config/engines/<id>.yaml`.
+exactly this way: the catalogue in its jar, the six settings files in its jar's `engines/`; its switch is a ledger entry and `config/engines/<id>.yaml` holds its settings ([SWITCHES.md](../architecture/SWITCHES.md)).
 When the module unloads, its engines leave the registry.
 
 **(b) A Python compute.** The worker SDK (`drishti_compute`, pure Python, in `drishti-compute`) runs Python engines out of process in

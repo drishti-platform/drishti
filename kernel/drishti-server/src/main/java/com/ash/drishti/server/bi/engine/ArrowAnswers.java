@@ -17,8 +17,6 @@ package com.ash.drishti.server.bi.engine;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -53,7 +51,7 @@ public final class ArrowAnswers {
     public static final String ANSWER_KEY = "drishti.answer";
     public static final String TABLE_KEY = "drishti.table";
 
-    private static final ObjectMapper JSON = JsonMapper.builder().findAndAddModules().disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS).build();
+    private static final ObjectMapper JSON = com.ash.drishti.common.KernelJson.mapper();
 
     private ArrowAnswers() {}
 

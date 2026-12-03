@@ -53,7 +53,7 @@ public final class BiBundles {
     public static final String FORMAT = "drishti-bi-bundle";
     public static final int FORMAT_VERSION = 1;
 
-    private static final ObjectMapper JSON = new ObjectMapper().findAndRegisterModules();
+    private static final ObjectMapper JSON = com.ash.drishti.common.KernelJson.plainMapper();
 
     private final BiService bi;
     private final BiStore store;

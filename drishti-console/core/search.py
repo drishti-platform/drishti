@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+import threading
 import time
 from urllib.parse import quote
 
@@ -43,6 +44,8 @@ from core.backend import BackendError
 
 GROUPS = (("entity", "Entities"), ("command", "Commands"), ("screen", "Screens"), ("help", "Help pages"), ("build", "Things you can build"))
 WHERE = ("command", "help", "all")
+#: the longest a Help search spends rendering pages not yet in the cache (seconds); the rest is searched once the warm-up has them
+HELP_SCAN_SECONDS = 12.0
 PER_GROUP = {"entity": 8, "command": 6, "screen": 6, "help": 6, "build": 6}
 
 
@@ -209,22 +212,33 @@ async def help_pages(request: Request, q: str, section: str = "", limit: int = 2
         return []
     lib = await library(request)
     sid = section or ""
-    hits = []
     pages = [g for g in lib.guides.values()
              if (g.listed or "qa" not in g.path.parts)                # the QA records (history) are reachable by link, not search
              and not (sid and (g.category != sid or not g.listed) or category and g.category != category)]
-    await asyncio.to_thread(lambda: [lib.render(g.slug) for g in pages])   # a page not yet rendered: off the event loop (Library.warm)
-    for g in pages:
-        low_title = g.title.lower()
-        text = lib.render(g.slug)["text"]
-        low = text.lower()
-        if not all(w in low or w in low_title for w in words):
-            continue
-        if not visible(request, g):
-            continue
-        score = sum(low.count(w) for w in words) + sum(10 for w in words if w in low_title)
-        i = min((low.find(w) for w in words if low.find(w) >= 0), default=0)
-        hits.append({"guide": g, "score": score, "snippet": text[max(0, i - 80): i + 160].strip()})
+
+    def scan() -> list:
+        """The whole scan in a worker thread (never on the event loop); each page's lower-cased text is its cached render's ``low``
+        (built once per source version, like the render itself), so a request only looks the words up."""
+        found, stop = [], time.monotonic() + HELP_SCAN_SECONDS
+        for g in pages:
+            if time.monotonic() > stop:                  # bounded: the pages not yet rendered (a cold start under load) wait for the background warm-up
+                request.state.help_partial = True
+                if not getattr(lib, "_warming", False):
+                    lib._warming = True
+                    threading.Thread(target=lib.warm, name="help-warm", daemon=True).start()
+                break
+            low_title = g.title.lower()
+            page = lib.render(g.slug)
+            low = page["low"]
+            if not all(w in low or w in low_title for w in words):
+                continue
+            if not visible(request, g):
+                continue
+            score = sum(low.count(w) for w in words) + sum(10 for w in words if w in low_title)
+            i = min((low.find(w) for w in words if low.find(w) >= 0), default=0)
+            found.append({"guide": g, "score": score, "snippet": page["text"][max(0, i - 80): i + 160].strip()})
+        return found
+    hits = await asyncio.to_thread(scan)
     hits.sort(key=lambda h: -h["score"])
     return hits[:limit]
 

@@ -697,22 +697,22 @@ public final class CassandraSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
+        Instant now = Instant.now();
         if (store == null || !store.connected()) {
             String why = store == null ? null : store.lastError();
             String probed = store == null ? null : probed();
-            return "DOWN: connecting to Cassandra at " + contactPoints + (why == null ? "" : " (" + why + ")") + (probed == null ? "" : ": " + probed);
+            return com.ash.engine.Health.down(now, "connecting to Cassandra at " + contactPoints + (why == null ? "" : " (" + why + ")") + (probed == null ? "" : ": " + probed));
         }
         int[] nodes = store.nodes();
         if (nodes[0] == 0) {
-            return "DOWN: no Cassandra node is up (0 of " + nodes[1] + ")";
+            return com.ash.engine.Health.down(now, "no Cassandra node is up (0 of " + nodes[1] + ")");
         }
         String problem = catalogueProblem;
         if (problem != null) {
-            return "DOWN: " + problem;
+            return com.ash.engine.Health.down(now, problem);
         }
-        String up = nodes[0] == nodes[1] ? "UP" : "UP (" + nodes[0] + " of " + nodes[1] + " nodes up)";
-        return tls == null ? up : tls.annotate(up, Instant.now());
+        return nodes[0] == nodes[1] ? com.ash.drishti.api.lifecycle.ConnectionNotes.up(now, tls) : com.ash.drishti.api.lifecycle.ConnectionNotes.up(now, tls, nodes[0] + " of " + nodes[1] + " nodes up");
     }
 
     /**

@@ -69,6 +69,7 @@ class GroupSharesTest {
         s.put("pnl.fields.FIRST", "first $.MTM");
         s.put("pnl.rows.MTM", "$.MTM");
         s.put("pnl.max-members", String.valueOf(maxMembers));
+        s.put("store", "heap");                                       // these readers cannot stream a day: the pages are built in the heap
         DerivedSourcePlugin p = new DerivedSourcePlugin();
         p.start(new DerivedSourcePluginTest.Ctx(s, new Node(trades)));
         return p;

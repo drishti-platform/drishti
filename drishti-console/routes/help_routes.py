@@ -231,7 +231,7 @@ async def help_configuration(request: Request, q: str = "", area: str = ""):
     g = lib.guides.get("configuration")
     if g is None or not visible(request, g):
         return await help_guide(request, "configuration")
-    page = lib.render("configuration")
+    page = lib.render_whole("configuration")
     me = ident(request)
     body, matched, total = searchable(page["html"], q, area)
     category = _siblings(request, lib, g)
@@ -262,8 +262,18 @@ async def what(request: Request, q: str = ""):
 @router.get("/help/context/{screen}")
 async def help_context(request: Request, screen: str):
     lib = await library(request)
-    slug = lib.contextual.get(screen) or lib.contextual.get("help") or "using-the-terminal"
+    slug = lib.address(lib.contextual.get(screen) or lib.contextual.get("help") or "using-the-terminal")
     return RedirectResponse(f"/help/{slug}", status_code=303)
+
+
+@router.get("/help/address")
+async def help_address(request: Request, target: str = ""):
+    """``slug#anchor`` as the page that holds the anchor (a document that is one page per section): the Help script asks it when an address
+    names a heading that is not on the page it opened, so an older ``/help/operations#2-install...`` link still finds its page."""
+    from fastapi.responses import JSONResponse
+
+    lib = await library(request)
+    return JSONResponse({"href": lib.address(target) if target.partition("#")[0] in lib.guides else target})
 
 
 @router.get("/help/examples")

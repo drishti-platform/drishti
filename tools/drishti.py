@@ -41,6 +41,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -56,7 +57,7 @@ ROOT = TOOLS.parent
 LOADERS = ("delta", "files", "postgres", "duckdb", "iceberg", "mongodb", "redis", "aerospike", "cassandra")
 # the reusable parts, documented in the Python API reference (Help -> Developer; tools/api_docs.py checks each has a docstring and type
 # hints); the cmd_* functions are the command line's own handlers
-__all__ = ["CliError", "ApiError", "Api", "find_jar", "find_java", "run_java", "build_parser", "main"]
+__all__ = ["CliError", "ApiError", "Api", "run_java", "build_parser", "main"]
 
 
 class CliError(Exception):
@@ -104,26 +105,9 @@ def say_json(obj) -> None:
     print(json.dumps(obj, indent=2, ensure_ascii=False))
 
 
-def find_jar(explicit: str | None = None) -> str:
-    """The server's exec jar: ``explicit`` (--jar, a one-off run), else the newest in <home>/lib (``javacmd.server_jar``, the one place)."""
-    try:
-        return str(javacmd.server_jar(explicit))
-    except (javacmd.JarError, javacmd.HomeError) as e:
-        raise CliError(str(e)) from None
-
-
-def find_java(explicit: str | None = None) -> str:
-    """The ``java`` to run, in the one order of every Drishti tool (``javacmd.find_java``): ``explicit`` (--java), ``drishti.java.home`` of the settings file, ``DRISHTI_JAVA_HOME``,
-    ``JAVA_HOME``, then ``java`` on the PATH; Java 21 or newer, else a CliError in words."""
-    try:
-        return javacmd.find_java(explicit)
-    except javacmd.JavaError as e:
-        raise CliError(str(e)) from None
-
-
 def run_java(a: argparse.Namespace, args: list[str], capture: bool = False) -> subprocess.CompletedProcess:
-    """`java -jar <exec jar> sutra <args>` from the repository root (paths in `args` must already be absolute)."""
-    java, jar = find_java(getattr(a, "java", None)), find_jar(getattr(a, "jar", None))
+    """`java -jar <exec jar> sutra <args>` from the repository root (paths in `args` must already be absolute). Raises ``javacmd.ResolveError`` when there is no usable Java or server jar."""
+    java, jar = javacmd.find_java(getattr(a, "java", None)), str(javacmd.server_jar(getattr(a, "jar", None)))
     with cli_tmp() as tmp:   # a temp folder outside the data folder: the command writes nothing to the site
         cmd = java_cmd(java, ["-jar", jar, "sutra", *args], tmp=tmp)
         try:
@@ -133,8 +117,8 @@ def run_java(a: argparse.Namespace, args: list[str], capture: bool = False) -> s
 
 
 def run_module_cli(a: argparse.Namespace, args: list[str], capture: bool = False) -> subprocess.CompletedProcess:
-    """`java -jar <exec jar> module <args>`: the one Java verifier (ModuleCli, inside the server jar in <home>/lib); paths in ``args`` absolute."""
-    java, jar = find_java(getattr(a, "java", None)), find_jar(getattr(a, "jar", None))
+    """`java -jar <exec jar> module <args>`: the one Java verifier (ModuleCli, inside the server jar in <home>/lib); paths in ``args`` absolute. Raises ``javacmd.ResolveError`` when there is no usable Java or server jar."""
+    java, jar = javacmd.find_java(getattr(a, "java", None)), str(javacmd.server_jar(getattr(a, "jar", None)))
     sys.stdout.flush()
     with cli_tmp() as tmp:
         cmd = java_cmd(java, ["-jar", jar, "module", *args], tmp=tmp)
@@ -350,7 +334,7 @@ def cmd_sutra(a, extra: list[str]) -> int:
 
 def cmd_sutra_gen(a, extra) -> int:
     SG = sutragen()
-    a.jar, a.java = find_jar(a.jar), find_java(a.java)
+    a.jar, a.java = str(javacmd.server_jar(a.jar)), javacmd.find_java(a.java)
     kinds = SG.load_folder(a.inputs, a.recursive, a.kind)
     groups = SG.generate(kinds, a, a.out, a.tests_dir)
     SG.summary(groups)
@@ -846,7 +830,7 @@ def cmd_server_health(a, extra) -> int:
         print(f"packs {s.get('packs')}  sources {s.get('sources')} (degraded {s.get('sourcesDegraded')}, down {s.get('sourcesDown')})  "
               f"packs with problems {s.get('packsWithProblems')}  failed to start {s.get('failedToStart')}")
         sys.stdout.write("".join(x + "\n" for x in load_module("enginescli", "enginescli.py").health_lines(h)))   # linear algebra (engine openblas), then each source
-    return 0 if h.get("status") == "OK" else 1
+    return 0 if h.get("status") == "UP" else 1
 
 
 def _mb(b) -> str:
@@ -1122,7 +1106,7 @@ def cmd_doctor(a, extra) -> int:
     own = ROOT / "data"                          # a data folder named elsewhere (settings file or DRISHTI_DATA_DIR) is a scratch run
     named = (os.environ.get("DRISHTI_DATA_DIR") or javacmd.settings()[1].get("drishti.data.dir") or "").strip()
     scratch = bool(named) and pathlib.Path(named).expanduser().resolve() != own.resolve() and api is None
-    results = doctor.run(os.environ, ROOT, find_jar, find_java, api, a.java, scratch)
+    results = doctor.run(os.environ, ROOT, javacmd.server_jar, javacmd.find_java, api, a.java, scratch)
     say_json({"ok": doctor.exit_code(results) == 0, "checks": results}) if a.json else doctor.render(results)
     return doctor.exit_code(results)
 
@@ -1252,6 +1236,15 @@ def _fail_line(e, what: str = "", fix_args: str = "") -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Runs one command (``_main``) with ``tempfile`` restored afterwards (a test calls main() in its own process)."""
+    before = tempfile.tempdir
+    try:
+        return _main(argv)
+    finally:
+        tempfile.tempdir = before
+
+
+def _main(argv: list[str] | None = None) -> int:
     """Runs one command (``argv``, else the process's arguments); the exit code: 0 ok, 1 problems found, 2 usage."""
     try:
         # --settings /absolute/drishti.ini: the optional settings file (tools/settingsfile.py), handed on to every java this command starts
@@ -1259,7 +1252,6 @@ def main(argv: list[str] | None = None) -> int:
         if not settings and not is_setup(argv):
             # the trust rule (FIRST_RUN_ROBUSTNESS.md R5): with no --settings, a DRISHTI_* folder variable naming a folder outside this
             # checkout (an old setx) is ignored by every command, said once; only a settings file named on purpose points elsewhere
-            import tempfile
             scratch = tempfile.gettempdir()     # a folder under the system temp folder is a run's scratch (a test's), never another clone
             settings = default_settings()        # ~/drishti-envs/dev.ini of this checkout: no --settings needed on the command line
             mine = settingsfile.read_all(settings) if settings else {}
@@ -1284,6 +1276,12 @@ def main(argv: list[str] | None = None) -> int:
             if warning:
                 print(warning, file=sys.stderr)
         javacmd.set_settings(settings, entries)
+        if not is_setup(argv):                      # the Python side's temp files live in the configured folder too, never the system /tmp
+            try:
+                javacmd.cli_base().mkdir(parents=True, exist_ok=True)
+                tempfile.tempdir = str(javacmd.cli_base())
+            except OSError:
+                pass
         ap = drishti_parser.build_setup_parser(sys.modules[__name__]) if is_setup(argv) else build_parser()
         a, extra = ap.parse_known_args(argv)
         a._argv = list(argv)
@@ -1296,7 +1294,7 @@ def main(argv: list[str] | None = None) -> int:
     except settingsfile.SettingsError as e:          # the one shape (E1): [FAIL] <what>: <why>. Fix: <command>
         print(_fail_line(e, "the settings file", "setup"), file=sys.stderr)
         return 2
-    except (javacmd.JavaError, javacmd.HomeError) as e:
+    except javacmd.ResolveError as e:
         print(_fail_line(e), file=sys.stderr)
         return 2
     except CliError as e:
@@ -1332,7 +1330,6 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as e:                # noqa: BLE001 - the one funnel (E1): one line on screen, the traceback in a log file
         if os.environ.get("DRISHTI_DEBUG") == "1":
             raise
-        import tempfile
         import traceback
         log = pathlib.Path(tempfile.gettempdir()) / f"drishti-error-{datetime.datetime.now():%Y%m%d-%H%M%S}.log"
         try:

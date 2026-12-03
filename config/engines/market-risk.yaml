@@ -20,7 +20,6 @@ drishti:
   engines:
     market-risk:
       enabled: true   # run the market-risk engine on this node (Admin -> Engines); false: gone everywhere
-      changed: { by: "", at: "", reason: "" }   # the last change made from Admin -> Engines or drishti.py (written by the server)
       inputs:
         scenario-pv: { kinds: [ scenario-pv ] }   # the kind the scenario PVs are read from
         pnl-vector: { kinds: [ pnl-vector ] }   # the kind the P&L vectors are read from
@@ -79,9 +78,15 @@ drishti:
         # prepare-pnodes: every node's parametric VaR of the latest date
         prepare-pnodes: { prepare: true, as: system, snapshot: { date: latest }, outputs: [ node-pvar ],
                           params: { window: "${drishti.module.banking.var.window:250}", currency: "${drishti.module.banking.var.reporting-currency:USD}" } }
-      snapshot: { hot: 1, viewers: 8 }   # one business date kept open, every viewer's session of it (at most 8, the least recently used leaving first); another date's answers stay in the host's cache
+      # newest and previous dates pinned (their shared sessions yield last); below the hot and viewers bounds the bytes decide: a date beyond
+      # the engine's floor is a loan from the engines pool, given back first when room is needed (design S2, owner O5)
+      snapshot:
+        hot: ${DRISHTI_MARKET_RISK_HOT_DATES:10}   # business dates kept open at most; the memory budget closes the least recently used first
+        viewers: 8   # every viewer's session of a kept date, at most 8, the least recently used leaving first; another date's answers stay in the host's cache
+        pinned: { date: [ latest, previous ] }   # the dates whose sessions stay open as long as there is room: the newest and the previous one
       limits:
-        memory-mb: ${DRISHTI_MARKET_RISK_MEMORY_MB:768}   # the books of one date: every window and currency asked of it (the speed check sets more)
+        memory-share: 0.10   # its floor: a tenth of the heap, always its own; beyond it, a loan from the engines pool while it has room
+        memory-mb: ${DRISHTI_MARKET_RISK_MEMORY_MB:256}   # the ceiling with the loan: three dates' book skeletons (~6 MB a book at 10,000 positions) and one build's transient (~98 MB), measured
         request-seconds: ${DRISHTI_MARKET_RISK_REQUEST_SECONDS:30}   # the longest one request may take (the engine library's default; ccr allows 300)
         open-wait-seconds: 2               # an interactive ask waits at most this for an opening date, then "preparing" (ENG-5025)
         disk-gb: ${DRISHTI_MARKET_RISK_KEPT_GB:20}   # the kept images of its books (<data>/engines/market-risk/kept), least recently used beyond leave; 0 keeps no limit

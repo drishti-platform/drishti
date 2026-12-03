@@ -409,9 +409,22 @@ public interface SourcePlugin extends AutoCloseable {
         return false;
     }
 
-    /** Human-readable health; {@code "UP"} when healthy (shown on Admin and in Health). */
-    default String health() {
-        return "UP";
+    /**
+     * The connector's health, the family's one shape (docs/architecture/LIFECYCLE.md section 7): UP, DEGRADED with one reason per failed
+     * check (each starting with the check's name), or DOWN. A field read: never I/O, never blocking. The kernel asks it only through
+     * {@link com.ash.drishti.api.lifecycle.HealthCalls} (bounded; a throw or a late answer is DEGRADED), never on a request path.
+     */
+    default com.ash.engine.Health health() {
+        return com.ash.engine.Health.up(java.time.Instant.now());
+    }
+
+    /**
+     * Whether this connector's live updates are paused, and why ({@link BrokerWaiting}): a stream connector whose broker is absent serves
+     * the data already loaded, and the page of its kind says that only its live updates wait. Its own fact, beside {@link #health} (which is
+     * then DEGRADED for that one reason, and skipped by every roll-up). Empty by default.
+     */
+    default java.util.Optional<String> livePaused() {
+        return java.util.Optional.empty();
     }
 
     /**

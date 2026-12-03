@@ -18,8 +18,7 @@
 
 Drishti hosts engines. An engine is a JAR built without Drishti, against drishti-engine's `engine-api` (JDK only), and proven by its own
 kit ([drishti-engine](https://github.com/drishti-platform/drishti-engine), `spec/1/SPEC.md`). Deploying one is copying its JAR into the
-server's engine lib folder and writing its engine file. Nothing is compiled into Drishti for it. The design is
-`docs/plans/ENGINE_INTEGRATION_DESIGN.md` (on the i7b products branch until it merges) (sections 0, 4, 5, 9 and 11; decisions EN-1 to EN-55).
+server's engine lib folder and writing its engine file. Nothing is compiled into Drishti for it. The overview of the four parts and what each may see is [MICROKERNEL.md](MICROKERNEL.md); how to write an engine is [ENGINE_DEVELOPER_GUIDE.md](../guides/ENGINE_DEVELOPER_GUIDE.md).
 
 ## 1. The parts
 
@@ -27,11 +26,10 @@ server's engine lib folder and writing its engine file. Nothing is compiled into
 |---|---|---|
 | Engine lib folder | `<home>/lib/engines` (`drishti.engine-lib.path`) | one self-contained JAR per product, read once at start, kept on an upgrade |
 | `engine-host` (drishti-engine) | in the server jar, shared | a class loader per JAR (platform packages from the server, everything else from the JAR only), discovery by `ServiceLoader`, the version and licence checks with their sentences, the strict engine-file reader, the lifecycle (`EngineInstance`), sessions, admission, budgets, `HealthBoard` |
-| `drishti-engine-host` (kernel module, `com.ash.drishti.enginehost`) | plain Java behind ports | binding by contract, inputs over the read API, the output gate, live and stored outputs, triggers, the licence file |
+| `drishti-engine-host` (kernel module, `com.ash.drishti.enginehost`) | plain Java behind ports | binding by contract, inputs over the read API, the output gate (`OutputGate`), answer shapes (`AnswerShapes`), live and stored outputs, triggers, the licence file; `HostedEngine` is one engine's instance and `CallsInFlight` counts the calls running in it |
 | `server.enginehost` | the server | the ports wired to the router, the access rules, the EL compiler, the packs and the audit log; the REST API; the `engineHost` health entry; the metrics; each engine attached to the engine switches |
 
-The server provides `engine-api`, `engine-host`, drishti-tools, Drishti Lake and Rachana to every engine JAR. `GET /api/v1/engines/platform`
-and Admin → Engines state the versions in one line: "provides engine API 0.1, tools 1.1, Lake 0.9, Rachana 1.1".
+The server provides `engine-api`, `engine-host`, drishti-tools, Drishti Lake and Rachana to every engine JAR. The start log and Admin → Engines state what the server provides in one line (engine API, tools, Lake, Rachana), and `GET /api/v1/engines/platform` returns it.
 The server also provides its JavaCPP and OpenBLAS (`org.bytedeco.*`) to every engine, parent-first, one copy per JVM: the page's `native`
 entry says which OpenBLAS the server bound. An engine JAR never carries them (a JNI library loads in one class loader only).
 
@@ -52,7 +50,7 @@ entry says which OpenBLAS the server bound. An engine JAR never carries them (a 
 | `not installed` | an engine file names it and no JAR registers it (`ENG-5030`) |
 | `blocked` | a check fails: the API or a platform library too new (`ENG-1002`, `ENG-1005`), two JARs for one id (`ENG-1006`), a product the licence does not grant (`ENG-1014`), the pin or trust (`ENG-1011`, `ENG-1012`), the engine file (`ENG-1010`, `ENG-1013`), the binding (`ENG-2011`, `ENG-2012`) |
 
-5. The engines that are on are started (`init`, then `start`). An engine whose file has an `on: start` trigger then runs its named ask on a
+5. The engines that are on are started (`init`, then `start`), each on its own thread beside the others and outside the host's lock; the host waits for the first verdicts at most three times the longest bound plus 5 s and then goes on. An engine the switch ledger says is off does not start. An engine whose file has an `on: start` trigger then runs its named ask on a
    host thread: a `prepare` ask opens the newest date (`snapshot: { date: latest }`: the newest date of the first input its data-version
    trigger names), builds or maps its kept images and fills the answer cache, so the first person who asks is answered from a ready date.
 6. When the server is ready, each engine with an engine file is attached to the engine registry. It then shows on Admin → Engines with the
@@ -63,13 +61,14 @@ Health names it and says where it belongs.
 
 ## 3. The engine file
 
+The file holds settings; whether the engine is on is a switch-ledger entry ([SWITCHES.md](SWITCHES.md)).
+
 ```yaml
 # config/engines/group-totals.yaml
 drishti:
   engines:
     group-totals:
       enabled: true
-      changed: { by: "", at: "", reason: "" }            # written by the server
       inputs:
         items: { kinds: [ item ], columns: { GROUP: TT_GROUP }, where: "@.STATUS != 'DEAD'" }
       options: { force-fixed-order: false }
@@ -87,7 +86,7 @@ drishti:
       limits: { memory-mb: 512, threads: 2, request-seconds: 30, concurrent: { interactive: 8, batch: 1 } }
 ```
 
-The schema is the engine specification's section 9. The file never names a JAR or a class. Site-wide settings:
+The schema is the engine specification's section 9. The file never names a JAR or a class. `limits.start-timeout` (seconds, default 60) bounds each lifecycle call of the engine (section 7.1). An explicit `limits.memory-mb` that does not fit the memory pool the engines share switches the engine off (`ENG-1016`). Site-wide settings:
 `drishti.engine-lib.path`, `drishti.engine-lib.trust` (`folder` or `pinned`), `drishti.engine-lib.licence`, `drishti.engine-lib.poll-seconds`, `drishti.engine-lib.answers-mb` (the host's answer cache, below).
 
 **The host's answer cache** (engine specification 13 rule 6): one cache for every engine of the host. It keeps each final answer by its
@@ -136,10 +135,15 @@ someone asks:
   then. A session whose inputs' versions moved since it opened is stale. An input's stamp is fixed when the session opens and every
   read is of the version it names: a read that finds a newer version (a commit the look has not seen yet) marks the session stale and
   is answered "preparing", never with the new rows under the old stamp.
-- Sessions kept open (`snapshot.hot`) count business dates, not viewers: every viewer's session of a hot date stays open, at most
+- Memory by bytes: every hosted engine's budget is a slice of the node's one engines pool. The engine file names it with
+  `limits.memory-share` (the floor, a fraction of the heap) and `limits.memory-mb` (the ceiling, or floor and ceiling alone);
+  `snapshot.hot` is an upper bound on open dates, `snapshot.grace-seconds` (default 120) keeps a date just used from being closed for `hot` alone (memory wins) and `snapshot.pinned` names the dates kept longest. An explicit `memory-mb` that does not fit
+  the pool leaves the engine off with `ENG-1016`. The pool, the order in which room is made and what Admin shows are in
+  [MEMORY_AND_STATE.md](MEMORY_AND_STATE.md) section 3.1.
+- Sessions kept open (`snapshot.hot`, set by `DRISHTI_MARKET_RISK_HOT_DATES` for the market-risk engine, default 10: an upper bound; below it the engine's memory slice decides, the newest and previous dates pinned, the least recently used others closed first when room is needed) count business dates, not viewers: every viewer's session of a hot date stays open, at most
   `snapshot.viewers` (8) per date, the least recently used viewer's leaving first. A preparation (start, data version) prepares the
   date as its `as` identity and then as each viewer with a session open, so a viewer reading before a load finds the new version ready;
-  a viewer's very first ask of a date opens its own book (per-viewer isolation; a shared book is i9).
+  a viewer's very first ask of a date opens its own book (per-viewer isolation).
 - A stale session keeps answering, each answer noted ("a newer version of 2026-09-30 is being prepared; this answer is of the version
   before"), while its successor opens from the new data; the host swaps when the successor is ready. A snapshot the lake has moved past is
   never served without that note.
@@ -176,7 +180,7 @@ makes the items of each record's list-of-records field the input's rows, each wi
 
 Admin shows each input's tables and the rule that bound it.
 
-**Reading.** Rows come only through the engine API's `Inputs` (EN-40). The host reads a kind through the router, which for a lake
+**Reading.** Rows come only through the engine API's `Inputs`. The host reads a kind through the router, which for a lake
 connector is Drishti Lake's read API. The columns arrive as arrays by reference; the host keeps them only while a scan reads them (the
 source's column cache is the one copy) and keeps of an input only its outline (present, columns, rows). An input's stamp is composed from
 the sources' data versions without reading a row, and is fixed for the session when it opens. The host then applies, before the
@@ -192,7 +196,7 @@ it is exact for what is asked.
 
 ## 5. Access
 
-The host decides and enforces, on inputs and on outputs (EN-47).
+The host decides and enforces, on inputs and on outputs.
 
 - `access.opens` and each output's `access.opens` say who may ask.
 - `access.visibility: row-rules` turns the caller into a visibility with the server's one access model: Entitlements' row rules and
@@ -216,8 +220,7 @@ licence:
 ```
 
 An engine whose descriptor's `product` is not listed is blocked (`ENG-1014`). The words name the engine, its version, its JAR and the
-missing product. Without the file every product is granted (the development licence), as for modules. The file is unsigned for now. Signing
-comes with module licensing, and modules and engines then share one licence file.
+missing product. Without the file every product is granted (the development licence), as for modules. The file is unsigned.
 
 ## 7. Lifecycle, health, stats, metrics
 
@@ -231,74 +234,71 @@ comes with module licensing, and modules and engines then share one licence file
 | `GET`, `POST /api/v1/admin/engines/{id}/lifecycle[/{init,start,suspend,resume,shutdown}]?reason=` | the transitions (administrators) |
 | `GET /api/v1/admin/engines/{id}/template` · `POST /api/v1/admin/engines/{id}/asks/{name}` | an engine file from the descriptor · run a named ask |
 
-- **Suspend** refuses new requests at once (`503 ENG-5023`, with the reason) and lets those in flight drain. Sessions, loaded data and
-  answers are kept. **Resume** answers the same, bit for bit.
-- The switch on Admin → Engines starts a new instance or shuts it down.
-- `/actuator/health` carries `engineHost`.
-- Prometheus has the `drishti_lifecycle_*` series of `docs/architecture/LIFECYCLE.md` section 7 (the kernel lifecycle lane, `i8/pack-lifecycle`) with `type=engine`, `name=<id>`, plus
-  `drishti_lifecycle_host_refusals` (requests the host refused before the engine).
-- A pack whose `uses.engines` names an engine that is not serving is degraded, not refused.
+The states and transitions are [LIFECYCLE.md](LIFECYCLE.md) section 2; health is its section 7.
 
-## 8. What changes at a restart only
+### 7.1 Start and its bound
 
-The folder is read at start only. Adding, replacing or removing a JAR takes effect at the next start of that node. On a cluster this is
-done node by node, and the engine gate routes requests to a node that runs the engine. Live, without a restart: the switch, the lifecycle
-transitions, and a restart of an engine (`shutdown` then `start`).
+Create, init, start, suspend, resume and shutdown of an engine run on that engine's own lifecycle thread, each bounded by
+`limits.start-timeout`. A call that does not end in time leaves the engine `FAILED` with `ENG-1017`, with the step and the bound in the words;
+its thread is left running and counted (`stuckStarts` on the engine card, and the health line "N lifecycle call(s) of <id> did not end
+within its bound"). While an engine starts its state is `starting` and its words are "<id> is starting (N s)". The node's readiness does not
+wait for a hung engine, and its neighbours answer. An administrator's start after a failure makes a fresh instance; switching off and on does
+the same; the automatic path does not retry.
 
-## 9. Drishti Risk on the host
+### 7.2 Suspend, and the two refusal codes
 
-[Drishti Risk](https://github.com/drishti-platform/drishti-risk) is part of the platform: its repository builds the engines `market-risk` and
-`ccr` as two engine JARs, `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar`, and the Drishti build (`packaging/dist`) puts both in
-`<home>/lib/engines` of a release (no Maven dependency: the JARs are files, taken from the Risk checkout at `drishti.risk.home`, version `drishti.risk.version`, both pinned in the root `pom.xml` like the other products; the build stops when they are not built, and an older `drishti-risk-*.jar` in the folder is replaced).
-Their engine files are `config/engines/market-risk.yaml` and `config/engines/ccr.yaml`. The banking module's VaR pages and the readers
-inside Drishti (the role Homes, the reports) ask `market-risk` through the host.
+**Suspend** refuses new requests at once and lets those in flight drain. Sessions, loaded data and answers are kept. **Resume** answers the
+same, bit for bit. A suspended hosted engine refuses with the engine's code `ENG-5023` and the words "suspended"; a suspended module, pack or
+connector refuses with `503 DRS-1037`. On the engine routes an engine refusal maps to HTTP by its kind: `REFUSED` 400, `NOT_PERMITTED` 403,
+`LIMIT` 429, `UNAVAILABLE` 503, `CANCELLED` and `TIMED_OUT` 504, `FAILED` 500, and `ENG-5020` (a call the state does not allow) 409.
 
-| Setting | Environment variable | Default | Chooses |
-|---|---|---|---|
-| `drishti.module.banking.var.route` | `DRISHTI_VAR_ROUTE` | `engine` | `engine`: every `/api/v1/risk/var/*` route is answered by `market-risk`; `in-tree`: by the module's own code. A request may name `path=engine` or `path=in-tree` for one call |
-| `drishti.module.banking.var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` | `engine` | the same choice for what reads VaR figures inside Drishti |
-| `drishti.module.banking.exposure.route`, `...simm.route` | `DRISHTI_EXPOSURE_ROUTE`, `DRISHTI_SIMM_ROUTE` | `engine` | the same choice for exposure and SIMM, answered by `ccr` |
+### 7.3 Switch-off while asks run
 
-**Answered in-tree by design.** Four shapes of the engine path have no engine counterpart, because the host's own store holds what no engine
-reads. They are answered by the module's code through the one router (`VarEnginePath.orInTree`; the engine path throws `InTreeShape`), with no
-refusal sentence and no second mechanism: (1) **no official VaR record yet** (regulatory backtesting and statistics before the first record);
-(2) **a synthetic demo history** in the official records (never published, so the engine cannot read it); (3) **official records published
-before contract 1.6** (no `BACKTEST_VAR` at every backtest confidence); (4) **official records in a currency other than USD** (only USD is published, so `var-history` holds no other currency; publishing the others needs a contract version and a BI key design: later). The guard `NoInTreeRefusalLiteralTest` allows no sentence for them. A
-disagreement between what the engine reads and what the host's store holds (a record count, a figure, a row the host shows and the engine
-hides) is a fault, reported as `ENGINE_BLOCKED` in words, not a shape.
+The switch on Admin → Engines starts a new instance or shuts it down. Admin reads "off" at once. New asks are refused with "<id> is
+switching off; ask again when it is started" (`ENG-5023`). Before the host's sequence the server's engine registry waits `drishti.engines.drain`
+(30 s) for its own in-flight count. Then the host gives the calls in flight the engine's cancel latency (1 s when its descriptor names none),
+cancels them, and gives them it again. The engine's own `shutdown()` runs only after the last call has ended. Memory a running call holds
+stays mapped ("pinned") and is released when that call ends; the engine card and stats carry `pinnedCalls` and `pinnedBytes`. Elsewhere on
+the API a switched-off engine is `404 DRS-1020`, and a blocked one `503 DRS-1022`.
 
-**Every route answers the same keys on either path.** Provenance the engine does not read (the intake of an exposure date) is `null`, or
-the words "not read on the engine path", never invented.
-**Rollback is a setting.** `DRISHTI_VAR_ROUTE=in-tree`, `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`, `DRISHTI_EXPOSURE_ROUTE=in-tree` or
-`DRISHTI_SIMM_ROUTE=in-tree` at the next start puts that family back on the module's code, with no JAR change. Both paths give the same figure to the last bit; the side-by-side tests prove it
-([DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md) section on tests).
+### 7.4 Quarantine
 
-**Without the JARs** the server starts and every VaR route answers one sentence naming the missing engine (and the Home tiles say so); the
-rest of Drishti is unaffected. `RiskOffTest` holds this.
+An error of the virtual machine (out of memory) in one of an engine's calls quarantines that engine: `ENG-5027`, state `failed`. New asks
+stop, running calls are cancelled, its sessions are abandoned and its answer cache is purged; sessions, kept images and budget are released when
+its last call ends. Neighbours are untouched. Health adds "out of memory met in a call of <id>; the cause may be elsewhere". An administrator
+starts the engine again.
 
-**Linear algebra.** The engine option `linear-algebra: auto|java` (in `market-risk.yaml`, set from `drishti.native.blas.mode`) is bound
-once per engine instance at start. `auto` uses the OpenBLAS the host provides (the server's own copy) and falls back to Java when it does not load; the
-reason is logged once and shown on the engine's card (Admin → Engines). `java` never loads it. The two give the same figures. Where the
-native library does not load (a host without its platform library, Windows without the runtime) the fallback is normal, not a fault.
+### 7.5 Scheduling
 
-**Answers, prepared dates, kept images.**
+One host thread only dispatches. Each engine's data-version looks and scheduled asks run on that engine's own threads, one look at a time, and a
+fire is skipped while the last still runs.
 
-- *Answers cache.* The host keeps one answer cache for every engine: Admin → Caches, `engines.answers`, sized by
-  `drishti.engine-lib.answers-mb` (default 256). An answer is kept under the stamp of the data it read, so a load makes the next ask compute
-  again and nothing stale is served. Its hits, misses and bytes are on that page.
-- *Prepared dates.* `market-risk.yaml` has an `on: start` trigger and a data-version trigger: the newest date is opened and its
-  headline answers cached at start and after every load, so the first person to ask is answered from a ready date. While a date is being
-  prepared an ask is told "preparing" (HTTP 503, `DRS-1024`; `ENG-5025` from the engine) and the console shows one busy message; the
-  previous version answers until the new one is ready. `ccr.yaml` has the same two triggers: the exposure tree, the counterparty summary,
-  the bank scope and every netting set's SIMM total (collect and post) are asked at start and after a load, and a server load tells the
-  engines at once (`Engines.inputsChanged`) instead of at their next poll.
-- *Kept images.* The engine keeps each date's books as files under `<data>/engines/<engine>/kept`; `limits.disk-gb` (default 20 for
-  `market-risk` and `ccr`; 0 is no limit) bounds them, least recently used first.
+### 7.6 Health, stats, metrics
 
-**Retired settings.** The VaR and exposure settings that moved to the module's own keys (`drishti.var.*`, `drishti.ccr.exposure.*`,
-`drishti.module.banking.var.path` and the like) are not read: a site that sets one stops the start with the new key named
-([CONFIGURATION.md](../admin/CONFIGURATION.md) lists each key's old name).
+Health is [LIFECYCLE.md](LIFECYCLE.md) section 7; an engine's row is the host's last poll. `/actuator/health` carries `engineHost`. Prometheus
+has the `drishti_lifecycle_*` series of LIFECYCLE section 7 with `type=engine`, `name=<id>`, plus `drishti_lifecycle_host_refusals` (requests the
+host refused before the engine). A pack whose `uses.engines` names an engine that is not serving is degraded, not refused.
 
-Build, install and test: [QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md) section 2; verify on a release:
-[DEPLOYMENT_AND_QA_GUIDE.md](../DEPLOYMENT_AND_QA_GUIDE.md) section on VaR on the engine; install and roll back:
-[OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md) section 6.5.
+## Refusal and failure words
+
+An engine's refusals and failures carry a code of the engine specification (section 11.2). The ones a person meets while operating the host:
+
+| Code | Kind | Words |
+|---|---|---|
+| `ENG-1016` | REFUSED | an explicit `limits.memory-mb` does not fit the engines' memory pool: the engine is switched off, the words name the size asked and the size left |
+| `ENG-1017` | UNAVAILABLE | a lifecycle call did not return within `limits.start-timeout`: the step and the bound are in the words and the instance is `FAILED` |
+| `ENG-1018` | REFUSED | a class of the JAR references `System.exit`, `Runtime.exit` or `Runtime.halt`: found at discovery, the JAR is blocked and the classes are named |
+| `ENG-5002` | LIMIT | the engine's slice of the engines pool cannot give what the session or request needs, even after the room that can be made was made ([MEMORY_AND_STATE.md](MEMORY_AND_STATE.md) section 3.1): how much was asked, what was given back and what running calls hold are in the words |
+| `ENG-5010` | CANCELLED | the request was cancelled before the engine answered, through its call's control |
+| `ENG-5011` | TIMED_OUT | the deadline of the request passed before the engine answered |
+| `ENG-5020` | REFUSED | a call in a state that does not allow it, for example a second lifecycle transition while one runs |
+| `ENG-5023` | REFUSED | the engine is suspended or switching off: the words say which and why |
+| `ENG-5025` | UNAVAILABLE | the snapshot is being prepared: its session is opening, with the stage and a retry time (shown by the console as one busy message) |
+| `ENG-5027` | UNAVAILABLE | the instance is quarantined after an error of the virtual machine in one of its calls: start it again |
+| `ENG-7004` | UNAVAILABLE | the sandbox or mode a worker asks for is not offered on this node, so that worker is off in words and others run on |
+| `ENG-7005` | UNAVAILABLE | the host has no worker seam, so it starts no worker processes |
+| `ENG-9000` | FAILED | the engine threw something other than a refusal and the host reports it as a failure of that call |
+
+### Drop-in and removal
+
+Copy the JAR into `lib/engines` and write its engine file, then restart the node. Remove both to remove the engine; nothing is left behind.

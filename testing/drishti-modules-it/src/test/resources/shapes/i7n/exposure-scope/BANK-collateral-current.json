@@ -4,15 +4,15 @@
   "request" : "GET /api/v1/risk/exposure/scope?asOf=2026-09-30&scope=BANK&collateral=current",
   "status" : 200,
   "figures" : {
-    "peakEe" : 3949116630,
+    "peakEe" : 494489673,
     "canonical" : "BANK",
-    "eepe" : 3631190108,
+    "eepe" : 443840578,
     "confidence" : 0.95,
     "businessDate" : "2026-09-30",
-    "ce" : 1586811699,
-    "peakPfe" : 5989089258,
+    "ce" : 228481281,
+    "peakPfe" : 1010557885,
     "kind" : "bank",
-    "epe" : 3629047696
+    "epe" : 443840578
   },
   "shape" : {
     "scope" : "string",

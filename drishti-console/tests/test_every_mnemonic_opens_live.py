@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 """Every mnemonic of every pack that is on opens as a bare ``<MNEMONIC> <GO>`` (a list, never a DRS error), the kinds the demo holds data for
 show rows, and one record of each opens; ``/forms`` lists every pack of every module that is on and each pack's FORM page opens. A real
-server on the demo with the All distribution (the default), the console in front of it; no browser."""
+server with the All distribution (the default) over the shared lake, the console in front of it (the lane's common server); no browser."""
 from __future__ import annotations
 
 import html
@@ -22,24 +22,18 @@ import os
 import re
 import urllib.error
 import urllib.request
-from pathlib import Path
 from urllib.parse import quote
 
 import pytest
 
-from wb_live import ROOT, _stack
+from wb_live import lane_stack
 
 
 @pytest.fixture(scope="module")
 def live_console(tmp_path_factory):
-    """A real server on the demo with every module (the All distribution), its modules/ folder beside its config/, and a console in front."""
-    work = tmp_path_factory.mktemp("wb-mnemonics-server")
-    (work / "modules").symlink_to(ROOT / "modules")
-    lake = os.environ.get("DRISHTI_DEMO_LAKE")             # a demo lake the drill (or you) built: its kinds must then show rows
-    if lake and Path(lake).is_dir():
-        (work / "data" / "delta").mkdir(parents=True)
-        (work / "data" / "delta" / "demo").symlink_to(lake)
-    yield from _stack(tmp_path_factory, {}, work, heap="1536m")
+    """The lane's common server S1 (tools/lane_profile.py ``auth``: every module of the default distribution over the ONE shared lake, sign-in
+    on) and its console; this process a token client of it as its worker's user (wb_live._LaneAuth on every urllib call)."""
+    yield lane_stack(tmp_path_factory)
 
 #: kinds computed or kept on request, not loaded as demo data: their list may be empty on the demo (they must still open)
 MAY_BE_EMPTY = {"var-result", "var-official", "stress-scenario-pnl", "system-basket", "position"}

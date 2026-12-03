@@ -554,22 +554,21 @@ public final class MongoSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
+        java.time.Instant now = java.time.Instant.now();
         try {
             database.runCommand(new Document("ping", 1));
         } catch (MongoException e) {
-            return "DOWN: cannot reach MongoDB (" + e.getMessage() + ")";
+            return com.ash.engine.Health.down(now, "cannot reach MongoDB (" + e.getMessage() + ")");
         }
         if (kindDates.isEmpty()) {
-            return "DOWN: no documents in " + database.getName() + "." + collection;
+            return com.ash.engine.Health.down(now, "no documents in " + database.getName() + "." + collection);
         }
         if (!missingIndexes.isEmpty()) {
-            String up = "UP (not laid out: missing index " + String.join(", ", missingIndexes) + "; dates, ids and searches scan the collection)";
-            return tls == null ? up : tls.annotate(up, java.time.Instant.now());
+            return com.ash.drishti.api.lifecycle.ConnectionNotes.up(now, tls, "not laid out: missing index " + String.join(", ", missingIndexes) + "; dates, ids and searches scan the collection");
         }
-        String up = narrow || promoted.isEmpty() ? "UP"
-                : "UP (no " + MongoLayout.columnsCollection(collection) + " collection: a day's columns are read from the documents, 3 to 4 times slower)";
-        return tls == null ? up : tls.annotate(up, java.time.Instant.now());
+        return narrow || promoted.isEmpty() ? com.ash.drishti.api.lifecycle.ConnectionNotes.up(now, tls)
+                : com.ash.drishti.api.lifecycle.ConnectionNotes.up(now, tls, "no " + MongoLayout.columnsCollection(collection) + " collection: a day's columns are read from the documents, 3 to 4 times slower");
     }
 
     @Override

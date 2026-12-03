@@ -19,7 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -27,23 +26,19 @@ import org.junit.jupiter.api.Test;
 
 /**
  * R2 consumers, the role Homes (VarHomeMeasures, VarHomeBacktest): the Homes' tables read with {@code var.consumers.route} in-tree and
- * again with it on the engine (two servers over one lake, the family switch the only difference); the rows must be equal. Skipped when
- * no folder of Risk JARs is given (-Ddrishti.risk.jars).
+ * again with it on the engine (the lane's {@code in-tree} and {@code engine} servers over the one shared lake, which open these Homes to any
+ * caller: PackagedServer.HOMES); the rows must be equal. Skipped when no folder of Risk JARs is given (-Ddrishti.risk.jars).
  */
 class HomesSideBySideTest {
 
-    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("homes-side-by-side");
     static final List<String> HOMES = List.of("risk-manager", "risk-officer", "quant", "trader");
     static final List<String> TABLES = List.of("home_kpis", "home_desk_limits", "home_backtest");
 
     @Test
     void theHomesVarTablesAreTheSameOnBothPaths() throws Exception {
-        String jars = SideBySide.riskJars();
-        SideBySide.requireRiskJars(jars);
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, PackagedVarGoldenTest.ONLY);
-        Map<String, JsonNode> inTree = read(jars, lake, "in-tree");
-        Map<String, JsonNode> engine = read(jars, lake, "engine");
+        SideBySide.requireRiskJars(SideBySide.riskJars());
+        Map<String, JsonNode> inTree = read(PackagedServer.shared(PackagedServer.Profile.IN_TREE.onTier()), "in-tree");
+        Map<String, JsonNode> engine = read(PackagedServer.shared(PackagedServer.Profile.ENGINE.onTier()), "engine");
         List<String> differences = new ArrayList<>();
         int rows = 0;
         for (var e : inTree.entrySet()) {
@@ -51,7 +46,7 @@ class HomesSideBySideTest {
             JsonNode b = engine.get(e.getKey());
             rows += a.path("rows").size();
             if (!a.equals(b)) {
-                differences.add(e.getKey() + ": in-tree " + cut(a) + ", engine " + cut(b));
+                differences.add(e.getKey() + ": " + firstDifference(a, b) + "; in-tree " + cut(a) + ", engine " + cut(b));
             }
         }
         System.out.println("side by side, role Homes: " + inTree.size() + " tables, " + rows + " rows; differences: " + differences);
@@ -61,17 +56,56 @@ class HomesSideBySideTest {
         assertThat(differences).as("Home tables that differ between in-tree and engine").isEmpty();
     }
 
+    /** The commands that open the platform's own state (the engine "platform" of a Home's measures): connectors, alerts, loads. */
+    static final java.util.Set<String> PLATFORM = java.util.Set.of("HEALTH", "ALERTS", "LOADS");
+
+    /**
+     * A row about the lane server's own state, not about what a route answered: "Sources up 35/44" and "centralbank-store is down" (each store reports
+     * its retry state at that second), "Open alerts" (a server squeezed on memory raises its own alert), "Late loads". The two paths are compared on
+     * every row of the VaR and exposure measures, not on these.
+     */
+    static boolean isHealthRow(JsonNode row) {
+        return PLATFORM.contains(row.path("OPEN").asText()) || PLATFORM.contains(row.path("COMMAND").asText());
+    }
+
+    /** Where two answers part: the first path whose values differ, with both values, so a difference names its cell and not the first 400 characters. */
+    static String firstDifference(JsonNode a, JsonNode b) {
+        return firstDifference("", a, b);
+    }
+
+    private static String firstDifference(String at, JsonNode a, JsonNode b) {
+        if (a == null || b == null || a.getNodeType() != b.getNodeType()) {
+            return at + " in-tree " + a + " engine " + b;
+        }
+        if (a.isContainerNode()) {
+            java.util.Set<String> keys = new java.util.LinkedHashSet<>();
+            if (a.isObject()) {
+                a.fieldNames().forEachRemaining(keys::add);
+                b.fieldNames().forEachRemaining(keys::add);
+            } else {
+                for (int i = 0; i < Math.max(a.size(), b.size()); i++) {
+                    keys.add(String.valueOf(i));
+                }
+            }
+            for (String k : keys) {
+                JsonNode x = a.isObject() ? a.get(k) : a.get(Integer.parseInt(k));
+                JsonNode y = b.isObject() ? b.get(k) : b.get(Integer.parseInt(k));
+                if (x == null || y == null || !x.equals(y)) {
+                    return firstDifference(at + "/" + k, x, y);
+                }
+            }
+            return at + " (equal)";
+        }
+        return at + " in-tree " + a + " engine " + b;
+    }
+
     private static String cut(JsonNode n) {
         String s = String.valueOf(n);
         return s.substring(0, Math.min(400, s.length()));
     }
 
-    private static Map<String, JsonNode> read(String jars, Path lake, String path) throws IOException, InterruptedException {
-        Path work = FOLDER.resolve("server-" + path);
-        RiskSideBySideTest.deleteTree(work);
-        SideBySide.dropJars(Path.of(jars), work);
-        PackagedServer server = PackagedServer.start(work, lake, "2026-09-30", Map.of("DRISHTI_VAR_CONSUMERS_ROUTE", path, "DRISHTI_HOMES_ROLES_*", String.join(",", HOMES)));
-        if (path.equals("engine")) {                              // the engine starts with the server but answers when its day is read: wait for it
+    private static Map<String, JsonNode> read(PackagedServer server, String path) throws IOException, InterruptedException {
+        if (path.equals("engine")) {                              // the engine answers when its day is read: wait for it
             long end = System.currentTimeMillis() + 180_000;
             while (true) {
                 try {
@@ -79,27 +113,30 @@ class HomesSideBySideTest {
                     break;
                 } catch (IllegalStateException e) {
                     if (System.currentTimeMillis() > end) {
-                        server.close();
                         throw e;
                     }
                     Thread.sleep(3000);
                 }
             }
         }
-        try {
-            Map<String, JsonNode> out = new java.util.LinkedHashMap<>();
-            for (String h : HOMES) {
-                for (String t : TABLES) {
-                    try {
-                        out.put(h + "/" + t, server.get("/api/v1/homes/" + h + "/tables/" + t));
-                    } catch (IllegalStateException e) {
-                        out.put(h + "/" + t, PackagedServer.JSON.readTree("{\"refused\":\"" + e.getMessage().replace("\"", "'").replace("\\", "/") + "\"}"));
+        Map<String, JsonNode> out = new java.util.LinkedHashMap<>();
+        for (String h : HOMES) {
+            for (String t : TABLES) {
+                try {
+                    JsonNode table = server.get("/api/v1/homes/" + h + "/tables/" + t);
+                    if (table.path("rows") instanceof com.fasterxml.jackson.databind.node.ArrayNode rows) {
+                        for (int i = rows.size() - 1; i >= 0; i--) {
+                            if (isHealthRow(rows.get(i))) {
+                                rows.remove(i);
+                            }
+                        }
                     }
+                    out.put(h + "/" + t, table);
+                } catch (IllegalStateException e) {
+                    out.put(h + "/" + t, PackagedServer.JSON.readTree("{\"refused\":\"" + e.getMessage().replace("\"", "'").replace("\\", "/") + "\"}"));
                 }
             }
-            return out;
-        } finally {
-            server.close();
         }
+        return out;
     }
 }

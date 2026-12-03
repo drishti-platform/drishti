@@ -120,6 +120,7 @@ class Browsers:
         await ctx.add_init_script(path=str(SETTLED_JS))   # the settled signal on every page, the made-up origin's too (init scripts pass the CSP)
         if show_everything:
             await ctx.add_cookies(SHOW_EVERYTHING)
+        await _worker_session(ctx)
         self.made += 1
         return key, ctx
 
@@ -132,6 +133,7 @@ class Browsers:
         await ctx.clear_cookies()
         if show_everything:
             await ctx.add_cookies(SHOW_EVERYTHING)
+        await _worker_session(ctx)
 
     @contextlib.asynccontextmanager
     async def page(self, width: int = 1280, height: int = 900, show_everything: bool = True, route=None):
@@ -161,6 +163,24 @@ class Browsers:
                         await ctx.close()
 
 
+async def _worker_session(ctx) -> None:
+    """This worker's desk user on the lane's common server (wb_live.worker_cookies): every context starts signed in as it."""
+    import wb_live
+    if wb_live.worker_cookies():
+        await ctx.add_cookies(wb_live.worker_cookies())
+
+
+def unique(request, name: str) -> str:
+    """A name no other test of the drill uses: ``t<lane><worker>-<8 hex of the test's id>-<name>`` (TEST_HARNESS 3.32, isolation of
+    saves). Every design, report, dataset, basket, upload, workspace and pack a test makes on the common server is named with it, and the
+    test asserts on its own items, never on totals."""
+    import hashlib
+    worker = ((os.environ.get("DRILL_LANE") or "browser") + (os.environ.get("PYTEST_XDIST_WORKER") or "gw0").removeprefix("gw")).lower()   # lower-case: a basket keeps its id lower-cased (lane O-console)
+    # request None: the running test (a helper without the request at hand; pytest names it in PYTEST_CURRENT_TEST, "<id> (<phase>)")
+    nodeid = request.node.nodeid if request is not None else os.environ.get("PYTEST_CURRENT_TEST", "").rsplit(" (", 1)[0]
+    return f"t{worker}-{hashlib.sha1(nodeid.encode()).hexdigest()[:8]}-{name}"
+
+
 async def settled(page, quiet: int = 50, timeout: int = BROWSER_WAIT_MS, animations: bool = True) -> dict:
     """Waits on the page's settled signal (Drishti.settled: the console loads it; Browsers puts it on every page as an init script).
     ``animations=False``: a chart counts as ready once drawn, its animation not waited for (a test that reads a chart's option and the
@@ -176,9 +196,9 @@ async def settled(page, quiet: int = 50, timeout: int = BROWSER_WAIT_MS, animati
             await page.wait_for_load_state("load")
 
 
-#: T2: pages the server renders from a very large document per request (/help/elements-api is 720 KB of Markdown): a lane with dozens of
-#: browsers needs longer than the default for their load; one list for every file that opens pages
-HEAVY_PAGES = ("/help/elements-api",)
+#: T2: pages that need longer than the default to load (a lane with dozens of browsers); one list for every file that opens pages.
+#: None now: the Elements API reference, the one heavy page, is a page per library (test_help.py HELP_PAGE_BUDGET).
+HEAVY_PAGES = ()
 
 
 def load_timeout(url: str):

@@ -1,5 +1,5 @@
 {
-  "_comment": "EXAMPLE (design, not built). Copyright (c) 2026 Ashutosh Sinha. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The plan the deployment API returns for banking 3.0.0 -> 3.0.1 (docs/architecture/KERNEL_AND_MODULES.md section 7.6); written by `drishti.py module deploy --plan` and shown by Admin -> Modules -> Deploy, byte-equal for the same input. From release 2.9.11.i4 consoles are placement nodes (role console, section 10.5) and appear in the plan like any node. --apply executes this plan only and is refused (DRS-1029) when the cluster no longer matches basedOn.",
+  "_comment": "EXAMPLE (a sample file, not shipped). Copyright (c) 2026 Ashutosh Sinha. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The plan the deployment API returns for banking 3.0.0 -> 3.0.1 (docs/architecture/KERNEL_AND_MODULES.md section 7.6); written by `drishti.py module deploy --plan` and shown by Admin -> Modules -> Deploy, byte-equal for the same input. From release 2.9.11.i4 consoles are placement nodes (role console, section 10.5) and appear in the plan like any node. --apply executes this plan only and is refused (DRS-1029) when the cluster no longer matches basedOn.",
   "format": 1,
   "id": "dpl-2026-1108-0012",
   "kind": "upgrade",

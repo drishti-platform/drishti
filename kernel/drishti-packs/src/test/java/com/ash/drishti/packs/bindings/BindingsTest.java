@@ -34,7 +34,7 @@ class BindingsTest {
                 "trade", Map.of("read", List.of("trade-endur", "trade-calypso"), "union", true, "live", "trade-kafka"),
                 "var-official", Map.of("write", Map.of("lake", "risklake", "table", "banking.var-official")),
                 "pnl-vector", Map.of("demo", true))));
-        BindingsFile f = new BindingsFile(dir.resolve("bindings.yaml"));
+        BindingsFile f = new BindingsFile(dir.resolve("bindings.yaml"), dir.resolve("data/admin/bindings.yaml"));
         f.write(b);
         Bindings again = f.read();
         assertThat(again).isEqualTo(b);
@@ -42,7 +42,8 @@ class BindingsTest {
         assertThat(again.readOrder()).containsOnlyKeys("trade");
         assertThat(again.kindsOf("trade-kafka")).containsExactly("trade");
         f.write(again.with("pnl-vector", null));
-        assertThat(Files.exists(dir.resolve("bindings.yaml.bak"))).as("the previous file kept").isTrue();
+        assertThat(Files.exists(dir.resolve("data/admin/bindings.yaml.bak"))).as("the previous copy kept").isTrue();
+        assertThat(dir.resolve("bindings.yaml")).as("the operator's file is never written").doesNotExist();
         assertThat(f.read().of("pnl-vector")).isEmpty();
     }
 
@@ -94,7 +95,7 @@ class BindingsTest {
 
     @Test
     void theFileIsBesideTheConnectorsFolder(@TempDir Path dir) {
-        assertThat(BindingsFile.besideConnectors(dir.resolve("connectors")).path()).isEqualTo(dir.resolve("bindings.yaml").toAbsolutePath());
-        assertThat(BindingsFile.besideConnectors(dir.resolve("site-a")).path().getFileName().toString()).isEqualTo("site-a-bindings.yaml");
+        assertThat(BindingsFile.besideConnectors(dir.resolve("connectors"), dir.resolve("a")).path()).isEqualTo(dir.resolve("bindings.yaml").toAbsolutePath());
+        assertThat(BindingsFile.besideConnectors(dir.resolve("site-a"), dir.resolve("a")).path().getFileName().toString()).isEqualTo("site-a-bindings.yaml");
     }
 }

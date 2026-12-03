@@ -550,7 +550,7 @@ The server reaches it through JPA (Hibernate and Spring Data repositories), with
 
 The tables are written out in full, once per database, in `kernel/drishti-identity/src/main/resources/db/`: `schema-sqlite.sql` and
 `schema-postgres.sql`. The server runs the right file every time it starts. Each statement is `CREATE … IF NOT EXISTS`, so running it on an
-existing database changes nothing. There is no migration tool and no migration history: the file *is* the schema. On PostgreSQL the server
+existing database changes nothing. There is no migration tool and no migration history: the file *is* the schema. Flags are `INTEGER` 0 or 1 in both databases. On PostgreSQL the server
 also checks at start that its entities match the tables, and refuses to start, naming the column, if they do not.
 
 | Table | Holds |
@@ -564,7 +564,8 @@ also checks at start that its entities match the tables, and refuses to start, n
 | `drishti_api_token` | personal API tokens: owner, name, a SHA-256 of the secret (never the secret), scopes, created, expires, last used, revoked |
 | `drishti_session` | console sign-in sessions: a SHA-256 of the session id (never the id), user, created, expires. A row is removed at sign-out, when the user is disabled, deleted or has their password reset, and (hourly) once expired |
 | `drishti_access` | the access log: when, who, action (view, raw, history, search, export), kind, id, search text or field, business date |
-| `drishti_switch` · `drishti_switch_log` | the command and pack switches and every change to them ([section 20.6](#206-where-it-is-kept)) |
+| `drishti_switch` · `drishti_switch_log` | the switches and every change to them ([section 20.6](#206-where-it-is-kept)) |
+| `drishti_override` · `drishti_override_log` | the Admin edits of connectors (what differs from the template and the site file) and every earlier text of them (newest 50 a name); [SWITCHES.md](../architecture/SWITCHES.md) |
 
 Deleting a user removes their role and pack rows with them (`ON DELETE CASCADE`), and their saved documents too.
 
@@ -774,9 +775,9 @@ The shipped lenses:
 |---|---|---|---|---|---|
 | **Drishti Risk** | `risk` | banking | [`config/lenses/banking/risk.yaml`](../../config/lenses/banking/risk.yaml) | banking | core: core · banking: market-data, trading, counterparty-risk, market-risk |
 | **Drishti Trading** | `trading` | banking | [`config/lenses/banking/trading.yaml`](../../config/lenses/banking/trading.yaml) | banking | core: core · banking: market-data, trading, market-risk, counterparty-risk |
-| **Drishti Market** | `market` | banking | [`config/lenses/banking/market.yaml`](../../config/lenses/banking/market.yaml) | capitalmarkets, banking | core: core · banking: market-data |
-| **Drishti World** | `world` | economy | [`config/lenses/external-data/world.yaml`](../../config/lenses/external-data/world.yaml) | economy (capitalmarkets for its company, filing and fund parts) | economy: world-economy, news-and-markets, official-news, gdelt-events · capitalmarkets: us-equities, funds · core: gleif |
-| **Public sector** | `publicsector` | economy | none: the registry entry | economy | the public sector's six packs ([section 16.5](#165-public-sector)) |
+| **Drishti Market** | `market` | banking | [`config/lenses/banking/market.yaml`](../../config/lenses/banking/market.yaml) | external-data, banking | core: core · banking: market-data |
+| **Drishti World** | `world` | external-data | [`config/lenses/external-data/world.yaml`](../../config/lenses/external-data/world.yaml) | external-data | external-data: world-economy, us-equities, funds, official-news, gdelt-events · news-and-events: news-and-markets · core: gleif |
+| **Public sector** | `publicsector` | external-data | none: the registry entry | external-data | the public sector's six packs ([section 16.5](#165-public-sector)) |
 
 The registry also lists lenses that have no lens file or Home yet (CRO, MR cube, CCR cube, CIO, Oversight); they are not offered to people.
 
@@ -794,7 +795,7 @@ Each switch has one job and one home:
 | Layer | Its one job | Where | Who changes it |
 |---|---|---|---|
 | **Distribution** | what exists: the modules (their packs, commands, menus, Help, engines), the brand, the feature presets | `config/distributions/drishti.<name>.yaml` (`features:` presets through `kernel.yaml`), chosen at start ([section 24](#24-white-label-distributions)) | the product owner or licensee; a restart |
-| **Module switch** | whether a module the distribution has is on at this site | `config/modules/<module>.yaml`, `DRISHTI_MODULES_<MODULE>_ENABLED`, Admin → Modules ([section 22](#22-modules-on-or-off)) | an administrator |
+| **Module switch** | whether a module the distribution has is on at this site | Admin → Modules (the switch ledger, for the whole cluster), `DRISHTI_MODULES_<MODULE>_ENABLED`, the default in `config/modules/<module>.yaml` ([section 22](#22-modules-on-or-off)) | an administrator |
 | **Engine switch** | whether a compute engine (VaR, exposure, FRTB-SA, SIMM ...) runs on this server | `config/engines/<id>.yaml`, Admin → Engines ([section 21](#21-compute-engines-on-or-off)) | an administrator, per server |
 
 An engine whose module the distribution leaves out does not exist there: it shows *not installed* (Admin → Engines, Health), never
@@ -806,9 +807,8 @@ installed, loaded and on; they go and come back at the next page when that chang
 ## 13. Run a whole instance as Drishti Risk or Drishti Finance
 
 Name a **distribution** ([section 24](#24-white-label-distributions)): `python tools/drishti.py start all --distribution risk`, `DRISHTI_DISTRIBUTION=risk` or
-`drishti.distribution: risk`; the console follows the server. Drishti Risk has the banking and market-data modules, so economy and
-capital-markets commands, menus and Help do not exist there; its starting workspace is the Risk lens. A lens file is never an instance's
-filter: the old setting `drishti.edition` (`DRISHTI_EDITION`) is no longer read, and Health names it when a site still sets it.
+`drishti.distribution: risk`; the console follows the server. Drishti Risk has the banking and market-data modules, so the external-data commands, menus and Help do not exist there; its starting workspace is the Risk lens. A lens file is never an instance's
+filter.
 
 ## 14. Offer lenses to people
 
@@ -845,19 +845,14 @@ To turn lenses off, set `DRISHTI_LENSES=` (empty) and restart: people inside one
 
 ## 15. Home: the lens's Home, cards and chips
 
-**The lens's landings.** Each shipped lens with a lens file has three landing pages, each filled from the engines' and packs' own answers. The links at the top
-of Home switch between them, and the choice is remembered in the person's settings (`homeLanding`, read back by `/api/v1/me/settings`). A landing the lens does not
-offer gives the lens's default. "The classic Home" (`?landing=today`) opens the product's Home with the lens's sections. The role Homes ([section 15.1](#151-configuring-role-homes))
-are opt-in: they are not the default of a lens or of signing in, and stay reachable from the person menu (**Your Home (by role)**) and at `/home`. The lens file sets the landings:
+**The lens's Home.** A lens opens a Home: the lens file names it with `home.home`, and `/home` shows it to a person who has no start Home of their own.
+The shipped lenses open Drishti Risk the `risk-manager` Home, Drishti Trading the `trader` Home, Drishti Market the `market-data` Home and Drishti World the `economist`
+Home. A Home is on when `drishti.homes.enabled` is true (the default). It stays reachable from the person menu (**Your Home (by role)**) and at `/home`; a signed-in
+person reaches it from there, or chooses `/home` as their landing page. The lens file sets the Home and the sections of the product's own Home page:
 
 ```yaml
 home:
-  landing: desk                    # the default
-  landings: [desk, command, map]
-  template: home/risk_landing.html # a home/<name>_landing.html page; a file that names none gets Drishti Risk's
-  titles: { desk: Risk desk, command: Command first, map: Risk map }
-  landing-by-role: {}              # {role: landing}, wins over a person's remembered choice
-  home: risk-manager               # optional: the role Home that /home opens in this lens for a person with no start Home of their own
+  home: risk-manager               # the Home this lens opens (a Home of config/homes/)
   sections: { stats: off, grammar: off, pipeline: off, capabilities: off, views: off }   # the product's public Home sections
 ```
 
@@ -868,21 +863,20 @@ without a change to any file. A site replaces them in the console's `edition:` b
 
 ### 15.1 Configuring role Homes
 
-**Your Home** (`/home`) is opt-in: signing in lands on the page the person asked for or the landing page they chose in their settings (`landing`, default the terminal); they
-open their role Home from the person menu, or choose `/home` as their landing page. There is one Home page and one way to build it: a Home is a **Rachana Sutra** of library parts over the **home tables** the server serves for
-the person. What it holds is configured in files, none of it code:
+**Your Home** (`/home`) is the one Home page: signing in lands on the page the person asked for or the landing page they chose in their settings (`landing`, default the terminal);
+they open their Home from the person menu, or choose `/home` as their landing page. A Home is built from the **Home template** over the **home tables** the server serves for
+the person ([ROLE_HOME_SUTRAS.md](../architecture/ROLE_HOME_SUTRAS.md) holds the template, the panels and the twelve Homes). What it holds is configured in files, none of it code:
 
 | What | Where | Says |
 |---|---|---|
-| Which Home a role has | `drishti.homes.roles` (or the role's `home` field in Admin, Roles), preset by the distribution | the Home name (`risk-manager`, `trader`, `risk-officer`, `credit-officer`, `operations`, `quant`, `economist`, `genomicist`, `market-data`); the Home files are `config/homes/<module>/` |
-| A Home | `<home>.home.yaml` beside its Sutra and measures | `home`, `title`, `modules:` (every module it needs must exist and be on: a test fails on a name no module has), `sutra:`, `arrange: allow` or `locked`, `measures:` |
-| What is on it | `<home>.sutra.yaml` | library parts (`use: core/...`) over the tables its `data:` block names; the layout (`areas`, `columns`, `phone`) and `user-can-arrange` |
+| Which Home a role has | `drishti.homes.roles` (or the role's `home` field in Admin, Roles), preset by the distribution | the Home name (`risk-manager`, `trader`, `risk-officer`, `credit-officer`, `desk-head`, `risk-controller`, `operations`, `administrator`, `quant`, `economist`, `genomicist`, `market-data`); the Home files are `config/homes/<module>/` |
+| A Home | `<home>.home.yaml` | `home`, `title`, `modules:` (every module it needs must exist and be on: a test fails on a name no module has), `template: home@1`, `arrange: allow` or `locked`, `measures:`, and its `layout` variants (`columns`, `areas`, `panels`) |
+| Its panels | `<module>.panels.yaml` panel libraries beside the Homes | the panels a Home's layout names |
 | What it follows | `<home>.measures.yaml` | the figures (`kpis:`), the measures compared with the cut-off (`follow:`), the event kinds of "Since you were here" (`events:`), the exceptions' rules and the quick mnemonics |
 
-The layout of a Home is the Sutra's: Calm is three columns; a Home with twelve columns is drawn as the cockpit. Nothing else configures a layout.
+The layout of a Home is its `layouts:` entry (`columns`, `areas`, `panels`); the person may pick another variant, which the Home remembers. Nothing else configures a layout.
 
-The Sutra's `data:` block names its tables (`kpis: { table: home_kpis }`); the server reads each one **as the person** (their roles, row rules and
-masks), hands the rows to the Rachana binder as the document `{kpis: [...]}`, and the panels bind them (`$.kpis`). The built-in tables are `home_meta`,
+The server reads each home table **as the person** (their roles, row rules and masks), hands the rows to the Rachana binder as a document such as `{kpis: [...]}`, and the panels bind them (`$.kpis`). The built-in tables are `home_meta`,
 `home_kpis`, `home_kpi_history`, `home_exceptions`, `home_changes`, `home_desk_limits`, `home_exposure`, `home_loads`, `home_needs`, `home_pinned`, `home_digest`, `home_mnemonics`
 and the ones whose module is not yet serving them (`home_calendar`, `home_news`, `home_indicators`, ... empty, and the panel says so in its own words).
 The server computes every figure, the use of a limit and its tone included; the console only draws.
@@ -891,7 +885,7 @@ The server computes every figure, the use of a limit and its tone included; the 
 `core/data-table`; the genomicist Home's own pipeline panel is `modneeds`). `home_needs` is SEVERITY, MESSAGE, SUBJECT, COMMAND, KIND: the alerts raised for the person (not
 resolved, not snoozed; the platform alerts too for an administrator) and the approvals in their inbox that they may decide (four eyes: never their own request), worst first,
 at most eight; the person's **Snooze for 4 hours** puts the panel to sleep. `home_pinned` is KIND, ID: the entities the person pinned (setting `pinned`, up to 20). Both are read
-as the person, so two people never see each other's rows; add either to a Home's `data:` block and panels to put it where it belongs.
+as the person, so two people never see each other's rows; add either to a Home's panels to put it where it belongs.
 
 **Who is offered a Home.** A person is offered the Homes their roles name (`drishti.homes.roles`, or the role's `home` field edited in Admin → Roles) while
 every module the Home needs is on; an **administrator** is offered every such Home, and only an administrator may **View as** another Home (the Homes API
@@ -901,9 +895,9 @@ refuses it to anyone else, and ignores a stored choice of a person who is no lon
 
 **Per person.** Pins, hidden panels, order, snoozes, the last visit (and the visit before it, which "Since you were here" reads against) and the
 administrator's **View as** are the person's own Home state, kept by the server (`GET /api/v1/homes/view` composes the Home with it applied;
-`POST /api/v1/homes/state` takes one action: `pin`, `unpin`, `hide`, `show`, `up`, `down`, `snooze`, `reset`, `visited`, `viewas`). The server
+`POST /api/v1/homes/state` takes one action: `pin`, `unpin`, `hide`, `show`, `up`, `down`, `snooze`, `reset`, `visited`, `viewas`, `layout`). The server
 checks every name (a panel id or a Home name only), caps the lists and refuses what is not the person's to do; a panel an administrator removes from a
-Sutra simply stops being drawn. A locked Home (`arrange: locked`) keeps the Sutra's order and offers no arrange buttons, only Snooze. Nothing per person
+Home simply stops being drawn. A locked Home (`arrange: locked`) keeps the Home's order and offers no arrange buttons, only Snooze. Nothing per person
 is held in the console. The person's arrangement of the grid itself (width, place, fold) is `/me/arrange/home-<home>`.
 
 **Since you were here.** The panel reads the home table `home_digest` from the person's last visit (`GET /api/v1/homes/{home}/tables/home_digest?since=<UTC time>`;
@@ -912,7 +906,7 @@ measure (`follow:`) that moved since the stored snapshot of that day, for the su
 
 **A module's own Home (genomics, market data).** A module brings figures and tables to a Home with no kernel code: a `MeasureSource` bean (the genomics
 engine: `SAMPLES`, `VARIANTS`, `HITS`, which the Home's `follow:` compares with the cut-off snapshot) and `HomeTable` beans (a table names the Homes it
-is served to by `homes()`, so a person who is not offered that Home never reads it). Its Home's Sutra names the tables in `data:` and draws them with
+is served to by `homes()`, so a person who is not offered that Home never reads it). Its Home's panels name the tables and draw them with
 library parts, like every other panel.
 
 | Module | Home | Tables it serves to that Home |
@@ -941,7 +935,7 @@ The command line suggests
 `VAR BANK`, `VRES DESK:RATES`, `EXP CPTY:CP-ALDERSHOT`; the registry's chips add `VAR DESK RATES`, `EXP BANK`, `VLIM` and `VOFF`, and its
 cards open the bank's and the rates desk's VaR, VaR results by desk and a counterparty's exposure.
 
-**Its Home** is the risk manager's Home (`risk-manager`, `config/homes/banking/risk-manager.sutra.yaml`): the lens file may name it with `home: { home: risk-manager }`; it opens on `/home` (the person menu), while `/` shows the lens's landing. The Home is a Rachana Sutra over the home tables ([section 15.1](#151-configuring-role-homes)): VaR and
+**Its Home** is the risk manager's Home (`risk-manager`, `config/homes/banking/risk-manager.home.yaml`): the lens file names it with `home: { home: risk-manager }`; it opens on `/home` (the person menu). The Home is built from the Home template over the home tables ([section 15.1](#151-configuring-role-homes)): VaR and
 exposure against their limits, what needs you, what changed.
 
 ### 16.2 Drishti Trading
@@ -959,8 +953,8 @@ out.
 `SMAT BOOK BOOK-RATES-1 20` opens the scenario matrix: the book's scenarios across its last 20 business dates
 ([VAR_GUIDE.md section 3.9](VAR_GUIDE.md#39-the-scenario-matrix-smat)).
 
-**Its Home** is the trader's Home (`trader`, `config/homes/banking/trader.sutra.yaml`): the lens file may name it with `home: { home: trader }`. Positions and P&L, the
-pre-deal check form and the market tiles are panels of that Sutra; their tables (`home_positions`, `home_pnl_days`, `home_market_tiles`) are served by the module that
+**Its Home** is the trader's Home (`trader`, `config/homes/banking/trader.home.yaml`): the lens file names it with `home: { home: trader }`. Positions and P&L, the
+pre-deal check form and the market tiles are panels of that Home; their tables (`home_positions`, `home_pnl_days`, `home_market_tiles`) are served by the module that
 owns the data and show their own empty words until it does.
 
 The trading module's server API (`GET /api/v1/trading/landing/{role,me,valuations,blotter,risk,limits,pnl-var,traders}`, `POST /api/v1/trading/landing/check`;
@@ -971,7 +965,7 @@ counterparty pre-deal check, each asked once). "My" is the server's `drishti.tra
 
 ### 16.3 Drishti Market
 
-**Drishti Market** (`market`, banking module, needing capitalmarkets too) is the bank's own market data: curves, repo, fixings, FX spot,
+**Drishti Market** (`market`, banking module, needing external-data too) is the bank's own market data: curves, repo, fixings, FX spot,
 forwards and vols, swaption and cap vols, credit curves, bonds, equities, indexes, dividends, inflation, commodities and correlations (the
 market-data pack, with the core pack it extends). No trades and no VaR. The market-data lake must be built (`lake demo` builds it).
 
@@ -988,13 +982,11 @@ every other curve of its type has), **discount factors and forwards** and **vol 
 
 ### 16.4 Drishti World
 
-**Drishti World** (`world`, economy module) is the public-data packs in one product: economies and regions (world-economy), news and quotes
-(news-and-markets), official news (official-news: `PRESS`, `PREL`; gdelt-events: `GDELT`), legal entities (gleif), and, while the
-**capitalmarkets** module is on, US companies and filings (us-equities) and funds and ETFs (funds). The public-data lakes must be built
+**Drishti World** (`world`, external-data module) is the public-data packs in one product: economies and regions (world-economy), news and quotes
+(news-and-markets), official news (official-news: `PRESS`, `PREL`; gdelt-events: `GDELT`), legal entities (gleif), US companies and filings (us-equities) and funds and ETFs (funds). The public-data lakes must be built
 (`lake demo` builds them; [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md) says how each source is refreshed). The IMF figures and Yahoo prices in these
-packs are shown inside the bank only; showing Drishti World outside it needs the product owner's decision first. While capitalmarkets is
-off, its packs, its functions (`USEQ`, `IDX`, `SIC`, `EDGAR`, `FILING`, `FACT`, `PXH`, `FUND`, `HELD`, `TRACK`), its cards and chips, and
-its Home's company, filing and fund parts are gone; the rest of World stands.
+packs are shown inside the bank only; showing Drishti World outside it needs the product owner's decision first. While the external-data module is
+off, World is not offered.
 
 | Area | Put first | Left to the other menus (still there) |
 |---|---|---|
@@ -1002,24 +994,24 @@ its Home's company, filing and fund parts are gone; the rest of World stands.
 | **Menus** | Views (Terminal, Search, Forms, Functions, Data map, Export data, Reports, Workspaces, Monitors, Alerts), Economies, Markets (news and quotes), Companies, BI, Admin, Help | Build, the risk engines |
 
 **Its Home** is the economist's Home (`economist`, `config/homes/external-data/`): the lens file names it with `home: { home: economist }`. The indicators, the release
-calendar and the headlines are panels of that Sutra over `home_indicators`, `home_calendar` and `home_news`. The chips and cards are the lens's registry entry.
+calendar and the headlines are panels of that Home over `home_indicators`, `home_calendar` and `home_news`. The chips and cards are the lens's registry entry.
 
 ### 16.5 Public sector
 
-**Public sector** (`publicsector`, economy module) is development indicators, central banks, national statistics, the OECD, official news
+**Public sector** (`publicsector`, external-data module) is development indicators, central banks, national statistics, the OECD, official news
 and world events: the packs world-development, central-banks, national-statistics, oecd, official-news and gdelt-events
 ([WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md), section 2 to turn it on). It is defined by its registry entry alone
 ([the core server's lenses](../../kernel/drishti-server/src/main/resources/META-INF/drishti/lenses.yaml)):
 
 | Part | As shipped |
 |---|---|
-| **Modules** | economy |
+| **Modules** | external-data |
 | **Functions** | `WDI`, `WDIS`, `CBANK`, `CBSER`, `NSTAT`, `OECD`, `OECDS`, `PRESS`, `PREL`, `GDELT` |
 | **Menus** | Views, BI, Admin, Help |
 | **Cards** | a country's development (`WDI WDI-CAN`), one indicator's history, a central bank, a rate series, Statistics Canada, OECD members by inflation, official press releases, the world's news by tone (GDELT) |
 | **Chips** | `WDI WDI-USA`, `CBANK CBANK-FED`, `OECD OECD-USA`, `PRESS PRESS-ECB` |
 
-With the economy module off, all its packs and functions are gone and neither World nor Public sector is offered. It ships no lens file and
+With the external-data module off, all its packs and functions are gone and neither World nor Public sector is offered. It ships no lens file and
 no Home of its own, so it is not run as a whole instance's lens; to do that, or to give it a Home, write a lens file for it
 in `config/lenses/external-data/` ([section 18](#18-make-your-own-lens)).
 
@@ -1084,7 +1076,7 @@ cp config/lenses/banking/risk.yaml config/lenses/banking/my-desk.yaml
 | `menus.top` | the top menus it puts first, by id, in order; the others follow (a subject menu it names is drawn too where the distribution names no list) |
 | `menus.<menu>` | the items it puts first per menu (`views`, `bi`, `build`, `admin`, `help`, `footer`, or a module's menu), by the ids in `drishti-console/config/sitemap.yaml` and the modules' manifests (`console.menus`); nothing is left out |
 | `menus.placeholder` | the command line's placeholder |
-| `home.landing`, `home.landings`, `home.template`, `home.titles`, `home.landing-by-role`, `home.home`, `home.sections` | Home ([section 15](#15-home-the-lenss-home-cards-and-chips)); `home` optionally names the role Home `/home` opens in the lens (a Home of `config/homes/`); `sections` switches off `house`, `stats`, `grammar`, `pipeline`, `capabilities`, `views`, `close` |
+| `home.home`, `home.sections` | Home ([section 15](#15-home-the-lenss-home-cards-and-chips)); `home` names the Home `/home` opens in the lens (a Home of `config/homes/`); `sections` switches off `house`, `stats`, `grammar`, `pipeline`, `capabilities`, `views`, `close` |
 | `phone` | the phone display ([section 17.1](#171-on-a-phone)) |
 
 Then add `my-desk` to `drishti.lenses` (or a distribution's `lenses.offered`) and restart. A lens a person opens also needs a registry
@@ -1193,12 +1185,8 @@ every other within a gossip round or two, and is written to each server's own da
 
 ### 20.6 Where it is kept
 
-The switches live in the identity database ([section 9](#9-the-identity-database)), in both complete schema files:
-
-| Table | Holds |
-|---|---|
-| `drishti_switch` | The newest state of each switch: `scope` (`command` or `pack`), `name` (the mnemonic or the pack), `grantee` (`*` is everyone), `enabled`, `reason`, `actor`, `stamp`, `node`, `updated_at` |
-| `drishti_switch_log` | Every change applied, made here or learned from a peer, once each: the same columns, with `at` (when it was made) and `applied_at` (when this server applied it) |
+The switches are rows of the identity database ([section 9](#9-the-identity-database)): the newest state of each switch, and a log of every change made here
+or learned from a peer. [SWITCHES.md](../architecture/SWITCHES.md) holds the scopes, the precedence, the tables and how a cluster agrees.
 
 ### 20.7 From a script
 
@@ -1230,7 +1218,7 @@ How the engines are built is in [ARCHITECTURE.md section 27](../architecture/ARC
 
 | Id | Engine | Switch (environment variable) | As shipped | Brings to the screen |
 |---|---|---|---|---|
-| `var` | VaR, ES, stressed VaR, the what-if, why it moved, parametric VaR, regulatory VaR (backtesting, report runs, sign-off) | `DRISHTI_VAR_ENABLED` | on | `VAR`, `VAR EXPLAIN`, `SMAT`, `PLAY VAR`; its pages in the Risk menu; the VaR landings and tiles; the VaR guide's Help pages; `drishti.py var`; BI `market-risk-var-*` |
+| `var` | VaR, ES, stressed VaR, the what-if, why it moved, parametric VaR, regulatory VaR (backtesting, report runs, sign-off) | `DRISHTI_VAR_ENABLED` | on | `VAR`, `VAR EXPLAIN`, `SMAT`, `PLAY VAR`; its pages in the Risk menu; the VaR figures of the Homes; the VaR guide's Help pages; `drishti.py var`; BI `market-risk-var-*` |
 | `exposure` | EE, ENE, PFE, EPE, EEPE, the exposure what-if, the pre-deal check and the playground | `DRISHTI_EXPOSURE_ENABLED` | on | `EXP`, `PLAY EXP`; its column and page; tiles; the exposure guide's Help pages; `drishti.py exposure`; BI `counterparty-exposure-*`, `live-exposure*` |
 | `sensitivities` | position sensitivities and the factor dictionary: load, checks, sums by bucket | `DRISHTI_SENSITIVITIES_ENABLED` | on | `SENS`, `RFAC`, the factor dictionary |
 | `frtb-sa` | FRTB-SA: SBM, DRC, RRAO and its playground | `DRISHTI_FRTB_ENABLED` | on | `FRSA`, `PLAY FRTB`; the capital page; the FRTB-SA guide's Help pages; `drishti.py frtb` |
@@ -1263,12 +1251,11 @@ Every file has the same first block, `drishti.engines.<id>`, then the engine's o
 
 ```yaml
 # config/engines/frtb-sa.yaml: the FRTB-SA engine. Read at start, imported by application.yaml.
-# Admin -> Engines writes this file (the switch and the reason); every other key is edited here by hand.
+# The server never writes this file: a switch made in Admin -> Engines is an entry of the switch ledger. Every key is edited here by hand.
 drishti:
   engines:
     frtb-sa:
       enabled: ${DRISHTI_FRTB_ENABLED:true}   # run FRTB-SA on this node (live: on and off without a restart)
-      changed: { by: "", at: "", reason: "" } # the last change made from Admin -> Engines or drishti.py (written by the server)
   frtb:
     parameters-dir: ${DRISHTI_FRTB_PARAMETERS:./modules/banking/packs/market-risk/capital}
     max-factors: 2000
@@ -1330,15 +1317,16 @@ files starts; FRTB-SA is `blocked` with the reason, the start log says it in one
 
 | Change | Effect | When |
 |---|---|---|
-| **Off** (any engine) | new requests answer `404` at once (or go to another node in a cluster); requests in flight finish within `drishti.engines.drain` (30 s), then are cancelled with a clear message; its open dates, caches and buffers are released, its threads end, its connectors and computed kinds are unregistered; open pages are told on the live channel and redraw without it | live |
+| **Off** (any engine) | new requests answer `404` at once (or go to another node in a cluster); requests in flight finish within `drishti.engines.drain` (30 s), then are cancelled with a clear message (a hosted engine's drain: [ENGINES_IN_DRISHTI.md section 7](../architecture/ENGINES_IN_DRISHTI.md#7-lifecycle-health-stats-metrics)); its open dates, caches and buffers are released, its threads end, its connectors and computed kinds are unregistered; open pages are told on the live channel and redraw without it | live |
 | **On** (every engine but `memory-lake` and `flight`) | parameter files read and checked, connectors registered, threads created; the newest business date loads on first use (or ahead, per the engine's own warm-up settings); the console is told and shows the words | live |
-| **On** `memory-lake` | written to the file; **restart needed** (the launchers add the stores' caps to the direct-memory limit at start, reading the engine's file) | restart |
-| **On** `flight` | written to the file; **restart needed** (the port opens at start) | restart |
+| **On** `memory-lake` | recorded in the switch ledger; **restart needed** (the launchers add the stores' caps to the direct-memory limit at start, reading the engine's file) | restart |
+| **On** `flight` | recorded in the switch ledger; **restart needed** (the port opens at start) | restart |
 | A setting other than `enabled` | each key says `live` or `restart` in CONFIGURATION.md; Admin → Engines edits only the switch and names the file for the rest | as the key says |
 
 **Restart needed** is a pill on the engine's row, kept until the server restarts, with the time of the change and who made it. The files are
 also **watched** (`drishti.engines.watch-seconds`, 5): an edit by hand takes effect as a change from the page does and shows in History as
-"edited in the file", with no name and no reason.
+"edited in the file", with no name and no reason, while the switch ledger has no entry for that engine. Under an entry the edit is listed
+in History as "not applied" (with the ledger's value, who and when) and the ledger's entry stays in force.
 
 ### 21.6 Admin → Engines
 
@@ -1346,29 +1334,36 @@ also **watched** (`drishti.engines.watch-seconds`, 5): an edit by hand takes eff
 
 **Admin → Engines** (`/admin/engines`, administrators only; admin page id `engines`, so a lens can list or hide it as any Admin page) lists
 every engine with its switch, its **state** (running, off, starting, stopping, blocked with the reason, restart needed, not installed), the
-**memory** it holds now, its threads, what it **needs** and what **uses** it, and **where its switch is set** (the shipped copy, the server's or its module's, *shipped copy (module banking)*; the engine
-file, the local file, the environment, the lens, another name).
+**memory** it holds now, its threads, what it **needs** and what **uses** it, and **where its switch is set** (the switch ledger; the shipped copy, the server's or its module's, *shipped copy (module banking)*; the engine
+file, the local file, the environment, the lens, another name), with the ledger's entry for this node (who, when, why) when it has one.
 
 1. Flip a switch. This only **stages** the change; the panel on the right opens.
 2. Read the panel: the dependency check (a refusal in words, before anything is sent), **what disappears for people** (its words, menus,
    Help pages, tiles, BI datasets, CLI commands, playgrounds, and the engines that need or use it), what happens on the server, and whether
    it is live or needs a restart.
-3. Write the **reason** (required) and **Apply**. The page writes the engine's file.
+3. Write the **reason** (required) and **Apply**. The change is recorded in the switch ledger for that node; no file is written.
 
 ![Admin → Engines: a refused change, said before it is sent](../img/engines/refused.png)
 
-**Writing the file.** The server writes only `enabled` (keeping its environment variable: `${DRISHTI_FRTB_ENABLED:false}`) and `changed`
-(`by`, `at`, `reason`), keeping every comment and every other key; atomically (a temporary file in the same folder, then a rename); the file
-is made from the shipped copy when the site has none. It is refused (`409 DRS-1023`) when the file was edited by hand since the page read it
-("reload"), or when the folder cannot be written (the page names the folder and `DRISHTI_ENGINES_DIR`). When the switch is set above the
-file (the environment, the local file, another name), the change is written and the page says that setting still decides until it is
-removed.
+**The switch ledger.** The engine's file holds its settings; its switch is an entry of the switch ledger, written by Admin or by
+`drishti.py server engines on|off` with who, when and why. The server never writes `config/engines/<id>.yaml`. A launch setting
+(command line, system property, environment variable) outranks the ledger, and the page says so: the change is recorded and waits for that
+setting to be removed. A database that cannot be read stops the start, in words. Scopes, precedence, the boot read and how Drishti*net spreads the
+entries: [SWITCHES.md](../architecture/SWITCHES.md).
+
+**A hosted engine's card** (an engine from the engine folder, [ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)) shows its state
+(`starting` and `failed` among them), the `code` of a failure, `stuckStarts` (start or stop calls past their bound whose threads still run), and
+`pinnedCalls` and `pinnedBytes` (calls still running from before a switch-off, and what they keep mapped until they end). After a failure or a
+quarantine, start the engine again with the `start` transition (`POST /api/v1/admin/engines/{id}/lifecycle/start`).
+The **budget pill** on the card reads "used of floor" and adds "+ borrowed" in amber when the engine holds more than its floor; its tooltip
+gives the ceiling, how the floor was set, the yields and refusals so far and the dates pinned. The engines pool and every engine's slice are
+also on Admin → Caches. What they mean and how the pool is divided: [MEMORY_AND_STATE.md](../architecture/MEMORY_AND_STATE.md) section 3.1.
 
 ![Admin → Engines: restart needed after turning on the in-memory lake](../img/engines/restart.png)
 
 **History** (below the table, and its own tab) lists every change, newest first: when, the engine, on or off, who, why, the node and the
-outcome (live, restart needed, written, refused with the words). The audit log holds the same (`engine-enabled`, `engine-disabled`,
-`engine-refused`) with the file and its checksum before and after. Only an administrator may change an engine (the API refuses anyone else
+outcome (live, restart needed, recorded, not applied, refused with the words). The audit log holds the same (`engine-enabled`, `engine-disabled`,
+`engine-refused`). Only an administrator may change an engine (the API refuses anyone else
 with `403`); a personal API token never may.
 
 ![Admin → Engines: the History tab](../img/engines/history.png)
@@ -1416,8 +1411,7 @@ where the switch comes from, restart needed), `GET /api/v1/admin/engines/{id}/im
 (a batch `{"reason": "...", "node": "<id or blank>", "changes": [{"engine": "frtb-sa", "on": false}]}`, checked as a whole for dependencies,
 answering each change's outcome), `GET /api/v1/admin/engines/history`; `GET /api/v1/about` carries `engines: [{id, title, here, cluster}]`,
 what the console needs to show or hide. The codes: `DRS-1020` (not running here or anywhere, 404), `DRS-1021` (a dependency refuses the
-change, 409), `DRS-1022` (an engine blocked at start by a missing need, logged), `DRS-1023` (the engine file changed on disk or cannot be
-written, 409).
+change, 409), `DRS-1022` (an engine blocked at start by a missing need, logged).
 
 ## 22. Modules on or off
 
@@ -1426,12 +1420,14 @@ market-risk and counterparty-risk packs), **market-data**, **reference-data** (t
 reads, and the GLEIF legal entities), **external-data** (the world-economy, world-development, national-statistics, oecd, central-banks, funds and us-equities
 packs, and the World and Markets lenses), **news-and-events** (the news-and-markets, official-news and gdelt-events packs), **trading-systems** (the one trade kind and a pack for each source system: Murex, Calypso, Endur, ICI, SwapOne, WSS) and **genomics**. A pack is the switch, a module the unit
 you license and install ([KERNEL_AND_MODULES.md section 21.9](../architecture/KERNEL_AND_MODULES.md#219-the-content-modules-reference-data-external-data-and-news-and-events)).
-A switch file or a setting that names a retired module id (`economy`, `capitalmarkets`, `capital-markets`) **stops the server from starting**, with one
-line naming the file or key and the modules that replace it (`external-data`, `news-and-events`); rename it and the start succeeds. Nothing is translated for you. A
+A switch file or a setting that names a module id no module has **stops the server from starting**, with one
+line naming the file or key; correct it and the start succeeds. Nothing is translated for you. A
 module is **on** when it is installed, licensed and enabled, and every module it needs is on; the core is always on. A module that is off
 offers none of its lenses, functions, packs or engines (its engines show *not installed* on Admin → Engines), and its API answers
-`404 DRS-1025`; a function that is off answers `404 DRS-1026`. The switch is `config/modules/<module>.yaml` (`POST /api/v1/admin/modules` writes it, with a reason, audited) or
-`DRISHTI_MODULES_<MODULE>_ENABLED`, and a change takes effect at the next start. The how-to, the licence file and what each module brings
+`404 DRS-1025`; a function that is off answers `404 DRS-1026`. The switch is an entry of the switch ledger for the whole cluster (Admin → Modules, `POST /api/v1/admin/modules`, with a reason,
+audited; the server never writes a module's file), above the default in `config/modules/<module>.yaml`; `DRISHTI_MODULES_<MODULE>_ENABLED`
+given at launch wins over both. A hand edit of the file under a ledger entry that says otherwise is not applied (audited as
+`module-file-edited`). A module's lenses, functions and packs follow the switch at once; its code loads or leaves at the next start, and the module's row says `restartNeeded` until it does ([SWITCHES.md](../architecture/SWITCHES.md)). The how-to, the licence file and what each module brings
 to the console are in [OPERATIONS_GUIDE.md, Modules on or off](OPERATIONS_GUIDE.md#65-engines-modules-and-editions).
 
 ### 22.1 Module packages and the shared lib folder
@@ -1454,16 +1450,14 @@ remove it by taking the file out and restarting. Nothing is deployed to a runnin
 A module is placed like any other (`config/placement.yaml`; on a single node, its parts on `local`). **Production loads only verified
 `.dmod` packages**; the development switch (`drishti.modules.dev`) reads the module source folders of the modules folder instead, loads
 them unverified, and is for a developer's own server: it is refused in a cluster and under the `prod` or `production` profile, and Health
-marks each such module *development (unverified)* ([DEVELOPER_GUIDE.md section 1.6](DEVELOPER_GUIDE.md#16-the-module-sdk)). Old folders
-of the earlier deployment store (`installed`, `store`, `shipped`, `staging`, `tombstones` under `<data folder>/modules`) are never read;
-Health names each as safe to delete.
+marks each such module *development (unverified)* ([DEVELOPER_GUIDE.md section 1.6](DEVELOPER_GUIDE.md#16-the-module-sdk)).
 
 **The shared lib folder.** Every jar in `<home>/lib/ext/` (`drishti.lib.path`) is read once, at start, into one *lib* class loader under the kernel's.
 Connectors and modules see its classes, a JDBC driver in it is registered (a connector's `jdbc:` URL finds it), and a connector plugin
 in it (its `META-INF/services` entry) is offered like a built-in one. It never replaces a kernel class: the kernel is asked first. Health
 (`lib`) and Admin → Modules list each jar with its size and SHA-256, marked **lib**: code the site added beside the product. A module's own
 third-party jars belong in its package (`java.lib`), not here. A Drishti server jar (`drishti-server-*-exec.jar`) found there is skipped
-with a warning: it belongs in `<home>/lib`.
+with a warning: it belongs in `<home>/lib`. A hosted engine's jar belongs in `<home>/lib/engines` ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
 
 **Upgrades.** An upgrade replaces the Drishti jar in `<home>/lib` only and keeps `<home>/lib/ext`; the start refuses when `<home>/lib`
 holds more than one Drishti server jar. Jars in `<data folder>/lib/` (the previous default) are moved once into `<home>/lib/ext/` at the
@@ -1598,7 +1592,7 @@ between nodes, with a **Copy fix command** button (the install commands with tha
 module and one column per node, each cell the short content hash that node booted, red when it differs from the majority (or *stale* or *refused*). The filter
 box and the chips (all, problems, off, development) narrow the rows; the table sorts and pages like every console table, and on a phone it scrolls inside
 its card. A click on a module shows its detail below: version, origin, content hash, file, the switch (section 22) and where it was set, the parts placed on
-each node, and its problems. **Install or upgrade** lists the commands and the modules folder; nothing deploys from the browser: a module is a file and a
+each node, and its problems. A module whose code the server took out after repeated faults of the Java runtime shows a red cell and a problem of kind `failed` with the time of the next trial; the other modules are untouched, and the surface comes back after the cool-down ([OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions), codes `DRS-1039` and `DRS-1050`). **Install or upgrade** lists the commands and the modules folder; nothing deploys from the browser: a module is a file and a
 restart (section 22.1; on a cluster, [CLUSTER_GUIDE.md section 1.10](CLUSTER_GUIDE.md#110-installing-a-module-on-a-cluster)). **Saved work that needs a
 module that is not installed** lists the saved items (Build's kinds) kept while the module they use is off or gone. The page is for administrators; the
 data is `GET /api/v1/admin/modules` (contract `admin-modules/1`, [KERNEL_AND_MODULES.md section 4.2.2](../architecture/KERNEL_AND_MODULES.md)).
@@ -1638,7 +1632,7 @@ lists what the console hosts, what is gone and what it refused, with the reasons
 | No "Open …" link for a lens named in `drishti.lenses` | its registry lens is not offered (a module it needs is off), it has no file, or the instance runs a lens itself | switch the module on (`config/modules/<module>.yaml`, `DRISHTI_MODULES_<MODULE>_ENABLED` or `POST /api/v1/admin/modules`; restart); the server's log says "lens … is not offered" with the reason |
 | A command answers `DRS-1026` or "not available to you" | its function is off (its module off, or Functions) | switch the module or the function on |
 | A Home card or chip is missing | its function is off for the person | switch the function or its module on |
-| World shows no companies, filings or funds | the capitalmarkets module is off | switch it on (`config/modules/<module>.yaml`, `DRISHTI_MODULES_<MODULE>_ENABLED` or `POST /api/v1/admin/modules`; restart) |
+| World shows no companies, filings or funds | the external-data module is off | switch it on (`config/modules/<module>.yaml`, `DRISHTI_MODULES_<MODULE>_ENABLED` or `POST /api/v1/admin/modules`; restart) |
 | The console still shows the full product | it has not reached the server yet, or the server runs no lens | check `/public/about`; the console follows within `backend.check_seconds` |
 | A BI report is missing | its dataset or model is not in `bi.datasets` / `bi.models` | add it there |
 
@@ -1650,8 +1644,8 @@ lists what the console hosts, what is gone and what it refused, with the reasons
 | A word answers "… is not running on this server" (`DRS-1020`) | its engine is off on every node | turn it on in Admin → Engines ([section 21.6](#216-admin--engines)) |
 | Turning an engine on or off is refused (`DRS-1021`) | another engine needs it, or it needs one that is off | turn both on or off together (**Turn on both**, `--with-needs`, `--with-dependents`) |
 | An engine shows `blocked` after a start (`DRS-1022` in the log) | its file turns it on but a need is off | turn the need on |
-| Apply answers `DRS-1023` | the engine file was edited by hand since the page read it, or the folder is not writable | reload the page; check `DRISHTI_ENGINES_DIR` and the folder's permissions |
-| The page says a change is written but another setting still decides | the switch is set in the environment or in `application.local.yaml` | remove that setting, or change it there |
+| The page says a change is recorded but another setting still decides | the switch is set on the command line, as a system property or in the environment (a launch setting, above the switch ledger) | remove that setting, or change it there |
+| An edit of an engine file shows "not applied" in History | the switch ledger has an entry for that engine, which decides above the files | switch it in Admin → Engines |
 | An engine stays *restart needed* | `memory-lake` and `flight` start only at a server start | restart the server |
 | An engine shows *not installed* | its module is off | switch the module on ([section 22](#22-modules-on-or-off)) |
 | An engine's pages are missing from the Risk menu for some people | the engine's `opens:` does not name their role | add the role to its `opens:` in the banking jar's `META-INF/drishti/engines.yaml` (the console keeps no copy) |
@@ -2482,7 +2476,7 @@ between them without the menu.
 | Users | `/admin/users` | Create users; set roles and the packs each user may use; enable, disable, reset passwords |
 | Roles | `/admin/roles` | Define roles: the kinds each opens, and its powers |
 | Packs | `/admin/packs` | Switch a domain pack off or on for everyone; deploy an archive; see which connectors a pack reads through (**Data source**, read only) |
-| Artifacts | `/admin/artifacts` | Everything installed in one list (packs, connector files, shipped BI files): see what depends on each, **disable** it, **uninstall** it to an archive and **restore** it, install a BI file ([OPERATIONS_GUIDE.md section 18](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely)) |
+| Artifacts | `/admin/artifacts` | Everything installed in one list (packs, connector files, shipped BI files): see what depends on each, **disable** it, **uninstall** it (switched off and hidden; your own files are never moved), **restore** what Drishti keeps itself, install a BI file ([OPERATIONS_GUIDE.md section 18](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely)) |
 | Connectors | `/admin/connectors` | Where data comes from: one connector per YAML file in `config/connectors/`; create, edit, test, switch off and see which packs use each ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)) |
 | Tokens | `/admin/tokens` | Every personal API token (never its secret): its owner, its scopes (*read only* or what it may write), when it was last used (in the console's time zone, named), and revoking any of them ([API_REFERENCE.md (clients)](INTEGRATION_GUIDE.md#33-clients-scripts-notebooks-and-excel)) |
 | Access | `/admin/access` | Who read which entity, filtered by user, action, kind, id and dates ([ADMIN_GUIDE.md](ADMIN_GUIDE.md)) |
@@ -2502,7 +2496,7 @@ between them without the menu.
 
 *Admin → Artifacts* lists every pack, connector file and shipped BI file, with its status, origin, version and problems, and a filter (name, kind, status,
 origin; **/** focuses it). *Uninstall…* (here, and on the Packs, Connectors and BI pages) first asks what depends on the artifact. With nothing depending on it,
-it **moves** the folder or file to `data/uninstalled/<time>-<kind>-<name>/`; with dependants it is refused and **Disable instead** (keep it, switch it off) is the
+it switches an artifact of your own files off and hides it and names the file to remove (Drishti never moves your files); what Drishti keeps itself moves to `data/uninstalled/<time>-<kind>-<name>/`; with dependants it is refused and **Disable instead** (keep it, switch it off) is the
 default; taking the dependants along needs the name typed. The **Uninstalled** tab restores an archive (refused if the name exists again, unless you replace it) or
 deletes it for good (name typed); archives older than 30 days are removed. *Install* uploads a BI file with a dry run first. Every action is audited, and no API
 token can do any of it. Full guide: [OPERATIONS_GUIDE.md section 18](OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely).
@@ -2662,8 +2656,9 @@ written to the audit log. See [OPERATIONS_GUIDE.md section 12.2](OPERATIONS_GUID
 
 Worked example: check that every data source is up.
 
-1. Open *Admin → Health* (`/admin/health`). At the top is the overall state, **OK**, **DEGRADED** or
-   **DOWN**, and a summary. Below it, each connector (for example `trade-endur`, `market-store`, `demo`)
+1. Open *Admin → Health* (`/admin/health`). At the top is the overall state, **UP**, **DEGRADED** or
+   **DOWN**, and a summary. The **Components** table lists every engine, connector, pack and module, worst first: its type, name, status, the
+   reasons and when it was checked ([LIFECYCLE.md section 7](../architecture/LIFECYCLE.md#7-health-and-stats)). Below it, each connector (for example `trade-endur`, `market-store`, `demo`)
    shows its state, reads, errors and p50/p99 read times. A Delta Lake connector whose folder is missing
    shows `DOWN: no Delta tables under …`; one with a table or date it cannot read shows **DEGRADED** and names it
    (`DEGRADED: cannot read trade 2026-09-30: …`).
@@ -2677,7 +2672,7 @@ Worked example: check that every data source is up.
    You should see:
 
    ```text
-   OK {'packs': 12, 'sources': 18, 'sourcesDown': 0, 'failedToStart': 0, 'packsWithProblems': 0}
+   UP {'packs': 12, 'sources': 18, 'sourcesDown': 0, 'failedToStart': 0, 'packsWithProblems': 0}
    ```
 
 3. A shorter list of sources, with their kinds and health, needs no admin rights:

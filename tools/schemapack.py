@@ -31,6 +31,7 @@ import pathlib
 import shutil
 import sys
 import tempfile
+import javacmd  # noqa: E402
 
 TOOLS = pathlib.Path(__file__).resolve().parent
 ROOT = TOOLS.parent
@@ -228,7 +229,7 @@ def design(a, cli) -> int:
     a.inputs = [pathlib.Path(p) for p in (a.paths or [])]
     plan = make_plan(a, SG, P)
     say_plan(plan, lambda t: print(t, file=sys.stderr))
-    a.jar, a.java = cli.find_jar(getattr(a, "jar", None)), cli.find_java(getattr(a, "java", None))
+    a.jar, a.java = str(javacmd.server_jar(getattr(a, "jar", None))), javacmd.find_java(getattr(a, "java", None))
     items = B.prepare(plan)
     drafts = jvm_draft(items, SG, a, lambda t: print(t, file=sys.stderr))
     with tempfile.TemporaryDirectory(prefix="schemapack-pack-") as tmp:
@@ -347,7 +348,7 @@ def make(a, cli) -> int:
         if not a.force:
             raise PM.MakeError(f"{out} exists; pass --force to replace it, or --out elsewhere")
         shutil.rmtree(out)
-    a.jar, a.java = cli.find_jar(a.jar), cli.find_java(a.java)
+    a.jar, a.java = str(javacmd.server_jar(a.jar)), javacmd.find_java(a.java)
     items = B.prepare(plan)
     drafts = jvm_draft(items, SG, a)
     pack_dir = out / "pack" / a.name

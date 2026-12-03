@@ -11,7 +11,7 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""A module's console part hosted by the console (KERNEL_AND_MODULES.md sections 4.7, 9, 12, 14.2.1), over a stand-in of the server's
+"""A module's console part hosted by the console (KERNEL_AND_MODULES.md sections 4.7, 9 and 12), over a stand-in of the server's
 module registry (tests/module_parts_fake.py, the SDK archetype as the module ``greeter``): installed, its page, menu entry, Home card, Help
 and AI tool appear and its word opens its page; removed, every one goes, its paths answer 410 with the Module removed A page and saved work
 that uses it says "needs module greeter"; switched off, 404; reinstalled, all of it is back. A part that carries a copy of Drishti Elements,
@@ -68,7 +68,7 @@ def test_install_remove_and_reinstall_take_every_surface_with_them(client, backe
     assert page.status_code == 200, page.text[:400]
     assert "Hello, asha" in page.text and 'name="drishti-module-page" content="greeter"' in page.text
     assert "/m/greeter/hello/world" in _menu_links(c.get("/t").text)                   # its menu entry
-    assert 'data-home-card="GREETER world"' in c.get("/").text                         # its Home card
+    assert 'data-home-card="GREETER world"' in c.get("/?home=none").text                # its Home card (the product's Home)
     assert "/help/section/module-greeter" in c.get("/help").text                       # its Help: a section
     assert "greeter: the guide" in c.get("/help/section/module-greeter").text
     go = c.get("/go?q=GREETER%20asha%20%3CGO%3E", follow_redirects=False)
@@ -82,7 +82,7 @@ def test_install_remove_and_reinstall_take_every_surface_with_them(client, backe
     assert gone.status_code == 404 and "switched off" in gone.text
     assert c.get("/m/greeter/static/1.0.0/drishti_module.css").status_code == 404
     assert "/m/greeter/hello/world" not in c.get("/t").text
-    assert 'data-home-card="GREETER world"' not in c.get("/").text
+    assert 'data-home-card="GREETER world"' not in c.get("/?home=none").text
     assert "/help/section/module-greeter" not in c.get("/help").text
     said = c.get("/go?q=GREETER%20asha%20%3CGO%3E", follow_redirects=False).headers["location"]
     assert "needs%20module%20greeter" in said or "needs+module+greeter" in said
@@ -109,14 +109,3 @@ def test_a_part_carrying_elements_code_or_a_private_template_is_refused(client, 
     assert c.get("/m/greeter/hello/asha").status_code == 404
     why = " ".join(c.get("/api/modules/hosted").json()["refused"]["greeter"])
     assert "a copy of a Drishti Elements" in why and "runs no code" in why and "reaches terminal/_topbar.html" in why
-
-
-def test_the_external_data_world_page_is_served_from_the_module(client, tmp_path, monkeypatch):
-    parts = _fresh(client, tmp_path, monkeypatch)
-    client.get("/t")
-    p = parts.part("external-data")
-    assert p is not None and p.source == "server" and (p.folder / "console" / "templates" / "world_landing.html").is_file()
-    js = client.get(f"/m/external-data/static/{p.version}/js/drishti_world-landing.js")
-    assert js.status_code == 200 and "Drishti.elements.grid" in js.text
-    html = (p.folder / "console" / "templates" / "world_landing.html").read_text(encoding="utf-8")
-    assert "<table" not in html and "elements.grid(" in html and 'extends "kernel/page.html"' in html

@@ -109,9 +109,9 @@ public final class ProcessResources {
         try {
             com.sun.management.HotSpotDiagnosticMXBean hs = ManagementFactory.getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean.class);
             long set = Long.parseLong(hs.getVMOption("MaxDirectMemorySize").getValue());
-            return set > 0 ? set : Runtime.getRuntime().maxMemory();
+            return set > 0 ? set : com.ash.drishti.server.caches.MemoryBudget.heapBytes();
         } catch (RuntimeException e) {
-            return Runtime.getRuntime().maxMemory();             // not a HotSpot JVM
+            return com.ash.drishti.server.caches.MemoryBudget.heapBytes();             // not a HotSpot JVM
         }
     }
 

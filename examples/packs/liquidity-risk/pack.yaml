@@ -91,6 +91,21 @@ connectors:
     settings:
       lake: demo
       lake-tables: liquidity.lcr,liquidity.nsfr,liquidity.maturity-ladder,liquidity.hqla-holding,liquidity.funding-source,liquidity.liquidity-stress,liquidity.intraday-liquidity
+      layout:
+        lcr:
+          search: true
+        nsfr:
+          search: true
+        maturity-ladder:
+          search: true
+        hqla-holding:
+          search: true
+        funding-source:
+          search: true
+        liquidity-stress:
+          search: true
+        intraday-liquidity:
+          search: true
 routes:
   lcr: liquidity-store
   nsfr: liquidity-store

@@ -506,7 +506,7 @@ setting, which still overrides the default:
 | `packs/added.yaml`, `packs/installed/`, `packs/settings/`, `packs/samples-mode`, `packs/deploy-history.jsonl` | `drishti.packs.overlay`, `installed-dir`, `settings-dir`, `samples-file`, `deploy.history-file` |
 | `delta/`, `files/`, `iceberg/`, `duckdb/` (the lake and store roots the packs' connector suggestions use) | `DRISHTI_DELTA_ROOT`, `DRISHTI_FILES_ROOT`, `DRISHTI_ICEBERG_ROOT`, `DRISHTI_DUCKDB_PATH` |
 | `cache/` (stream disk caches), `state/` (message-source state), `feeds/` (the bundled file source) | `DRISHTI_CACHE_ROOT`, `state.root`, `DRISHTI_FEEDS` |
-| `connectors/history/` (every earlier text of a connector file, for Restore), `connectors/generated/` (markers of connector files written from a pack template) | beside `drishti.sources.connectors-dir`; the files themselves stay in `config/connectors/` |
+| (database) `drishti_override`, `drishti_override_log`: the Admin edits of connectors and every earlier text, for Restore; `drishti.overrides.keep` (default 50) is how many earlier texts a connector keeps | the Drishti database (`drishti.identity.database-url`); the files in `config/connectors/` are yours and are never written |
 | `qa/` (the IDE QA profile: its own data folder, token, lake and packs), `build/` (the default output of `pack make`, `schema pack` and `pack catalogue`), `drill/` (the logs of `tools/drill.sh`), `dev-sutras/` (Studio file binding) | `DRISHTI_DATA_DIR` for the tools; `drishti.builder.dev-dir` |
 | `loads/`, `collab/`, `designs/`, `reports/`, `governance/` | `drishti.loads.dir`, `drishti.collab.dir`, `drishti.builder.designs.dir`, `drishti.reports.folder`, `drishti.governance.dir` |
 
@@ -525,6 +525,7 @@ Both processes keep **one folder of their own** for everything temporary, so a c
 | Process | Setting | Variable | Default | The folder |
 |---|---|---|---|---|
 | Server | `drishti.tmp-dir` (or `--drishti.tmp-dir=` on the command line) | `DRISHTI_TMP_DIR` | `<data dir>/tmp/server` (`<data>/tmp/server`; the console's is `<data dir>/tmp/console`; the system temp folder before 2026-10-18: it can be a small in-memory file system) | `<base>/drishti-<pid>` |
+| Server (native libraries) | none: set at start | none | `<base>/javacpp` | The server sets `org.bytedeco.javacpp.cachedir` to it and `org.bytedeco.javacpp.maxPhysicalBytes=0` once, before any engine loads (engines read no system properties; a value you pass with `-D` is kept) |
 | Console | `tmp_dir` | `DRISHTI_CONSOLE_TMP_DIR`, then `DRISHTI_TMP_DIR` | `<data dir>/tmp/console` when started by `run_drishti_web.py` (the system temp folder before 2026-10-18) | `<base>/drishti-console-<pid>` |
 
 At start each process (1) **leaves the folders of dead processes alone**: removing them automatically was disabled (2026-10-17) because it is not safe on every machine (a reused process id, or a link inside a folder, could lead a delete outside the folder); they are listed on Admin, Health for a person to remove by hand, (2) makes its own, and (3) points the language's temp setting at it before anything loads: the server sets the `java.io.tmpdir` property (DuckDB spills into its own subfolder; sqlite-jdbc and snappy, which read the property, unpack there), the console sets `tempfile.tempdir` (so uploads, exports, the static-file compression cache, the Python runner's scratch and the new-pack wizard land there). On a clean shutdown the folder is removed. The server reads the setting before Spring starts, so it comes from the command line, the system property or the variable, not from `application.yaml`. Files that are written and then moved over a target (atomic saves) are made in the target's own folder, since a move across disks is not atomic; they are made by the same helper.
@@ -542,8 +543,9 @@ end it there): the folders are listed. The server's leftovers are still only lis
 | `drishti.logging.max-file-mb` | `100` | One log file's size before it rolls (also daily); rolled files are compressed (`.gz`). |
 | `drishti.logging.max-total-mb` | `1024` | Every rolled file together; the oldest go beyond. |
 | `drishti.logging.max-files` | `30` | Rolled days kept at most. |
-| `drishti.memory.cache-share` | `0.5` | The share of `-Xmx` every cache in the one cache budget may take together, divided into weighted pools: the Delta connectors' shared caches (`connector.parts`, `.idmaps`, `.columns`, `.documents`), the engines' answers (`engine.answers`: VaR and exposure answers, exposure trade paths, BI results) and `small` (the viewers' views). A member's own limit (a connector's `cache-mb`, `drishti.var.view-cache-mb`) holds when smaller than its share. Admin → Caches shows the budget and each pool. |
+| `drishti.memory.cache-share` | `0.35` | The share of `-Xmx` every cache in the one cache budget may take together, divided into weighted pools: the Delta connectors' shared caches (`connector.parts`, `.idmaps`, `.columns`, `.documents`), the engines' answers (`engine.answers`: VaR and exposure answers, exposure trade paths, BI results) and `small` (the viewers' views). A member's own limit (a connector's `cache-mb`, `drishti.var.view-cache-mb`) holds when smaller than its share. Admin → Caches shows the budget and each pool. |
 | `drishti.memory.weights.<pool>` | `connector.idmaps` 20, `connector.columns` 20, `connector.documents` 6, `connector.parts` 4, `engine.answers` 20, `engine.layouts` 10, `small` 20 | Each pool's weight: its share is the budget × weight ÷ the weights' sum. |
+| `drishti.memory.in-flight-share` | `0.25` | The share of `-Xmx` left to requests in flight, given to no pool. What is left after the caches and this is the hosted engines' pool (0.25 of the heap as shipped): the formula, floors, ceilings and the order of yields are in [MEMORY_AND_STATE.md](../architecture/MEMORY_AND_STATE.md) section 3.1. |
 | `drishti.memory.squeeze-at` | `0.85` | When the heap after a collection (the old generation's collection-usage threshold) passes this share of `-Xmx`, the connectors' and small pools are halved for a minute; the answers keep theirs. |
 | `drishti.disk.min-free-percent` | `10` | The free-space guard: a hot file, shard book or currency's book that would leave less than this share of its disk free is not built (`503 DRS-5218`) after every folder has freed down to 90% of its cap; a date already open keeps answering. |
 | `drishti.disk.min-free-gb` | `20` | The guard in GB; both must hold. |
@@ -753,8 +755,7 @@ files (`application-files.yaml`, `application-postgres.yaml`, …) and packs hav
 | `DRISHTI_PACKS_WATCH` | `drishti.packs.watch` | `auto` | Live pack reload: `auto`, `poll` or `off`. |
 | `DRISHTI_PACKS_INSTALLED` | `drishti.packs.installed-dir` | `<data>/packs/installed` | Where packs installed from a registry are kept. |
 | `DRISHTI_CONNECTORS_DIR` | `drishti.sources.connectors-dir` | `<config>/connectors` | The connector folder: one YAML file per connector, the file name being the connector's name (Admin → Connectors). Watched; a change applies without a restart. See [../guides/DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors). |
-| `DRISHTI_PACKS_SETTINGS` | `drishti.packs.settings-dir` | `<data>/packs/settings` | Legacy: where the earlier per-pack data-source override files were. Read once at start and migrated into connector files; the originals are kept in `migrated/`. |
-| `DRISHTI_UNINSTALLED_DIR` | `drishti.admin.uninstalled-dir` | `<data>/uninstalled` | Where Admin → Artifacts moves what it uninstalls: one folder per uninstall, `<timestamp>-<kind>-<name>/`, holding the artifact as it was. See [`drishti.admin`](#drishtiadmin--uninstalling-packs-connectors-and-bi-files-safely). |
+| `DRISHTI_UNINSTALLED_DIR` | `drishti.admin.uninstalled-dir` | `<data>/uninstalled` | Where Admin → Artifacts moves what Drishti keeps itself when it is uninstalled (your own files are never moved): one folder per uninstall, `<timestamp>-<kind>-<name>/`, holding the artifact as it was. See [`drishti.admin`](#drishtiadmin--uninstalling-packs-connectors-and-bi-files-safely). |
 | `DRISHTI_UNINSTALLED_KEEP` | `drishti.admin.uninstalled-keep` | `30d` | How long an uninstalled artifact is kept before it is removed (pruned once a day); `0` keeps them for ever. |
 | `DRISHTI_LOADS_DIR` | `drishti.loads.dir` | `<data>/loads` | The data-load history per pack and the administrators' expectation overrides ([DATA_GUIDE.md](../guides/DATA_GUIDE.md#1-telling-drishti-new-data-has-landed)). |
 | `DRISHTI_PACKS_DEPLOY_HISTORY` | `drishti.packs.deploy.history-file` | `<data>/packs/deploy-history.jsonl` | The history of archive deployments and rollbacks. |
@@ -1228,14 +1229,13 @@ The pack loader also writes some keys for the rest of the server (`drishti.packs
 
 See [BUILD_GUIDE.md](../guides/BUILD_GUIDE.md#291-a-signed-pack-registry-publishing-and-installing).
 
-### `drishti.packs.deploy` and `drishti.packs.settings-dir` — deploy an archive, and the legacy data-source overrides
+### `drishti.packs.deploy` — deploy an archive
 
 Admin → Packs → **Deploy an archive** ([OPERATIONS_GUIDE.md, section 17](../guides/OPERATIONS_GUIDE.md#9-admin--packs-deploy-an-archive-history-and-roll-back)). The **Data source** panel is now a read-only view of the pack's connectors, with links to Admin → Connectors.
 An uploaded archive (the pack only, never data) is checked, previewed against the running version, swapped into `drishti.packs.installed-dir` and loaded with the in-place restart.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `DRISHTI_PACKS_SETTINGS` | `drishti.packs.settings-dir` | `<data>/packs/settings` (`DRISHTI_PACKS_SETTINGS`) | **Legacy, migrated.** The folder where the earlier Admin → Packs → Data source panel wrote one `<pack>.yaml` per pack (connector `enabled` and `settings`). At the first start after the upgrade each override is moved into the connector file of the same name (applied on top of the existing file or, when there is none, of the pack's template); the original is kept in `<settings-dir>/migrated/<pack>.yaml.<timestamp>`, the file's earlier text goes to `<data dir>/connectors/history/`, and the step is audited as `connector-migrated`. An override that cannot be placed (no file and no template say which plugin) is left in place and reported. Nothing writes to this folder any more; it is read only for the migration. **Precedence, highest first: `drishti.sources.connectors` in the site configuration (deprecated), the connector file, the pack's template.** Credentials may only be `${ENV_NAME}` references. |
 | `drishti.packs.deploy.max-archive-mb` | `50` | The largest archive accepted (HTTP 413 above it, decided from the declared length before the body is read). The console's own limit is `packs.deploy_max_mb` in its `application.yaml`; keep it at or under this. |
 | `drishti.packs.deploy.max-unpacked-mb` / `max-files` | `200` / `10000` | What an archive may unpack to (a zip bomb stops here). |
 | `drishti.packs.deploy.keep-versions` | `5` | Previous versions kept per pack under `<installed-dir>/previous-versions/<pack>/` for a rollback; older ones are deleted. |
@@ -2548,12 +2548,13 @@ A person chooses which events are emailed under `notify.email.{share,mention,rep
 
 ### `drishti.admin` — uninstalling packs, connectors and BI files safely
 
-Admin → Artifacts ([OPERATIONS_GUIDE.md section 18](../guides/OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely)) moves what it uninstalls into an archive instead of deleting it. All values are read at start.
+Admin → Artifacts ([OPERATIONS_GUIDE.md section 18](../guides/OPERATIONS_GUIDE.md#10-admin--artifacts-install-and-uninstall-safely)) never moves or deletes your own files: an artifact they define is switched off and hidden, and you are told which file to remove. What Drishti keeps itself (a pack deployed from an archive, a BI file uploaded in Admin) is moved into an archive instead of deleted. All values are read at start.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `uninstalled-dir` | `<data>/uninstalled` (`DRISHTI_UNINSTALLED_DIR`) | The archive: `<timestamp>-<kind>-<name>/` per uninstall, with `payload/` (the folder or file as it was) and `uninstalled.json` (who, when, the impact, where it came from). Keep it on the same disk as `config/` and `data/` so an uninstall is one atomic move; on another disk it is copied, then removed. |
 | `uninstalled-keep` | `30d` (`DRISHTI_UNINSTALLED_KEEP`) | Archives older than this are deleted for good by the daily pruning (an audit event `artifact-pruned` names them). `0` keeps them for ever. |
+| `bi-uploads-dir` | `<data>/admin/bi-uploads` | Where a BI file uploaded in Admin is kept (`bi/` and `tables/` under it, laid out like the site's folders and read after them: an upload wins by path). Drishti's own folder; the site's BI and table folders are never written. |
 | `uninstalled-prune-interval` | `1d` | How often the pruning runs (and once a minute after start). `0` switches it off; Delete permanently in the console still works. |
 | `hidden-bi-file` | `<data>/admin/bi-hidden.txt` | The shipped BI files an administrator disabled: catalogue ids, one per line. A disabled file stays in `config/bi`; the catalogue does not show it. |
 | `bi-upload-max-bytes` | `1048576` | The largest BI file Admin → Artifacts accepts. |
@@ -2986,20 +2987,20 @@ compose files in `deploy/` show these variables in use; see [OPERATIONS_GUIDE.md
 
 ## Every setting
 
-Every key of every kind: 2,277 settings in 21 areas, and 389 environment variables. Each row has the same shape: the key, its type, its default (*none*: no default, the setting is off or unset until given; *empty*: an empty value), the environment variable that sets it, what it applies to, its meaning, whether a change needs a restart or is picked up live, and the release that added it (blank: before 2.6). Generated by `tools/settings_catalogue.py` from the files themselves, each meaning the file's own comment; `--check` fails the drill when a key has no meaning or the page is out of date. The console shows this page searchable at Help → Configuration (`/help/configuration`), with the values in effect for an administrator.
+Every key of every kind: 2,274 settings in 21 areas, and 397 environment variables. Each row has the same shape: the key, its type, its default (*none*: no default, the setting is off or unset until given; *empty*: an empty value), the environment variable that sets it, what it applies to, its meaning, whether a change needs a restart or is picked up live, and the release that added it (blank: before 2.6). Generated by `tools/settings_catalogue.py` from the files themselves, each meaning the file's own comment; `--check` fails the drill when a key has no meaning or the page is out of date. The console shows this page searchable at Help → Configuration (`/help/configuration`), with the values in effect for an administrator.
 
-Every setting has a **tier** (the last column; Admin → Configuration shows them by tier): **everyday** 18, **admin** 1,850, **expert** 409. *Everyday* is what a business lead changes (the lenses, the VaR and exposure confidences, the scenario window, the feature switches); *admin* is what an operator sets; *expert* is performance and internals. The tiers are kept in `tools/settings_schemas.yaml` (`tiers`), one place.
+Every setting has a **tier** (the last column; Admin → Configuration shows them by tier): **everyday** 18, **admin** 1,845, **expert** 411. *Everyday* is what a business lead changes (the lenses, the VaR and exposure confidences, the scenario window, the feature switches); *admin* is what an operator sets; *expert* is performance and internals. The tiers are kept in `tools/settings_schemas.yaml` (`tiers`), one place.
 
 | Area | Settings |
 |---|---|
-| [The server: `application.yaml`](#the-server-applicationyaml) | 595 |
-| [Compute engines: `config/engines/*.yaml`](#compute-engines-configenginesyaml) | 392 |
+| [The server: `application.yaml`](#the-server-applicationyaml) | 604 |
+| [Compute engines: `config/engines/*.yaml`](#compute-engines-configenginesyaml) | 383 |
 | [Modules: `config/modules/*.yaml`](#modules-configmodulesyaml) | 5 |
 | [The console: `application.yaml`](#the-console-applicationyaml) | 150 |
-| [The console's other files](#the-consoles-other-files) | 107 |
+| [The console's other files](#the-consoles-other-files) | 111 |
 | [Connectors: every plugin's settings](#connectors-every-plugins-settings) | 533 |
 | [Packs: `pack.yaml`](#packs-packyaml) | 137 |
-| [Lenses: `config/lenses/`](#lenses-configlenses) | 56 |
+| [Lenses: `config/lenses/`](#lenses-configlenses) | 49 |
 | [Profiles: `config/profiles/*.ini`](#profiles-configprofilesini) | 25 |
 | [The content store: `config/store/store.yaml`](#the-content-store-configstorestoreyaml) | 14 |
 | [BI runs: `config/runs/runs.yaml`](#bi-runs-configrunsrunsyaml) | 48 |
@@ -3013,7 +3014,7 @@ Every setting has a **tier** (the last column; Admin → Configuration shows the
 | [The data inbox's routing rules: `config/dataload.yaml`](#the-data-inboxs-routing-rules-configdataloadyaml) | 2 |
 | [The UI kit: `config/ui-kit/brand.yaml`](#the-ui-kit-configui-kitbrandyaml) | 19 |
 | [AI providers and MCP servers: `config/ai/`, `config/mcp/`](#ai-providers-and-mcp-servers-configai-configmcp) | 37 |
-| [Environment variable index](#environment-variable-index) | 389 |
+| [Environment variable index](#environment-variable-index) | 397 |
 
 Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.governance.*` and `drishti.ui-kit.*`, the console's `views.refresh_min_seconds`) are rows of the server and console tables below; the Sutra grammar itself is [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md).
 
@@ -3103,7 +3104,8 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `drishti.memory.cache-share` | number | `0.5` |  | server | the share of -Xmx every cache in the budget may take together, in weighted pools | restart |  | expert |
+| `drishti.memory.cache-share` | number | `0.35` |  | server | the share of -Xmx every cache in the budget may take together, in weighted pools | restart |  | expert |
+| `drishti.memory.in-flight-share` | number | `0.25` |  | server | the share of -Xmx left to requests in flight; the engines pool is squeeze-at - cache-share - this (0.25) | restart |  | expert |
 | `drishti.memory.squeeze-at` | number | `0.85` |  | server | the heap after a collection past this share of -Xmx halves the connectors' and small pools for a minute | restart |  | expert |
 
 #### `drishti.admission`
@@ -3158,9 +3160,9 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `drishti.engines.dir` | string | `<site>/engines` | `DRISHTI_ENGINES_DIR` | server | the folder of the engines' files Admin -&gt; Engines writes (the imports above name the same folder) | restart |  | admin |
+| `drishti.engines.dir` | string | `<site>/engines` | `DRISHTI_ENGINES_DIR` | server | the folder of the engines' files, read and watched, never written (the imports above name the same folder) | restart |  | admin |
 | `drishti.engines.drain` | duration | `30s` |  | server | an engine turned off live: requests in flight finish within this, then are cancelled | restart |  | admin |
-| `drishti.engines.watch-seconds` | integer | `5` |  | server | how often the engine files are compared with what was read (an edit by hand takes effect as from the page) | restart |  | admin |
+| `drishti.engines.watch-seconds` | integer | `5` |  | server | how often the engine files are compared with what was read (an edit by hand takes effect while the switch ledger has no entry for that engine) | restart |  | admin |
 
 #### `drishti.modules`
 
@@ -3169,6 +3171,10 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.modules.dir` | string | `<site>/modules` | `DRISHTI_MODULES_DIR` | server | the folder of the modules' switches (config/modules/&lt;id&gt;.yaml: enabled), written by POST /api/v1/admin/modules; drishti.modules.&lt;id&gt;.enabled (DRISHTI\_MODULES\_&lt;ID&gt;\_ENABLED) wins over a file | restart |  | admin |
 | `drishti.modules.watch-seconds` | integer | `5` |  | server | how often the module and access files are compared with what was read (a change to a module takes effect at the next start; lenses and the licence at once) | restart |  | admin |
 | `drishti.modules.dev` | boolean | `false` | `DRISHTI_MODULES_DEV` | server | development mode: the module source folders of the modules folder (drishti.modules.home) load without a .dmod, unverified; refused in a cluster and under the prod or production profile | restart |  | admin |
+| `drishti.modules.guard.faults` | integer | `3` | `DRISHTI_MODULES_GUARD_FAULTS` | server | this many faults of one surface within the window take that surface out (FAILED) until the cool-down has passed; 1 to 16 | restart |  | admin |
+| `drishti.modules.guard.window` | duration | `60s` | `DRISHTI_MODULES_GUARD_WINDOW` | server | the window the faults are counted in | restart |  | admin |
+| `drishti.modules.guard.cool-down` | duration | `5m` | `DRISHTI_MODULES_GUARD_COOL_DOWN` | server | how long a failed surface refuses calls before one call is tried again | restart |  | admin |
+| `drishti.modules.guard.slow-call` | duration | `30s` | `DRISHTI_MODULES_GUARD_SLOW_CALL` | server | a call into a module longer than this is counted as slow on its card; it is never interrupted | restart |  | admin |
 
 #### `drishti.overrides`
 
@@ -3617,11 +3623,12 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `drishti.admin.uninstalled-dir` | string | `<data>/uninstalled` | `DRISHTI_UNINSTALLED_DIR` | server | an uninstall MOVES the artifact here; nothing is deleted | restart |  | admin |
+| `drishti.admin.uninstalled-dir` | string | `<data>/uninstalled` | `DRISHTI_UNINSTALLED_DIR` | server | what Drishti keeps itself (a deployed pack, an uploaded BI file) is MOVED here on uninstall; your own files are never touched | restart |  | admin |
 | `drishti.admin.uninstalled-keep` | duration | `30d` | `DRISHTI_UNINSTALLED_KEEP` | server | archives older than this are removed, once a day; 0 keeps them for ever | restart |  | admin |
 | `drishti.admin.uninstalled-prune-interval` | duration | `1d` |  | server | how often the archive is pruned | restart |  | expert |
 | `drishti.admin.hidden-bi-file` | string | `<data>/admin/bi-hidden.txt` |  | server | the shipped BI files an administrator disabled (hidden from the catalogue) | restart |  | admin |
 | `drishti.admin.bi-upload-max-bytes` | integer | `1048576` |  | server | the largest BI file Admin, Artifacts accepts | restart |  | expert |
+| `drishti.admin.bi-uploads-dir` | string | `<data>/admin/bi-uploads` |  | server | where a BI file uploaded in Admin is kept (Drishti's own folder: bi/ and tables/; the site's BI folders are never written) | restart |  | admin |
 
 #### `drishti.reports`
 
@@ -3775,7 +3782,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.homes.enabled` | boolean | `true` | `DRISHTI_HOMES_ENABLED` | server | role Homes on or off (off: no Home opens, the landing pages stay) | restart |  | admin |
-| `drishti.homes.dir` | string | `<config>/homes` | `DRISHTI_HOMES_DIR` | server | &lt;module&gt;/&lt;home&gt;.home.yaml with its .sutra.yaml and .measures.yaml (absolute) | restart |  | admin |
+| `drishti.homes.dir` | string | `<config>/homes` | `DRISHTI_HOMES_DIR` | server | &lt;module&gt;/&lt;home&gt;.home.yaml with its .measures.yaml (absolute) | restart |  | admin |
 | `drishti.homes.data-dir` | string | `<data>` | `DRISHTI_HOMES_DATA_DIR` | server | the cut-off snapshots, change events and drivers are kept under &lt;data-dir&gt;/homes (absolute) | restart |  | admin |
 | `drishti.homes.cutoff` | string | `"17:00"` |  | server | the reference cut-off of "what changed since", in the site's time zone (a Home's measures file may name its own) | restart |  | admin |
 | `drishti.homes.keep-days` | integer | `30` |  | server | days of snapshots kept (the KPI sparklines' history) | restart |  | admin |
@@ -3785,6 +3792,10 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.homes.roles.cro` | list | `[risk-officer]` |  | server | the CRO opens the risk officer's Home | restart |  | admin |
 | `drishti.homes.roles.credit-officer` | list | `[credit-officer]` |  | server | the credit officer's Home | restart |  | admin |
 | `drishti.homes.roles.operations` | list | `[operations]` |  | server | the operations Home | restart |  | admin |
+| `drishti.homes.roles.desk-head` | list | `[desk-head]` |  | server | the desk head's Home (the trading module resolves the desk) | restart |  | admin |
+| `drishti.homes.roles.risk-controller` | list | `[risk-controller]` |  | server | the risk controller's (middle office) Home | restart |  | admin |
+| `drishti.homes.roles.middle-office` | list | `[risk-controller]` |  | server | middle office opens the risk controller's Home | restart |  | admin |
+| `drishti.homes.roles.platform-admin` | list | `[administrator]` |  | server | the platform administrator's Home | restart |  | admin |
 | `drishti.homes.roles.quant` | list | `[quant]` |  | server | the quant's Home | restart |  | admin |
 | `drishti.homes.roles.analyst` | list | `[quant]` |  | server | an analyst opens the quant's Home | restart |  | admin |
 | `drishti.homes.roles.risk-trading` | list | `[risk-manager, trader]` |  | server | the demo user drishti-dev-risk (demo profile): the risk manager's Home first, the trader's second | restart |  | admin |
@@ -4000,7 +4011,6 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.packs.extra-dirs` | string | empty | `DRISHTI_PACKS_EXTRA_DIRS` | server | Further pack folders, comma-separated, looked in after dir: examples/packs holds the retired example packs (finance, genomics, logistics, retail-banking, climate-risk, operational-risk, liquidity-risk); name one in enabled to load it. | restart |  | admin |
 | `drishti.packs.overlay` | string | `<data>/packs/added.yaml` | `DRISHTI_PACKS_OVERLAY` | server | Packs loaded from Admin → Packs are listed here (drishti.packs.added) and read at every start; see spring.config.import. | restart |  | admin |
 | `drishti.packs.installed-dir` | string | `<data>/packs/installed` | `DRISHTI_PACKS_INSTALLED` | server | Packs installed from a signed registry (Admin → Packs → From the registry); looked in before dir, so they win. | restart |  | admin |
-| `drishti.packs.settings-dir` | string | `<data>/packs/settings` | `DRISHTI_PACKS_SETTINGS` | server | The administrator's data-source overrides, one file per pack (Admin → Packs → Data source); redeploying a pack keeps them. | restart |  | admin |
 | `drishti.packs.enabled` | string | `default` | `DRISHTI_PACKS` | server | default: the distribution's packs (drishti.distribution), else the kernel's and every module's (every shipped pack is on by default); a list may hold the word default | restart |  | admin |
 | `drishti.packs.samples` | string | `visible` | `DRISHTI_PACKS_SAMPLES` | server | Sample packs (sample: true in pack.yaml) are demonstrations. visible: everyone sees them; developers: only users with the author or admin power; hidden: nobody, they are not loaded and their connectors do not start. Admin -&gt; Packs ("Hide samples from business users") saves a choice that overrides this. Use developers once real packs exist. | restart |  | admin |
 | `drishti.packs.samples-file` | string | `<data>/packs/samples-mode` | `DRISHTI_PACKS_SAMPLES_FILE` | server | where the Admin -&gt; Packs choice for sample packs is saved (one word); delete it to let drishti.packs.samples decide again | restart |  | admin |
@@ -4122,7 +4132,6 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.var.enabled` | boolean | `true` | `DRISHTI_VAR_ENABLED` | server (each node its own) | run the VaR engine on this node: /api/v1/var, VAR, SMAT, PLAY VAR, regulatory VaR (live) | live |  | admin |
-| `drishti.engines.var.changed` | map | `{ by: "", at: "", reason: "" }` |  | server (each node its own) | the last change made from Admin -&gt; Engines or drishti.py (written by the server) | restart |  | admin |
 
 #### `drishti.risk`
 
@@ -4320,7 +4329,6 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.exposure.enabled` | boolean | `true` | `DRISHTI_EXPOSURE_ENABLED` | server (each node its own) | run the exposure engine on this node: /api/v1/exposure, EXP, the exposure-engine connector (live) | live |  | admin |
-| `drishti.engines.exposure.changed` | map | `{ by: "", at: "", reason: "" }` |  | server (each node its own) | the last change made from Admin -&gt; Engines or drishti.py (written by the server) | restart |  | admin |
 
 #### `drishti.ccr.exposure`
 
@@ -4385,7 +4393,6 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.sensitivities.enabled` | boolean | `true` | `DRISHTI_SENSITIVITIES_ENABLED` | server (each node its own) | run position sensitivities on this node: /api/v1/sensitivities, /api/v1/risk-factors; FRTB-SA and SIMM need it (live) | live |  | admin |
-| `drishti.engines.sensitivities.changed` | map | `{ by: "", at: "", reason: "" }` |  | server (each node its own) | the last change made from Admin -&gt; Engines or drishti.py (written by the server) | restart |  | admin |
 
 #### `drishti.frtb`
 
@@ -4405,14 +4412,12 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.frtb-sa.enabled` | boolean | `true` | `DRISHTI_FRTB_ENABLED` | server (each node its own) | run FRTB-SA on this node: /api/v1/frtb, FRSA, PLAY FRTB; needs var and sensitivities (live) | live |  | admin |
-| `drishti.engines.frtb-sa.changed` | map | `{ by: "", at: "", reason: "" }` |  | server (each node its own) | the last change made from Admin -&gt; Engines or drishti.py (written by the server) | restart |  | admin |
 
 #### `drishti.engines.simm`
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.simm.enabled` | boolean | `true` | `DRISHTI_SIMM_ENABLED` | server (each node its own) | run SIMM on this node: /api/v1/simm, SIMM, PLAY SIMM; needs sensitivities (live) | live |  | admin |
-| `drishti.engines.simm.changed` | map | `{ by: "", at: "", reason: "" }` |  | server (each node its own) | the last change made from Admin -&gt; Engines or drishti.py (written by the server) | restart |  | admin |
 
 #### `drishti.simm`
 
@@ -4434,7 +4439,6 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.mr-cube.enabled` | boolean | `true` | `DRISHTI_MR_CUBE_ENABLED` | server (each node its own) | run the MR cube on this node: MCUBE, /api/v1/pivot/mr, the VaR source's hierarchy levels and MR measures; needs var and pivot | restart |  | admin |
-| `drishti.engines.mr-cube.changed` | map | `{ by: "", at: "", reason: "" }` |  | server (each node its own) | the last change made from Admin -&gt; Engines or drishti.py (written by the server) | restart |  | admin |
 
 #### `drishti.cube`
 
@@ -4453,7 +4457,6 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.memory-lake.enabled` | boolean | `false` | `DRISHTI_MEMORY_LAKE_ENABLED` | server (each node its own) | run the in-memory lake on this node; off as shipped: turning it on needs a restart (the stores' caps set the direct-memory limit at start) | restart |  | expert |
-| `drishti.engines.memory-lake.changed` | map | `{ by: "", at: "", reason: "" }` |  | server (each node its own) | the last change made from Admin -&gt; Engines or drishti.py (written by the server) | restart |  | expert |
 | `drishti.engines.memory-lake.tables` | list | `[]` |  | server (each node its own) | the tables and their replenish jobs: name, store, folder, source { connector, kind, file, url, headers, ids, ids-from }, mode (replace, append, merge), key, sort-by, business-date, columns, every or cron, signal, warm-up, pin, keep-versions (2), codec (zstd), retention { ttl, on, max-rows } (none: rows kept; the compaction drops older rows) | restart |  | expert |
 | `drishti.engines.memory-lake.history-keep` | integer | `50` |  | server (each node its own) | the runs kept per table for Admin -&gt; Lakes and drishti.py lake memory jobs (in memory) | restart |  | expert |
 | `drishti.engines.memory-lake.job-threads` | integer | `2` |  | server (each node its own) | replenish jobs that may run at once (one per table at most) | restart |  | expert |
@@ -4471,7 +4474,6 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.dataload.enabled` | boolean | `false` | `DRISHTI_DATALOAD_ENABLED` | server (each node its own) | run the data inbox on this node: files dropped in &lt;dir&gt;/inbox with a .ready marker are loaded into the lake every interval; off as shipped | restart |  | admin |
-| `drishti.engines.dataload.changed` | map | `{ by: "", at: "", reason: "" }` |  | server (each node its own) | the last change made from Admin -&gt; Engines or drishti.py (written by the server) | restart |  | admin |
 
 #### `drishti.dataload`
 
@@ -4503,7 +4505,6 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.pivot.enabled` | boolean | `true` | `DRISHTI_PIVOT_ENGINE_ENABLED` | server (each node its own) | run the pivot engine on this node: /api/v1/pivot, PIVOT, Views -&gt; Pivot, drishti.py pivot (live) | live |  | admin |
-| `drishti.engines.pivot.changed` | map | `{ by: "", at: "", reason: "" }` |  | server (each node its own) | the last change made from Admin -&gt; Engines or drishti.py (written by the server) | restart |  | admin |
 
 #### `drishti.pivot`
 
@@ -4573,7 +4574,6 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.flight.enabled` | boolean | `false` | `DRISHTI_FLIGHT_ENABLED` | server (each node its own) | answer Arrow Flight on this node; off as shipped: turning it on needs a restart (the port opens at start) | restart |  | admin |
-| `drishti.engines.flight.changed` | map | `{ by: "", at: "", reason: "" }` |  | server (each node its own) | the last change made from Admin -&gt; Engines or drishti.py (written by the server) | restart |  | admin |
 | `drishti.engines.flight.bind` | string | `0.0.0.0` | `DRISHTI_FLIGHT_BIND` | server (each node its own) | the address the port opens on (0.0.0.0: every interface) | restart |  | admin |
 | `drishti.engines.flight.port` | integer | `18815` | `DRISHTI_FLIGHT_PORT` | server (each node its own) | the Flight port (gRPC over HTTP/2); open it in firewalls, TCP pass-through in load balancers | restart |  | admin |
 | `drishti.engines.flight.advertise` | string | empty | `DRISHTI_FLIGHT_ADVERTISE` | server (each node its own) | the address clients are given in GetFlightInfo; empty: the node's real address (never localhost or 0.0.0.0) | restart |  | admin |
@@ -4593,14 +4593,12 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.openblas.enabled` | boolean | `false` | `DRISHTI_OPENBLAS_ENABLED` | server (each node its own) | off as shipped (the Java kernels, the same figures); on: linear algebra on the bundled OpenBLAS on this node (live, no restart) for faster many-scope sums | live |  | expert |
-| `drishti.engines.openblas.changed` | map | `{ by: "", at: "", reason: "" }` |  | server (each node its own) | the last change made from Admin -&gt; Engines or drishti.py (written by the server) | restart |  | expert |
 
 #### `drishti.engines.ccr`
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.ccr.enabled` | boolean | `true` |  | server (each node its own) | run the counterparty engine on this node (Admin -&gt; Engines); false: gone everywhere | restart |  | admin |
-| `drishti.engines.ccr.changed` | map | `{ by: "", at: "", reason: "" }` |  | server (each node its own) | the last change made from Admin -&gt; Engines or drishti.py (written by the server) | restart |  | admin |
 | `drishti.engines.ccr.inputs.simulation-run` | map | `{ kinds: [ simulation-run ] }` |  | server (each node its own) | the kind the simulation runs are read from | restart |  | admin |
 | `drishti.engines.ccr.inputs.exposure-path` | map | `{ kinds: [ exposure-path ] }` |  | server (each node its own) | the kind the simulated exposure paths are read from | restart |  | admin |
 | `drishti.engines.ccr.inputs.netting-set` | map | `{ kinds: [ netting-set ] }` |  | server (each node its own) | the kind the netting sets are read from | restart |  | admin |
@@ -4620,8 +4618,9 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | `drishti.engines.ccr.asks.prepare-bank` | map | `{ prepare: true, as: system, snapshot: { date: latest },` |  | server (each node its own) | prepare-bank: the bank scope's figures, profile, flags and netting sets (the explorer's first answer) | restart |  | admin |
 | `drishti.engines.ccr.asks.prepare-simm-collect` | map | `{ prepare: true, as: system, snapshot: { date: latest }, outputs: [ simm-tota...` |  | server (each node its own) | prepare-simm-collect, prepare-simm-post: every netting set's SIMM (no simm-scope: every set of the sensitivities) for each side | restart |  | admin |
 | `drishti.engines.ccr.asks.prepare-simm-post` | map | `{ prepare: true, as: system, snapshot: { date: latest }, outputs: [ simm-tota...` |  | server (each node its own) | the posted side of every netting set's SIMM | restart |  | admin |
-| `drishti.engines.ccr.snapshot` | map | `{ hot: 1, viewers: 2 }` |  | server (each node its own) | one business date kept open, every viewer's session of it (at most 2, the least recently used leaving first: each session holds its own copy of the date's paths on the heap until Z1 in i9b maps them once, which lifts this); a closed viewer's answers and another date's stay in the host's cache | restart |  | admin |
-| `drishti.engines.ccr.limits.memory-mb` | integer | `768` |  | server (each node its own) | the engine's memory budget: the engine declares 16 MB fixed + 2 KB per exposure-path row (10,000 trades over the 24 grid dates: ~500 MB of rows, the matrices on the mapped tier outside it) + ~10 MB for SIMM at 10,000 trades (measured) | restart |  | expert |
+| `drishti.engines.ccr.snapshot` | map | `{ hot: 10, viewers: 2, pinned: { date: [ latest ] } }` |  | server (each node its own) | the newest date pinned (its shared session yields last); at most 10 dates and 2 viewers a date open (each viewer's session holds its own copy of the date's paths on the heap until ZC maps them once), the bytes deciding below those bounds | restart |  | admin |
+| `drishti.engines.ccr.limits.memory-share` | number | `0.12` |  | server (each node its own) | its floor: 12% of the heap, always its own; beyond it, a loan from the engines pool while it has room | restart |  | expert |
+| `drishti.engines.ccr.limits.memory-mb` | integer | `768` |  | server (each node its own) | the ceiling with the loan: the engine declares 16 MB fixed + 2 KB per exposure-path row (10,000 trades over the 24 grid dates: ~500 MB of rows, the matrices on the mapped tier outside it) + ~10 MB for SIMM at 10,000 trades (measured) | restart |  | expert |
 | `drishti.engines.ccr.limits.request-seconds` | integer | `300` |  | server (each node its own) | the longest one request may take | restart |  | admin |
 | `drishti.engines.ccr.limits.open-wait-seconds` | integer | `2` |  | server (each node its own) | an interactive ask waits at most this for an opening date, then "preparing" (ENG-5025) | restart |  | admin |
 | `drishti.engines.ccr.limits.disk-gb` | integer | `20` | `DRISHTI_CCR_KEPT_GB` | server (each node its own) | the paths kept on disk (a number: block style, so the placeholder stays unquoted and reads as a number) | restart |  | admin |
@@ -4632,7 +4631,6 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.market-risk.enabled` | boolean | `true` |  | server (each node its own) | run the market-risk engine on this node (Admin -&gt; Engines); false: gone everywhere | restart |  | admin |
-| `drishti.engines.market-risk.changed` | map | `{ by: "", at: "", reason: "" }` |  | server (each node its own) | the last change made from Admin -&gt; Engines or drishti.py (written by the server) | restart |  | admin |
 | `drishti.engines.market-risk.inputs.scenario-pv` | map | `{ kinds: [ scenario-pv ] }` |  | server (each node its own) | the kind the scenario PVs are read from | restart |  | admin |
 | `drishti.engines.market-risk.inputs.pnl-vector` | map | `{ kinds: [ pnl-vector ] }` |  | server (each node its own) | the kind the P&amp;L vectors are read from | restart |  | admin |
 | `drishti.engines.market-risk.inputs.scenario-set` | map | `{ kinds: [ scenario-set ] }` |  | server (each node its own) | the kind the scenario sets are read from | restart |  | admin |
@@ -4655,8 +4653,11 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | `drishti.engines.market-risk.asks.prepare-index` | map | `{ prepare: true, as: system, snapshot: { date: latest },` |  | server (each node its own) | prepare-index: the scope index, positions, position values, nodes, words and limits of the latest date | restart |  | admin |
 | `drishti.engines.market-risk.asks.prepare-nodes` | map | `{ prepare: true, as: system, snapshot: { date: latest }, outputs: [ node-var ],` |  | server (each node its own) | prepare-nodes: every node's VaR of the latest date | restart |  | admin |
 | `drishti.engines.market-risk.asks.prepare-pnodes` | map | `{ prepare: true, as: system, snapshot: { date: latest }, outputs: [ node-pvar ],` |  | server (each node its own) | prepare-pnodes: every node's parametric VaR of the latest date | restart |  | admin |
-| `drishti.engines.market-risk.snapshot` | map | `{ hot: 1, viewers: 8 }` |  | server (each node its own) | one business date kept open, every viewer's session of it (at most 8, the least recently used leaving first); another date's answers stay in the host's cache | restart |  | admin |
-| `drishti.engines.market-risk.limits.memory-mb` | integer | `768` | `DRISHTI_MARKET_RISK_MEMORY_MB` | server (each node its own) | the books of one date: every window and currency asked of it (the speed check sets more) | restart |  | expert |
+| `drishti.engines.market-risk.snapshot.hot` | integer | `10` | `DRISHTI_MARKET_RISK_HOT_DATES` | server (each node its own) | business dates kept open at most; the memory budget closes the least recently used first | restart |  | admin |
+| `drishti.engines.market-risk.snapshot.viewers` | integer | `8` |  | server (each node its own) | every viewer's session of a kept date, at most 8, the least recently used leaving first; another date's answers stay in the host's cache | restart |  | admin |
+| `drishti.engines.market-risk.snapshot.pinned` | map | `{ date: [ latest, previous ] }` |  | server (each node its own) | the dates whose sessions stay open as long as there is room: the newest and the previous one | restart |  | expert |
+| `drishti.engines.market-risk.limits.memory-share` | number | `0.10` |  | server (each node its own) | its floor: a tenth of the heap, always its own; beyond it, a loan from the engines pool while it has room | restart |  | expert |
+| `drishti.engines.market-risk.limits.memory-mb` | integer | `256` | `DRISHTI_MARKET_RISK_MEMORY_MB` | server (each node its own) | the ceiling with the loan: three dates' book skeletons (~6 MB a book at 10,000 positions) and one build's transient (~98 MB), measured | restart |  | expert |
 | `drishti.engines.market-risk.limits.request-seconds` | integer | `30` | `DRISHTI_MARKET_RISK_REQUEST_SECONDS` | server (each node its own) | the longest one request may take (the engine library's default; ccr allows 300) | restart |  | admin |
 | `drishti.engines.market-risk.limits.open-wait-seconds` | integer | `2` |  | server (each node its own) | an interactive ask waits at most this for an opening date, then "preparing" (ENG-5025) | restart |  | admin |
 | `drishti.engines.market-risk.limits.disk-gb` | integer | `20` | `DRISHTI_MARKET_RISK_KEPT_GB` | server (each node its own) | the kept images of its books (&lt;data&gt;/engines/market-risk/kept), least recently used beyond leave; 0 keeps no limit | restart |  | admin |
@@ -4674,13 +4675,13 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 
 ### Modules: `config/modules/*.yaml`
 
-One file per module (banking, external-data, news-and-events), `config/modules/<module>.yaml` (`DRISHTI_MODULES_DIR`): the administrator's switch, and for a module in a jar of its own (banking) its name, so a server without the jar knows it and leaves it off as not installed; the module's manifest ships in its jar and the access registry reads both ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md), [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions)). `drishti.modules.<module>.enabled` (`DRISHTI_MODULES_<MODULE>_ENABLED`) wins over the file. A module is on when installed, licensed and enabled; a change takes effect at the next start.
+One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DIR`): the site's default switch, and for a module in a jar of its own (banking) its name, so a server without the jar knows it and leaves it off as not installed; the module's manifest ships in its jar and the access registry reads both ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md), [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions)). Admin → Modules records a switch in the switch ledger for the whole cluster, which wins over the file (the server never writes it); `drishti.modules.<module>.enabled` (`DRISHTI_MODULES_<MODULE>_ENABLED`) given at launch wins over both, and the same setting in a configuration file sits below the ledger. A module is on when installed, licensed and enabled; a change takes effect at the next start.
 
 #### A module's switch: `config/modules/<module>.yaml` (docs/architecture/KERNEL_AND_MODULES.md)
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `enabled` | boolean | `the manifest's (true)` |  | the module, on this server | false: the module is off here (POST /api/v1/admin/modules writes it); drishti.modules.&lt;id&gt;.enabled wins over it | restart (a module's beans, engines, jobs and API load at start) |  | admin |
+| `enabled` | boolean | `the manifest's (true)` |  | the module, on this server | false: the module is off here, unless the switch ledger has an entry for it (Admin -&gt; Modules and POST /api/v1/admin/modules record one; the server never writes this file); drishti.modules.&lt;id&gt;.enabled given at launch wins over both | restart (a module's beans, engines, jobs and API load at start) |  | admin |
 | `module` | map | `none` |  | the module, on this server | The module named at this site: a server without the module's jar knows it and leaves it off as not installed (its packs, lakes, tables, models and reports in its domain folders are not read); with the jar, the jar's manifest wins and this is ignored | restart (a module's beans, engines, jobs and API load at start) |  | admin |
 | `module.id` | string | `none` |  | the module, on this server | The module's id (banking) | restart (a module's beans, engines, jobs and API load at start) |  | admin |
 | `module.domain` | string | `none` |  | the module, on this server | Its domain: the folder name of its packs, lakes, tables and reports (config/packs/banking/) | restart (a module's beans, engines, jobs and API load at start) |  | admin |
@@ -5062,12 +5063,16 @@ The console's content files under `drishti-console/config/`: menus, the help cen
 | `sections[].groups[].guides[].engine` | string | `none` |  | console | The compute engine it is about: left out while it runs on no server (an administrator sees it greyed); open to anyone who can open Help otherwise | live |  | admin |
 | `sections[].groups[].guides[].pair` | string | `none` |  | console | The tutorial drawn beside this guide on its row (a page of the same group) | live |  | admin |
 | `sections[].groups[].guides[].section` | string | `none` |  | console | With doc: the page is only this section of the document (the words of its heading), not the whole document: the Developer page is one section of the API reference | live |  | admin |
+| `sections[].groups[].guides[].until` | string | `none` |  | console | With section: the page runs down to this heading (any level; @end = the document's end); with section @intro, the opening runs down to it | live |  | admin |
+| `sections[].groups[].guides[].split` | string | `none` |  | console | auto: a page above the size budget with no hand-made children is packed into pages of consecutive ## sections | live |  | admin |
 | `sections[].groups[].guides[].children` | list | `[]` |  | console | Pages that sit under this one in the Help list: each a page of its own with a slug, doc, title, icon and summary (the Business intelligence section) | live |  | admin |
 | `sections[].groups[].guides[].children[].title` | string | none |  | console | Its title | live |  | admin |
 | `sections[].groups[].guides[].children[].slug` | string | none |  | console | The child page's address, /help/&lt;slug&gt; | live |  | admin |
 | `sections[].groups[].guides[].children[].doc` | string | none |  | console | A repository document under docs/ rendered as it is | live |  | admin |
+| `sections[].groups[].guides[].children[].section` | string | `none` |  | console | With doc: the child page is only this section of the document (the words of its heading), not the whole document | live |  | admin |
 | `sections[].groups[].guides[].children[].icon` | string | none |  | console | Its icon | live |  | admin |
 | `sections[].groups[].guides[].children[].summary` | string | none |  | console | The row's summary, also searched | live |  | admin |
+| `sections[].groups[].guides[].children[].until` | string | `none` |  | console | The page runs down to this heading (any level; @end = the document's end), else to the next heading of its level | live |  | admin |
 | `sections[].groups[].guides[].domain` | string | `core` |  | console | The domain module the page belongs to (core, banking, external-data, news-and-events, reference-data): while it is off for the person the page is not listed, searched or served | live |  | admin |
 | `sections[].groups[].guides[].lenses` | list | `none` |  | console | The lenses that show the page (none: every lens; the full product shows every page) | live |  | admin |
 | `knowledge` | map | `shipped` |  | console | "What does this mean?" beside a data page: screen or kind -&gt; the Knowledge page or glossary entry that explains it | live |  | admin |
@@ -5266,7 +5271,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `domain` | string | none |  | `delta` connectors | The data-domain folder under the root; may not contain `..` or start with `/` | live (the connector restarts) |  | admin |
 | `kinds` | list | none |  | `delta` connectors | Kinds to serve (comma list); not set: every table found under the domain | live (the connector restarts) |  | admin |
 | `mode.*` | string | none |  | `delta` connectors | Per-kind read mode | live (the connector restarts) |  | admin |
-| `layout.*` | string | none |  | `delta` connectors | Per-kind layout: layout.&lt;kind&gt;.columns (promoted document paths), layout.&lt;kind&gt;.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id) | live (the connector restarts) |  | admin |
+| `layout.*` | string | none |  | `delta` connectors | Per-kind layout: layout.&lt;kind&gt;.columns (promoted document paths), layout.&lt;kind&gt;.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index when layout.&lt;kind&gt;.search says so (true or false), else when it has a type-ahead; a kind with neither is indexed unless some kind of this connector has such a key (then the layout lists exactly what is searched) or it is a bulk kind (pnl-vector, scenario-pv, exposure-path, trade-valuation, frtb-sensitivity, position-sensitivity), so a connector with no layout keys searches every kind except the bulk ones | live (the connector restarts) |  | admin |
 | `table.*` | string | none |  | `delta` connectors | Per-kind table folder under the domain when it is not the kind's name (table.trade: trade\_endur) | live (the connector restarts) |  | admin |
 | `date-column` | string | `business_date` |  | `delta` connectors | Business date column | live (the connector restarts) |  | admin |
 | `id-column` | string | `id` |  | `delta` connectors | Entity id column | live (the connector restarts) |  | admin |
@@ -5938,28 +5943,21 @@ A lens file (`config/lenses/<module>/<lens>.yaml`): a workspace a person opens, 
 | `menus.help` | list | `[help-centre, knowledge, install, about]` |  | a lens (the console) | the Help menu's items by id | restart |  | admin |
 | `menus.footer` | list | `[help, about, release-notes]` |  | a lens (the console) | the footer's links by id | restart |  | admin |
 | `menus.placeholder` | string | `"VAR BANK, VAR DESK RATES, EXP CPTY:CP-ALDERSHOT, VRES DESK:RATES …  then <GO>"` |  | a lens (the console) | the command line's placeholder text | restart |  | admin |
-| `home.landing` | string | `desk` |  | a lens (the console) | the default landing: desk (A, Market desk), explorer (B, Explorer), quality (C, Quality); today: the product's Home | restart |  | admin |
-| `home.landings` | list | `[desk, explorer, quality]` |  | a lens (the console) | the landings a person may pick on Home (their choice is kept in their settings) | restart |  | admin |
-| `home.template` | string | `home/market_landing.html` |  | a lens (the console) | the page that draws them (it names its script and style: drishti\_market-landing.js, drishti\_market-landing.css) | restart |  | admin |
-| `home.titles` | map | `{ desk: Risk desk, command: Command first, map: Risk map }` |  | a lens (the console) | the landings' names, by landing | restart |  | admin |
-| `home.landing-by-role` | map | `{}` |  | a lens (the console) | {role: landing}: read, wins over the person's choice when set; wired to role-based access later | restart |  | admin |
+| `home.home` | string | `market-data` |  | a lens (the console) | the role Home this lens opens (docs/architecture/ROLE\_HOME\_SUTRAS.md): Home is the one Home machinery (2026-12-01); its landings are retired | restart |  | admin |
 | `home.sections` | map | `{ stats: off, grammar: off, pipeline: off, capabilities: off, views: off }` |  | a lens (the console) | the product's Home (signed out, or landing=today) | restart |  | admin |
 | `quality.stale-days` | integer | `2` |  | a lens (the console) | stale: data older than the business date by more than this many business days | restart |  | admin |
 | `phone.rules` | list | empty |  | a lens (the console) | tiers and caps by panel, kind, title, Sutra or entity kind (globs): a VaR contribution panel waits under More | restart |  | admin |
 | `phone.pages` | map | `{}` |  | a lens (the console) | the VaR and exposure pages' parts, as ui.phone.pages: { var: { hist: glance } } | restart |  | admin |
 | `menus.risk` | list | `[my-var, vlim, pnlv, var-explorer, var-explain, play-var, smat, var-reports, ...` |  | a lens (the console) | the Risk and Counterparties menus' items by id: the VaR and exposure engines' pages (their switches and status: Admin -&gt; Engines) | restart |  | admin |
 | `menus.counterparties` | list | `[cpty, nset, lim, predeal, exp]` |  | a lens (the console) | the Counterparties menu's items by id | restart |  | admin |
-| `home.hierarchies` | list | `[MGMT]` |  | a lens (the console) | the hierarchy the Risk map opens on (its switch lists every hierarchy the engine holds) | restart |  | admin |
 | `menus.markets` | list | `[crv, repo, fix, irv, cpv, fxv, fx-spot, fxf, cds, bnd, eq, eqx, cmd, cmdc]` |  | a lens (the console) | the one Markets menu: rates, vols, FX, credit, equities and commodities | restart |  | admin |
 | `trading.people.drishti-dev-admin` | map | `{ trader: TRDR-ASHAH }` |  | a lens (the console) | the demo's administrator reads A. Shah's books (the demo data's rates trader) | restart |  | admin |
 | `trading.match-records` | boolean | `true` |  | a lens (the console) | fall back to a matching trader record (TRADER\_ID = TRDR-&lt;USER&gt;, or the same NAME) | restart |  | admin |
-| `trading.landing-by-role` | map | `{ desk-head: desk, trader: trader }` |  | a lens (the console) | the same {role: landing} hook for the trading role: below the person's own choice | restart |  | admin |
 | `trading.live-statuses` | list | `[NEW, VALIDATED, AMENDED]` |  | a lens (the console) | a trade counts in DV01, top lists and the check when its status is one of these | restart |  | admin |
 | `trading.limit-days` | integer | `5` |  | a lens (the console) | the Desk head's limit use by book: this many business dates (the official records) | restart |  | admin |
 | `trading.pnl-var-days` | integer | `60` |  | a lens (the console) | the Desk head's P&amp;L against VaR: this many days of the desk's official history | restart |  | admin |
 | `trading.max-rows` | integer | `20000` |  | a lens (the console) | the most trade valuations read per date for a scope (more: the figures say partial) | restart |  | admin |
 | `offered-by-default` | boolean | `false` |  | a lens (the console) | Drishti Finance's lens (its distribution offers it); the full product offers the Market lens of the same data | restart |  | admin |
-| `home.topics` | list | `[TOPIC-RATES, TOPIC-INFLATION, TOPIC-OIL, TOPIC-FED, TOPIC-ECB, TOPIC-AI]` |  | a lens (the console) | A's news by topic (each topic's latest stories) | restart |  | admin |
 
 #### Feature presets: `kernel.yaml` `features:`
 
@@ -6647,7 +6645,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_EMBED_SIGN_IN` | `embed.sign_in.enabled` | `true` | console | needs auth.oidc.enabled; off: the window answers DRS-8003 and pages keep the token exchange |
 | `DRISHTI_EMBED_SIGN_IN_WINDOW` | `drishti.embed.sign-in-window` | `true` | server | the renderer's auth: 'popup' (INTEGRATION\_GUIDE.md 10.1): a registered host's page signs its user in |
 | `DRISHTI_ENDUR_TOPIC` | trade-endur-live topic | `drishti.trading.endur.trades` | packs | The topic of the endur pack's live trades |
-| `DRISHTI_ENGINES_DIR` | `drishti.engines.dir` | `<site>/engines` | server | the folder of the engines' files Admin -&gt; Engines writes (the imports above name the same folder) |
+| `DRISHTI_ENGINES_DIR` | `drishti.engines.dir` | `<site>/engines` | server | the folder of the engines' files, read and watched, never written (the imports above name the same folder) |
 | `DRISHTI_ENGINE_JAR` | the sample engine's JAR the drop-in drill uses | `(none)` | tools | A built sample engine JAR for the drop-in drill (tools/drillkit/dropin.py); unset: drishti-engine is cloned at the pinned ref and built |
 | `DRISHTI_ENGINE_LIB_LICENCE` | `drishti.engine-lib.licence` | `<site>/licence.yaml` | server | the products this installation may run (licence.products); no file: every product (development); an engine whose product is not listed is blocked (ENG-1014) |
 | `DRISHTI_ENGINE_LIB_PATH` | `drishti.engine-lib.path` | `<home>/lib/engines` | server | the engine lib folder, kept on an upgrade; adding, replacing or removing a JAR takes effect at the next start; an engine JAR in lib/ext is not loaded from there |
@@ -6697,7 +6695,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_HEARTBEAT_SECONDS` | lake demo-all | `30` | tools | How often a long lake build prints that it is alive |
 | `DRISHTI_HOME` | the install folder (drishti.home) | `the folder holding tools/drishti.py` | tools | THE install root of drishti.py setup, build, start, stop and status (read only; Drishti's own jars in &lt;home&gt;/lib): --home, else drishti.home of --settings, else DRISHTI\_HOME, else the tools' own folder (the Java order: the settings file beats the environment); --home naming another folder is refused, a settings file or DRISHTI\_HOME naming one is a WARNING and not used (tools/javacmd.py find\_home) |
 | `DRISHTI_HOMES_DATA_DIR` | `drishti.homes.data-dir` | `<data>` | server | the cut-off snapshots, change events and drivers are kept under &lt;data-dir&gt;/homes (absolute) |
-| `DRISHTI_HOMES_DIR` | `drishti.homes.dir` | `<config>/homes` | server | &lt;module&gt;/&lt;home&gt;.home.yaml with its .sutra.yaml and .measures.yaml (absolute) |
+| `DRISHTI_HOMES_DIR` | `drishti.homes.dir` | `<config>/homes` | server | &lt;module&gt;/&lt;home&gt;.home.yaml with its .measures.yaml (absolute) |
 | `DRISHTI_HOMES_ENABLED` | `drishti.homes.enabled` | `true` | server | role Homes on or off (off: no Home opens, the landing pages stay) |
 | `DRISHTI_HOME_FACTS` | `ui.facts.enabled` | `true` | console | Home's Did you know tile, the fact of the day for a signed-in user; false: no tile |
 | `DRISHTI_HTTP2` | `server.http2.enabled` | `true` | server | HTTP/2 on the server's port: Drishti\*net peers multiplex their forwarded reads over one connection (h2c by the upgrade on plain HTTP, ALPN on TLS); browsers over TLS get it too. false: HTTP/1.1 only (peers then fall back to it on the same call). |
@@ -6719,8 +6717,10 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_JDBC_PASSWORD` | `drishti.sources.plugins.jdbc.settings.password` | empty | server | its database password (from the environment) |
 | `DRISHTI_JDBC_URL` | `drishti.sources.plugins.jdbc.settings.url` | empty | server | the JDBC URL of that instance |
 | `DRISHTI_JDBC_USER` | `drishti.sources.plugins.jdbc.settings.user` | empty | server | its database user |
+| `DRISHTI_JVM_DEFAULT_HEAP` | the -Xmx the tools give a JVM that names none, the heap of a tool-started JVM that names none | `the launch heap default` | tools | The heap (for example 2g) of a JVM the tools start when no launch heap is set (tools/javacmd.py) |
 | `DRISHTI_KERNEL_JAR` | the server jar `module run` starts | `lib/drishti-server-*-exec.jar` | tools | The server jar `drishti.py module run` starts, before the one in &lt;home&gt;/lib (tools/modulecli.py) |
 | `DRISHTI_LABS_CALC` | `drishti.calc.enabled`, `labs.calc` | `false` | console, server | Labs: off as shipped; on also needs a role with calc, and a pack that enables it for the view's kind |
+| `DRISHTI_LAKE_BUILD_THREADS` | the lake builder's threads | `the machine's cores` | tools | How many threads a lake build uses; the tools' tests set 1 (tools/conftest.py), so parallel test workers never multiply the build's threads |
 | `DRISHTI_LAKE_CACHE` | the cached demo lakes' folder | `<data>/tmp/lake-cache` | tools | Where tools/drillkit/lake\_cache.py keeps the demo lakes the test stacks and checks reuse, one per hash of the test data, generators and lake code; an absolute folder shared by every checkout, worktree and drill keeps ONE copy of the shared test lake (the drill honours it when set) |
 | `DRISHTI_LAKE_ENABLED` | the packs' data connectors | `true` | packs | false switches every pack's data connector off (the demo samples still answer) |
 | `DRISHTI_LAKE_HEAP` | lake build | none | tools | The Java lake writer's heap |
@@ -6729,18 +6729,20 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_LAKE_MEMORY_` | one store's cap for the launchers | empty | tools | Prefix: DRISHTI\_LAKE\_MEMORY\_&lt;STORE&gt;\_MAX\_MB overrides one in-memory lake store's max-mb when the launchers compute the direct-memory limit (tools/lake/memory\_caps.py) |
 | `DRISHTI_LAKE_MEMORY_MB` | the launchers' -XX:MaxDirectMemorySize | empty | tools | The in-memory lake stores' caps in MB, summed; when set, the launchers raise the JVM's direct-memory limit by it instead of reading the stores from the configuration (tools/lake/memory\_caps.py) |
 | `DRISHTI_LAKE_ROOTS` | `lakes.roots` | empty | console | lake roots this console may maintain beside the roots of the local tables the server lists, comma-separated |
+| `DRISHTI_LANE_HEAP` | the lane test server's heap | `8g` | tools | The heap of the one server a test lane shares (tools/lane\_profile.py); DRILL\_TEST\_SERVER\_HEAP, when set, wins |
 | `DRISHTI_LAYOUTS_ENABLED` | `drishti.layouts.enabled`, `layouts.enabled` | `true` | console, server | also needs a role with layout (every role but viewer, unless configured) |
 | `DRISHTI_LENSES` | `drishti.lenses` | `default` | server | Lenses (LENSES.md): workspaces a person may open ("Open Drishti Risk"), for their own session: each arranges Home and the menus for a role and never hides anything (what exists is the distribution's). default: every lens of the modules that are on (a lens file under config/lenses not marked offered-by-default: false); a list names them (it may hold the word default); DRISHTI\_LENSES= (empty) offers none. A lens named that cannot be offered is left out, with an ERROR in the log and a red line on Admin -&gt; Health; the start goes on. |
 | `DRISHTI_LIB_PATH` | `drishti.lib.path` | `<home>/lib/ext` | server | the SITE's jars (JDBC drivers, connector plugins, a company's own libraries), kept on an upgrade; &lt;home&gt;/lib itself holds Drishti's own jar; seen by connectors and modules, never replacing a kernel class; a change needs a restart; jars in &lt;data&gt;/lib (the previous default) are moved here once |
 | `DRISHTI_LIVE_MAX_SUBSCRIPTIONS` | `live.max_subscriptions` | `32` | console | Subscriptions one browser's channel carries at most (views across all its tabs and workspace panes, the alerts bell, monitors; a view open in several tabs counts once). Each holds one stream to the server from the backend pool (backend.pool\_size). Beyond it a view says it is not live, and why, instead of silently not ticking. |
 | `DRISHTI_LOADER_HEAP` | drishti.py data load (the store loaders) | `4g` | tools | The heap of the Java store loaders (Iceberg, PostgreSQL, ...) |
 | `DRISHTI_LOADS_DIR` | `drishti.loads.dir` | `<data>/loads` | server | history per pack, and the administrators' expectation overrides (config/&lt;pack&gt;.yaml) |
-| `DRISHTI_LOCAL_MAVEN_REPO` | the local Maven repository the SDK takes the pinned products from | `-Dmaven.repo.local of MAVEN_ARGS, else ~/.m2/repository` | tools | The local Maven repository `drishti.py build sdk` copies the pinned jars of drishti-rachana, drishti-lake and drishti-tools from, at the versions the root pom pins; the owner installs a released product there from its tag (tools/launch/sdkbuild.py) |
+| `DRISHTI_LOCAL_MAVEN_REPO` | the local Maven repository the SDK takes the pinned products from | `-Dmaven.repo.local of MAVEN_ARGS or MAVEN_OPTS, else ~/.m2/repository (tests: none = fail)` | tools | The local Maven repository `drishti.py build sdk` copies the pinned jars of drishti-rachana, drishti-lake and drishti-tools from, at the versions the root pom pins; the owner installs a released product there from its tag (tools/launch/sdkbuild.py) |
 | `DRISHTI_LOG_FILE` | `drishti.logging.file` | empty | server | empty: standard output only (containers); drishti.py start server sets &lt;data&gt;/logs/server\[-&lt;node&gt;].log |
 | `DRISHTI_M2_VERSION` | drishti.py dev bicompute-unit | none | tools | The installed release in ~/.m2 the pivot engine's quick check compiles against (default: the newest drishti-common there) |
 | `DRISHTI_MAIL_FROM` | `drishti.collab.email.from` | `drishti@localhost` | server | the From address of collaboration email |
+| `DRISHTI_MARKET_RISK_HOT_DATES` | `drishti.engines.market-risk.snapshot.hot` (engine) | `10` | engine | business dates kept open at most; the memory budget closes the least recently used first |
 | `DRISHTI_MARKET_RISK_KEPT_GB` | `drishti.engines.market-risk.limits.disk-gb` (engine) | `20` | engine | the kept images of its books (&lt;data&gt;/engines/market-risk/kept), least recently used beyond leave; 0 keeps no limit |
-| `DRISHTI_MARKET_RISK_MEMORY_MB` | `drishti.engines.market-risk.limits.memory-mb` (engine) | `768` | engine | the books of one date: every window and currency asked of it (the speed check sets more) |
+| `DRISHTI_MARKET_RISK_MEMORY_MB` | `drishti.engines.market-risk.limits.memory-mb` (engine) | `256` | engine | the ceiling with the loan: three dates' book skeletons (~6 MB a book at 10,000 positions) and one build's transient (~98 MB), measured |
 | `DRISHTI_MARKET_RISK_REQUEST_SECONDS` | `drishti.engines.market-risk.limits.request-seconds` (engine) | `30` | engine | the longest one request may take (the engine library's default; ccr allows 300) |
 | `DRISHTI_MASK_COPIES` | `drishti.security.mask-copies` | `false` | server | Opt-in: also replace exact copies of a masked field's value found in the OTHER text of the same document (best effort: exact, case-sensitive; text of at least min-length characters, numbers of 4+ digits). Documents over max-nodes are not scanned. |
 | `DRISHTI_MAX_SWALLOW` | `server.tomcat.max-swallow-size` | `64MB` | server | After a 413 for an oversized body, Tomcat drains up to this much of the rest so the client reads the answer, not a reset. |
@@ -6754,6 +6756,10 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_MINIO_URL` | S3 simulator tests | none | tools | Where that binary is downloaded from |
 | `DRISHTI_MODULES_DEV` | `drishti.modules.dev` | `false` | server | development mode: the module source folders of the modules folder (drishti.modules.home) load without a .dmod, unverified; refused in a cluster and under the prod or production profile |
 | `DRISHTI_MODULES_DIR` | `drishti.modules.dir` | `<site>/modules` | server | the folder of the modules' switches (config/modules/&lt;id&gt;.yaml: enabled), written by POST /api/v1/admin/modules; drishti.modules.&lt;id&gt;.enabled (DRISHTI\_MODULES\_&lt;ID&gt;\_ENABLED) wins over a file |
+| `DRISHTI_MODULES_GUARD_COOL_DOWN` | `drishti.modules.guard.cool-down` | `5m` | server | how long a failed surface refuses calls before one call is tried again |
+| `DRISHTI_MODULES_GUARD_FAULTS` | `drishti.modules.guard.faults` | `3` | server | this many faults of one surface within the window take that surface out (FAILED) until the cool-down has passed; 1 to 16 |
+| `DRISHTI_MODULES_GUARD_SLOW_CALL` | `drishti.modules.guard.slow-call` | `30s` | server | a call into a module longer than this is counted as slow on its card; it is never interrupted |
+| `DRISHTI_MODULES_GUARD_WINDOW` | `drishti.modules.guard.window` | `60s` | server | the window the faults are counted in |
 | `DRISHTI_MODULES_HOME` | the modules folder (drishti.modules.home) | `<the install folder>/modules` | tools | The server's modules folder: the .dmod files it boots at start. drishti.py module list and pack new --deploy read it; the server takes drishti.modules.home |
 | `DRISHTI_MONGODB_DATABASE` | mongodb connector file | `drishti` | packs | Its database |
 | `DRISHTI_MONGODB_URI` | mongodb connector file | `mongodb://localhost:27017` | packs | The mongodb connector file's server |
@@ -6786,7 +6792,6 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_PACKS_OVERLAY` | `drishti.packs.overlay` | `<data>/packs/added.yaml` | server | Packs loaded from Admin → Packs are listed here (drishti.packs.added) and read at every start; see spring.config.import. |
 | `DRISHTI_PACKS_SAMPLES` | `drishti.packs.samples` | `visible` | server | Sample packs (sample: true in pack.yaml) are demonstrations. visible: everyone sees them; developers: only users with the author or admin power; hidden: nobody, they are not loaded and their connectors do not start. Admin -&gt; Packs ("Hide samples from business users") saves a choice that overrides this. Use developers once real packs exist. |
 | `DRISHTI_PACKS_SAMPLES_FILE` | `drishti.packs.samples-file` | `<data>/packs/samples-mode` | server | where the Admin -&gt; Packs choice for sample packs is saved (one word); delete it to let drishti.packs.samples decide again |
-| `DRISHTI_PACKS_SETTINGS` | `drishti.packs.settings-dir` | `<data>/packs/settings` | server | The administrator's data-source overrides, one file per pack (Admin → Packs → Data source); redeploying a pack keeps them. |
 | `DRISHTI_PACKS_WATCH` | `drishti.packs.watch` | `auto` | server | The packs folder is watched: a new pack folder is loaded, an edited one re-checked and swapped in, a deleted one unloaded, with no restart. auto: file events with polling as the safety net; poll: look every `poll`; off: only Admin -&gt; Packs acts. |
 | `DRISHTI_PACK_REGISTRY` | `drishti.packs.registry.url` | empty | server | a folder, file: or https: URL with index.json; empty: no registry |
 | `DRISHTI_PG_PASSWORD` | postgres connector file | `drishti` | packs | Its password (secret) |
@@ -6880,7 +6885,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_UI_KIT_SITE_DIR` | `drishti.ui-kit.site-dir` | `<data>/ui-kit` | server | The site's overrides: brand.yaml (its keys win over the kit's) and assets/ (a file wins over the kit's of the same path). |
 | `DRISHTI_UI_PHONE` | `ui.phone.enabled` | `true` | console | true: a phone or tablet gets the tiered page; false: every screen gets every panel, as before |
 | `DRISHTI_UNDER_CONSTRUCTION_FILE` | `drishti.under-construction.file` | `<config>/under-construction.yaml` | server | absent: under-construction.yaml beside the packs folder, else nothing registered; none: nothing |
-| `DRISHTI_UNINSTALLED_DIR` | `drishti.admin.uninstalled-dir` | `<data>/uninstalled` | server | an uninstall MOVES the artifact here; nothing is deleted |
+| `DRISHTI_UNINSTALLED_DIR` | `drishti.admin.uninstalled-dir` | `<data>/uninstalled` | server | what Drishti keeps itself (a deployed pack, an uploaded BI file) is MOVED here on uninstall; your own files are never touched |
 | `DRISHTI_UNINSTALLED_KEEP` | `drishti.admin.uninstalled-keep` | `30d` | server | archives older than this are removed, once a day; 0 keeps them for ever |
 | `DRISHTI_USER` | `ui.user` | `ash` | console | acting user until sign-in lands |
 | `DRISHTI_USERS_FILE` | `drishti.identity.users-file` | `<data>/identity/users.json` | server | The files of the file user store and the file audit log (FileUserStore, FileAuditLog); the server keeps users in the identity database and the audit trail in the content store. |
@@ -6925,6 +6930,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_VAR_VERSION_CHECK` | `drishti.var.version-check` (engine) | `30s` | engine | an open date compares its lake version this often on a request; moved: reloaded in the background (0: off) |
 | `DRISHTI_VIEWS_REFRESH_MIN_SECONDS` | `views.refresh_min_seconds` | `5` | console | The fastest any panel refreshes (refresh: in a Sutra, RACHANA\_REFERENCE.md 9), in seconds: a Sutra or a reader asking for faster gets this. |
 | `DRISHTI_WAIT_BUSY` | drishti.py | `false` | tools | 1: every command waits when the server is busy (503 DRS-9501 to DRS-9505, busy protection) for its Retry-After and tries again, three times at most (data get --wait does the same for one download) |
+| `DRISHTI_WATCH_PIDS` | the processes a lane server watches, the lane watchdog's processes | `(none)` | tools | Process ids, comma-separated, that a lane server remembers and stops with its folder (tools/lane\_servers.py); set by the tool, not by hand |
 | `DRISHTI_WEBKIT_LIBS` | the browser tests' WebKit libraries | `~/.cache/drishti-lanes/webkit-libs` | tools | The folder under which tools/browser/webkit\_env.py unpacks the few system libraries Playwright's WebKit needs on a machine that lacks them (a download, no root) |
 | `DRISHTI_WHEELS` | setup's offline wheels | `(none)` | tools | A folder of wheels (a wheel-pack .zip is never unzipped: unzip it into ~/drishti-wheels): drishti.py setup and setup libs check the libraries of the Python running setup and name this folder in the offline pip commands they print (setup installs nothing; you run them) (the same as --wheels; --wheels wins; unset: ~/drishti-wheels when it holds wheels) |
 | `DRISHTI_WSS_TOPIC` | trade-wss-live topic | `drishti.trading.wss.trades` | packs | The topic of the wss pack's live trades |

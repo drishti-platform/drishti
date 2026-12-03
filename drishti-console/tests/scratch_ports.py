@@ -18,14 +18,19 @@ Under pytest-xdist every worker runs a different test at the same moment, so a p
 workers: one starts the stack, the other stops it under it (ERR_CONNECTION_REFUSED half way through a file). Every port a test file starts
 something on goes through ``worker_port``: each worker has a block of its own, ``STRIDE`` ports above the previous worker's (gw0 keeps the
 number, gw1 adds 1250, gw2 2500, ...). Every base number lies in one window of ``STRIDE`` ports (``LOW`` to ``HIGH``), so no two
-workers' ports can meet whatever the bases, for up to ``MAX_WORKERS`` workers; the last block ends below Linux's ephemeral ports (32768).
+workers' ports can meet whatever the bases, for up to ``MAX_WORKERS`` blocks; the last block ends below Linux's ephemeral ports (32768).
+Two pytest sessions at once (the drill's parts, the drill design of 2026-12-01 08:46) each start from their own block, ``DRILL_PORT_BLOCK``:
+a part of 4 workers from block 0 and one of 3 from block 4 never meet.
 Each file has its own base numbers (tests/test_scratch_ports.py fails when two files write the same one, a base lies outside the window or
 a port is written without the offset). docs/architecture/TEST_HARNESS.md, "Ports"."""
 from __future__ import annotations
 
 import os
 
-WORKER = int((os.environ.get("PYTEST_XDIST_WORKER") or "gw0")[2:] or 0)
+#: the first block of this pytest session (DRILL_PORT_BLOCK, set by the drill per part: two parts' sessions running at once, each with its
+#: own gw0, gw1, ..., take disjoint blocks; tools/drillkit/drill_parts.py gives each part its first block and its worker count)
+BLOCK = int(os.environ.get("DRILL_PORT_BLOCK") or 0)
+WORKER = BLOCK + int((os.environ.get("PYTEST_XDIST_WORKER") or "gw0")[2:] or 0)
 LOW, STRIDE = 17750, 1250
 HIGH = LOW + STRIDE - 1
 MAX_WORKERS = (32768 - LOW) // STRIDE          # 12: the browser lane's worker count is capped at it (tools/drillkit/drill_plan.py workers)
@@ -34,7 +39,8 @@ MAX_WORKERS = (32768 - LOW) // STRIDE          # 12: the browser lane's worker c
 def worker_port(base) -> int:
     """The port for this pytest-xdist worker: the base number plus STRIDE per worker."""
     if WORKER >= MAX_WORKERS:
-        raise RuntimeError(f"pytest worker gw{WORKER}: scratch ports allow {MAX_WORKERS} workers (scratch_ports.py)")
+        raise RuntimeError(f"port block {WORKER} (DRILL_PORT_BLOCK {BLOCK} + this worker): scratch ports allow {MAX_WORKERS} blocks (scratch_ports.py); "
+                           "the parts running at once share them: their workers together at most MAX_WORKERS")
     return int(base) + STRIDE * WORKER
 
 

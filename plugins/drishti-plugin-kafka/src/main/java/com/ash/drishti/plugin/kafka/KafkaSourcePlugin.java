@@ -96,7 +96,7 @@ public final class KafkaSourcePlugin implements SourcePlugin {
     private volatile List<String> allTopics = List.of();
     private final Set<String> kinds = ConcurrentHashMap.newKeySet();
     private final HitIndex index = new HitIndex();
-    private final AtomicReference<String> health = new AtomicReference<>("DOWN: not started");
+    private final AtomicReference<com.ash.engine.Health> health = new AtomicReference<>(com.ash.engine.Health.down(java.time.Instant.now(), "not started"));
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(KafkaSourcePlugin.class);
     /** Where the broker is looked for, and the one-line transitions of waiting for it (a broker that is not there is calm, not a fault). */
     private volatile String bootstrap = "";
@@ -204,7 +204,7 @@ public final class KafkaSourcePlugin implements SourcePlugin {
         this.valueDeserializer = valueDeserializer(ctx.settings());
         this.bootstrap = String.valueOf(p.get(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG));
         this.watch = new com.ash.drishti.api.BrokerWaiting.Watch(sourceName, LOG::info);
-        health.set(com.ash.drishti.api.BrokerWaiting.message(bootstrap));   // until the supervisor has looked
+        health.set(com.ash.drishti.api.BrokerWaiting.waiting(java.time.Instant.now(), bootstrap));   // until the supervisor has looked
         consumerProps = p;                           // the consumer is created (and re-created) by the supervisor
         this.ticksOnly = "ticks".equals(ctx.setting("mode", "state"));
         this.searchable = !ticksOnly && Boolean.parseBoolean(ctx.setting("search", "true"));
@@ -249,7 +249,7 @@ public final class KafkaSourcePlugin implements SourcePlugin {
         List<String> endpoints = com.ash.drishti.api.BrokerWaiting.endpoints(bootstrap);
         while (running) {
             if (!com.ash.drishti.api.BrokerWaiting.reachable(endpoints, 1_000)) {
-                health.set(com.ash.drishti.api.BrokerWaiting.message(bootstrap));   // calm: the snapshot is served, live updates wait
+                health.set(com.ash.drishti.api.BrokerWaiting.waiting(java.time.Instant.now(), bootstrap));   // calm: the snapshot is served, live updates wait
                 watch.waiting(bootstrap);
                 if (!pause(backoff)) {
                     return;
@@ -261,7 +261,7 @@ public final class KafkaSourcePlugin implements SourcePlugin {
             try {
                 c = new KafkaConsumer<>(consumerProps, new StringDeserializer(), valueDeserializer);
             } catch (RuntimeException e) {
-                health.set("DOWN: " + e.getMessage() + " (retrying)");
+                health.set(com.ash.engine.Health.down(java.time.Instant.now(), e.getMessage() + " (retrying)"));
                 if (!pause(backoff)) {
                     return;
                 }
@@ -281,10 +281,10 @@ public final class KafkaSourcePlugin implements SourcePlugin {
                     return;
                 }
                 if (e instanceof org.apache.kafka.common.errors.TimeoutException || e instanceof IllegalStateException) {
-                    health.set("WAITING: " + e.getMessage() + " - live updates paused; retrying");   // the broker answers but the topic is not there yet
+                    health.set(com.ash.engine.Health.livePaused(java.time.Instant.now(), e.getMessage() + "; retrying"));   // the broker answers but the topic is not there yet
                     watch.waiting(bootstrap);
                 } else {
-                    health.set("DOWN: " + e.getClass().getSimpleName() + ": " + e.getMessage() + " (reconnecting)");
+                    health.set(com.ash.engine.Health.down(java.time.Instant.now(), e.getClass().getSimpleName() + ": " + e.getMessage() + " (reconnecting)"));
                 }
             } finally {
                 c.close(Duration.ofSeconds(2));
@@ -365,7 +365,7 @@ public final class KafkaSourcePlugin implements SourcePlugin {
             }
         }
         Map<TopicPartition, Long> end = c.endOffsets(parts);
-        health.set(caughtUp ? "UP" : "UP (catching up)");
+        health.set(caughtUp ? com.ash.engine.Health.up(java.time.Instant.now()) : new com.ash.engine.Health(com.ash.engine.Health.State.UP, List.of("catching up"), java.time.Instant.now()));
         watch.connected(bootstrap);
         org.apache.kafka.common.Metric connections = c.metrics().entrySet().stream()
                 .filter(e -> "connection-count".equals(e.getKey().name()) && "consumer-metrics".equals(e.getKey().group()))
@@ -394,16 +394,16 @@ public final class KafkaSourcePlugin implements SourcePlugin {
             if (!connected && lostSince == 0) {
                 lostSince = System.nanoTime();
             } else if (!connected && System.nanoTime() - lostSince > java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(BROKER_LOST_MS)) {
-                health.set(com.ash.drishti.api.BrokerWaiting.lost(bootstrap));
+                health.set(com.ash.drishti.api.BrokerWaiting.lost(java.time.Instant.now(), bootstrap));
                 watch.waiting(bootstrap);
             } else if (connected && lostSince != 0) {
                 lostSince = 0;
-                health.set(caughtUp ? "UP" : "UP (catching up)");
+                health.set(caughtUp ? com.ash.engine.Health.up(java.time.Instant.now()) : new com.ash.engine.Health(com.ash.engine.Health.State.UP, List.of("catching up"), java.time.Instant.now()));
                 watch.connected(bootstrap);
             }
             if (!caughtUp && end.entrySet().stream().allMatch(e -> c.position(e.getKey()) >= e.getValue())) {
                 caughtUp = true;
-                health.set("UP");
+                health.set(com.ash.engine.Health.up(java.time.Instant.now()));
                 rebuildIndex();
             }
         }
@@ -794,9 +794,20 @@ public final class KafkaSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
-        String h = health.get();
-        return tls == null ? h : tls.annotate(h, Instant.now());
+    public com.ash.engine.Health health() {
+        com.ash.engine.Health h = health.get();
+        if (h.state() != com.ash.engine.Health.State.UP) {
+            return h;
+        }
+        List<String> notes = new java.util.ArrayList<>(h.reasons());
+        notes.addAll(com.ash.drishti.api.lifecycle.ConnectionNotes.of(tls, null, null, Instant.now()));
+        return notes.size() == h.reasons().size() ? h : new com.ash.engine.Health(com.ash.engine.Health.State.UP, notes, h.checkedAt());
+    }
+
+    /** Live updates paused while the broker is away or the topic is not there yet ({@link com.ash.drishti.api.BrokerWaiting}). */
+    @Override
+    public java.util.Optional<String> livePaused() {
+        return com.ash.drishti.api.BrokerWaiting.paused(health.get());
     }
 
     @Override

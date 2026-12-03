@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.banking.var;
 
+import com.ash.drishti.banking.SiteFiles;
 import com.ash.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -617,7 +618,7 @@ class VarApiTest {
     @Test
     @Order(10)
     void varResultIsAnOrdinaryComputedKindReadAsTheViewer() throws Exception {
-        connectors.write("var-engine", """
+        SiteFiles.write(connectors, "var-engine", """
                 plugin: reactive
                 mode: reactive
                 kinds:
@@ -660,7 +661,7 @@ class VarApiTest {
             assertThat(bad.get("state").asText()).isEqualTo("failed");
             assertThat(bad.get("message").asText()).isNotBlank();
         } finally {
-            connectors.delete("var-engine");
+            SiteFiles.delete(connectors, "var-engine");
             manager.scan();
         }
     }

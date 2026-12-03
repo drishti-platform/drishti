@@ -30,11 +30,11 @@ from __future__ import annotations
 import argparse
 import subprocess
 
-from javacmd import cli_tmp, java_cmd
+from javacmd import cli_tmp, find_java, java_cmd, server_jar
 
 
 def register(groups, ctx: dict) -> None:
-    """Adds the `tables` group; ctx holds find_java, find_jar and CliError of drishti.py."""
+    """Adds the `tables` group; ctx holds CliError of drishti.py."""
     t = groups.add_parser("tables", help="Virtual tables and models: list, check, preview, lineage, offer",
                           description=__doc__.split("\n\n")[0], epilog=__doc__.split("\n\n", 1)[1], formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = t.add_subparsers(dest="cmd", metavar="COMMAND", required=True)
@@ -56,7 +56,7 @@ def register(groups, ctx: dict) -> None:
         for flag in ("json", "write"):
             if getattr(a, flag, False):
                 args.append("--" + flag.replace("_", "-"))
-        java, jar = ctx["find_java"](getattr(a, "java", None)), ctx["find_jar"](getattr(a, "jar", None))
+        java, jar = find_java(getattr(a, "java", None)), str(server_jar(getattr(a, "jar", None)))
         with cli_tmp() as tmp:   # the command writes nothing under the data folder
             cmd = java_cmd(java, ["-jar", jar, "tables", *args, *(extra or [])], tmp=tmp)
             try:

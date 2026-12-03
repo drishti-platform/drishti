@@ -180,6 +180,11 @@ connectors:
       lake-tables: legal.agreement,legal.csa
       mode.agreement: effective
       mode.csa: effective
+      layout:
+        agreement:
+          search: true
+        csa:
+          search: true
   credit-store:
     plugin: delta
     enabled: ${DRISHTI_LAKE_ENABLED:true}
@@ -191,6 +196,15 @@ connectors:
     settings:
       lake: demo
       lake-tables: credit.netting-set,credit.credit-limit,credit.cva,credit.sa-ccr
+      layout:
+        netting-set:
+          search: true
+        credit-limit:
+          search: true
+        cva:
+          search: true
+        sa-ccr:
+          search: true
   collateral-store:
     plugin: delta
     enabled: ${DRISHTI_LAKE_ENABLED:true}
@@ -202,6 +216,15 @@ connectors:
     settings:
       lake: demo
       lake-tables: collateral.collateral-balance,collateral.margin-call,collateral.simm,collateral.simm-parameters
+      layout:
+        collateral-balance:
+          search: true
+        margin-call:
+          search: true
+        simm:
+          search: true
+        simm-parameters:
+          search: true
   ccr-derived:
     plugin: derived
     enabled: ${DRISHTI_CCR_DERIVED_ENABLED:true}
@@ -299,6 +322,9 @@ connectors:
     settings:
       lake: ccr-official
       lake-tables: risk-results.exposure-official-cpty
+      layout:
+        exposure-official-cpty:
+          search: true
   exposure-store:
     plugin: delta
     enabled: ${DRISHTI_LAKE_ENABLED:true}
@@ -308,6 +334,9 @@ connectors:
     settings:
       lake: demo
       lake-tables: risk.simulation-run,risk.exposure-path
+      layout:
+        simulation-run:
+          search: true
   exposure-engine:
     plugin: reactive
     mode: reactive

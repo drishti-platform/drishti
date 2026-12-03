@@ -29,20 +29,8 @@ import json
 import pathlib
 import sys
 import time
-import urllib.parse
 
-
-def q(s: str) -> str:
-    return urllib.parse.quote(s, safe="")
-
-
-def _table(rows: list[list], headers: list[str], say=print) -> None:
-    cells = [[str(c if c is not None else "") for c in r] for r in rows]
-    w = [max([len(h)] + [len(r[i]) for r in cells]) for i, h in enumerate(headers)]
-    say("  " + "  ".join(h.ljust(w[i]) for i, h in enumerate(headers)).rstrip())
-    say("  " + "  ".join("-" * x for x in w))
-    for r in cells:
-        say("  " + "  ".join(r[i].ljust(w[i]) for i in range(len(headers))).rstrip())
+from clitable import q, ruled_table as _table
 
 
 def print_verification(rep: dict, say=print) -> None:

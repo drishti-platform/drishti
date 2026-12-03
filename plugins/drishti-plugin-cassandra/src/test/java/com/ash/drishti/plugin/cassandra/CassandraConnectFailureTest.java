@@ -85,7 +85,7 @@ class CassandraConnectFailureTest {
         for (int i = 0; i < 5; i++) {                        // the retry board restarts it: close, start again
             CassandraSourcePlugin p = new CassandraSourcePlugin();
             p.start(DatedSourceContract.context(settings(hostPort, "nocass-" + i)));
-            assertThat(p.health()).startsWith("DOWN: connecting to Cassandra at " + hostPort).contains("no connection to " + hostPort);
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN: connecting to Cassandra at " + hostPort).contains("no connection to " + hostPort);
             long settle = System.currentTimeMillis() + 5_000;    // the one closed before goes within moments (the driver closes it on its thread)
             while (sessions() > before + 1 && System.currentTimeMillis() < settle) {
                 Thread.sleep(50);
@@ -136,7 +136,7 @@ class CassandraConnectFailureTest {
             s.put("tls.enabled", "true");
             try (CassandraSourcePlugin p = new CassandraSourcePlugin()) {
                 p.start(DatedSourceContract.context(s));
-                assertThat(p.health()).startsWith("DOWN: connecting to Cassandra at localhost:" + node.getLocalPort())
+                assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN: connecting to Cassandra at localhost:" + node.getLocalPort())
                         .contains("TLS to localhost:" + node.getLocalPort() + " failed")
                         .contains("the node asks for a client certificate (mutual TLS) and none is set: set tls.cert-file and tls.key-file");
             }
@@ -148,7 +148,7 @@ class CassandraConnectFailureTest {
         try (SSLServerSocket node = tlsNode(false)) {
             try (CassandraSourcePlugin p = new CassandraSourcePlugin()) {
                 p.start(DatedSourceContract.context(settings("localhost:" + node.getLocalPort(), "qa-cass-plain")));
-                assertThat(p.health()).contains("requires TLS (client_encryption_options): set tls.enabled: true");
+                assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).contains("requires TLS (client_encryption_options): set tls.enabled: true");
             }
         }
     }

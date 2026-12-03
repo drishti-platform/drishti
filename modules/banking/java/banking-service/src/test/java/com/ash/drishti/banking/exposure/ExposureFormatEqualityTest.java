@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.banking.exposure;
 
+import com.ash.drishti.banking.SiteFiles;
 import com.ash.lake.tck.TestRoots;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -142,7 +143,7 @@ class ExposureFormatEqualityTest {
     /** Switches the CCR lake's connector to {@code plugin}, drops the loaded dates and waits until the day is read from it. */
     private void use(String plugin, Path root) throws Exception {
         Object before = svc.date(DAY).inputs();
-        connectors.write("ccr-lake", ccrLake(plugin, root));
+        SiteFiles.write(connectors, "ccr-lake", ccrLake(plugin, root));
         manager.scan();
         long until = System.currentTimeMillis() + 60_000;
         Object now = before;

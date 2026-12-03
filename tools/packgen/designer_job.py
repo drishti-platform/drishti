@@ -39,6 +39,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "common"))
+import javacmd  # noqa: E402
 
 LINES = 400
 
@@ -130,7 +131,7 @@ def analyse(wd: pathlib.Path, st: Status) -> None:
     an = PFJ.analyse(a, st.say)
     if not an.groups:
         raise RuntimeError("no combination has documents: nothing to design")
-    a.jar, a.java = SG.find_jar(a.jar), SG.find_java(a.java)
+    a.jar, a.java = str(javacmd.server_jar(a.jar)), javacmd.find_java(a.java)
     draft = wd / "draft"
     st.say(f"drafting {len(an.groups)} Sutra(s) ...")
     SG.draft(an.groups, a, draft / "sutras", draft / "tests", st.say)
@@ -201,6 +202,9 @@ def main(argv) -> int:
     st = Status(wd)
     try:
         {"analyse": analyse, "finalize": finalize, "map": map_, "source": source}[op](wd, st)
+    except javacmd.ResolveError as e:             # no Java / no server jar: the words and the fix to the page, no trace
+        st.finish("failed", str(e))
+        return 1
     except SystemExit as e:                       # the tools stop with a message
         st.finish("failed", str(e.code) if not isinstance(e.code, int) else "stopped with exit " + str(e.code))
         return 1

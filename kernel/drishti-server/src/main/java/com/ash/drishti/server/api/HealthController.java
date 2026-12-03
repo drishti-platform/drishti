@@ -44,11 +44,18 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The health of everything Drishti depends on, in one answer (admins): each connector's state, traffic, latency and
- * last error; each pack's connectors and Sutras (loaded and failing); live streaming; the server itself. An overall
- * status says OK, DEGRADED (something is down or broken) or DOWN (nothing can serve). Cheap to call every few seconds.
+ * last error; each pack's connectors and Sutras (loaded and failing); live streaming; the server itself; and {@code components}, every
+ * engine, connector, pack and module on the one board (status, reasons, checked at), worst first. Every status is a word of the one
+ * shape ({@link com.ash.engine.Health.State}): the overall status is UP, DEGRADED (something is down, suspended or broken) or DOWN
+ * (nothing can serve), a pack's row UP or DEGRADED, a part's row UP, DEGRADED, SUSPENDED or DOWN; a part whose only reason is "live updates paused" (a stream
+ * connector with no broker) shows DEGRADED on its row and never counts against it (owner ruling 2026-11-30). Cheap to call every few
+ * seconds: every verdict is the board's (each part's own check is bounded where it is asked).
  */
 @RestController
 public class HealthController {
+
+    /** The one shape's word for well (com.ash.engine.Health): the overall status and a pack's row say it, never a word of their own. */
+    private static final String UP = com.ash.engine.Health.State.UP.name();
 
     private final SourceRegistry registry;
     private final SourceRouter router;
@@ -116,6 +123,14 @@ public class HealthController {
     void activity(RequestActivity a) {
         this.activity = a;
     }
+
+    /** The one health board (every engine, connector, pack and module): the Components table; absent in a test that makes the controller itself. */
+    private com.ash.drishti.server.lifecycle.LifecycleService board;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void board(com.ash.drishti.server.lifecycle.LifecycleService b) {
+        this.board = b;
+    }
     private final com.ash.drishti.server.bi.BiFolder biFolder;
     private final com.ash.drishti.server.RetryService retry;
     private final com.ash.drishti.server.design.HistoryDefinitions history;
@@ -180,18 +195,23 @@ public class HealthController {
         int down = 0;
         int degraded = 0;
         int stale = 0;
+        java.util.Set<String> livePausedOnly = new java.util.HashSet<>();
         for (SourcePlugin s : registry.plugins()) {
             var m = s.manifest();
             Map<String, Object> row = new LinkedHashMap<>();
-            String health = safeHealth(s);
-            // "UP …"; "DEGRADED: …" (it serves, but some of its data cannot be read: the tables it names); else down
-            String status = com.ash.drishti.engine.source.SourceHealth.of(health).name();
+            // the board's verdict: UP; DEGRADED (it serves, but some of its data cannot be read, or only its live updates wait); SUSPENDED; DOWN
+            com.ash.engine.Health h = registry.health(m.name());
+            String status = h.state().name();
             down += "DOWN".equals(status) ? 1 : 0;
-            degraded += "DEGRADED".equals(status) ? 1 : 0;
+            if (h.livePausedOnly()) {
+                livePausedOnly.add(m.name());                          // its row says DEGRADED; the overall status and the packs skip it
+            } else {
+                degraded += "DEGRADED".equals(status) ? 1 : 0;
+            }
             row.put("name", m.name());
             row.put("version", m.version());
             row.put("status", status);
-            row.put("health", health);
+            row.put("health", String.join("; ", h.reasons()));
             row.put("kinds", m.kinds().stream().sorted().toList());
             row.put("live", m.capabilities().live());
             row.put("dated", m.capabilities().dated());
@@ -216,19 +236,25 @@ public class HealthController {
             }
             sources.add(row);
         }
-        List<String> attention = List.of("DOWN", "DEGRADED", "WAITING", "UP");                // what needs attention first
+        List<String> attention = List.of("DOWN", "DEGRADED", "SUSPENDED", "UP");              // what needs attention first
         sources.sort(java.util.Comparator.<Map<String, Object>>comparingInt(r -> attention.indexOf(String.valueOf(r.get("status"))))
                 .thenComparing(r -> String.valueOf(r.get("name"))));
         Map<String, String> failures = registry.failures();
         Map<String, Object> out = new LinkedHashMap<>();
-        List<Map<String, Object>> packRows = packs(sources);
-        long packProblems = packRows.stream().filter(r -> !"OK".equals(r.get("status"))).count();
+        List<Map<String, Object>> packRows = packs(sources, livePausedOnly);
+        long packProblems = packRows.stream().filter(r -> !UP.equals(r.get("status"))).count();
         String hotReload = sutras.hotReload();          // STOPPED: the Sutra watcher ended, edits are not picked up until a restart
         List<com.ash.drishti.server.loads.ExpectationService.State> dataLate = expectations.attention(java.time.Instant.now());
+        List<com.ash.drishti.server.lifecycle.LifecycleService.Component> components = board == null ? List.of() : board.components();
+        // the engines and modules count too (the connectors and packs are counted above, in their own words); a suspended part counts as
+        // degraded (whatever depends on it is impaired), a part only paused for live updates does not
+        long partsNotWell = components.stream().filter(c -> c.type() == com.ash.drishti.api.lifecycle.Lifecycle.Type.ENGINE
+                || c.type() == com.ash.drishti.api.lifecycle.Lifecycle.Type.MODULE).filter(com.ash.drishti.server.lifecycle.LifecycleService.Component::counts).count();
         String overall = sources.isEmpty() || down == sources.size() ? "DOWN"
-                : down > 0 || degraded > 0 || stale > 0 || !failures.isEmpty() || packProblems > 0 || !packs.problems().isEmpty() || !dataLate.isEmpty() || hotReload.startsWith("STOPPED") || !connectors.fileProblems().isEmpty() ? "DEGRADED"
-                : "OK";   // stale: behind its stale-after; degraded: a connector that cannot read some of its data
+                : down > 0 || degraded > 0 || stale > 0 || !failures.isEmpty() || packProblems > 0 || !packs.problems().isEmpty() || !dataLate.isEmpty() || hotReload.startsWith("STOPPED") || !connectors.fileProblems().isEmpty() || partsNotWell > 0 ? "DEGRADED"
+                : UP;     // stale: behind its stale-after; degraded: a connector that cannot read some of its data
         out.put("status", overall);
+        out.put("components", components.stream().map(com.ash.drishti.server.lifecycle.LifecycleService.Component::toMap).toList());
         out.put("summary", Map.of("sources", sources.size(), "sourcesDown", down, "sourcesDegraded", degraded, "failedToStart", failures.size(),
                 "packs", packRows.size(), "packsWithProblems", packProblems));
         out.put("server", server());
@@ -238,14 +264,14 @@ public class HealthController {
         if (disk != null) {
             Map<String, Object> d = disk.describe();                    // O7: every folder against its cap, free space against the guard
             out.put("disk", d);
-            if ("red".equals(d.get("state")) && "OK".equals(out.get("status"))) {
+            if ("red".equals(d.get("state")) && UP.equals(out.get("status"))) {
                 out.put("status", "DEGRADED");
             }
         }
         if (memoryLake != null && memoryLake.configured()) {
             Map<String, Object> m = memoryLake.health();                // amber: a store over 85% or a refused write; red: a pinned table empty,
             out.put("memoryLake", m);                                   // the direct-memory limit below the stores' caps
-            if ("red".equals(m.get("state")) && "OK".equals(out.get("status"))) {
+            if ("red".equals(m.get("state")) && UP.equals(out.get("status"))) {
                 out.put("status", "DEGRADED");
             }
         }
@@ -255,7 +281,7 @@ public class HealthController {
         if (nativeLibraries != null) {
             Map<String, Object> blas = nativeLibraries.describe();       // auto fell back to Java: DEGRADED (same results, slower), never down
             out.put("native", Map.of("blas", blas));
-            if ("DEGRADED".equals(blas.get("status")) && "OK".equals(out.get("status"))) {
+            if ("DEGRADED".equals(blas.get("status")) && UP.equals(out.get("status"))) {
                 out.put("status", "DEGRADED");
             }
         }
@@ -269,7 +295,7 @@ public class HealthController {
             Object v = f.value();
             out.put(f.key(), v);
             // a configuration problem a figure reports (a lens named that is not offered): DEGRADED, as other configuration problems
-            if (v instanceof Map<?, ?> fm && fm.get("lensProblems") instanceof java.util.Collection<?> lp && !lp.isEmpty() && "OK".equals(out.get("status"))) {
+            if (v instanceof Map<?, ?> fm && fm.get("lensProblems") instanceof java.util.Collection<?> lp && !lp.isEmpty() && UP.equals(out.get("status"))) {
                 out.put("status", "DEGRADED");
             }
         }
@@ -321,7 +347,7 @@ public class HealthController {
         this.net = health::summary;
     }
 
-    private List<Map<String, Object>> packs(List<Map<String, Object>> sources) {
+    private List<Map<String, Object>> packs(List<Map<String, Object>> sources, java.util.Set<String> livePausedOnly) {
         Map<String, String> statusOf = new LinkedHashMap<>();
         sources.forEach(s -> statusOf.put(String.valueOf(s.get("name")), String.valueOf(s.get("status"))));
         Map<String, List<SutraProblem>> problems = sutras.problems();
@@ -336,7 +362,7 @@ public class HealthController {
                 }
             });
             List<String> refs = pack.connectorRefs();
-            List<String> connectorsDown = refs.stream().filter(c -> statusOf.containsKey(c) && !"UP".equals(statusOf.get(c))).toList();
+            List<String> connectorsDown = refs.stream().filter(c -> statusOf.containsKey(c) && !"UP".equals(statusOf.get(c)) && !livePausedOnly.contains(c)).toList();
             List<String> connectorsMissing = refs.stream().filter(c -> !statusOf.containsKey(c)).toList();   // disabled, failed to start, or not configured
             List<String> notConfigured = connectors.missingFor(pack);
             Map<String, Object> row = new LinkedHashMap<>();
@@ -362,7 +388,7 @@ public class HealthController {
             row.put("lakes", lakes);
             row.put("lakeWarning", lakeWarning);
             row.put("status", !broken.isEmpty() || !connectorsDown.isEmpty() || !notConfigured.isEmpty() || problem != null || lakeWarning != null
-                    ? "DEGRADED" : "OK");
+                    ? "DEGRADED" : UP);
             out.add(row);
         }
         return out;
@@ -408,15 +434,6 @@ public class HealthController {
         }
     }
 
-    private static String safeHealth(SourcePlugin s) {
-        try {
-            String h = s.health();
-            return h == null ? "UP" : h;
-        } catch (RuntimeException e) {
-            return "DOWN: " + e.getMessage();
-        }
-    }
-
     private Map<String, Object> server() {
         Runtime rt = Runtime.getRuntime();
         Map<String, Object> m = new LinkedHashMap<>();
@@ -424,7 +441,7 @@ public class HealthController {
         m.put("uptimeSeconds", ManagementFactory.getRuntimeMXBean().getUptime() / 1000);
         m.put("java", System.getProperty("java.version"));
         m.put("heapUsedMb", (rt.totalMemory() - rt.freeMemory()) / 1_048_576);
-        m.put("heapMaxMb", rt.maxMemory() / 1_048_576);
+        m.put("heapMaxMb", com.ash.drishti.server.caches.MemoryBudget.heapBytes() / 1_048_576);
         m.put("threads", ManagementFactory.getThreadMXBean().getThreadCount());
         m.put("cpus", rt.availableProcessors());
         m.put("rssMb", ProcessResources.rssMb(Path.of("/proc/self/status")));   // resident memory (Linux VmRSS), null elsewhere

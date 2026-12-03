@@ -12,11 +12,52 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# A Home (docs/architecture/ROLE_HOME_SUTRAS.md, 1): a name that roles point to; the screen is the Sutra named below. Never hides anything the distribution has.
+# The CRO's / risk officer's Home, made from the generic Home template (docs/architecture/ROLE_HOME_SUTRAS.md 7): the firm on one screen, 60 seconds, exceptions first.
 home: risk-officer
 title: Risk officer
-description: "Firm VaR and limit use, backtest, large exposures, breaches"
-modules: [ banking ]                       # offered only while these modules are on
-sutra: risk-officer.sutra.yaml                      # the Home screen, built only from library fragments
-arrange: allow                             # allow | locked: whether a person may arrange their own Home (user-can-arrange); an administrator may lock it
-measures: risk-officer.measures.yaml                # what this Home follows
+description: "Firm VaR, ES and exposure against their limits, what needs a decision, what changed and why, the backtest"
+modules: [ banking ]
+template: home@1
+arrange: allow
+measures: risk-officer.measures.yaml
+layout: onescreen
+layouts:
+  onescreen:                                  # A: attention across the top, desks, counterparties and the checks below, then books
+    columns: [4, 4, 4]
+    areas:
+      - "attention changed rail"
+      - "desks cpty side"
+      - "books visit days"
+    large:
+      columns: [4, 4, 4, 4]
+      areas:
+        - "attention changed rail visit"
+        - "desks cpty side days"
+        - "books books side days"
+    panels:
+      attention: [ exceptions ]
+      changed: [ changes ]
+      rail: [ needs, watchlist ]
+      desks: [ desk-limits ]
+      cpty: [ exposure ]
+      side: [ backtest, stress, health ]
+      books: [ book-limits ]
+      visit: [ activity ]
+      days: [ table-days ]
+  structure:                                  # B: the three limit tables side by side, the exceptions and changes beside them
+    columns: [5, 4, 3]
+    areas:
+      - "desks cpty side"
+      - "books visit days"
+    large:
+      columns: [5, 4, 3, 4]
+      areas:
+        - "desks cpty side visit"
+        - "books cpty side days"
+    panels:
+      desks: [ desk-limits ]
+      cpty: [ exposure, backtest ]
+      side: [ exceptions, changes, needs ]
+      books: [ book-limits ]
+      visit: [ health, activity ]
+      days: [ table-days, watchlist, stress ]

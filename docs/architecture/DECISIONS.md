@@ -38,6 +38,14 @@
 | [020](#adr-020-collaboration-records-live-in-the-identity-database-the-notice-is-a-link-never-data) | Collaboration records live in the identity database; the notice is a link, never data |
 | [021](#adr-021-embedding-is-html-over-the-wire-for-views-and-the-viewers-own-code-for-reports) | Embedding is HTML over the wire for views, and the viewer's own code for reports (rendering part superseded by 022) |
 | [022](#adr-022-one-renderer-in-the-browser-supersedes-adr-021s-rendering-decision) | One renderer, in the browser (supersedes 021's rendering decision) |
+| [023](#adr-023-one-switch-ledger-the-server-never-writes-an-operators-file) | One switch ledger; the server never writes an operator's file |
+| [024](#adr-024-one-health-shape-for-every-part) | One health shape for every part |
+| [025](#adr-025-a-switch-off-never-unmaps-memory-a-running-call-holds) | A switch-off never unmaps memory a running call holds |
+| [026](#adr-026-engine-code-never-runs-on-the-servers-start-thread) | Engine code never runs on the server's start thread |
+| [027](#adr-027-connector-edits-are-override-rows) | Connector edits are override rows |
+| [028](#adr-028-the-engine-artefact-version-is-the-engine-api-version) | The engine artefact version is the engine API version |
+| [029](#adr-029-kernel-and-modules-standing-decisions) | Kernel and modules: standing decisions |
+| [030](#adr-030-the-engines-share-one-memory-pool-each-has-a-floor-and-a-ceiling) | The engines share one memory pool; each has a floor and a ceiling |
 
 ADRs are amended, never rewritten. Each decision below keeps its number; `DECISIONS.md#adr-NNN-...` is the address.
 
@@ -698,3 +706,140 @@ follow from it: one renderer can live in the browser.
   a renderer bundled with a build toolchain (ADR-006: vendored, no build pipeline); a renderer per host framework (many renderers).
 
 Design: [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md). Developer guide: [guides/INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md#16-drishti-render-one-import-one-call).
+
+## ADR-023: One switch ledger; the server never writes an operator's file
+
+| Status | Date | Decider |
+|---|---|---|
+| Accepted (built) | 2026-12-01 | Ashutosh Sinha |
+
+### Context
+Switches lived in per-engine, per-module and per-connector files that the server rewrote, so a hand edit and an Admin click could disagree and a file could be lost.
+
+### Decision
+Every on/off an administrator sets at run time is an entry of one ledger in the identity database (scopes `command`, `pack`, `connector-writes`, `module`, `engine`, `connector`), read once at start before any file and spread by Drishti*net. An Admin edit of a connector is a row of the override store. The server never writes, moves or deletes an operator's file; the one exception is an approved Admin → Configuration key in `application.local.yaml`.
+
+### Consequences
+A launch setting overrides the ledger; a hand edit of a file under a ledger entry that says otherwise is shown as "not applied". Guards (`OperatorFilesGuardTest`, `NoSwitchFileWriteGuardTest`, `ConnectorFilesWriteNothingTest`) keep it true. [SWITCHES.md](SWITCHES.md).
+
+## ADR-024: One health shape for every part
+
+| Status | Date | Decider |
+|---|---|---|
+| Accepted (built) | 2026-12-01 | Ashutosh Sinha |
+
+### Context
+Modules, packs, connectors and engines each answered health in a form of their own (strings, maps, their own words).
+
+### Decision
+Every part answers `Health` (`UP`, `DEGRADED`, `SUSPENDED`, `DOWN`, reasons, `checkedAt`), built from state the kernel already holds. A part's own check is bounded to 50 ms with one call in flight. An engine or module that is not `UP` makes the node `DEGRADED`, never `DOWN`.
+
+### Consequences
+Guard G6 keeps `health()` from answering a string or a map. [LIFECYCLE.md](LIFECYCLE.md) section 7 is the one home.
+
+## ADR-025: A switch-off never unmaps memory a running call holds
+
+| Status | Date | Decider |
+|---|---|---|
+| Accepted (built) | 2026-12-01 | Ashutosh Sinha |
+
+### Context
+Switching an engine off while asks ran could unmap memory under a running call.
+
+### Decision
+New asks are refused at once; calls in flight are given the engine's cancel latency, cancelled, and given it again; the engine's own `shutdown()` runs only after the last call has ended. Memory a running call holds stays mapped ("pinned") and is released when that call ends.
+
+### Consequences
+Admin shows `pinnedCalls` and `pinnedBytes`. [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 7.3.
+
+## ADR-026: Engine code never runs on the server's start thread
+
+| Status | Date | Decider |
+|---|---|---|
+| Accepted (built) | 2026-12-01 | Ashutosh Sinha |
+
+### Context
+A hanging engine could hold the server's start and every neighbour behind a lock of the host.
+
+### Decision
+Each engine's create, init and start run on its own lifecycle thread, outside the host's lock, each bounded by `limits.start-timeout`. A call that does not end in time leaves the engine `FAILED` with `ENG-1017` and its thread is counted. The node is ready without a hung engine.
+
+### Consequences
+[ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 7.1.
+
+## ADR-027: Connector edits are override rows
+
+| Status | Date | Decider |
+|---|---|---|
+| Accepted (built) | 2026-12-01 | Ashutosh Sinha |
+
+### Context
+An Admin edit of a connector rewrote its file, with history folders and generated copies beside it.
+
+### Decision
+An Admin edit is a row of `drishti_override`; the effective connector is the pack template, the operator's site file (read only), the override and the secrets, merged in memory. Delete of a connector a file still defines switches it off and hides it, in words.
+
+### Consequences
+No `.history`, no generated files. [SWITCHES.md](SWITCHES.md) section 7.
+
+## ADR-028: The engine artefact version is the engine API version
+
+| Status | Date | Decider |
+|---|---|---|
+| Accepted (built) | 2026-12-01 | Ashutosh Sinha |
+
+### Context
+The engine API had a version of its own beside the artefact's.
+
+### Decision
+The `drishti-engine` artefact version is the engine API version. A host that provides engine API a.b.c runs the engines built for a.b.x with x not above c.
+
+### Consequences
+[MICROKERNEL.md](MICROKERNEL.md) section 5.1.
+
+## ADR-029: Kernel and modules: standing decisions
+
+| Status | Date | Decider |
+|---|---|---|
+| Accepted (built) | 2026-11-08 | Ashutosh Sinha |
+
+### Context
+Drishti is a domain-free kernel that hosts modules; these are the decisions that shape [KERNEL_AND_MODULES.md](KERNEL_AND_MODULES.md).
+
+### Decision
+| # | Question | Decision |
+|---|---|---|
+| Q2 | Bindings file vs connectors' `kinds:` lists | **`config/bindings.yaml` is the one home**; `kinds:` no longer read (done) |
+| Q3 | Module static files at `/m/<id>/static/<version>/` (new addresses) or today's `/static/…` | **new addresses** (versioned cache, per-module CSP, clean unload); page addresses unchanged |
+| Q4 | Per-module bindings of one kind (`for:`) | **not in i**: one binding per kind; per-person views are row rules; revisit with a real case |
+| Q5 | Java isolation without a Security Manager: accept review + tests, or run untrusted modules out of process | **in process for Drishti-signed and partner modules**; out-of-process modules (a gRPC/Flight boundary) only if a third-party marketplace is wanted (not built) |
+| Q7 | Who signs: one Drishti key for everything, or publisher certificates under a Drishti root | **a root + publisher certificates** (Drishti, then partners), revocation list per release |
+| Q9 | Repository layout: banking's sources stay in this repository under `modules/banking/` or move to their own repository | **stay in this repository** (one drill, one history) but build separately into a `.dmod`; a separate repository when a partner module exists |
+| Q10 | Default distribution of the repo's build | **`drishti.finance`** (today's product); `drishti.genomics` as a sample only, never shipped to customers |
+| Q12 | HTTP status for a missing module's pages and APIs: 410 Gone or 404 | **404** for off, refused, unlicensed or not installed (a module is never removed while the server runs, so there is no *gone* to tell apart; nothing reveals what a site installed); all `no-store` (section 12.10) |
+| Q13 | Hot page install: which parts are hot | **off, on and remove are hot** (the guarantee needs it) **and for declarative console parts** (Sutras, templates, static, menus); console context builders (Java, from i5) and server code at the rolling restart (section 9.8) |
+| Q15 | Top-level path aliases (`/var`) for partners, or only Drishti-signed modules | **Drishti-signed only by default**; a site may grant one partner module aliases (`allow-aliases`, four eyes); command words for all, checked against the reserved names (section 9.9) |
+| Q16 | How long the *needs module X* marks are kept | as long as the module is off or missing; saved work is never deleted automatically |
+| Q17 | Where the SDK and modules are published | **an internal Maven repository** (the one the build already uses) for the SDK artefacts and `.dmod` files; a module repository with search and dependency download is not built |
+| Q19 | Placement by role or by node name as the recommended default (section 4.11.1) | **by role** (`role:risk-compute`): a new node with the role is staged automatically, replacing a machine changes no placement, and roles already drive Drishti\*net access; **node names allowed** for one-off placements (a single GPU box) and shown as such in Admin |
+| Q20 | Installing a module from scripts: the CLI only, or also a standalone script | **copying the file into the modules folder**: a file operation, no server needed; no second implementation (an install command is not built) |
+| Q21 | How is Drishti divided? | **Three building blocks** (owner, 2026-11-08): the **Drishti Kernel** (Data & BI Kernel: connectors, lakes, grammar, engines, registry, cluster, Python workers; hosts server parts), the **Drishti Console** (Data & BI Console: shell, Elements, BI and pivot screens, Admin; hosts console parts; in front of one or many kernels) and **Drishti modules**; glued by `drishti-module-runtime`, the distribution file, the SDK and placement (section 1.1) |
+| Q23 | What UI statics may exist | **Drishti Elements is the one controlled set** (owner, 2026-11-08): owned by the platform, served only by the console from its signed, versioned train with SRI and CSP; modules ship no copy of Elements, no vendored library and nothing from a CDN; an Elements API range per module, refused with a reason on a mismatch; conformance and load-time hash scans; changes through the platform team with an API diff gate (section 11) |
+
+### Consequences
+The console's move to Spring Boot is a plan, not a decision of this record: [CONSOLE_ON_SPRING_BOOT.md](../plans/CONSOLE_ON_SPRING_BOOT.md).
+
+## ADR-030: The engines share one memory pool; each has a floor and a ceiling
+
+| Status | Date | Decider |
+|---|---|---|
+| Accepted (built) | 2026-12-02 | Ashutosh Sinha |
+
+### Context
+An engine's `limits.memory-mb` was a hard limit of its own: a busy engine was refused while its neighbours held room they did not use, and the sum of the limits had no bound.
+
+### Decision
+The heap is divided in three: the caches (`drishti.memory.cache-share`), the requests in flight (`drishti.memory.in-flight-share`) and the engines pool, which is `squeeze-at` less the two (heap × 0.25 as shipped). Each engine's budget is a slice with a floor that is always its own and a ceiling it may borrow up to while the pool has room. A request that does not fit first closes the engine's warm sessions, trims, takes back what other engines borrowed and closes its pinned sessions, and is refused (`ENG-5002`) last. Under heap pressure the engines give back what they borrowed before the caches are halved. Shares that sum over the pool are scaled down; an explicit `memory-mb` that does not fit leaves its engine off (`ENG-1016`). A quarantined engine's budget leaves the pool when its last call ends.
+
+### Consequences
+Admin shows each engine's slice on Admin → Engines and Admin → Caches. An engine reserves through the budget its context gives it and implements `Session.trim`. [MEMORY_AND_STATE.md](MEMORY_AND_STATE.md) section 3.1.

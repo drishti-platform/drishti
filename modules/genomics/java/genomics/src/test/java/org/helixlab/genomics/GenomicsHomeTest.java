@@ -130,7 +130,27 @@ class GenomicsHomeTest {
     @Test
     void theTablesAreServedToTheGenomicistsHomeOnly() {
         List<GenomicsHome.Table> tables = home(true).tables();
-        assertThat(tables).extracting(HomeTable::name).containsExactly("genomics_gwas_top", "genomics_manhattan", "genomics_clinvar", "genomics_loads", "genomics_needs");
+        assertThat(tables).extracting(HomeTable::name).containsExactly("genomics_gwas_top", "genomics_manhattan", "genomics_clinvar", "genomics_loads", "genomics_needs", "genomics_cohorts");
         assertThat(tables).allMatch(t -> t.homes().equals(List.of("genomicist")));
+    }
+
+    /** The Home's drawn columns are the server's: the association's evidence chip and p, the ClinVar significance chip, the cohorts, the loads' chip and the new figures. */
+    @Test
+    void theHomeDrawsWhatTheServerComputed() {
+        GenomicsHome h = home(true);
+        Map<String, Object> top = h.gwasTop().get(0);
+        assertThat(top).containsEntry("HIT", "GENOME-WIDE ok").containsEntry("P_TEXT", "9.1e-29").containsEntry("STRENGTH", "1.000 accent");
+        assertThat(h.gwasTop().get(2)).containsEntry("HIT", "SUGGESTIVE warn");
+        assertThat(h.clinvar().get(0)).containsEntry("SIG_CHIP", "PATHOGENIC bad");
+        assertThat(GenomicsHome.significance("Likely benign")).isEqualTo("LIKELY BENIGN ok");
+        assertThat(GenomicsHome.significance("Uncertain significance")).isEqualTo("UNCERTAIN SIGNIFICANCE warn");
+        assertThat(GenomicsHome.significance("")).isEqualTo("UNKNOWN muted");
+        assertThat(h.cohorts()).isNotEmpty().allMatch(r -> r.containsKey("COHORT") && ((Number) r.get("SAMPLES")).intValue() > 0 && ((String) r.get("COMMAND")).startsWith("COHORT "));
+        assertThat(h.loads()).anySatisfy(r -> assertThat(r).containsEntry("STATE_CHIP", "LOADED ok")).anySatisfy(r -> assertThat(r).containsEntry("STATE_CHIP", "NOT LOADED warn"));
+        var m = h.measures();
+        assertThat(m.kpi(null, "COHORTS", Map.of(), LocalDate.now()).orElseThrow()).isEqualTo(h.cohorts().size());
+        assertThat(m.kpi(null, "TRAITS", Map.of(), LocalDate.now())).isEqualTo(OptionalDouble.of(2));
+        assertThat(m.kpi(null, "CLINVAR_NEW", Map.of(), LocalDate.now())).isEqualTo(OptionalDouble.of(1));
+        assertThat(m.kpi(null, "FEEDS", Map.of(), LocalDate.now()).orElseThrow()).isLessThan(m.kpi(null, "FEEDS_ALL", Map.of(), LocalDate.now()).orElseThrow());
     }
 }

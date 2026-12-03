@@ -57,7 +57,25 @@
     root.querySelector('h1').textContent = next.title;
     buttons(root.querySelector('[data-home-viewas]'), root.querySelector('[data-home-viewas-group]'), 'View as', viewAsButtons(next), function (d) { send('viewas', d.value === OWN ? '' : d.value).then(again); });
     buttons(root.querySelector('[data-home-hidden]'), root.querySelector('[data-home-hidden-group]'), 'Hidden', hiddenButtons(next), function (d) { send('show', d.value).then(again); }, true);
+    layoutButtons(next);
     paint(next.view);
+  }
+
+  /* A templated Home's layouts (cockpit, wall, ...): the person's pick is their own state on the server (action layout). */
+  function layoutButtons(d) {
+    var list = (d.layouts || []).length > 1 ? d.layouts.map(function (n) {
+      return { label: n.charAt(0).toUpperCase() + n.slice(1), value: n, pressed: n === d.layout, title: 'Show the ' + n + ' layout of this Home' };
+    }) : [];
+    return buttons(root.querySelector('[data-home-layouts]'), root.querySelector('[data-home-layouts-group]'), 'Layout', list, function (x) {
+      if (x.value !== data.layout) { fetchLayout(x.value, data.home); }
+    });
+  }
+  function fetchLayout(variant, home) {
+    return fetch(drishti_url('/api/home/state'), {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
+      body: JSON.stringify({ action: 'layout', panel: variant, keys: [home] })
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(again);
   }
 
   /* One row of Drishti Elements buttons (a button group); an empty list hides the row. */
@@ -93,8 +111,10 @@
     return (d.hidden || []).map(function (h) { return { label: 'Show ' + h.title, value: h.id, title: 'Bring ' + h.title + ' back' }; });
   }
 
+  var marking = null;
   function paint(view) {
     if (handle) { handle.dispose(); handle = null; }
+    if (marking) { marking.disconnect(); marking = null; }
     host.textContent = '';
     return D.elements.load('drishti-views').then(function () {
       handle = D.elements.views.paint(host, view, {
@@ -106,6 +126,17 @@
         var to = href(e.detail && e.detail.link);
         if (to) { g.location.href = to; }
       });
+      /* a panel whose place says live: true (alerts that come and go) is marked, so the visual snapshots freeze it (tests/snapshots.py); painted
+         lazily, so marked as each appears */
+      var place = (view.layout && view.layout.place) || {};
+      var mark = function () {
+        host.querySelectorAll('[data-panel]').forEach(function (s) {
+          var id = s.getAttribute('data-panel');
+          if (place[id] && place[id].live === true && !s.hasAttribute('data-snapshot-live')) { s.setAttribute('data-snapshot-live', ''); }
+        });
+      };
+      mark();
+      if (g.MutationObserver) { marking = new g.MutationObserver(mark); marking.observe(host, { childList: true, subtree: true }); }
       root.dispatchEvent(new CustomEvent('drishti:home-drawn', { bubbles: true, detail: { panels: data.panels } }));
     });
   }
@@ -154,6 +185,7 @@
 
   buttons(root.querySelector('[data-home-viewas]'), root.querySelector('[data-home-viewas-group]'), 'View as', viewAsButtons(data), function (d) { send('viewas', d.value === OWN ? '' : d.value).then(again); });
   buttons(root.querySelector('[data-home-hidden]'), root.querySelector('[data-home-hidden-group]'), 'Hidden', hiddenButtons(data), function (d) { send('show', d.value).then(again); }, true);
+  layoutButtons(data);
   paint(data.view).then(function () { send('visited'); });       /* one visit per half hour is kept: "Since you were here" */
   D.roleHome = { root: root, paint: paint };
 })(typeof window !== 'undefined' ? window : globalThis);

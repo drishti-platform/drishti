@@ -126,13 +126,36 @@ def _journal(report) -> None:
                                 "key": drill_journal.py_key(Path(str(_CONFIG.rootpath)), report.nodeid), "module": ""})
 
 
+_streak = {"n": 0, "tripped": False}
+
+
+def setup_streak(report) -> bool:
+    """The drill's set-up rule (Fable's i9b design): DRILL_SETUP_ERRORS_MAX (3) set-up errors in a row abort the part: the controller
+    writes the reason to DRILL_ABORT_FILE once and the drill stops the part by its process group. A test that reaches its call resets the
+    count. Returns True when this report tripped it."""
+    limit, path = int(os.environ.get("DRILL_SETUP_ERRORS_MAX") or 0), os.environ.get("DRILL_ABORT_FILE")
+    if not limit or not path or _streak["tripped"]:
+        return False
+    if report.when == "setup" and report.outcome == "failed":
+        _streak["n"] += 1
+    elif report.when == "call":
+        _streak["n"] = 0
+    if _streak["n"] < limit:
+        return False
+    _streak["tripped"] = True
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(f"{limit} set-up errors in a row, the last {_plain(report.nodeid)}\n", encoding="utf-8")
+    return True
+
+
 def pytest_runtest_logreport(report) -> None:
-    """Adds one phase's duration to its file; the controller (or the one process) journals the finished test."""
+    """Adds one phase's duration to its file; the controller (or the one process) journals the finished test and counts set-up errors."""
     _seconds[report.nodeid.split("::", 1)[0]] += float(getattr(report, "duration", 0.0) or 0.0)
     if report.when == "call" and hasattr(report, "wasxfail"):     # an expected-red case (tests/risk_engine_stack.expected_red) is never silent
         (_xpassed if report.outcome == "passed" else _xfailed)[_plain(report.nodeid)] = str(report.wasxfail or "")
     if _CONFIG is not None and not hasattr(_CONFIG, "workerinput"):
         _journal(report)
+        setup_streak(report)
 
 
 def pytest_sessionfinish(session, exitstatus) -> None:

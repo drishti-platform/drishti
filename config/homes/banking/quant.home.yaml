@@ -12,11 +12,54 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# A Home (docs/architecture/ROLE_HOME_SUTRAS.md, 1): a name that roles point to; the screen is the Sutra named below. Never hides anything the distribution has.
+# The quant's Home, made from the generic Home template (docs/architecture/ROLE_HOME_SUTRAS.md 7): trust in the model first, then the day's research.
 home: quant
-title: Quant and analyst
-description: "Model runs, backtests, playground entries, data freshness"
-modules: [ banking ]                       # offered only while these modules are on
-sutra: quant.sutra.yaml                      # the Home screen, built only from library fragments
-arrange: allow                             # allow | locked: whether a person may arrange their own Home (user-can-arrange); an administrator may lock it
-measures: quant.measures.yaml                # what this Home follows
+title: Quant
+description: "The model figures by desk with their history, the backtest that tests them, model runs, the days the data holds"
+modules: [ banking ]
+template: home@1
+arrange: allow
+measures: quant.measures.yaml
+layout: cockpit
+layouts:
+  cockpit:                                  # A: model runs and the backtest first, the desks with their history, the day strips below
+    columns: [5, 4, 3]
+    areas:
+      - "runs backtest attention"
+      - "desks desks changed"
+      - "days visit rail"
+    large:
+      columns: [5, 4, 3, 4]
+      areas:
+        - "runs backtest attention rail"
+        - "desks desks changed visit"
+        - "days days days days"
+    panels:
+      runs: [ model-runs ]
+      backtest: [ backtest ]
+      attention: [ exceptions ]
+      desks: [ desk-limits ]
+      changed: [ changes ]
+      days: [ table-days ]
+      visit: [ activity ]
+      rail: [ needs, health ]
+  wall:                                  # B: the desks the full height, the backtest and the runs beside it
+    columns: [6, 3, 3]
+    areas:
+      - "desks backtest attention"
+      - "desks runs changed"
+      - "days days rail"
+    large:
+      columns: [6, 3, 3, 4]
+      areas:
+        - "desks backtest attention rail"
+        - "desks runs changed rail"
+        - "days days days days"
+    panels:
+      desks: [ desk-limits, book-limits ]
+      backtest: [ backtest ]
+      attention: [ exceptions ]
+      runs: [ model-runs ]
+      changed: [ changes ]
+      days: [ table-days ]
+      rail: [ needs, health, activity ]

@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[2] / "tools"))
 import tmpguard  # noqa: E402
-from tmpguard import pytest_sessionfinish  # noqa: E402,F401 - the session end: its temp folder removed (tools/tmpguard.py)
+from harness_plugin import pytest_sessionfinish  # noqa: E402,F401 - the session end: the lane servers it holds let go of, then its temp folder removed (item 34: this import was missing, so the hook never ran)
 
 tmpguard.install()      # first: every temp path of this session, its workers and its children is inside one folder removed at the end
 import testenv  # noqa: E402
@@ -102,7 +102,7 @@ if os.environ.get(_DATA_OWNER2) != str(os.getpid()):   # a caller's DRISHTI_DATA
     os.environ[_DATA_OWNER2] = str(os.getpid())
     atexit.register(shutil.rmtree, _JDATA, True)
 
-from harness_plugin import pytest_collection_modifyitems, pytest_configure  # noqa: E402,F401 - the hooks: distribution by test (TEST_HARNESS.md)
+from harness_plugin import pytest_collection_modifyitems, pytest_configure, pytest_runtest_teardown  # noqa: E402,F401 - the hooks: distribution by test (TEST_HARNESS.md)
 from worker_fixtures import browsers, pack_views, render_site  # noqa: E402,F401 - the per-worker fixtures (TEST_HARNESS.md)
 import pageload_log  # noqa: E402
 import live_traces  # noqa: E402
@@ -719,7 +719,13 @@ class FakeBackend:
         if path == "/status":
             return {"defaultAdminPasswordInUse": True, "users": 1, "forceChangeOnCreate": False}
         if path == "/caches":
-            return {"memory": {"budgetBytes": 2147483648, "usedBytes": 104857600, "heapMaxBytes": 4294967296, "heapUsedBytes": 1073741824},
+            return {"memory": {"budgetBytes": 2147483648, "usedBytes": 104857600, "heapMaxBytes": 4294967296, "heapUsedBytes": 1073741824,
+                               "pools": [{"pool": "engine.answers", "weight": 20, "limitBytes": 429496729, "usedBytes": 52428800, "members": ["var.answers"]},
+                                         {"pool": "engines", "weight": 0, "limitBytes": 1073741824, "usedBytes": 314572800, "members": ["market-risk"],
+                                          "slices": [{"id": "market-risk", "floorBytes": 268435456, "ceilingBytes": 805306368, "usedBytes": 314572800, "borrowedBytes": 46137344,
+                                                      "how": "floor 0.06 of heap"}]},
+                                         {"pool": "small", "weight": 20, "limitBytes": 429496729, "usedBytes": 1048576, "members": ["a", "b"]}],
+                               "offHeap": [{"pool": "arrow.mapped", "limitBytes": 1073741824, "usedBytes": 536870912}]},
                     "disk": {"freeBytes": 412316860416, "guardBytes": 21474836480, "state": "ok",
                              "folders": [{"name": "var/hot", "usedBytes": 12025908428, "limitBytes": 42949672960, "state": "ok", "oldest": ""}]},
                     "caches": [{"name": "engine", "type": "Layouts and shape fingerprints", "where": "heap", "stats": {"layouts": 12, "fingerprints": 40}},
@@ -1469,6 +1475,10 @@ def _show_everything_in_browsers():
     def cookies(ctx):
         if _SHOW_EVERYTHING["on"]:
             ctx.add_cookies([{"name": "drishti-phone-all", "value": "1", "domain": d, "path": "/"} for d in ("127.0.0.1", "localhost")])
+        lane = sys.modules.get("wb_live")              # this worker's desk user on the lane's common server, once the lane was asked for
+        if lane is not None and lane.worker_cookies() and not getattr(ctx, "_drishti_worker", False):
+            ctx.add_cookies(lane.worker_cookies())
+            ctx._drishti_worker = True
 
     new_context, new_page = Browser.new_context, Browser.new_page
 
@@ -1490,8 +1500,27 @@ def _show_everything_in_browsers():
 
     Browser.new_context, Browser.new_page = wrapped_context, wrapped_page
     Browser._drishti_show_everything = True
+    _sign_in_form_signs_out_the_worker()
     live_traces.install_sync_close()
     _sign_in_waits_like_a_navigation()
+
+
+def _sign_in_form_signs_out_the_worker():
+    """A page that opens the sign-in form is about to sign in as someone (the lane's common server, sign-in on): the worker's own desk
+    session (wb_live.worker_cookies, on every context) is dropped first, or the form would send the signed-in desk user straight on."""
+    from playwright.sync_api import Page
+
+    goto = Page.goto
+
+    def wrapped_goto(self, url, *a, **k):
+        if "/login" in str(url).split("?")[0]:
+            lane = sys.modules.get("wb_live")
+            mine = {c["value"] for c in lane.worker_cookies()} if lane is not None else set()
+            if mine and any(c["name"] == "drishti_session" and c["value"] in mine for c in self.context.cookies()):
+                self.context.clear_cookies(name="drishti_session")      # the worker's own session only: a test's own sign-in stays
+        return goto(self, url, *a, **k)
+
+    Page.goto = wrapped_goto
 
 
 def _sign_in_waits_like_a_navigation():

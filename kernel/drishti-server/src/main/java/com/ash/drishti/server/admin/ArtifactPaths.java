@@ -70,6 +70,49 @@ public final class ArtifactPaths {
         this.tables = tables.toAbsolutePath().normalize();
     }
 
+    /** Drishti's own folder of uploaded BI files (under the data folder), laid out like the BI folder; null until named. */
+    private volatile Path uploadsBi;
+    /** Its folder of uploaded table-layer files, laid out like the table layer's folder. */
+    private volatile Path uploadsTables;
+
+    /**
+     * Names Drishti's own folders of BI files uploaded in Admin. The operator's BI and table folders are never written: an upload lands
+     * here, and the BI folder reads it after the operator's files (an upload wins by path).
+     */
+    public ArtifactPaths withUploads(Path bi, Path tables) {
+        this.uploadsBi = bi == null ? null : bi.toAbsolutePath().normalize();
+        this.uploadsTables = tables == null ? null : tables.toAbsolutePath().normalize();
+        return this;
+    }
+
+    public Path uploadsBi() {
+        return uploadsBi;
+    }
+
+    public Path uploadsTables() {
+        return uploadsTables;
+    }
+
+    /** The upload folder a BI file of {@code subtype} is kept in, or null when none is named. */
+    private Path uploadRoot(String subtype) {
+        return LAYER_KINDS.contains(subtype) ? uploadsTables : uploadsBi;
+    }
+
+    /** Where an upload of a BI file is placed: Drishti's own folder, never the operator's. */
+    public Path uploadFile(String subtype, String name) {
+        Path root = uploadRoot(subtype);
+        if (root == null) {
+            throw new DrishtiException(ErrorCode.ARTIFACT_INVALID, "no folder is named for BI files uploaded in Admin (drishti.admin.bi-uploads-dir)");
+        }
+        return root.resolve(biRel(subtype, name));
+    }
+
+    /** True when {@code file} is one Drishti keeps itself (an upload), false for the operator's or the release's own file. */
+    public boolean isUpload(Path file) {
+        Path f = file.toAbsolutePath().normalize();
+        return uploadsBi != null && f.startsWith(uploadsBi) || uploadsTables != null && f.startsWith(uploadsTables);
+    }
+
     public Path tables() {
         return tables;
     }
@@ -122,6 +165,19 @@ public final class ArtifactPaths {
      * folder, and a new one without a domain goes to {@value #DEFAULT_DOMAIN}.
      */
     public Path biFile(String subtype, String name) {
+        Path site = siteBiFile(subtype, name);
+        Path up = uploadRoot(subtype);
+        if (up != null) {
+            Path mine = up.resolve(biRel(subtype, name));
+            if (Files.isRegularFile(mine)) {
+                return mine;                // an upload wins by path, as the BI folder reads it
+            }
+        }
+        return site;
+    }
+
+    /** As {@link #biFile}, but always the operator's path (read only: Drishti never writes there). */
+    public Path siteBiFile(String subtype, String name) {
         if (LAYER_KINDS.contains(subtype)) {
             return tables.resolve(layerRel(subtype, name));
         }
@@ -140,9 +196,9 @@ public final class ArtifactPaths {
         return LAYER_KINDS.contains(subtype) ? layerRel(subtype, name) : BI_FOLDERS.get(subtype) + "/" + name + "." + subtype + ".yaml";
     }
 
-    /** The area an archive records a BI file under: {@code tables} for the table layer's kinds, {@code bi} for the rest. */
+    /** The area an archive records an uploaded BI file under: {@code uploads-tables} for the table layer's kinds, {@code uploads-bi} for the rest. */
     public static String biArea(String subtype) {
-        return LAYER_KINDS.contains(subtype) ? "tables" : "bi";
+        return LAYER_KINDS.contains(subtype) ? "uploads-tables" : "uploads-bi";
     }
 
     /** The key the BI folder reads a file under ({@code reports/x.report.yaml}, {@code tables/bi/x.table.yaml}), which its problems carry. */
@@ -180,16 +236,20 @@ public final class ArtifactPaths {
         return DEFAULT_DOMAIN + "/" + file;
     }
 
-    /** Resolves a path recorded in an archive back under its area, refusing anything that would leave it. */
+    /**
+     * Resolves a path recorded in an archive back under its area, refusing anything that would leave it. Only Drishti's own areas
+     * ({@code installed}, {@code uploads-bi}, {@code uploads-tables}) can be restored into: an operator's folder is never written.
+     */
     public Path resolve(String area, String rel) {
         Path root = switch (area) {
-            case "packs" -> packs;
             case "installed" -> installed;
-            case "connectors" -> connectors;
-            case "bi" -> bi;
-            case "tables" -> tables;
+            case "uploads-bi" -> uploadsBi;
+            case "uploads-tables" -> uploadsTables;
             default -> throw new DrishtiException(ErrorCode.ARTIFACT_INVALID, "unknown area '" + area + "' in the archive record");
         };
+        if (root == null) {
+            throw new DrishtiException(ErrorCode.ARTIFACT_INVALID, "area '" + area + "' has no folder");
+        }
         Path p = root.resolve(rel).normalize();
         if (!p.startsWith(root) || p.equals(root)) {
             throw new DrishtiException(ErrorCode.ARTIFACT_INVALID, "the archive record points outside " + area + ": " + rel);

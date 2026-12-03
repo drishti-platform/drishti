@@ -103,7 +103,7 @@ class ConnectorManagerTest {
         Files.writeString(pack.resolve("pack.yaml"), packYaml);
         files = new ConnectorFiles(dir.resolve("connectors"));
         if (connectorFile != null) {
-            files.write(connectorFile, connectorText);
+            com.ash.drishti.server.SiteFiles.write(files, connectorFile, connectorText);
         }
         MockEnvironment env = new MockEnvironment().withProperty("drishti.packs.dir", dir.resolve("packs").toString())
                 .withProperty("drishti.packs.loaded", "risk").withProperty("THE_URL", "db://from-env");
@@ -120,7 +120,34 @@ class ConnectorManagerTest {
         registry = new SourceRegistry(List.of(proto), props, new JsonCodec());
         ConnectionProbe probe = new ConnectionProbe(List.of(proto), new JsonCodec());
         manager = new ConnectorManager(files, registry, props, packs, env, new SettingCatalogue(List.of(proto)), probe, 2, 5);
+        ledger.clear();
+        manager.switchboard(board);
+        manager.overrideWriter((n, d, removed, why, who) -> manager.overrides().set(com.ash.drishti.identity.OverrideStore.CONNECTOR, n, d, removed, why, who));
     }
+
+    /** The switch ledger's connector entries (i9b lane C). */
+    private final Map<String, com.ash.drishti.identity.SwitchLedger.Entry> ledger = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** What Admin's controller records in the switch ledger for a connector (i9b lane C). */
+    private final ConnectorManager.Recorder admin = (name, on, reason, actor) -> ledger.put(name,
+            new com.ash.drishti.identity.SwitchLedger.Entry("connector", name, "*", on, reason, actor, ledger.size() + 1, "n-aaaaaaaaaa", java.time.Instant.now()));
+
+    private final com.ash.drishti.server.switches.Switchboard board = new com.ash.drishti.server.switches.Switchboard() {
+        @Override
+        public java.util.Optional<com.ash.drishti.identity.SwitchLedger.Entry> engine(String id) {
+            return java.util.Optional.empty();
+        }
+
+        @Override
+        public java.util.Optional<com.ash.drishti.identity.SwitchLedger.Entry> connector(String name) {
+            return java.util.Optional.ofNullable(ledger.get(name));
+        }
+
+        @Override
+        public String node() {
+            return "n-aaaaaaaaaa";
+        }
+    };
 
     private static final String PACK = "pack: risk\nkinds: [trade]\nroutes:\n  trade: risk-db\nconnectors:\n  risk-db:\n    plugin: fake\n    kinds: [trade]\n"
             + "    settings:\n      url: db://pack-default\n";
@@ -161,9 +188,11 @@ class ConnectorManagerTest {
         assertThat(registry.applied("risk-db").get().settings()).containsEntry("url", "db://mine").containsEntry("pool", "9");
         build(dir, PACK_CHANGED + "      pool: '9'\n", "risk-db", "template: risk\nsettings:\n  url: db://mine\n", Map.of());
         assertThat(registry.applied("risk-db").get().settings()).containsEntry("url", "db://mine");    // the site's key still wins
+        assertThat(Files.readString(files.file("risk-db"))).as("the operator's file is never written").contains("db://mine");
+        manager.save("risk-db", "template: risk\nsettings:\n  url: db://admin\n", (String) manager.detail("risk-db").get("etag"), false);
+        assertThat(registry.applied("risk-db").get().settings()).containsEntry("url", "db://admin");           // the Admin override wins over the site file
         manager.reset("risk-db", null);
-        assertThat(files.exists("risk-db")).isFalse();
-        assertThat(registry.applied("risk-db").get().settings()).containsEntry("url", "db://pack-v2").containsEntry("pool", "9");
+        assertThat(registry.applied("risk-db").get().settings()).containsEntry("url", "db://mine").containsEntry("pool", "9");      // the site file and the template decide again
         assertThat(manager.detail("risk-db").get("templateChanged")).isNull();
     }
 
@@ -204,13 +233,13 @@ class ConnectorManagerTest {
     void aChangedFileRestartsOnlyThatConnectorANewFileStartsOneADeletedFileStopsIt(@TempDir Path dir) throws Exception {
         build(dir, PACK, "other", "plugin: fake\nsettings:\n  url: db://other\n", Map.of());
         Fake.LOG.clear();
-        files.write("risk-db", "plugin: fake\nsettings:\n  url: db://changed\n");
+        com.ash.drishti.server.SiteFiles.write(files, "risk-db", "plugin: fake\nsettings:\n  url: db://changed\n");
         assertThat(manager.scan()).containsExactly("risk-db");
         assertThat(Fake.LOG).containsExactly("close:db://pack-default", "start:risk-db:db://changed");   // "other" untouched
         assertThat(manager.scan()).isEmpty();                                                          // nothing more to do
 
         Fake.LOG.clear();
-        files.write("brand-new", "plugin: fake\nsettings:\n  url: db://new\n");
+        com.ash.drishti.server.SiteFiles.write(files, "brand-new", "plugin: fake\nsettings:\n  url: db://new\n");
         assertThat(manager.scan()).containsExactly("brand-new");
         assertThat(registry.plugin("brand-new")).isPresent();
 
@@ -223,7 +252,7 @@ class ConnectorManagerTest {
     @Test
     void deletingAPackConnectorsFileBringsTheTemplateBack(@TempDir Path dir) throws Exception {
         build(dir, PACK, null, null, Map.of());
-        files.write("risk-db", "plugin: fake\nsettings:\n  url: db://site\n");
+        com.ash.drishti.server.SiteFiles.write(files, "risk-db", "plugin: fake\nsettings:\n  url: db://site\n");
         manager.scan();
         Files.delete(files.file("risk-db"));
         manager.scan();
@@ -234,7 +263,7 @@ class ConnectorManagerTest {
     void aBadFileKeepsTheLastGoodConfigurationAndShowsTheProblem(@TempDir Path dir) throws Exception {
         build(dir, PACK, "other", "plugin: fake\nsettings:\n  url: db://good\n", Map.of());
         Fake.LOG.clear();
-        files.write("other", "plugin: fake\nbogus: 1\n");
+        com.ash.drishti.server.SiteFiles.write(files, "other", "plugin: fake\nbogus: 1\n");
         assertThat(manager.scan()).isEmpty();
         assertThat(Fake.LOG).isEmpty();                                                       // nothing stopped
         assertThat(registry.plugin("other")).isPresent();
@@ -243,12 +272,12 @@ class ConnectorManagerTest {
         assertThat(manager.healthSummary().get("badFiles").toString()).contains("other");
         assertThat(manager.fileProblems()).containsKey("other");
 
-        files.write("other", "plugin: fake\nsettings:\n  url: ${NOT_SET_ANYWHERE}\n");          // an unset variable is a problem too, not a crash
+        com.ash.drishti.server.SiteFiles.write(files, "other", "plugin: fake\nsettings:\n  url: ${NOT_SET_ANYWHERE}\n");          // an unset variable is a problem too, not a crash
         manager.scan();
         assertThat(manager.fileProblems().get("other")).contains("environment variable that is not set");
         assertThat(registry.applied("other").get().settings()).containsEntry("url", "db://good");
 
-        files.write("other", "plugin: fake\nsettings:\n  url: ${THE_URL}\n");                 // fixed: the problem clears, placeholders are resolved
+        com.ash.drishti.server.SiteFiles.write(files, "other", "plugin: fake\nsettings:\n  url: ${THE_URL}\n");                 // fixed: the problem clears, placeholders are resolved
         manager.scan();
         assertThat(manager.fileProblems()).doesNotContainKey("other");
         assertThat(registry.applied("other").get().settings()).containsEntry("url", "db://from-env");
@@ -260,7 +289,7 @@ class ConnectorManagerTest {
         manager.startWatching();
         try {
             assertThat(manager.watchState()).isIn("POLLING", "WATCHING");
-            files.write("risk-db", "plugin: fake\nsettings:\n  url: db://edited-live\n");
+            com.ash.drishti.server.SiteFiles.write(files, "risk-db", "plugin: fake\nsettings:\n  url: db://edited-live\n");
             long end = System.currentTimeMillis() + 10_000;
             while (System.currentTimeMillis() < end && !registry.applied("risk-db").get().settings().get("url").equals("db://edited-live")) {
                 Thread.sleep(50);
@@ -298,8 +327,9 @@ class ConnectorManagerTest {
         assertThatThrownBy(() -> manager.save("x", "plugin: fake\nsettings: {url: u, password: '${X:fallback}'}\n", null, false)).hasMessageContaining("never written");
         manager.save("x", "plugin: fake\nsettings: {url: u, password: '${DB_PW}'}\n", null, false);
         manager.save("y", "plugin: fake\nsettings: {url: u, password: 'file:/run/secrets/pw'}\n", null, false);
-        assertThat(files.exists("x")).isTrue();
-        assertThat(files.exists("y")).isTrue();
+        assertThat(manager.overrides().find("connector", "x")).as("the edit is an override row").isPresent();
+        assertThat(manager.overrides().find("connector", "y")).isPresent();
+        assertThat(files.exists("x")).as("no connector file is written").isFalse();
         // a hand-edited file with a literal secret still loads (the file watcher is lenient) but is warned about
         assertThat(manager.validateText("z", "plugin: fake\nsettings: {url: u, password: hunter2}\n")).extracting(ConnectorManager.Problem::level).contains("error");
     }
@@ -329,23 +359,26 @@ class ConnectorManagerTest {
         assertThatThrownBy(() -> manager.save("lake", "plugin: fake\nsettings:\n  url: u3\n", v1, false))        // someone else saved in between
                 .satisfies(e -> assertThat(((DrishtiException) e).errorCode()).isEqualTo(ErrorCode.CONNECTOR_CONFLICT))
                 .hasMessageContaining("changed since you read it");
-        assertThat(files.read("lake").settings()).containsEntry("url", "u2");
+        assertThat(manager.effective("lake").get().settings()).containsEntry("url", "u2");
+        assertThat(files.read("lake").settings()).as("the operator's file is as it was").containsEntry("url", "u1");
     }
 
     @Test
     void everySaveKeepsTheEarlierTextAndRestoreBringsItBack(@TempDir Path dir) throws Exception {
         build(dir, PACK, "lake", "plugin: fake\nsettings:\n  url: u1\n", Map.of());
         String v = (String) manager.detail("lake").get("etag");
-        var c = manager.save("lake", "plugin: fake\nsettings:\n  url: u2\n", v, false);
+        manager.save("lake", "plugin: fake\nsettings:\n  url: u2\n", v, false);
+        var c = manager.save("lake", "plugin: fake\nsettings:\n  url: u3\n", (String) manager.detail("lake").get("etag"), false);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> history = (List<Map<String, Object>>) manager.detail("lake").get("history");
-        assertThat(history).hasSize(1);
-        String id = (String) history.get(0).get("id");
-        assertThat(manager.revisionText("lake", id)).contains("u1");
+        assertThat(history).hasSize(2);                                                              // newest first
+        String id = (String) history.get(1).get("id");
+        assertThat(manager.revisionText("lake", id)).contains("u2");
         manager.restore("lake", id, (String) c.detail().get("etag"), false);
-        assertThat(files.read("lake").settings()).containsEntry("url", "u1");
-        assertThat(registry.applied("lake").get().settings()).containsEntry("url", "u1");              // and it is live
-        assertThatThrownBy(() -> manager.revisionText("lake", "20200101T000000000")).hasMessageContaining("no kept version");
+        assertThat(manager.effective("lake").get().settings()).containsEntry("url", "u2");
+        assertThat(registry.applied("lake").get().settings()).containsEntry("url", "u2");              // and it is live
+        assertThat(files.read("lake").settings()).as("the operator's file is as it was").containsEntry("url", "u1");
+        assertThatThrownBy(() -> manager.revisionText("lake", "999999")).hasMessageContaining("no kept version");
     }
 
     /**
@@ -355,16 +388,16 @@ class ConnectorManagerTest {
     @Test
     void anEnabledPlaceholderIsListedAsItResolvesAndABadOneIsRefused(@TempDir Path dir) throws Exception {
         build(dir, PACK, "other", "plugin: fake\nsettings:\n  url: db://good\n", Map.of());
-        files.write("other", "plugin: fake\nenabled: \"${QA4_UNSET:false}\"\nsettings:\n  url: db://good\n");
+        com.ash.drishti.server.SiteFiles.write(files, "other", "plugin: fake\nenabled: \"${QA4_UNSET:false}\"\nsettings:\n  url: db://good\n");
         manager.scan();
         assertThat(manager.summary("other")).containsEntry("state", "DISABLED").containsEntry("enabled", false);
         assertThat(registry.plugin("other")).isEmpty();
 
-        files.write("other", "plugin: fake\nenabled: \"${QA4_UNSET:TRUE}\"\nsettings:\n  url: db://good\n");
+        com.ash.drishti.server.SiteFiles.write(files, "other", "plugin: fake\nenabled: \"${QA4_UNSET:TRUE}\"\nsettings:\n  url: db://good\n");
         manager.scan();
         assertThat(manager.summary("other")).containsEntry("state", "RUNNING").containsEntry("enabled", true);
 
-        files.write("other", "plugin: fake\nenabled: \"${QA4_UNSET:nope}\"\nsettings:\n  url: db://good\n");
+        com.ash.drishti.server.SiteFiles.write(files, "other", "plugin: fake\nenabled: \"${QA4_UNSET:nope}\"\nsettings:\n  url: db://good\n");
         manager.scan();
         assertThat(manager.fileProblems().get("other")).contains("'enabled' is true or false").contains("not 'nope'")
                 .contains("${QA4_UNSET:nope} resolves to it");
@@ -378,30 +411,38 @@ class ConnectorManagerTest {
     void disablingOrDeletingAConnectorPacksUseNeedsConfirmation(@TempDir Path dir) throws Exception {
         build(dir, PACK, "solo", "plugin: fake\nsettings:\n  url: u\n", Map.of());
         // risk-db is used by pack risk for kind trade
-        assertThatThrownBy(() -> manager.setEnabled("risk-db", false, null, false)).isInstanceOf(DrishtiException.class)
+        assertThatThrownBy(() -> manager.setEnabled("risk-db", false, "audit", "ann", false, admin)).isInstanceOf(DrishtiException.class)
                 .hasMessageContaining("pack risk (trade)").hasMessageContaining("confirm=true");
         assertThat(registry.plugin("risk-db")).isPresent();
-        manager.setEnabled("risk-db", false, null, true);
+        assertThat(ledger).as("nothing recorded when refused").isEmpty();
+        manager.setEnabled("risk-db", false, "audit", "ann", true, admin);
         assertThat(registry.plugin("risk-db")).isEmpty();
         assertThat(manager.summary("risk-db")).containsEntry("state", "DISABLED").containsEntry("enabled", false);
-        assertThat(files.text("risk-db")).contains("enabled: false").doesNotContain("db://pack-default"); // the override holds only the switch
-        manager.setEnabled("risk-db", true, null, false);                                              // switching on never needs confirming
+        assertThat(ledger.get("risk-db")).extracting(com.ash.drishti.identity.SwitchLedger.Entry::on, com.ash.drishti.identity.SwitchLedger.Entry::reason,
+                com.ash.drishti.identity.SwitchLedger.Entry::actor).containsExactly(false, "audit", "ann");
+        assertThat(files.exists("risk-db")).as("the switch is a ledger entry: no connector file is written").isFalse();
+        manager.scan();
+        assertThat(registry.plugin("risk-db")).as("a scan keeps the ledger's switch").isEmpty();
+        manager.setEnabled("risk-db", true, "back", "ann", false, admin);                                     // switching on never needs confirming
         assertThat(registry.plugin("risk-db")).isPresent();
-        assertThat(files.exists("risk-db") ? files.text("risk-db") : "").doesNotContain("enabled: false");
+        assertThat(files.exists("risk-db")).isFalse();
 
         // a connector no pack uses is deleted freely; a pack's connector is reset or disabled, never deleted
-        assertThat(manager.delete("solo", null, false).detail()).containsEntry("deleted", true);
+        var gone = manager.delete("solo", null, false, "", "", admin).detail();
+        assertThat(gone).containsEntry("deleted", true);
+        assertThat(gone.get("message").toString()).contains("switched off and hidden").contains("remove that file");
         assertThat(registry.plugin("solo")).isEmpty();
-        assertThat(files.history("solo")).hasSize(1);
-        assertThatThrownBy(() -> manager.delete("risk-db", null, true)).hasMessageContaining("comes from a pack").hasMessageContaining("disable it");
-        assertThatThrownBy(() -> manager.delete("nothing", null, true)).satisfies(e -> assertThat(((DrishtiException) e).errorCode()).isEqualTo(ErrorCode.CONNECTOR_NOT_FOUND));
+        assertThat(files.exists("solo")).as("the operator's file stays: the connector is switched off and hidden").isTrue();
+        assertThat(manager.defined("solo")).isFalse();
+        assertThat(manager.delete("risk-db", null, true, "", "", admin).detail().get("message").toString()).contains("switched off and hidden").contains("pack");
+        assertThatThrownBy(() -> manager.delete("nothing", null, true, "", "", admin)).satisfies(e -> assertThat(((DrishtiException) e).errorCode()).isEqualTo(ErrorCode.CONNECTOR_NOT_FOUND));
     }
 
     @Test
     void aFileUsedByAPackThroughARouteIsProtectedToo(@TempDir Path dir) throws Exception {
         build(dir, "pack: risk\nkinds: [trade]\nconnectors: [lake-x]\nroutes:\n  trade: lake-x\n", "lake-x", "plugin: fake\nsettings:\n  url: u\n", Map.of());
-        assertThatThrownBy(() -> manager.delete("lake-x", null, false)).hasMessageContaining("pack risk (trade)");
-        manager.delete("lake-x", null, true);
+        assertThatThrownBy(() -> manager.delete("lake-x", null, false, "", "", admin)).hasMessageContaining("pack risk (trade)");
+        manager.delete("lake-x", null, true, "", "", admin);
         assertThat(registry.plugin("lake-x")).isEmpty();
     }
 
@@ -410,11 +451,11 @@ class ConnectorManagerTest {
         build(dir, PACK, null, null, Map.of());
         manager.save("risk-db", "plugin: fake\nsettings:\n  url: db://mine\n", (String) manager.detail("risk-db").get("etag"), false);
         manager.reset("risk-db", null);
-        assertThat(files.exists("risk-db")).isFalse();                                       // the override is removed: the template is in force
+        assertThat(files.exists("risk-db")).isFalse();                                       // no file was ever written; the override is withdrawn: the template is in force
         assertThat(manager.effective("risk-db").get().settings()).containsEntry("url", "db://pack-default");
         assertThat(registry.applied("risk-db").get().settings()).containsEntry("url", "db://pack-default");
-        assertThat(files.history("risk-db").stream().map(r -> files.revisionText("risk-db", r.id())).toList()).anyMatch(t -> t.contains("db://mine"));
-        assertThatThrownBy(() -> manager.reset("solo-none", null)).hasMessageContaining("no template to go back to");
+        assertThat(manager.overrides().history("connector", "risk-db").stream().map(r -> r.document()).toList()).anyMatch(t -> t.contains("db://mine"));
+        assertThatThrownBy(() -> manager.reset("solo-none", null)).hasMessageContaining("no template or Admin override to go back from");
     }
 
     @Test

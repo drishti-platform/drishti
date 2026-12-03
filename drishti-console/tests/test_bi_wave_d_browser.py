@@ -28,14 +28,12 @@ from collections import defaultdict
 
 import pytest
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18798")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17798")
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import chart, clean, settled, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL, trade  # noqa: E402
+from bi_report_stack import trade  # noqa: E402
 import select_helpers  # noqa: E402
 
 DAY = "2026-10-08"
@@ -60,7 +58,7 @@ model: fp-desk
 version: 1.0.0
 title: Desk with field parameters
 tables:
-  trade: { table: banking.trades_basic_trade, role: fact }
+  trade: { table: bi.test_trades_basic_trade, role: fact }
 measures:
   MTM:      { expr: "sum(trade.MTM)" }
   NOTIONAL: { expr: "sum(trade.NOTIONAL)" }
@@ -80,13 +78,7 @@ class WaveDStack(bi_report_stack.ReportStack):
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    try:
-        s = WaveDStack(tmp_path_factory.mktemp("waved"), delta_root="").start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = WaveDStack(tmp_path_factory).start()
     yield s
     s.close()
 
@@ -143,7 +135,7 @@ def new_report(page, body, title):
 
 
 def open_designer(page, rid):
-    page.goto(CONSOLE_URL + "/bi/design/" + rid)
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/design/" + rid)
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
 
 
@@ -173,7 +165,7 @@ def test_the_studio_wells_offer_field_parameters_and_the_slicer_switches_the_cha
     page.click("[data-save]")
     expect(page.locator("[data-status]")).to_have_text("Saved", timeout=20000)
     # the viewer (the author's own draft): the parameter slicer switches the field and the measure the chart draws
-    page.goto(CONSOLE_URL + "/bi/r/" + rid)
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/r/" + rid)
     page.wait_for_selector("[data-ready=yes]", state="attached", timeout=30000)
     settled(page)
     assert drawn(page, vid) == sums("desk", "mtm")

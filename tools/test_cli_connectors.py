@@ -154,7 +154,20 @@ class Connector(ServerCase):
         Fake.routes[("POST", self.base + "/trading-lake/reset")] = {"state": "RUNNING"}
         code, out, _ = run("connector", "reset", "trading-lake", "--server", self.url)
         self.assertEqual(0, code)
-        self.assertIn("back to the pack's default", out)
+        self.assertIn("Admin override is withdrawn", out)
+
+    def test_export_prints_the_override_and_the_tool_writes_the_file(self):
+        Fake.routes[("GET", self.base + "/trading-lake")] = dict(DETAIL, layers={"override": {"text": "settings:\n  root: /x\n"}})
+        code, out, _ = run("connector", "export", "trading-lake", "--server", self.url)
+        self.assertEqual(0, code)
+        self.assertIn("root: /x", out)
+        target = pathlib.Path(__file__).resolve().parent / "_export_test.yaml"
+        try:
+            code, out, _ = run("connector", "export", "trading-lake", "--effective", "--out", str(target), "--server", self.url)
+            self.assertEqual(0, code)
+            self.assertIn("plugin: \"delta\"", target.read_text(encoding="utf-8"))
+        finally:
+            target.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

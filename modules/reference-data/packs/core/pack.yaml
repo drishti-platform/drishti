@@ -167,6 +167,27 @@ connectors:
       mode.trader: effective
       mode.calendar: effective
       mode.clearing-account: effective
+      layout:
+        counterparty:
+          search: true
+        counterparty-group:
+          search: true
+        issuer:
+          search: true
+        ccp:
+          search: true
+        legal-entity:
+          search: true
+        book:
+          search: true
+        desk:
+          search: true
+        trader:
+          search: true
+        calendar:
+          search: true
+        clearing-account:
+          search: true
 routes:
   counterparty: reference-store
   counterparty-group: reference-store

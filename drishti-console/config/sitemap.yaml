@@ -117,10 +117,10 @@ menus:
       - title: Learn
         items:
           - { id: tutorials, href: /help/tutorials, icon: mortarboard, label: Tutorials, desc: "{tutorials} hands-on tutorials, a picture of every step", requires: [feature:build] }
-          - { id: schema-to-pack, href: /help/build-guide#8-the-pack-designer-create--new-pack, icon: diagram-3, label: Pack designer guide, desc: "From JSON Lines files to a deployed module: the six steps", requires: [feature:build] }
-          - { id: screen-designer, href: /help/rachana-reference#screen-designer-and-the-build-workbench, icon: bounding-box, label: Screen designer guide, desc: "From JSON files to a screen: the canvas, step by step", requires: [feature:build] }
-          - { id: sutra-guide, href: /help/build-guide#11-what-a-sutra-is-and-when-one-applies, icon: journal-code, label: Screen developer guide, desc: "Writing a screen (a Sutra) end to end, by example", requires: [feature:build] }
-          - { id: panels, href: /help/rachana-reference#panels-the-twenty-two-kinds-and-developing-a-new-one, icon: grid-1x2, label: Panel kinds, desc: "The 22 panel kinds, one entry each", requires: [feature:build] }
+          - { id: schema-to-pack, href: /help/build-guide-designer, icon: diagram-3, label: Pack designer guide, desc: "From JSON Lines files to a deployed module: the six steps", requires: [feature:build] }
+          - { id: screen-designer, href: /help/rachana-reference-designer, icon: bounding-box, label: Screen designer guide, desc: "From JSON files to a screen: the canvas, step by step", requires: [feature:build] }
+          - { id: sutra-guide, href: /help/build-guide-designer#11-what-a-sutra-is-and-when-one-applies, icon: journal-code, label: Screen developer guide, desc: "Writing a screen (a Sutra) end to end, by example", requires: [feature:build] }
+          - { id: panels, href: /help/rachana-reference-kinds, icon: grid-1x2, label: Panel kinds, desc: "The 22 panel kinds, one entry each", requires: [feature:build] }
           - { id: rachana-reference, href: /help/rachana-reference, icon: book, label: Screen language reference, desc: "Rachana, the screen language: every key, panel option, format and problem code", requires: [feature:build] }
           - { id: pack-guide, href: /help/build-guide, icon: box-seam, label: Packs and screens guide, desc: "Bring a new domain in, step by step", requires: [feature:build] }
           - { id: elements-gallery, href: /elements, icon: puzzle, label: Elements gallery, desc: "Every {product} Elements component live: its options, code, events, API and accessibility", match: /elements, requires: [feature:build] }
@@ -170,7 +170,7 @@ menus:
         items:
           - { id: help-centre, href: /help, icon: question-circle, label: Help centre, desc: "Guides, concepts and reference (F1)", match: /help }
           - { id: knowledge, href: /what, icon: lightbulb, label: Knowledge, desc: "Market risk, counterparty risk and more, in plain words · WHAT <term>", requires: [word:WHAT] }
-          - { id: install, href: /help/operations#2-install-and-run-on-one-machine, icon: flag, label: Install and run, desc: From nothing to your first view }
+          - { id: install, href: /help/operations-start#2-install-and-run-on-one-machine, icon: flag, label: Install and run, desc: From nothing to your first view }
           - { id: release-notes, href: /help/release-notes, icon: tag, label: "What's new", desc: "The release notes: what changed in each release" }
           - { id: about, href: /about, icon: info-circle, label: "About {product}", desc: "Version, licence and credits", match: /about }
           - { id: competitive-analysis, href: /help/competitive-analysis, icon: binoculars, label: Competitive analysis, desc: "Vendor by vendor: banking and risk, and data platforms · internal, administrators only", requires: [admin] }
@@ -211,7 +211,6 @@ help-sections:
 in-context:
   /: "the brand at the left of the top bar (Home)"
   /home: "the brand at the left of the top bar (Home): the person's Home, by role (the picker beside its title chooses another Home; an administrator may view as any)"
-  /home/trading/view-as: "the Trading landing (the View as picker beside its title; keeps the choice, then returns Home)"
   /help/configuration: "Admin → Configuration (the reference) and Help → Operate"
   /help/developer: "Help centre"
   /help/examples: "Help centre and the terminal's examples"
@@ -243,5 +242,5 @@ in-context:
 not-pages: [/about/competitive, /admin, /admin/commands, /asof, /auth/oidc/callback, /auth/oidc/login, /bi, /bi/explore, /bi/model-api/consumers,
             /bi/model-api/dataset, /bi/model-api/datasets, /bi/model-api/fields, /bi/model-api/roles, /bi/notebook/status, /bi/python/status,
             /bi/transform/snippets, /build/binding, /build/pack/new, /build/reviews, /build/shape, /build/tables/workspaces, /datamap/data, /designer,
-            /dist/status, /favicon.ico, /go, /healthz, /healthz/backend, /lens/leave, /login, /logout, /manifest.webmanifest, /pyconsole,
+            /dist/status, /favicon.ico, /go, /healthz, /healthz/backend, /help/address, /lens/leave, /login, /logout, /manifest.webmanifest, /pyconsole,
             /readyz, /render/demo, /render/demo/start, /review/changes, /studio, /studio/schema]

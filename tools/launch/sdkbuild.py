@@ -87,15 +87,24 @@ def _version(root: Path) -> str:
     return m.group(1)
 
 
-def local_maven_repository(env: dict | None = None) -> Path:
-    """The local Maven repository the pinned products are taken from: ``DRISHTI_LOCAL_MAVEN_REPO``, else the ``-Dmaven.repo.local`` in
-    ``MAVEN_ARGS``, else ``~/.m2/repository``."""
+def configured_maven_repository(env: dict | None = None) -> Path | None:
+    """The local Maven repository the environment names, or None: ``DRISHTI_LOCAL_MAVEN_REPO``, else the ``-Dmaven.repo.local`` of ``MAVEN_ARGS`` or
+    ``MAVEN_OPTS`` (the drill sets the latter). Never ``~/.m2``."""
     import os
     env = os.environ if env is None else env
     if env.get("DRISHTI_LOCAL_MAVEN_REPO"):
         return Path(env["DRISHTI_LOCAL_MAVEN_REPO"]).expanduser()
-    m = re.search(r"-Dmaven\.repo\.local=(\S+)", env.get("MAVEN_ARGS", ""))
-    return Path(m.group(1)).expanduser() if m else Path.home() / ".m2" / "repository"
+    for name in ("MAVEN_ARGS", "MAVEN_OPTS"):
+        m = re.search(r"-Dmaven\.repo\.local=(\S+)", env.get(name, ""))
+        if m:
+            return Path(m.group(1)).expanduser()
+    return None
+
+
+def local_maven_repository(env: dict | None = None) -> Path:
+    """The local Maven repository the pinned products are taken from: ``configured_maven_repository``, else ``~/.m2/repository`` (the owner's
+    interactive default; a drill or lane always configures one)."""
+    return configured_maven_repository(env) or Path.home() / ".m2" / "repository"
 
 
 def pinned_versions(root: Path) -> dict[str, str]:
@@ -280,7 +289,7 @@ def build_sdk(a, env: dict | None = None) -> int:
             return 1
     try:
         jar = javacmd.server_jar(None, home)
-    except javacmd.JarError:
+    except javacmd.ResolveError:
         jar = None
         say(f"no server jar in {home / 'lib'}: the SDK has no kernel-libraries.txt (python tools/drishti.py build jar, then build sdk again)")
     files = assemble(home, sdk, jar, lenient=no_maven)

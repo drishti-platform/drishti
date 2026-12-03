@@ -24,7 +24,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ash.drishti.server.security.TokenVerifier;
-import java.nio.file.Files;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,7 +36,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * An engine switched off and on over the API, on a whole server (ADMIN_GUIDE.md sections 5, 6, 8 and 11): the engines' files are the
  * jar's copies (no site folder in the test's working directory), so a change is live; off, the engine's API answers 404 DRS-1020 naming it
  * and the about answer says it runs nowhere; a dependency refuses with words (409 DRS-1021); only an administrator may change an engine;
- * the change is written to the engine's file in the engines folder and kept in History.
+ * the change is recorded in the switch ledger for this node (no engine file is written) and kept in History.
  */
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
@@ -51,6 +50,7 @@ class EngineApiTest {
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier tokens;
     @Autowired EngineRegistry registry;
+    @Autowired com.ash.drishti.identity.SwitchLedger ledger;
 
     private String as(String user, String... roles) {
         return "Bearer " + tokens.mint(user, List.of(roles), 300);
@@ -84,9 +84,13 @@ class EngineApiTest {
             mvc.perform(get("/api/v1/risk/sensitivities").param("scope", "BANK").header("Authorization", as("tina", "trader")))
                     .andExpect(result -> assertThat(result.getResponse().getContentAsString()).doesNotContain("DRS-1020"));
             mvc.perform(get("/public/about")).andExpect(jsonPath("$.engines[?(@.id == 'frtb-sa')].cluster").value(false));
-            String file = Files.readString(registry.files().file(registry.entry("frtb-sa")));
-            assertThat(file).contains("enabled: ${DRISHTI_FRTB_ENABLED:false}").contains("by: \"drishti-dev-admin\"")
-                    .contains("reason: \"capital moves to node var-1\"").contains("default-risk-kind: default-risk");
+            assertThat(registry.files().file(registry.entry("frtb-sa"))).as("Admin never writes an engine file").doesNotExist();
+            var entry = registry.ledgerEntry("frtb-sa").orElseThrow();
+            assertThat(entry.on()).isFalse();
+            assertThat(entry.actor()).isEqualTo("drishti-dev-admin");
+            assertThat(entry.reason()).isEqualTo("capital moves to node var-1");
+            assertThat(entry.grantee()).as("an engine is switched for this node").startsWith("n-");
+            assertThat(ledger.find(com.ash.drishti.identity.SwitchLedger.ENGINE, "frtb-sa", entry.grantee())).contains(entry);
         } finally {
             change(admin, "{\"reason\":\"back\",\"changes\":[{\"engine\":\"frtb-sa\",\"on\":true}]}").andExpect(status().isOk());
         }

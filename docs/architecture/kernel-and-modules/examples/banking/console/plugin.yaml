@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (design, not built): console/plugin.yaml inside banking-3.0.0.dmod, format 2 (docs/architecture/KERNEL_AND_MODULES.md sections
+# EXAMPLE (a sample file, not shipped): console/plugin.yaml inside banking-3.0.0.dmod, format 2 (docs/architecture/KERNEL_AND_MODULES.md sections
 # 4.7 and 9). Today's drishti-console/plugins/banking/plugin.yaml (format 1) lists `routers:` that FastAPI includes at import; format 2
 # DECLARES every page and every API pass-through instead, so the kernel's live route table owns them and can withdraw them (section 12).
 # One way: format 1 is read for one release with a deprecation line in Health, then refused (plugin-api >=2).
@@ -21,10 +21,10 @@
 #   * the ~35 /api/var/**, /api/exposure/**, /api/frtb/**, /api/simm/**, /api/smat/**, /api/play/** pass-throughs -> `api.proxy` entries
 #     (no Python at all: the kernel's proxy forwards as the person; streamed workbooks and Arrow answers keep their media types);
 #   * the ~20 pages (/var, /exposure, /frtb, /simm, /smat, /play, /mcube, /predeal, /var/backtesting ...) -> `routes` entries, each a
-#     composed page (page:), declarative only (KERNEL_AND_MODULES.md section 14.2.1): no console handler, the page's data comes from the
+#     composed page (page:), declarative only (KERNEL_AND_MODULES.md section 4.7): no console handler, the page's data comes from the
 #     module's API through the proxy, and scope words (VAR DESK RATES) are parsed by the module's REST API on the kernel, so the same file
-#     is hosted by today's console in i2 and by the Spring Boot console in i4 without a change;
-#   * the home landings and Pivot panes -> `slots` (home.landing, pivot.top, pivot.below);
+#     is hosted by the console without a change;
+#   * the Pivot panes -> `slots` (pivot.top, pivot.below);
 #   * the typed commands (VAR DESK RATES -> the explorer) -> `words` with a grammar.
 format: 2
 module: banking
@@ -96,11 +96,8 @@ home:                           # module.yaml's Home cards, now pointing at rout
       - { title: VaR of the bank, route: var-explorer, params: { scope: BANK }, icon: shield-check }
       - { title: VaR of the rates desk, route: var-explorer, params: { scope: "DESK RATES" }, icon: bar-chart-line }
       - { title: Exposure of a counterparty, route: exposure, params: { scope: "CPTY:CP-ALDERSHOT" }, icon: graph-up }
-    landing: { slot: home.landing, template: home_risk_landing.html }
-  trading: { landing: { slot: home.landing, template: home_trading_landing.html } }
-  market:  { landing: { slot: home.landing, template: home_market_landing.html }, requires: [module:capitalmarkets] }
 
-slots:                          # today's screens.pivot (top, below) and the entity panels the VaR view augmenter feeds
+slots:                          # the screens.pivot (top, below) and the entity panels the VaR view augmenter feeds
   - { slot: pivot.top,   when: { lens: mr }, template: _mr_lens.html, assets: [css/drishti_mr-lens.css, js/drishti_mr-lens.js] }
   - { slot: pivot.below, when: { lens: mr }, template: _mr_panes.html }
 

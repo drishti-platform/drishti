@@ -253,6 +253,13 @@ connectors:
     - cnv-segment
     - pathway-gene
     settings:
+      layout:
+        study-gene:
+          search: true
+        study-sample:
+          search: true
+        study-variant:
+          search: true
       lake: demo
       lake-tables: genomics-showcase.study-gene,genomics-showcase.study-sample,genomics-showcase.study-variant,genomics-showcase.variant-call,genomics-showcase.association,genomics-showcase.cnv-segment,genomics-showcase.pathway-gene
 routes:

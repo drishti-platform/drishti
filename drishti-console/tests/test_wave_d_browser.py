@@ -32,10 +32,8 @@ import os
 import re
 import shutil
 import subprocess
-import threading
 import time
 import zipfile
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18949")
 os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17949")
@@ -48,68 +46,28 @@ from playwright.sync_api import expect, sync_playwright  # noqa: E402
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import open_report, settled, sign_in  # noqa: E402
 from bi_report_stack import CONSOLE_URL, ROOT, api  # noqa: E402
-from dist_stack import REPORT, DistStack  # noqa: E402
+from dist_stack import GROUP, HOOK_SECRET, REPORT, mail_stack  # noqa: E402
 from fake_smtp import FakeSmtp  # noqa: E402
 
-SECRET = "wave-d-hook-secret"
+SECRET = HOOK_SECRET
 
-
-class Receiver:
-    """A fake webhook receiver and text-message gateway on one port: keeps every request (the path, the headers, the body)."""
-
-    def __init__(self):
-        self.requests: list[dict] = []
-        outer = self
-
-        class Handler(BaseHTTPRequestHandler):
-            def do_POST(self):
-                body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
-                outer.requests.append({"path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()}, "body": body.decode()})
-                self.send_response(200)
-                self.send_header("Content-Length", "0")
-                self.end_headers()
-
-            def log_message(self, *a):
-                pass
-
-        self.server = ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("DRISHTI_FAKE_HOOKS_PORT") or 0)), Handler)      # a free port, or the fixed scratch one a run names
-        self.port = self.server.server_address[1]
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
-
-    def on(self, path):
-        return [r for r in self.requests if r["path"] == path]
+#: one own stack with test_dist_browser.py (dist_stack.GROUP: one worker, one start)
+pytestmark = pytest.mark.xdist_group(GROUP)
 
 
 @pytest.fixture(scope="module")
-def smtp():
-    s = FakeSmtp().start()
-    yield s
-    s.stop()
+def stack(request, tmp_path_factory):
+    yield from mail_stack(request, tmp_path_factory)
 
 
 @pytest.fixture(scope="module")
-def receiver():
-    r = Receiver()
-    yield r
-    r.server.shutdown()
+def smtp(stack):
+    return stack.smtp
 
 
 @pytest.fixture(scope="module")
-def stack(tmp_path_factory, smtp, receiver):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    tmp = tmp_path_factory.mktemp("waved")
-    s = DistStack(tmp, smtp.port)       # no 2.1 dataset beside it: migrated, it was a second trades-basic without the rules and the mask
-    s.server_args += ["--drishti.notify.webhook.allowed-hosts=127.0.0.1", "--drishti.notify.webhook.allow-http=true",
-                      f"--drishti.notify.webhooks.ops.url=http://127.0.0.1:{receiver.port}/hook", f"--drishti.notify.webhooks.ops.secret=${{WAVE_D_HOOK_SECRET:{SECRET}}}",
-                      f"--drishti.notify.sms.url=http://127.0.0.1:{receiver.port}/sms", "--drishti.notify.sms.sender=Drishti"]
-    try:
-        s.start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
-    yield s
-    s.close()
+def receiver(stack):
+    return stack.receiver
 
 
 @pytest.fixture(scope="module")

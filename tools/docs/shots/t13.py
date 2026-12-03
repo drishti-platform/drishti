@@ -237,7 +237,8 @@ def environments(c: Ctx):
     c.save("14-environments-export.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": 744})
     with c.page.expect_download() as d:
         c.page.click("[data-export] button[type=submit]")
-    path = Path(os.environ.get("DRISHTI_SHOTS_WORK") or "/tmp") / "rates.bi-bundle.json"
+    path = Path(os.environ.get("DRISHTI_SHOTS_WORK") or ROOT / "data" / "tmp" / "shots") / "rates.bi-bundle.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
     d.value.save_as(path)
     bundle = json.loads(path.read_text())
     show("bundle_head", {k: bundle[k] for k in ("format", "formatVersion", "createdAt", "createdBy", "checksum")})

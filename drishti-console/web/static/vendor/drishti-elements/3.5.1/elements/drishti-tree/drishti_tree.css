@@ -1,0 +1,264 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* drishti-tree's look : the shell (toolbar, edit bar, breadcrumbs, the view and the side panel, the status line), the org chart's
+   boxes, the partitions' slices, the tree grid's marks on drishti-grid, the proposal and the Explain card under the dt- prefix. Every
+   colour a drishti-core token (light and dark come with the page), the three densities (data-density: the grid's). Nothing inline. */
+
+.dt { display: block; position: relative; color: var(--d-ink); font-family: var(--d-font-sans); font-size: 12.5px; }
+.dt[data-density="comfortable"] { font-size: 13.5px; }
+.dt[data-density="terminal"] { font-family: var(--d-font-mono); font-size: 11.5px; }
+.dt *, .dt *::before, .dt *::after { box-sizing: border-box; }
+.dt button, .dt select, .dt input { font: inherit; color: inherit; }
+.dt :focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.dt [hidden] { display: none !important; }
+
+.dt-shell { display: flex; flex-direction: column; border: 1px solid var(--d-border); border-radius: var(--d-radius, 10px); background: var(--d-surface); overflow: hidden; }
+.dt[data-density="terminal"] .dt-shell { border-radius: 3px; }
+.dt-tb { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 10px; border-bottom: 1px solid var(--d-border); background: var(--d-surface-2); }
+.dt[data-density="compact"] .dt-tb { padding: 5px 8px; gap: 6px; }
+.dt[data-density="terminal"] .dt-tb { padding: 3px 6px; gap: 5px; }
+.dt-lbl { color: var(--d-faint); font-size: 0.92em; }
+.dt-div { width: 1px; height: 20px; background: var(--d-border); }
+.dt-sp { flex: 1; }
+.dt-pick { min-width: 8em; }   /* drishti-inputs' Select */
+.dt-input { background: var(--d-surface); border: 1px solid var(--d-border); border-radius: 6px; padding: 3px 7px; }
+.dt-search { width: 190px; }
+.dt-btn { background: transparent; border: 1px solid var(--d-border); border-radius: 7px; padding: 3px 10px; cursor: pointer; color: var(--d-muted); white-space: nowrap; }
+.dt-btn:hover { color: var(--d-ink); border-color: var(--d-faint); }
+.dt-btn:disabled { opacity: 0.45; cursor: default; }
+.dt-btn.dt-pri { border-color: var(--d-accent); color: var(--d-accent); }
+.dt-btn.dt-on, .dt-btn[aria-pressed="true"] { background: var(--d-accent-tint); border-color: var(--d-accent); color: var(--d-accent); }
+.dt-seg { display: inline-flex; border: 1px solid var(--d-border); border-radius: 8px; overflow: hidden; }
+.dt-seg button { background: transparent; border: 0; border-right: 1px solid var(--d-border); padding: 3px 9px; cursor: pointer; color: var(--d-muted); white-space: nowrap; }
+.dt-seg button:last-child { border-right: 0; }
+.dt-seg button[aria-pressed="true"] { background: var(--d-accent-tint); color: var(--d-accent); font-weight: 600; }
+.dt-sizebox { display: inline-flex; align-items: center; gap: 5px; }
+
+.dt-editbar { padding: 6px 12px; background: color-mix(in srgb, var(--d-link) 10%, transparent); border-bottom: 1px solid var(--d-link); color: var(--d-link); font-size: 0.95em; }
+.dt-crumbs { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; padding: 5px 12px; border-bottom: 1px solid var(--d-border); color: var(--d-muted); font-size: 0.95em; }
+.dt-crumb { background: transparent; border: 0; padding: 0 2px; cursor: pointer; color: var(--d-link); }
+.dt-crumb[aria-current] { color: var(--d-ink); font-weight: 600; }
+.dt-sep { color: var(--d-faint); }
+
+.dt-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; min-height: 0; }
+.dt[data-density="terminal"] .dt-body { grid-template-columns: minmax(0, 1fr) 280px; }
+.dt-view { position: relative; min-width: 0; height: var(--dt-height, 560px); overflow: auto; background: var(--d-bg-2); }
+.dt[data-mode="grid"] .dt-view { background: var(--d-surface); overflow: hidden; }
+.dt-gridbox { height: 100%; }
+.dt-canvas { min-height: 100%; }
+.dt-svg { display: block; }
+.dt-side { border-left: 1px solid var(--d-border); background: var(--d-surface-2); overflow: auto; max-height: var(--dt-height, 560px); }
+.dt-zoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.dt-zoom .dt-btn { background: var(--d-surface); padding: 2px 8px; }
+
+/* the side panel */
+.dt-ttl { padding: 10px 12px 2px; font-size: 1.15em; font-weight: 700; }
+.dt-subt { padding: 0 12px 6px; color: var(--d-faint); font-size: 0.92em; }
+.dt-kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; padding: 4px 12px 8px; }
+.dt-k { color: var(--d-faint); }
+.dt-v { text-align: right; font-family: var(--d-font-mono); }
+.dt-dim { color: var(--d-faint); }
+.dt-dia { color: var(--d-accent); font-size: 0.85em; }
+.dt-acts { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 12px 10px; }
+.dt-sec { margin: 0; padding: 10px 12px 5px; font-size: 0.82em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--d-faint); }
+.dt-prop { margin: 8px 12px; border: 1px dashed var(--d-link); border-radius: 8px; padding: 8px 10px; line-height: 1.5; }
+.dt-prop h4 { margin: 0 0 4px; color: var(--d-link); font-size: 1em; }
+.dt-prop p { margin: 0; }
+.dt-prop ol { margin: 4px 0 4px 18px; padding: 0; }
+.dt-prop .dt-acts { padding: 6px 0 0; }
+.dt-who { color: var(--d-faint); font-size: 0.9em; }
+.dt-explain { margin: 4px 12px 10px; }
+.dt-legend-box { padding-bottom: 8px; }
+.dt-legend { display: flex; gap: 10px; flex-wrap: wrap; padding: 0 12px; color: var(--d-muted); font-size: 0.92em; }
+.dt-lg { display: inline-flex; align-items: center; gap: 4px; }
+.dt-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.dt-note { padding: 6px 12px 0; margin: 0; color: var(--d-muted); font-size: 0.92em; }
+
+.dt-status { display: flex; gap: 16px; flex-wrap: wrap; padding: 5px 12px; border-top: 1px solid var(--d-border); background: var(--d-surface-2); color: var(--d-faint); font-size: 0.92em; }
+.dt[data-density="terminal"] .dt-status { padding: 2px 8px; gap: 12px; }
+.dt-warn { color: var(--d-warn); }
+.dt-right { margin-left: auto; }
+
+/* the org chart */
+.dt-box { cursor: pointer; }
+.dt-box .dt-b { stroke-width: 1; }
+.dt-box:hover .dt-b { stroke: var(--d-faint); }
+.dt-box:focus { outline: none; }
+.dt-box:focus .dt-b, .dt-box:focus-visible .dt-b { stroke: var(--d-accent); stroke-width: 2; stroke-dasharray: 3 2; }
+.dt-box.dt-sel .dt-b { stroke: var(--d-accent); stroke-width: 2; stroke-dasharray: none; }
+.dt-box.dt-hit .dt-b { stroke: var(--d-link); stroke-width: 2; stroke-dasharray: 4 2; }
+.dt-box.dt-moved .dt-b { stroke: var(--d-link); stroke-dasharray: 5 3; }
+.dt-nm { font-size: 12px; font-weight: 600; }
+.dt-kd { font-size: 10px; letter-spacing: 0.06em; }
+.dt-mv { font-size: 11px; font-family: var(--d-font-mono); }
+.dt-tg { cursor: pointer; }
+.dt-box > text, .dt-box > .dt-kindbar, .dt-box > .dt-barbg, .dt-box > .dt-barfg { pointer-events: none; }
+.dt-tg text { font-size: 11px; }
+.dt[data-density="terminal"] .dt-svg text { font-family: var(--d-font-mono); }
+
+/* the sunburst and the icicle */
+.dt-slice { cursor: pointer; }
+.dt-slice:hover { opacity: 0.85; }
+.dt-slice:focus { outline: none; stroke: var(--d-accent); stroke-width: 2; }
+.dt-slice.dt-sel { stroke: var(--d-accent); stroke-width: 2.5; }
+.dt-slice.dt-hit { stroke: var(--d-link); stroke-width: 2; }
+.dt-sl { font-size: 10.5px; font-weight: 600; pointer-events: none; }
+.dt-alt { width: 100%; border-collapse: collapse; background: var(--d-surface); font-variant-numeric: tabular-nums; }
+.dt-alt caption { text-align: left; padding: 6px 10px; color: var(--d-faint); }
+.dt-alt th, .dt-alt td { padding: 2px 10px; border-bottom: 1px solid var(--d-border); text-align: left; white-space: nowrap; font-weight: normal; }
+.dt-alt thead th { color: var(--d-muted); font-weight: 600; }
+.dt-alt .dt-n { text-align: right; font-family: var(--d-font-mono); }
+
+/* the tree grid's marks (drishti-grid draws the rows) */
+.dt .dg-cell.dt-hit { box-shadow: inset 3px 0 var(--d-link); }
+.dt .dg-cell.dt-moved { font-style: italic; }
+.dt .dg-cell.dt-rowsel { box-shadow: inset 3px 0 var(--d-accent); }
+.dt-tag { margin-left: 6px; font-size: 0.85em; color: var(--d-link); }
+.dt-tag.dt-shared { color: var(--d-accent); }
+.dt-wait { color: var(--d-faint); }
+.dt-wait.dt-failed { color: var(--d-bad); }
+.dt-barcell { display: inline-flex; align-items: center; gap: 6px; }
+.dt-bar { display: inline-block; width: 64px; height: 7px; border-radius: 4px; background: var(--d-border); overflow: hidden; }
+.dt-bar i { display: block; height: 100%; }
+.dt-editing .dt-view [data-r], .dt-editing .dt-box { cursor: grab; }
+
+/* chrome: false, the view alone (a screen with its own toolbar and panels), no frame; a tree grid with fitRows as tall as its rows */
+.dt-bare > .dt-shell { border: 0; border-radius: 0; background: transparent; }
+.dt-bare .dt-tb, .dt-bare .dt-editbar, .dt-bare .dt-crumbs, .dt-bare .dt-side, .dt-bare .dt-status { display: none; }
+.dt.dt-bare .dt-body { grid-template-columns: minmax(0, 1fr); }   /* over the terminal density's two columns too */
+.dt-view.dt-fitted, .dt-fitted > .dt-gridbox { height: auto; }
+
+/* a table tree (drishti_tree-panel.js): a server's tree table as the tree grid or the org chart; the server's table hidden, printed */
+.dt-tp { margin: 0 0 6px; }
+.dt-tp-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 0 6px; }
+.dt-tp .dt-search { width: 200px; max-width: 100%; }
+.dt-tp-view { position: relative; min-width: 0; }
+.dt-tp[data-mode="org"] .dt-tp-view { overflow: auto; max-height: 560px; border: 1px solid var(--d-border); border-radius: var(--d-radius, 10px); background: var(--d-bg-2); }
+.dt-tp-org { padding: 4px; }
+.dt-tp .dg-row.dt-tp-hl .dg-cell { background: var(--d-highlight); }
+.dt-tp-foot { display: flex; flex-direction: column; gap: 2px; padding: 4px 2px 0; color: var(--d-muted); font-family: var(--d-font-mono); font-size: 0.95em; }
+@media print { .dt-tp { display: none; } .dt-tp-src[hidden] { display: block !important; } }
+
+/* the outline (drishti_tree-outline.js): a tree grid in a narrow panel; marks after a node's label; the detail under it */
+.dt-outline { display: block; min-width: 0; }
+.dt-outline .dt-shell { border-radius: 6px; }
+.dt-oline { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.dt-oname { font-family: var(--d-font-mono); font-weight: 600; }
+.dt-mark { font-size: 0.9em; color: var(--d-muted); }
+.dt-mark.dt-badge { border: 1px solid currentColor; border-radius: 999px; padding: 0 7px; font-size: 0.82em; font-weight: 600; }
+.dt-mark.dt-mono { font-family: var(--d-font-mono); }
+.dt-mark.dt-clip { max-width: 18em; overflow: hidden; text-overflow: ellipsis; }
+.dt-obtn { display: inline-flex; align-items: baseline; gap: 6px; background: none; border: 0; padding: 0 2px; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 3px; min-width: 0; }
+.dt-obtn:hover { background: var(--d-highlight, var(--d-surface-2)); }
+.dt-oline-text { display: inline-flex; align-items: baseline; gap: 6px; }
+a.dt-mark { text-decoration: underline; }
+.dt-oact { background: none; border: 1px solid var(--d-border); border-radius: 4px; color: var(--d-muted); font: inherit; font-size: 0.85em; padding: 0 6px; cursor: pointer; }
+.dt-oact:hover:not(:disabled) { color: var(--d-ink); }
+.dt-oact:disabled { opacity: .5; cursor: not-allowed; }
+.dt-tone-accent { color: var(--d-accent); }
+.dt-tone-link { color: var(--d-link); }
+.dt-tone-good { color: var(--d-ok); }
+.dt-tone-warn { color: var(--d-warn); }
+.dt-tone-bad { color: var(--d-bad); }
+.dt-detail { margin-top: 6px; padding: 5px 9px; border-left: 3px solid var(--d-accent); background: var(--d-surface); color: var(--d-ink); font-size: 0.95em; overflow-wrap: anywhere; }
+.dt-detail .dt-line { margin: 2px 0; }
+.dt-oname.dt-plain { font-family: inherit; font-weight: 500; }
+.dt-oicon { color: var(--d-muted); }
+.dt-mark.dt-odetail { font-size: 0.85em; }
+/* a designer's outline: the picked rows, the moves' drop marks */
+.dt-outline .dg-row.dt-picked > .dg-cell { background: var(--d-accent-tint); }
+.dt-outline-tree.dt-dragging, .dt-outline-tree.dt-dragging * { cursor: grabbing; user-select: none; }
+.dt-outline .dg-row.dt-drop-before > .dg-cell { box-shadow: inset 0 2px 0 var(--d-accent); }
+.dt-outline .dg-row.dt-drop-after > .dg-cell { box-shadow: inset 0 -2px 0 var(--d-accent); }
+.dt-outline .dg-row.dt-drop-inside > .dg-cell { background: var(--d-surface-2); box-shadow: inset 0 0 0 1px var(--d-accent); }
+
+@media (max-width: 760px) { .dt-body { grid-template-columns: minmax(0, 1fr); } .dt-side { border-left: 0; border-top: 1px solid var(--d-border); } }
+@media (pointer: coarse) { .dt-obtn, .dt-oact { min-height: 44px; min-width: 44px; } }
+
+/* The decomposition tree */
+.dt-decomp { overflow: auto; height: 100%; font-size: var(--d-fs-12); color: var(--d-ink); }
+.dt-strip { position: relative; display: flex; gap: 40px; padding: 8px; width: max-content; }
+.dt-col { position: relative; z-index: 1; width: 220px; display: flex; flex-direction: column; gap: 8px; }
+.dt-col-head { display: flex; align-items: center; gap: 6px; min-height: 26px; color: var(--d-muted); text-transform: uppercase; letter-spacing: 0.04em; font-size: var(--d-fs-11); }
+.dt-col-title { color: var(--d-ink); text-transform: none; font-weight: 600; }
+.dt-split { background: var(--d-surface); color: var(--d-ink); border: 1px solid var(--d-border); border-radius: 4px; padding: 2px 4px; font-size: var(--d-fs-11); }
+.dt-box { display: block; width: 100%; text-align: left; background: var(--d-surface); color: var(--d-ink); border: 1px solid var(--d-border); border-radius: 4px; padding: 6px 8px; cursor: pointer; font: inherit; }
+.dt-box:hover { border-color: var(--d-accent); }
+.dt-box-on, .dt-box-root { border-color: var(--d-accent); box-shadow: 0 0 0 1px var(--d-accent); }
+.dt-box-others { font-style: italic; cursor: default; }
+.dt-box-top, .dt-box-comp { display: flex; justify-content: space-between; gap: 8px; }
+.dt-box-comp { color: var(--d-muted); font-size: var(--d-fs-11); margin-top: 2px; }
+.dt-box-value { font-variant-numeric: tabular-nums; font-family: var(--d-mono, monospace); }
+.dt-box-bar { height: 4px; margin-top: 6px; background: var(--d-surface-2, var(--d-border)); border-radius: 2px; overflow: hidden; }
+.dt-box-fill { height: 100%; background: var(--d-accent); }
+.dt-line { border: 1px dashed var(--d-border); border-radius: 4px; padding: 6px 8px; font-size: var(--d-fs-11); color: var(--d-muted); line-height: 1.5; }
+.dt-line-div { color: var(--d-good, var(--d-accent)); }
+.dt-line-eq { color: var(--d-ink); font-family: var(--d-mono, monospace); }
+.dt-col-note { color: var(--d-muted); font-style: italic; margin: 8px 0; }
+.dt-col-error { color: var(--d-bad, var(--d-ink)); font-style: normal; }
+.dt-links { position: absolute; top: 0; left: 0; pointer-events: none; }
+.dt-link { fill: none; stroke: var(--d-border); stroke-width: 1; }
+.dt-link-on { stroke: var(--d-accent); stroke-width: 1.5; }
+.dt-split-opt { background: var(--d-surface); color: var(--d-muted); border: 1px solid var(--d-border); border-radius: 4px; padding: 1px 6px; cursor: pointer; font: inherit; text-transform: none; }
+.dt-split-opt[aria-pressed="true"] { color: var(--d-ink); border-color: var(--d-accent); }
+
+/* Spans (drishti_spans-view.js): a treegrid of names beside one shared time axis; tokens only, heights and positions through CSSOM. */
+.ds { font-family: var(--d-font-sans); font-size: 12.5px; color: var(--d-ink); border: 1px solid var(--d-border); border-radius: var(--d-radius, 10px); background: var(--d-surface); overflow: hidden; }
+.ds[data-density="comfortable"] { font-size: 13.5px; }
+.ds[data-density="terminal"] { font-family: var(--d-font-mono); font-size: 11.5px; border-radius: 3px; }
+.ds *, .ds *::before, .ds *::after { box-sizing: border-box; }
+.ds button { font: inherit; color: inherit; }
+.ds :focus-visible { outline: 2px solid var(--d-accent); outline-offset: -2px; }
+.ds-tb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border-bottom: 1px solid var(--d-border); background: var(--d-surface-2); }
+.ds-scroll { height: var(--ds-height, 360px); overflow: auto; position: relative; background: var(--d-surface); }
+.ds-head { display: flex; position: sticky; top: 0; z-index: 3; height: 26px; background: var(--d-surface-2); border-bottom: 1px solid var(--d-border); min-width: min-content; }
+.ds-hname { flex: 0 0 calc(var(--ds-name, 260px) + var(--ds-cols, 0) * 92px); display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--ds-cols, 0), 92px); align-items: center; border-inline-end: 1px solid var(--d-border); color: var(--d-muted); font-weight: 600; }
+.ds-hn, .ds-hm { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-hm { text-align: end; }
+.ds-haxis { flex: 1 1 auto; min-width: 240px; position: relative; overflow: hidden; }
+.ds-axis { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: block; }
+.ds-tl { fill: var(--d-muted); font-size: 11px; }
+.ds-cuttext { fill: var(--d-accent); font-size: 10.5px; font-weight: 600; }
+.ds-rows { display: flex; min-width: min-content; }
+.ds-names { position: relative; flex: 0 0 calc(var(--ds-name, 260px) + var(--ds-cols, 0) * 92px); border-inline-end: 1px solid var(--d-border); background: var(--d-surface); }
+.ds-plotbox { position: relative; flex: 1 1 auto; min-width: 240px; }
+.ds-plot { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: block; cursor: crosshair; }   /* out of flow: the box's width is the axis' width, never the other way */
+.ds-row { position: absolute; inset-inline: 0; height: var(--ds-row, 24px); display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--ds-cols, 0), 92px); align-items: center; border-bottom: 1px solid color-mix(in srgb, var(--d-border) 55%, transparent); cursor: default; }
+.ds-row:hover { background: var(--d-highlight); }
+.ds-row.ds-on { background: var(--d-accent-tint); }
+.ds-cell { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ds-nm { display: flex; align-items: center; gap: 4px; }
+.ds-tog { width: 14px; flex: 0 0 14px; color: var(--d-muted); cursor: pointer; text-align: center; }
+.ds-lab { overflow: hidden; text-overflow: ellipsis; }
+.ds-kind { color: var(--d-faint); font-size: 0.9em; margin-inline-start: 4px; }
+.ds-fig { text-align: end; font-variant-numeric: tabular-nums; }
+.ds-tick { stroke: var(--d-border); stroke-width: 1; }
+.ds-sel { fill: var(--d-accent-tint); }
+.ds-bar { fill: var(--d-link); stroke: color-mix(in srgb, var(--d-ink) 25%, transparent); stroke-width: 0.5; cursor: pointer; }
+.ds-t-good .ds-bar { fill: var(--d-ok); } .ds-t-warn .ds-bar { fill: var(--d-warn); } .ds-t-bad .ds-bar { fill: var(--d-bad); } .ds-t-muted .ds-bar { fill: var(--d-faint); }
+.ds-grow .ds-bar { stroke-dasharray: 4 2; stroke: var(--d-ink); stroke-width: 1; fill-opacity: 0.7; }
+.ds-on .ds-bar { stroke: var(--d-ink); stroke-width: 2; }
+.ds-clip { fill: none; stroke: var(--d-ink); stroke-width: 1.5; }
+.ds-mk { fill: var(--d-accent); stroke: var(--d-surface); stroke-width: 1; }
+.ds-mk.ds-t-bad { fill: var(--d-bad); } .ds-mk.ds-t-warn { fill: var(--d-warn); } .ds-mk.ds-t-good { fill: var(--d-ok); }
+.ds-link { fill: none; stroke: var(--d-muted); stroke-width: 1.2; stroke-dasharray: 3 2; }
+.ds-cut { stroke: var(--d-accent); stroke-width: 1.5; }
+.ds-status { margin: 0; padding: 4px 10px; color: var(--d-muted); min-height: 1.6em; border-top: 1px solid var(--d-border); }
+.ds-alt { border-top: 1px solid var(--d-border); padding: 4px 10px; }
+.ds-alt summary { cursor: pointer; color: var(--d-link); padding: 3px 0; }
+.ds-table { border-collapse: collapse; width: 100%; margin-top: 6px; }
+.ds-table th, .ds-table td { border: 1px solid var(--d-border); padding: 2px 6px; text-align: start; }
+.ds-table td.dt-n { text-align: end; font-variant-numeric: tabular-nums; }

@@ -28,12 +28,23 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 /**
- * One built lake and one server per lane (the owner's rule, shared-test-servers): a test class under {@code testing/} or {@code kernel/} that
- * starts its own packaged server ({@code PackagedServer.start}) fails the build unless it is listed with its reason in
- * {@code own-test-servers.txt}, and no test builds a lake ({@code drishti.py lake demo}) but the shared fixture,
- * {@code PackagedServer.buildLake} (one build per {@code --only} set per run, a copy per class). The list only shrinks.
+ * One built lake and one server per lane (the owner's rule, shared-test-servers; docs/architecture/TEST_HARNESS.md section 3.32): a
+ * test class under {@code testing/} or {@code kernel/} that starts its own packaged server ({@code PackagedServer.start}) fails the build
+ * unless it is listed in {@code own-test-servers.txt} with a reason of {@link #REASONS}; every other class asks the lane's server of a
+ * profile ({@code PackagedServer.shared}). The list never grows past {@link #CEILING}, which only goes down. No test builds a lake
+ * ({@code drishti.py lake demo}, the lake cache) but the fixture, {@code PackagedServer} (the lake cache, keyed by the hash of the test data,
+ * its generators and the loader), and the Java shared lake is the browser lanes' one.
  */
 class OwnTestServersTest {
+
+    /**
+     * The reasons a class may start its own server (the file's header explains each). Sharing later ("to share") is no reason: a class that
+     * could share does.
+     */
+    static final Set<String> REASONS = Set.of("start-time setting", "boot", "run-time change", "restart", "timing");
+
+    /** The most classes own-test-servers.txt may list: lowered with every class that moves to a lane server, never raised. */
+    static final int CEILING = 13;
 
     /** This guard itself: its source names what it looks for. */
     static final String SELF = "testing/drishti-it/src/test/java/com/ash/drishti/it/OwnTestServersTest.java";
@@ -57,9 +68,10 @@ class OwnTestServersTest {
         return out;
     }
 
-    /** A lake build of its own: drishti.py's {@code lake demo} run by the test. */
+    /** A lake build of its own: drishti.py's {@code lake demo} run by the test, or the lake cache asked directly. */
     static boolean buildsLake(String code) {
-        return code.matches("(?s).*\"lake\",\\s*\"demo\",\\s*\"--lake\".*") || code.contains("buildLockedLake(");
+        return code.matches("(?s).*\"lake\",\\s*\"demo\",\\s*\"--lake\".*") || code.contains("buildLockedLake(") || code.contains("lake_cache")
+                || code.contains("demo_lake(");
     }
 
     static Set<String> allowed() throws IOException {
@@ -69,6 +81,11 @@ class OwnTestServersTest {
             if (!t.isEmpty() && !t.startsWith("#")) {
                 String[] f = t.split("\\s+", 2);
                 assertThat(f).as("own-test-servers.txt: every entry gives its reason: " + t).hasSize(2);
+                String kind = f[1].contains(":") ? f[1].substring(0, f[1].indexOf(':')).strip() : "";
+                assertThat(REASONS).as("own-test-servers.txt: the reason of " + f[0] + " starts with one of " + REASONS + " and a colon: " + f[1])
+                        .contains(kind);
+                assertThat(f[1].substring(f[1].indexOf(':') + 1).strip()).as("own-test-servers.txt: " + f[0] + " says what it is after '" + kind + ":'")
+                        .isNotEmpty();
                 out.add(f[0]);
             }
         }
@@ -89,13 +106,39 @@ class OwnTestServersTest {
     }
 
     @Test
+    void theListNeverGrowsPastItsCeiling() throws IOException {
+        int n = allowed().size();
+        assertThat(n).as("own-test-servers.txt lists more classes than CEILING: share a lane server (PackagedServer.shared)").isLessThanOrEqualTo(CEILING);
+        assertThat(n).as("own-test-servers.txt lists fewer classes than CEILING: lower CEILING to " + n + " (it only goes down)").isEqualTo(CEILING);
+    }
+
+    @Test
     void noTestBuildsALakeOutsideTheSharedFixture() throws IOException {
-        assertThat(found(true)).as("build the lake with PackagedServer.buildLake (one build per run, a copy per class)").isEmpty();
+        assertThat(found(true)).as("take the lake from the fixture: PackagedServer.lake(only) or sharedLake() (the lake cache)").isEmpty();
+    }
+
+    /**
+     * The Java lane servers read the lake the browser lanes read: the same last date and options as tools/lane_profile.py (AS_OF, EXTRA),
+     * which drishti-console/tests/var_stack.py takes as SHARED_AS_OF / SHARED_EXTRA.
+     */
+    @Test
+    void theJavaSharedLakeIsTheBrowserLanesLake() throws IOException {
+        String fixture = Files.readString(RepositoryFiles.root().resolve(FIXTURE), StandardCharsets.UTF_8);
+        String profile = Files.readString(RepositoryFiles.root().resolve("tools/lane_profile.py"), StandardCharsets.UTF_8);
+        String python = Files.readString(RepositoryFiles.root().resolve("drishti-console/tests/var_stack.py"), StandardCharsets.UTF_8);
+        java.util.regex.Matcher j = java.util.regex.Pattern.compile("SHARED_AS_OF = \"([0-9-]+)\"").matcher(fixture);
+        java.util.regex.Matcher p = java.util.regex.Pattern.compile("(?m)^AS_OF = \"([0-9-]+)\"").matcher(profile);
+        assertThat(j.find() && p.find()).as("PackagedServer.SHARED_AS_OF and lane_profile.AS_OF").isTrue();
+        assertThat(j.group(1)).as("PackagedServer.SHARED_AS_OF = lane_profile.AS_OF").isEqualTo(p.group(1));
+        assertThat(fixture).as("PackagedServer.SHARED_EXTRA = lane_profile.EXTRA").contains("SHARED_EXTRA = List.of(\"--exposure\", \"committed\")");
+        assertThat(profile).contains("EXTRA = (\"--exposure\", \"committed\")");
+        assertThat(python).as("var_stack takes the lane profile's lake").contains("SHARED_AS_OF = lane_profile.AS_OF").contains("SHARED_EXTRA = lane_profile.EXTRA");
     }
 
     @Test
     void theScansSeeWhatTheyLookFor() {
         assertThat(buildsLake("List.of(py, \"lake\", \"demo\",\n  \"--lake\", x)")).isTrue();
         assertThat(buildsLake("Map.of(\"lake\", \"demo\")")).isFalse();
+        assertThat(buildsLake("import lake_cache; lake_cache.demo_lake(only)")).isTrue();
     }
 }

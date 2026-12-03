@@ -26,14 +26,12 @@ import statistics
 
 import pytest
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18954")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17954")
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import card_value, clean, open_report, settled, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL, trade  # noqa: E402
+from bi_report_stack import trade  # noqa: E402
 from select_helpers import has_option
 
 TABLE = "file:table:bi.nv_demo_trade"   # the table the model nv-demo reads
@@ -47,7 +45,7 @@ table: bi.nv_demo_trade
 version: 1.0.0
 title: "New visuals demo: trade"
 sample: true
-from: { kind: trade, connector: trading-store }
+from: { kind: trade, connector: test-trades }
 keys: [tradeId]
 columns:
   tradeId:     { path: "$.tradeId", type: string, role: key, key: true }
@@ -113,10 +111,6 @@ pages:
 
 
 class Stack(bi_report_stack.ReportStack):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.server_args += ["--drishti.bi.refresh.tick=2s"]               # the refresh scheduler looks every 2 s here (30 s as shipped)
-
     def prepare(self, work):
         (work / "config/tables/bi").mkdir(parents=True, exist_ok=True)
         (work / "config/tables/bi" / "nv_demo_trade.table.yaml").write_text(TABLE_YAML)
@@ -126,13 +120,7 @@ class Stack(bi_report_stack.ReportStack):
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    try:
-        s = Stack(tmp_path_factory.mktemp("nvvisuals"), delta_root="").start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = Stack(tmp_path_factory).start()
     yield s
     s.close()
 
@@ -270,7 +258,7 @@ def test_the_year_to_date_card_is_the_time_intelligence_measure(stack, browser):
 
 def test_the_dataset_page_shows_the_refresh_schedule_and_the_state(stack, browser):
     page = sign_in(browser, "wes")
-    page.goto(CONSOLE_URL + "/bi/ds/" + TABLE)                                                     # the table the dataset became
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/ds/" + TABLE)                                                     # the table the dataset became
     page.wait_for_selector("[data-refresh] tbody tr", timeout=30000)
     row = page.locator('[data-refresh] tr[data-refresh-row="dataset"]')
     expect(row).to_have_count(1)
@@ -284,7 +272,7 @@ def test_the_dataset_page_shows_the_refresh_schedule_and_the_state(stack, browse
 
 def test_the_designer_offers_the_new_visuals_and_marks_the_time_measure(stack, browser):
     page = sign_in(browser, "wes")
-    page.goto(CONSOLE_URL + "/bi/designer")
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/designer")
     page.wait_for_function(has_option("[data-new-dataset]", "mq:" + MODEL))
     page.select_option("[data-new-dataset]", "mq:" + MODEL)
     page.fill("[data-new-title]", "New visuals draft")
@@ -305,7 +293,7 @@ def test_the_designer_offers_the_new_visuals_and_marks_the_time_measure(stack, b
 
 def test_the_new_visuals_export_as_excel_pdf_png_and_csv(stack, browser):
     page = sign_in(browser, "rita")
-    base = CONSOLE_URL + "/dist/bi/" + REPORT
+    base = bi_report_stack.CONSOLE_URL + "/dist/bi/" + REPORT
     xlsx = page.request.get(base + ".xlsx?page=main")
     assert xlsx.status == 200 and xlsx.body()[:2] == b"PK"
     assert page.request.get(base + ".pdf?page=main").body()[:4] == b"%PDF"
@@ -333,7 +321,7 @@ def test_a_phone_reads_the_new_visuals_in_one_column_without_sideways_scroll(sta
     clean(page)
     page.context.close()
     ds = sign_in(browser, "wes", viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    ds.goto(CONSOLE_URL + "/bi/ds/" + TABLE)
+    ds.goto(bi_report_stack.CONSOLE_URL + "/bi/ds/" + TABLE)
     ds.wait_for_selector("[data-refresh] tbody tr", timeout=30000)
     assert ds.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")            # the refresh table scrolls inside its own box
     ds.context.close()

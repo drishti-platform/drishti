@@ -6,13 +6,13 @@
   "figures" : {
     "peakEe" : 264093896,
     "canonical" : "CPTY:CP-ALDERSHOT",
-    "eepe" : 263701831,
+    "eepe" : 263533803,
     "confidence" : 0.99,
     "businessDate" : "2026-09-30",
     "ce" : 220250163,
     "peakPfe" : 425829244,
     "kind" : "counterparty",
-    "epe" : 64977553
+    "epe" : 64945664
   },
   "shape" : {
     "scope" : "string",

@@ -95,21 +95,21 @@ class RedisFailFastTest {
             docker.pauseContainerCmd(redis.getContainerId()).exec();     // the connection stays open; nothing answers
             paused = true;
             assertThatThrownBy(() -> plugin.fetch(EntityRef.of("trade", "T-1"), AsOf.of(DAY))).as("the first read waits for its timeout").isNotNull();
-            assertThat(plugin.health()).startsWith("DOWN");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(plugin.health())).startsWith("DOWN");
             for (int i = 0; i < 5; i++) {
                 assertThatThrownBy(() -> plugin.fetch(EntityRef.of("trade", "T-1"), AsOf.of(DAY))).isInstanceOf(UnreadableData.class)
                         .hasMessageContaining("not reachable").hasMessageNotContaining(redis.getHost() + ":");
                 assertThat(millis(() -> plugin.fetch(EntityRef.of("trade", "T-1"), AsOf.of(DAY)))).as("a read while down").isLessThan(300);
                 assertThat(millis(() -> plugin.columns("trade", List.of("mtm"), AsOf.of(DAY)))).as("a column read while down").isLessThan(300);
             }
-            assertThat(plugin.health()).contains("reads fail at once");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(plugin.health())).contains("reads fail at once");
             docker.unpauseContainerCmd(redis.getContainerId()).exec();
             paused = false;
             long until = System.nanoTime() + Duration.ofSeconds(10).toNanos();
-            while (plugin.health().startsWith("DOWN") && System.nanoTime() < until) {
+            while (com.ash.drishti.api.lifecycle.HealthView.line(plugin.health()).startsWith("DOWN") && System.nanoTime() < until) {
                 Thread.sleep(50);
             }
-            assertThat(plugin.health()).as("recovered within seconds of the store answering").startsWith("UP");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(plugin.health())).as("recovered within seconds of the store answering").startsWith("UP");
             assertThat(plugin.fetch(EntityRef.of("trade", "T-1"), AsOf.of(DAY))).isPresent();
             assertThat(plugin.columns("trade", List.of("mtm"), AsOf.of(DAY))).isPresent();
         } finally {
@@ -133,7 +133,7 @@ class RedisFailFastTest {
             RedisSourcePlugin plugin = p;
             redis.stop();                                               // the QA's docker stop
             long until = System.nanoTime() + Duration.ofSeconds(5).toNanos();
-            while (plugin.health().startsWith("UP") && System.nanoTime() < until) {
+            while (com.ash.drishti.api.lifecycle.HealthView.line(plugin.health()).startsWith("UP") && System.nanoTime() < until) {
                 Thread.sleep(50);
             }
             for (int i = 0; i < 5; i++) {

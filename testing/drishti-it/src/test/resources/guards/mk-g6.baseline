@@ -1,0 +1,18 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
+# reason: health is answered only through the Health contract: no health() answering String or Map, no DEGRADED or DOWN literal outside Health and HealthView
+# Today's violations of the guard mk-g6 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
+compute/drishti-compute/src/main/java/com/ash/drishti/compute/linalg/Blas.java : health() answers String/Map x1
+compute/drishti-compute/src/main/java/com/ash/drishti/compute/linalg/Blas.java : literal DEGRADED/DOWN x1
+kernel/drishti-api/src/main/java/com/ash/drishti/api/DatedHitIndex.java : health() answers String/Map x1
+kernel/drishti-engine/src/main/java/com/ash/drishti/engine/source/ConnectionProbe.java : literal DEGRADED/DOWN x4
+kernel/drishti-module-runtime/src/main/java/com/ash/drishti/module/runtime/placement/PlacementResolver.java : constant DEGRADED/DOWN x1
+kernel/drishti-server/src/main/java/com/ash/drishti/server/api/HealthController.java : health() answers String/Map x1
+kernel/drishti-server/src/main/java/com/ash/drishti/server/api/HealthController.java : literal DEGRADED/DOWN x12
+kernel/drishti-server/src/main/java/com/ash/drishti/server/bindings/BindingService.java : health() answers String/Map x1
+kernel/drishti-server/src/main/java/com/ash/drishti/server/connectors/ConnectorManager.java : literal DEGRADED/DOWN x1
+kernel/drishti-server/src/main/java/com/ash/drishti/server/enginehost/EngineHostController.java : health() answers String/Map x2
+kernel/drishti-server/src/main/java/com/ash/drishti/server/lifecycle/LifecycleController.java : health() answers String/Map x1
+kernel/drishti-server/src/main/java/com/ash/drishti/server/placement/PlacementService.java : health() answers String/Map x1
+modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/frtb/FrtbPlaygroundBook.java : literal DEGRADED/DOWN x3
+modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarMaturedView.java : health() answers String/Map x1

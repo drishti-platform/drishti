@@ -79,6 +79,9 @@ public final class BiFolder implements AutoCloseable {
     /** The release's own BI and table folders, read first and never written (a site folder that is a separate one); the site's files win by their path. */
     private Path defaultsDir;
     private Path defaultsTablesDir;
+    /** Drishti's own folders of files uploaded in Admin, read after the site's (an upload wins by path); the operator's folders are never written. */
+    private volatile Path uploadsDir;
+    private volatile Path uploadsTablesDir;
     private final Duration refresh;
     private final String watchMode;
     private final AtomicBoolean loading = new AtomicBoolean();
@@ -102,6 +105,13 @@ public final class BiFolder implements AutoCloseable {
     public BiFolder withDefaults(Path biDefaults, Path tablesDefaults) {
         this.defaultsDir = biDefaults == null || biDefaults.normalize().equals(dir.normalize()) ? null : biDefaults;
         this.defaultsTablesDir = tablesDefaults == null || tablesDir == null || tablesDefaults.normalize().equals(tablesDir.normalize()) ? null : tablesDefaults;
+        return this;
+    }
+
+    /** Names Drishti's own folders of uploaded BI and table-layer files, read after the site's own. */
+    public BiFolder withUploads(Path bi, Path tables) {
+        this.uploadsDir = bi;
+        this.uploadsTablesDir = tables;
         return this;
     }
 
@@ -220,7 +230,24 @@ public final class BiFolder implements AutoCloseable {
         }
         try {
             Map<String, Entry> next = new TreeMap<>();
-            List<Path> biRoots = defaultsDir == null ? List.of(dir) : List.of(defaultsDir, dir);       // the release's files, then the site's (the site wins by path)
+            List<Path> biRoots = new java.util.ArrayList<>();       // the release's files, then the site's, then Drishti's uploads (each wins over the one before by path)
+            if (defaultsDir != null) {
+                biRoots.add(defaultsDir);
+            }
+            biRoots.add(dir);
+            if (uploadsDir != null) {
+                biRoots.add(uploadsDir);
+            }
+            List<Path> tableRoots = new java.util.ArrayList<>();
+            if (tablesDir != null) {
+                if (defaultsTablesDir != null) {
+                    tableRoots.add(defaultsTablesDir);
+                }
+                tableRoots.add(tablesDir);
+            }
+            if (uploadsTablesDir != null) {
+                tableRoots.add(uploadsTablesDir);
+            }
             for (Path biRoot : biRoots) {
             for (String old : OLD_FOLDERS) {                                   // BI's own dataset and model files: refused, the command named
                 Path folder = biRoot.resolve(old);
@@ -266,7 +293,7 @@ public final class BiFolder implements AutoCloseable {
                 }
             }
             }
-            for (Path tablesRoot : tablesDir == null ? List.<Path>of() : defaultsTablesDir == null ? List.of(tablesDir) : List.of(defaultsTablesDir, tablesDir)) {
+            for (Path tablesRoot : tableRoots) {
             if (Files.isDirectory(tablesRoot)) {
                 try (Stream<Path> domains = Files.list(tablesRoot)) {
                     for (Path domain : domains.filter(Files::isDirectory).filter(d -> domainOn.test(d.getFileName().toString())).sorted().toList()) {

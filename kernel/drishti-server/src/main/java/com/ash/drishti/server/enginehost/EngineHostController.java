@@ -99,7 +99,7 @@ public class EngineHostController {
             r.put("title", d.title());
             r.put("version", d.version());
             r.put("state", h.state());
-            r.put("health", h.health().state().name());
+            r.put("health", board(host, h).state().name());
             r.put("outputs", new ArrayList<>(d.outputs().keySet()));
             rows.add(r);
         }
@@ -166,7 +166,7 @@ public class EngineHostController {
 
     @GetMapping("/api/v1/engines/{id}/health")
     public ResponseEntity<Map<String, Object>> health(@PathVariable String id) {
-        return answer(() -> health(host.require(id)));
+        return answer(() -> health(host, host.require(id)));
     }
 
     @GetMapping("/api/v1/engines/{id}/stats")
@@ -239,13 +239,13 @@ public class EngineHostController {
         }
         m.put("jars", host.jars().stream().map(j -> Map.of("file", j.file(), "sha384", j.sha384() == null ? "" : j.sha384(), "engines", j.engines(),
                 "publishers", j.publishers(), "certificate", j.certificate(), "notes", j.notes())).toList());
-        m.put("engines", host.engines().stream().map(EngineHostController::card).toList());
+        m.put("engines", host.engines().stream().map(x -> card(host, x)).toList());
         m.put("packs", host.packNotes());
         return m;
     }
 
     /** One engine as Admin -> Engines shows it: state and words, version and JAR, binding (each input's tables and rule), sessions, triggers waiting. */
-    public static Map<String, Object> card(HostedEngine h) {
+    public static Map<String, Object> card(EngineHost host, HostedEngine h) {
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("id", h.id());
         Descriptor d = h.descriptor();
@@ -260,7 +260,7 @@ public class EngineHostController {
         r.put("code", h.code() == null ? "" : h.code());
         r.put("since", h.since());
         r.put("isolation", h.isolation());
-        r.put("health", health(h));
+        r.put("health", health(host, h));
         List<Map<String, Object>> inputs = new ArrayList<>();
         for (InputBinder.Bound b : h.binding().inputs().values()) {
             Map<String, Object> im = new LinkedHashMap<>();
@@ -285,6 +285,10 @@ public class EngineHostController {
         r.put("sessionStates", states);
         r.put("preparing", h.preparingNow());                                 // a prepare ask running: the date, since when, the stage
         r.put("memoryBytes", h.memoryBytes());
+        r.put("budget", h.budgetView());                                      // its slice of the engines pool: floor, ceiling, borrowed, yields (S2)
+        r.put("pinnedBytes", h.pinnedBytes());                                // switched off mid-call: mapped until the call ends (review D1, owner Q1)
+        r.put("pinnedCalls", h.pinnedCalls());
+        r.put("stuckStarts", h.stuckStarts());                                // lifecycle calls past their bound whose threads still run (review D2)
         r.put("waiting", h.waiting());
         r.put("problems", h.problems().stream().map(Object::toString).toList());
         return r;
@@ -293,7 +297,7 @@ public class EngineHostController {
     @GetMapping("/api/v1/admin/engines/{id}/lifecycle")
     public ResponseEntity<Map<String, Object>> lifecycle(@PathVariable String id, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        return answer(() -> card(host.require(id)));
+        return answer(() -> card(host, host.require(id)));
     }
 
     @PostMapping("/api/v1/admin/engines/{id}/lifecycle/{action}")
@@ -302,7 +306,7 @@ public class EngineHostController {
         entitlements.requireAdmin(p);
         return answer(() -> {
             host.transition(id, action, p.user(), reason);
-            return card(host.require(id));
+            return card(host, host.require(id));
         });
     }
 
@@ -324,14 +328,17 @@ public class EngineHostController {
 
     // ------------------------------------------------------------------------------------------------------------- shapes
 
-    static Map<String, Object> health(HostedEngine h) {
-        Health x = h.health();
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("state", x.state().name());
-        m.put("reasons", x.reasons());
-        m.put("checkedAt", x.checkedAt().toString());
+    /** The engine's verdict in the one JSON form ({@code status}, {@code reasons}, {@code checkedAt}), its older {@code state} beside it for one release. */
+    static Map<String, Object> health(EngineHost host, HostedEngine h) {
+        Map<String, Object> m = com.ash.drishti.api.lifecycle.HealthView.withState(board(host, h));
         m.put("lifecycle", h.lifecycle().name());
         return m;
+    }
+
+    /** The engine host's last poll of {@code h} (bounded, one call in flight): never the engine's own check on a request. */
+    static Health board(EngineHost host, HostedEngine h) {
+        return host.report().engines().stream().filter(e -> e.engineId().equals(h.id())).findFirst().map(com.ash.engine.host.HealthBoard.Entry::health)
+                .orElse(Health.of(h.lifecycle(), java.time.Instant.now()));
     }
 
     static Map<String, Object> stats(HostedEngine h) {
@@ -344,7 +351,7 @@ public class EngineHostController {
         m.put("lastActivity", s.lastActivity() == null ? null : s.lastActivity().toString());
         m.put("takenAt", s.takenAt().toString());
         m.put("host", Map.of("refusedBeforeEngine", h.refusedByHost(), "rowsDelivered", h.rowsDelivered(), "sessionsOpen", h.sessionsOpen(),
-                "memoryBytes", h.memoryBytes()));
+                "memoryBytes", h.memoryBytes(), "pinnedBytes", h.pinnedBytes(), "pinnedCalls", h.pinnedCalls()));
         return m;
     }
 

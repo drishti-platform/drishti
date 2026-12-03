@@ -78,7 +78,7 @@ def trade_grain() -> Path:
         atexit.register(shutil.rmtree, out, True)
         td = ROOT / "data" / "testdata"
         dates = yaml.safe_load((td / "testdata.yaml").read_text(encoding="utf-8"))["business-dates"]
-        MV.write(out, MV.demos(td, dates, pv_systems=("ENDUR",), position_systems=(), usd_pv_systems=()), with_samples=False)
+        MV.write(out, MV.LazyDemos(td, dates, pv_systems=("ENDUR",), position_systems=(), usd_pv_systems=()), with_samples=False)   # one date held at a time
         _TRADE_GRAIN = out / "market-risk"
     return _TRADE_GRAIN
 

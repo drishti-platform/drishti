@@ -36,8 +36,6 @@ import pytest
 
 import yaml
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18973")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17973")
 pytest.importorskip("pandas")
 pytest.importorskip("pyarrow")
 
@@ -51,34 +49,10 @@ RISK = ("rita", ["risk"])
 HEAD = ("hana", ["desk-head"])
 
 
-class Stack(bi_report_stack.ReportStack):
-    def prepare(self, work):
-        from bi_samples import copy_samples
-        copy_samples(work / "config/bi", ["trading-risk", "counterparty-exposure", "desk-pnl-vs-exposure-py", "trades-basic"])
-        python = work / "config/bi/python"
-        python.mkdir(parents=True, exist_ok=True)
-        for f in (ROOT / "config/bi/python").glob("*/*.python.yaml"):
-            (python / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
-        reports = work / "config/bi/reports"
-        reports.mkdir(parents=True, exist_ok=True)
-        for f in (BOARD, SOURCE):
-            (reports / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
-        self.server_args += ["--DRISHTI_COMPUTE_ENABLED=true", f"--DRISHTI_PYTHON={sys.executable}", f"--drishti.compute.file={ROOT}/config/compute/compute.yaml"]
-
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    tmp = tmp_path_factory.mktemp("pyanswers")
-    lake = bi_report_stack.make_lake(tmp / "lake")
-    if not lake:
-        testenv.missing("needs a Delta lake: DRISHTI_BI_DELTA_ROOT, or uv with deltalake, pyarrow and pyyaml (tools/packgen/banking/make_data.py --lake)")
-    try:
-        s = Stack(tmp, delta_root=lake).start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = bi_report_stack.ReportStack(tmp_path_factory).start()      # the shipped samples and Python on the compute pool are the lane's
     try:
         status, runtime = api("GET", "/bi/python/runtime", *RISK)
         assert status == 200, runtime

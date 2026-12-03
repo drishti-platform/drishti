@@ -43,6 +43,10 @@ def _scans():
 
 def test_every_test_data_folder_has_its_example():
     native = {d["folder"] for d in S.manifest().get("datasets") or [] if d.get("native")}   # a mocked source system's own style: no example
+    # a contract page documents the COMMANDS of a pack: a module's own pack (genomics: kinds that feed the module's screens, no mnemonic)
+    # has none, and its data is documented by its README and its data-sample pages
+    commanded = {c["pack"] for c in S.C.mnemonics()}
+    native |= {d["folder"] for d in S.manifest().get("datasets") or [] if d.get("folder") and d.get("pack") not in commanded}
     folders = sorted(str(d.relative_to(S.TESTDATA)) for d in S.TESTDATA.glob("*/*/")          # its feed files: dated .jsonl.gz, or tars
                      if (any(d.glob("*.jsonl.gz")) or any(d.glob("*.tar"))) and str(d.relative_to(S.TESTDATA)) not in native)
     assert len(folders) >= 69

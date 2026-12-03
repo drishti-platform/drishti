@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (design, not built): config/placement.yaml, the site's one home for WHERE each module part runs
+# EXAMPLE (a sample file, not shipped): config/placement.yaml, the site's one home for WHERE each module part runs
 # (docs/architecture/KERNEL_AND_MODULES.md section 4.11). Cluster configuration: proposed and approved by two administrators (four eyes),
 # audited, also edited in Admin -> Modules -> Placement. There is NO default "all nodes": a module or part not listed here is installed
 # nowhere ("not placed"). The kernel copies a .dmod only to nodes where at least one of its parts is placed.
@@ -22,7 +22,7 @@
 # at activation; feed and singleton parts run on exactly one elected node among those placed; a heavy part on every node is refused unless
 # allow-all: true (and a second approval).
 #
-# Consoles (from release 2.9.11.i4, section 10.5) are nodes with the role `console`: they hold console parts only (pages, templates, static,
+# Consoles are nodes with the role `console`: they hold console parts only (pages, templates, static,
 # the domain Elements library, Help), never server parts; compute nodes never hold a console part. Here: console-1 and console-2 (role
 # console, behind one load balancer) and console-research (role console, the research desk's console in front of finance and genomics).
 format: 1
@@ -39,7 +39,7 @@ modules:
       console:  { roles: [console] }                              # light: every console node (console-1, console-2, console-research)
     # nothing on drishti-c: its .dmod is never copied there; requests reaching drishti-c are forwarded
 
-  capitalmarkets:
+  market-data:
     version: 1.3.0
     parts:
       api:      { roles: [data-serving] }                         # by role: every node tagged role:data-serving (today: main and c)

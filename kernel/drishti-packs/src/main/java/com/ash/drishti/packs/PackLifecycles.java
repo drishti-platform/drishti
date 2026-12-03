@@ -15,7 +15,6 @@
  */
 package com.ash.drishti.packs;
 
-import com.ash.drishti.api.lifecycle.ComponentHealth;
 import com.ash.drishti.api.lifecycle.ComponentStats;
 import com.ash.drishti.api.lifecycle.ComponentSuspended;
 import com.ash.drishti.api.lifecycle.DependencyGraph;
@@ -23,6 +22,7 @@ import com.ash.drishti.api.lifecycle.Lifecycle;
 import com.ash.drishti.api.lifecycle.LifecycleMachine;
 import com.ash.drishti.api.lifecycle.LifecycleState;
 import com.ash.drishti.api.lifecycle.Transition;
+import com.ash.engine.Health;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -72,9 +72,19 @@ public final class PackLifecycles {
 
     /** What the graph needs to know of the rest of the node: every connector and engine that exists here, and each module's parts. */
     public record World(Supplier<Set<String>> connectors, Supplier<Set<String>> engines, Supplier<Map<String, List<String>>> modulePacks,
-            Supplier<Map<String, List<String>>> moduleConnectors, Function<String, ComponentHealth> connectorHealth,
-            Function<String, ComponentHealth> engineHealth) {
-        public static final World NONE = new World(Set::of, Set::of, Map::of, Map::of, c -> null, e -> null);
+            Supplier<Map<String, List<String>>> moduleConnectors, Function<String, Health> connectorHealth,
+            Function<String, Health> engineHealth, PackHealth.Facts facts) {
+        public static final World NONE = new World(Set::of, Set::of, Map::of, Map::of, c -> null, e -> null, PackHealth.Facts.NONE);
+
+        public World {
+            facts = facts == null ? PackHealth.Facts.NONE : facts;
+        }
+
+        /** A world with no binding or engine facts (a test, a node without them). */
+        public World(Supplier<Set<String>> connectors, Supplier<Set<String>> engines, Supplier<Map<String, List<String>>> modulePacks,
+                Supplier<Map<String, List<String>>> moduleConnectors, Function<String, Health> connectorHealth, Function<String, Health> engineHealth) {
+            this(connectors, engines, modulePacks, moduleConnectors, connectorHealth, engineHealth, PackHealth.Facts.NONE);
+        }
     }
 
     private final PackRegistry registry;
@@ -415,38 +425,35 @@ public final class PackLifecycles {
     }
 
     /**
-     * The pack's health: its state, then its required dependencies rolled up by the graph (a connector or engine it needs that is DOWN or
-     * SUSPENDED makes it DEGRADED, naming it; a parent pack the same). Never blocks: the connectors' and engines' health are field reads.
+     * The pack's health ({@link PackHealth}): its state, its files, the facts the host holds of its bindings, tables and engines' dates,
+     * then its required dependencies rolled up by the graph (a connector or engine it needs that is DOWN or SUSPENDED makes it DEGRADED,
+     * naming it; a parent pack the same). Never blocks: every input is a field read.
      */
-    public ComponentHealth health(String pack) {
+    public Health health(String pack) {
         return health(pack, graph(), new LinkedHashSet<>());
     }
 
-    private ComponentHealth health(String pack, DependencyGraph g, Set<String> seen) {
+    private Health health(String pack, DependencyGraph g, Set<String> seen) {
         Instant now = Instant.now();
         LifecycleMachine m = machines.get(pack);
-        ComponentHealth own = m == null ? ComponentHealth.ofState(LifecycleState.NEW, null, now) : m.stateHealth();
-        String problem = registry.problems().get(pack);
-        if (problem != null && own.status() == ComponentHealth.Status.UP) {
-            own = ComponentHealth.of(ComponentHealth.Status.DEGRADED, "its files have a problem (the last good version runs): " + problem, now);
-        }
         if (!seen.add(pack)) {
-            return own;                                                       // a cycle: refused at start, never followed here
+            return m == null ? LifecycleMachine.stateHealth(LifecycleState.NEW, null, now) : m.stateHealth();   // a cycle: refused at start, never followed
         }
         World w = world;
-        return g.rollUp("pack:" + pack, own, node -> {
+        Pack p = registry.packs().stream().filter(x -> x.name().equals(pack)).findFirst().orElse(pending.get(pack));
+        return PackHealth.of(pack, p, m, registry.problems().get(pack), p == null ? Map.of() : usesEngines(p), w.facts(), g, node -> {
             if (node.startsWith("pack:")) {
                 return health(node.substring(5), g, seen);
             }
             if (node.startsWith("connector:")) {
-                ComponentHealth h = w.connectorHealth().apply(node.substring("connector:".length()));
-                return h == null ? ComponentHealth.up(now) : h;
+                Health h = w.connectorHealth().apply(node.substring("connector:".length()));
+                return h == null ? Health.up(now) : h;
             }
             if (node.startsWith("engine:")) {
-                ComponentHealth h = w.engineHealth().apply(node.substring("engine:".length()));
-                return h == null ? ComponentHealth.up(now) : h;
+                Health h = w.engineHealth().apply(node.substring("engine:".length()));
+                return h == null ? Health.up(now) : h;
             }
-            return ComponentHealth.up(now);
+            return Health.up(now);
         });
     }
 
@@ -501,7 +508,7 @@ public final class PackLifecycles {
             }
 
             @Override
-            public ComponentHealth health() {
+            public Health health() {
                 return self.health(pack);
             }
 

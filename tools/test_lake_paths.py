@@ -29,8 +29,10 @@ import re
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-# the tutorials' picture scripts build a scratch site and show its folders exactly as a reader sees them (data/delta/risklake/...)
-ALLOWED = ("lake/drishti-lake-host/", "tools/lake/lakeconfig.py", "tools/docs/shots/")
+# the tutorials' picture scripts build a scratch site and show its folders exactly as a reader sees them (data/delta/risklake/...); the test
+# servers' profile and registry (tools/lane_profile.py, tools/lane_servers.py) hand a test server the ONE shared lake by its folder, as the
+# console's test helpers do (a test harness, not the product's lake configuration)
+ALLOWED = ("lake/drishti-lake-host/", "tools/lake/lakeconfig.py", "tools/docs/shots/", "tools/lane_profile.py", "tools/lane_servers.py")
 PATH = re.compile(r"^\.?[/\\]?data[/\\]delta([/\\]|$)")
 REF = re.compile(r"DRISHTI_DELTA_ROOT")
 JOIN = re.compile(r"""\bdata(?:_dir\(\))?["']?\s*\)?\s*/\s*["']delta["']""")

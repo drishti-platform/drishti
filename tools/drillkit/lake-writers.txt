@@ -1,0 +1,40 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+#
+# The lake writers (part L of the drill, tools/drillkit/drill_parts.py): tools tests that build, append to, delete from or maintain a tiny
+# lake of their own under tmp_path (the build IS the test), one CPU a build (DRISHTI_LAKE_BUILD_THREADS=1, tools/conftest.py). From the
+# tools audit (docs/architecture/TEST_HARNESS.md 3.35). One repository path a line, then why. A tests folder is listed as the folder.
+# The drill runs these as a filler beside the server parts; the guard (test_drill_parts.py) fails an entry that names no tools test.
+tools/test_lake_tools_e2e.py the lake tools end to end: build, append, delete on a tiny lake
+tools/test_lake_tools_e2e_load.py the loader into a tiny lake
+tools/test_child_parity.py the child datasets written and compared
+tools/test_build_demo_lakes.py build_demo_lakes on a tiny lake
+tools/test_generators_write_jsonl.py the generators' JSONL loaded into a lake
+tools/bench/test_bench_trades.py the benchmark trades written to a lake
+tools/lake/test_demo.py lake demo, 27 datasets one loader JVM after another
+tools/lake/test_names.py table names written to a lake
+tools/lake/test_maintain.py lake maintain on a tiny lake
+tools/lake/test_maintain_admin.py lake maintain through the admin path
+tools/lake/test_maintain_iceberg.py Iceberg maintenance on a tiny lake
+tools/lake/test_delta_interop.py Delta written and read both ways
+tools/lake/test_data_dir.py a lake under another data folder
+tools/lake/test_external_lake.py an external lake built
+tools/lake/test_lakeconfig.py lake configuration written to a lake
+tools/lake/test_delete.py lake delete on a tiny lake
+tools/lake/test_build.py the lake build
+tools/lake/test_stores.py the stores written
+tools/lake/test_uri_parity.py the same lake by path and by URI
+tools/lake/test_vectors.py vector tables written
+tools/loaders/common/tests the feed loads into a lake
+tools/samplegen/test_layout.py the sample layout written to a lake

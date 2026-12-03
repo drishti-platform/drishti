@@ -39,6 +39,16 @@
     <dependency><groupId>org.jctools</groupId><artifactId>jctools-core</artifactId></dependency>
     <dependency><groupId>org.hdrhistogram</groupId><artifactId>HdrHistogram</artifactId></dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <!-- the derived-connector parity kit (DerivedParityKit) for the modules' test project, which runs it over every shipped pack -->
+        <executions><execution><goals><goal>test-jar</goal></goals></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
   <properties>
     <!-- AbandonedReadsTest counts the JVM's threads: its timing execution (the parent's timing-budget-tests) runs here, alone -->
     <drishti.timing.skip>false</drishti.timing.skip>

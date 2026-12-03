@@ -18,7 +18,6 @@ package com.ash.drishti.enginehost;
 import com.ash.engine.Descriptor;
 import com.ash.engine.EngineException;
 import com.ash.engine.EngineException.Kind;
-import com.ash.engine.RequestClass;
 import com.ash.engine.host.AnswerCache;
 import com.ash.engine.host.EngineFile;
 import com.ash.engine.host.EngineLib;
@@ -58,7 +57,11 @@ import org.slf4j.LoggerFactory;
  */
 public final class EngineHost implements AutoCloseable {
 
-    /** Guards the blocking work below (a ReentrantLock: synchronized would pin a virtual thread). */
+    /**
+     * Guards the host's own maps while they are built at the start and torn down at the end, never an engine's code (review D2): the
+     * engines start on threads of their own after it is released, and a transition finds its engine without it (a ReentrantLock:
+     * synchronized would pin a virtual thread).
+     */
     private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
 
     private static final Logger LOG = LoggerFactory.getLogger(EngineHost.class);
@@ -71,13 +74,22 @@ public final class EngineHost implements AutoCloseable {
 
     /** The ports a host is built with. */
     public record Ports(KindData data, KindContracts contracts, PackUses uses, WhereCompiler wheres, Outputs outputs, HostedEngine.Auditor audit,
-            Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, CronNext cron) {}
+            Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, CronNext cron,
+            java.util.function.BiPredicate<String, Boolean> switchedOn) {
+
+        /** Without a ledger: the engine file's switch decides. */
+        public Ports(KindData data, KindContracts contracts, PackUses uses, WhereCompiler wheres, Outputs outputs, HostedEngine.Auditor audit,
+                Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, CronNext cron) {
+            this(data, contracts, uses, wheres, outputs, audit, visibilityRules, placeholders, inTreeEngine, cron, (id, file) -> file);
+        }
+    }
 
     private final EngineHostSettings settings;
     private final ClassLoader platform;
     private final Ports ports;
     private final HealthBoard board = new HealthBoard();
-    private final Map<String, HostedEngine> engines = new LinkedHashMap<>();
+    /** Every engine of this node, by id in name order: built once at the start, read without a lock (never changed after). */
+    private volatile Map<String, HostedEngine> engines = Map.of();
     private final Map<String, String> fileProblems = new TreeMap<>();
     private final List<String> packNotes = new ArrayList<>();
     private final List<ScheduledFuture<?>> timers = new ArrayList<>();
@@ -85,28 +97,155 @@ public final class EngineHost implements AutoCloseable {
     private volatile FileLicence licence;
     private ScheduledExecutorService scheduler;
 
-    /** The host's one answer cache (specification 13 rule 6): every engine's answers by stamp, bounded by bytes; null: off. */
-    private final AnswerCache answers;
+    /**
+     * The engines' answer caches (specification 13 rule 6; heap review item 8): one an engine, so one engine's many answers never evict
+     * another's; together at most {@link #answersMaximum}, split by the engines' floors (an engine switched off keeps a share of zero).
+     */
+    private final Map<String, AnswerCache> answerCaches = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The answers' bytes together ({@code drishti.engine-lib.answers-mb}, then the memory budget's {@code engine.answers} share); 0: off. */
+    private volatile long answersMaximum;
+
+    /**
+     * The engines pool (design S2, section 4): one a host, heap x (squeeze-at - cache share - in-flight share), resolved by the server
+     * ({@link #memory}); each engine's budget is a slice of it: a floor of its own and a loan from the pool's room up to its ceiling.
+     */
+    private final com.ash.engine.host.BudgetPool pool;
+    /** The heap the slices' shares are fractions of (the server's one read, {@code KernelMemory}). */
+    private volatile long heapBytes;
+
+    /** The share of the heap an engine whose file names neither {@code limits.memory-share} nor {@code limits.memory-mb} takes as its floor. */
+    public static final double DEFAULT_SHARE = 0.02;
+    /** The engines pool before the server resolves it: a quarter of the heap (a host built without a server: tests, the command line). */
+    static final double DEFAULT_POOL_SHARE = 0.25;
 
     /**
      * @param platform the loader of the platform classes the engines share (engine-api, tools, Lake, Rachana): the server's own
      */
     /** Reason lines every hosted engine's health carries besides its own (the linear-algebra binding when it fell back to Java). */
     public void hostNotes(java.util.function.Supplier<List<String>> notes) {
+        hostNotes = notes;
         for (HostedEngine h : engines.values()) {
             h.hostNotes(notes);
         }
     }
 
+    /** The host's reason lines, given to each engine as it is made at the start (the server sets them before it). */
+    private volatile java.util.function.Supplier<List<String>> hostNotes;
+
     public EngineHost(EngineHostSettings settings, ClassLoader platform, Ports ports) {
-        this.answers = settings.answersBytes() > 0 ? new AnswerCache(settings.answersBytes()) : null;
+        this.answersMaximum = settings.answersBytes();
+        this.heapBytes = com.ash.drishti.api.KernelMemory.heapBytes();
+        this.pool = new com.ash.engine.host.BudgetPool((long) (heapBytes * DEFAULT_POOL_SHARE));
         this.settings = settings;
         this.platform = platform;
         this.ports = ports;
     }
 
-    /** Reads the folder and the files, puts every engine in its state, starts those switched on, and begins polling. Called once. */
+    /**
+     * The heap and the engines pool in bytes, from the server's memory budget (before {@link #start}): the slices' shares are fractions of
+     * {@code heap}; together they may hold at most {@code poolBytes} beyond their floors.
+     */
+    public void memory(long heap, long poolBytes) {
+        heapBytes = heap;
+        pool.total(poolBytes);
+    }
+
+    /** The engines pool: its total, what the slices hold, each engine's slice (Admin, Caches; the memory budget's ledger). */
+    public com.ash.engine.host.BudgetPool pool() {
+        return pool;
+    }
+
+    /**
+     * Heap pressure (the memory budget's squeeze, design S2): every engine gives back up to {@code bytes} of what it borrowed over its floor,
+     * the most borrowed first: its warm sessions no call holds, then its sessions' warm state. A floor, a pinned session and a session a
+     * call holds are never taken. Outside every lock; answers the bytes given back.
+     */
+    public long yieldWarm(long bytes) {
+        long gave = pool.reclaim(null, bytes);
+        if (gave > 0) {
+            LOG.info("engines: heap pressure: {} MB borrowed over their floors given back", gave >> 20);
+        }
+        return gave;
+    }
+
+    /**
+     * Each engine's slice (design S2): {@code limits.memory-share} x heap is its floor ({@code limits.memory-mb} beside it is the ceiling);
+     * {@code limits.memory-mb} alone is floor and ceiling; neither: {@link #DEFAULT_SHARE}. Shares always fit: when the floors of the
+     * engines switched on sum over the pool, each share's floor is scaled down in proportion and the log says the figures. Explicit
+     * {@code memory-mb} floors that sum over the pool: the engines that do not fit (in id order) are off in words ({@code ENG-1016}).
+     */
+    private void slices(Map<String, HostedEngine> all, Map<String, Boolean> switches) {
+        long total = pool.total();
+        long heap = heapBytes;
+        Map<String, Long> shares = new TreeMap<>();
+        Map<String, Long> explicit = new TreeMap<>();
+        Map<String, Long> ceilings = new TreeMap<>();
+        for (HostedEngine h : all.values()) {
+            EngineFile f = h.file();
+            double share = f == null ? 0 : f.limits().memoryShare();
+            long mb = f == null ? 0 : f.limits().memoryMb() << 20;
+            if (share > 0 || mb == 0) {
+                shares.put(h.id(), (long) (heap * (share > 0 ? share : DEFAULT_SHARE)));
+                ceilings.put(h.id(), mb > 0 ? mb : Long.MAX_VALUE);
+            } else {
+                explicit.put(h.id(), mb);
+                ceilings.put(h.id(), mb);
+            }
+        }
+        java.util.function.Predicate<String> on = id -> switches.getOrDefault(id, false) && all.get(id).startable();
+        long fixed = 0;
+        for (Map.Entry<String, Long> e : explicit.entrySet()) {
+            if (!on.test(e.getKey())) {
+                continue;
+            }
+            if (fixed + e.getValue() > total) {
+                all.get(e.getKey()).noRoom(e.getKey() + ": its limits.memory-mb of " + (e.getValue() >> 20) + " MB does not fit the engines pool of "
+                        + (total >> 20) + " MB beside the " + (fixed >> 20) + " MB the engines before it take (memory-mb sum "
+                        + (explicit.entrySet().stream().filter(x -> on.test(x.getKey())).mapToLong(Map.Entry::getValue).sum() >> 20)
+                        + " MB); lower it, or name limits.memory-share instead");
+                continue;
+            }
+            fixed += e.getValue();
+        }
+        long wanted = shares.entrySet().stream().filter(e -> on.test(e.getKey())).mapToLong(Map.Entry::getValue).sum();
+        long room = Math.max(0, total - fixed);
+        double scale = wanted > room && wanted > 0 ? (double) room / wanted : 1.0;
+        if (scale < 1.0) {
+            LOG.warn("engines: the memory shares of the engines switched on ask {} MB, the engines pool has {} MB beside {} MB of explicit "
+                    + "memory-mb: each share's floor is scaled to {}% ({})", wanted >> 20, room >> 20, fixed >> 20, Math.round(scale * 100),
+                    shares.entrySet().stream().filter(e -> on.test(e.getKey())).map(e -> e.getKey() + " " + ((long) (e.getValue() * scale) >> 20) + " MB").toList());
+        }
+        for (HostedEngine h : all.values()) {
+            String id = h.id();
+            Long sh = shares.get(id);
+            long ceiling = ceilings.get(id);
+            String words;
+            long floor;
+            if (sh != null) {
+                floor = Math.min((long) (sh * scale), ceiling);
+                double named = h.file() == null ? 0 : h.file().limits().memoryShare();
+                words = (named > 0 ? "limits.memory-share " + named : "the default share " + DEFAULT_SHARE) + " of the heap"
+                        + (scale < 1.0 ? ", scaled to " + Math.round(scale * 100) + "% to fit the engines pool" : "")
+                        + (ceiling == Long.MAX_VALUE ? "" : "; limits.memory-mb " + (ceiling >> 20) + " its ceiling");
+            } else {
+                floor = explicit.get(id);
+                words = "limits.memory-mb " + (floor >> 20) + " (floor and ceiling)";
+            }
+            h.slice(new HostedEngine.Slice(floor, ceiling, pool, words));
+        }
+        LOG.info("engines: the engines pool {} MB; floors {}", total >> 20, all.values().stream().filter(h -> on.test(h.id()))
+                .map(h -> h.id() + " " + (h.slice().floor() >> 20) + " MB").toList());
+    }
+
+    /**
+     * Reads the folder and the files, puts every engine in its state, and begins polling; then, the host lock released, starts those
+     * switched on beside each other, each on its own lifecycle thread (review D2: no engine code on the server's start thread or under a
+     * lock of the host). It returns with every engine's first verdict, after at most the longest bound ({@code limits.start-timeout} for
+     * each of create, init and start): a late one is FAILED in words ({@code ENG-1017}), its thread left, so a hanging engine never holds
+     * the server's start nor any other engine. Called once.
+     */
     public void start() throws IOException {
+        List<HostedEngine> boot = new ArrayList<>();
         lock.lock();
         try {
             licence = FileLicence.read(settings.licenceFile());
@@ -125,7 +264,7 @@ public final class EngineHost implements AutoCloseable {
                         try {
                             EngineFile ef = EngineFile.read(id, ports.placeholders().apply(Files.readString(f, StandardCharsets.UTF_8)));
                             files.put(id, ef);
-                            switches.put(id, ef.enabled());
+                            switches.put(id, ports.switchedOn().test(id, ef.enabled()));   // the effective switch: the ledger above the file
                         } catch (EngineException e) {
                             fileProblems.put(id, e.getMessage());
                             switches.put(id, false);
@@ -134,35 +273,80 @@ public final class EngineHost implements AutoCloseable {
                 }
             }
             lib = EngineLib.scan(settings.libPath(), platform, settings.provided(), switches, licence);
+            Map<String, HostedEngine> all = new LinkedHashMap<>();
             for (EngineLib.Entry e : lib.entries()) {
+                AnswerCache answers = answersMaximum > 0 ? new AnswerCache(answersMaximum) : null;
+                if (answers != null) {
+                    answerCaches.put(e.id(), answers);
+                }
                 HostedEngine h = new HostedEngine(e.id(), e, files.get(e.id()), fileProblems.get(e.id()), settings, ports.data(), ports.contracts(),
                         ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers);
-                engines.put(e.id(), h);
+                h.onInstance(i -> board.register(h.id(), i));
+                h.hostNotes(hostNotes);            // every new instance on the board from its creation ("starting")
+                all.put(e.id(), h);
             }
+            engines = java.util.Collections.unmodifiableMap(all);
+            slices(all, switches);
+            answersMaximum(answersMaximum);
             checkPackUses();
             pruneWork();
-            for (HostedEngine h : engines.values()) {
-                if (h.startable() && h.enabled()) {
-                    try {
-                        h.start("");
-                        board.register(h.id(), h.instance());
-                    } catch (EngineException ex) {
-                        LOG.warn("engines: {} did not start: {} {}", h.id(), ex.code(), ex.getMessage());
-                    }
+            for (HostedEngine h : all.values()) {
+                if (h.startable() && switches.getOrDefault(h.id(), false)) {
+                    boot.add(h);
                 }
             }
             ports.uses().byPack().forEach(board::pack);
-            LOG.info("engines: {}; {} in {}: {}", settings.provided().line(), lib.jars().size() == 1 ? "1 JAR" : lib.jars().size() + " JARs", settings.libPath(),
-                    engines.values().stream().map(h -> h.id() + " " + h.state()).toList());
-            scheduler = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon(true).name("drishti-engine-host").factory());
+            LOG.info("engines: {}; {} in {}: {}; starting {}", settings.provided().line(), lib.jars().size() == 1 ? "1 JAR" : lib.jars().size() + " JARs",
+                    settings.libPath(), all.values().stream().filter(h -> !boot.contains(h)).map(h -> h.id() + " " + h.state()).toList(),
+                    boot.stream().map(HostedEngine::id).toList());
+            // review D3: the host's one watch thread runs the health board's rounds (each call bounded, on the board's own poll threads)
+            // and only dispatches the data-version looks and the schedule triggers to each engine's own threads: a slow ask of one
+            // engine never stalls another's poll or look
+            scheduler = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon(true).name("drishti-engine-watch").factory());
             long poll = Math.max(1, settings.poll().toSeconds());
             timers.add(board.every(scheduler, poll, TimeUnit.SECONDS));
             timers.add(scheduler.scheduleWithFixedDelay(this::lookAtDataVersions, poll, poll, TimeUnit.SECONDS));
-            engines.values().forEach(this::schedule);
+            all.values().forEach(this::schedule);
 
         } finally {
             lock.unlock();
         }
+        boot.forEach(HostedEngine::boot);                               // outside the lock, beside each other, each on its own thread
+        // the start's verdict of each engine within its own bound (create, init and start each at most limits.start-timeout): a late one
+        // is FAILED in words (ENG-1017) and its thread left; the starts run beside each other, so this waits the longest bound, not the sum
+        Duration longest = boot.stream().map(h -> h.file().limits().startTimeout()).max(Duration::compareTo).orElse(Duration.ZERO);
+        if (!boot.isEmpty() && !awaitStarts(longest.multipliedBy(3).plusSeconds(5))) {
+            LOG.warn("engines: {} still starting past their bounds", starting());
+        }
+    }
+
+    /** Waits at most {@code bound} until no engine of this node is starting: true when none is. */
+    private boolean awaitStarts(Duration bound) {
+        long end = System.nanoTime() + bound.toNanos();
+        while (engines.values().stream().anyMatch(HostedEngine::booting)) {
+            if (System.nanoTime() >= end) {
+                return false;
+            }
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The engines whose start still runs within its bound, in words (empty: none). */
+    private List<String> starting() {
+        List<String> out = new ArrayList<>();
+        for (HostedEngine h : engines.values()) {
+            if (h.booting()) {
+                String w = h.words();
+                out.add(w == null || w.isBlank() ? h.id() + " is starting" : w);
+            }
+        }
+        return out;
     }
 
     /**
@@ -225,7 +409,7 @@ public final class EngineHost implements AutoCloseable {
             }
             if (t.every() != null) {
                 long ms = duration(t.every()).toMillis();
-                timers.add(scheduler.scheduleWithFixedDelay(() -> fire(h, t.asks()), ms, ms, TimeUnit.MILLISECONDS));
+                timers.add(scheduler.scheduleWithFixedDelay(() -> h.fireSoon(t, t.asks()), ms, ms, TimeUnit.MILLISECONDS));
             } else if (t.cron() != null && ports.cron() != null) {
                 cron(h, t);
             }
@@ -239,20 +423,9 @@ public final class EngineHost implements AutoCloseable {
         }
         long delay = Math.max(0, Duration.between(Instant.now(), next).toMillis());
         timers.add(scheduler.schedule(() -> {
-            fire(h, t.asks());
+            h.fireSoon(t, t.asks());
             cron(h, t);
         }, delay, TimeUnit.MILLISECONDS));
-    }
-
-    private void fire(HostedEngine h, List<String> asks) {
-        if (!"running".equals(h.state())) {
-            return;
-        }
-        try {
-            h.runAsks(asks, RequestClass.BATCH);
-        } catch (EngineException | RuntimeException e) {
-            LOG.warn("engines: {}'s scheduled asks {} did not answer: {}", h.id(), asks, e.getMessage());
-        }
     }
 
     /** Data of {@code kind} was written by this server: the engines that read it open fresh sessions (HostedEngine#inputsChanged). */
@@ -264,14 +437,9 @@ public final class EngineHost implements AutoCloseable {
         return n;
     }
 
+    /** The watch thread's data-version round: each engine's look dispatched to its own thread (review D3), never run here. */
     private void lookAtDataVersions() {
-        for (HostedEngine h : engines.values()) {
-            try {
-                h.lookAtDataVersions();
-            } catch (RuntimeException e) {
-                LOG.warn("engines: looking at {}'s data versions failed: {}", h.id(), e.toString());
-            }
-        }
+        engines.values().forEach(HostedEngine::lookSoon);
     }
 
     /** {@code 30s}, {@code 5m}, {@code 1h}, {@code 2d} or an ISO-8601 duration. */
@@ -317,14 +485,73 @@ public final class EngineHost implements AutoCloseable {
         return l == null ? List.of() : l.jars();
     }
 
-    /** "provides engine API 0.1, tools 1.1, Lake 0.9, Rachana 1.0" (17.5 rule 5). */
+    /** "provides engine API 0.1.1, tools 1.1, Lake 0.9, Rachana 1.0" (17.5 rule 5). */
     public String platform() {
         return settings.provided().line();
     }
 
-    /** The host's one answer cache, every engine's (null: off, {@code drishti.engine-lib.answers-mb} 0). */
-    public AnswerCache answers() {
-        return answers;
+    /** Each engine's answer cache by id (empty: off, {@code drishti.engine-lib.answers-mb} 0). */
+    public Map<String, AnswerCache> answerCaches() {
+        return Map.copyOf(answerCaches);
+    }
+
+    /** The answers' bytes together now. */
+    public long answersBytes() {
+        return answerCaches.values().stream().mapToLong(AnswerCache::bytes).sum();
+    }
+
+    /** The most the answers may hold together. */
+    public long answersMaximum() {
+        return answersMaximum;
+    }
+
+    /**
+     * Sets the most the answers may hold together and gives each engine its share (i9b M1, demand-aware): in proportion to its memory
+     * floor among the engines running or switched on; an engine that uses under half of its part takes {@code max(total / (8 x engines
+     * on), 2 x what it holds)} and the rest goes to the others by floor (an engine off: the smallest share, one byte, until it starts and
+     * the shares are set again).
+     */
+    public void answersMaximum(long bytes) {
+        answersMaximum = Math.max(0, bytes);
+        Map<String, HostedEngine> all = engines;
+        long sum = 0;
+        int on = 0;
+        Map<String, Long> weight = new TreeMap<>();
+        for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
+            HostedEngine h = all.get(c.getKey());
+            long w = h == null || h.slice() == null || !h.startable() || !(h.enabled() || h.lifecycle() == com.ash.engine.LifecycleState.RUNNING)
+                    ? 0 : Math.max(1, h.slice().floor());
+            weight.put(c.getKey(), w);
+            sum += w;
+            on += w > 0 ? 1 : 0;
+        }
+        if (sum == 0) {
+            for (AnswerCache c : answerCaches.values()) {
+                c.maximum(Math.max(1, answersMaximum / Math.max(1, answerCaches.size())));
+            }
+            return;
+        }
+        Map<String, Long> given = new TreeMap<>();
+        long left = answersMaximum;
+        long leftWeight = sum;
+        for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
+            long w = weight.get(c.getKey());
+            if (w > 0) {
+                long part = (long) ((double) answersMaximum * w / sum);
+                long use = 2 * Math.max(0, c.getValue().bytes());
+                if (use < part) {
+                    long take = Math.min(part, Math.max(answersMaximum / (8L * on), use));
+                    given.put(c.getKey(), take);
+                    left -= take;
+                    leftWeight -= w;
+                }
+            }
+        }
+        for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
+            long w = weight.get(c.getKey());
+            Long g = given.get(c.getKey());
+            c.getValue().maximum(w == 0 ? 1 : Math.max(1, g != null ? g : leftWeight <= 0 ? 1 : (long) ((double) left * w / leftWeight)));
+        }
     }
 
     public EngineHostSettings settings() {
@@ -366,35 +593,31 @@ public final class EngineHost implements AutoCloseable {
 
     /**
      * One lifecycle transition asked by a person or the switch: {@code init}, {@code start}, {@code suspend}, {@code resume},
-     * {@code shutdown}. The health board follows the instance.
+     * {@code shutdown}. The health board follows the instance. No lock of the host is held (review D2): the engine is found in the map
+     * built at the start, and the transition waits on that engine's own gate, bounded; one engine's slow start never holds another's
+     * transition. A second transition of an engine while one runs is {@code ENG-5020} at once; a shutdown is never refused.
      */
     public void transition(String id, String action, String actor, String why) throws EngineException {
-        lock.lock();
-        try {
-            HostedEngine h = require(id);
-            switch (action) {
-                case "init" -> h.init(actor);
-                case "start" -> {
-                    h.start(actor);
-                    board.register(id, h.instance());
-                }
-                case "suspend" -> {
-                    h.suspend(actor, why);
-                    board.pollAll();
-                }
-                case "resume" -> {
-                    h.resume(actor);
-                    board.pollAll();
-                }
-                case "shutdown" -> {
-                    h.shutdown(actor);
-                    board.unregister(id);
-                }
-                default -> throw new EngineException("ENG-5020", Kind.REFUSED, action + " is not a transition; they are init, start, suspend, resume, shutdown");
+        HostedEngine h = require(id);
+        switch (action) {
+            case "init" -> h.init(actor);
+            case "start" -> {
+                h.start(actor);
+                answersMaximum(answersMaximum);                         // a started engine's answers get their share
             }
-
-        } finally {
-            lock.unlock();
+            case "suspend" -> {
+                h.suspend(actor, why);
+                board.pollAll();
+            }
+            case "resume" -> {
+                h.resume(actor);
+                board.pollAll();
+            }
+            case "shutdown" -> {
+                h.shutdown(actor);
+                board.unregister(id);
+            }
+            default -> throw new EngineException("ENG-5020", Kind.REFUSED, action + " is not a transition; they are init, start, suspend, resume, shutdown");
         }
     }
 

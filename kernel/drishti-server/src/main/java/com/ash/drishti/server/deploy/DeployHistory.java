@@ -37,7 +37,7 @@ import java.util.concurrent.locks.ReentrantLock;
 public final class DeployHistory {
 
     private final Path file;
-    private final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
+    private final ObjectMapper json = com.ash.drishti.common.KernelJson.plainMapper();
     private final ReentrantLock lock = new ReentrantLock();
 
     public DeployHistory(Path file) {

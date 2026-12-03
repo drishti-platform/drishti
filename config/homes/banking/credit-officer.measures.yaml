@@ -12,21 +12,29 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# What the credit-officer Home follows (ROLE_HOME_SUTRAS 4). Same layout as risk-manager.measures.yaml; measure codes are answered by the engines' own
-# views (VAR, ES, LIM_USE, PNL_DAY, BREACHES: var; PFE, EXPOSURE: exposure); a code with no view yet answers nothing and its figure is left out.
+# What the credit officer's Home follows (docs/architecture/ROLE_HOME_SUTRAS.md 4): exposure against each counterparty's limit, how many are near it, and the data it rests on.
 home: credit-officer
 reference: { cut-off: "17:00", zone: site, day: previous-business-day }
 kpis:
-  - { label: Exposure (PFE), engine: exposure, measure: PFE, args: { scope: firm, quantile: 0.95 }, fmt: compact, history: 30, open: "EXP BANK" }
+  - { label: PFE 95%, engine: exposure, measure: PFE, args: { scope: firm, quantile: 0.95 }, fmt: compact, history: 30, open: "EXP BANK" }
+  - { label: Counterparties, engine: exposure, measure: CPTY, fmt: count, open: "EXP BANK" }
+  - { label: Near limit, engine: exposure, measure: CPTY_NEAR, fmt: count, open: "EXP BANK" }
+  - { label: At limit, engine: exposure, measure: CPTY_AT, fmt: count, open: "EXP BANK" }
+  - { label: No limit set, engine: exposure, measure: CPTY_NOLIMIT, fmt: count, open: "EXP BANK" }
+  - { label: Open alerts, engine: platform, measure: ALERTS, fmt: count, open: "ALERTS" }
+  - { label: Sources up, engine: platform, measure: SOURCES_UP, of: SOURCES, fmt: count, open: "HEALTH" }
+  - { label: Late loads, engine: platform, measure: LOADS_LATE, fmt: count, open: "LOADS" }
 follow:
-  - { measure: EXPOSURE, engine: exposure, subjects: counterparty, min-abs: 500000, min-rel: 0.05, drivers: [new-trades, amended-trades, market-data] }
+  - { measure: EXPOSURE, engine: exposure, subjects: counterparty, min-abs: 500000, min-rel: 0.05, open: "EXP CPTY:{subject}", drivers: [new-trades, amended-trades, market-data] }
 events: [ new-trade, amended-trade, load ]
 exceptions:
-  - { when: "EXPOSURE >= 1000000000", severity: high, text: "{subject} {measure} at {value}", open: "EXP {subject}" }
+  - { when: "EXPOSURE >= 1000000000", severity: high, text: "{subject} {measure} at {value}", open: "EXP CPTY:{subject}" }
   - { when: load-failed,       severity: medium, text: "{subject} failed the load check",         open: "LOADS" }
   - { when: feed-late,         severity: low,    text: "{subject} is {minutes} minutes late",     open: "FEEDS" }
+  - { when: source-down,       severity: high,   text: "{subject} is down",                       open: "HEALTH" }
 mnemonics:
   - { mnemonic: "EXP", about: "Exposure of a counterparty" }
   - { mnemonic: "COLL", about: "Collateral and margin" }
   - { mnemonic: "NSET", about: "Netting sets" }
   - { mnemonic: "CSA", about: "Agreements in force" }
+  - { mnemonic: "LOADS", about: "Loads" }

@@ -1,0 +1,35 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The figure tile (drishti-core drishti_figure.js). Tokens only. A delta is an arrow and words as well as a colour. */
+.drishti-figure { display: flex; flex-direction: column; gap: var(--d-sp-3); padding: var(--d-sp-10) var(--d-sp-12); border: 1px solid var(--d-border); border-radius: var(--d-radius);
+  background: var(--d-surface); color: var(--d-ink); text-decoration: none; font: inherit; text-align: left; min-width: 140px; }
+a.drishti-figure:hover, button.drishti-figure:hover { border-color: var(--d-accent); }
+a.drishti-figure:focus-visible, button.drishti-figure:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
+button.drishti-figure { cursor: pointer; }
+.drishti-figure-label { color: var(--d-muted); font-size: var(--d-fs-12); }
+.drishti-figure-value { font-size: var(--d-fs-tile-number); font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.drishti-figure-unit { color: var(--d-muted); font-size: var(--d-fs-12); font-weight: 400; }
+.drishti-figure-delta { display: inline-flex; gap: var(--d-sp-4); align-items: baseline; font-size: var(--d-fs-13); font-variant-numeric: tabular-nums; color: var(--d-muted); }
+.drishti-figure-good { color: var(--d-pos); }
+.drishti-figure-bad { color: var(--d-neg); }
+.drishti-figure-against { color: var(--d-muted); font-size: var(--d-fs-12); }
+.drishti-figure-visual { display: block; }
+.drishti-figure-spark { display: block; width: 100%; height: 32px; }
+.drishti-figure-spark-line { fill: none; stroke: var(--d-accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.drishti-figure-spark-limit { stroke: var(--d-warn); stroke-dasharray: 4 3; }
+.drishti-figure-meter { width: 100%; height: 10px; accent-color: var(--d-accent); }
+.drishti-figure-restricted .drishti-figure-value { font-size: var(--d-fs-16); }
+@media (forced-colors: active) { .drishti-figure { border-color: CanvasText; } .drishti-figure-spark-line { stroke: CanvasText; } }

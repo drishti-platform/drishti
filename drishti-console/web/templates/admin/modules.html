@@ -25,7 +25,7 @@
 {% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
 {% block content %}
 {% set nodes = data.nodes or [] %}{% set mods = data.modules or [] %}{% set c = data.counts or {} %}{% set inst = data.install or {} %}
-{% macro cellclass(cell) %}{{ 'bd' if cell.differs or cell.state in ('stale', 'refused') else ('no' if cell.state in ('off', 'absent', 'unknown', 'not-placed') else 'ok') }}{% endmacro %}
+{% macro cellclass(cell) %}{{ 'bd' if cell.differs or cell.state in ('stale', 'refused', 'failed') else ('no' if cell.state in ('off', 'absent', 'unknown', 'not-placed') else 'ok') }}{% endmacro %}
 <div class="adm ib" data-admin-modules>
   {% with tab='modules' %}{% include "admin/_nav.html" %}{% endwith %}
   <div class="mod-head">

@@ -20,10 +20,8 @@ import static com.ash.drishti.it.RouteShapes.enc;
 import com.ash.drishti.it.RouteShapes.Case;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
@@ -36,7 +34,6 @@ import org.junit.jupiter.api.TestFactory;
  */
 class VarRouteShapeTest {
 
-    static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("route-shapes-var");
     static final String DATE = "2026-09-30";
     static final String HEAD = "/api/v1/risk/var/scope?asOf=" + DATE + "&scope=";
     /** The headline's keys the engine path does not build (finding 3 of the analysis): the one shaper of lane B closes them. */
@@ -47,23 +44,12 @@ class VarRouteShapeTest {
     static void start() throws Exception {
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, PackagedVarGoldenTest.ONLY);
-        Path work = FOLDER.resolve("server");
-        RiskSideBySideTest.deleteTree(work);
-        SideBySide.dropJars(Path.of(jars), work);
-        server = PackagedServer.start(work, lake, DATE, PackagedServer.routes("in-tree", "in-tree", "in-tree", "in-tree"));
+        server = PackagedServer.shared(PackagedServer.Profile.IN_TREE);    // the lane's all-in-tree server on the one shared lake
         for (String d : List.of("2026-09-29", DATE)) {                      // the official records the history, backtesting and statistics read
             server.post("/api/v1/risk/var/official?asOf=" + d, "{}");
         }
     }
 
-    @AfterAll
-    static void stop() throws IOException {
-        if (server != null) {
-            server.close();
-        }
-    }
 
     @TestFactory
     List<DynamicTest> everyRouteAndShapeOnTheEnginePathHasTheRecordedKeys() throws Exception {

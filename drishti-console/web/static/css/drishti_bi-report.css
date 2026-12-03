@@ -16,6 +16,7 @@
 /* Rupaka phase 3: the report viewer and the visuals the designer shares (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 8). Colours are theme tokens (dark, light, high contrast); every state
    has its word as well as its colour; targets are 44 px on touch; a phone shows one column in reading order. */
 .bi-report-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--d-sp-8) var(--d-sp-16); border-bottom: 1px solid var(--d-border); margin: var(--d-sp-8) 0 var(--d-sp-9_6); }
+.bi-tabs a { min-width: 44px; text-align: center; }   /* a one-word tab ("All") is still a finger-sized target */
 .bi-tabs { display: flex; gap: var(--d-sp-2_4); overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 .bi-tab { display: inline-flex; align-items: center; padding: var(--d-sp-8) var(--d-sp-14_4); border: 1px solid transparent; border-bottom: 0; border-radius: var(--d-radius) var(--d-radius) 0 0; color: var(--d-muted); text-decoration: none; white-space: nowrap; min-height: 2.4rem; }
 .bi-tab:hover { color: var(--d-ink); background: var(--d-highlight); }
@@ -101,6 +102,7 @@
 .bi-twist { background: none; border: 0; color: var(--d-muted); padding: 0 var(--d-sp-3_2); cursor: pointer; min-width: 1.6rem; min-height: 1.6rem; }
 .bi-twist:focus-visible { outline: 2px solid var(--d-link); }
 .bi-toterm-link { font-family: var(--d-font-mono); }
+@media (max-width: 640px) { .bi-toterm-link { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; } }   /* a linked grid cell on a phone: a finger-sized hit area (the row is 44 px) */
 
 /* slicers */
 .bi-slicer { display: flex; flex-direction: column; gap: var(--d-sp-5_6); height: 100%; overflow: auto; padding: var(--d-sp-3_2) 0; }

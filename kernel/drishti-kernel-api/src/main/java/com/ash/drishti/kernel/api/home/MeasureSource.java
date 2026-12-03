@@ -58,8 +58,18 @@ public interface MeasureSource {
         return List.of();
     }
 
-    /** One use-bar table an engine serves (see {@link #limitTables}). */
-    record LimitTable(String table, String measure, String subjectKind, String nameColumn) {
+    /**
+     * One use-bar table an engine serves (see {@link #limitTables}); {@code extras} are more measures of the same subjects joined as columns
+     * of their own name (the desk's ES beside its VaR).
+     */
+    record LimitTable(String table, String measure, String subjectKind, String nameColumn, List<String> extras) {
+        public LimitTable {
+            extras = extras == null ? List.of() : List.copyOf(extras);
+        }
+
+        public LimitTable(String table, String measure, String subjectKind, String nameColumn) {
+            this(table, measure, subjectKind, nameColumn, List.of());
+        }
     }
 
     /** A measure against its limits by subject (the use-bar tables); the limit is null where there is none. */
@@ -72,6 +82,14 @@ public interface MeasureSource {
      */
     default List<HomeData.Driver> drivers(Principal p, String measure, String subjectKind, String subject, LocalDate then, LocalDate now,
             List<String> groups) {
+        return List.of();
+    }
+
+    /**
+     * The measure for the subjects one level beneath {@code subject} (a desk's books), as the person sees them: what the Home names as the
+     * largest moves under a subject when no {@code changes} engine is hosted. None by default.
+     */
+    default List<HomeData.MeasureValue> beneath(Principal p, String measure, String subjectKind, String subject, LocalDate date) {
         return List.of();
     }
 }

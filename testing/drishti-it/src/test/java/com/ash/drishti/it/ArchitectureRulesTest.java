@@ -259,6 +259,7 @@ class ArchitectureRulesTest {
     static final ArchRule noSerializable = noClasses()
             .that().areNotEnums().and().areNotAssignableTo(Throwable.class)
             .and().areNotAnnotatedWith(jakarta.persistence.Embeddable.class)   // JPA requires composite keys to be Serializable
+            .and().doNotHaveFullyQualifiedName("com.ash.drishti.identity.db.OverrideEntity$Key")   // an @IdClass key: JPA requires it Serializable too
             .and().areNotAssignableTo("org.apache.iceberg.io.FileIO")            // Iceberg requires its FileIO (and the client supplier it holds) to be Serializable
             .and().areNotAssignableTo("org.apache.iceberg.util.SerializableSupplier")
             .and().areNotAssignableTo("com.fasterxml.jackson.databind.module.SimpleModule")         // Jackson's extension points are Serializable by their base classes

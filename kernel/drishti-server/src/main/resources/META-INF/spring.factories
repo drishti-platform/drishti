@@ -1,3 +1,4 @@
 org.springframework.boot.env.EnvironmentPostProcessor=com.ash.drishti.server.http.SiteProxyEnvironmentPostProcessor,\
   com.ash.drishti.server.http.SitePoolEnvironmentPostProcessor,\
-  com.ash.drishti.server.profile.ProductionProfileProcessor
+  com.ash.drishti.server.profile.ProductionProfileProcessor,\
+  com.ash.drishti.server.switches.SwitchLedgerBoot

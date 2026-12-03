@@ -42,13 +42,13 @@ class RedisOutageHealthTest {
         try {
             p.start(DatedSourceContract.context(Map.of("uri", "redis://" + redis.getHost() + ":" + redis.getMappedPort(6379), "domain", "outage",
                     "source-name", "desk-redis", "refresh-seconds", "3600", "timeout-ms", "1000")));
-            assertThat(p.health()).startsWith("UP");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP");
             redis.stop();
             long until = System.nanoTime() + 5_000_000_000L;
-            while (p.health().startsWith("UP") && System.nanoTime() < until) {
+            while (com.ash.drishti.api.lifecycle.HealthView.line(p.health()).startsWith("UP") && System.nanoTime() < until) {
                 Thread.sleep(100);
             }
-            assertThat(p.health()).as("within 5 s of the store going away").startsWith("DOWN");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).as("within 5 s of the store going away").startsWith("DOWN");
         } finally {
             p.close();
             redis.stop();

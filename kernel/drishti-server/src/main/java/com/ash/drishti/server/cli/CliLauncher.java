@@ -99,7 +99,7 @@ public final class CliLauncher {
     private static final String[][] READ_FROM_SITE = {
         {com.ash.lake.config.Lakes.DEMO_ROOT_ENV, "delta/demo"}, {"DRISHTI_ICEBERG_ROOT", "iceberg"}, {"DRISHTI_FILES_ROOT", "files"}, {"DRISHTI_FEEDS", "feeds"},
         {"DRISHTI_PACKS_OVERLAY", "packs/added.yaml"}, {"DRISHTI_PACKS_INSTALLED", "packs/installed"},
-        {"DRISHTI_PACKS_SETTINGS", "packs/settings"}, {"DRISHTI_PACKS_SAMPLES_FILE", "packs/samples-mode"}};
+        {"DRISHTI_PACKS_SAMPLES_FILE", "packs/samples-mode"}};
 
     /** Every folder, file or database a server writes, pointed into the scratch folder whatever the environment names. */
     private static final String[][] WRITTEN_TO_SCRATCH = {
@@ -205,8 +205,8 @@ public final class CliLauncher {
         // a command-line check never writes the site's connector files (config/connectors): it gets a private folder
         // unless one is named (drishti.sources.connectors-dir or DRISHTI_CONNECTORS_DIR)
         if (System.getProperty("drishti.sources.connectors-dir") == null && System.getenv("DRISHTI_CONNECTORS_DIR") == null) {
-            out.put("drishti.sources.connectors-dir", java.nio.file.Path.of(System.getProperty("java.io.tmpdir"),
-                    "drishti-cli-connectors-" + ProcessHandle.current().pid()).toString());
+            out.put("drishti.sources.connectors-dir", com.ash.drishti.common.TempFiles.root()
+                    .resolve("drishti-cli-connectors-" + ProcessHandle.current().pid()).toString());
         }
         if (outside != null) {
             out.put("drishti.packs.installed-dir", outside.toString());
@@ -215,8 +215,8 @@ public final class CliLauncher {
         // is checked with the packs it names, not with whatever the server in this folder runs (a pack defining counterparty
         // failed beside the site's core pack)
         if (System.getProperty("DRISHTI_PACKS_OVERLAY") == null && System.getenv("DRISHTI_PACKS_OVERLAY") == null) {
-            out.put("DRISHTI_PACKS_OVERLAY", java.nio.file.Path.of(System.getProperty("java.io.tmpdir"),
-                    "drishti-cli-no-added-packs-" + ProcessHandle.current().pid() + ".yaml").toString());
+            out.put("DRISHTI_PACKS_OVERLAY", com.ash.drishti.common.TempFiles.root()
+                    .resolve("drishti-cli-no-added-packs-" + ProcessHandle.current().pid() + ".yaml").toString());
         }
         return out;
     }

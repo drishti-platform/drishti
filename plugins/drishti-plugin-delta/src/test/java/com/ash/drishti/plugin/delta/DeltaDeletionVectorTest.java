@@ -70,7 +70,7 @@ class DeltaDeletionVectorTest {
             DeletionVectorFixture.delete(writer, root.resolve("desk/trade"), day.toString(), "T-033");
         }
         DeltaSourcePlugin p = new DeltaSourcePlugin();
-        p.start(DatedSourceContract.context(Map.of("root", root.toString(), "domain", "desk", "engine", engine,
+        p.start(DatedSourceContract.context(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", root.toString(), "domain", "desk", "engine", engine,
                 "layout.trade.columns", "mtm,book")));
         try {
             assertThat(p.fetch(EntityRef.of("trade", "T-033"), AsOf.of(day))).as("deleted on " + day).isEmpty();
@@ -96,7 +96,7 @@ class DeltaDeletionVectorTest {
             DeletionVectorFixture.delete(writer, root.resolve("desk/trade"), DatedSourceContract.D3.toString(), "T-2");
         }
         DeltaSourcePlugin p = new DeltaSourcePlugin();
-        p.start(DatedSourceContract.context(Map.of("root", root.toString(), "domain", "desk", "engine", engine)));
+        p.start(DatedSourceContract.context(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", root.toString(), "domain", "desk", "engine", engine)));
         try {
             List<String> left = p.search("trade", "", 50).stream().map(h -> h.ref().id()).toList();
             assertThat(left).contains("T-1").doesNotContain("T-2");
@@ -151,7 +151,7 @@ class DeltaDeletionVectorTest {
             assertThat(l.ids(day).ids()).hasSize(38).doesNotContain("T-033", "T-034");
         }
         DeltaSourcePlugin p = new DeltaSourcePlugin();
-        p.start(DatedSourceContract.context(Map.of("root", root.toString(), "domain", "desk", "engine", engine)));
+        p.start(DatedSourceContract.context(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", root.toString(), "domain", "desk", "engine", engine)));
         try {
             assertThat(p.fetch(EntityRef.of("trade", "T-033"), AsOf.of(day))).isEmpty();
             assertThat(p.fetch(EntityRef.of("trade", "T-034"), AsOf.of(day))).isEmpty();

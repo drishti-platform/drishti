@@ -202,8 +202,10 @@ final class RouteShapes {
      * Objects whose keys are data, not the answer's contract: compared as a map of values (an object is required, its keys are not).
      * {@code currencies.builtAhead} of the VaR status lists the "date|currency" books built in the background: which ones exist depends
      * on what the server opened since its start (owner 2026-11-30, i9a heap A2: the engine route opens no date before the newest).
+     * {@code loaded.[].fx} of the same status holds one entry per currency the loaded book has opened (CAD, EUR, USD, ...): currency codes are
+     * data that depend on what the server was asked before, so a fresh server holds fewer than a long-lived one.
      */
-    static final Set<String> VALUE_MAPS = Set.of("currencies.builtAhead");
+    static final Set<String> VALUE_MAPS = Set.of("currencies.builtAhead", "loaded.[].fx");
 
     /**
      * Keys only some elements carry, by what the server opened (owner 2026-11-30, i9a heap A2): a {@code loaded} entry of the VaR status

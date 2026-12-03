@@ -67,6 +67,8 @@ public final class ConnectorManager {
     public record Problem(String level, String field, String message) {}
 
     private final ConnectorFiles files;
+    /** The Admin overrides (the database): the layer over the template and the operator's site file. The server never writes a connector file. */
+    private final com.ash.drishti.identity.OverrideStore overrides;
     private final SourceRegistry registry;
     private final SourcesProperties props;
     private final PackRegistry packs;
@@ -88,6 +90,8 @@ public final class ConnectorManager {
     /** Who last saved a connector's file through Admin (the requester of its approval: four eyes). */
     private final Map<String, String> editors = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile RequirementsGate gate = RequirementsGate.NONE;
+    /** The switch ledger's connector entries (i9b lane C): above the file's {@code enabled}; Admin's switch writes here, never a file. */
+    private volatile com.ash.drishti.server.switches.Switchboard switchboard;
     private final List<String> bootstrapMessages;
     private volatile ConnectorFileDrift fileDrift;
     private final ReentrantLock scanLock = new ReentrantLock();   // file reads and writes: a ReentrantLock, not synchronized (Java 21 pins virtual threads)
@@ -109,7 +113,13 @@ public final class ConnectorManager {
 
     public ConnectorManager(ConnectorFiles files, SourceRegistry registry, SourcesProperties props, PackRegistry packs, ConfigurableEnvironment env,
             SettingCatalogue catalogue, ConnectionProbe probe, int probeDates, int probeTimeoutSeconds) {
+        this(files, com.ash.drishti.identity.OverrideStore.inMemory("local"), registry, props, packs, env, catalogue, probe, probeDates, probeTimeoutSeconds);
+    }
+
+    public ConnectorManager(ConnectorFiles files, com.ash.drishti.identity.OverrideStore overrides, SourceRegistry registry, SourcesProperties props,
+            PackRegistry packs, ConfigurableEnvironment env, SettingCatalogue catalogue, ConnectionProbe probe, int probeDates, int probeTimeoutSeconds) {
         this.files = files;
+        this.overrides = overrides;
         this.registry = registry;
         this.props = props;
         this.packs = packs;
@@ -123,9 +133,9 @@ public final class ConnectorManager {
         this.suppressed = Set.copyOf(indexed(env, "drishti.sources.connectors-suppressed"));
         // what the environment post-processor loaded at start is "seen": only later changes are acted on
         Map<String, String> bad = new LinkedHashMap<>();
-        for (String n : files.names()) {
+        for (String n : siteNames()) {
             try {
-                String text = files.text(n);
+                String text = siteText(n);
                 if (text == null) {
                     continue;
                 }
@@ -138,7 +148,7 @@ public final class ConnectorManager {
         }
         bad.forEach((n, m) -> {
             fileProblems.put(n, m);
-            String t = files.text(n);
+            String t = siteText(n);
             seen.put(n, t == null ? "" : ConnectorFiles.etag(t));
             LOG.warn("connector file {}.yaml is not usable: {}", n, m);
         });
@@ -147,11 +157,55 @@ public final class ConnectorManager {
     }
 
     private Instant modifiedOf(String name) {
+        Optional<com.ash.drishti.identity.OverrideStore.Doc> o = overrideDoc(name);
+        if (o.isPresent() && o.get().at() != null) {
+            return o.get().at();
+        }
         try {
             return java.nio.file.Files.getLastModifiedTime(files.file(name)).toInstant();
         } catch (java.io.IOException e) {
             return Instant.now();
         }
+    }
+
+    // -- the layers over the template: the operator's file, then the Admin override (the database) ------------------------
+
+    /** The Admin override of a connector that is in force (not withdrawn, not a deletion). */
+    private Optional<com.ash.drishti.identity.OverrideStore.Doc> overrideDoc(String name) {
+        return overrides.find(com.ash.drishti.identity.OverrideStore.CONNECTOR, name).filter(d -> !d.removed());
+    }
+
+    /** The connectors deleted in Admin that a site file or a template still defines: off and hidden. */
+    private Set<String> hidden() {
+        return overrides.hidden(com.ash.drishti.identity.OverrideStore.CONNECTOR).keySet();
+    }
+
+    /** The operator's file text, or null. */
+    private String fileText(String name) {
+        return files.exists(name) ? files.text(name) : null;
+    }
+
+    /** The site layer of a connector: the operator's file with the Admin override over it; null when neither is there. */
+    public String siteText(String name) {
+        return ConnectorLayers.stack(files, name, fileText(name), overrideDoc(name).map(com.ash.drishti.identity.OverrideStore.Doc::document).orElse(null));
+    }
+
+    /** True when the operator's file or an Admin override defines the connector (and it is not deleted in Admin). */
+    private boolean hasSite(String name) {
+        return !hidden().contains(name) && (files.exists(name) || overrideDoc(name).isPresent());
+    }
+
+    /** The names the operator's files and the Admin overrides define, leaving out the ones deleted in Admin. */
+    private Set<String> siteNames() {
+        Set<String> out = new TreeSet<>(files.names());
+        out.addAll(overrides.active(com.ash.drishti.identity.OverrideStore.CONNECTOR).keySet());
+        out.removeAll(hidden());
+        return out;
+    }
+
+    /** The Admin overrides (wired by the server; a peer's edit is applied through {@link #scan()}). */
+    public com.ash.drishti.identity.OverrideStore overrides() {
+        return overrides;
     }
 
     private static List<String> indexed(ConfigurableEnvironment env, String prefix) {
@@ -191,6 +245,7 @@ public final class ConnectorManager {
         for (PropertySource<?> ps : env.getPropertySources()) {
             if (com.ash.drishti.packs.PackEnvironmentPostProcessor.SOURCE.equals(ps.getName())
                     || com.ash.drishti.packs.PackEnvironmentPostProcessor.FILES_SOURCE.equals(ps.getName())
+                    || com.ash.drishti.server.switches.SwitchLedgerBoot.SOURCE.equals(ps.getName())
                     || "configurationProperties".equals(ps.getName()) || !(ps instanceof EnumerablePropertySource<?> eps)) {
                 continue;
             }
@@ -212,7 +267,7 @@ public final class ConnectorManager {
         if (!out.isEmpty()) {
             throw new IllegalStateException("a connector is a file, not a property: " + out + " are set as drishti.sources.connectors.<name>.* properties or "
                     + "environment variables, which the server no longer reads. Write each one as " + files.dir() + "/<name>.yaml "
-                    + "(docs/guides/DATA_GUIDE.md, 'Connector files'); to switch one off, 'enabled: false' in its file");
+                    + "(docs/guides/DATA_GUIDE.md, 'Connector files'); to switch one off, Admin -> Connectors (the switch ledger)");
         }
     }
 
@@ -232,7 +287,7 @@ public final class ConnectorManager {
             before.stream().filter(n -> !names.contains(n)).forEach(seen::remove);
             List<String> acted = new ArrayList<>(scan());
             for (String n : names) {                                  // defined only by a pack's template (no file): stop it directly
-                if (!files.exists(n) && registry.applied(n).isPresent()) {
+                if (!hasSite(n) && registry.applied(n).isPresent()) {
                     registry.remove(n);
                     acted.add(n);
                 }
@@ -272,12 +327,12 @@ public final class ConnectorManager {
         scanLock.lock();
         try {
             List<String> acted = new ArrayList<>();
-            Set<String> present = new LinkedHashSet<>(files.names());
+            Set<String> present = new LinkedHashSet<>(siteNames());
             goneFiles.removeAll(present);                                   // a file that is back is no longer gone
             for (String name : present) {
                 String text;
                 try {
-                    text = files.text(name);
+                    text = siteText(name);
                 } catch (RuntimeException e) {
                     problem(name, e.getMessage(), "");
                     continue;
@@ -330,7 +385,7 @@ public final class ConnectorManager {
                 fileProblems.remove(name);
                 Optional<Map<String, Object>> template = template(name).map(Template::definition);
                 if (template.isPresent()) {
-                    registry.apply(name, fromTemplate(template.get()));
+                    registry.apply(name, fromTemplate(name, template.get()));
                     LOG.info("connector file {}.yaml was generated by an earlier release and never edited: the template is in force", name);
                 }
                 return true;
@@ -385,7 +440,7 @@ public final class ConnectorManager {
     public void recheckRequirements() {
         scanLock.lock();
         try {
-            for (String name : files.names()) {
+            for (String name : siteNames()) {
                 ConnectorFiles.Definition d = safeRead(name);
                 if (d != null && !d.requires().isEmpty()) {
                     seen.remove(name);
@@ -419,7 +474,7 @@ public final class ConnectorManager {
         Optional<Map<String, Object>> template = template(name).map(Template::definition);
         if (template.isPresent()) {
             LOG.info("connector file {}.yaml was removed; the pack's template applies", name);
-            registry.apply(name, fromTemplate(template.get()));
+            registry.apply(name, fromTemplate(name, template.get()));
         } else {
             LOG.info("connector file {}.yaml was removed; the connector stops", name);
             registry.remove(name);
@@ -437,8 +492,9 @@ public final class ConnectorManager {
     }
 
     /**
-     * The file's {@code enabled} with its placeholder resolved: true or false in any case, else the file is refused with the message a
-     * literal value gets, naming what it resolved to (QA4-04: {@code ${VAR:nope}} switched the connector off without a word).
+     * The connector's switch: the switch ledger's entry when it has one, else the file's {@code enabled} with its placeholder resolved: true
+     * or false in any case, else the file is refused with the message a literal value gets, naming what it resolved to (QA4-04:
+     * {@code ${VAR:nope}} switched the connector off without a word).
      */
     private boolean enabled(ConnectorFiles.Definition d) {
         String v = resolve(d.name(), "enabled", d.enabled()).trim();
@@ -446,7 +502,51 @@ public final class ConnectorManager {
         if (refused.isPresent()) {
             throw new IllegalArgumentException(refused.get());
         }
-        return Boolean.parseBoolean(v);
+        return ledgerSwitch(d.name()).orElse(Boolean.parseBoolean(v));
+    }
+
+    /** The switch ledger's word on a connector, when it has one. */
+    private Optional<Boolean> ledgerSwitch(String name) {
+        com.ash.drishti.server.switches.Switchboard b = switchboard;
+        return b == null ? Optional.empty() : b.connector(name).map(com.ash.drishti.identity.SwitchLedger.Entry::on);
+    }
+
+    /**
+     * Wires the switch ledger (its connector entries decide over the files' {@code enabled}). What the server started with was read
+     * before the context ({@link com.ash.drishti.server.switches.SwitchLedgerBoot}); this is for the scans and the changes after.
+     */
+    public void switchboard(com.ash.drishti.server.switches.Switchboard b) {
+        switchboard = b;
+    }
+
+    /**
+     * A connector's switch changed in the ledger (here, or learned from a peer): it is applied again from its file or template, with the
+     * ledger's value. Nothing is written.
+     */
+    public void switched(String name) {
+        scanLock.lock();
+        try {
+            if (suppressed.contains(name) || fileProblems.containsKey(name)) {
+                return;
+            }
+            String text = hasSite(name) ? siteText(name) : null;
+            if (text != null) {
+                load(name, text, ConnectorFiles.etag(text));
+                return;
+            }
+            Optional<Map<String, Object>> template = template(name).map(Template::definition);
+            if (template.isPresent()) {
+                registry.apply(name, fromTemplate(name, template.get()));
+                return;
+            }
+            SourcesProperties.ConnectorSettings cs = registry.applied(name).or(() -> startup(name)).orElse(null);
+            if (cs != null) {
+                boolean on = ledgerSwitch(name).orElse(cs.enabled());
+                registry.apply(name, new SourcesProperties.ConnectorSettings(cs.plugin(), on, cs.kinds(), cs.settings()));
+            }
+        } finally {
+            scanLock.unlock();
+        }
     }
 
     /** {@code enabled} as the connector runs it: the placeholder resolved; the file's own text when it cannot be (the file is refused). */
@@ -497,7 +597,7 @@ public final class ConnectorManager {
     }
 
     @SuppressWarnings("unchecked")
-    private SourcesProperties.ConnectorSettings fromTemplate(Map<String, Object> t) {
+    private SourcesProperties.ConnectorSettings fromTemplate(String name, Map<String, Object> t) {
         Map<String, Object> flat = new LinkedHashMap<>();
         PackLoader.flatten("", t.get("settings") instanceof Map<?, ?> s ? (Map<String, Object>) s : Map.of(), flat);
         Map<String, String> settings = new LinkedHashMap<>();
@@ -508,7 +608,7 @@ public final class ConnectorManager {
         }
         List<String> kinds = ConnectorFiles.kindNames(t.get("kinds"));
         String en = t.get("enabled") == null ? "true" : env.resolvePlaceholders(String.valueOf(t.get("enabled")));
-        return new SourcesProperties.ConnectorSettings(String.valueOf(t.get("plugin")), Boolean.parseBoolean(en.trim()), kinds, settings);
+        return new SourcesProperties.ConnectorSettings(String.valueOf(t.get("plugin")), ledgerSwitch(name).orElse(Boolean.parseBoolean(en.trim())), kinds, settings);
     }
 
     @SuppressWarnings("unchecked")
@@ -525,23 +625,27 @@ public final class ConnectorManager {
 
     /** Every connector name the server knows: files, pack templates, and what runs. */
     public Set<String> names() {
-        Set<String> out = new TreeSet<>(files.names());
+        Set<String> out = new TreeSet<>(siteNames());
         out.addAll(fileProblems.keySet());
         props.connectors().keySet().stream().filter(n -> !goneFiles.contains(n)).forEach(out::add);
         out.addAll(registry.connectorStatuses().keySet());
         for (Pack p : packs.packs()) {
             out.addAll(p.connectorTemplates().keySet());
         }
+        out.removeAll(hidden());                                          // deleted in Admin: off and hidden while a file or template defines it
         return out;
     }
 
     /** True when something defines this connector (a file, a template). */
     public boolean defined(String name) {
-        return files.exists(name) || fileProblems.containsKey(name) || (props.connectors().containsKey(name) && !goneFiles.contains(name))
-                || registry.connectorStatuses().containsKey(name) || template(name).isPresent();
+        return !hidden().contains(name) && (hasSite(name) || fileProblems.containsKey(name) || (props.connectors().containsKey(name) && !goneFiles.contains(name))
+                || registry.connectorStatuses().containsKey(name) || template(name).isPresent());
     }
 
     public String origin(String name) {
+        if (overrideDoc(name).isPresent()) {
+            return template(name).isPresent() ? "pack" : "admin";
+        }
         if (files.exists(name) || fileProblems.containsKey(name)) {
             return "file";
         }
@@ -587,7 +691,7 @@ public final class ConnectorManager {
 
     /** The connector its site file and its template make (docs/guides/DATA_GUIDE.md, "Connector layers"); empty without a file. */
     public Optional<ConnectorLayers.Effective> layered(String name) {
-        String text = files.exists(name) ? files.text(name) : null;
+        String text = hasSite(name) ? siteText(name) : null;
         return text == null ? Optional.empty() : Optional.of(layered(name, text));
     }
 
@@ -597,8 +701,8 @@ public final class ConnectorManager {
      */
     public Optional<ConnectorFiles.Definition> effective(String name) {
         try {
-            if (files.exists(name)) {
-                ConnectorLayers.Effective e = layered(name, files.text(name));
+            if (hasSite(name)) {
+                ConnectorLayers.Effective e = layered(name, siteText(name));
                 return Optional.of(e.definition());
             }
             return template(name).map(t -> files.parse(name, ConnectorLayers.templateText(files, name, t.definition(), "")));
@@ -647,18 +751,14 @@ public final class ConnectorManager {
         boolean enabled = d != null ? shownEnabled(d) : live.map(SourcesProperties.ConnectorSettings::enabled).orElse(startup.map(SourcesProperties.ConnectorSettings::enabled).orElse(true));
         m.put("enabled", enabled);
         m.put("state", status == null ? (fileProblems.containsKey(name) ? "NOT_LOADED" : enabled ? "NOT_LOADED" : "DISABLED") : status.state());
-        String health = null;
+        com.ash.engine.Health health = null;
         Instant last = null;
         var plugin1 = registry.plugin(name);
         if (plugin1.isPresent()) {
-            try {
-                health = plugin1.get().health();
-            } catch (RuntimeException e) {
-                health = "DOWN: " + e.getMessage();
-            }
+            health = registry.health(name);                    // the board's verdict (bounded): never the plugin's own check on a request
             last = registry.freshness(name).lastUpdate();
         }
-        m.put("health", health);
+        m.put("health", health == null ? null : com.ash.drishti.api.lifecycle.HealthView.line(health));
         // the connector's database pool (open, in use, idle, waiting, longest borrow); null when it has none
         m.put("pool", plugin1.map(com.ash.drishti.server.api.PoolReport::of).orElse(null));
         m.put("lastUpdate", last);
@@ -695,18 +795,18 @@ public final class ConnectorManager {
     /**
      * What the badge says, so no screen shows "running" for a connector that is down or serving nothing: {level, label} where the level is
      * ok, warn, down or off. A connector that runs but reports DOWN (or is being retried) is "down, retrying"; one that reports DEGRADED
-     * (some of its tables cannot be read) is "degraded"; one whose health carries a warning (unreadable lines, nothing served for the day)
-     * is "running, with a warning".
+     * (some of its tables cannot be read) is "degraded"; one only waiting for its broker is "degraded (live updates paused)", the state
+     * Health's row shows; one whose health carries a warning (unreadable lines, nothing served for the day) is "running, with a warning".
      */
     /** The badge of an internet connector switched off whose kinds other connectors serve ({@code servedBy}): offline mode in all but name. */
     static final String SERVED_FROM_SNAPSHOT = "off (served from the snapshot)";
 
-    static String[] shown(String state, String health, boolean retrying) {
+    static String[] shown(String state, com.ash.engine.Health health, boolean retrying) {
         return shown(state, health, retrying, List.of());
     }
 
     /** As above; {@code servedBy}: the connectors that serve the kinds of a switched-off internet connector ({@code SourceRegistry.standIns}). */
-    static String[] shown(String state, String health, boolean retrying, List<String> servedBy) {
+    static String[] shown(String state, com.ash.engine.Health health, boolean retrying, List<String> servedBy) {
         if ("DISABLED".equals(state) && servedBy != null && !servedBy.isEmpty()) {
             return new String[] {"off", SERVED_FROM_SNAPSHOT};
         }
@@ -731,17 +831,19 @@ public final class ConnectorManager {
         if (!"RUNNING".equals(state)) {
             return new String[] {"warn", "NOT_LOADED".equals(state) ? "not started" : String.valueOf(state).toLowerCase(java.util.Locale.ROOT)};
         }
-        if (com.ash.drishti.api.BrokerWaiting.is(health)) {
-            return new String[] {"ok", "waiting for broker (live updates paused)"};   // calm: the snapshot is served, only the live updates wait
+        if (health != null && health.livePausedOnly()) {
+            // the same state as Health's row (DEGRADED: live updates paused); the snapshot is served, and no roll-up counts it
+            return new String[] {"warn", "degraded (live updates paused)"};
         }
-        if (health != null && health.startsWith("DOWN") || retrying) {
+        if (health != null && health.state() == com.ash.engine.Health.State.DOWN || retrying) {
             return new String[] {"down", retrying ? "down, retrying" : "down"};
         }
-        if (health != null && health.startsWith("DEGRADED")) {
+        if (health != null && health.state() == com.ash.engine.Health.State.DEGRADED) {
             // it serves, but some of its data cannot be read (an Iceberg table moved after it was written): never "running" (QA3B-03)
             return new String[] {"warn", "degraded"};
         }
-        if (health != null && (health.contains("unreadable") || health.contains("0 rows served") || health.contains("duplicate"))) {
+        String notes = health == null ? "" : String.join("; ", health.reasons());
+        if (notes.contains("unreadable") || notes.contains("0 rows served") || notes.contains("duplicate")) {
             return new String[] {"warn", "running, with a warning"};
         }
         return new String[] {"ok", "running"};
@@ -758,7 +860,7 @@ public final class ConnectorManager {
 
     /** The generated files of an earlier release that are ignored: never edited, their template is in force (Admin lists them). */
     public List<String> supersededFiles() {
-        return files.names().stream().filter(this::superseded).toList();
+        return files.names().stream().filter(this::superseded).toList();        // the operator's files only: an override is never a generated file
     }
 
     /** The message Admin shows for a superseded generated file. */
@@ -809,10 +911,12 @@ public final class ConnectorManager {
         m.put("settings", shown);
         m.put("tls", tlsSummary(settings));
         m.put("proxy", ConnectorProxy.summary(takesProxy(String.valueOf(m.get("plugin"))), settings, env::resolveRequiredPlaceholders));
-        m.put("text", files.text(name));
+        m.put("text", hasSite(name) ? siteText(name) : null);       // the site layer: the operator's file with the Admin override over it
         if (files.exists(name)) {
-            m.put("file", files.file(name).toString());
+            m.put("file", files.file(name).toString());               // the operator's file: read only here
         }
+        m.put("override", overrideDoc(name).isPresent());
+        m.put("layers", layersOf(name));
         // which layer each value came from: the template, the site's override, or a complete site file
         Optional<ConnectorLayers.Effective> layers = Optional.empty();
         try {
@@ -834,13 +938,47 @@ public final class ConnectorManager {
         template(name).ifPresent(t -> m.put("templateFrom", t.owner()));
         m.put("directory", files.dir().toString());
         template(name).ifPresent(t -> m.put("packDefault", templateText(t)));
-        m.put("history", files.exists(name) || !files.history(name).isEmpty() ? files.history(name).stream().map(r -> {
+        m.put("history", overrides.history(com.ash.drishti.identity.OverrideStore.CONNECTOR, name).stream().map(r -> {
             Map<String, Object> h = new LinkedHashMap<>();
             h.put("id", r.id());
             h.put("at", r.at());
-            h.put("bytes", r.bytes());
+            h.put("bytes", r.document().getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
+            h.put("by", r.actor());
+            h.put("reason", r.reason());
             return h;
-        }).toList() : List.of());
+        }).toList());
+        return m;
+    }
+
+    /** The operator's file and the Admin override, each with its own settings (Admin shows both; the override wins). */
+    private Map<String, Object> layersOf(String name) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("site", layerOf(fileText(name)));
+        out.put("override", layerOf(overrideDoc(name).map(com.ash.drishti.identity.OverrideStore.Doc::document).orElse(null)));
+        return out;
+    }
+
+    private Map<String, Object> layerOf(String text) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("present", text != null);
+        m.put("text", text);
+        Map<String, String> settings = new LinkedHashMap<>();
+        if (text != null && !text.isBlank()) {
+            try {
+                Map<String, Object> raw = new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory())
+                        .readValue(text, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+                Map<String, Object> flat = new LinkedHashMap<>();
+                if (raw != null && raw.get("settings") instanceof Map<?, ?> st) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> typed = (Map<String, Object>) st;
+                    PackLoader.flatten("", typed, flat);
+                }
+                flat.forEach((k, v) -> settings.put(k, ConnectorSecrets.secretKey(k) && v != null && !ConnectorSecrets.reference(String.valueOf(v)) ? "***" : String.valueOf(v)));
+            } catch (java.io.IOException | RuntimeException e) {
+                // an unusable layer: its problem is in the summary
+            }
+        }
+        m.put("settings", settings);
         return m;
     }
 
@@ -1076,7 +1214,7 @@ public final class ConnectorManager {
         }
         ConnectorFiles.Definition d;
         try {
-            d = layered(name, text).definition();                     // an override is checked merged over its template
+            d = layered(name, ConnectorLayers.stack(files, name, fileText(name), text)).definition();   // an override is checked merged over its file and template
         } catch (ConnectorFiles.InvalidFile e) {
             throw new DrishtiException(ErrorCode.CONNECTOR_INVALID, e.getMessage());
         }
@@ -1151,15 +1289,21 @@ public final class ConnectorManager {
     }
 
     /**
-     * Saves a connector's file. An existing file needs the etag the caller read ({@code ifMatch}); switching off a connector
-     * that packs use needs {@code confirm}. The change is applied at once and its outcome is in the returned detail.
+     * Saves a connector's Admin override (a row of the Drishti database; the operator's files are never written). An existing connector
+     * needs the etag the caller read ({@code ifMatch}); switching off a connector that packs use needs {@code confirm}. The change is
+     * applied at once, on every node, and its outcome is in the returned detail.
      */
     public Change save(String name, String text, String ifMatch, boolean confirm) {
+        return save(name, text, ifMatch, confirm, "", "");
+    }
+
+    /** As above, recording who saved it and why (the override's history). */
+    public Change save(String name, String text, String ifMatch, boolean confirm, String actor, String reason) {
         List<Problem> warnings = new ArrayList<>();
         ConnectorFiles.Definition next = check(name, text, warnings);
         scanLock.lock();
         try {
-            String current = files.exists(name) ? ConnectorFiles.etag(files.text(name)) : null;
+            String current = hasSite(name) ? ConnectorFiles.etag(siteText(name)) : null;
             if (current != null && (ifMatch == null || !ifMatch.equals(current))) {
                 throw new DrishtiException(ErrorCode.CONNECTOR_CONFLICT, ifMatch == null
                         ? "connector '" + name + "' already exists; send the etag you read as If-Match to change it"
@@ -1172,15 +1316,43 @@ public final class ConnectorManager {
             List<String> changed = diff(before, next);
             String override = overrideText(name, text, next);
             if (override == null) {
-                files.delete(name);                                      // nothing differs from the template: it is in force as it is
+                if (overrideDoc(name).isPresent() || hidden().contains(name)) {
+                    withdraw(name, "nothing differs from the layers below", actor);        // the template and the site file decide again
+                }
             } else {
-                files.write(name, override);
+                write(name, override, false, reason, actor);
             }
             scan();
             return new Change(detail(name), changed, warnings);
         } finally {
             scanLock.unlock();
         }
+    }
+
+    /** Withdraws the override of a connector: the row stays (so a peer's older text cannot come back) and says so. */
+    private void withdraw(String name, String reason, String actor) {
+        write(name, "", true, reason, actor);
+    }
+
+    /** Stores an Admin override: given by the Admin controller, the only writer of the override store (guard, like the switch ledger's). */
+    @FunctionalInterface
+    public interface OverrideWriter {
+        void write(String name, String document, boolean removed, String reason, String actor);
+    }
+
+    private volatile OverrideWriter writer;
+
+    /** Wires the writer of the override store (the Admin controller gives it). */
+    public void overrideWriter(OverrideWriter w) {
+        writer = w;
+    }
+
+    private void write(String name, String document, boolean removed, String reason, String actor) {
+        OverrideWriter w = writer;
+        if (w == null) {
+            throw new IllegalStateException("the override store is not wired on this server: connectors cannot be edited here");
+        }
+        w.write(name, document, removed, reason == null ? "" : reason, actor == null ? "" : actor);
     }
 
     /**
@@ -1190,12 +1362,15 @@ public final class ConnectorManager {
      */
     String overrideText(String name, String text, ConnectorFiles.Definition wanted) {
         Optional<Template> t = template(name);
-        if (t.isEmpty()) {
-            return text;
+        String fileText = fileText(name);
+        if (t.isEmpty() && fileText == null) {
+            return text;                                                  // a connector of its own, created in Admin: the whole text
         }
         Map<String, Object> ov;
         try {
-            ov = ConnectorLayers.overrideOf(files, name, t.get().definition(), wanted);
+            ConnectorFiles.Definition base = t.isPresent() ? ConnectorLayers.effective(files, name, fileText == null ? "" : fileText, t.get().definition()).definition()
+                    : files.parse(name, fileText);
+            ov = ConnectorLayers.overrideOf(base, wanted);
         } catch (RuntimeException e) {
             return text;
         }
@@ -1205,8 +1380,8 @@ public final class ConnectorManager {
         if (ov.isEmpty()) {
             return null;
         }
-        String header = "# The site's override of connector " + name + ": only what this site changes. The rest is " + t.get().owner()
-                + "'s template, merged in memory (docs/guides/DATA_GUIDE.md, \"Connector layers\").";
+        String header = "# The Admin override of connector " + name + ": only what Admin changes. The rest is "
+                + (t.isPresent() ? t.get().owner() + "'s template" : "the site file") + ", merged in memory (docs/guides/DATA_GUIDE.md, \"Connector layers\").";
         Object en = ov.get("enabled");
         @SuppressWarnings("unchecked")
         Map<String, Object> st = ov.get("settings") instanceof Map<?, ?> s ? (Map<String, Object>) s : Map.of();
@@ -1229,65 +1404,33 @@ public final class ConnectorManager {
         }
     }
 
-    /** Switches a connector on or off, keeping the rest of its text. A connector with no file gets one. */
-    public Change setEnabled(String name, boolean enabled, String ifMatch, boolean confirm) {
-        if (!defined(name)) {
-            throw new DrishtiException(ErrorCode.CONNECTOR_NOT_FOUND, "no connector named '" + name + "'");
-        }
-        if (template(name).isPresent() && files.exists(name) && files.text(name).lines().noneMatch(l -> l.matches("^plugin\\s*:.*"))) {
-            return switchOverride(name, enabled, ifMatch, confirm);
-        }
-        String text;
-        String tag;
-        scanLock.lock();
-        try {
-            text = files.text(name);
-            if (text == null) {
-                text = baseText(name);
-                tag = null;
-            } else {
-                tag = ConnectorFiles.etag(text);
-                if (ifMatch != null && !ifMatch.equals(tag)) {
-                    throw new DrishtiException(ErrorCode.CONNECTOR_CONFLICT, "connector '" + name + "' changed since you read it; reload it");
-                }
-            }
-        } finally {
-            scanLock.unlock();
-        }
-        String edited = withEnabled(text, enabled);
-        return save(name, edited, tag, confirm);
+    /** Records a connector's switch in the switch ledger: given by an Admin controller, the only writer of the ledger (guard mk-g10). */
+    @FunctionalInterface
+    public interface Recorder {
+        void record(String name, boolean on, String reason, String actor);
     }
 
     /**
-     * Switches a connector whose site file is an override (only the keys the site changes): its {@code enabled} key alone changes; an
-     * override left with nothing of its own is removed, so the template is in force as it is.
+     * Switches a connector on or off for the whole cluster: checked here (switching off a connector a pack uses needs {@code confirm}),
+     * recorded by Admin's {@code recorder} as an entry of the switch ledger (i9b lane C, decision S1), then applied; its file is never
+     * written.
      */
-    private Change switchOverride(String name, boolean enabled, String ifMatch, boolean confirm) {
-        scanLock.lock();
-        try {
-            String text = files.text(name);
-            if (ifMatch != null && !ifMatch.equals(ConnectorFiles.etag(text))) {
-                throw new DrishtiException(ErrorCode.CONNECTOR_CONFLICT, "connector '" + name + "' changed since you read it; reload it");
-            }
-            ConnectorFiles.Definition before = safeRead(name);
-            if (!enabled && before != null && shownEnabled(before)) {
-                requireUnused(name, "disabling", confirm);
-            }
-            List<String> kept = text.lines().filter(l -> !l.matches("^enabled\\s*:.*")).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
-            if (!enabled) {
-                kept.add("enabled: false");
-            }
-            boolean empty = kept.stream().map(String::strip).allMatch(l -> l.isEmpty() || l.startsWith("#") || l.matches("^template\\s*:.*"));
-            if (empty) {
-                files.delete(name);
-            } else {
-                files.write(name, String.join("\n", kept) + "\n");
-            }
-            scan();
-            return new Change(detail(name), List.of("enabled"), List.of());
-        } finally {
-            scanLock.unlock();
+    public Change setEnabled(String name, boolean enabled, String reason, String actor, boolean confirm, Recorder recorder) {
+        if (!defined(name)) {
+            throw new DrishtiException(ErrorCode.CONNECTOR_NOT_FOUND, "no connector named '" + name + "'");
         }
+        if (switchboard == null) {
+            throw new IllegalStateException("the switch ledger is not wired on this server: connectors cannot be switched here");
+        }
+        ConnectorFiles.Definition before = safeRead(name);
+        boolean on = before != null ? shownEnabled(before) : registry.applied(name).or(() -> startup(name)).map(SourcesProperties.ConnectorSettings::enabled)
+                .orElse(true);
+        if (!enabled && on) {
+            requireUnused(name, "disabling", confirm);
+        }
+        recorder.record(name, enabled, reason, actor);
+        switched(name);
+        return new Change(detail(name), List.of("enabled"), List.of());
     }
 
     /** Text of a connector that has no file yet: its pack template, or what runs. */
@@ -1303,55 +1446,55 @@ public final class ConnectorManager {
         return files.render("# Created from the running definition.", cs.plugin(), cs.enabled(), cs.kinds(), "", cs.settings());
     }
 
-    static String withEnabled(String text, boolean enabled) {
-        String[] lines = text.split("\n", -1);
-        List<String> out = new ArrayList<>();
-        boolean inserted = false;
-        for (String line : lines) {
-            if (line.matches("^enabled\\s*:.*")) {
-                continue;
-            }
-            out.add(line);
-            if (!inserted && line.matches("^plugin\\s*:.*")) {
-                if (!enabled) {
-                    out.add("enabled: false");
-                }
-                inserted = true;
-            }
-        }
-        return String.join("\n", out);
-    }
-
-    /** Removes a connector's file. A connector a pack's template names is reset, not deleted. */
-    public Change delete(String name, String ifMatch, boolean confirm) {
+    /**
+     * Deletes a connector in Admin. The server never removes an operator's file or a pack's template: a connector one of them still
+     * defines is switched off in the switch ledger and hidden (an override row says so), and the answer tells the operator to remove the
+     * file themselves. A connector only an Admin override defines is gone with its override.
+     */
+    public Change delete(String name, String ifMatch, boolean confirm, String actor, String reason, Recorder recorder) {
         scanLock.lock();
         try {
-            if (!files.exists(name) && !fileProblems.containsKey(name)) {
-                if (defined(name)) {
-                    throw new DrishtiException(ErrorCode.CONNECTOR_CONFLICT, "connector '" + name + "' comes from "
-                            + (template(name).isPresent() ? "a pack" : "the server's configuration") + " and has no file to delete; disable it instead");
-                }
+            if (!defined(name)) {
                 throw new DrishtiException(ErrorCode.CONNECTOR_NOT_FOUND, "no connector named '" + name + "'");
             }
-            Optional<Template> t = template(name);
-            if (t.isPresent()) {
-                throw new DrishtiException(ErrorCode.CONNECTOR_CONFLICT, "connector '" + name + "' is named by pack " + t.get().pack()
-                        + "'s template, so it is not deleted: reset it to the pack's default, or disable it");
-            }
-            String text = files.text(name);
-            if (ifMatch != null && text != null && !ifMatch.equals(ConnectorFiles.etag(text))) {
+            String site = hasSite(name) ? siteText(name) : null;
+            if (ifMatch != null && site != null && !ifMatch.equals(ConnectorFiles.etag(site))) {
                 throw new DrishtiException(ErrorCode.CONNECTOR_CONFLICT, "connector '" + name + "' changed since you read it; reload it");
             }
             requireUnused(name, "deleting", confirm);
-            files.delete(name);
-            scan();
+            Optional<Template> t = template(name);
+            boolean file = files.exists(name);
+            boolean lower = file || t.isPresent() || startup(name).isPresent();
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("name", name);
             out.put("deleted", true);
+            if (lower) {
+                write(name, "hidden: true\n", true, reason, actor);
+                recorder.record(name, false, "deleted in Admin" + (reason == null || reason.isBlank() ? "" : ": " + reason), actor);
+                out.put("message", file ? removeYourself(name, files.file(name).toString(), "file", "connector")
+                        : t.isPresent() ? removeYourself(name, t.get().owner() + "'s template", t.get().owner().startsWith("module") ? "module" : "pack", "connector")
+                        : name + " is switched off and hidden; the server's configuration still defines it: remove it there");
+            } else {
+                withdraw(name, "deleted in Admin", actor);
+                out.put("message", name + " is deleted");
+            }
+            scan();
+            switched(name);
+            if (lower && t.isEmpty()) {
+                registry.remove(name);
+            }
             return new Change(out, List.of(), List.of());
         } finally {
             scanLock.unlock();
         }
+    }
+
+    /**
+     * The one wording of an Admin delete or uninstall of something the operator's (or the release's) files define: the server never removes
+     * those, so it is switched off and hidden and the operator is told what to remove ({@code of}: connector, pack, file).
+     */
+    public static String removeYourself(String name, String where, String what, String of) {
+        return name + " is switched off and hidden; " + where + " still defines it: remove that " + what + " to remove the " + of + " for good";
     }
 
     /** Admin, Health's comparison of this node's connector files with the other nodes'. */
@@ -1367,20 +1510,22 @@ public final class ConnectorManager {
         storeLeftovers = names == null ? List.of() : List.copyOf(names);
     }
 
-    /** Puts the template back in force: the site's override file is removed (its text kept in the history). */
-    public Change reset(String name, String ifMatch) {
-        if (template(name).isEmpty()) {
+    /** Puts the layers below the Admin override back in force (the template and the site file decide again): the override is withdrawn, its text kept in the history. */
+    public Change reset(String name, String ifMatch, String actor) {
+        if (template(name).isEmpty() && overrideDoc(name).isEmpty()) {
             throw new DrishtiException(ErrorCode.CONNECTOR_CONFLICT,
-                    "connector '" + name + "' has no template to go back to; delete it, or edit it");
+                    "connector '" + name + "' has no template or Admin override to go back from; delete it, or edit it");
         }
         scanLock.lock();
         try {
-            String text = files.exists(name) ? files.text(name) : null;
+            String text = hasSite(name) ? siteText(name) : null;
             if (text != null && ifMatch != null && !ifMatch.equals(ConnectorFiles.etag(text))) {
                 throw new DrishtiException(ErrorCode.CONNECTOR_CONFLICT, "connector '" + name + "' changed since you read it; reload it");
             }
             ConnectorFiles.Definition before = safeRead(name);
-            files.delete(name);
+            if (overrideDoc(name).isPresent()) {
+                withdraw(name, "reset in Admin", actor);
+            }
             scan();
             ConnectorFiles.Definition after = safeRead(name);
             return new Change(detail(name), before == null || after == null ? List.of() : diff(before, after), List.of());
@@ -1389,23 +1534,26 @@ public final class ConnectorManager {
         }
     }
 
-    /** Puts a kept earlier text back. */
-    public Change restore(String name, String id, String ifMatch, boolean confirm) {
-        String text = files.revisionText(name, id);
-        if (text == null) {
-            throw new DrishtiException(ErrorCode.CONNECTOR_NOT_FOUND, "no kept version " + id + " of connector '" + name + "'");
-        }
-        String current = files.exists(name) ? ConnectorFiles.etag(files.text(name)) : null;
-        return save(name, text, current == null ? null : ifMatch == null ? current : ifMatch, confirm);
+    public Change reset(String name, String ifMatch) {
+        return reset(name, ifMatch, "");
     }
 
-    /** The text of a kept earlier version. */
+    public Change restore(String name, String id, String ifMatch, boolean confirm) {
+        return restore(name, id, ifMatch, confirm, "");
+    }
+
+    /** Puts a kept earlier text back (saved as a new edit; the history keeps both). */
+    public Change restore(String name, String id, String ifMatch, boolean confirm, String actor) {
+        String text = revisionText(name, id);
+        String current = hasSite(name) ? ConnectorFiles.etag(siteText(name)) : null;
+        return save(name, text, current == null ? null : ifMatch == null ? current : ifMatch, confirm, actor, "restored version " + id);
+    }
+
+    /** The text of a kept earlier version of the Admin override. */
     public String revisionText(String name, String id) {
-        String t = files.revisionText(name, id);
-        if (t == null) {
-            throw new DrishtiException(ErrorCode.CONNECTOR_NOT_FOUND, "no kept version " + id + " of connector '" + name + "'");
-        }
-        return t;
+        return overrides.history(com.ash.drishti.identity.OverrideStore.CONNECTOR, name).stream().filter(r -> r.id().equals(id)).findFirst()
+                .map(com.ash.drishti.identity.OverrideStore.Revision::document)
+                .orElseThrow(() -> new DrishtiException(ErrorCode.CONNECTOR_NOT_FOUND, "no kept version " + id + " of connector '" + name + "'"));
     }
 
     private static List<String> diff(ConnectorFiles.Definition a, ConnectorFiles.Definition b) {

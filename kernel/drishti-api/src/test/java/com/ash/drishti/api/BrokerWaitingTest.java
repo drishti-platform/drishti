@@ -34,13 +34,17 @@ class BrokerWaitingTest {
     }
 
     @Test
-    void waitingIsItsOwnHealthWord() {
-        assertThat(BrokerWaiting.is(BrokerWaiting.message("h:9092"))).isTrue();
-        assertThat(BrokerWaiting.is(BrokerWaiting.lost("h:9092"))).isTrue();
-        assertThat(BrokerWaiting.is("UP")).isFalse();
-        assertThat(BrokerWaiting.is("DOWN: x")).isFalse();
-        assertThat(BrokerWaiting.is(null)).isFalse();
-        assertThat(BrokerWaiting.message("h:9092")).contains("broker not reachable at h:9092").contains("live updates paused");
+    void waitingIsDegradedWithLiveUpdatesPausedAsItsOnlyReason() {
+        java.time.Instant at = java.time.Instant.now();
+        com.ash.engine.Health w = BrokerWaiting.waiting(at, "h:9092");
+        assertThat(w.state()).isEqualTo(com.ash.engine.Health.State.DEGRADED);
+        assertThat(w.livePausedOnly()).isTrue();
+        assertThat(w.reasons()).singleElement().asString().contains("broker not reachable at h:9092").contains("live updates paused");
+        assertThat(BrokerWaiting.lost(at, "h:9092").livePausedOnly()).isTrue();
+        assertThat(BrokerWaiting.paused(w)).hasValueSatisfying(x -> assertThat(x).contains("broker not reachable at h:9092"));
+        assertThat(BrokerWaiting.paused(com.ash.engine.Health.up(at))).isEmpty();
+        assertThat(BrokerWaiting.paused(com.ash.engine.Health.down(at, "x"))).isEmpty();
+        assertThat(BrokerWaiting.paused(null)).isEmpty();
     }
 
     @Test

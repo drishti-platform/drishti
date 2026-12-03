@@ -469,4 +469,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    __import__("sys").path.append(str(__import__("pathlib").Path(__file__).resolve().parents[2])); import javacmd; javacmd.use_drishti_tmp()   # the temp folder is Drishti's, never /tmp
     sys.exit(main())

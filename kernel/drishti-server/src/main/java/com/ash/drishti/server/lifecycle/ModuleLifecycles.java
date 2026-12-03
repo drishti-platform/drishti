@@ -15,7 +15,6 @@
  */
 package com.ash.drishti.server.lifecycle;
 
-import com.ash.drishti.api.lifecycle.ComponentHealth;
 import com.ash.drishti.api.lifecycle.ComponentStats;
 import com.ash.drishti.api.lifecycle.DependencyGraph;
 import com.ash.drishti.api.lifecycle.Lifecycle;
@@ -23,7 +22,9 @@ import com.ash.drishti.api.lifecycle.LifecycleMachine;
 import com.ash.drishti.api.lifecycle.LifecycleState;
 import com.ash.drishti.api.lifecycle.Transition;
 import com.ash.drishti.engine.source.SourceRegistry;
+import com.ash.drishti.module.runtime.ModuleHealth;
 import com.ash.drishti.module.runtime.ModuleRuntime;
+import com.ash.engine.Health;
 import com.ash.drishti.packs.PackLifecycles;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -46,11 +48,31 @@ public final class ModuleLifecycles {
     private final SourceRegistry sources;
     private final Map<String, LifecycleMachine> machines = new ConcurrentHashMap<>();
     private final List<LifecycleMachine.Listener> listeners = new CopyOnWriteArrayList<>();
+    /** Each loaded module's entries ({@code DrishtiModule}), whose own checks are asked through {@link #checks}. */
+    private final Function<String, List<com.ash.drishti.kernel.api.module.DrishtiModule>> entries;
+    /** What the module call guard says of a module (null: nothing of it is failed): a surface out makes it DEGRADED, every surface DOWN. */
+    private volatile java.util.function.BiFunction<String, Instant, Health> guard = (i, t) -> null;
+
+    /** The module call guard's verdict of a module, joined into its health. */
+    public ModuleLifecycles guard(java.util.function.BiFunction<String, Instant, Health> g) {
+        this.guard = g == null ? (i, t) -> null : g;
+        return this;
+    }
+
+    /** The one guard of the modules' own checks: nothing here calls a module's health() directly. */
+    private final com.ash.drishti.api.lifecycle.HealthCalls checks = new com.ash.drishti.api.lifecycle.HealthCalls();
 
     public ModuleLifecycles(Supplier<ModuleRuntime> runtime, PackLifecycles packs, SourceRegistry sources) {
+        this(runtime, packs, sources, id -> List.of());
+    }
+
+    /** As above, with each loaded module's entries (the module host's), so the module's own check counts. */
+    public ModuleLifecycles(Supplier<ModuleRuntime> runtime, PackLifecycles packs, SourceRegistry sources,
+            Function<String, List<com.ash.drishti.kernel.api.module.DrishtiModule>> entries) {
         this.runtime = runtime;
         this.packs = packs;
         this.sources = sources;
+        this.entries = entries;
     }
 
     public void onTransition(LifecycleMachine.Listener l) {
@@ -215,22 +237,53 @@ public final class ModuleLifecycles {
         }
     }
 
-    /** The module's state, with each part that is not UP named (a part DOWN or SUSPENDED makes the module DEGRADED). */
-    public ComponentHealth health(String id) {
+    /**
+     * The module's health: its state (a module with no machine here says its load state in words: off, refused, not placed, failed), its
+     * own check (each entry's {@code health()}, through the guard: a throw or a late answer is DEGRADED), then each part that is not UP
+     * named (a part DOWN or SUSPENDED makes the module DEGRADED; a part whose only reason is "live updates paused" is skipped).
+     */
+    public Health health(String id) {
+        Instant now = Instant.now();
         LifecycleMachine m = machines.get(id);
-        ComponentHealth h = m == null ? ComponentHealth.ofState(LifecycleState.NEW, null, Instant.now()) : m.stateHealth();
-        if (h.status() != ComponentHealth.Status.UP) {
+        ModuleRuntime r = runtime.get();
+        if (m == null) {
+            return r == null ? LifecycleMachine.stateHealth(LifecycleState.NEW, null, now)
+                    : r.health(id).map(h -> of(h, now)).orElse(LifecycleMachine.stateHealth(LifecycleState.NEW, null, now));
+        }
+        Health h = m.stateHealth();
+        if (h.state() != Health.State.UP) {
             return h;
+        }
+        Health gh = guard.apply(id, now);
+        if (gh != null) {
+            h = h.with(gh, null);
+        }
+        List<com.ash.drishti.kernel.api.module.DrishtiModule> own = entries.apply(id);
+        for (int i = 0; i < own.size(); i++) {
+            h = h.with(checks.bounded("module:" + id + (i == 0 ? "" : "#" + i), own.get(i)::health), null);
         }
         DependencyGraph g = packs.graph();
         for (String n : parts(g, id)) {
-            ComponentHealth part = n.startsWith("pack:") ? packs.health(n.substring(5)) : sources.health(n.substring(10));
-            if (part.status() != ComponentHealth.Status.UP) {
-                h = h.with(new ComponentHealth(ComponentHealth.Status.DEGRADED, part.reasons().isEmpty()
-                        ? List.of(part.status().name().toLowerCase(java.util.Locale.ROOT)) : part.reasons(), part.checkedAt()), n);
+            Health part = n.startsWith("pack:") ? packs.health(n.substring(5)) : sources.health(n.substring(10));
+            if (part.state() != Health.State.UP && !part.livePausedOnly()) {
+                h = h.with(Health.degraded(part.checkedAt(), part.reasons().isEmpty()
+                        ? List.of(part.state().name().toLowerCase(java.util.Locale.ROOT)) : part.reasons()), n);
             }
         }
         return h;
+    }
+
+    /** The one place a module's load state ({@link ModuleHealth}) becomes a health verdict: loaded is UP, every other state DOWN in words. */
+    static Health of(ModuleHealth mh, Instant at) {
+        String why = mh.reason() == null ? "" : ": " + mh.reason();
+        return switch (mh.state()) {
+            case LOADED -> Health.up(at);
+            case OFF -> Health.down(at, "off" + why);
+            case REFUSED -> Health.down(at, "refused" + (mh.check() == null ? "" : " (" + mh.check() + ")") + why);
+            case LEAVING -> Health.down(at, "leaving" + why);
+            case NOT_PLACED -> Health.down(at, "not placed on this node" + why);
+            case FAILED -> Health.down(at, "failed" + why);
+        };
     }
 
     /** The module's activity: the sum of its parts' counters (its own gate counts its refusals). */
@@ -296,7 +349,7 @@ public final class ModuleLifecycles {
                 self.shutdown(id, actor);
             }
 
-            public ComponentHealth health() {
+            public Health health() {
                 return self.health(id);
             }
 

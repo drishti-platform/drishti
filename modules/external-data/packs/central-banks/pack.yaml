@@ -48,6 +48,9 @@ connectors:
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [central-bank, rate-series]
     settings:
+      layout:
+        central-bank: { search: true }
+        rate-series: { search: true }
       lake: worldlake
       lake-tables: centralbank.central-bank,centralbank.rate-series
       mode.central-bank: effective

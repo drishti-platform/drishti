@@ -25,10 +25,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -53,7 +50,8 @@ import java.util.stream.Stream;
  *   password: ${TRADING_DB_PASSWORD}     # a credential is only ever an environment or file: reference
  * </pre>
  *
- * Writes are atomic (a temp file moved over the target) and keep the previous text under {@code <dir>/history/}.
+ * The server only reads these files: they belong to the operator (or a pack). An Admin edit is a row of the Drishti database
+ * ({@code drishti_override}), merged over the file in memory ({@link ConnectorLayers}); the earlier texts are that table's log.
  */
 public final class ConnectorFiles {
 
@@ -69,9 +67,7 @@ public final class ConnectorFiles {
     public static final Set<String> MODES = Set.of("static", "live", "on-demand", "reactive");
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Pattern KEY = Pattern.compile("[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}");
-    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmssSSS").withZone(ZoneOffset.UTC);
     private static final int MAX_BYTES = 256 * 1024;
-    static final String HISTORY = "history";
     static final String GENERATED = "generated";
 
     /** A file that cannot be used; the message says why, in words for the person who edits it. */
@@ -152,9 +148,6 @@ public final class ConnectorFiles {
                     + (enabled.contains("${") ? " (" + enabled.trim() + " resolves to it)" : ""));
         }
     }
-
-    /** One kept earlier text of a connector file. */
-    public record Revision(String id, Instant at, long bytes) {}
 
     private final Path dir;
     private final Path state;
@@ -473,68 +466,6 @@ public final class ConnectorFiles {
         return HexFormat.of().formatHex(h, 0, 8);
     }
 
-    /** Writes the text atomically, keeping the previous text in the history; creates the folder on first write. */
-    public void write(String name, String text) {
-        Path f = file(name);
-        com.ash.drishti.api.Roots.guardWrite(f);      // never into the release folder
-        try {
-            Files.createDirectories(dir);
-            backup(name);
-            Path tmp = com.ash.drishti.common.TempFiles.createFile(dir, name + "-", ".tmp");
-            Files.writeString(tmp, text, StandardCharsets.UTF_8);
-            com.ash.drishti.api.FileReplace.atomically(tmp, f);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    /**
-     * Keeps a copy of the connector's file on disk beside it, {@code <name>.yaml.<label>-<yyyyMMdd-HHmmss>.bak} (not a {@code .yaml}, so
-     * never read as a connector), before an automatic change; returns it, or null when there is no file or it cannot be written.
-     */
-    public Path keepBeside(String name, String label) {
-        try {
-            Path f = file(name);
-            if (!Files.isRegularFile(f)) {
-                return null;
-            }
-            String at = java.time.LocalDateTime.now(java.time.ZoneOffset.UTC).format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
-            Path b = f.resolveSibling(f.getFileName() + "." + label + "-" + at + ".bak");
-            Files.copy(f, b, StandardCopyOption.REPLACE_EXISTING);
-            return b;
-        } catch (IOException | RuntimeException e) {
-            return null;
-        }
-    }
-
-    /** Keeps this text beside the connector's file as {@code <name>.yaml.<label>-<yyyyMMdd-HHmmss>.bak}; returns the copy. */
-    public Path keepTextBeside(String name, String label, String text) {
-        try {
-            Files.createDirectories(dir);
-            Path f = file(name);
-            String at = java.time.LocalDateTime.now(java.time.ZoneOffset.UTC).format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
-            Path b = f.resolveSibling(f.getFileName() + "." + label + "-" + at + ".bak");
-            Files.writeString(b, text, StandardCharsets.UTF_8);
-            return b;
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    /** Adds an earlier text to the history under its id, unless it is already there (an upgrade bringing old history in). */
-    public void importRevision(String name, String id, String text) {
-        requireName(name);
-        Path to = state.resolve(HISTORY).resolve(name + "." + id + ".yaml");
-        try {
-            if (!Files.exists(to)) {
-                Files.createDirectories(to.getParent());
-                Files.writeString(to, text, StandardCharsets.UTF_8);
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
     // -- generated-file markers ------------------------------------------------------------------------------------
 
     /**
@@ -575,73 +506,6 @@ public final class ConnectorFiles {
                 }
             }
             return new Marker(pr.getProperty("file", ""), pr.getProperty("template", ""), kinds);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    /** Removes the file after keeping its text in the history. */
-    public boolean delete(String name) {
-        Path f = file(name);
-        try {
-            if (!Files.isRegularFile(f)) {
-                return false;
-            }
-            backup(name);
-            Files.delete(f);
-            return true;
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private void backup(String name) throws IOException {
-        Path f = dir.resolve(name + ".yaml");
-        if (!Files.isRegularFile(f)) {
-            return;
-        }
-        Path h = state.resolve(HISTORY);
-        Files.createDirectories(h);
-        String stamp = STAMP.format(Instant.now());
-        Path to = h.resolve(name + "." + stamp + ".yaml");
-        for (int i = 1; Files.exists(to); i++) {
-            to = h.resolve(name + "." + stamp + "-" + i + ".yaml");
-        }
-        Files.copy(f, to);
-    }
-
-    /** The kept earlier texts of a connector, newest first. */
-    public List<Revision> history(String name) {
-        requireName(name);
-        Path h = state.resolve(HISTORY);
-        List<Revision> out = new ArrayList<>();
-        if (!Files.isDirectory(h)) {
-            return out;
-        }
-        Pattern p = Pattern.compile(Pattern.quote(name) + "\\.(\\d{8}T\\d{9}(?:-\\d+)?)\\.yaml");
-        try (Stream<Path> s = Files.list(h)) {
-            for (Path x : s.toList()) {
-                var m = p.matcher(x.getFileName().toString());
-                if (m.matches()) {
-                    out.add(new Revision(m.group(1), Files.getLastModifiedTime(x).toInstant(), Files.size(x)));
-                }
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        out.sort((a, b) -> b.id().compareTo(a.id()));
-        return out;
-    }
-
-    /** The text of one kept revision, or null. */
-    public String revisionText(String name, String id) {
-        requireName(name);
-        if (!id.matches("\\d{8}T\\d{9}(-\\d+)?")) {
-            return null;
-        }
-        Path f = state.resolve(HISTORY).resolve(name + "." + id + ".yaml");
-        try {
-            return Files.isRegularFile(f) ? Files.readString(f, StandardCharsets.UTF_8) : null;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

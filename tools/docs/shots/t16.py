@@ -38,7 +38,7 @@ HOST_PORT = int(os.environ.get("DRISHTI_SHOTS_HOST_PORT", "17944"))
 HOST = f"http://127.0.0.1:{HOST_PORT}"
 APP = "harbour-crm"
 KEY = json.loads((ROOT / "tools" / "elements-demo" / "demo-host-key.json").read_text())
-SECRET_FILE = Path(os.environ.get("DRISHTI_SHOTS_WORK") or "/tmp") / "embed-secret.txt"      # the registration's secret, for the host to read (the work folder is never committed)
+SECRET_FILE = Path(os.environ.get("DRISHTI_SHOTS_WORK") or ROOT / "data" / "tmp" / "shots") / "embed-secret.txt"      # the registration's secret, for the host to read (the work folder is never committed)
 REPORT = "report:file:report:live-trading-desk"
 MODEL_REPORT = "report:file:report:trades-overview"            # a report on a model (trades-basic@1)
 
@@ -91,6 +91,7 @@ def registering(c: Ctx):
     d.locator("[data-create]").click()
     secret = c.page.locator("[data-secret-value]")
     secret.wait_for(state="visible", timeout=30000)
+    SECRET_FILE.parent.mkdir(parents=True, exist_ok=True)
     SECRET_FILE.write_text(secret.input_value())
     c.page.wait_for_timeout(500)
     c.save("03-secret-once.jpg")

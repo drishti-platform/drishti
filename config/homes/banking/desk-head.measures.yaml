@@ -1,0 +1,45 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# What the desk head's Home follows (docs/architecture/ROLE_HOME_SUTRAS.md 4): the desk's VaR against its limit, its P&L and trades (the supplied valuations), and the books that moved.
+home: desk-head
+reference: { cut-off: "17:00", zone: site, day: previous-business-day }
+kpis:
+  - { label: Desk VaR, engine: var, measure: VAR, args: { level: 0.99, horizon: 1, scope: own-desk }, fmt: compact, history: 30, limit: LIMIT, open: "VAR DESK" }
+  - { label: Desk ES, engine: var, measure: ES, args: { level: 0.975, horizon: 1, scope: own-desk }, fmt: compact, history: 30, open: "VAR DESK" }
+  - { label: Limit use, engine: var, measure: LIM_USE, args: { scope: own-desk }, fmt: pct0, history: 30, open: "VLIM" }
+  - { label: Day P&L, engine: trading, measure: DAY_PNL, args: { desk: true }, fmt: compact, open: "VHIST BANK" }
+  - { label: Breaches 250d, engine: var, measure: BREACHES, args: { scope: own-desk, window: 250 }, fmt: amount0, history: 30, open: "VHIST BANK" }
+  - { label: Live trades, engine: trading, measure: TRADES, args: { desk: true }, fmt: count, open: "TRD" }
+  - { label: New today, engine: trading, measure: NEW_TODAY, args: { desk: true }, fmt: count, open: "TRD" }
+  - { label: Amended today, engine: trading, measure: AMENDED_TODAY, args: { desk: true }, fmt: count, open: "TRD" }
+  - { label: Late loads, engine: platform, measure: LOADS_LATE, fmt: count, open: "LOADS" }
+follow:
+  - { measure: VAR,     engine: var, subjects: book, min-abs: 50000, min-rel: 0.05, open: "VAR BOOK {subject}", drivers: [new-trades, amended-trades, market-data, rolled-window] }
+  - { measure: LIM_USE, engine: var, subjects: book, min-abs: 0,     min-rel: 0.05, open: "VAR BOOK {subject}", fmt: pct0 }
+events: [ new-trade, amended-trade, limit-state ]
+exceptions:
+  - { when: "LIM_USE >= 0.95", severity: high,   text: "{subject} {measure} at {value} of limit", open: "VAR BOOK {subject}" }
+  - { when: "LIM_USE >= 0.80", severity: medium, text: "{subject} {measure} at {value} of limit", open: "VAR BOOK {subject}" }
+  - { when: load-failed,       severity: medium, text: "{subject} failed the load check",         open: "LOADS" }
+  - { when: source-down,       severity: high,   text: "{subject} is down",                       open: "HEALTH" }
+mnemonics:
+  - { mnemonic: "VAR DESK", about: "VaR of the desk" }
+  - { mnemonic: "VAR BOOK", about: "VaR of a book" }
+  - { mnemonic: "VLIM", about: "VaR limits" }
+  - { mnemonic: "VHIST BANK", about: "P&L against VaR" }
+  - { mnemonic: "TRD", about: "Trades" }
+  - { mnemonic: "TRDR", about: "A trader" }
+  - { mnemonic: "POS", about: "Positions" }
+  - { mnemonic: "LOADS", about: "Loads" }

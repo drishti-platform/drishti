@@ -86,6 +86,11 @@ public class ModuleConfig {
         return home.tables().get(4);
     }
 
+    @Bean
+    public com.ash.drishti.kernel.api.home.HomeTable genomicsCohorts(GenomicsHome home) {
+        return home.tables().get(5);
+    }
+
     /** The kernel's door every route asks as the person (the kernel's own Kernel bean, from the kernel's context). */
     @Bean
     public GenomicsAccess genomicsAccess(com.ash.drishti.kernel.api.services.Kernel kernel) {

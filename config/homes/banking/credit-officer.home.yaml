@@ -12,11 +12,50 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# A Home (docs/architecture/ROLE_HOME_SUTRAS.md, 1): a name that roles point to; the screen is the Sutra named below. Never hides anything the distribution has.
+# The credit officer's Home, made from the generic Home template (docs/architecture/ROLE_HOME_SUTRAS.md 7): decide what to approve or escalate today.
 home: credit-officer
 title: Credit officer
-description: "Exposure by counterparty, margin calls, agreements in force"
-modules: [ banking ]                       # offered only while these modules are on
-sutra: credit-officer.sutra.yaml                      # the Home screen, built only from library fragments
-arrange: allow                             # allow | locked: whether a person may arrange their own Home (user-can-arrange); an administrator may lock it
-measures: credit-officer.measures.yaml                # what this Home follows
+description: "Exposure by counterparty against its limit, worst first, what moved and why, margin calls, the data it rests on"
+modules: [ banking ]
+template: home@1
+arrange: allow
+measures: credit-officer.measures.yaml
+layout: cockpit
+layouts:
+  cockpit:                                  # A: attention on the left, the counterparty table at the centre, margin calls below
+    columns: [4, 5, 3]
+    areas:
+      - "attention changed rail"
+      - "cpty cpty side"
+      - "calls visit days"
+    large:
+      columns: [4, 5, 3, 4]
+      areas:
+        - "attention changed rail visit"
+        - "cpty cpty side days"
+        - "calls calls side days"
+    panels:
+      attention: [ exceptions ]
+      changed: [ changes ]
+      rail: [ needs, watchlist ]
+      cpty: [ exposure ]
+      side: [ health, news ]
+      calls: [ margin-calls ]
+      visit: [ activity ]
+      days: [ table-days ]
+  wall:                                  # B: the counterparty table the full height, the monitors beside it
+    columns: [5, 4, 3]
+    areas:
+      - "cpty attention rail"
+      - "cpty changed side"
+    large:
+      columns: [5, 4, 3, 4]
+      areas:
+        - "cpty attention rail side"
+        - "cpty changed changed side"
+    panels:
+      cpty: [ exposure ]
+      attention: [ exceptions, margin-calls ]
+      rail: [ needs, watchlist ]
+      changed: [ changes, activity ]
+      side: [ health, table-days, news ]

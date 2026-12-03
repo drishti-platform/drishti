@@ -71,6 +71,14 @@ public class ModuleConfiguration {
         return r;
     }
 
+    /** The module switches from the server's switch ledger, live (decision S1); none on a server with no ledger (a test that makes its own). */
+    @Bean(destroyMethod = "close")
+    public ModuleSwitchLedger moduleSwitchLedger(Environment env, ObjectProvider<com.ash.drishti.identity.SwitchLedger> ledger,
+            ObjectProvider<com.ash.drishti.identity.AuditLog> audit) {
+        com.ash.drishti.identity.SwitchLedger l = ledger.getIfAvailable();
+        return l == null ? null : new ModuleSwitchLedger(Modules.of(env), l, audit.getIfAvailable());
+    }
+
     @Bean
     public Started modulesStarted(AccessRegistry registry, ObjectProvider<com.ash.drishti.server.modules.ModuleNode> node) {
         Map<String, Boolean> m = new LinkedHashMap<>();
@@ -85,8 +93,11 @@ public class ModuleConfiguration {
 
     /** Just before the engine gate (4), after the caller is known: a module that is not loaded here says so, before its engines are asked. */
     @Bean
-    public FilterRegistrationBean<ModuleGateFilter> moduleGateFilter(AccessRegistry registry, Started started) {
-        FilterRegistrationBean<ModuleGateFilter> r = new FilterRegistrationBean<>(new ModuleGateFilter(registry, started::loaded));
+    public FilterRegistrationBean<ModuleGateFilter> moduleGateFilter(AccessRegistry registry, Started started, ObjectProvider<ModuleNode> node) {
+        FilterRegistrationBean<ModuleGateFilter> r = new FilterRegistrationBean<>(new ModuleGateFilter(registry, started::loaded, () -> {
+            ModuleNode n = node.getIfAvailable();
+            return n == null ? null : n.guard();
+        }));
         r.addUrlPatterns("/api/*");
         r.setOrder(3);
         return r;

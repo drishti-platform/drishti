@@ -32,9 +32,20 @@ public final class MemoryBinding {
 
     private MemoryBinding() {}
 
-    public static void install(MemoryLake l, SourceRegistry r) {
+    /** Binds {@code l} and {@code r}; gives back the undo (a binding of a later context stays). */
+    public static synchronized Runnable install(MemoryLake l, SourceRegistry r) {
         lake = l;
         registry = r;
+        return () -> {
+            synchronized (MemoryBinding.class) {
+                if (lake == l) {
+                    lake = null;
+                }
+                if (registry == r) {
+                    registry = null;
+                }
+            }
+        };
     }
 
     /** As {@link #remoteHere(SourceRegistry, String)} with the server's connectors. */

@@ -30,15 +30,14 @@ import re
 
 import pytest
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18932")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17932")
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import clean, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL, api  # noqa: E402
+from bi_report_stack import api  # noqa: E402
 import select_helpers  # noqa: E402
+from browser_harness import unique  # noqa: E402
 from select_helpers import has_option, values
 
 WES = ("wes", ["bi-writer"])
@@ -47,13 +46,7 @@ state = {}
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    try:
-        s = bi_report_stack.ReportStack(tmp_path_factory.mktemp("biwizard"), delta_root="").start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = bi_report_stack.ReportStack(tmp_path_factory).start()
     yield s
     s.close()
 
@@ -88,7 +81,7 @@ TABLE = """rachana: 3
 table: bi.wiz_trades_trade
 version: 1.0.0
 title: Wizard trades
-from: { kind: trade, connector: trading-store }
+from: { kind: trade, connector: test-trades }
 keys: [id]
 columns:
   desk:      { path: "$.desk", type: string, description: The desk that owns the trade }
@@ -117,7 +110,7 @@ def seed(*_):
     the file's server: every test asks for it (a resumed or re-run test sees the same seed whichever tests ran before it)."""
     if state.get("ws"):
         return
-    s, ws = api("POST", "/bi/workspaces", *WES, {"name": "Wizard Lab", "description": "where the tables and models live"})
+    s, ws = api("POST", "/bi/workspaces", *WES, {"name": unique(None, "Wizard Lab"), "description": "where the tables and models live"})
     assert s in (200, 201), ws
     state["ws"] = ws["id"]
     for kind, title, body in (("table", "Wizard trades table", TABLE), ("model", "Wizard trades", MODEL)):
@@ -144,7 +137,7 @@ def ensure_report(stack, page):
 
 def test_a_report_is_started_on_the_model_and_gets_a_relative_date_slicer_a_top_filter_and_a_bookmark(stack, page):
     seed(stack, page)
-    page.goto(f"{CONSOLE_URL}/bi/designer?dataset=mq:wiz-trades@1")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/designer?dataset=mq:wiz-trades@1")
     page.wait_for_selector("[data-new-dataset]")
     try:
         page.wait_for_function("() => document.querySelector('[data-new-dataset]').value === 'mq:wiz-trades@1'", timeout=8000)
@@ -195,7 +188,7 @@ def test_a_report_is_started_on_the_model_and_gets_a_relative_date_slicer_a_top_
 
 def test_duplicate_and_delete_show_what_depends(stack, page):
     ensure_report(stack, page)
-    page.goto(f"{CONSOLE_URL}/bi/i/{state['report']}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/i/{state['report']}")
     page.get_by_role("button", name="Duplicate…").click()
     page.wait_for_function(has_option("[data-ask-target]"))
     page.click("[data-ask-go]")
@@ -203,12 +196,12 @@ def test_duplicate_and_delete_show_what_depends(stack, page):
     copy = re.sub(r".*/bi/i/", "", page.url).replace("%3A", ":")
     assert copy != state["report"] and item(copy)["kind"] == "report" and item(copy)["title"].endswith("(copy)")
     # the model: both reports read it
-    page.goto(f"{CONSOLE_URL}/bi/i/{state['dataset']}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/i/{state['dataset']}")
     page.get_by_role("button", name="Delete", exact=True).click()
     expect(page.locator("[data-delete-refused]")).to_contain_text("2 items use this model")                # a model is shared: not deleted while used
     expect(page.locator("[data-delete-refused]")).to_contain_text("Wizard report")
     # the workspace list says the same in its confirmation, and Cancel keeps everything
-    page.goto(f"{CONSOLE_URL}/bi/w/{state['ws']}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/w/{state['ws']}")
     page.wait_for_selector("[data-items] tbody tr")
     page.check(f'[data-pick="{state["dataset"]}"]')
     page.click("[data-delete-selected]")
@@ -222,7 +215,7 @@ def test_duplicate_and_delete_show_what_depends(stack, page):
 # ---- the small gaps -----------------------------------------------------------------------------------------------------------------------
 
 def test_a_python_item_starts_from_a_form_with_a_valid_body(stack, page):
-    page.goto(f"{CONSOLE_URL}/bi/w/me")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/w/me")
     page.wait_for_selector("[data-new-item]:not([hidden])")
     page.select_option('[data-new-item] [name="kind"]', "python")
     expect(page.locator("[data-python-row]")).to_be_visible()
@@ -241,9 +234,10 @@ def test_a_python_item_starts_from_a_form_with_a_valid_body(stack, page):
 
 
 def test_the_designer_start_copies_a_sample_into_a_chosen_workspace_and_lists_drafts_everywhere(stack, page):
-    s, ws = api("POST", "/bi/workspaces", *WES, {"name": "Wizard Desk", "description": "for the copy"})
+    desk = unique(None, "Wizard Desk")
+    s, ws = api("POST", "/bi/workspaces", *WES, {"name": desk, "description": "for the copy"})
     assert s in (200, 201), ws
-    page.goto(f"{CONSOLE_URL}/bi/designer")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/designer")
     page.wait_for_selector("[data-sample-copy]", timeout=20000)
     assert len(values(page, "[data-new-workspace]")) >= 2                                      # private first, then the shared one
     page.locator("[data-sample-copy]").first.click()
@@ -252,15 +246,15 @@ def test_the_designer_start_copies_a_sample_into_a_chosen_workspace_and_lists_dr
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
     copied = re.sub(r".*/bi/design/", "", page.url).replace("%3A", ":")
     assert item(copied)["workspace"] == ws["id"]
-    page.goto(f"{CONSOLE_URL}/bi/designer")
-    page.wait_for_function(f"() => [...document.querySelectorAll('[data-drafts] li')].some(li => li.textContent.includes('Wizard Desk'))")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/designer")
+    page.wait_for_function(f"() => [...document.querySelectorAll('[data-drafts] li')].some(li => li.textContent.includes('{desk}'))")
     clean(page)
 
 
 def test_a_member_is_found_by_typing_part_of_a_name(stack, page):
-    s, ws = api("POST", "/bi/workspaces", *WES, {"name": "People Desk", "description": ""})
+    s, ws = api("POST", "/bi/workspaces", *WES, {"name": unique(None, "People Desk"), "description": ""})
     assert s in (200, 201), ws
-    page.goto(f"{CONSOLE_URL}/bi/w/{ws['id']}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/w/{ws['id']}")
     page.click("[data-share-hint] a")                                                       # a workspace with only you in it says where people are added (BIR-14)
     page.wait_for_selector('[data-ws-tab="members"][aria-selected="true"]')
     assert "tab=members" in page.url
@@ -290,7 +284,7 @@ def test_two_tabs_on_one_draft_the_second_save_is_refused_and_offers_reload_copy
     a = sign_in(browser, "wes", "/bi/designer")
     b = a.context.new_page()
     for pg in (a, b):
-        pg.goto(f"{CONSOLE_URL}/bi/design/{rid}")
+        pg.goto(f"{bi_report_stack.CONSOLE_URL}/bi/design/{rid}")
         pg.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
     b.click("[data-add-visual]")                                                                         # an explicit Add visual
     expect(b.locator("[data-canvas-grid] .bi-vis")).to_have_count(1)
@@ -314,7 +308,7 @@ def test_a_proposed_draft_opens_read_only_with_a_banner_instead_of_failing_on_sa
     s, r = api("POST", f"/bi/items/{rid}/propose", *WES, {"note": "please"})
     assert s == 200, r
     pg = sign_in(browser, "wes", "/bi/designer")
-    pg.goto(f"{CONSOLE_URL}/bi/design/{rid}")
+    pg.goto(f"{bi_report_stack.CONSOLE_URL}/bi/design/{rid}")
     pg.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
     expect(pg.locator("[data-readonly]")).to_contain_text("Proposed for review")
     expect(pg.locator("[data-save]")).to_be_disabled()
@@ -327,7 +321,7 @@ def test_one_broken_visual_is_one_error_card_and_the_others_are_drawn_for_a_read
     rid = make_report("One bad visual", "      - { id: good, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Gross notional] } }\n"
                                         "      - { id: bad, type: card, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { values: [NoSuchMeasure] } }\n")
     pg = sign_in(browser, "wes", "/bi/catalogue")
-    pg.goto(f"{CONSOLE_URL}/bi/r/{rid}")
+    pg.goto(f"{bi_report_stack.CONSOLE_URL}/bi/r/{rid}")
     pg.wait_for_selector("[data-ready=yes]", timeout=30000)
     pg.wait_for_function("() => !document.querySelector('.bi-vis-busy') && document.querySelectorAll('.bi-vis').length === 2", timeout=30000)
     expect(pg.locator(".bi-vis-failed")).to_have_count(1)
@@ -338,13 +332,13 @@ def test_one_broken_visual_is_one_error_card_and_the_others_are_drawn_for_a_read
 
 # ---- a board page: a draft report's tile, publishing over a draft; view as readers see it; ids follow the type; Back after sign-in ----------------------
 
-REPORT_BODY = ("report: kpis\nmodel: trades-basic@1\npages:\n  - id: main\n    title: Main\n    visuals:\n"
+REPORT_BODY = ("report: kpis\nmodel: test-trades-basic@1\npages:\n  - id: main\n    title: Main\n    visuals:\n"
                "      - { id: card-1, type: card, title: Trades, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n")
 EMPTY_BOARD = "rachana: 1\nboard: kpi-board\ntitle: KPI board\npages:\n  - id: page1\n    title: Page 1\n    tiles: []\n"
 
 
 def shared_workspace(name):
-    s, ws = api("POST", "/bi/workspaces", *WES, {"name": name, "description": ""})
+    s, ws = api("POST", "/bi/workspaces", *WES, {"name": unique(None, name), "description": ""})     # a name no other test of the lane uses
     assert s in (200, 201), ws
     return ws["id"]
 
@@ -360,7 +354,7 @@ def test_a_board_page_lists_a_draft_report_draws_its_tile_and_refuses_to_publish
     ws = shared_workspace("Board Lab")
     rep, brd = make(ws, "report", "Draft KPIs", REPORT_BODY), make(ws, "board", "KPI board", EMPTY_BOARD)
     assert item(brd)["kind"] == "report" and "layout: board" in item(brd)["body"]
-    page.goto(f"{CONSOLE_URL}/bi/design/board/{brd}")                                                    # the 2.3 address opens the report designer
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/design/board/{brd}")                                                    # the 2.3 address opens the report designer
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
     assert "/bi/design/board/" not in page.url
     page.click("[data-studio] [data-title]")
@@ -380,7 +374,7 @@ def test_a_board_page_lists_a_draft_report_draws_its_tile_and_refuses_to_publish
     page.wait_for_function("() => /^Saved/.test((document.querySelector('[data-save] + .bi-near') || {}).textContent || '')", timeout=20000)
     assert "from: { report: " in item(brd)["body"] and "visual: card-1" in item(brd)["body"]
     # publishing the board is refused, in words, while the report it shows is a draft
-    page.goto(f"{CONSOLE_URL}/bi/i/{brd}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/i/{brd}")
     page.get_by_role("button", name="Publish", exact=True).click()
     expect(page.locator("[data-actions] .bi-near.bi-bad")).to_contain_text("Publish it first")
     s, r = api("POST", f"/bi/items/{rep}/publish", *WES, {})
@@ -400,10 +394,10 @@ def test_view_as_readers_see_it_shows_the_published_version_not_the_draft(stack,
     two = REPORT_BODY + "      - { id: card-2, type: card, title: Notional, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }\n"
     s, r = api("PUT", f"/bi/items/{rep}", *WES, {"body": two})
     assert s == 200, r
-    page.goto(f"{CONSOLE_URL}/bi/design/{never}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/design/{never}")
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
     assert [o["disabled"] for o in select_helpers.options(page, "[data-view-as]") if o["value"] == "published"] == [True]       # never published: nothing to look at
-    page.goto(f"{CONSOLE_URL}/bi/design/{rep}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/design/{rep}")
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
     assert [o["disabled"] for o in select_helpers.options(page, "[data-view-as]") if o["value"] == "published"] == [False]
     page.select_option("[data-view-as]", "published")
@@ -413,7 +407,7 @@ def test_view_as_readers_see_it_shows_the_published_version_not_the_draft(stack,
     expect(page.locator("[data-published-banner]")).to_contain_text(re.compile("published version 1.*draft has changes"))
     page.wait_for_selector("[data-ready=yes]", timeout=30000)
     expect(page.locator(".bi-vis")).to_have_count(1)                                                     # the published report has one visual
-    page.goto(f"{CONSOLE_URL}/bi/r/{rep}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/r/{rep}")
     page.wait_for_selector("[data-ready=yes]", timeout=30000)
     expect(page.locator(".bi-vis")).to_have_count(2)                                                     # the draft has two
     assert page.locator("[data-published-banner]").count() == 0
@@ -422,14 +416,14 @@ def test_view_as_readers_see_it_shows_the_published_version_not_the_draft(stack,
 
 def test_a_visual_id_follows_its_type_and_what_named_it_follows_the_id(stack, page):
     ws = shared_workspace("Id Lab")
-    body = ("report: ids\nmodel: trades-basic@1\nbookmarks:\n  - { name: USD only, page: main, slicers: { slicer-1: [USD] } }\n"
+    body = ("report: ids\nmodel: test-trades-basic@1\nbookmarks:\n  - { name: USD only, page: main, slicers: { slicer-1: [USD] } }\n"
             "layouts:\n  phone:\n    main: { order: [card-1, slicer-1], hide: [slicer-1], span: { card-1: 3 } }\n"
             "pages:\n  - id: main\n    title: Main\n    visuals:\n"
             "      - { id: slicer-1, type: slicer, title: Currency, at: { x: 0, y: 0, w: 3, h: 3 }, wells: { field: [trade.currency] } }\n"
             "      - { id: card-1, type: card, title: Trades, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n")
     rep = make(ws, "report", "Ids", body)
     page.on("dialog", lambda d: d.accept())
-    page.goto(f"{CONSOLE_URL}/bi/design/{rep}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/design/{rep}")
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)
     page.evaluate("window.drishtiBi.design.select('card-1')")
     page.click('[data-types] [data-type="bar"]')
@@ -452,7 +446,7 @@ def test_a_visual_id_follows_its_type_and_what_named_it_follows_the_id(stack, pa
 def test_back_from_the_landing_page_does_not_show_the_sign_in_form_again(stack, browser):
     ctx = browser.new_context()
     pg = ctx.new_page()
-    pg.goto(CONSOLE_URL + "/login?next=/bi/catalogue")
+    pg.goto(bi_report_stack.CONSOLE_URL + "/login?next=/bi/catalogue")
     pg.fill("#lu", "wes")
     pg.fill("#lp", bi_report_stack.PASSWORD)
     pg.click("button[type=submit]")
@@ -460,19 +454,19 @@ def test_back_from_the_landing_page_does_not_show_the_sign_in_form_again(stack, 
     pg.go_back()                                                                                         # the form is never kept: signed in, it sends you on
     pg.wait_for_url("**/bi/catalogue")
     assert pg.locator("#lu").count() == 0
-    pg.goto(CONSOLE_URL + "/login?next=/bi/workspaces")                                                  # asking for it signed in goes straight on
+    pg.goto(bi_report_stack.CONSOLE_URL + "/login?next=/bi/workspaces")                                                  # asking for it signed in goes straight on
     pg.wait_for_url("**/bi/workspaces")
     ctx.close()
 
 
 def test_a_range_slicer_two_rows_high_shows_both_from_and_to_and_hints_at_an_inverted_range(stack, browser):
     ws = shared_workspace("Range Lab")
-    body = ("report: range\nmodel: trades-basic@1\npages:\n  - id: main\n    title: Main\n    visuals:\n"
+    body = ("report: range\nmodel: test-trades-basic@1\npages:\n  - id: main\n    title: Main\n    visuals:\n"
             "      - { id: slicer-1, type: slicer, title: Notional, at: { x: 0, y: 0, w: 4, h: 2 }, format: { mode: range }, wells: { field: [trade.NOTIONAL] } }\n"
             "      - { id: card-1, type: card, title: Trades, at: { x: 4, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n")
     rep = make(ws, "report", "Range", body)
     page = sign_in(browser, "wes")
-    page.goto(f"{CONSOLE_URL}/bi/r/{rep}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/r/{rep}")
     page.wait_for_selector("[data-ready=yes]", timeout=30000)
     expect(page.locator('[data-range="to"]')).to_be_visible(timeout=30000)
     box = page.locator(".bi-vis-slicer").bounding_box()

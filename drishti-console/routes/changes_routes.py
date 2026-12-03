@@ -27,7 +27,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from core.backend import BackendError
 from core.csrf import BodyError, json_body
-from routes.common import ident, render
+from routes.common import bad_request, ident, issues_problem, render
 
 router = APIRouter(include_in_schema=False)
 CHANGE = re.compile(r"^chg-[0-9A-Z]{26}$")
@@ -35,16 +35,7 @@ NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 LIMIT = 256 * 1024
 
 
-def _problem(e: BackendError) -> JSONResponse:
-    body = {"code": e.code, "detail": e.detail}
-    for k in ("issues", "warnings"):
-        if isinstance(e.extra.get(k), list):
-            body[k] = e.extra[k]
-    return JSONResponse(body, status_code=e.status if 400 <= e.status < 600 else 502)
-
-
-def _bad(detail: str, status: int = 400) -> JSONResponse:
-    return JSONResponse({"code": "DRS-5001", "detail": detail}, status_code=status)
+_problem, _bad = issues_problem, bad_request
 
 
 async def _call(request: Request, method: str, path: str, body=None, ok: int = 200):

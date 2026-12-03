@@ -49,8 +49,7 @@ class SimmRouteShapeTest {
     static void start() throws Exception {
         String jars = SideBySide.riskJars();
         SideBySide.requireRiskJars(jars);
-        Path lake = FOLDER.resolve("lake");
-        PackagedServer.buildLake(lake, SimmSideBySideTest.ONLY);
+        Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
         Path work = FOLDER.resolve("server");
         RiskSideBySideTest.deleteTree(work);
         SideBySide.dropJars(Path.of(jars), work);
@@ -112,7 +111,7 @@ class SimmRouteShapeTest {
     /** The carry-in of the analysis (section 1.4): the engine's absence is named first, not a missing input of it. */
     @Test
     void anEngineMissingIsNamedFirst() throws Exception {
-        Path lake = FOLDER.resolve("lake");
+        Path lake = PackagedServer.sharedLake();   // the shared lake, read only (the class never made a lake of its own)
         Path work = FOLDER.resolve("server-no-engine");
         RiskSideBySideTest.deleteTree(work);
         try (PackagedServer bare = PackagedServer.start(work, lake, DATE, PackagedServer.routes("in-tree", "in-tree", "in-tree", "engine"), null, false)) {

@@ -17,25 +17,32 @@ sign-in page keeps the link, signing in lands on the pinned date with the as-sha
 touched, and the next page they open is their own (live).
 
 Skipped when Playwright, Chromium, the built server jar or a JDK is missing (wb_live.py)."""
+from datetime import datetime, timezone
+
 from test_workbench_browser import browser, page, wait  # noqa: F401 - fixtures and helpers
 from wb_live import live_auth_console  # noqa: F401 - the fixture
 
-LINK = "/v/trade/1000001?asOf=2026-09-29&knownAt=2026-09-29T14:30:00Z&gen=1742"
+# a business date the shared lake holds the trade on (its newest) and a known-at after the lake was loaded (the lake's rows are known from when it was built,
+# so a known-at before that finds no source): the link is pinned to both
+ASOF = "2026-11-06"
+KNOWN_AT = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:00Z")
+LINK = f"/v/trade/1000001?asOf={ASOF}&knownAt={KNOWN_AT}&gen=1742"
 
 
 def test_a_pinned_link_survives_sign_in_and_leaves_the_readers_date_alone(live_auth_console, page):
     base = str(live_auth_console)
+    page.context.clear_cookies(name="drishti_session")         # a reader who is signed out (the lane's worker is signed in as its desk user)
     page.goto(base + LINK)
     page.locator("input[name=user]").wait_for()
-    assert page.url.startswith(base + "/login?next=") and "asOf%3D2026-09-29" in page.url          # the whole link rides along
+    assert page.url.startswith(base + "/login?next=") and f"asOf%3D{ASOF}" in page.url          # the whole link rides along
     page.fill("input[name=user]", "drishti-dev-admin")
     page.fill("input[name=password]", "drishti-dev-admin123")
     page.click("form button[type=submit], form input[type=submit]")
     page.wait_for_url(lambda u: "/v/trade/1000001" in u)
-    assert "asOf=2026-09-29" in page.url and "knownAt=2026-09-29T14:30:00Z" in page.url
+    assert f"asOf={ASOF}" in page.url and f"knownAt={KNOWN_AT}" in page.url
     banner = page.locator(".pin-banner")
     banner.wait_for()
-    assert "2026-09-29" in banner.inner_text() and "Go live" in banner.inner_text()
+    assert ASOF in banner.inner_text() and "Go live" in banner.inner_text()
     names = {c["name"] for c in page.context.cookies()}
     assert "drishti_asof" not in names and "drishti_knownat" not in names                           # the pin set nothing saved
     page.goto(base + "/v/trade/1000001")                                                          # the reader's own page: live

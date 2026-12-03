@@ -150,13 +150,14 @@ public final class ReactiveSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
         ReactiveConnector c = connector;
+        java.time.Instant now = java.time.Instant.now();
         if (c == null) {
-            return "DOWN: not started";
+            return com.ash.engine.Health.down(now, "not started");
         }
         Object why = c.describe().get("available");
-        return "ready".equals(why) ? "UP" : "DEGRADED: " + why;
+        return "ready".equals(why) ? com.ash.engine.Health.up(now) : com.ash.engine.Health.degraded(now, String.valueOf(why));
     }
 
     @Override

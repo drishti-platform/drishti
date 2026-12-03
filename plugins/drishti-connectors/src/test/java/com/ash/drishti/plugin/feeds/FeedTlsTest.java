@@ -71,14 +71,14 @@ class FeedTlsTest {
     @Test
     void aMirrorOnAPrivateCaIsReadWhenTheCaIsTrusted() {
         FeedSourcePlugin p = feed(pki.trustOnlySettings());
-        assertThat(p.health()).isEqualTo("UP");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP");
         assertThat(p.manifest().kinds()).containsExactly("rate-fixing");
     }
 
     @Test
     void anUntrustedMirrorIsDownWithTheReason() {
         FeedSourcePlugin p = feed(pki.wrongCaSettings());
-        assertThat(p.health()).startsWith("DOWN").contains("PKIX path building failed");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN").contains("PKIX path building failed");
     }
 
     @Test

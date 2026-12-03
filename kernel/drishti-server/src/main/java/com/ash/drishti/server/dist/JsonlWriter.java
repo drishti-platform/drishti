@@ -17,7 +17,6 @@ package com.ash.drishti.server.dist;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,7 +33,7 @@ public final class JsonlWriter {
     /** The media type a JSONL download and a webhook delivery are sent with. */
     public static final String MEDIA_TYPE = "application/jsonl";
 
-    private static final ObjectMapper JSON = new ObjectMapper().findAndRegisterModules().disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+    private static final ObjectMapper JSON = com.ash.drishti.common.KernelJson.mapper();
 
     private JsonlWriter() {}
 

@@ -248,7 +248,7 @@ class ResultsReaders(unittest.TestCase):
                            "plugin: delta\n")
             self.assertIn("removed", d.results_reader("exposure-results", old))
             self.assertFalse(old.exists())
-            self.assertEqual(len(list((d.data / "connectors" / "history").glob("exposure-results.*.yaml"))), 1)
+            self.assertFalse((d.data / "connectors" / "history").exists())         # no history folder anywhere
             mine = conn / "var-results.yaml"
             mine.write_text("# drishti-template: pack=market-risk template=1 text=2\nplugin: delta\n")
             self.assertIn("left as it is", d.results_reader("var-results", mine))

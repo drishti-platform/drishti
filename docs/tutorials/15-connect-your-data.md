@@ -292,8 +292,8 @@ $ python3 tools/drishti.py connector list --origin file
 ```
 
 You should see one row for each connector: the stores of the seven packs over the demo lakes, the feeds that are off until you switch them on, `desk-quotes` running and, if you
-left it, `desk-ledger` down. The connector files of the packs were written by the server at its first start, from each pack's template. Every apply is kept in the connector's
-history (under `data/connectors/history/`), and `connector history` lists the versions, which you can restore in the page's **History** tab or with the API:
+left it, `desk-ledger` down. The packs' connectors come from their templates, read in memory (the server writes no connector file). Every apply is kept in the connector's
+history (in the database), and `connector history` lists the versions, which you can restore in the page's **History** tab or with the API:
 
 ```text
 $ python3 tools/drishti.py connector history desk-quotes
@@ -311,7 +311,7 @@ desk-ledger is off (disabled)
 
 ```text
 $ python3 tools/drishti.py connector delete desk-ledger
-deleted desk-ledger (its text is kept in <data>/connectors/history/)
+desk-ledger is deleted
 ```
 
 You should see both commands answer in one line. Keep `desk-quotes`: tutorial 19, Part A builds the pack that reads it.

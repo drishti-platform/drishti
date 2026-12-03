@@ -109,7 +109,7 @@ def sources(folder: Path) -> list[str]:
 
 def run(tests: list[str], server: bool = False, java: str | None = None, m2: Path | None = None, env=None, say=print) -> int:
     env = os.environ if env is None else env
-    m2 = m2 or Path.home() / ".m2" / "repository"
+    m2 = m2 or (Path(env["DRISHTI_LOCAL_MAVEN_REPO"]).expanduser() if env.get("DRISHTI_LOCAL_MAVEN_REPO") else Path.home() / ".m2" / "repository")
     try:
         ver = (env.get("DRISHTI_M2_VERSION") or "").strip() or newest(m2 / "com/ash/drishti/drishti-common")
         cp, tcp = classpaths(m2, ver)
@@ -117,7 +117,7 @@ def run(tests: list[str], server: bool = False, java: str | None = None, m2: Pat
         javac = str(Path(java).with_name("javac.exe" if os.name == "nt" else "javac"))
         if not Path(javac).is_file():
             raise UnitError(f"no javac beside {java}: point drishti.java.home (or DRISHTI_JAVA_HOME, JAVA_HOME) at a JDK, not a JRE")
-    except (UnitError, javacmd.JavaError) as e:
+    except (UnitError, javacmd.ResolveError) as e:
         say(f"bicompute-unit: {e}", file=sys.stderr)
         return 1
     compile_ = [javac] + [f"-J{HEAP}", "-nowarn", "-encoding", "UTF-8", "--release", "21"]   # javac compiles; it unpacks no native library
@@ -193,6 +193,7 @@ def register(groups) -> None:
 
 
 if __name__ == "__main__":
+    __import__("sys").path.append(str(__import__("pathlib").Path(__file__).resolve().parents[1])); import javacmd; javacmd.use_drishti_tmp()   # the temp folder is Drishti's, never /tmp
     ap = argparse.ArgumentParser(prog="bicompute_unit.py", description=__doc__.split("\n\n")[0])
     add_arguments(ap)
     a = ap.parse_args()

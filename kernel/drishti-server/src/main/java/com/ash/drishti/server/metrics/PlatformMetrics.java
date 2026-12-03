@@ -260,8 +260,9 @@ public final class PlatformMetrics {
         for (SourcePlugin s : sources.plugins()) {
             String name = s.manifest().name();
             Tags t = Tags.of("source", name);
-            String status = com.ash.drishti.engine.source.SourceHealth.of(health(s)).name();
-            up.add(MultiGauge.Row.of(t, "DOWN".equals(status) ? 0 : 1));
+            // the board's verdict (bounded): only DOWN is 0, so a connector only paused for live updates raises no alert (owner ruling B4)
+            com.ash.engine.Health.State status = sources.health(name).state();
+            up.add(MultiGauge.Row.of(t, status == com.ash.engine.Health.State.DOWN ? 0 : 1));
             var fresh = sources.freshness(name);
             stale.add(MultiGauge.Row.of(t, fresh.stale() ? 1 : 0));
             if (fresh.lastUpdate() != null) {
@@ -361,18 +362,9 @@ public final class PlatformMetrics {
         try {
             var hs = java.lang.management.ManagementFactory.getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean.class);
             long set = Long.parseLong(hs.getVMOption("MaxDirectMemorySize").getValue());
-            return set > 0 ? set : Runtime.getRuntime().maxMemory();
+            return set > 0 ? set : com.ash.drishti.server.caches.MemoryBudget.heapBytes();
         } catch (RuntimeException e) {
-            return Runtime.getRuntime().maxMemory();
-        }
-    }
-
-    private static String health(SourcePlugin s) {
-        try {
-            String h = s.health();
-            return h == null ? "UP" : h;
-        } catch (RuntimeException e) {
-            return "DOWN: " + e.getMessage();
+            return com.ash.drishti.server.caches.MemoryBudget.heapBytes();
         }
     }
 

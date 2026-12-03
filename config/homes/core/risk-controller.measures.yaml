@@ -1,0 +1,42 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# What the risk controller's (middle office) Home follows (docs/architecture/ROLE_HOME_SUTRAS.md 4): did every feed arrive and load, is every table current, are the engines up: the platform's own counts.
+home: risk-controller
+reference: { cut-off: "17:00", zone: site, day: previous-business-day }
+kpis:
+  - { label: Sources up, engine: platform, measure: SOURCES_UP, of: SOURCES, fmt: count, open: "HEALTH" }
+  - { label: Late loads, engine: platform, measure: LOADS_LATE, fmt: count, open: "LOADS" }
+  - { label: Loads today, engine: platform, measure: LOADS_TODAY, fmt: count, open: "LOADS" }
+  - { label: Failed today, engine: platform, measure: LOADS_FAILED, fmt: count, open: "LOADS" }
+  - { label: Tables behind, engine: platform, measure: KINDS_BEHIND, of: KINDS, fmt: count, open: "LOADS" }
+  - { label: Engines up, engine: platform, measure: ENGINES_UP, of: ENGINES, fmt: count, open: "HEALTH" }
+  - { label: Modules up, engine: platform, measure: MODULES_UP, of: MODULES, fmt: count, open: "MODULES" }
+  - { label: Open alerts, engine: platform, measure: ALERTS, fmt: count, open: "ALERTS" }
+follow: [ ]
+events: [ load, limit-state ]
+exceptions:
+  - { when: load-failed,  severity: high,   text: "{subject} failed the load check",          open: "LOADS" }
+  - { when: feed-late,    severity: medium, text: "{subject} is {minutes} minutes late",      open: "FEEDS" }
+  - { when: source-down,       severity: high,   text: "{subject} is down",                       open: "HEALTH" }
+  - { when: source-stale,      severity: medium, text: "{subject} is behind its stale-after",      open: "HEALTH" }
+  - { when: kind-gap,          severity: low,    text: "{subject} misses {value} business days",   open: "LOADS {subject}" }
+  - { when: kind-behind,       severity: low,    text: "{subject} is {value} business days behind", open: "LOADS {subject}" }
+mnemonics:
+  - { mnemonic: "LOADS", about: "Loads and their checks" }
+  - { mnemonic: "FEEDS", about: "Data feeds" }
+  - { mnemonic: "HEALTH", about: "Server health" }
+  - { mnemonic: "APPROVALS", about: "Held and pending changes" }
+  - { mnemonic: "ALERTS", about: "Alerts" }
+  - { mnemonic: "DATAMAP", about: "The data map" }

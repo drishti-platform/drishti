@@ -82,7 +82,7 @@ def test_install_remove_and_reinstall_in_the_browser(browser, console):
         assert page.locator("meta[name=drishti-module-page][content=greeter]").count() == 1
         assert page.locator(".drishti-card").inner_text().startswith("Hello, asha")
         assert "/m/greeter/hello/world" in _menu(page)                                   # its menu entry
-        page.goto(url + "/")
+        page.goto(url + "/?home=none")                                                   # the product's landing (the Homes machinery's Home is /home)
         assert page.locator('[data-home-card="GREETER world"]').count() == 1              # its Home card
         page.goto(url + "/help")
         assert page.locator('a[href="/help/section/module-greeter"]').count() >= 1      # its Help
@@ -99,7 +99,7 @@ def test_install_remove_and_reinstall_in_the_browser(browser, console):
         assert "greeter module is switched off" in notice
         assert page.get_by_role("link", name="Go to Home").count() == 1
         assert "/m/greeter/hello/world" not in _menu(page)
-        page.goto(url + "/")
+        page.goto(url + "/?home=none")
         assert page.locator('[data-home-card="GREETER world"]').count() == 0
         page.goto(url + "/help")
         assert page.locator('a[href="/help/section/module-greeter"]').count() == 0
@@ -113,27 +113,5 @@ def test_install_remove_and_reinstall_in_the_browser(browser, console):
         assert page.goto(url + "/m/greeter/hello/asha").status == 200
         assert "/m/greeter/hello/world" in _menu(page)
         assert not errors, errors
-    finally:
-        page.close()
-
-
-def test_the_world_page_comes_from_the_external_data_module(browser, console):
-    url, _, app = console
-    from test_edition import FULL_ABOUT
-    server_answers.follow(app, FULL_ABOUT)                                                    # the World lens of the full product: its Home is the module's page
-    store = {app.state.auth.default.user: {"lens": "world"}}                                 # the person works in the World lens
-
-    async def settings(ident=None):
-        return dict(store.get(ident.user if ident else "", {}))
-
-    app.state.backend.settings = settings
-    app.state.user_settings.forget(app.state.auth.default.user)                           # an earlier test's read of this person's settings is cached
-    page = browser.new_page()
-    try:
-        page.goto(url + "/")
-        assert page.locator("[data-world-landing]").count() == 1
-        assert page.locator('script[src^="/m/external-data/static/"]').count() == 1
-        assert page.locator("[data-grid=moved][data-elements=grid]").count() == 1        # the Elements grid, no table of its own
-        assert page.locator(".wl table").count() == 0
     finally:
         page.close()

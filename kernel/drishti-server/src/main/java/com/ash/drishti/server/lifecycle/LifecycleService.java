@@ -15,7 +15,6 @@
  */
 package com.ash.drishti.server.lifecycle;
 
-import com.ash.drishti.api.lifecycle.ComponentHealth;
 import com.ash.drishti.api.lifecycle.DependencyGraph;
 import com.ash.drishti.api.lifecycle.Lifecycle;
 import com.ash.drishti.api.lifecycle.LifecycleEvent;
@@ -23,6 +22,7 @@ import com.ash.drishti.api.lifecycle.LifecycleState;
 import com.ash.drishti.engine.source.SourceRegistry;
 import com.ash.drishti.identity.AuditLog;
 import com.ash.drishti.packs.PackLifecycles;
+import com.ash.engine.Health;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,9 +32,11 @@ import java.util.function.Supplier;
 
 /**
  * The kernel's one entry to the lifecycle of its parts (docs/architecture/LIFECYCLE.md): modules ({@link ModuleLifecycles}), packs
- * ({@link PackLifecycles}) and connectors ({@link SourceRegistry}), each behind the one {@link Lifecycle} contract; the dependency graph; the
- * audit of every transition; and what the cluster digest carries ({@link #wire}). The REST API, Admin, the health entry and the metrics all
- * read it; nothing else keeps lifecycle state.
+ * ({@link PackLifecycles}), connectors ({@link SourceRegistry}) and hosted engines ({@link EngineLifecycles}), each behind the one
+ * {@link Lifecycle} contract; the dependency graph; the audit of every transition; and what the cluster digest carries ({@link #wire}). It
+ * is the one health board: every part's verdict in the one shape ({@link Health}), each part's own check bounded where it is asked
+ * (connectors and modules through {@code HealthCalls}, engines by the engine host's board); the REST API, Admin, the health entry and the
+ * metrics all read it, never a part. Nothing else keeps lifecycle state.
  */
 public final class LifecycleService {
 
@@ -46,6 +48,8 @@ public final class LifecycleService {
     private final SourceRegistry sources;
     private final Supplier<java.util.Set<String>> connectorNames;
     private final List<Consumer<LifecycleEvent>> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** The hosted engines (none until the engine host is wired: a node without it, a test). */
+    private volatile EngineLifecycles engines = new EngineLifecycles(() -> null);
 
     public LifecycleService(PackLifecycles packs, ModuleLifecycles modules, SourceRegistry sources, Supplier<java.util.Set<String>> connectorNames,
             AuditLog audit) {
@@ -64,6 +68,11 @@ public final class LifecycleService {
         packs.onTransition(tell);
         modules.onTransition(tell);
         sources.onLifecycle(tell);
+    }
+
+    /** Wires the hosted engines onto the board (when the engine host exists on this node). */
+    void engines(EngineLifecycles e) {
+        this.engines = e;
     }
 
     /** Hears every transition after it is audited (the digest announces it, the metrics follow). */
@@ -85,6 +94,7 @@ public final class LifecycleService {
             case MODULE -> modules.lifecycle(name);
             case PACK -> packs.lifecycle(name);
             case CONNECTOR -> sources.lifecycle(name);
+            case ENGINE -> engines.lifecycle(name);
         };
     }
 
@@ -94,6 +104,7 @@ public final class LifecycleService {
         out.put(Lifecycle.Type.MODULE, modules.describe().stream().map(m -> String.valueOf(m.get("name"))).sorted().toList());
         out.put(Lifecycle.Type.PACK, packs.describe().stream().map(m -> String.valueOf(m.get("name"))).sorted().toList());
         out.put(Lifecycle.Type.CONNECTOR, connectorNames.get().stream().sorted().toList());
+        out.put(Lifecycle.Type.ENGINE, engines.names());
         return out;
     }
 
@@ -105,7 +116,7 @@ public final class LifecycleService {
         m.put("name", name);
         m.put("state", l.state().name());
         machineRow(type, name).forEach(m::putIfAbsent);
-        m.put("health", l.health());
+        m.put("health", com.ash.drishti.api.lifecycle.HealthView.of(l.health()));
         m.put("stats", l.stats());
         return m;
     }
@@ -115,6 +126,7 @@ public final class LifecycleService {
             case PACK -> packs.machine(name).map(com.ash.drishti.api.lifecycle.LifecycleMachine::describe).orElse(Map.of());
             case CONNECTOR -> sources.machine(name).map(com.ash.drishti.api.lifecycle.LifecycleMachine::describe).orElse(Map.of());
             case MODULE -> modules.describe().stream().filter(r -> name.equals(r.get("name"))).findFirst().orElse(Map.of());
+            case ENGINE -> Map.of();
         };
     }
 
@@ -127,7 +139,8 @@ public final class LifecycleService {
         StringBuilder s = new StringBuilder();
         names().forEach((type, list) -> list.forEach(n -> {
             LifecycleState st = part(type, n).state();
-            if (st == LifecycleState.SUSPENDED || st == LifecycleState.FAILED || (st == LifecycleState.SHUTDOWN && type != Lifecycle.Type.CONNECTOR)) {
+            if (type != Lifecycle.Type.ENGINE                     // engines keep their own digest (the engine host's), per node
+                    && (st == LifecycleState.SUSPENDED || st == LifecycleState.FAILED || (st == LifecycleState.SHUTDOWN && type != Lifecycle.Type.CONNECTOR))) {
                 s.append(s.isEmpty() ? "" : ",").append(type.word()).append(':').append(n).append(':').append(st.word());
             }
         }));
@@ -149,15 +162,42 @@ public final class LifecycleService {
         return out;
     }
 
-    /** The worst health of every part (for the health entry's summary), with each part that is not UP. */
+    /** Every part's verdict, worst first ({@link Health.State#severity}), then by type and name: the Components table of Admin → Health. */
+    public List<Component> components() {
+        List<Component> out = new ArrayList<>();
+        names().forEach((type, list) -> list.forEach(n -> out.add(new Component(type, n, part(type, n).health()))));
+        out.sort(java.util.Comparator.comparingInt((Component c) -> -c.health().state().severity())
+                .thenComparing(c -> c.type().ordinal()).thenComparing(Component::name));
+        return out;
+    }
+
+    /** One part on the board: its type, its name, its verdict. */
+    public record Component(Lifecycle.Type type, String name, Health health) {
+
+        /** The row as {@code /api/v1/admin/health} gives it: {@code type}, {@code name}, {@code status}, {@code reasons}, {@code checkedAt}. */
+        public Map<String, Object> toMap() {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("type", type.word());
+            m.put("name", name);
+            m.putAll(com.ash.drishti.api.lifecycle.HealthView.of(health));
+            return m;
+        }
+
+        /** True when the part counts against the overall status: not UP, and not only "live updates paused" (owner ruling B4). */
+        public boolean counts() {
+            return health.state() != Health.State.UP && !health.livePausedOnly();
+        }
+    }
+
+    /** The health entry's summary: each part that is not UP, with its status and reasons (a part only paused for live updates is listed too). */
     public Map<String, Object> healthSummary() {
         Map<String, Object> d = new LinkedHashMap<>();
-        names().forEach((type, list) -> list.forEach(n -> {
-            ComponentHealth h = part(type, n).health();
-            if (h.status() != ComponentHealth.Status.UP) {
-                d.put(type.word() + "/" + n, h.status() + (h.reasons().isEmpty() ? "" : ": " + String.join("; ", h.reasons())));
+        components().forEach(c -> {
+            Health h = c.health();
+            if (h.state() != Health.State.UP) {
+                d.put(c.type().word() + "/" + c.name(), h.state() + (h.reasons().isEmpty() ? "" : ": " + String.join("; ", h.reasons())));
             }
-        }));
+        });
         return d;
     }
 }

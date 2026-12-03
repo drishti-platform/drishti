@@ -51,7 +51,7 @@ async def page(request: Request, q: str = "", tier: str = "everyday", area: str 
     if not me.is_admin:
         return render(request, "admin/forbidden.html", status_code=403)
     lib = await library(request)
-    doc = lib.render("configuration") if "configuration" in lib.guides else {"html": ""}
+    doc = lib.render_whole("configuration") if "configuration" in lib.guides else {"html": ""}
     every = config_editor.rows(doc.get("html") or "")
     server_error = None
     try:

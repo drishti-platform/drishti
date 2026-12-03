@@ -140,6 +140,15 @@ public final class PackPaths {
         return r != null ? r : resolve(env);
     }
 
+    /** This environment's context closes: its resolution leaves the process-wide slot (see {@link com.ash.drishti.api.resolution.ConfigResolution#release}). */
+    public static void releaseProcessResolution(Environment env) {
+        java.util.concurrent.atomic.AtomicReference<com.ash.drishti.api.resolution.ConfigResolution> held = holder(env);
+        com.ash.drishti.api.resolution.ConfigResolution.release(held == null ? null : held.get());
+        if (held != null) {
+            held.set(null);          // the environment (held by statics: named resources, the lake runtime, Rachana's kinds) no longer reaches the registry and the context
+        }
+    }
+
     private static final String HOLDER = "drishti.config-resolution";
 
     /** The resolution's slot inside the environment itself (a property source that answers no property), so it lives and dies with it. */
@@ -171,10 +180,6 @@ public final class PackPaths {
 
     public static String overlay(Environment env) {
         return env.getProperty("drishti.packs.overlay", dataDir(env) + "/packs/added.yaml");
-    }
-
-    public static String settingsDir(Environment env) {
-        return env.getProperty("drishti.packs.settings-dir", dataDir(env) + "/packs/settings");
     }
 
     public static String samplesFile(Environment env) {

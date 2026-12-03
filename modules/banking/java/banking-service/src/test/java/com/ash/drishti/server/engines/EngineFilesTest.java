@@ -18,12 +18,9 @@ package com.ash.drishti.server.engines;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishti.api.error.DrishtiException;
-import com.ash.drishti.api.error.ErrorCode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -33,8 +30,8 @@ import org.springframework.core.env.StandardEnvironment;
 /**
  * The engine files and the switches (ADMIN_GUIDE.md sections 3, 4 and 8; tests EngineFilesTest and EngineFileWriteTest): what wins
  * (the local file over the engine file over the shipped copy), each old switch name as an alias with its DRS-1024 warning, the in-memory
- * lake on when its stores are in the old place; the page's write keeps every comment and key and the switch's variable, writes
- * {@code changed}, is atomic, creates the file from the jar's copy, and refuses a file changed on disk (DRS-1023).
+ * lake on when its stores are in the old place; the switch ledger above the files; the files are read (their switch and its variable),
+ * never written.
  */
 class EngineFilesTest {
 
@@ -60,7 +57,11 @@ class EngineFilesTest {
         assertThat(s.of("var")).isEqualTo(new EngineSwitches.Switch(false, "engine file", false));
         s = new EngineSwitches(c, env(new Object[] {LOCAL, Map.of("drishti.engines.var.enabled", "true")},
                 new Object[] {FILE, Map.of("drishti.engines.var.enabled", "false")}));
-        assertThat(s.of("var")).isEqualTo(new EngineSwitches.Switch(true, "local file", true));
+        assertThat(s.of("var")).as("the local file decides at start, below the switch ledger: not a launch setting, so Admin's change is not overridden")
+                .isEqualTo(new EngineSwitches.Switch(true, "local file", false));
+        s = new EngineSwitches(c, env(new Object[] {"systemProperties", Map.of("drishti.engines.var.enabled", "false")},
+                new Object[] {FILE, Map.of("drishti.engines.var.enabled", "true")}));
+        assertThat(s.of("var")).as("a launch setting overrides").isEqualTo(new EngineSwitches.Switch(false, "system property", true));
         s = new EngineSwitches(c, env(new Object[] {SHIPPED, Map.of("drishti.engines.var.enabled", "true")}));
         assertThat(s.of("var").source()).isEqualTo("shipped copy");
         assertThat(s.of("var").overridden()).isFalse();
@@ -77,43 +78,29 @@ class EngineFilesTest {
     }
 
     @Test
-    void theWriteKeepsEveryCommentAndKeyAndTheVariableAndWritesChanged() throws Exception {
-        EngineCatalogue.Entry frtb = EngineCatalogue.load().get("frtb-sa").orElseThrow();
-        EngineFiles files = new EngineFiles(dir, n -> null);
-        String[] sums = files.write(frtb, false, "r.okafor", "2026-11-02T09:12:00Z", "market-risk \"capital\" moves to node var-1", null);
-        assertThat(sums[0]).as("no file before").isEmpty();
-        List<String> shipped = EngineFiles.shippedLines(frtb);
-        List<String> written = Files.readAllLines(dir.resolve("frtb-sa.yaml"), StandardCharsets.UTF_8);
-        assertThat(written).hasSameSizeAs(shipped);
-        for (int i = 0; i < shipped.size(); i++) {
-            if (shipped.get(i).startsWith("      enabled:")) {
-                assertThat(written.get(i)).startsWith("      enabled: ${DRISHTI_FRTB_ENABLED:false}   # run FRTB-SA on this node");
-            } else if (shipped.get(i).startsWith("      changed:")) {
-                assertThat(written.get(i)).isEqualTo("      changed: { by: \"r.okafor\", at: \"2026-11-02T09:12:00Z\", reason: \"market-risk \\\"capital\\\" moves to node var-1\" }"
-                        + "   # the last change made from Admin -> Engines or drishti.py (written by the server)");
-            } else {
-                assertThat(written.get(i)).as("line %d kept", i).isEqualTo(shipped.get(i));
-            }
-        }
-        assertThat(files.enabledInFile(frtb)).isFalse();
-        assertThat(new EngineFiles(dir, n -> "DRISHTI_FRTB_ENABLED".equals(n) ? "true" : null).enabledInFile(frtb)).as("the variable wins").isTrue();
-        try (var left = Files.list(dir)) {
-            assertThat(left.map(p -> p.getFileName().toString()).toList()).as("no temporary file left").containsExactly("frtb-sa.yaml");
-        }
-        String now = files.checksum(frtb);
-        assertThat(now).isEqualTo(sums[1]);
-        files.write(frtb, true, "ann", "t", "back", now);
-        Files.writeString(dir.resolve("frtb-sa.yaml"), Files.readString(dir.resolve("frtb-sa.yaml")) + "# a note by hand\n");
-        assertThatThrownBy(() -> files.write(frtb, false, "ann", "t", "again", now)).isInstanceOf(DrishtiException.class)
-                .extracting(e -> ((DrishtiException) e).errorCode()).isEqualTo(ErrorCode.ENGINE_FILE_CONFLICT);
+    void theSwitchLedgerWinsOverTheFilesAndIsNotAnOverride() {
+        EngineCatalogue c = EngineCatalogue.load();
+        var s = new EngineSwitches(c, env(new Object[] {com.ash.drishti.server.switches.SwitchLedgerBoot.SOURCE, Map.of("drishti.engines.var.enabled", "false")},
+                new Object[] {FILE, Map.of("drishti.engines.var.enabled", "true")}, new Object[] {SHIPPED, Map.of("drishti.engines.var.enabled", "true")}));
+        assertThat(s.of("var")).isEqualTo(new EngineSwitches.Switch(false, "switch ledger", false));
     }
 
     @Test
-    void aFolderThatCannotBeWrittenIsRefusedNamingIt() throws Exception {
-        Path file = dir.resolve("not-a-folder");
-        Files.writeString(file, "x");
-        EngineFiles files = new EngineFiles(file, n -> null);
-        assertThatThrownBy(() -> files.write(EngineCatalogue.load().get("var").orElseThrow(), false, "a", "t", "r", null))
-                .hasMessageContaining("DRS-1023").hasMessageContaining("DRISHTI_ENGINES_DIR");
+    void theFileIsReadNeverWrittenAndItsVariableWins() throws Exception {
+        EngineCatalogue.Entry frtb = EngineCatalogue.load().get("frtb-sa").orElseThrow();
+        EngineFiles files = new EngineFiles(dir, n -> null);
+        assertThat(files.checksum(frtb)).as("no file").isEmpty();
+        assertThat(files.enabledInFile(frtb)).isNull();
+        String shipped;
+        try (var in = EngineFiles.class.getClassLoader().getResourceAsStream("engines/" + frtb.file())) {
+            shipped = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        assertThat(shipped).contains("${DRISHTI_FRTB_ENABLED:true}");
+        Files.writeString(dir.resolve("frtb-sa.yaml"), shipped.replace("${DRISHTI_FRTB_ENABLED:true}", "${DRISHTI_FRTB_ENABLED:false}"));
+        assertThat(files.enabledInFile(frtb)).isFalse();
+        assertThat(files.checksum(frtb)).isNotEmpty();
+        assertThat(new EngineFiles(dir, n -> "DRISHTI_FRTB_ENABLED".equals(n) ? "true" : null).enabledInFile(frtb)).as("the variable wins").isTrue();
+        assertThat(java.util.Arrays.stream(EngineFiles.class.getDeclaredMethods()).map(java.lang.reflect.Method::getName))
+                .as("the server writes no engine file (i9b lane C)").doesNotContain("write");
     }
 }

@@ -48,7 +48,7 @@ class MarketHomeTest {
     @Test
     void theCurveAndTheMovesAreReadAsTheyAre() {
         Map<String, Object> desk = Map.of("curve", Map.of("ois", List.of(Map.of("tenor", "1Y", "years", 1.0, "rate", 0.041))));
-        assertEquals(List.of(Map.of("TENOR", "1Y", "YEARS", 1.0, "RATE", 0.041)), MarketHome.curve(desk));
+        assertEquals(List.of(Map.of("TENOR", "1Y", "YEARS", 1.0, "RATE", 0.041, "RATE_TEXT", "4.100%", "SLOPE_CELL", "", "COMMAND", "CRV CRV-USD-OIS")), MarketHome.curve(desk));
         assertEquals(List.of(), MarketHome.curve(Map.of()));
         Map<String, Object> moves = Map.of("items", List.of(Map.of("kind", "fx-spot", "id", "FX-EURUSD", "move", 0.8, "unit", "pct", "sigma", 2.1, "date", "2026-11-27", "cmd", "FX FX-EURUSD")));
         Map<String, Object> row = MarketHome.moves(moves).get(0);

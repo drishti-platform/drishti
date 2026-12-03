@@ -37,7 +37,7 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 @SpringBootTest(properties = {"drishti.packs.dir=${drishti.test.dir}/history-block/packs",
         "drishti.packs.installed-dir=${drishti.test.dir}/history-block/installed",
-        "drishti.packs.overlay=${drishti.test.dir}/history-block/added.yaml", "drishti.packs.settings-dir=${drishti.test.dir}/history-block/settings",
+        "drishti.packs.overlay=${drishti.test.dir}/history-block/added.yaml",
         "drishti.sources.connectors-dir=${drishti.test.dir}/history-block/connectors",
         "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=histpack"})
 @AutoConfigureMockMvc

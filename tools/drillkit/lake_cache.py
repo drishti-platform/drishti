@@ -17,8 +17,9 @@
 A lake lives in ``<cache>/<hash>/<name>/``: ``delta/`` the lake, ``data/`` and ``connectors/`` what the build wrote beside it. ``<hash>`` covers the
 committed test data, its generators and the lake code (the working tree's edits included), so a change to any of them makes a new one and the old is
 pruned. It also covers the loader that writes the lake: the pinned Lake version (``pom.xml``), the Lake wheel pin and the wheel file's digest, and the
-Lake jars the loader runs from (the CRCs of the ``lake-*`` jars inside the server's exec jar, or ``LAKE_CLASSPATH``'s files), so a Lake re-pin, or a rebuilt
-loader under the same ``-SNAPSHOT`` version, makes a new lake. Nothing else invalidates it. ``<cache>`` is ``$DRISHTI_LAKE_CACHE``, else ``<repo>/data/tmp/lake-cache``. A cached lake is read-only by
+loader host's source (``lake/drishti-lake-host/src/main``, in the sources above), so a Lake re-pin or a change of the loader makes a new lake. It never
+covers a built jar (rebuilding the same commit gives other jar bytes and the same lake: the hash is the same across rebuilds); a development
+``LAKE_CLASSPATH`` is covered by its files' names and sizes. Nothing else invalidates it. A build's output is kept as ``BUILD.log`` in the lake's folder (beside ``delta/``). ``<cache>`` is ``$DRISHTI_LAKE_CACHE``, else ``<repo>/data/tmp/lake-cache``. A cached lake is read-only by
 contract: a test that writes to a lake builds its own.
 
     lake_cache.py hash
@@ -38,7 +39,6 @@ import shutil
 import subprocess
 import sys
 import time
-import zipfile
 from pathlib import Path
 from typing import Callable
 
@@ -54,8 +54,18 @@ def cache_root(root: Path = ROOT) -> Path:
     return Path(os.environ.get("DRISHTI_LAKE_CACHE") or root / "data" / "tmp" / "lake-cache")
 
 
+HASH_ENV = "DRISHTI_LAKE_HASH"      # the drill computes the hash once in the real checkout; its copies (no .git) use this value
+
+
 def source_hash(root: Path = ROOT, sources: tuple[str, ...] = SOURCES) -> str:
-    """The hash of the sources: the index's blob ids plus the content of every file edited or added in the working tree."""
+    """The hash of the sources: the index's blob ids plus the content of every file edited or added in the working tree.
+    ``$DRISHTI_LAKE_HASH`` (set by the drill, computed in the real checkout) wins: a drill's copy is not a repository. Without it, a tree that is not a
+    git checkout fails with a message naming the variable, never a hash of something else."""
+    given = os.environ.get(HASH_ENV)
+    if given:
+        return given
+    if subprocess.run(["git", "rev-parse", "--git-dir"], cwd=root, capture_output=True, text=True).returncode != 0:
+        raise RuntimeError(f"{root} is not a git checkout, so the lake hash cannot be computed here: set {HASH_ENV} (the drill exports it from the real checkout)")
     def git(*a: str) -> str:
         return subprocess.run(["git", *a], cwd=root, capture_output=True, text=True, check=True).stdout
     h = hashlib.sha256(git("ls-files", "-s", "--", *sources).encode())
@@ -69,7 +79,7 @@ def source_hash(root: Path = ROOT, sources: tuple[str, ...] = SOURCES) -> str:
 
 def loader_key(root: Path = ROOT) -> str:
     """What identifies the loader that writes the lake: the pinned Lake version, the wheel pin and the pinned wheel's SHA-256 (``-`` when it is absent),
-    and the Lake jars in use (name, size and CRC of the ``lake-*`` jars inside the server's exec jar in ``<root>/lib``, else the files of ``LAKE_CLASSPATH``)."""
+    and the files (name and size) of a development ``LAKE_CLASSPATH``. Never a built jar's bytes (they differ between two builds of one commit)."""
     parts: list[str] = []
     pom = root / "pom.xml"
     m = re.search(r"<drishti\.lake\.version>([^<]+)</drishti\.lake\.version>", pom.read_text(encoding="utf-8")) if pom.is_file() else None
@@ -79,15 +89,12 @@ def loader_key(root: Path = ROOT) -> str:
     version = re.search(r"^version=(\S+)", pin.read_text(encoding="utf-8"), re.M) if pin.is_file() else None
     wheel = root / "lib" / "wheels" / f"drishti_lake-{version.group(1)}-py3-none-any.whl" if version else None
     parts.append("wheel=" + (hashlib.sha256(wheel.read_bytes()).hexdigest() if wheel and wheel.is_file() else "-"))
-    for jar in sorted((root / "lib").glob("drishti-server-*-exec.jar")):
-        with zipfile.ZipFile(jar) as z:
-            parts += [f"{i.filename}:{i.file_size}:{i.CRC}" for i in z.infolist() if re.match(r"BOOT-INF/lib/(lake|drishti-lake)-.*\.jar$", i.filename)]
     for entry in sorted(filter(None, os.environ.get("LAKE_CLASSPATH", "").split(os.pathsep))):
         f = Path(entry)
         files = sorted(f.rglob("*")) if f.is_dir() else [f]
         for x in files:
             if x.is_file():
-                parts.append(f"cp:{x}:{x.stat().st_size}:{int(x.stat().st_mtime)}")
+                parts.append(f"cp:{x}:{x.stat().st_size}")       # name and size, never the time: reproducible across rebuilds
     return "\n".join(parts)
 
 
@@ -117,16 +124,45 @@ def cached(name: str, build: Callable[[Path], None], root: Path = ROOT) -> Path:
     return folder
 
 
+NO_BUILD = "DRISHTI_LAKE_NO_BUILD"      # set by a drill once its gate has built the shared lake: a lane that finds a demo lake missing fails, never builds
+
+
+def is_built(name: str, root: Path = ROOT) -> bool:
+    """Whether ``name`` is cached for the current sources (nothing is built or locked)."""
+    return (cache_root(root) / source_hash(root) / _safe(name) / DONE).exists()
+
+
+def shared_name() -> str:
+    """The cache name of the ONE shared lake: every dataset, ending on lane_profile.AS_OF, with its options (the lake of var_stack.shared_cache_folder)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import lane_profile
+    return "|".join(("", lane_profile.AS_OF, *lane_profile.EXTRA))
+
+
 def demo_lake(only: str, as_of: str, extra: tuple[str, ...] = (), root: Path = ROOT, python: str = sys.executable) -> Path:
     """The folder of a demo lake of ``only`` ending ``as_of`` (``delta/`` inside), built once per hash by the default fast path (lake demo's parallel Java loader, several tables at a time). ``only``
     empty: every dataset of the saved test data (the full demo lake the sweeps run on, about 3 GB, minutes to build)."""
+    name = "|".join((only, as_of, *extra))
+    if os.environ.get(NO_BUILD) and not is_built(name, root):
+        raise RuntimeError(f"the demo lake '{name}' is not built and {NO_BUILD} is set: a drill builds the shared lake once, at its gate "
+                           "(python3 tools/drillkit/lake_cache.py shared); a lane never builds one")
+
     def build(work: Path) -> None:
-        r = subprocess.run([python, str(root / "tools" / "drishti.py"), "lake", "demo", "--lake", str(work / "delta"), "--data-dir", str(work / "data"),
-                            "--connectors-dir", str(work / "connectors"), "--as-of", as_of, *(("--only", only) if only else ()), "--no-signal", "-q", *extra], capture_output=True, text=True, cwd=root, timeout=1500 if only else 3600)
+        log = work / "BUILD.log"                    # the build's own words (the per-group times too) stay with the lake it built
+        cmd = [python, str(root / "tools" / "drishti.py"), "lake", "demo", "--lake", str(work / "delta"), "--data-dir", str(work / "data"),
+               "--connectors-dir", str(work / "connectors"), "--as-of", as_of, *(("--only", only) if only else ()), "--no-signal", *extra]
+        with open(log, "w", encoding="utf-8") as fh:
+            fh.write(f"{time.strftime('%FT%T')} lake_cache: {' '.join(cmd)}\n")
+            fh.flush()
+            t0 = time.monotonic()
+            r = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT, text=True, cwd=root, timeout=1500 if only else 3600)
+            fh.write(f"{time.strftime('%FT%T')} lake_cache: exit {r.returncode} after {time.monotonic() - t0:.0f} s\n")
         if r.returncode != 0:
-            raise RuntimeError("lake demo failed: " + (r.stderr or r.stdout)[-800:])
+            kept = work.parent / (work.name.removesuffix(".building") + ".BUILD-failed.log")     # the scratch folder is removed: the log of a failed build stays beside it
+            shutil.copyfile(log, kept)
+            raise RuntimeError(f"lake demo failed (its log: {kept}): " + log.read_text(encoding="utf-8")[-800:])
         point_connectors(work / "connectors", work.with_name(work.name.removesuffix(".building")) / "delta")
-    return cached("|".join((only, as_of, *extra)), build, root)
+    return cached(name, build, root)
 
 
 def point_connectors(folder: Path, lake: Path) -> int:
@@ -158,13 +194,23 @@ def prune(keep: int = KEEP, root: Path = ROOT) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    ap.add_argument("cmd", choices=("hash", "build", "prune"))
+    ap.add_argument("cmd", choices=("hash", "build", "prune", "shared", "check"),
+                    help="shared: build or find the ONE shared lake (the drill's gate step); check: exit 1 when it is not built")
     ap.add_argument("--only", default="market-risk")
     ap.add_argument("--as-of", default="today")
     ap.add_argument("--keep", type=int, default=KEEP)
     a = ap.parse_args(argv)
     if a.cmd == "hash":
         print(source_hash())
+    elif a.cmd == "check":
+        if not is_built(shared_name()):
+            print(f"lake_cache: the shared lake is not built for hash {source_hash()} (the drill's gate builds it: lake_cache.py shared)", file=sys.stderr)
+            return 1
+        print(cache_root() / source_hash() / _safe(shared_name()) / "delta")
+    elif a.cmd == "shared":
+        sys.path.insert(0, str(ROOT / "tools"))
+        import lane_profile
+        print(demo_lake("", lane_profile.AS_OF, lane_profile.EXTRA) / "delta")
     elif a.cmd == "prune":
         print("\n".join(prune(a.keep)))
     else:

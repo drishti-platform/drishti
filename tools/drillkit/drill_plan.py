@@ -31,6 +31,11 @@
   drill_plan.py budgets [--lanes a,b,...]
       Each lane's wall budget in seconds and memory share in GB ("lane seconds gb when" per line, then "memory <at once> <budget>"; DRILL_BUDGET_<LANE> overrides, e.g. DRILL_BUDGET_TOOLS_A=900): the drill
       prints them at the start of its lanes and names every lane over its budget at the end.
+  drill_plan.py windows [--parts a,b,...]
+      The parts' budget by window (Fable's i9b drill design): per window the threads and GB of its committed parts (fillers listed, admitted
+      only into room) plus the servers held then (S1, S2, the three own slots) and the owner's stack (measured by its ports, budgeted at
+      least 8 GB / 2 threads); exit 1 when a window is over 22 threads or 40 GB (DRILL_MAX_THREADS, DRILL_MAX_GB). tools/drill.sh --plan
+      prints it and the drill refuses to start over it.
   drill_plan.py wait-memory [--gb GB] [--limit SECONDS]
       Blocks until that much memory is free (the memory budget of the drill's heavy Java jobs).
   drill_plan.py budget --timings FILE [--budget SECONDS] [--exceptions FILE] [--out FILE]
@@ -64,6 +69,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 # a file's seconds when it has never been measured: a browser file is assumed slow, so it starts early
 DEFAULT_BROWSER_SECONDS = 120.0
 DEFAULT_OTHER_SECONDS = 15.0
@@ -313,6 +319,80 @@ def cmd_budgets(a) -> int:
     return 0
 
 
+#: the servers the drill holds (threads, GB): S1 auth -Xmx8g, S2 in-tree / var-all -Xmx4g, the three own slots at -Xmx1.5g each (Fable's i9b
+#: drill design); a server's resident memory is its heap and about 1 GB more. Assumed until a W2-shaped run measures them (DRILL_SERVER_<X>_GB).
+SERVERS = {"S1": (3.0, 9.0), "S2": (1.5, 5.0), "own": (3.0, 6.0)}
+OWNER_PORTS = (18480, 18791, 18792, 17480)     # the owner's stack: 3 nodes and the console (CLAUDE.md); never touched, always counted
+OWNER_FLOOR = (2.0, 8.0)                       # budgeted at least this (measured 6.0 GB, ~0.9 thread): it can start or grow mid-drill
+MAX_THREADS, MAX_GB = 22.0, 40.0
+
+
+def server_cost(name: str) -> tuple[float, float]:
+    t, g = SERVERS[name]
+    env = os.environ.get(f"DRILL_SERVER_{name.upper()}_GB", "")
+    return t, (float(env) if env.replace(".", "", 1).isdigit() else g)
+
+
+def owner_cost(measured_gb: float | None = None) -> tuple[float, float, float]:
+    """(threads, GB budgeted, GB measured) of the owner's stack: its processes found by their listening ports (drill_monitor.owner_stack)."""
+    if measured_gb is None:
+        import drill_monitor
+        measured_gb = drill_monitor.owner_stack(OWNER_PORTS)[1]
+    return OWNER_FLOOR[0], max(OWNER_FLOOR[1], round(measured_gb + 0.49)), measured_gb
+
+
+def caps() -> tuple[float, float]:
+    def f(k, d):
+        try:
+            return float(os.environ.get(k) or d)
+        except ValueError:
+            return d
+    return f("DRILL_MAX_THREADS", MAX_THREADS), f("DRILL_MAX_GB", MAX_GB)
+
+
+def window_budget(parts: list, owner: tuple[float, float]) -> list[dict]:
+    """Per window W1..W4: its committed parts, fillers, servers held, threads and GB (parts, servers and the owner's stack). S1 and S2 are
+    held from the gate to the end of W3 when any part uses them; the own slots in a window where a part uses them."""
+    uses = lambda srv: any(srv in p.servers for p in parts)   # noqa: E731
+    out = []
+    for w in ("W1", "W2", "W3", "W4"):
+        here = [p for p in parts if w in p.windows]
+        committed = [p for p in here if not p.filler]
+        servers = [x for x in ("S1", "S2") if w != "W4" and uses(x)] + (["own"] if any("own" in p.servers for p in here) else [])
+        thr = sum(p.threads for p in committed) + sum(server_cost(x)[0] for x in servers) + owner[0]
+        gb = sum(p.gb for p in committed) + sum(server_cost(x)[1] for x in servers) + owner[1]
+        out.append({"window": w, "parts": [p.name for p in committed], "fillers": [p.name for p in here if p.filler], "servers": servers,
+                    "threads": round(thr, 2), "gb": round(gb, 2)})
+    return out
+
+
+def cmd_windows(a) -> int:
+    import drill_parts
+    names = [n for n in (a.parts or "").split(",") if n]
+    if not names:                      # every part with members (a job always runs): an empty part holds no room
+        units = drill_parts.all_units()
+        names = [p.name for p in drill_parts.parts() if p.admitted and (p.kind == "job" or drill_parts.members(p.name, units))]
+    ps = [p for p in drill_parts.parts() if p.admitted and p.name in names]
+    othr, ogb, measured = owner_cost()
+    max_t, max_g = caps()
+    print(f"servers: S1 {server_cost('S1')[0]:g} threads {server_cost('S1')[1]:g} GB; S2 {server_cost('S2')[0]:g}/{server_cost('S2')[1]:g}; "
+          f"own slots (3) {server_cost('own')[0]:g}/{server_cost('own')[1]:g}; owner's stack measured {measured:.1f} GB on ports "
+          f"{','.join(map(str, OWNER_PORTS))}, budgeted {othr:g} threads {ogb:g} GB")
+    over = []
+    for row in window_budget(ps, (othr, ogb)):
+        bad = row["threads"] > max_t or row["gb"] > max_g
+        if bad:
+            over.append(row["window"])
+        print(f"{row['window']:<3} threads {row['threads']:>5g}/{max_t:g}  GB {row['gb']:>5g}/{max_g:g}  {'OVER' if bad else 'ok  '}  "
+              f"servers {'+'.join(row['servers']) or '-'}  parts {', '.join(row['parts']) or '-'}"
+              + (f"  fillers (room only) {', '.join(row['fillers'])}" if row["fillers"] else ""))
+    if over:
+        print(f"drill_plan: REFUSED: window {', '.join(over)} over {max_t:g} threads or {max_g:g} GB: fewer workers "
+              "(DRILL_PART_<NAME>_WORKERS) or a part moved to another window", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_order(a) -> int:
     known = _read_files(Path(a.durations))
     for f in sorted(a.files, key=lambda f: -known.get(f, a.default)):
@@ -543,6 +623,9 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("budgets", help="each lane's wall budget in seconds")
     s.add_argument("--lanes")
     s.set_defaults(run=cmd_budgets)
+    s = sub.add_parser("windows", help="the parts' threads and GB per window; exit 1 over 22 threads or 40 GB")
+    s.add_argument("--parts")
+    s.set_defaults(run=cmd_windows)
     s = sub.add_parser("wait-memory", help="block until this much memory is free")
     s.add_argument("--gb", type=float, default=20.0)
     s.add_argument("--limit", type=int, default=3600)

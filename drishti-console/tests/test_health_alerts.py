@@ -21,7 +21,7 @@ def _flat(page: str) -> str:
 
 
 def _health(client, backend, monkeypatch, alerts):
-    data = {"status": "OK", "summary": {"sources": 0, "sourcesDown": 0, "failedToStart": 0, "packs": 0, "packsWithProblems": 0},
+    data = {"status": "UP", "summary": {"sources": 0, "sourcesDown": 0, "failedToStart": 0, "packs": 0, "packsWithProblems": 0},
             "server": {"version": "dev", "uptimeSeconds": 60, "java": "21", "heapUsedMb": 300, "heapMaxMb": 4000, "threads": 60, "cpus": 8},
             "sources": [], "packs": [], "live": {}, "tmp": {}}
     if alerts is not None:

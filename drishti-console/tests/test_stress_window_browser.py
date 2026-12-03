@@ -32,7 +32,7 @@ def stack(tmp_path_factory):
     the server writes its own folders). The VaR files' heap (var_stack's default): the shared lake holds both trade sets, so at 768 MB the
     server's start (P&L vectors, the official capture of the newest date) ran out of heap and the page never loaded (2026-11-16)."""
     import var_stack
-    yield from var_stack.var_server(tmp_path_factory, var_stack.shared_lake(tmp_path_factory, needs="risk/pnl-history"))
+    yield from var_stack.var_server(tmp_path_factory, var_stack.shared_lake(tmp_path_factory, needs="risk/pnl-history"), shared=True)
 
 
 def test_the_page_draws_its_chart_and_tables_across_the_page(stack, browser):

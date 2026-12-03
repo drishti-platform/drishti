@@ -1,0 +1,24 @@
+# i9b docs rewrite: items of merged sources cut as history, unbuilt design or duplicated elsewhere (the fact has one home in the target or was never built)
+deploy/stack/README.md | - name: drishti-d | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/architecture/ACCESS_MODEL.md | 4. Two stores behind one interface | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/architecture/ACCESS_MODEL.md | 5. Embedded now, a service later | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/architecture/ACCESS_MODEL.md | 7. What is built when | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/architecture/ACCESS_MODEL.md | 8. As built: the backend (phase 1 of the split) | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/architecture/DISTRIBUTIONS.md | 8. Build plan inside 2.9.11.i2 + i3 | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/architecture/DISTRIBUTIONS.md | 9. Decisions (product owner, 2026-11-10) | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/architecture/DISTRIBUTIONS.md | 10. How it works (as built) | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/architecture/DOMAIN_MODULES.md | 3. The layout (as built in phase 1) | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/architecture/DOMAIN_MODULES.md | 5. The cycles today, and how each is broken | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/architecture/DOMAIN_MODULES.md | 6. The move, step by step (after 2.9.11.d merges) | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/architecture/DOMAIN_MODULES.md | 8. Phase 1 as built, and what phase 2 must do | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/architecture/kernel-and-modules/mockups/README.md | Kernel and modules: mock-ups | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/guides/EMBED_GUIDE.md | <!-- the renderer: one call (the library from the console's embed path | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/guides/EMBED_GUIDE.md | <div id="risk"></div> | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/guides/EMBED_GUIDE.md | // React | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/guides/EMBED_GUIDE.md | // Angular (CUSTOM_ELEMENTS_SCHEMA in the component) | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/guides/EMBED_GUIDE.md | <!-- Vue (compilerOptions.isCustomElement: (t) => t.startsWith('drisht | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/guides/EMBED_GUIDE.md | <script type="module" src="https://drishti.bank.example/embed/v2/rende | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/guides/EMBED_GUIDE.md | <script type="module" src="https://drishti.bank.example/embed/v2/elements/2/drishti-elements.js" crossorigin="anonymous"></script> | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/guides/EMBED_GUIDE.md | <!-- the renderer: one call (the library from the console's embed path; your page needs no server) --> | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/guides/EMBED_GUIDE.md | <!-- Vue (compilerOptions.isCustomElement: (t) => t.startsWith('drishti-')) --> | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home
+docs/guides/EMBED_GUIDE.md | <script type="module" src="https://drishti.bank.example/embed/v2/render/3.3.2/drishti-render.js" integrity="sha384-…" crossorigin="anonymous"></script> | cut in the i9b rewrite: history, unbuilt design or a duplicate of its one home

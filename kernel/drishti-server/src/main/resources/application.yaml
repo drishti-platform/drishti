@@ -155,7 +155,8 @@ drishti:
     max-total-mb: 1024               # every rolled file together; the oldest go beyond
     max-files: 30                    # rolled days kept at most
   memory:                            # CLUSTER_GUIDE.md 5.2, D3, PO-2: one cache budget for the heap
-    cache-share: 0.5                 # the share of -Xmx every cache in the budget may take together, in weighted pools
+    cache-share: 0.35                # the share of -Xmx every cache in the budget may take together, in weighted pools
+    in-flight-share: 0.25            # the share of -Xmx left to requests in flight; the engines pool is squeeze-at - cache-share - this (0.25)
     # weights: {connector.idmaps: 20, connector.columns: 20, connector.documents: 6, connector.parts: 4, engine.answers: 20, engine.layouts: 10, small: 20}
     squeeze-at: 0.85                 # the heap after a collection past this share of -Xmx halves the connectors' and small pools for a minute
   admission:                         # busy protection (docs/guides/OPERATIONS_GUIDE.md "Busy protection"): new heavy work waits politely instead of an out-of-memory
@@ -197,13 +198,18 @@ drishti:
       gemm-min-sets: 32              # a 1,024-row tile of many-scope sums is one dgemm when at least this many sets share it (tuned on one machine: BENCHMARK.md section 17)
       gemm-min-density: 0.25         # ...and at least this share of its (set, row) pairs are members; sparser tiles are added in Java
   engines:                           # compute engines on or off per node, each with its own file (docs/guides/ADMIN_GUIDE.md; Admin -> Engines)
-    dir: ${DRISHTI_ENGINES_DIR:${drishti.site.dir}/engines}   # the folder of the engines' files Admin -> Engines writes (the imports above name the same folder)
+    dir: ${DRISHTI_ENGINES_DIR:${drishti.site.dir}/engines}   # the folder of the engines' files, read and watched, never written (the imports above name the same folder)
     drain: 30s                       # an engine turned off live: requests in flight finish within this, then are cancelled
-    watch-seconds: 5                 # how often the engine files are compared with what was read (an edit by hand takes effect as from the page)
+    watch-seconds: 5                 # how often the engine files are compared with what was read (an edit by hand takes effect while the switch ledger has no entry for that engine)
   modules:                           # the modules (docs/architecture/KERNEL_AND_MODULES.md; POST /api/v1/admin/modules): each on when installed, licensed and enabled
     dir: ${DRISHTI_MODULES_DIR:${drishti.site.dir}/modules}   # the folder of the modules' switches (config/modules/<id>.yaml: enabled), written by POST /api/v1/admin/modules; drishti.modules.<id>.enabled (DRISHTI_MODULES_<ID>_ENABLED) wins over a file
     watch-seconds: 5                 # how often the module and access files are compared with what was read (a change to a module takes effect at the next start; lenses and the licence at once)
     dev: ${DRISHTI_MODULES_DEV:false}   # development mode: the module source folders of the modules folder (drishti.modules.home) load without a .dmod, unverified; refused in a cluster and under the prod or production profile
+    guard:                           # the module call guard (docs/architecture/MICROKERNEL.md section 3): a module's faults are counted per surface (routes, kinds, functions, extensions, vocabulary, AI tools)
+      faults: ${DRISHTI_MODULES_GUARD_FAULTS:3}          # this many faults of one surface within the window take that surface out (FAILED) until the cool-down has passed; 1 to 16
+      window: ${DRISHTI_MODULES_GUARD_WINDOW:60s}        # the window the faults are counted in
+      cool-down: ${DRISHTI_MODULES_GUARD_COOL_DOWN:5m}   # how long a failed surface refuses calls before one call is tried again
+      slow-call: ${DRISHTI_MODULES_GUARD_SLOW_CALL:30s}  # a call into a module longer than this is counted as slow on its card; it is never interrupted
   overrides:                         # site overrides of module files (docs/architecture/KERNEL_AND_MODULES.md section 18.10): a file at <module>/<path> in an override folder replaces the module's file at that path
     dir: ${DRISHTI_OVERRIDES_DIR:}   # the override folders (commas; the right-most wins; absolute): any module file but module.yaml, the connector templates and code (java/, lib/, python/, engines/, .jar/.py/.class/.so/.dll and scripts, links); the first folder is the module's id; read at start into the view <data>/overrides/modules, listed in Admin -> Health; empty: none
   lib:                               # the shared lib folder, as Tomcat's lib/ (docs/guides/ADMIN_GUIDE.md): every jar in it is loaded at start into one lib class loader under the kernel's
@@ -396,6 +402,7 @@ drishti:
       - /api/v1/pivot/rows
       - /api/v1/pivot/export
       - /api/v1/pivot/inline             # rows the caller already holds (a chart of a table's shown rows), aggregated by the engine
+      - /api/v1/calc/stats/*             # one risk statistic over the numbers in the body (hhi, kupiec...): computes, writes nothing
       - /api/v1/explain                  # Explain any number with a body (a pivot cell's view): computed as the caller, written nowhere
       - /api/v1/tables/editor/check      # the table and model editors (bi/TABLES_AND_MODELS.md section 11): checks, previews and proposals that store nothing
       - /api/v1/tables/editor/statement
@@ -883,11 +890,12 @@ drishti:
       cache-ttl: 10m  # how long snapshot views and pictures are kept, by view, generation and rights profile
       recipients: count                         # the watermark names: count | names
   admin:                             # Admin, Artifacts: uninstalling packs, connector files and shipped BI files safely (docs/guides/OPERATIONS_GUIDE.md)
-    uninstalled-dir: ${DRISHTI_UNINSTALLED_DIR:${drishti.data.dir}/uninstalled}   # an uninstall MOVES the artifact here; nothing is deleted
+    uninstalled-dir: ${DRISHTI_UNINSTALLED_DIR:${drishti.data.dir}/uninstalled}   # what Drishti keeps itself (a deployed pack, an uploaded BI file) is MOVED here on uninstall; your own files are never touched
     uninstalled-keep: ${DRISHTI_UNINSTALLED_KEEP:30d}      # archives older than this are removed, once a day; 0 keeps them for ever
     uninstalled-prune-interval: 1d                        # how often the archive is pruned
     hidden-bi-file: ${drishti.data.dir}/admin/bi-hidden.txt   # the shipped BI files an administrator disabled (hidden from the catalogue)
     bi-upload-max-bytes: 1048576                          # the largest BI file Admin, Artifacts accepts
+    bi-uploads-dir: ${drishti.data.dir}/admin/bi-uploads    # where a BI file uploaded in Admin is kept (Drishti's own folder: bi/ and tables/; the site's BI folders are never written)
   reports:                           # scheduled reports: a search delivered as CSV on a schedule
     enabled: ${DRISHTI_REPORTS_ENABLED:true}   # the scheduler; run it on one server of a group (reports still run by hand)
     folder: ${DRISHTI_REPORTS_DIR:${drishti.data.dir}/reports}  # where report files are written
@@ -989,7 +997,7 @@ drishti:
     enabled: ${DRISHTI_LAYOUTS_ENABLED:true}   # also needs a role with layout (every role but viewer, unless configured)
   homes:                             # role Homes (docs/architecture/ROLE_HOME_SUTRAS.md): one Home per role, the person may arrange their own unless the Home is locked
     enabled: ${DRISHTI_HOMES_ENABLED:true}   # role Homes on or off (off: no Home opens, the landing pages stay)
-    dir: ${DRISHTI_HOMES_DIR:${drishti.config.dir}/homes}   # <module>/<home>.home.yaml with its .sutra.yaml and .measures.yaml (absolute)
+    dir: ${DRISHTI_HOMES_DIR:${drishti.config.dir}/homes}   # <module>/<home>.home.yaml with its .measures.yaml (absolute)
     data-dir: ${DRISHTI_HOMES_DATA_DIR:${drishti.data.dir}}   # the cut-off snapshots, change events and drivers are kept under <data-dir>/homes (absolute)
     cutoff: "17:00"                  # the reference cut-off of "what changed since", in the site's time zone (a Home's measures file may name its own)
     keep-days: 30                    # days of snapshots kept (the KPI sparklines' history)
@@ -1000,6 +1008,10 @@ drishti:
       cro: [risk-officer]   # the CRO opens the risk officer's Home
       credit-officer: [credit-officer]   # the credit officer's Home
       operations: [operations]   # the operations Home
+      desk-head: [desk-head]   # the desk head's Home (the trading module resolves the desk)
+      risk-controller: [risk-controller]   # the risk controller's (middle office) Home
+      middle-office: [risk-controller]   # middle office opens the risk controller's Home
+      platform-admin: [administrator]   # the platform administrator's Home
       quant: [quant]   # the quant's Home
       analyst: [quant]   # an analyst opens the quant's Home
       risk-trading: [risk-manager, trader]   # the demo user drishti-dev-risk (demo profile): the risk manager's Home first, the trader's second
@@ -1199,8 +1211,6 @@ drishti:
       trusted-keys: {}                       # publisher -> Ed25519 public key (tools/packreg keygen prints it)
       max-archive-mb: 50  # largest pack archive the registry accepts
       max-unpacked-mb: 200  # largest an archive may unpack to
-    # The administrator's data-source overrides, one file per pack (Admin → Packs → Data source); redeploying a pack keeps them.
-    settings-dir: ${DRISHTI_PACKS_SETTINGS:${drishti.data.dir}/packs/settings}
     deploy:                                # Admin → Packs → Deploy archive (the archive carries the pack only, never data)
       max-archive-mb: 50                   # larger uploads are refused with 413
       max-unpacked-mb: 200  # largest a deployed archive may unpack to (a zip bomb stops here)

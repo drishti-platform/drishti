@@ -35,6 +35,7 @@ import pathlib
 import shutil
 import sys
 import tempfile
+import javacmd  # noqa: E402
 
 GEN = "generated"
 LEGACY_GEN = ".generated"      # earlier builds; renamed once, with a message
@@ -230,7 +231,7 @@ def regenerate(a, cli, parser_actions=()) -> int:
         a.key = ",".join(f"{k}={v['key']}" for k, v in ingest.items() if v.get("key"))
     if not a.date and ingest:
         a.date = ",".join(f"{k}={v['date']}" for k, v in ingest.items() if v.get("date"))
-    a.jar, a.java = cli.find_jar(a.jar), cli.find_java(a.java)
+    a.jar, a.java = str(javacmd.server_jar(a.jar)), javacmd.find_java(a.java)
     pfj = cli.load_module("pack_from_jsonl", "packgen/pack_from_jsonl.py")
     scratch = pathlib.Path(tempfile.mkdtemp(prefix="drishti-regen-"))
     try:

@@ -15,6 +15,182 @@
 -->
 # Changelog
 
+## 2.9.11.i9b (2026-12-02)
+
+### One Scope per context
+
+- A context owns what it puts into the process: `com.ash.drishti.common.Scope` holds a change with its undo, starts a thread and closes them all; `ServerScopeConfiguration` gives the server's context its one Scope. A closed context is collectable (`ClosedContextCollectableTest`, `BankingClosedContextCollectableTest`; guard G8 at 30).
+
+### Carried to i9c
+
+- `RiskSpeedCheckTest`: the warm-repeat answer cache still misses on repeated headline asks (I9_SPLIT i9c 3a).
+- Item 3 rest: `facts_expr` onto Rachana-EL, the `javacmd` error base, the entity pages' templates.
+- Item 4: the server lake maintenance API (`server/lakes/maintain`) replacing the console's lake maintenance.
+- Item 10: the SIMM page relook by the owner.
+- Item 11 (a to f): the listed i9b follow-ups.
+- Heap pressure with every server test in one JVM fork (10 `DRS-9502` in a single-fork banking-service run).
+- Demo documents are loaded lazily.
+
+### The memory budget no longer holds itself
+
+- A squeeze no longer starts a sleeping thread per collection: the minute's restore is done by the periodic rebalance (or the next reading under the line), at most one squeeze starts a minute, on one short-lived thread (the engines' yield runs inside it; nothing waits on the JVM's Notification Thread). `MemoryBudget` is closeable (listeners removed, engines and pools dropped), and `Signals` removes its collector listener on close, so a closed context's budget and engine host are collectable.
+
+### Derived pages on disk by default
+
+- The `derived` connector's `store` now defaults to `disk` (was `heap`): the grouped pages of the gleif, us-equities, world-economy, counterparty-risk and market-risk packs no longer sit in the heap as `DataNode` trees; each group's totals stay in the heap and its members' rows go to a sorted store under `<data dir>/derived/<connector>`. A connector may still say `store: heap`. Search on `store: disk` reads the group's totals and builds no page. A row decimal is kept as the double it is on disk, so a page is the same on either store. The Caches page shows `nodes` for a connector that holds its pages in the heap.
+- Derived pages a previous run left on disk are served again at start only once their data's version is found current; pages of other data (or of a source that cannot say its version) are rebuilt first, so a restart never answers from old pages for new data.
+
+### Lane servers no longer outlive a pytest run
+
+- The console's conftest now registers the session-end hook that lets go of the lane servers (it was shadowed by the temp-folder hook); a lane shell's holder pid no longer keeps servers up (drill only); `lane_servers.py reap` and the drill monitor stop idle servers.
+
+### Homes
+- **The other nine role Homes are rebuilt on the generic Home template (`home@1`), so every Home is one machinery** (risk officer, credit officer, quant, market data, economist, genomicist, and three new:
+  desk head, risk controller, administrator). Each has two layouts the design (`home-redesign-ideas.md` section 5) calls best (Cockpit or Wall), 8 to 10 figures with their change, a status line, a launch bar,
+  and its working tables; the hand-written Sutras (`*.sutra.yaml`) are gone. Panels come from the panel libraries beside the Homes (`config/homes/<module>/<module>.panels.yaml`): the kernel's stay domain-neutral
+  (new: `checks`, `nodes`, `calendar`, `news`), banking's (`stress`, `margin-calls`, `model-runs`), the trading module's (`positions`, `book-pnl`, `movers`, `blotter`, `traders`), market data's
+  (`market-moves`, `market-groups`, `market-curve`, `market-freshness`), genomics' (`gwas-top`, `clinvar`, `cohorts`, `genomics-loads`, `genomics-needs`) and the economist's (`indicators`). A panel whose table nobody serves is
+  left out and the layout re-flows; masked values draw as the one restricted chip.
+- **Server: every figure computed in Java.** `HomeFigures` moves to the kernel API so modules write figures the same way; the platform serves `home_checks` (the sign-off checklist) and `home_nodes`, and the
+  measures `APPROVALS`, `NODES`, `NODES_UP`; banking counts desks and counterparties near their limit (`DESKS_NEAR`, `CPTY_NEAR`...); the trading module serves `home_positions`, `home_book_pnl`, `home_movers`,
+  `home_blotter`, `home_traders` and the engine `trading` (day P&L, MtM, DV01, live, new and amended trades); market data serves the moves by asset class, the curve's slope, sigma and move cells and the engine `marketdata`
+  (tiles with their day change, data checks, moves past 3 sigma); genomics serves `genomics_cohorts`, evidence and significance chips and six more figures; **the watchlist carries the figure** a Home follows
+  for a pinned desk, counterparty, book or cohort, with its change.
+- **Roles:** `desk-head`, `risk-controller`, `middle-office` and `platform-admin` open the new Homes (`drishti.homes.roles`).
+- **The Market and World landings are retired** like Risk and Trading (templates, scripts, styles and lens landing settings); signed in, `/` opens your Home.
+- Tests: `HomeCoverageTest` (the twelve Homes against what serves them; checks, nodes and the watchlist), `HomeTemplateTest` and `RoleHomesTest` over all twelve, `GenomicsHomeTest`; the browser density guard,
+  a real row click and a phone check for each of the twelve (`test_home_template_browser.py`). Docs: ROLE_HOME_SUTRAS.md section 7, USER_GUIDE Your Home.
+
+- **One Home machinery: the generic Home template (`template: home@1`).** A Home names its layouts (cockpit, wall, ...: areas of panels, a
+  16-column picture from 1600 px) instead of a Sutra file; the server makes the Sutra per person: status line, KPI strip (value, change, 30-day
+  line, limit or count, toned), the layout's panels, launch bar. Panels come from the panel library (`config/homes/core/core.panels.yaml`, the
+  modules' `*.panels.yaml`); a panel whose table is absent is left out and its area re-flowed, an empty one is one line. The risk manager
+  (cockpit, wall), the trader (cockpit, books) and operations (wall, cockpit) are rebuilt on it; a person picks a layout (`action: layout`).
+  docs/architecture/ROLE_HOME_SUTRAS.md section 7.
+- **The server computes every figure a Home draws** (`HomeFigures`): KPI value and change texts, tones, sparkline series, use bullets, severity
+  chips; per-row 30-day history and extra measures on the use tables (the desk's ES; VaR by book `home_book_limits`); "Changed since" with WHY
+  (the largest moves beneath, until the `changes` engine is hosted); the backtest summary and tick strip (`home_backtest_summary`); the platform's
+  own tables and KPIs (`PlatformHome`: `home_status`, `home_health`, `home_table_days`, `home_load_log`, `home_components`; engine `platform`) and
+  exception rules (`source-down`, `source-stale`, `kind-gap`, `kind-behind`). Tables nobody serves yet are absent, not empty.
+- **The Risk and Trading landings are retired** (their templates, scripts, styles and the trading landing's console routes): signed in, `/`
+  opens `/home`; the product's page with the hero is for a visitor who is signed out (or `/?home=none`). The Risk lens opens the risk manager's
+  Home, the Trading lens the trader's.
+- **Drishti Elements 3.5.0** (tag v3.5.0; module ranges >=3.5 <4): the dense preset, the large picture, tiles, line and chips presentations, drawn cells
+  (spark, bullet, strip, chip, toned).
+
+### Module call guard
+- **A module's error no longer reaches the kernel (microkernel review O4, fault F10).** `ModuleCallGuard` bounds every call the kernel makes into a
+  module's code: its extension objects, functions, computed kinds, REST routes and typed operations are seen through a guarded view. An error of the
+  Java runtime (a class that does not link, a stack overflow, out of memory) is counted per module and surface (`DRS-1039`); after
+  `drishti.modules.guard.faults` of them within the window, or at once for out of memory, the surface is out (`DRS-1050`, `FAILED` in the module's
+  Health and in Admin → Modules), its extension objects are absent from the kernel's collection points, and one call is tried again after the cool-down. No
+  thread, lock or time-out was added; a slow call is counted only. Four new settings (`drishti.modules.guard.*`), two new error codes.
+
+### Lake build
+- **The demo lake builds in a quarter of the time (heap review D3: 1,288 s to 331 s at six threads, 294 s at 24, on a machine under other lanes' load).** `lake demo` takes
+  `budget / 2` build processes (was `budget / 4`: six threads gave ONE), each with ONE loader JVM that loads every table it takes (`DrishtiLakeCli serve`:
+  a JSON line a load, an answer line; was a JVM a table, about 116), the largest group first. The cache hash no longer covers the bytes of a built jar
+  (a rebuild of one commit found a new hash and built the lake again): testdata, generators, lake code, the loader host's source, the Lake pin and wheel
+  digest, and the build options in the lake's name. A build's output, with the time of every group, is kept as `BUILD.log` beside `delta/`
+  (`BUILD-failed.log` beside a failed build).
+
+### Operator files
+- **Admin → Artifacts never moves, writes or deletes an operator's file (owner rule of 2026-11-14, A-Z audit).** Uninstall of a connector file,
+  a pack of the site's folders or a BI or table file of the site switches it off and hides it (connector: the switch ledger and an override row;
+  pack: the pack switch; BI file: the hidden list) and the answer says which file or folder still defines it and that you remove it yourself (one
+  wording, `ConnectorManager.removeYourself`, shared with Admin → Connectors' delete). Only what Drishti keeps itself is archived: a pack
+  deployed from an archive and a BI file uploaded in Admin. An upload is kept under `drishti.admin.bi-uploads-dir` (`<data>/admin/bi-uploads`),
+  read by the BI folder after the site's own files; Restore refuses an archive of an operator's file with the path to copy back. Admin's
+  data bindings and module placement are kept in Drishti's own copy (`<data>/admin/bindings.yaml`, `<data>/placement/placement.yaml`) read over
+  `config/bindings.yaml` and `config/placement.yaml`, which are never written. `OperatorFilesGuardTest` (Java) and
+  `tests/test_no_operator_writes.py` (console) refuse a server class or console module that writes under an operator root; their baselines only
+  shrink (left: the approved Admin → Configuration keys, written to `application.local.yaml`).
+
+### Connectors
+- **The server never writes a connector file (item 17, owner rule of 2026-11-14).** An Admin edit of a connector is a row of the new
+  `drishti_override` table (scope `connector`; every earlier text in `drishti_override_log`, the newest 50 a connector, `drishti.overrides.keep`)
+  in the Drishti database, in both complete schema files. The effective connector is the pack's template, then the operator's site file
+  (read only), then the Admin override, then the secrets, all merged in memory (`ConnectorLayers.stack`); the override travels with the
+  switch ledger (`OverrideStore`, one gossiped hash, one pull, the newer by (stamp, node) wins), so every node serves the same text and a
+  restart keeps it. `ConnectorFiles` lost `write`, `backup`, `delete`, `keepBeside`, `keepTextBeside`, `importRevision`, `history` and
+  `revisionText`; `<data>/connectors/history/` is never read again. Delete switches a connector the site file or a template still defines
+  off in the ledger and hides it, and the answer says which file to remove; reset withdraws the override; restore saves an earlier text as a
+  new edit. `GET /admin/connectors/{name}` carries `layers.site` and `layers.override`. `drishti.py connector export NAME [--effective] [--out F]`
+  prints or writes the override or the merged connector.
+
+### Switches
+- **Engine and connector switches are switch-ledger entries (lane C, decision S1).** Admin → Engines records an engine's switch for its
+  node, Admin → Connectors a connector's for the whole cluster, in `drishti_switch` (`enabled` an INTEGER, 1 on 0 off); the server never
+  writes `config/engines/<id>.yaml` or a connector file (`EngineFiles.write`, `ConnectorManager.switchOverride` deleted, guarded by
+  `NoSwitchFileWriteGuardTest`). `SwitchLedgerBoot` reads the ledger once at start, below the launch settings and above every file; a hand
+  edit of an engine file under a ledger entry is listed as "not applied". `DRS-1023` and the engine files' `changed:` key are retired.
+- **Module switches are switch-ledger entries too.** Admin → Modules (`POST /api/v1/admin/modules`) records a module's switch for the
+  whole cluster in `drishti_switch`; the server never writes `config/modules/<id>.yaml` (`YamlAccessStore.setEnabled` and the registry's
+  `setEnabled` deleted, the store writes no file: `NoSwitchFileWriteGuardTest`). The access registry takes the ledger as the start read it,
+  then the server's ledger live (a peer's change recomputes it); one rule (`SwitchPrecedence`): a launch setting, the ledger, the setting in
+  a configuration file, the module's file, the shipped default. A hand edit of a module's file under a ledger entry is not applied
+  (audited `module-file-edited`).
+
+### Engines
+- **An engine can be switched off while asks run (review D1, owner Q1).** Admin → Engines off refuses new asks at once in words
+  (`ENG-5023`, "switching off"), gives the calls in flight the engine's cancel latency, cancels the rest, then shuts the engine down; what
+  the engine mapped is released only when no call holds it (until then it is pinned: the engine card's `pinnedCalls` and `pinnedBytes`, its
+  health says so). Switched on again, it answers as before. The i9a known limit "switch an engine off only while idle" is gone. Proven
+  under load on the packaged server (`PackagedPackLifecycleTest`).
+
+- **Engine code never runs on the server's start thread, nor under a host lock.** Each engine has its own lifecycle thread; `limits.start-timeout` (60 s) bounds a start, a
+  start that does not return is `ENG-1017` and counted in `stuckStarts`; one scheduler thread no longer couples engines. A quarantined engine frees its sessions and its budget (`ENG-5027`).
+  An engine's `shutdown()` runs after the last call. An engine the ledger says is off does not start at the next start.
+- **The engines share one memory pool.** The heap is divided into the caches (`drishti.memory.cache-share`, now 0.35), the requests in flight (new `drishti.memory.in-flight-share`, 0.25) and the engines pool (`squeeze-at` less the two: 0.25 of the heap, 384 MB at 1536m). Each engine's budget is a slice, `Budget(floor, ceiling, pool)`: `limits.memory-share` is its floor, `limits.memory-mb` its ceiling (or floor and ceiling alone), 0.02 of the heap when neither. A request that does not fit closes the engine's warm sessions, trims, takes back what other engines borrowed and closes pinned sessions before `ENG-5002`; under a squeeze (two collections in a row over `squeeze-at`) the engines give back what they borrowed before the caches are halved; shares over the pool are scaled; an explicit `memory-mb` that does not fit leaves the engine off (`ENG-1016`); a quarantined engine's budget leaves the pool. `snapshot.grace-seconds` (120) keeps a date just used; memory wins. Market-risk: floor 0.10, ceiling 256 MB. Admin → Engines draws each engine's budget pill and Admin → Caches the slices table (MEMORY_AND_STATE.md 3.1, ADR-030).
+- **Engine API 0.1.1 is the drop-in's pin**; the kit laws name inputs by key, make inputs optional and carry notes (ENGINE_DEVELOPER_GUIDE.md).
+
+### Health
+- **The board lists the modules.** `/api/v1/admin/health` `components` carries every loaded module: the module lifecycles are synced
+  when the modules have loaded (they load after the web layer; the lifecycle's own ready step could run first and see none).
+- **A pack the site names that no layer has stays in `packsNotLoaded`.** The start reported it, the first pack retry dropped it; every
+  reconcile now reports it with the loader's words (`DRS-1041`, the places looked in), and the problems are never cleared before they are
+  put back (a Health read in between saw none).
+- **One set of health words.** `/api/v1/admin/health` answers the one shape's words (`com.ash.engine.Health`): the overall status and a
+  pack's row are `UP` or `DEGRADED` (or `DOWN`), never `OK`; the BLAS status is `UP` or `DEGRADED`. `drishti.py server health` and
+  `doctor` read `UP`. A stream connector waiting for its broker shows the same state on Admin → Connectors as on Health: degraded (live
+  updates paused), no longer "ok".
+
+
+### Memory and temp
+- **The heap is read in one place (`KernelMemory`), with one table of heap defaults** per way of starting the server (OPERATIONS_GUIDE section 14). Temp folders come from
+  configuration (`drishti.tmp-dir`, `DRISHTI_TMP_DIR`) for the server, the Python children, DuckDB, the command line and JavaCPP. Every test file has a memory ceiling.
+
+### Search
+- **One search-index rule (`SearchScope`) for Delta, Iceberg and file connectors**: which kinds are indexed, what an entry keeps, and the bytes of the index on Admin → Caches;
+  the committed lake's ceiling is 22 MB.
+
+### Modules
+- A module switched back on gets its packs again. A pack that fits is not refused because other packs clash.
+
+### Guards
+- **The microkernel guards have baselines that only shrink**, with the generated table in MICROKERNEL.md and a pin of the `drishti-api` surface; the operator-files guards
+  (`OperatorFilesGuardTest`, `test_no_operator_writes.py`, `SiteFolderGuardTest`, `NoSwitchFileWriteGuardTest`, `TempFolderGuardTest`) refuse a write under an operator root.
+
+### Phone and Help
+- **Phone:** tap targets are 44 px; an entity not yet known at the chosen "Known at" time is said in words with a link to the day as it stands.
+- **Help:** the search is bounded in time; the Elements API reference is one page per library; every page is under the 350 KB page budget. A document that is one page per
+  section keeps its anchors (`until:` on a help.yaml page, anchors that follow the split, `split: auto` for a document with no hand-made pages), and `/help/<slug>#anchor` finds
+  the page that holds the heading.
+
+### Products
+- Elements 3.5.1, Rachana 1.3.0, Lake 0.9.3, Drishti Engine 0.1.1 (engine API and host) and Drishti Risk 0.2.1, released and pinned.
+
+### Tests and the drill
+- One shared lake as a gate step, lane servers per profile with own-server ratchets, parts and admission; lane servers stop at the end of their session and when their registry is
+  gone. A duplicate-code ratchet.
+
+### Documentation
+- **The kernel document set:** MICROKERNEL, SWITCHES, MEMORY_AND_STATE and ENGINE_DEVELOPER_GUIDE are new; LIFECYCLE, ENGINES_IN_DRISHTI and KERNEL_AND_MODULES are rewritten; two new
+  tutorials (26 Your Home, 27 Switches and connector edits); TEST_SERVERS_REPLAN is folded into TEST_HARNESS.
+
+### Upgrading from i9a
+- See RELEASE_NOTES.md, "Upgrade steps from i9a".
+
 ## 2.9.11.i9a (2026-12-01)
 
 Drishti Risk 0.2.0: the VaR, VaR-consumer, exposure and SIMM routes are answered by the engines as shipped.
@@ -1911,7 +2087,7 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   shows the new picture (the old flow diagram is deleted) and links the page; the PDF is generated and
   checked with the other guides' (`tools/docs/md_to_pdf.py`).
 - **Banking is a module** (2.9.11.i2 + i3, wave 2, option A; [KERNEL_AND_MODULES.md section 3.3](docs/architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml),
-  [DEVELOPER_GUIDE.md section 1.7](docs/guides/DEVELOPER_GUIDE.md#17-what-a-module-can-contribute), [DISTRIBUTIONS.md section 10](docs/architecture/KERNEL_AND_MODULES.md#2010-how-it-works-as-built)).
+  [DEVELOPER_GUIDE.md section 1.7](docs/guides/DEVELOPER_GUIDE.md#17-what-a-module-can-contribute), [DISTRIBUTIONS.md section 10](docs/architecture/KERNEL_AND_MODULES.md#2010-how-it-works)).
   First-party modules: `origin: first-party` is verified against the `first-party.yaml` the build ships (ids and hash-list hashes); only
   such a module may declare a `kernel-internals:` allowance, honoured by conformance check C1 and the module class loader, and a module
   with one loads only on the exact kernel build stamped into it ("built for kernel X, this is Y: install the matching module"). One
@@ -2093,7 +2269,7 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   (`NOT_PLACED`). Banking and the other built-in modules count as placed on every node, so nothing changes for them.
 
 - **The module runtime** (2.9.11.i2 + i3, wave 1; new Maven module `drishti-module-runtime`,
-  [KERNEL_AND_MODULES.md section 10.4](docs/architecture/KERNEL_AND_MODULES.md#104-one-module-runtime-library-two-hosts),
+  [KERNEL_AND_MODULES.md section 10.4](docs/architecture/KERNEL_AND_MODULES.md),
   [DEVELOPER_GUIDE.md section 1.5](docs/guides/DEVELOPER_GUIDE.md#15-the-module-runtime)): the `.dmod` package (pack, unpack, the
   `DMOD.MF` hash list), the `module.yaml` manifest with every field of the design, discovery from the module folders (`active.yaml` or the
   highest version), the checks V1–V8 refusing with plain words (manifest, hashes, no executables, no kernel API classes in a jar, API ranges,
@@ -2262,7 +2438,7 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   notice are the control. API: `/api/v1/risk/var/system-baskets` (list, one, save, retire, export, import).
 - **Module permissions on roles:** a role carries `permissions` (today `var:system-baskets`): in configuration and packs
   (`permissions: [var:system-baskets]`), in Admin → Roles (*Permissions*) and the role API; kept as a power row (no schema change);
-  every administrator holds them ([ACCESS_MODEL.md section 8](docs/architecture/KERNEL_AND_MODULES.md#198-as-built-the-backend-phase-1-of-the-split)).
+  every administrator holds them ([ACCESS_MODEL.md section 8](docs/architecture/KERNEL_AND_MODULES.md#198-the-backend)).
 
 - **(Blank) nodes:** a row whose level column is empty, or whose source does not promote it, sits under a **(Blank)** node at that level,
   under its real parent, the deeper levels beneath it (Power BI's convention): never refused, never dropped, the totals complete. The

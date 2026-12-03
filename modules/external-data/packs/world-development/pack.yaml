@@ -45,6 +45,9 @@ connectors:
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [development-profile, development-series]
     settings:
+      layout:
+        development-profile: { search: true }
+        development-series: { search: true }
       lake: worldlake
       lake-tables: development.development-profile,development.development-series
       mode.development-profile: effective

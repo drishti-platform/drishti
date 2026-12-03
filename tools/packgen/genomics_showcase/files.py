@@ -244,7 +244,8 @@ def pack_yaml(pack: str, story: dict) -> str:
     m["console"] = {"examples": [[a.format(**ids), b] for a, b in p["examples"]]}
     m["columns"] = {k.kind: list(k.columns) for k in ks}
     m["connectors"] = {connector: {"plugin": "delta", "enabled": "${DRISHTI_LAKE_ENABLED:true}", "kinds": [k.kind for k in ks],
-                                   "settings": {"lake": "demo", "lake-tables": ",".join(table_of(k) for k in ks)}}}
+                                   "settings": {"layout": {k.kind: {"search": True} for k in ks if k.kind in S.SEARCH_KINDS},
+                                                "lake": "demo", "lake-tables": ",".join(table_of(k) for k in ks)}}}
     m["routes"] = {k.kind: connector for k in ks}
     m["lake"] = {"tables": {table_of(k): {"id": k.key, "promote": list(k.promote)} for k in ks}}
     return (HEADER + f"\n# {p['title']} · a pack of the genomics module. Synthetic and seeded: the genes,\n"

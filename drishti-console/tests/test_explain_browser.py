@@ -27,7 +27,6 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
-from pathlib import Path
 
 import pytest
 
@@ -38,13 +37,8 @@ from var_stack import shared_lake, var_server
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    import os
-    keep = os.environ.get("DRISHTI_TEST_EXPLAIN_WORK")           # a lake built before, reused (debugging: the build takes minutes)
-    if keep and (Path(keep) / "delta" / "risk" / "scenario-pv").is_dir():
-        lake = Path(keep) / "delta"
-    else:
-        lake = shared_lake(tmp_path_factory)   # ending its fixed date, the server's today (var_stack.SHARED_TODAY)
-    yield from var_server(tmp_path_factory, lake, shared=not keep)   # reads only: the pool guards it
+    # the lane's common server over the ONE shared lake, ending its fixed date, the server's today (var_stack.SHARED_TODAY)
+    yield from var_server(tmp_path_factory, shared_lake(tmp_path_factory), shared=True)
 
 
 def get(url: str):

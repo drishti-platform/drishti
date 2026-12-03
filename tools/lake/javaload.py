@@ -26,10 +26,13 @@ LAKE_CLASSPATH that has it), then deltalake; the message says which jar was look
 only through ``tools/javacmd.py``'s ``java_cmd``."""
 from __future__ import annotations
 
+import atexit
+import contextlib
 import gzip
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -40,6 +43,7 @@ SECRET_KEYS = {"access-key", "secret-key", "s3.access-key", "s3.secret-key", "se
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in sys.path:
     sys.path.append(str(ROOT / "tools"))
+import javacmd  # noqa: E402
 from javacmd import java_cmd  # noqa: E402
 
 
@@ -61,18 +65,82 @@ def jar_has_loader(jar: str) -> bool:
 def command(jar: str | None, java: str | None) -> tuple[str, list[str]] | None:
     """(java, arguments before the loader's own): LAKE_CLASSPATH (development: ``-cp CP LakeLoad``), else the server's exec jar
     (``-Dloader.main=... -jar J``). The heap is DRISHTI_LAKE_LOADER_HEAP (default 4g); the loader's budget is half of it unless set."""
-    import writers
-    java_bin = writers.find_java(java)
+    java_bin = javacmd.find_java(java, required=False)
     if not java_bin:
         return None
     heap = "-Xmx" + os.environ.get("DRISHTI_LAKE_LOADER_HEAP", "4g")
     cp = os.environ.get("LAKE_CLASSPATH")
     if cp and not jar:
         return java_bin, [heap, "-cp", cp, LOADER_MAIN, "load"]
-    j = writers.find_jar(jar)
-    if j and jar_has_loader(j):
-        return java_bin, [heap, f"-Dloader.main={LOADER_MAIN}", "-jar", j, "load"]
+    j = javacmd.server_jar(jar, required=False)
+    if j and jar_has_loader(str(j)):
+        return java_bin, [heap, f"-Dloader.main={LOADER_MAIN}", "-jar", str(j), "load"]
     return None
+
+
+class Worker:
+    """One loader JVM (``DrishtiLakeCli serve``) that runs many loads, one after the other: a job is a line of JSON (the ``load`` arguments), its
+    answer a line of JSON (``exit`` and what the load printed). A lake build of hundreds of tables starts a few of these, not a JVM a table (the
+    start-up and the warm-up of the JVM were most of a small table's time). One worker serves one process; a worker whose JVM died is
+    replaced at the next job."""
+
+    def __init__(self, cmd: list[str], env: dict, tmp: pathlib.Path):
+        self.tmp = tmp
+        # the JVM's own stderr (logging, warnings) is this process's: a lake build's log has it
+        self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8", env=env)
+
+    def alive(self) -> bool:
+        return self.proc.poll() is None
+
+    def job(self, args: list[str]) -> tuple[int, str]:
+        """(exit code, output) of one load; (-1, why) when the JVM died or answered nothing."""
+        try:
+            self.proc.stdin.write(json.dumps(args) + "\n")
+            self.proc.stdin.flush()
+            for line in self.proc.stdout:                           # anything but an answer line is ignored
+                if line.startswith('{"exit"'):
+                    got = json.loads(line)
+                    return int(got["exit"]), got.get("out", "")
+        except (OSError, ValueError):
+            pass
+        self.close()
+        return -1, f"the loader JVM ended without an answer (exit {self.proc.returncode})"
+
+    def close(self) -> None:
+        for f in (self.proc.stdin, self.proc.stdout):
+            with contextlib.suppress(OSError, ValueError):
+                f.close()
+        try:
+            self.proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+
+_WORKERS: dict[tuple, Worker] = {}          # (process, JVM command, secrets) -> its worker: a forked child never uses its parent's
+
+
+def worker(base: tuple[str, list[str]], env: dict) -> Worker:
+    """This process's worker for these loader options: started once, then reused by every load."""
+    java_bin, args = base
+    secrets = tuple(sorted((k, v) for k, v in env.items() if k.startswith("DRISHTI_LOADER_SECRET_")))
+    key = (os.getpid(), java_bin, tuple(args), secrets)
+    w = _WORKERS.get(key)
+    if w is None or not w.alive():
+        if not _WORKERS:
+            atexit.register(close_workers)
+        tmp = javacmd.cli_base(env=env) / f"loader-{os.getpid()}-{len(_WORKERS)}"     # the JVM's own scratch: stable, ended with the worker
+        tmp.mkdir(parents=True, exist_ok=True)
+        cmd = java_cmd(java_bin, [*args[:-1], "serve"], tmp=tmp, env=env)       # args end with "load": the worker's command is serve
+        w = _WORKERS[key] = Worker(cmd, env, tmp)
+    return w
+
+
+def close_workers() -> None:
+    """Ends this process's workers (a forked child's end: the parent's are left to the parent)."""
+    for key in [k for k in _WORKERS if k[0] == os.getpid()]:
+        _WORKERS.pop(key).close()
 
 
 def is_jsonl(path: pathlib.Path) -> bool:
@@ -93,15 +161,13 @@ def is_jsonl(path: pathlib.Path) -> bool:
 
 def looked_for(jar: str | None) -> str:
     """Exactly which jar the loader was looked for in, and what was wrong with it (named in the fallback message)."""
-    import writers
     if jar:
         return f"the jar given with --jar ({jar})" + (" does not carry the parallel loader" if os.path.isfile(jar) else ": no such file")
-    import javacmd
-    pattern = str(javacmd.lib_dir() / javacmd.JAR_GLOB)
-    found = writers.find_jar(None)
-    if found:
-        return f"{found} (found, but it does not carry the parallel loader: drishti-lake-host is missing from it)"
-    return f"{pattern} (no jar matches)"
+    try:
+        found = javacmd.server_jar(None)
+    except javacmd.JarError as e:                 # none, two, or one of another version: the error says which, and the fix
+        return f"{javacmd.lib_dir() / javacmd.JAR_GLOB}: {e}"
+    return f"{found} (found, but it does not carry the parallel loader: drishti-lake-host is missing from it)"
 
 
 def wanted(a, files: list[pathlib.Path], jar: str | None, java: str | None) -> tuple[bool, str]:
@@ -209,21 +275,22 @@ def run(a, p: dict, as_of, lake: str, iceberg: bool, workdir: pathlib.Path, prog
     cfg_file = workdir / "loader.json"
     cfg_file.write_text(json.dumps(cfg, indent=1), encoding="utf-8")
     summary_file = workdir / "loader-summary.json"
-    java_bin, args = base
-    cmd = java_cmd(java_bin, [*args, "--config", str(cfg_file), "--summary", str(summary_file), "--no-lock", "--no-run-log", "-q"],
-                   tmp=workdir / "tmp", env=env)
+    job = ["--config", str(cfg_file), "--summary", str(summary_file), "--no-lock", "--no-run-log", "-q"]
     for kv in getattr(a, "loader_set", None) or []:
-        cmd += ["--set", kv]
+        job += ["--set", kv]
     if progress_file:
-        cmd += ["--progress", progress_file]
-    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env=env)
-    said = [s for s in proc.stdout.splitlines() if s.strip() and not s.startswith("SLF4J")]
+        job += ["--progress", progress_file]
+    w = worker(base, env)
+    code, out = w.job(job)
+    if code == -1:                                     # the JVM died (killed, out of memory): this load failed, the next one starts a fresh JVM
+        raise LoaderError("the parallel loader did not finish: " + out)
+    said = [x for x in out.splitlines() if x.strip() and not x.startswith("SLF4J")]
     if not summary_file.is_file():
-        raise LoaderError("the parallel loader did not finish: " + (said[-1] if said else f"exit {proc.returncode}"))
+        raise LoaderError("the parallel loader did not finish: " + (said[-1] if said else f"exit {code}"))
     s = json.loads(summary_file.read_text(encoding="utf-8"))
-    s["exitCode"] = proc.returncode
-    if proc.returncode in (1, 3) or s.get("status") == "failed":
-        raise LoaderError(s.get("error") or (said[-1] if said else f"the parallel loader failed (exit {proc.returncode})"))
+    s["exitCode"] = code
+    if code in (1, 3) or s.get("status") == "failed":
+        raise LoaderError(s.get("error") or (said[-1] if said else f"the parallel loader failed (exit {code})"))
     return s
 
 

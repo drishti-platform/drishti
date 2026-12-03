@@ -33,6 +33,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "lake"))
 import lakeconfig  # noqa: E402  (where the lakes are)
+import javacmd  # noqa: E402
 
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:$|[T ])")
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
@@ -236,8 +237,8 @@ def readme_text(v: dict) -> str:
             w(f"      <{root_var}>/{n}/{kind}/_delta_log/            (the log decides what is visible; never copy it half-way)")
             w(f"  Here: data/delta/{n}/{kind}/business_date={d1}/ ... business_date={d2}/   (the {v['date_field']} of each document is its partition)")
             w(f"  How the server reads it.  The pack names the connector '{n}-store' and suggests its definition (pack/{n}/pack.yaml: the connectors: mapping holds the definition): the 'delta' plugin")
-            w(f"  with root {lakeconfig.DEMO_ROOT_REF} and domain {n}. At the first start the server writes that suggestion to config/connectors/{n}-store.yaml and never")
-            w("  overwrites it: edit that file (or Admin -> Connectors) to point the pack at a real lake; a saved change restarts only that connector.")
+            w(f"  with root {lakeconfig.DEMO_ROOT_REF} and domain {n}. The server reads that suggestion in memory and writes no connector file")
+            w(f"  To point the pack at a real lake, put your own config/connectors/{n}-store.yaml beside it (only what you change) or save the change in Admin -> Connectors (kept in the database); a saved change restarts only that connector.")
             w("  A view asks for (kind, id, asOf): the connector takes the newest business_date <= asOf that holds the id.")
             w("  The reader is Drishti Lake's (over the Delta Kernel; local disk and s3:// / s3a://, no Hadoop, works on Windows).")
             w("  `server health` shows 'UP (engine: native)' when the lake is reachable.")
@@ -254,7 +255,7 @@ def readme_text(v: dict) -> str:
             w(f"  and the connector itself: python3 tools/drishti.py server health --server http://localhost:18480   ('{n}-store' should be UP).\n")
         else:
             w(f"  The documents are JSON Lines under data/files/{n}/<date>/{kind}.jsonl (one folder per business date), read by the 'file' connector")
-            w(f"  with root ${{DRISHTI_FILES_ROOT:${{drishti.data.dir}}/files}} (the connector file config/connectors/{n}-store.yaml, written from the pack's suggestion at the first start). New days: python3 tools/drishti.py data ingest --from NEW --pack pack/{n} --store files --root /path/to/files")
+            w(f"  with root ${{DRISHTI_FILES_ROOT:${{drishti.data.dir}}/files}} (the pack's suggestion for the connector '{n}-store', read in memory; your own config/connectors/{n}-store.yaml or an Admin edit overrides it). New days: python3 tools/drishti.py data ingest --from NEW --pack pack/{n} --store files --root /path/to/files")
             w("  (the server rescans every 30 seconds). Point at another folder by setting DRISHTI_FILES_ROOT. Check as in step 4.\n")
     w("6. UPDATE AND ROLL BACK")
     w("-" * 72)
@@ -348,7 +349,7 @@ def make(a, cli) -> int:
                             force=True, catalog_samples=25, lake=data_dir if (date and a.store == "delta") else None, store=a.store,
                             files_root=data_dir if (date and a.store == "files") else None, kind=a.kind, key=f"{a.kind}={key}",
                             date=f"{a.kind}={date}" if date else None, match=a.match, skip_missing=False, samples=a.samples, min_docs=1, priority=10,
-                            fallback=a.fallback, name_prefix="", jar=cli.find_jar(a.jar), java=cli.find_java(a.java), recursive=a.recursive)
+                            fallback=a.fallback, name_prefix="", jar=str(javacmd.server_jar(a.jar)), java=javacmd.find_java(a.java), recursive=a.recursive)
     cli.need_yaml()
     if pfj.run(ns):
         raise MakeError("pack generation failed (see above)", 1)

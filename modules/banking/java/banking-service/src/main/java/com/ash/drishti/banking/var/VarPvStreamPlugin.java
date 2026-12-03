@@ -21,6 +21,7 @@ import com.ash.drishti.api.PluginManifest;
 import com.ash.drishti.api.SourceCapabilities;
 import com.ash.drishti.api.SourceContext;
 import com.ash.drishti.api.SourcePlugin;
+import com.ash.drishti.api.lifecycle.HealthView;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -83,6 +84,8 @@ public final class VarPvStreamPlugin implements SourcePlugin {
     private final AtomicBoolean stop = new AtomicBoolean();
     private volatile Thread loop;
     private volatile String state = "starting";
+    /** The stream's verdict, set with {@link #state}: DOWN while it starts, live updates paused while its broker is away, UP while it reads. */
+    private volatile com.ash.engine.Health health = com.ash.engine.Health.down(Instant.now(), "starting");
     private volatile String bootstrap = "";
     private volatile com.ash.drishti.api.BrokerWaiting.Watch watch;
     private volatile Instant lastMessage;
@@ -94,10 +97,18 @@ public final class VarPvStreamPlugin implements SourcePlugin {
     @com.ash.drishti.kernel.api.module.EngineWide("the engine's window settings, drishti.var.intraday.kafka")
     private static volatile VarProperties.Kafka kafka = new VarProperties.Kafka(null, null);
 
-    static void install(java.util.function.Function<Map<String, String>, VarPvStream> s, VarProperties.Kafka k) {
+    /** Installs the sink; gives back the undo (the sink reaches the whole context: it goes with it; a later context's stays). */
+    static synchronized Runnable install(java.util.function.Function<Map<String, String>, VarPvStream> s, VarProperties.Kafka k) {
         sinks = s;
         kafka = k;
         RUNNING.values().forEach(VarPvStreamPlugin::settingsChanged);
+        return () -> {
+            synchronized (VarPvStreamPlugin.class) {
+                if (sinks == s) {
+                    sinks = null;
+                }
+            }
+        };
     }
 
     /** A window made before the server's settings came (a replay at start) takes them, keeping its records. */
@@ -128,7 +139,8 @@ public final class VarPvStreamPlugin implements SourcePlugin {
         RUNNING.put(source, this);
         bootstrap = String.valueOf(p.get(org.apache.kafka.clients.consumer.ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG));
         watch = new com.ash.drishti.api.BrokerWaiting.Watch(source, LOG::info);
-        state = com.ash.drishti.api.BrokerWaiting.message(bootstrap);   // until the first look
+        health = com.ash.drishti.api.BrokerWaiting.waiting(Instant.now(), bootstrap);   // until the first look
+        state = HealthView.line(health);
         loop = Thread.ofVirtual().name("drishti-var-pv-" + source).start(() -> run(p, pollMs));
     }
 
@@ -144,7 +156,8 @@ public final class VarPvStreamPlugin implements SourcePlugin {
         long backoff = 1_000;
         while (!stop.get()) {
             if (!com.ash.drishti.api.BrokerWaiting.reachable(endpoints, 1_000)) {
-                state = com.ash.drishti.api.BrokerWaiting.message(bootstrap);   // calm: the lake is served, the live windows wait
+                health = com.ash.drishti.api.BrokerWaiting.waiting(Instant.now(), bootstrap);   // calm: the lake is served, the live windows wait
+                state = HealthView.line(health);
                 watch.waiting(bootstrap);
                 try {
                     Thread.sleep(backoff);
@@ -164,6 +177,7 @@ public final class VarPvStreamPlugin implements SourcePlugin {
                 c.assign(parts);
                 c.seekToBeginning(parts);
                 state = "reading " + parts.size() + " partitions";
+                health = new com.ash.engine.Health(com.ash.engine.Health.State.UP, List.of(state), Instant.now());
                 watch.connected(bootstrap);
                 while (!stop.get()) {
                     for (ConsumerRecord<String, String> r : c.poll(Duration.ofMillis(pollMs))) {
@@ -185,7 +199,8 @@ public final class VarPvStreamPlugin implements SourcePlugin {
                 if (stop.get()) {
                     return;
                 }
-                state = "WAITING: " + e.getMessage() + " - live updates paused; retrying";
+                health = com.ash.engine.Health.livePaused(Instant.now(), e.getMessage() + "; retrying");
+                state = HealthView.line(health);
                 watch.waiting(bootstrap);
                 try {
                     Thread.sleep(5000);
@@ -312,8 +327,13 @@ public final class VarPvStreamPlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
-        return state.startsWith("reading") ? "UP: " + state : state;       // the state as the admin status shows it; health says UP while it reads
+    public com.ash.engine.Health health() {
+        return health;
+    }
+
+    @Override
+    public Optional<String> livePaused() {
+        return com.ash.drishti.api.BrokerWaiting.paused(health);
     }
 
     @Override

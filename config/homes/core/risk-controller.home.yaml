@@ -1,0 +1,66 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The risk controller's (middle office) Home, made from the generic Home template (docs/architecture/ROLE_HOME_SUTRAS.md 7): certify that the numbers are complete before anyone reads them.
+# It needs no module: every panel reads the platform's own picture, so any distribution has it.
+home: risk-controller
+title: Risk controller
+description: "Did every feed arrive and load: the sign-off checks, health by source, the 14-day load state by table, breaks and what needs you"
+modules: [ ]
+template: home@1
+arrange: allow
+measures: risk-controller.measures.yaml
+layout: checklist
+layouts:
+  checklist:                                  # A: the sign-off checklist leads, exceptions and health beside it, the 14-day state by table below
+    columns: [5, 4, 3]
+    areas:
+      - "checks attention side"
+      - "checks log needs"
+      - "days days more"
+    large:
+      columns: [5, 4, 3, 4]
+      areas:
+        - "checks attention side more"
+        - "checks log needs days"
+    panels:
+      checks: [ checks ]
+      attention: [ exceptions ]
+      side: [ health ]
+      log: [ load-log ]
+      needs: [ needs ]
+      days: [ table-days ]
+      more: [ activity, components ]
+  wall:                                  # B: health, loads and the day strips as monitors, attention on the right
+    columns: [4, 5, 3]
+    areas:
+      - "checks days attention"
+      - "health log needs"
+      - "components activity more"
+    large:
+      columns: [4, 5, 3, 4]
+      areas:
+        - "checks days attention more"
+        - "health log needs more"
+        - "components components activity activity"
+    panels:
+      checks: [ checks ]
+      days: [ table-days ]
+      attention: [ exceptions ]
+      health: [ health ]
+      log: [ load-log ]
+      needs: [ needs ]
+      components: [ components ]
+      activity: [ activity ]
+      more: [ watchlist ]

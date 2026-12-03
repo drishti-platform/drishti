@@ -4,15 +4,15 @@
   "request" : "GET /api/v1/risk/exposure/scope?asOf=2026-09-30&scope=LE%3ALE-FRA&collateral=none",
   "status" : 200,
   "figures" : {
-    "peakEe" : 111496627,
+    "peakEe" : 18649918,
     "canonical" : "LE:LE-FRA",
-    "eepe" : 110361056,
+    "eepe" : 17471482,
     "confidence" : 0.95,
     "businessDate" : "2026-09-30",
-    "ce" : 92086260,
-    "peakPfe" : 142857642,
+    "ce" : 0,
+    "peakPfe" : 26800168,
     "kind" : "legal-entity",
-    "epe" : 33761322
+    "epe" : 4971972
   },
   "shape" : {
     "scope" : "string",

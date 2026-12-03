@@ -84,6 +84,65 @@ public class HomeConfiguration {
         return r;
     }
 
+    /**
+     * The platform's own picture for every Home (connectors, kinds and their days, loads, engines and modules): the {@code platform} engine of
+     * the measures files and the kernel's home tables below. Every part is looked up when asked, so a server without one (a test) has none.
+     */
+    @Bean
+    public PlatformHome platformHome(ObjectProvider<com.ash.drishti.engine.source.SourceRegistry> registry,
+            ObjectProvider<com.ash.drishti.server.lifecycle.LifecycleService> board, ObjectProvider<LoadService> loads, ObjectProvider<ExpectationService> expectations,
+            HomeClock clock, com.ash.drishti.server.security.Entitlements entitlements, ObjectProvider<HomePersonal> personal,
+            ObjectProvider<com.ash.drishti.server.net.NetService> net) {
+        return new PlatformHome(registry::getIfAvailable, board::getIfAvailable, loads::getIfAvailable, () -> {
+            ExpectationService e = expectations.getIfAvailable();
+            return e == null ? List.<ExpectationService.State>of() : List.copyOf(e.attention(Clock.systemUTC().instant()));
+        }, clock, entitlements::mayOpen, personal.getIfAvailable(() -> HomePersonal.NONE), net::getIfAvailable);
+    }
+
+    /** One kernel home table served from the platform's picture. */
+    private record PlatformTable(String name, java.util.function.Function<com.ash.drishti.kernel.api.home.HomeTable.Context, List<java.util.Map<String, Object>>> read)
+            implements HomeTable {
+        @Override
+        public List<java.util.Map<String, Object>> rows(Context c) {
+            return read.apply(c);
+        }
+    }
+
+    @Bean
+    public HomeTable homeStatusTable(PlatformHome platform, HomeClock clock, HomeProperties props) {
+        return new PlatformTable("home_status", c -> platform.status(c, clock.words(HomeTables.cutoff(props, c.home()))));
+    }
+
+    @Bean
+    public HomeTable homeHealthTable(PlatformHome platform) {
+        return new PlatformTable("home_health", platform::healthRows);
+    }
+
+    @Bean
+    public HomeTable homeTableDaysTable(PlatformHome platform) {
+        return new PlatformTable("home_table_days", platform::tableDays);
+    }
+
+    @Bean
+    public HomeTable homeLoadLogTable(PlatformHome platform) {
+        return new PlatformTable("home_load_log", platform::loadLog);
+    }
+
+    @Bean
+    public HomeTable homeComponentsTable(PlatformHome platform) {
+        return new PlatformTable("home_components", c -> platform.componentRows());
+    }
+
+    @Bean
+    public HomeTable homeChecksTable(PlatformHome platform) {
+        return new PlatformTable("home_checks", platform::checks);
+    }
+
+    @Bean
+    public HomeTable homeNodesTable(PlatformHome platform) {
+        return new PlatformTable("home_nodes", c -> platform.nodeRows());
+    }
+
     @Bean
     public HomeTables homeTables(HomeProperties props, HomeStore store, HomeClock clock, ObjectProvider<MeasureSource> sources,
             ObjectProvider<HomeTable> tables, ChangeEngineHost host, ExpectationService expectations, com.ash.drishti.server.security.Entitlements entitlements,

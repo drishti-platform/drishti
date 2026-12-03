@@ -62,8 +62,8 @@ class KafkaReconnectTest {
             }
             java.util.Set<String> seen = new java.util.LinkedHashSet<>();
             waitFor(() -> {
-                seen.add(plugin.health());
-                return "UP".equals(plugin.health());
+                seen.add(com.ash.drishti.api.lifecycle.HealthView.line(plugin.health()));
+                return "UP".equals(com.ash.drishti.api.lifecycle.HealthView.line(plugin.health()));
             }, 60);
 
             waitFor(() -> {
@@ -77,8 +77,8 @@ class KafkaReconnectTest {
             // the broker goes away while the connector runs: the client keeps retrying inside poll(), and health says so
             broker.destroy();
             brokerUp = false;
-            waitFor(() -> com.ash.drishti.api.BrokerWaiting.is(plugin.health()), 60);   // calm: WAITING, the snapshot still served
-            assertThat(plugin.health()).startsWith("WAITING: connection to the broker at").contains("lost - live updates paused");
+            waitFor(() -> plugin.health().livePausedOnly(), 60);   // calm: live updates paused, the snapshot still served
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(plugin.health())).startsWith("DEGRADED: live updates paused: connection to the broker at").contains("lost; reconnecting");
         } finally {
             plugin.close();
             relay.close();

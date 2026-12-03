@@ -29,7 +29,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
-/** An enabled var-pv-stream connector whose broker is not there waits calmly: health WAITING, one log line, no error; missing settings: not configured. */
+/** An enabled var-pv-stream connector whose broker is not there waits calmly: health DEGRADED with live updates paused, one log line, no error; missing settings: not configured. */
 class VarPvStreamBrokerAbsentTest {
 
     @Test
@@ -48,7 +48,7 @@ class VarPvStreamBrokerAbsentTest {
         try {
             p.start(DatedSourceContract.context(Map.of("bootstrap-servers", "127.0.0.1:" + port, "topic", "pv", "source-name", "pv-waiting-test")));
             Thread.sleep(2_500);
-            assertThat(p.health()).startsWith("WAITING").contains("broker not reachable at").contains("live updates paused");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DEGRADED: live updates paused: broker not reachable at").contains("live updates paused");
         } finally {
             p.close();
             root.detachAppender(log);

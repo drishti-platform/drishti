@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * R2 speed check (docs/plans/R2_CUT_PLAN.md step 4a, owner: 100,000 positions are enough): one packaged server over a lake of
- * {@code tools/bench/vargen.py} P&amp;L vectors ({@code -Dspeed.positions}, one OTC trade a position, 509 scenarios, 2026-09-30) with
+ * {@code tools/bench/vargen.py} P&amp;L vectors ({@code -Dspeed.positions}, one OTC trade a position, 509 scenarios, on the shared lake's last date) with
  * Drishti Risk's JARs in {@code lib/engines}; the VaR headline asked in-tree and through the {@code market-risk} engine: the first open of
  * the date on each path, then every node of the management hierarchy warm (two rounds) and the leaf nodes (books: their parts are
  * positions, the leaf headline's cost), p50 and p99 per path, the server's resident memory before and after the engine opens the date, and
@@ -51,9 +51,7 @@ import org.junit.jupiter.api.Test;
 @org.junit.jupiter.api.Tag("timing")   // runs alone, after the other lanes (the parent pom's timing-budget-tests; drishti.timing.skip=false in this module)
 class RiskSpeedCheckTest {
 
-    static final String DATE = "2026-09-30";
-    // the sample's scenario FX of the set HS-509 (vargen's set id): the engine reads a date's FX before it builds a book
-    static final String ONLY = "market-risk/scenario-set,market-risk/fx-scenario,market-risk/var-limit,core/desk,core/book,core/legal-entity";
+    static final String DATE = PackagedServer.SHARED_AS_OF;   // the shared lake's last date: its reference data, scenario FX and limits are there
     static int positions;
     static Path folder;
     static PackagedServer server;
@@ -81,7 +79,7 @@ class RiskSpeedCheckTest {
     static Path buildSpeedLake(Path folder, Path shared, int positions) throws Exception {
         // -Dspeed.lake: a folder holding a built lake/ and vargen/ (one shared copy, read only: lake data is data); none: built here once
         Path lake = shared.resolve("lake");
-        PackagedServer.buildLake(lake, ONLY);
+        PackagedServer.buildLake(lake);
         Path vargen = shared.resolve("vargen");
         if (!Files.exists(vargen.resolve("LOADED"))) {
             run(folder.resolve("vargen.log"), System.getProperty("speed.python", "python3"), PackagedServer.REPO.resolve("tools/bench/vargen.py").toString(),
@@ -116,9 +114,7 @@ class RiskSpeedCheckTest {
         if (!tier.isBlank()) {
             env.put("DRISHTI_VAR_TIER", tier);
         }
-        env.put("DRISHTI_VAR_MEMORY_MB", System.getProperty("speed.var-memory-mb", "3000"));   // the in-tree date's room (heap tier: float64 rows)
-        env.put("DRISHTI_VAR_OPEN_HEAP_MB", System.getProperty("speed.open-heap-mb", "2500"));
-        env.put("DRISHTI_MARKET_RISK_MEMORY_MB", System.getProperty("speed.engine-memory-mb", "3000"));   // the engine's books of the date
+        // no memory setting over the heap (design S2): each path takes the room its shipped settings give it on this -Xmx
         // the cold open of both paths (R2_ENGINE_SPEED_DESIGN step 0): in-tree's start-up capture and its preload of the date before off
         env.put("DRISHTI_VAR_PRELOAD_PREVIOUS_DATE", "false");
         if (PAGES) {                                                    // the pages that read VaR figures inside Drishti ask the engine

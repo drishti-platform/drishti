@@ -23,18 +23,27 @@ import json
 import pytest
 
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
-from wb_live import BROWSER_WAIT_MS, TOKEN_SECRET, _stack
+import collab_cast
+from wb_live import BROWSER_WAIT_MS, lane_stack
 
 TRADE = "1000001"
 SECRET = "TRDR-FROSSI"                   # the trade's TRADER_ID: a masked field for anyone who is not raw
 PASSWORD = "long-enough-pass-1"
-PIN = "2026-09-29"
+PIN = collab_cast.PIN
+ANN, RAVI, RNG = "ann", "ravi", "rng"     # the people: their own names on the lane's server (collab_cast.bind)
 
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    """The live stack with sign-in on (the development administrator: drishti-dev-admin / drishti-dev-admin123)."""
-    yield from _stack(tmp_path_factory, {"DRISHTI_SECURITY_ENABLED": "true", "DRISHTI_TOKEN_SECRET": TOKEN_SECRET}, auth=True)
+    """The lane's common server (sign-in on; the development administrator: drishti-dev-admin / drishti-dev-admin123)."""
+    yield lane_stack(tmp_path_factory)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def cast(request, stack):
+    """This file's own trade, its TRADER_ID (SECRET), the pinned date and its own people on this worker (collab_cast.py: the lane's
+    common server holds every worker's)."""
+    collab_cast.bind(request, stack)
 
 
 def sign_in(browser, base, user, password, viewport=None):
@@ -61,7 +70,7 @@ def people(browser, stack):
     """The administrator makes the cast: ann (author, market-risk), ravi (trader, masked), rng (market-risk: his role is changed later)."""
     base = str(stack)
     admin = sign_in(browser, base, "drishti-dev-admin", "drishti-dev-admin123")
-    for name, display, roles in (("ann", "Ann Author", ["market-risk"]), ("ravi", "Ravi Kumar", ["trader"]), ("rng", "Rachel Ng", ["market-risk"])):
+    for name, display, roles in ((ANN, "Ann Author", ["market-risk"]), (RAVI, "Ravi Kumar", ["trader"]), (RNG, "Rachel Ng", ["market-risk"])):
         status, out = api(admin, base, "/admin/api/users", {"username": name, "displayName": display, "roles": roles, "packs": ["trading", "counterparty-risk", "market-risk"], "enabled": True,
                                                             "password": PASSWORD, "mustChangePassword": False})
         assert status == 201, out
@@ -86,15 +95,15 @@ def share_by_keyboard(ann, who_prefix, note):
 
 def test_a_share_is_sent_received_and_opened_on_the_pinned_date(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD)
+    ann = sign_in(browser, base, ANN, PASSWORD)
     ann.goto(f"{base}/v/trade/{TRADE}?asOf={PIN}")
     ann.locator(".vtitle .vid").wait_for()
-    ravi = sign_in(browser, base, "ravi", PASSWORD)
+    ravi = sign_in(browser, base, RAVI, PASSWORD)
     ravi.goto(base + "/t")
     ravi.locator("[data-bell]").wait_for()
     assert ravi.locator("[data-bell-count]").is_hidden()                  # nothing yet
 
-    dlg = share_by_keyboard(ann, "rav", "Can you confirm the curve? TRDR-FROSSI booked it.")
+    dlg = share_by_keyboard(ann, RAVI, f"Can you confirm the curve? {SECRET} booked it.")
     wait(ann, "document.querySelector('[data-shr-result]').textContent.indexOf('Sent to 1') === 0")
     assert PIN in dlg.locator("[data-shr-asof]").inner_text()             # the sender saw which date the link opens on
     ann.keyboard.press("Escape")
@@ -133,16 +142,16 @@ def test_a_share_is_sent_received_and_opened_on_the_pinned_date(stack, people, b
 
 def test_a_recipient_whose_role_no_longer_opens_the_kind_gets_the_clean_page(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD)
+    ann = sign_in(browser, base, ANN, PASSWORD)
     ann.goto(f"{base}/v/trade/{TRADE}?asOf={PIN}")
     ann.locator(".vtitle .vid").wait_for()
-    share_by_keyboard(ann, "rac", "Please look")
+    share_by_keyboard(ann, RNG, "Please look")
     wait(ann, "document.querySelector('[data-shr-result]').textContent.indexOf('Sent to 1') === 0")
     status, out = api(people, base, "/admin/api/roles/curve-only", {"kinds": ["curve"]})      # a role that opens curves, not trades
     assert status == 200, out
-    status, out = api(people, base, "/admin/api/users/rng/update", {"roles": ["curve-only"]})
+    status, out = api(people, base, f"/admin/api/users/{RNG}/update", {"roles": ["curve-only"]})
     assert status == 200, out
-    rng = sign_in(browser, base, "rng", PASSWORD)
+    rng = sign_in(browser, base, RNG, PASSWORD)
     rng.goto(base + "/inbox")
     row = rng.locator(".inbox-row").first
     row.wait_for()
@@ -159,7 +168,7 @@ def test_a_recipient_whose_role_no_longer_opens_the_kind_gets_the_clean_page(sta
 
 def test_the_dialog_is_a_full_screen_sheet_on_a_phone_and_copy_link_stays(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD, viewport={"width": 390, "height": 800})
+    ann = sign_in(browser, base, ANN, PASSWORD, viewport={"width": 390, "height": 800})
     ann.goto(f"{base}/v/trade/{TRADE}")
     ann.locator(".vtitle .vid").wait_for()
     ann.locator("button[data-share]").click()

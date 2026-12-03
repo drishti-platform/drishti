@@ -4,24 +4,36 @@
   PROPRIETARY AND CONFIDENTIAL. See the LICENSE file in the root of this repository.
 -->
 
-# The browser and renderer test harness
+# Tests and the drill
 
-How the console's browser tests are run so that their time grows with the machine, not with the number of pages: where the time
-went, the design that replaced it, the numbers it must hold, how it was validated, and the rules every new browser test follows. The
-testing architecture as a whole (the test pyramid, the drill's stages) is in [ARCHITECTURE.md, "Testing architecture"](ARCHITECTURE.md#22-testing-architecture);
-the drill's every option is in [BUILD_GUIDE.md section 2.6](../guides/DEVELOPER_GUIDE.md#26-the-drill-toolsdrillsh).
+How Drishti's tests are run so that their time grows with the machine, not with the number of tests: the browser harness, the
+shared lane servers and the one shared lake, the drill's parts and their admission, the memory each test file may hold, the guards that
+only shrink, the numbers to hold and the rules every new test follows. The testing architecture as a whole (the test pyramid, the
+drill's stages) is in [ARCHITECTURE.md, "Testing architecture"](ARCHITECTURE.md#22-testing-architecture); the drill's every option is
+in [DEVELOPER_GUIDE.md section 2.6](../guides/DEVELOPER_GUIDE.md#26-the-drill-toolsdrillsh).
 
 ## Contents
 
+Sections keep their numbers; a retired number is not reused.
+
 1. [The problem](#1-the-problem)
-2. [Where the time went](#2-where-the-time-went)
-3. [The design](#3-the-design)
-4. [Numbers to hold](#4-numbers-to-hold)
-5. [Validation](#5-validation)
-6. [Rules for browser tests](#6-rules-for-browser-tests)
-7. [Measuring a run](#7-measuring-a-run)
-8. [Next candidates](#8-next-candidates)
-9. [Manual QA](#9-manual-qa)
+2. The design (section 3), in reading order:
+   - Browser harness: 3.1 distribution by test, 3.2 per-worker fixtures, 3.3 pages at once, 3.4 the page-settled signal, 3.5 contexts,
+     3.6 the render origin, 3.7 the server pool, 3.8 ports, 3.9 worker sizing, 3.13 a component on a page of its own, 3.14 the CSS
+     visual check, 3.19 the page walk, 3.20 the visual snapshots, 3.31 another browser engine
+   - Servers and the lake: 3.32 lane servers, 3.12 the shared test lake, 3.15 the cached demo lake, 3.23 shared read-only servers,
+     3.24 faster server starts, 3.34 browser files with a server of their own, 3.35 tools tests and servers
+   - The drill: 3.10 the browser parts, 3.10a the journal and `--resume`, 3.11 quick file checks, 3.16 affected tests, 3.18 the memory
+     budget and the Java 25 lane, 3.21 the container smoke test, 3.22 fix drills, 3.22a reused gate and worker sizing, 3.26 why each
+     speed-up keeps coverage, 3.36 parts and admission, 3.37 memory per test file
+   - What the drill proves: 3.17 the VaR proof, 3.27 the command sweep, 3.28 the API sweep, 3.29 the release from another folder,
+     3.30 the module tests, 3.33 the drop-in test, 3.39 the microkernel guards, 3.40 fault cases, 3.38 red on purpose
+3. [Numbers to hold](#4-numbers-to-hold)
+4. [Validation](#5-validation)
+5. [Rules for browser tests](#6-rules-for-browser-tests), with [running tests from an IDE](#running-tests-from-an-ide)
+6. [Measuring a run](#7-measuring-a-run)
+7. [Manual QA](#9-manual-qa)
+8. [The documentation gates](#10-the-documentation-gates-generated-versus-hand-written)
 
 ## 1. The problem
 
@@ -29,57 +41,6 @@ Every page a release adds is drawn by a browser test, often at two widths and in
 after another inside one test, on one pytest worker, the file's time grows linearly with the pages, and the release drill waits for
 its slowest file. More workers do not help a file that is one test. The harness therefore has to (a) cut what one page costs,
 (b) hand the work to the workers in small pieces, and (c) size the workers to the machine without running it out of memory.
-
-## 2. Where the time went
-
-Measured on the release machine (Ryzen AI 9 HX 370, 12 cores / 24 threads, 61 GB), before the redesign.
-
-**The lane.** The drill's browser lane ran 159 files on 3 pytest-xdist workers with `--dist loadfile` (a worker takes a whole file):
-58 min 42 s of wall time for 10,535 s of work. Two files were 2,704 s of it, each a single test on a single worker:
-
-| File | Seconds (sum of its tests) | What it is |
-|---|---:|---|
-| `test_render_console_browser.py` | 1,686 | about 824 pages: every pack Sutra, server and client render, 2 widths, in one test |
-| `test_render_parity_browser.py` | 1,018 | about 800 pages: the same ViewModels, console macros against the client library |
-| `test_mr_cube_browser.py` | 519 | 4 tests on one server over a VaR demo lake built for the file |
-| `test_embed_elements_browser.py` | 514 | 35 tests on one host, console and server, once per browser engine |
-| `test_page_widths_browser.py` | 324 | a sweep of every page at two widths |
-| `test_bi_live_browser.py` | 262 | |
-| `test_topbar_menus_phone_browser.py` | 238 | |
-| `test_funds_browser.py` | 237 | |
-| `test_var_currency_browser.py` | 216 | |
-| `test_var_explorer_browser.py` | 210 | |
-
-20 files took over 100 s; 129 files took 60 s or less (2,947 s together).
-
-**One console page** (the console render suite's flow: a fresh browser context, the console page, its waits, the read), 56 pages,
-seconds per page:
-
-| Phase | Mean |
-|---|---:|
-| a fresh context and page | 0.049 |
-| the page loaded (`load`) | **1.828** |
-| the first panel attached | 0.117 |
-| the three settle waits (charts, aria-busy, discussion badges) | 0.079 |
-| the fixed `wait_for_timeout(400)` | **0.416** |
-| two animation frames | 0.033 |
-| the read (text, cells, links, tones, charts, accessible tree) | 0.112 |
-| closing the context | 0.011 |
-| **per page** | **2.645** |
-
-Of the 1.8 s load, 0.9 to 1.7 s was the console building the HTML. Profiling that request showed 80 calls of `yaml.safe_load`: the
-console parsed every enabled pack's `pack.yaml`, workspaces and help file on every page whose per-user pack cache was cold, and the
-stand-in server (which has no pack list) never let the cache fill. With the parsed packs kept while their files are unchanged
-(`core/packs.py`), the same page loads in 0.54 s and the page costs 1.14 s. This is a product fix: a real console paid the same
-second of event loop for every user whose ten-second cache had expired.
-
-**One parity page** (the render parity suite's flow: a fresh page, every request answered by a Python route handler, network idle,
-two frames and a fixed 150 ms), 32 pages: 1.431 s per page, of which the network-idle wait 0.387 s and the frames with the pause
-0.182 s. Network idle is by definition at least 500 ms after the last request.
-
-**The rest of the lane.** A file that starts a real server pays the JVM's start (about 20 to 40 s on an idle machine, minutes on a
-loaded one) once per file. Servers piled up during a run (17 server JVMs and 16 GB at once in one drill): every worker kept its
-session server for its whole life, and the Java verify ran beside the lane.
 
 ## 3. The design
 
@@ -121,8 +82,7 @@ lock, and stops the server; every other worker reads the file (`browser_harness.
 
 Inside a test the pages it compares are drawn at the same time (`asyncio.gather` on the worker's browser): the console page and the
 library page of a ViewModel, at both widths, are four pages at once. `browser_harness.PAGES_AT_ONCE` (default 4,
-`DRISHTI_BROWSER_PAGES_AT_ONCE`) bounds the pages a worker has open. Measured on the 32 parity tests of the edge cases (128 pages,
-one worker, a loaded machine): 181.9 s one page at a time, 59.0 s four at a time.
+`DRISHTI_BROWSER_PAGES_AT_ONCE`) bounds the pages a worker has open.
 
 The sync API stays for the other files: the async browser lives on its own thread, so a file that opens `sync_playwright()` on the
 main thread is unaffected.
@@ -144,8 +104,6 @@ It rejects after `timeout` ms naming what is still pending ("2 chart(s) not draw
 says why. It is inert for people: nothing runs until something calls it, and the fetch count exists only under automation. A test that
 reads a chart's option and the page's text, never its pixels, passes `animations: false` and does not wait for a chart to finish moving.
 
-On a parity page the signal costs 0.14 s where network idle, two frames and the fixed pause cost 0.57 s.
-
 ### 3.5 Contexts reused, reset between tests
 
 `Browsers.page(width)` lends a browser context of that width from a pool and resets it when the test hands it back (every page closed,
@@ -156,8 +114,7 @@ a fresh context, with the HTTP cache warm. A page whose requests Chromium cancel
 
 ### 3.6 The render origin over HTTP
 
-The parity suite draws pages on a made-up origin. They were answered by a Python route handler, one round trip through Playwright per
-request and no browser cache. `render_harness.SiteServer` serves the same answers over HTTP on the worker's scratch port; the
+The parity suite draws pages on a made-up origin. `render_harness.SiteServer` answers it over HTTP on the worker's scratch port; the
 per-worker browser resolves `render.test` to it and every other name to nothing (`--host-resolver-rules`), so nothing leaves the
 machine without an interceptor, static files are cached for the run, and the page records every request it made (one off the origin
 fails the test).
@@ -173,33 +130,57 @@ stacks on the worker's ports, one file at a time.
 ### 3.32 Lane servers: one server per lane
 
 A lane's workers share ONE real server and ONE console per set-up (`tools/lane_servers.py`, `wb_live.lane_stack`), instead of a server,
-a console and a data folder per worker (4-6 GB each, which ran a 61 GB machine out of memory at 10 workers). Users share a server in
+a console and a data folder per worker. Users share a server in
 production too, so the lane also tests that one person's session never leaks into another's.
 
-- **Who shares.** `wb_live._stack` with no `work` folder and the default set-up (`live_console`, every `_stack(tmp, {})`), and every
-  `shared=True` stack (the read-only VaR and pivot files: one per lake and settings). Each test keeps its own names on it (its designs,
-  drafts, rows, temp files). A file whose console reads this process's environment (the designer's switch) asks `own_console=True`: a
-  console of its own in front of the lane's server.
+- **Who shares.** One common server per lane, started from the lane profile (`tools/lane_profile.py`):
+  `wb_live.lane_stack(tmp, profile="auth")` (the browser lane's; `in-tree` and `var-all` beside it) takes a profile name and nothing else (settings, a heap or a folder of a file's own are
+  refused). `live_console`, every `_stack(tmp, {})`, every `shared=True` stack whose settings are the profile's own (the VaR readers) and
+  `bi_report_stack.ReportStack` (the BI report files, their own content added under their own names) land on it. A file whose console reads
+  this process's environment (the designer's switch) asks `own_console=True`: a console of its own in front of the lane's server. A file
+  that starts a server of its own is listed with its reason in `drishti-console/tests/own-browser-servers.txt` (guard: `drishti-console/tests/test_own_servers.py`,
+  a ceiling that only goes down; section 3.34).
 - **How.** The first process that asks starts the server and the console (a process of its own, `lane_console.py`), each in a session of
-  its own, under a file lock in the lane's folder, and writes `state.json` (pids, URLs, folder); every other worker attaches (a file named
-  after its pid under `attached/`). Heap: `DRILL_TEST_SERVER_HEAP` (default 12g; 16g allowed).
-- **One desk user's room.** With sign-in off every worker's test is the same desk user, so the lane's designs all count against one
-  person's limits (`drishti.builder.designs`: 50 named, 10 scratch with the oldest evicted). The lane server gives that user the room of the
-  whole lane (`wb_live.LANE_DESIGNS`), as its heap is the room of every worker; a file that tests the limits keeps a server of its own.
+  its own, under a file lock in the lane's folder, seeds the cast (the BI people and one desk user a worker) and writes `state.json` (pids,
+  URLs, folder); every other worker attaches (a file named after its pid under `attached/`). Heap: `DRILL_TEST_SERVER_HEAP` (default 8g).
+- **Sign-in on, one desk user a worker.** The server runs with sign-in on; each worker signs in once as its own user `t-<lane>-<n>` (an administrator):
+  every browser context starts with that session (`wb_live.worker_cookies`, added by conftest and `browser_harness`), and its urllib calls
+  to the lane's console and server carry the session and a token. A page that opens the sign-in form drops the worker's session first.
+  Each worker's designs count against its own user's limits; every item a test makes is named with `browser_harness.unique(request, name)`.
 - **No orphans.** A watchdog per server (`lane_servers.py watch`) stops the server and the console once no attached process is alive and
-  the lane's holder (`DRISHTI_LANE_HOLDER_PID`, the drill's lane shell) is gone; a worker killed outright is pruned by its pid. The last
+  the drill's holder (`DRISHTI_LANE_HOLDER_PID` with `DRISHTI_LANE_HOLDER_KIND=drill`, the drill's shell; any other holder pid is ignored) is gone; a worker killed outright is pruned by its pid. The last
   worker out stops them at once; the drill stops every lane server at the lane's end (`lane_servers.py stop <dir>`).
+- **The shipped-config window (the pristine phase).** S1 shows what a customer sees only until a test saves something on it, so the window is ordering, not a second server and not a product hook: the gate warms S1 (nothing saved), `E-pristine` (`-m pristine`: the walk and the snapshots) runs first, and every other S1 client (E-console, E-java, P-console, P-java, X-console) is `after=("E-pristine",)` in `drill_parts.py` (a test guards it); the own-slot parts use servers of their own. A pristine test that differs only because of state a test saved is a part-order bug, never a golden to re-record.
+- **No server outlives its run.** The process that attaches lets go at exit, at pytest's session end (the harness plugin) and on SIGTERM, SIGINT or SIGHUP; the watchdog is given the server's pids and stops them when the registry folder is deleted; the drill monitor (`drill_monitor.py guard`, every 30 s) stops, by process group, a `work-N` server whose folder is deleted and a watchdog whose registry is gone.
+- **Idle servers are reaped (item 34).** The session end is the harness plugin's `pytest_sessionfinish` (the console's conftest imports it; it also removes the temp folder), so a pytest run lets go of its servers, with `-n 0` and `-n 2`. A lane shell's pid never keeps a server up (only the drill's holder does). `lane_servers.py reap [<registry>...]` and the drill monitor stop a server no live process is attached to whose starter is gone, whatever its folder. A second run of the lane attaches to the running server of the same key (the registry's lookup). Tested by a real pytest run (`tools/test_lane_servers.py`).
+- **Evidence kept on stop.** When a lane server is stopped, its `server.log` and its `heap-evidence*.json` are copied from its work folder to `~/drishti-bench-scratch/i9b-evidence/<server>/` (`lane_servers._save_evidence`; it never raises), so a failed run's heap and log survive the lane folder's removal.
 - **The serial group.** A test that changes server-wide state on the lane's server (module or mnemonic switches, admin settings, users and
   roles, lake data others read, the signed-out user's page customizations, edition, connectors) is marked `serial`. The drill runs the lane
   with `-m "not serial"` on its workers, then `-n 0 -m serial` on the same server (`DRISHTI_LANE_DIR` is the lane's folder for both runs);
   each restores what it changed. Today: `test_designer_browser.py`, `test_refresh_browser.py`.
-- **Own servers, on purpose.** A set-up no other file shares keeps its own server through the worker's pool (section 3.7): another
-  environment (packs, offline, a lake of its own, sign-in with the cast of users a file makes), a `work` folder of its own, the `*_stack`
-  modules (BI, news, Drishti*net cluster, embed, artifacts), the release from another folder (3.29), the upgrade counts. These are the
-  next to fold in: each one that can take the default set-up moves to the lane server.
+- **Own servers, on purpose.** A set-up no other file shares keeps its own server: another environment (packs, offline, a lake of its
+  own, sign-in with the cast of users a file makes), a `work` folder of its own, the `*_stack` modules (BI, news, Drishti*net cluster,
+  embed, artifacts), the release from another folder (3.29). A file that can take the default set-up uses the lane server. Each is listed
+  with its reason (section 3.34).
 - **The read-only guard** (3.23) needs a server no one else writes to: it runs only with `DRISHTI_LANE_SERVERS=0` (every caller its own
   server, as before).
-- `-vv` on the drill's browser lane: a run killed half way still names every test it started.
+- **The drill's registry** (lanes share servers and lakes, as in production). `DRISHTI_SERVERS_DIR`
+  (exported once by drill.sh, holder its pid) is the one registry of every lane, pytest and Java alike; else `DRISHTI_LANE_DIR`, else the
+  run's own folder. A profile's server is keyed by the profile, the exec jar's digest and the lake's hash (`lane_servers.profile_key`).
+  A server a test must have to itself takes one of three slots first (`lane_servers.slot("own", 3)`; Java: `PackagedServer.ownSlot`),
+  POSIX record locks on `<registry>/slots/own-<i>.lock` that Python's `lockf` and Java's `FileChannel.lock` both honour.
+- **Java test JVMs share them too.** `PackagedServer.shared(Profile)` in testing/drishti-modules-it asks
+  `lane_servers.py ensure --key <profile> --attach-pid <jvm> --attach-pid <maven> --cmd-file <json>`: under the registry's lock it starts
+  the server from the command file (the exec jar, the whole environment, what its work folder links and copies, its health paths)
+  unless a live, healthy one runs, attaches the fork and the Maven run that forked it, and prints the state. Surefire keeps a JVM per
+  class (`reuseForks=false`); the server outlives a fork, never the run, and the watchdog reaps it after a killed fork. Two Java
+  profiles: `open` (sign-in off, the release default routes) and `in-tree` (all four routes in-tree). Every Java server, the profiles'
+  and the own ones, reads the ONE shared lake (`var_stack.shared_cache_folder()`); official results go to the server's own folder, the
+  lake is never written; only the speed checks copy a lake of the committed dates to load more into it. A handle over the shared lake
+  speaks the committed data's dates (2026-09-28 to 2026-09-30; the lake holds them moved to end on 2026-11-06). A class with its own
+  server is listed with a reason of a fixed vocabulary in `testing/drishti-it/src/test/resources/own-test-servers.txt`
+  (`OwnTestServersTest`, a ceiling that only goes down; section 3.34).
+- The drill's browser lane runs with `-vv`: a run killed half way still names every test it started.
 - **The timing tests run alone.** A Java test that measures time or counts the JVM's threads is tagged `timing`: the parent pom leaves it
   out of the parallel forks and runs it in `timing-budget-tests` (one JVM, after the module's other tests) in the modules that set
   `drishti.timing.skip=false` (drishti-api, drishti-engine). The drill's Java lanes pass `-Ddrishti.timing.skip=true`, and the Java 21 lane
@@ -213,6 +194,11 @@ production too, so the lane also tests that one person's session never leaks int
 which allows 12 workers (`scratch_ports.MAX_WORKERS`). `tests/test_scratch_ports.py` checks every base is in the window, used by one
 file, and written with the offset.
 
+**A port block per part.** The drill runs several pytest sessions at once (its parts), each with its own
+`gw0`, `gw1`, ...: `DRILL_PORT_BLOCK` (set by the drill per part) is the session's first block, so a part of 4 workers from block 0 and one
+of 3 from block 4 never meet. The parts running at once share the 12 blocks; a worker past the last is refused, never given a port in the
+ephemeral range (`test_two_parts_at_once_take_disjoint_blocks`).
+
 ### 3.9 Worker sizing
 
 `tools/drillkit/drill_plan.py workers`: the memory available (`MemAvailable`) less what runs beside the lane (in the drill: the Java
@@ -221,19 +207,18 @@ the memory floor `DRILL_MIN_FREE_GB` holds a test back while memory is short), d
 its stand-in console, its session server's JVM and the JVM of the file it runs; section 3.18), at most the CPU threads less two and at most 12 (the
 ports), at least 1. `DRILL_BROWSER_WORKERS` overrides it.
 
-### 3.10 The drill's lane
+### 3.10 The drill's browser parts
 
-`tools/drill.sh` runs the browser lane with `--dist loadgroup --no-loadscope-reorder` on the workers above; samples the lane's
-processes and memory every 5 s into `<data>/drill/monitor-browser.csv` and prints the peaks (`tools/drillkit/drill_monitor.py`); and
-after the lane flags every file over the per-file budget (section 4) in `<data>/drill/budget-browser.txt` and in the drill's
-summary (`drill_plan.py budget`). A file listed in `tools/drill-budgets.txt` is reported with its reason; a spread file has no file
-budget. Failed tests run once more, file by file, two files at a time (`DRILL_BROWSER_RERUNS`). The monitor watches the lane's shell
-and everything under it (`--under`, read before the monitor is started: inside it `$BASHPID` was the monitor itself, which then
-recorded only its own process).
+`tools/drill.sh` runs each browser part (E-pristine, E, P, V, O, X: section 3.36) with `--dist loadgroup --no-loadscope-reorder` on the
+part's workers; one monitor samples the whole drill every 5 s into `<data>/drill/monitor-drill.csv` (memory, load1 and CPU per kind of
+process; `tools/drillkit/drill_monitor.py guard`) and the drill prints its peaks; after each part every file over the per-file budget
+(section 4) is flagged in `<data>/drill/budget-<part>.txt` and in the drill's summary (`drill_plan.py budget`). A file listed in
+`tools/drill-budgets.txt` is reported with its reason; a spread file has no file budget. Failed tests run once more, file by file, two files at
+a time (`DRILL_BROWSER_RERUNS`).
 
 ### 3.10a The drill's journal and `--resume`
 
-Every test of the drill's stage-two lanes leaves a trace as it finishes: one line of `<data>/drill/journal.jsonl`
+Every test of the drill's parts leaves a trace as it finishes (its `lane` field is the part: section 3.36): one line of `<data>/drill/journal.jsonl`
 `{lane, id, outcome, seconds, commit, key, module}` (`tools/drillkit/drill_journal.py`). Pytest tests (browser, other, tools-a, tools-b,
 anywhere) are written by the `drill_timings` plugin at each test's teardown, by the one controller process, with one O_APPEND write per line;
 a test killed half way leaves nothing. Java classes are written from Surefire's `TEST-*.xml` as each class finishes (a watcher in the lane's
@@ -250,7 +235,6 @@ A check that only reads the repository's files (a guard, a lint, a registry or a
 server, console or browser, and takes seconds. It is marked **`static`** (`pytestmark = pytest.mark.static` for a whole file,
 `@pytest.mark.static` for one test; the marker is registered in the root `pytest.ini`) and runs in the drill's **gate**, beside the
 static scripts and the Java build, so a mistake it finds stops the drill in the first minutes instead of failing a lane an hour later.
-A guard that sat in the browser lane because its text names Chromium (the Java launch guard) failed one drill that late.
 The copy-paste ratchet (`tools/test_duplicates.py`, seconds) is one of these: duplicated lines per language may only fall below `tools/cpd/baseline.txt`.
 
 - `tools/drillkit/drill_plan.py static` lists the console test files with a static test; `--kind tools` the tools test files marked
@@ -265,29 +249,25 @@ What is marked today: in the console, `test_java_launch_guard.py`, `test_browser
 `test_assets_policy.py`, `test_contrast.py`, `test_command_catalog.py`, `test_console_does_not_aggregate.py`,
 `test_no_shared_user_state.py`, `test_engine_help_pages.py`, `test_settings_catalogue.py`, and the file scans of `test_asset_names.py`,
 `test_branding_guard.py`, `test_under_construction.py` and `test_bi_no_browser_compute.py`; in the tools, `test_readmes.py`,
-`test_pack_guides.py`, `test_run_configs.py`, `test_launchers.py` (the launchers are what their table generates, guards G1 to G11), `test_exports_offer_jsonl.py` and `test_knowledge_pages.py`. The docs checks
+`test_pack_guides.py`, `test_run_configs.py`, `test_launchers.py` (the launchers are what their table generates: the launcher guards), `test_exports_offer_jsonl.py` and `test_knowledge_pages.py`. The docs checks
 (`test_docs_*.py`, `test_help*.py`, `test_tools_guide.py`) were already in the gate's docs job, and the licence headers and the
 generated documents in its static job.
 
 ### 3.12 The shared test lake
 
-Every console and browser test reads **one** lake (owner 2026-11-15): the full demo lake of the saved test data, every dataset, ending
-`var_stack.SHARED_AS_OF` (2026-11-06, fixed so the visual snapshots and the walk's pages are the same every day), with the committed
-exposure run. It is the cached demo lake of section 3.15, built once per hash of the test data, generators and loaders by the parallel Java
-loader and reused across runs and drills; a run looks it up once (`browser_harness.shared_once`) and every file asks it through
-`var_stack.shared_lake(tmp_path_factory, needs=...)` (`needs`: a table it reads, checked) or `var_stack.shared_folder` (the lake and the
-connector files the build wrote beside it). It is read only: no test builds a lake of its own, asks for a subset (`--only`), copies it or
-names the Python writer. A server over it writes to its own folders (`var_stack.own_folders`: the VaR hot folder and the official VaR and
-exposure roots). A server over it runs with its "today" at the lake's last date (`var_stack.SHARED_TODAY`: `DRISHTI_BUSINESS_TODAY`, the
-setting `drishti.business-date.today`), so a live read is for a date the lake holds on any day the tests run: with the clock's today a
-snapshot read looks back at most its connector's `lookback-days` (10) for the newest date, and from the eleventh day every live read found
-nothing. `var_server` sets it; a file that starts its own server over the lake (`shared_connectors`) passes it too, and
-`tests/test_lake_builds_cached.py` fails a file that does not. A server over it that names its heap asks for at least `var_stack.VAR_HEAP` (1536 MB, `var_server`'s default): the lake
-holds every trade set, and at 768 MB a server ran out of heap at start and its pages never loaded. `tests/test_lake_builds_cached.py` (a
-quick file check) fails on any test that does otherwise and is not parked.
+Every console and browser test reads the **one** shared lake of section 3.15, read only. A run looks it up once
+(`browser_harness.shared_once`) and every file asks it through `var_stack.shared_lake(tmp_path_factory, needs=...)` (`needs`: a table it
+reads, checked) or `var_stack.shared_folder` (the lake and the connector files the build wrote beside it). No test builds a lake of its
+own, asks for a subset (`--only`), copies it or names the Python writer. A server over it writes to its own folders
+(`var_stack.own_folders`: the VaR hot folder and the official VaR and exposure roots). A server over it runs with its "today" at the
+lake's last date (`var_stack.SHARED_TODAY`: `DRISHTI_BUSINESS_TODAY`, the setting `drishti.business-date.today`): with the clock's today a
+snapshot read looks back at most its connector's `lookback-days` (10) for the newest date, so a live read would find nothing from the
+eleventh day. `var_server` sets it; a file that starts its own server over the lake (`shared_connectors`) passes it too. A server over it
+that names its heap asks for at least `var_stack.VAR_HEAP` (1536 MB, `var_server`'s default), because the lake holds every trade set.
+`tests/test_lake_builds_cached.py` (a quick file check) fails a file that does otherwise and is not parked.
 
 **Tests that write to a lake.** A test that has to write to a lake (a build, an append, maintenance, a lake of its own, a trade-grain
-variant) runs, and writes only under its own `tmp_path` / `mktemp` folder or the lake cache's own folder, never into the shared lake
+variant) writes only under its own `tmp_path` / `mktemp` folder or the lake cache's own folder, never into the shared lake
 (`trade_grain_stack.py` builds the trade-grain copy once per source hash in the cache). These files are listed in
 `ALLOWED` of `tests/test_lake_builds_cached.py`, which fails on any other test that builds, copies or subsets a lake. Nothing is parked or skipped for it.
 
@@ -313,13 +293,25 @@ paint timings) are masked.
 
 ### 3.15 The cached demo lake
 
+This is the **shared test lake**: the full demo lake of the saved test data, every dataset, ending `AS_OF` of `tools/lane_profile.py`
+(2026-11-06, fixed so the visual snapshots and the walk's pages are the same every day), with the committed exposure run
+(`--exposure committed`, `EXTRA` there).
+
 `tools/drillkit/lake_cache.py` builds a demo lake once per hash of what makes it: the committed test data, its generators, the lake code and the pack
-definitions (the working tree's edits included). The lake is under `<cache>/<hash>/`, where `<cache>` is `DRISHTI_LAKE_CACHE`, else
+definitions (the working tree's edits included). Section 3.12 says how tests read it. The lake is under `<cache>/<hash>/`, where `<cache>` is `DRISHTI_LAKE_CACHE`, else
 `<data>/tmp/lake-cache` (a drill keeps the newest three hashes). Set `DRISHTI_LAKE_CACHE` to one absolute folder for every checkout, worktree
 and drill on a machine, so the shared test lake (section 3.12) is built and kept once; a fresh clone without it uses its own `data/tmp/lake-cache`. Every test stack and check reuses it across runs; a build runs under a lock held across
-processes, so workers wait for it rather than repeat it. The build is `lake demo`'s default writer, the parallel Java loader of the exec jar.
+processes, so workers wait for it rather than repeat it. The build is `lake demo`'s default writer, the parallel Java loader of the exec jar. The hash covers what
+shapes the lake: the committed data and generators, the lake code, the loader host's source (`lake/drishti-lake-host/src/main`), the pinned Lake version and
+wheel digest, and the build options in the lake's name (exposure set, last date); never the bytes of a built jar, so rebuilding one commit finds the same lake. A
+build's own output, with the time of every table group, is kept as `BUILD.log` in the lake's folder, beside `delta/`.
 
-The browser tests read one of these, the shared test lake (section 3.12).
+**The gate's lake step.** `tools/drill.sh` builds or finds the ONE shared lake (`lake_cache.py shared`: every dataset, ending 2026-11-06, `--exposure
+committed`; the lake of `var_stack.shared_cache_folder()`, which the page walk of `container_smoke.py` reads too, not a subset of its own) alone, after the
+gate's build and before any lane. The build's CPU budget is `DRISHTI_LAKE_BUILD_THREADS` (a drill sets it from `DRILL_LAKE_THREADS`, default every CPU; unset
+outside a drill the build uses the machine's CPU count): `lake demo` runs `budget / 2` build processes (at most six), each with ONE loader JVM that loads every table it takes (`DrishtiLakeCli serve`: a job a line, a table a job; never a JVM a table), and `budget / jobs` writers each; the groups are taken largest first. Then the
+drill sets `DRISHTI_LAKE_NO_BUILD=1`: a lane never builds a lake, `lake_cache.demo_lake` raises when its lake is not built, and a console lane
+checks (`lake_cache.py check`) at its start and fails loudly when the shared lake is missing.
 
 The Java resolver's answers that the tools read (`tools/resolved.py`) are cached by their inputs under `<data>/tmp/resolved`, or under
 `DRISHTI_RESOLVED_CACHE` when it is set. The console tests' and the tools tests' `conftest.py` set it to the test run's own temporary folder
@@ -393,13 +385,15 @@ native maths and memory access, codecs, the store libraries); it starts once 20 
 
 ### 3.19 The page walk
 
-`drishti-console/tests/test_page_walk_browser.py` (helpers in `page_walk.py`) runs in every drill's browser lane. On a real server over the cached
-demo lake of `WALK_DATA` (the bank, its desks, the Murex and Endur trades and their VaR inputs, the exposure engine's committed run, the funds
-and the US equities, so the Trades, EXP, FUND and USEQ pages show data), with the capital-markets packs enabled and the Markets lens beside
-the four default ones, signed in as the administrator, it opens:
+`drishti-console/tests/test_page_walk_browser.py` (helpers in `page_walk.py`) runs in every drill's browser lane, in the **pristine phase**
+(marked `pristine`, with the visual snapshots: the drill runs `-m pristine` first, before any other test has saved anything on the server).
+On the lane's common server S1 (`tools/lane_profile.py` `auth`: the ONE shared lake with its connectors and its own lakes, every pack of the
+default distribution, the Markets lens beside the four default ones, the data inbox on), signed in as the worker's desk user (an
+administrator), it opens:
 
 - every page of `config/sitemap.yaml`: each menu item (an item with only a command opens `/go?q=<command> <GO>`), the in-context pages, Help's
-  sections and a few pages with a demo id (`/var?scope=BANK`, a desk);
+  sections and a few pages with a demo id (`/var?scope=BANK`, a desk), in four shards (`SHARDS`, every fourth page each), one `spread` test
+  each, so four workers walk side by side;
 - every link the top bar draws, in the full product and inside each lens, that the first walk did not open, and each lens's own home.
 
 A page fails on a 4xx or 5xx answer, a server error page (an alert naming a `DRS-5xxx` code or a server error), a browser console error
@@ -421,7 +415,7 @@ Run it alone:
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-python3 -m pytest -q drishti-console/tests/test_page_walk_browser.py      # starts its own stack
+python3 -m pytest -q drishti-console/tests/test_page_walk_browser.py      # on the lane's common server (started by the first test that asks)
 DRISHTI_PAGEWALK_BASE=http://<host>:<console port> python3 -m pytest -q drishti-console/tests/test_page_walk_browser.py   # a running console
 ```
 
@@ -430,10 +424,10 @@ DRISHTI_PAGEWALK_BASE=http://<host>:<console port> python3 -m pytest -q drishti-
 `drishti-console/tests/snapshot_pages.py` lists the key pages (`KEY_SNAPSHOTS`: Home and each lens's Home, the World page, the VaR explorer
 for the bank, a desk and a basket, Why it moved, the market-risk cube, the Pivot, a BI report, FRTB-SA, SIMM, exposure, Forms, Trades,
 Curves, FUND, USEQ, Connectors, Data loads, Upload, Data bindings, Cluster → Modules, Modules, Deploy, White label, Help, the Elements
-gallery and its Playground) in four groups (`GROUPS`: home, var, pages, admin), each captured by a file of its own
-(`test_snapshots_<group>_browser.py`) at 1366 and 1920 px, dark and light, on a server of that file's own over the walk's cached lake, and
-compared with its golden image in `drishti-console/tests/snapshots/<page>/<width>-<theme>.png` (helpers in `snapshots.py`). The four files
-run side by side on the lane's workers; the one file they replace took 19 minutes on one worker. `test_snapshot_groups.py` (a quick
+gallery and its Playground) in six groups (`GROUPS`: home, world, var, pages, data, admin; each file under 300 s), each captured by a file
+of its own (`test_snapshots_<group>_browser.py`, marked `pristine`) at 1366 and 1920 px, dark and light, on the lane's common server, and
+compared with its golden image in `drishti-console/tests/snapshots/<page>/<width>-<theme>.png` (helpers in `snapshots.py`). The six files
+run side by side on the lane's workers. `test_snapshot_groups.py` (a quick
 file check) holds the split honest: every key page in exactly one group, every group its own file, every golden a key page's.
 
 - **Captured when drawn.** A page is captured once it says it has drawn: its settled signal (`Drishti.settled`: every chart drawn and its
@@ -455,10 +449,6 @@ file check) holds the split honest: every key page in exactly one group, every g
   (`tolerance` per page in `KEY_SNAPSHOTS`). On a change the capture and a diff image (golden | capture | changed pixels in red) are
   written to `DRISHTI_SNAPSHOT_DIFFS` (default the test's temporary folder; the drill: `<data>/drill/snapshot-diffs/`, the re-run's in
   `snapshot-diffs/rerun/`, and the next drill keeps both in `<data>/drill/runs/<when>/`, so a difference is never lost to the clean-up).
-- **The VaR desk page** once differed by 0.21-0.23% in the drill only. The kept difference image showed the cause: the histogram's legend
-  was written by two answers racing (the headline's words, "VaR 99% (3rd worst)", and the P&L path's figures, "VaR 74.63m"), so a busy
-  machine changed which came last; the path's figures now always win (`drishti_var-explorer.js`), and the data versions are quieted.
-  The page is back to the default tolerance.
 - **The drill** lists every changed page from `<data>/drill/snapshots.jsonl` and the goldens refreshed in the commit under test. A changed
   page fails the drill unless its golden was refreshed in the same commit; the drill never refreshes them (`--update-snapshots` fails under it).
 
@@ -479,14 +469,12 @@ and readiness UP), **the VaR golden through the server's API** (`/api/v1/risk/va
 at the walk's fixed business date, against `tools/drillkit/container_smoke.json`), and four console pages through Chromium (Home, the VaR
 page until it marks itself painted, Help, Admin → Engines: each answers 200, settles and raises no page error). Both build and run use the
 host's network: no bridge and no virtual interface comes or goes, so the browser lane beside it never sees the network change (rule 8),
-and the lane no longer waits for the browser lane. About a minute with the images' layers cached (the console's Pyodide layer is fetched
+so the lane need not wait for the browser lane. About a minute with the images' layers cached (the console's Pyodide layer is fetched
 again only when its fetch script or the vendored libraries change).
 
 **How it keeps coverage.** What only containers can show (an image that does not build, a server or console that cannot start in its
 image, a wrong entry point, a missing file in the build context, a JRE module the code needs) fails the smoke test, which runs in every full
-drill and in every fix drill that touches the console, Java, `deploy/docker/` or the shared folders. Its first run found three such faults the
-old lane could not see: the console image still fetched the removed DuckDB-Wasm, the console could not write its data folder, and the
-server's JRE has no `jdk.random` (its retry jitter now comes from `ThreadLocalRandom`). The full in-container suite (every Testcontainers
+drill and in every fix drill that touches the console, Java, `deploy/docker/` or the shared folders. The full in-container suite (every Testcontainers
 test: the JDBC, MongoDB, Redis, Cassandra, Aerospike, Kafka, RabbitMQ, ActiveMQ, Iceberg, S3 and identity stores against real brokers)
 still runs, after the browser lane with its copy built while it runs, whenever the diff since the last release (`origin/main`) touches
 what it proves: the Dockerfiles or the build context, a pom (the JDK version, a native library, an image version), the Maven wrapper,
@@ -501,20 +489,21 @@ python3 tools/drillkit/container_smoke.py full-needed --base origin/main        
 
 ### 3.22 Fix drills
 
-`tools/drill.sh --fix` is the drill after a failed one. Every lane that passes records the commit it passed at in
-`<data>/drill/lanes-state.json`; a console lane that fails records the files that failed (a lane stopped by another's failure records
-nothing). A fix drill runs the gate, then (`tools/drillkit/drill_lanes.py fix`):
+`tools/drill.sh --fix` is the drill after a failed one. Every part (section 3.36) that passes records the commit it passed at in
+`<data>/drill/lanes-state.json`, keyed by part; a console part that fails records the files that failed (a part stopped by another's failure,
+or refused at its start, records nothing). A part is reached through its from-lane (`drill_parts.py`: E-console's is `browser`, N-java's
+`java-core`), so the lane rules below hold for parts unchanged. A fix drill runs the gate, then (`tools/drillkit/drill_lanes.py fix --parts`):
 
-- every lane that has not passed at an ancestor of HEAD (a pass on another branch does not count);
-- every lane that a path changed since its last pass can reach (`LANE_RULES`): the drill itself, `config/`, the test data, the shared
+- every part that has not passed at an ancestor of HEAD (a pass on another branch does not count);
+- every part whose from-lane a path changed since its last pass can reach (`LANE_RULES`): the drill itself, `config/`, the test data, the shared
   libraries and the console's own code reach every lane (Java and tools tests read the console's files); Java, poms and resources reach
   every lane that starts the jar; documents reach the lanes whose tests read them; the console's tests reach the console lanes;
   `deploy/docker/` reaches the containers; **a path no rule names reaches every lane**;
-- for a console lane that failed in some files: those files, plus every console test file the changes since can reach
+- for a console part that failed in some files: those files, plus every console test file the changes since can reach
   (`affected.py`, which selects the whole lane for any path it cannot place).
 
 It never skips a lane the commits touch; it pushes like a full drill when everything it ran passed. The release drill is the full one.
-`--lanes browser,java21` runs the gate and chosen lanes to verify (no push). `tools/drillkit/test_drill_lanes.py` holds the rules to
+`--lanes browser,java21` (or `--parts E-console,N-java`) runs the gate and the parts of those lanes, or those parts, to verify (no push). `tools/drillkit/test_drill_lanes.py` holds the rules to
 this: an unknown path reaches every lane, a pass on another branch does not count, an unknown diff reruns the lane, every lane name is
 the drill's.
 
@@ -524,28 +513,21 @@ the drill's.
 - **Reused gate.** When the gate passes it writes `<data>/drill/gate-passed.json` (the commit). `tools/drill.sh --lanes a,b` skips the gate, with
   one line saying so, when the marker names HEAD, no tracked file is changed, and the server jar (`lib/`) and the modules the gate built are
   still there (`tools/drillkit/gate_marker.py`); `--regate` runs it anyway. A full, fix or docs drill always runs the gate.
-- **`--staged`.** The browser lane runs alone, then the other lanes at once (`drill_lanes.py stages`); a loaded machine breaks browser tests, so the
-  two never overlap. Tracked files a stage changed are reset (and listed) before the next; a stage is refused while a tracked file stays
-  changed. A failed stage stops the later ones unless `--keep-going`. No push.
-- **One stage, by priority (the default).** Every lane starts at once after the gate; the browser lane at normal priority, the other console lane,
-  the tools' lanes, the containers, anywhere and drop-in lanes at nice 5, the Java lanes at nice 10 (their test forks inherit it). `--staged`
-  stays for a machine that cannot carry them together.
-- **Worker sizing.** Defaults by the machine: browser `max(2, CPUs/3)` at most 12, other `max(2, CPUs/4)`, each tools lane `max(2, CPUs/6)`
-  (24 CPUs: 8, 6 and 4); the browser workers share the lane servers (3.32). `DRILL_BROWSER_WORKERS`, `DRILL_OTHER_WORKERS` and
-  `DRILL_TOOLS_WORKERS` override, and the drill prints which it used.
-- **The tools' lanes.** Each is one pytest session under pytest-xdist (`--dist loadfile`, the files longest first by the recorded durations,
+- **Parts, not lanes.** After the gate the drill runs its parts through one admission loop (section 3.36). A part's priority on the machine follows its kind: the Java parts at nice 10 (their forks inherit it), the
+  fillers at 5, the rest at 0.
+- **Worker sizing.** Each part carries its workers (pytest workers or Java forks) and with them its threads and GB (`drill_parts.py`;
+  `DRILL_PART_<NAME>_WORKERS` scales a part, `_THREADS` and `_GB` set one). The light drill keeps `DRILL_OTHER_WORKERS` and
+  `DRILL_TOOLS_WORKERS` (by the machine: other `max(2, CPUs/4)`, tools `max(2, CPUs/6)`).
+- **The tools' parts.** Each is one pytest session under pytest-xdist (`--dist loadfile`, the files longest first by the recorded durations,
   `drill_plan.py order`); every test writes to its own `tmp_path`, so a test that is not parallel-safe is fixed, never serialised.
-- **Budgets.** `drill_plan.py budgets` holds each lane's wall budget (the 50-minute drill: gate 420 s, browser 2100 s, other, tools-a and tools-b
-  600 s each, Java 2400 s, total 3000 s; `DRILL_BUDGET_<LANE>` overrides). The drill prints the plan when the lanes start and names every lane
-  over its budget at the end (a report, not a failure); `tools/drill.sh --plan` prints the plan and runs nothing.
-- **One memory budget.** The lanes that start at once share one budget (`DRILL_MEMORY_GB`, default 48 GB of the 61 GB machine): each lane's
-  share is in `drill_plan.py LANE_GB` (`DRILL_GB_<LANE>` overrides) and the plan prints the sum; the browser lane's share is a ceiling
-  (`DRILL_BROWSER_MAX_GB`, default 16): no browser test starts while the lane's processes hold more. java25 starts after the browser lane, as
-  the Testcontainers tests do.
-- **The Java 21 split.** `DRILL_JAVA_CORE_ARGS` and `DRILL_JAVA_IT_ARGS` (Maven arguments; `DRILL_JAVA_<X>_GOALS`, default `clean verify`) run
-  the Java 21 verify as two concurrent lanes, `java-core` and `java-it`, each in a copy of its own, in place of `java21`.
-- **No tracked file written.** At its end the drill lists every tracked file it changed (or reset between stages) and fails.
-  `tools/drillkit/test_drill_staging.py` holds the rules for the first three.
+- **Budgets.** Each part has a wall budget (`drill_parts.py`; the drill names every part over it at the end, a report, not a failure; the
+  drill's total stays `drill_plan.py budgets`, 3000 s). The threads and GB are budgeted by window (`drill_plan.py windows`, section 3.36):
+  over 22 threads or 40 GB the drill refuses to start, and `tools/drill.sh --plan` prints the parts and the windows and runs nothing.
+- **The Java parts.** N-java, E-java, P-java, O-java and T-java each run their classes (`drill_parts.py java-runs`) in a copy of the committed
+  tree made from the gate's build: the reactor's `target/` folders are copied (not the run folders), and Maven runs only
+  `test-compile surefire:test` with `-Dmaven.compiler.useIncrementalCompilation=false`, so nothing is compiled again.
+- **No tracked file written.** At its end the drill lists every tracked file it changed and fails.
+  `tools/drillkit/test_drill_staging.py` holds the reused gate's rules, `tools/drillkit/test_drill_parts.py` the parts' and the admission's.
 
 ### 3.23 Shared read-only servers
 
@@ -571,32 +553,9 @@ The browser-rules test (`test_browser_rules.py`, rule 4) is unchanged: every ser
 The drill builds a class-data archive once, after the gate (`tools/drillkit/server_cds.py build`: the jar extracted by Spring Boot's tools
 jar mode, one start until the server answers, its loaded classes written at exit; about 20 s), and every server a browser test starts
 through the pool maps it (`DRISHTI_TEST_SERVER_CDS`; `wb_live.launch`): the same classes from the same jars, read from the archive.
-Measured on an idle machine: 9.4 s from start to the first answer from the jar, 6.6 to 7.2 s from the archive (the nested jar with a
-dynamic archive only reached 8.8 s). A mismatched or missing archive is ignored (`-Xshare:auto`), so a server always starts. Spring AOT was
+A mismatched or missing archive is ignored (`-Xshare:auto`), so a server always starts. Spring AOT was
 not adopted: the module host registers beans at run time from each module's package, which an ahead-of-time bean graph cannot know.
-A scratch server is stopped with 3 s to exit, then killed: its graceful shutdown waited for requests still open (a page's live channel)
-and took the full 15 s the tests allowed on every VaR file.
-
-### 3.25 The ten slowest browser files
-
-From the last drills' recorded timings (`<data>/drill/timings-browser.json`, 3 workers beside the Java verify), and what each spent its
-time on:
-
-| File | Seconds | Why |
-|---|---:|---|
-| `test_mr_cube_browser.py` | 1,277 | built its own VaR demo lake (`lake demo`, about 3 minutes) instead of the cached one; six tests computing the cube per desk and risk class; its re-run built the lake again (566 s). Now on the cached lake. |
-| `test_page_snapshots_browser.py` | 1,129 | 132 captures in turn on one worker, each after a 1 s recapture and up to 10 s of network idle. Now four files on the drawn signal. |
-| `test_var_explorer_browser.py` | 1,043 | 15 tests on one VaR server over the trades' lake; the engine's first answers under a busy lane. |
-| `test_embed_elements_browser.py` | 628 | 35 tests run once per browser engine on one host (listed in `tools/drill-budgets.txt`). |
-| `test_stress_window_browser.py` | 509 | one test; its server and the stressed window over every scenario date. |
-| `test_page_walk_browser.py` | 465 | every sitemap page and link, each lens and distribution, in turn (cannot be spread). |
-| `test_var_regulatory_browser.py` | 397 | four tests over a year of official records the server captures at start. |
-| `test_news_browser.py` | 342 | four server starts, one per test (the news stack's baseline in `test_browser_rules.py`). |
-| `test_render_parity_browser.py` | 289 | the render suites' parity pages. |
-| `test_funds_browser.py` | 262 | its own server and console over the funds pack's lake. |
-
-Across the lane: every VaR server's stop waited 15 s, and every start about 9 s idle and 20 to 40 s under the drill's load; the lane ran on
-3 workers because the sizing reserved the other lane's 8 GB beside the Java verify's 20 GB.
+A scratch server is stopped with 3 s to exit, then killed: its graceful shutdown waits for requests still open (a page's live channel).
 
 ### 3.26 Why each speed-up keeps coverage
 
@@ -749,6 +708,161 @@ The routes the lane calls are one table, `api` in `tools/drillkit/dropin.json`; 
 tools/drill.sh --lanes dropin --no-push    # the lane alone, through the drill
 ```
 
+### 3.34 Browser files with a server of their own
+
+Every query and view-only browser test runs on **one common server per lane**; a file keeps a server of its own only when it changes
+server-wide state (module, engine or pack switches, admin settings, the sign-in mode, restarts, data the other files read) or when a
+setting is fixed at the server's start. Such a file is listed with its reason in `drishti-console/tests/own-browser-servers.txt`, one
+line a file; the guard `drishti-console/tests/test_own_servers.py` (a quick file check) fails a file that starts a server of its own and is
+not listed, a stale entry, an entry without a reason, and more entries than the list's `ceiling:`, which only goes down. A file that
+starts an own server for a group (`wb_live.own_group_stack`: the files carry `xdist_group("own-<name>")`) shares it with the group; an
+own server takes one of the three own slots (`lane_servers.slot("own", 3)`, `wb_live.OWN_SLOTS`).
+
+A new browser file asks the lane's server (`wb_live.lane_stack`, or `var_server(shared=True)` for a VaR reader) and names every item it
+makes with `browser_harness.unique(request, name)`. A file whose tests change server-wide state on that server is marked `serial`
+(section 3.32).
+
+### 3.35 Tools tests and servers
+
+The tools lanes are clients of the drill's ONE shared lake and, when a test needs a running server, a token client of the common server S1
+(profile `auth` of `tools/lane_profile.py`: a token signed with the profile's `TOKEN_SECRET` as a cast user). A tools test starts a server
+or builds a lake of its own only when the start, or what it writes, is the test: the data inbox (`test_lake_tools_e2e_server.py`, whose data
+folder and lake are the subject), a start refused before any JVM (`test_launch.py`, `test_matrix_start.py`), the first-run end to end (opt-in only,
+never in a lane) and a lake builder on a tiny lake of its own under `tmp_path` (`tools/drillkit/lake-writers.txt`
+lists them). One-shot command JVMs (`sutra lint`, `module`, `resolve`, `tables check`) are not servers.
+
+**The guard.** `tools/test_own_tool_servers.py` (a quick file check, the console's `test_own_servers.py` for `tools/`): an AST scan finds a
+`Popen` of a `-jar` command (a server JVM), the literal words `start server|all|node|cluster` in one call and `lake demo`; each such file is
+in its `OWN` table with the reason, a ceiling that only goes down (`CEILING`), and a file with a server JVM takes one of the three own
+slots. The scan reads words, not a run, so a mocked start is not one.
+
+**The registry reaches every test.** `DRISHTI_SERVERS_DIR` (the drill's ONE registry) and `DRISHTI_LAKE_NO_BUILD` are harness variables
+(`tools/testenv.py` `HARNESS_KEEP`): the conftests' scrub of the caller's `DRISHTI_*` leaves them, so a lane uses the drill's registry and
+never builds a lake.
+
+**Memory and time.** A tools lane's cost is its files' work, not servers: JVMs at once stay few (each file's JVMs have an explicit heap,
+section 3.37), and a file over the lane's budget is split or listed in `tools/drill-budgets.txt` with its reason.
+
+<a id="336-parts-and-admission"></a>
+### 3.36 Parts and admission
+
+**Parts.** A part is the tests of one kind that need the same servers (`tools/drillkit/drill_parts.py`, data, not lists):
+
+| Part | Servers | What is in it (derived) | Window |
+|---|---|---|---|
+| G (the gate) | - | tests marked `static`; the docs and help console files; `testing/drishti-it` and the rule classes the gate's build runs | G |
+| E-pristine | S1 | marked `pristine`, or importing `snapshot_pages` / `snapshots` or the walk (`page_walk.sitemap_addresses`): shipped content only | W1 |
+| P-console, P-java | S1 + S2 | `lane_stack(profile="in-tree")`; modules-it classes on `PackagedServer.shared(Profile.IN_TREE)` (through their helpers); after E-pristine | W1-W2 |
+| O-console, O-java, O-tools, O-anywhere, O-dropin | own slots | `own-browser-servers.txt`; `own-test-servers.txt` (every reason but timing); `test_own_tool_servers.py` OWN; the release from another folder; the drop-in test | W1-W3 |
+| N-java | - | every other Java class (the gate's, the timing tag and Testcontainers left out); modules-it classes with no server | W1 |
+| E-console, E-java | S1 | every other browser file (`drill_plan.classify`); modules-it classes on `Profile.OPEN` only | W2 |
+| N-console, N-tools, L-tools | - | every other console file; every other tools test (with the compute SDK and `deploy/aws`); `tools/drillkit/lake-writers.txt` | fillers |
+| J25, C-containers | - | the Java 25 re-run (`tools/drill-java25.txt`); the images' smoke test and the Testcontainers classes | fillers |
+| X-console | S1 | tests marked `serial` in the S1 parts' files: one at a time, after every S1 client | W3 |
+| V-console | S2 (var-all) | `lane_stack(profile="var-all")`: S2 restarted as var-all after every in-tree pair | W3 |
+| T-java | - (servers stopped) | the Java tag `timing` (class or method): alone, last | W4 |
+
+A file whose tests split by mark counts once per segment (`static` to G, `serial` to X, `timing` to T, the rest to its part). **The guard**
+(`tools/drillkit/test_drill_parts.py`, a quick file check): every tracked test source (`test_*.py`, `*Test.java` / `*Tests.java`) is in
+exactly one unit and every unit's segments in a part; none or two fails, as does a stale `lake-writers.txt` entry. `drill_parts.py table`
+prints the parts with their members' counts; `members`, `marks`, `java-runs` give what a part runs.
+
+**Budget by window.** `drill_plan.py windows`: per window the threads and GB of its committed parts (fillers only fill room), plus the servers
+held (S1 3 threads / 9 GB, S2 1.5 / 5, the three own slots 3 / 6) and the owner's stack, found by
+its listening ports (18480, 18791, 18792, 17480), measured and budgeted at least 8 GB / 2 threads. Over 22 threads or 40 GB in any window the
+drill refuses to start (`DRILL_MAX_THREADS`, `DRILL_MAX_GB`). A part with no members holds no room.
+
+**The gate's refusals.** The shared lake is verified, never built (`lake_cache.py check`; `DRILL_BUILD_LAKE=1` builds it); HEAD, the server
+jar's digest and the lake's hash are pinned (`drill_parts.py pins write`) and re-checked at every part's start (a change refuses that part);
+S1 (`auth`) and, for a console in-tree part, S2 (`in-tree`) are warmed through `wb_live.lane_stack` (`tools/drillkit/drill_warm.py`), in the
+drill's one registry (`DRISHTI_SERVERS_DIR`), held by the drill's pid; one that does not answer in 180 s refuses the drill; every console and
+tools part is collected at its marks, and one that errors or collects nothing refuses the drill.
+
+**Admission** (`tools/drillkit/admission.sh`, `drill_admit.py`). Every 5 s: ended parts are reaped (`<data>/drill/parts/<part>.rc`), a part
+that wrote `<part>.abort` is stopped by its process group, and the next parts start: a part starts once the parts of its `after` have ended
+and its threads and GB fit (22, 40) beside the servers still needed and the owner's stack, by priority; a lower part never takes room a
+higher ready one waits for, and a filler never takes room any E/P/O/X/V part still to start needs; T starts alone. Each part runs in a process
+group of its own (`set -m`), with its own log `<data>/drill/part-<part>.log`. Before V: S2 in-tree stopped (`lane_servers.py stop-one`) and
+S2 var-all warmed; before T: every server stopped. `tools/drill.sh --dry-run` (or `bash tools/drillkit/admission.sh --dry`) runs the loop
+with each part sleeping its budget / 60 s, the monitor for real.
+
+**Stop rules** (`drill_monitor.py guard`, `<data>/drill/parts/monitor.json`). Load1 over 26 for 3 minutes or under 12 GB available: no part is
+admitted (and no part starts that would leave under 12 GB). Over 32 for 5 minutes or under 8 GB: the lowest running part (never the only
+one) is stopped by its process group and queued again; it resumes from the journal; stopped twice, it fails. **The JVM count**: more than
+2 + 3 server JVMs of the drill (its working folder or command line under the repository, the copies or the drill's temporary folder; the
+owner's stack never counts) fails the part that started the extra one (`DRILL_JVM_LIMIT`). **Set-up errors**: 3 in a row
+(`DRILL_SETUP_ERRORS_MAX`) abort the part (the `drill_timings` plugin writes `<part>.abort`).
+
+<a id="337-memory-per-test-file"></a>
+### 3.37 Memory per test file
+
+Every file of the tools lanes and the other console lane runs under a memory ceiling: `tools/drillkit/drill_memory.py` (`-p drill_memory`)
+samples, every 0.2 s, the resident memory of the pytest process and of every process it started, and charges the peak to the file it runs
+(less what earlier files left in that worker). A file above **2 GB** fails at its last teardown; `tools/drillkit/memory-ceilings.txt` lists
+the few files allowed more, each with its measured peak and its holder, a list that may only shrink (cap 4 GB, `test_drill_memory.py`). The
+drill writes each lane's peaks to `memory-<lane>.jsonl`; the browser lane records only.
+
+How a test keeps within it:
+
+- **Worker processes start fresh** (`spawn`, never a fork of a pytest worker that already holds pages) and **stream** their files line by
+  line (`tools/testdata/sample_docs.py`); a tar member is streamed through `tarfile` and `gzip`, never read whole (`feedfiles.Part.open`).
+- **One date at a time.** The VaR generator's per-date demos are held one at a time, their rows as JSON lines (`make_var_data.LazyDemos`).
+- **The lake's loader JVMs** run at 1 GB (their writers stream within half of it) and the staging pool is sized from the build's CPU
+  budget, not the machine's CPU count (`tools/lake/demo.py`).
+- **Every JVM a test or a tool starts has an explicit heap and temp folder.** The Maven test forks run `-Xmx${drishti.test.heap}` (2g) with
+  `-Djava.io.tmpdir=target/tmp`; `ChildJvm` adds `-Xmx256m` and the fork's temp folder; `java_cmd` adds `-Xmx1536m` unless the caller names
+  one (`DRISHTI_JVM_DEFAULT_HEAP`). `JvmStartsBoundedTest` (poms and test sources) and `test_java_launch_guard.py` hold it. The hand-run
+  benchmarks (`VarScaleBenchmark`, `VarTierBenchmark`, `ExposureTierBenchmark`) take `-Ddrishti.test.heap=<their heap>` on the Maven line.
+- **No `/tmp`.** A Python test session's temp folder is never the machine's `/tmp` (`tools/tmpguard.py`), and no code names `/tmp`
+  (`test_tmpguard.py`, with its reasoned exceptions).
+
+<a id="338-tests-written-first-red-on-purpose"></a>
+### 3.38 Tests written first, red on purpose
+
+A test that defines what a fix must make green can be committed before the fix, red. It is never weakened and never skipped silently:
+
+- `@ExpectedRed(blocker = "<id>", because = "...")` (drishti-testkit) names the finding it waits for and what is missing. It carries the
+  JUnit tag `i9b-red`.
+- The parent pom's surefire leaves the tag out (`drishti.surefire.excluded` = `timing,i9b-red`), so the build stays green;
+  `-Ddrishti.i9b.red=true` runs ONLY the red tests (profile `i9b-red-tests`): `./mvnw -pl <module> -Ddrishti.i9b.red=true test`.
+- `ExpectedRedTest` (drishti-it) holds `testing/drishti-it/src/test/resources/expected-red.txt`: every annotated file with its blockers, and
+  `ExpectedRedTest.CEILING`, which only goes down (0 when nothing waits). The change that fixes the finding removes the annotation and the
+  line, lowers the ceiling, and runs the test green.
+
+### 3.39 The microkernel guards: how they work
+
+The architecture guards of the microkernel (the table is in [MICROKERNEL.md section 6](MICROKERNEL.md); it is not repeated here) are tests
+in `testing/drishti-it` that scan the source for one rule each and compare what they find with a **baseline**:
+
+- `testing/drishti-it/src/test/resources/guards/<id>.baseline` lists today's violations, one per line. A guard passes when what it finds
+  equals the baseline: a violation not listed is **new** (fix it, never add it); a listed line no longer found is **stale** (delete it).
+  Baselines only shrink.
+- `guards/ceilings.txt` records each baseline's size (`mk-g<n>=<count>`); `GuardBaselinesNeverGrowTest` fails a baseline longer than its
+  ceiling. Lower the ceiling when a baseline shrinks.
+- A baseline is recorded once, on purpose, in review: run the guard with `-Dguards.record=true` (`GuardBaseline`,
+  `testing/drishti-it/src/test/java/com/ash/drishti/it/GuardBaseline.java`) and read the diff. The same switch regenerates the guards table
+  of MICROKERNEL.md (`MicrokernelDocTest`).
+- The same shape holds the other ratchets: the own-server lists (sections 3.34, 3.35), `OwnTestServersTest.CEILING`,
+  `ExpectedRedTest.CEILING`, the duplicate-code baseline (`tools/cpd/baseline.txt`, duplicated lines per language: java, javascript and
+  python, held by `tools/test_duplicates.py`) and `memory-ceilings.txt`. A ratchet falls when its cause is fixed and never rises.
+
+### 3.40 Fault cases
+
+The host's behaviour on a failing part is proved by tests that make a part fail, in `testing/drishti-modules-it/src/test/java/com/ash/drishti/it/`:
+
+- **`EngineFaultsTest`** starts an own server (boot) with a test-only engine whose `init` hangs. The server becomes ready; that engine ends
+  `failed` with `ENG-1017` ("did not start within"), inside its configured start bound; its healthy neighbour answers and Admin's health
+  answers. The fault engines (`engine-fault`, which hangs in `init` or `start` when told and faults an ask as its `fault` parameter says,
+  and `engine-fault-ok`) are built by the test itself (`EngineFaultJar` in drishti-testkit compiles its sources into
+  `engine-fault-1.0.0.jar` in the test's own folder) and dropped into `lib/engines`; The same server holds the fault modules (`fault`, `faultok`: `ModuleFaultDmod` in
+  drishti-testkit packs them into `.dmod` files in the test's own `modules` folder) for F10, a route that throws an `Error` (contained,
+  counted, taken out for a 5 s cool-down and back). `NoFaultEngineShippedTest` keeps the JAR and the modules out of everything the build
+  ships. A host-level variant is `FaultHome` in drishti-engine-host.
+- **`PackagedPackLifecycleTest`** (own server, run-time change) suspends and resumes a pack and checks the VaR answer is the same bit for
+  bit, the audit rows `pack-suspend`, `pack-resume` and `pack-suspend-refused`, and a lifecycle graph with no cycle. It also switches the
+  market-risk engine off while asks run: the asks drain before the engine unmaps, each answer is a figure or a refusal in words (never a
+  server error), and the engine answers again when switched on.
+
 ## 4. Numbers to hold
 
 | What | Number |
@@ -761,37 +875,12 @@ tools/drill.sh --lanes dropin --no-push    # the lane alone, through the drill
 
 ## 5. Validation
 
-The plan: the whole browser lane run three times on the redesign, each compared with develop's lane run on the same machine with the
-same workers: the same tests pass and fail (each difference listed with its cause), no new flaky test, and the wall time, the
-worker-time per file and the memory peaks recorded here and in [BENCHMARK.md section 18](../admin/BENCHMARK.md#18-the-browser-test-lane).
-
-Measured so far, on the release machine while other jobs shared it (load average about 25 on 24 threads):
-
-| Check | Before | After |
-|---|---|---|
-| the 32 parity tests of the edge cases and captured views (128 pages), one process | 168.7 s | 59.0 s (181.9 s one page at a time) |
-| one parity page, one at a time | 1.43 s | 1.16 to 1.24 s |
-| one console render page, one at a time (the pack parse fixed) | 2.65 s | 1.14 s, before the signal and the reused contexts |
-| both render suites (485 tests), 4 workers, the pack views bound by one server | 2,704 s of work on one worker each | 353 s wall (469 passed, 16 skipped: Sutras the preview does not bind, a stand-in without layout mode) |
-| the edge-case and behaviour tests of both render suites | | 56 passed, as on develop |
-
-**The whole lane, three runs** (2026-11-05, the same machine, 163 browser files, 1,625 tests, 9 workers as `drill_plan.py workers`
-chose from the memory available with 16 GB reserved; the owner's three-node stack running beside it, no Java verify):
-
-| Run | Wall | Work (files' seconds together) | Slowest files (seconds of work) | Failed | Lowest memory available | Lane's peak |
-|---|---:|---:|---|---:|---:|---:|
-| 1 | 1,515 s | 13,444 s | render console 1,070, MR cube 738, embed elements 528, render parity 496, page widths 418 | 2 | 12.4 GB | 35.6 GB |
-| 2 | 1,735 s | 15,420 s | render console 1,150, MR cube 884, embed elements 558, render parity 551, page widths 481 | 3 | 10.8 GB | 35.9 GB |
-| 3 | 1,554 s | 13,848 s | render console 913, MR cube 834, embed elements 569, page widths 472, VaR currency 460 | 2 | 14.0 GB | 36.0 GB |
-
-The last drill's browser lane on develop (by file, 3 workers, beside the Java verify): 3,654 to 3,768 s. Every failure passed when its
-file ran alone: the write-back test (also failed in develop's drill), the Drishti\*net stack failover (a navigation under a loaded
-machine) and the refresh test (fixed: it read the freshness label after a fixed pause; it now waits for it). The lane's peak at 9
-workers was about 4 GB a worker (18 to 19 server JVMs, 81 Chromium processes, 18 pytest processes), so the sizing
-budgets 4 GB a worker (`PER_WORKER_GB`). Each drill keeps the previous runs' logs and failure lists in `<data>/drill/runs/<when>/`
-(the last 20), so a flake's traceback is still there after the next run. The drill's Java 21 run hides Docker while the browser lane
-runs; the containers lane boots the images on the host network beside it (section 3.21), and the container tests (every test class
-using Testcontainers), when the diff needs them, run once the browser lane has finished (rule 8).
+A change to the harness is validated by running the whole browser lane on the machine it targets, before and after, with the same workers:
+the same tests pass and fail (each difference listed with its cause), no new flaky test, and the wall time, the worker time per file and
+the memory peaks are recorded in [BENCHMARK.md section 18](../admin/BENCHMARK.md#18-the-browser-test-lane). Each drill keeps the previous
+runs' logs and failure lists in `<data>/drill/runs/<when>/` (the last 20), so a flake's traceback outlives the next run. The drill's Java 21
+run hides Docker while the browser lane runs; the containers lane boots the images on the host network beside it (section 3.21), and the
+container tests (every test class using Testcontainers), when the diff needs them, run once the browser lane has finished (rule 8).
 
 ## 6. Rules for browser tests
 
@@ -827,6 +916,8 @@ old pauses and starts in the test's `BASELINE`, which may only go down.
 
 ### Running tests from an IDE
 
+IntelliJ runs the Java tests, PyCharm the Python ones, VS Code either (the checked-in launchers and their setup are in [IDE_GUIDE.md](../guides/IDE_GUIDE.md)). The Java tests' roots:
+
 A Java test never reads the folder the JVM started in. It asks `TestRoots.repo()` (the repository) and `TestRoots.module()` (its own module),
 both absolute (`com.ash.lake.tck.TestRoots`, Drishti Lake's test kit, a test dependency every module inherits). Maven's surefire sets
 `lake.repo.root` and `lake.module.root`. Anywhere else (IntelliJ's own runner) they come, in this order, from an explicit `-D`, then the settings file named by
@@ -851,13 +942,6 @@ ones with the rule tests; a new path from the working folder fails the gate.
   consoles and pytest processes with their resident memory and the machine's available memory; `summary m.csv` prints the peaks.
 - `pytest --durations=60 --durations-min=5` lists the slowest set-ups (a module fixture's start is its first test's set-up).
 
-## 8. Next candidates
-
-- `test_embed_elements_browser.py` and `test_mr_cube_browser.py`: their stack is built once per file; a session stack per worker
-  through the pool would let their tests spread (the MR cube now reads the cached lake, section 3.25).
-- The files that start the same signed-in server (`DRISHTI_SECURITY_ENABLED`, the test token secret) could ask with `shared=True` once
-  each is shown to leave the server as it found it.
-
 ## 9. Manual QA
 
 Beside the automated harness, the manual QA of an installation (deploy, verify every part, the per-OS checklist, a cluster of three, and the
@@ -876,25 +960,21 @@ Proprietary and confidential. Unauthorised copying, use or distribution is prohi
 guides' data tables (`guide_data.py`), Knowledge glossaries (`knowledge.py`), UNDER_CONSTRUCTION, the docs and tutorial indexes (from
 help.yaml), the connector table (from plugin READMEs), the README's numbers (`code_volume.py`), screenshots (`tools/docs/screenshots.py`).
 
-**Hand-written:** the 23 guides, the 22 tutorials, the Knowledge primers' prose, the concepts parts of CONFIGURATION and RACHANA_REFERENCE,
+**Hand-written:** the guides, the tutorials, the Knowledge primers' prose, the concepts parts of CONFIGURATION and RACHANA_REFERENCE,
 everything internal.
 
-**Gates to add** (in the docs gate beside the existing help, links, rot, placeholders, settings, error-code and image tests):
+**Gates** (`drishti-console/tests/test_docs_gates.py` beside the help, links, rot, placeholders, settings, error-code and image tests):
 
 | Gate | Fails when |
 |---|---|
-| Feature register | `config/docs-features.yaml` (planned) (feature, guide, tutorial, domain, lenses, budget) and the files disagree; a feature without exactly one guide and one tutorial (or `tutorial: after <release>`) |
-| Count caps | guides > 24, tutorials > 23, reference > 10, contracts > 30, knowledge > 5, Help entries > 65 |
-| Page budgets | a guide or tutorial over its budget by more than 10% |
-| One home for data | a field table or JSON record of a contract kind outside `docs/contracts/` (tutorial outputs excepted) |
-| One home for settings, endpoints, functions | a `drishti.*` default, an endpoint table or a function table outside its reference |
-| No repeated prose | the same 40-word run in two user documents |
+| Feature register | `config/docs-features.yaml` (feature, guide, tutorial, domain, lenses, budget) and the files disagree; a feature without exactly one guide and one tutorial (or `tutorial: after <release>`); a guide or tutorial on disk not in the register |
+| Count caps | guides, tutorials, reference pages, Knowledge pages or Help's listed pages over their cap (`CAPS`) |
+| Customer text | version history ("since 2.x", "(2.9.x)") in a feature's guide or tutorial or a Knowledge page |
+| Help is user docs only | a Help entry pointing under `docs/architecture/`; a listed page's domain disagreeing with the register |
+| Architecture holds what is built | a document under `docs/architecture/` whose status line says "design, not built" or "proposed"; a document under `docs/plans/` that is built or finished (fold it into a guide and delete it) |
 | Stale generated sections | any generator's `--check` |
-| Customer text | version history ("since 2.x", "(2.9.x)"), defect words, links to internal docs from Help pages |
-| Help is user docs only | a Help entry pointing under `docs/architecture/`; an entry without domain and lens |
-| Executable tutorials | a tutorial's command-line block fails against the demo lakes (run once per release before drill 1) |
 
-Gates land first in warn mode and switch to fail at the end of g.
+A guide or tutorial over its line budget by more than 10%, and contract pages over their planned count, are warnings the summary lists.
 
 ## Connector files of the tests
 

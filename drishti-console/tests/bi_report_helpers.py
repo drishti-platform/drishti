@@ -16,7 +16,8 @@
 reading what a chart really drew (ECharts instances, not pixels), clicking a mark by its coordinates, and the policy-violation listener."""
 import re
 
-from bi_report_stack import CONSOLE_URL, PASSWORD
+import bi_report_stack  # the console the stack started (bi_report_stack.CONSOLE_URL: the lane's, or an own stack's)
+from bi_report_stack import PASSWORD
 
 VIOLATIONS = "window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI + ' at ' + e.sourceFile + ':' + e.lineNumber + ' ' + (e.sample || '')));"
 
@@ -47,7 +48,7 @@ def sign_in(browser, user, next_path="/bi/catalogue", **ctx):
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(CONSOLE_URL + "/login?next=" + next_path)
+    page.goto(bi_report_stack.CONSOLE_URL + "/login?next=" + next_path)
     page.fill("#lu", user)
     page.fill("#lp", PASSWORD)
     page.click("button[type=submit]")
@@ -84,7 +85,7 @@ def pick_in_dropdown_slicer(page, vis, value):
 
 
 def open_report(page, report_id, path=""):
-    page.goto(f"{CONSOLE_URL}/bi/r/{report_id}{path}")
+    page.goto(f"{bi_report_stack.CONSOLE_URL}/bi/r/{report_id}{path}")
     page.wait_for_selector("[data-ready=yes]", timeout=30000)
 
 

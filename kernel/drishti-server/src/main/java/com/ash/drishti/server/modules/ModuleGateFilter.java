@@ -18,6 +18,8 @@ package com.ash.drishti.server.modules;
 import com.ash.drishti.registry.AccessRegistry;
 import com.ash.drishti.registry.Subject;
 import com.ash.drishti.kernel.api.security.Principal;
+import com.ash.drishti.module.runtime.Contributions;
+import com.ash.drishti.server.modules.host.ModuleCallGuard;
 import com.ash.drishti.server.security.RequestPaths;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
@@ -30,6 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -46,14 +49,21 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
 
     private final AccessRegistry registry;
     private final Predicate<String> loaded;
+    private final Supplier<ModuleCallGuard> guard;
 
     /**
      * @param registry the access registry (which module answers a path, and why it is off)
      * @param loaded   whether a module's code was loaded at this server's start
      */
     public ModuleGateFilter(AccessRegistry registry, Predicate<String> loaded) {
+        this(registry, loaded, () -> null);
+    }
+
+    /** As above, with the module call guard (null from the supplier: none): a module's routes that failed refuse, and a fault is answered. */
+    public ModuleGateFilter(AccessRegistry registry, Predicate<String> loaded, Supplier<ModuleCallGuard> guard) {
         this.registry = registry;
         this.loaded = loaded;
+        this.guard = guard;
     }
 
     @Override
@@ -73,7 +83,32 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
             problem(res, r.get());
             return;
         }
-        chain.doFilter(req, res);
+        String path = RequestPaths.routed(req);
+        ModuleCallGuard g = guard.get();
+        Optional<String> owner = g == null ? Optional.empty() : g.moduleOfPath(path);
+        if (owner.isEmpty()) {
+            chain.doFilter(req, res);
+            return;
+        }
+        Optional<ModuleCallGuard.Fault> f = g.route(owner.get(), req.getMethod() + " " + path, () -> chain.doFilter(req, res));
+        if (f.isPresent() && !res.isCommitted()) {
+            res.reset();
+            ModuleCallGuard.Fault x = f.get();
+            problem(res, new Refusal(x.status(), x.code(), x.status() == 503 ? "module failed" : "module fault", x.words(), "module", owner.get()));
+        }
+    }
+
+    /** A call into a module from the kernel's typed operations: through the call guard when there is one. */
+    public <T> T guarded(String module, String what, Supplier<T> body) {
+        ModuleCallGuard g = guard.get();
+        return g == null ? body.get() : g.run(module, Contributions.Surface.ROUTE, what, body);
+    }
+
+    /** The module's routes are out (the call guard took them out): the refusal the route answers, empty when they answer. */
+    private Optional<Refusal> failed(String module) {
+        ModuleCallGuard g = guard.get();
+        return g == null ? Optional.empty() : g.refused(module, Contributions.Surface.ROUTE)
+                .map(f -> new Refusal(503, f.code(), "module failed", f.words(), "module", module));
     }
 
     /**
@@ -85,6 +120,13 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
         Optional<String> module = registry.moduleOfApi(path);
         if (module.isPresent() && !loaded.test(module.get())) {
             return Optional.of(off(module.get()));
+        }
+        Optional<String> failedModule = guard.get() == null ? Optional.empty() : guard.get().moduleOfPath(path);
+        if (failedModule.isPresent()) {
+            Optional<Refusal> f = failed(failedModule.get());
+            if (f.isPresent()) {
+                return f;
+            }
         }
         Optional<String> function = registry.functionOfApi(path);
         if (function.isEmpty()) {
@@ -107,14 +149,16 @@ public final class ModuleGateFilter extends OncePerRequestFilter {
 
     /** The gate's rule for a module by its id: a module the registry knows that is not loaded here refuses as its API does. */
     public Optional<Refusal> verdictOfModule(String id) {
-        return registry.module(id).isPresent() && !loaded.test(id) ? Optional.of(off(id)) : Optional.empty();
+        if (registry.module(id).isPresent() && !loaded.test(id)) {
+            return Optional.of(off(id));
+        }
+        return failed(id);
     }
 
     private Refusal off(String id) {
         String why = registry.module(id).map(s -> s.on() ? "it was off when this server started; it loads at the next start" : s.reason())
                 .orElse("it is not installed");
-        String how = " (config/modules/" + id + ".yaml or DRISHTI_MODULES_" + id.toUpperCase(java.util.Locale.ROOT).replace('-', '_')
-                + "_ENABLED, then a restart)";
+        String how = " (an administrator switches it on in Admin, Modules, then it loads at the next start)";
         return new Refusal(404, "DRS-1025", "module off", "the module '" + id + "' is not on here: " + why + how, "module", id);
     }
 

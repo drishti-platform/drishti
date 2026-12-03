@@ -47,6 +47,9 @@ connectors:
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [release-source, press-release]
     settings:
+      layout:
+        release-source: { search: true }
+        press-release: { search: true }
       lake: newslake
       lake-tables: officialnews.release-source,officialnews.press-release
       mode.release-source: effective

@@ -155,12 +155,25 @@ class VarResourcesSoakTest {
         assertThat(last).as("heap after GC, first " + first + ", by round " + heaps).isLessThan(first + (64L << 20));
     }
 
+    /**
+     * The live heap after collections, settled: collects until two readings agree within 2 MB (at most 40 tries), and answers the lowest
+     * reading. A fixed few collections measured the garbage other threads (the version watch, the loader's workers) were allocating on a
+     * loaded machine, not what the service holds.
+     */
     private static long heapAfterGc() throws InterruptedException {
-        for (int i = 0; i < 3; i++) {
+        Runtime r = Runtime.getRuntime();
+        long lowest = Long.MAX_VALUE;
+        long previous = -1;
+        for (int i = 0; i < 40; i++) {
             System.gc();
             Thread.sleep(50);
+            long now = r.totalMemory() - r.freeMemory();
+            lowest = Math.min(lowest, now);
+            if (previous >= 0 && Math.abs(now - previous) < (2L << 20)) {
+                break;
+            }
+            previous = now;
         }
-        Runtime r = Runtime.getRuntime();
-        return r.totalMemory() - r.freeMemory();
+        return lowest;
     }
 }

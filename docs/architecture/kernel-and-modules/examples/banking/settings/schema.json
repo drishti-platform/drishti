@@ -1,5 +1,5 @@
 {
-  "$comment": "EXAMPLE (design, not built): settings/schema.json inside banking-3.0.0.dmod (docs/architecture/KERNEL_AND_MODULES.md section 3). JSON Schema 2020-12; the kernel validates the site's values (config/modules/banking.yaml settings:, or DRISHTI_MODULES_BANKING_<KEY>) at start and on change, renders the form in Admin -> Modules -> banking -> Settings, and lists every key in CONFIGURATION.md. x-hot: true = applied without a restart. Copyright (c) 2026 Ashutosh Sinha. All rights reserved. PROPRIETARY AND CONFIDENTIAL.",
+  "$comment": "EXAMPLE (a sample file, not shipped): settings/schema.json inside banking-3.0.0.dmod (docs/architecture/KERNEL_AND_MODULES.md section 3). JSON Schema 2020-12; the kernel validates the site's values (config/modules/banking.yaml settings:, or DRISHTI_MODULES_BANKING_<KEY>) at start and on change, renders the form in Admin -> Modules -> banking -> Settings, and lists every key in CONFIGURATION.md. x-hot: true = applied without a restart. Copyright (c) 2026 Ashutosh Sinha. All rights reserved. PROPRIETARY AND CONFIDENTIAL.",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "drishti:module:banking:settings:3",
   "title": "Banking and risk",

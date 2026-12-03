@@ -369,6 +369,8 @@ public final class PackReloader implements AutoCloseable {
                 .map(String::trim).filter(s -> !s.isEmpty()).toList());
         names.addAll(overlay.added());
         names.addAll(candidates);
+        dirs.packs().packs().values().stream().filter(l -> l.layer() == com.ash.drishti.api.resolution.PackResolver.Layer.MODULE)
+                .forEach(l -> names.add(l.name()));                   // the packs of the modules the ledger says on: back when a module is switched on
         names.removeAll(stopped);                                    // shut down through the lifecycle: not loaded until started again
         com.ash.drishti.packs.edition.Edition edition = com.ash.drishti.packs.edition.Editions.of(env);
         names.removeIf(n -> !edition.packAllowed(n));              // an allow-only edition: a new folder of another pack is not loaded
@@ -428,8 +430,8 @@ public final class PackReloader implements AutoCloseable {
         current.keySet().stream().filter(n -> !next.containsKey(n)).forEach(unloaded::add);
         // sample packs that cannot be seen must also not hold on to a stale problem; a problem of a pack no longer wanted is dropped
         Map<String, String> earlier = Map.copyOf(registry.problems());
-        registry.problems().clear();
-        registry.problems().putAll(problems);
+        registry.problems().putAll(problems);                        // never cleared first: a reader in between (Health) saw no problem at all
+        registry.problems().keySet().retainAll(problems.keySet());
         problems.forEach((n, m) -> {
             if (!m.equals(earlier.get(n))) {
                 audit.record(actor, "pack-problem", n, m);
@@ -490,6 +492,10 @@ public final class PackReloader implements AutoCloseable {
                 if (neededBy == null) {
                     if (current.containsKey(name) && java.util.Arrays.stream(com.ash.drishti.packs.PackPaths.enabled(env).split(",")).map(String::trim).anyMatch(name::equals)) {
                         problems.put(name, "its folder was removed and it was unloaded, but drishti.packs.enabled still names it: the server will not start until that is changed");
+                    } else if (!current.containsKey(name)) {
+                        // wanted (the site's list, the overlay) and never loaded: no layer has it. Said as the start said it (Health:
+                        // packsNotLoaded), at every reconcile: dropping it here lost the start's report at the first retry or watch run
+                        problems.put(name, notLoaded(missing(dirs, name)));
                     }
                     path.removeLast();
                     return;                                          // unload: nothing wanted keeps it
@@ -513,6 +519,15 @@ public final class PackReloader implements AutoCloseable {
         }
         path.removeLast();
         read.put(name, p);
+    }
+
+    /** The words of a pack no layer has: the loader's own (the places looked in, DRS-1041; a pack of a module that is off, DRS-1043). */
+    private static String missing(com.ash.drishti.api.resolution.ConfigResolution dirs, String name) {
+        try {
+            return "no pack '" + name + "' in any layer (found at " + com.ash.drishti.packs.PackLoader.locator(dirs).apply(name) + " since)";
+        } catch (RuntimeException e) {
+            return describe(e);
+        }
     }
 
     /** The problem with " (not loaded)" after it, unless it already says the pack is not loaded ("... which is not loaded"). */
@@ -587,12 +602,29 @@ public final class PackReloader implements AutoCloseable {
                 return without;
             }
         }
-        List<Pack> all = revert(candidate, current, new LinkedHashSet<>(suspects));
+        Set<String> out = new LinkedHashSet<>(suspects);
+        List<Pack> all = revert(candidate, current, out);
         String again = problem(loader, all);
-        suspects.forEach(n -> problems.put(n, (current.containsKey(n) ? error + " (the last good version keeps running)" : notLoaded(error))));
+        if (again == null) {
+            // several packs clash with what runs (a site's pack against every pack of a module): one at a time none fits, all together none is
+            // kept. An innocent pack (genomics beside a clashing core) must not pay for them: each is put back in turn when the rest still fits
+            for (String n : suspects) {
+                Set<String> without = new LinkedHashSet<>(out);
+                without.remove(n);
+                List<Pack> trial = revert(candidate, current, without);
+                if (problem(loader, trial) == null && trial.stream().anyMatch(q -> q.name().equals(n))) {
+                    out = without;
+                    all = trial;
+                }
+            }
+        }
+        for (String n : out) {
+            problems.put(n, (current.containsKey(n) ? error + " (the last good version keeps running)" : notLoaded(error)));
+        }
         if (again == null) {
             return all;
         }
+        suspects.forEach(n -> problems.putIfAbsent(n, (current.containsKey(n) ? error + " (the last good version keeps running)" : notLoaded(error))));
         problems.put("(all)", "the packs on disk do not fit together: " + again + "; nothing was changed");
         return new ArrayList<>(current.values());
     }

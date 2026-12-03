@@ -227,7 +227,7 @@ class DuckDbSourcePluginTest extends DatedSourceContract {
         DuckDbSourcePlugin p = new DuckDbSourcePlugin();
         p.start(context(settings(DIR.resolve("desk.duckdb"), "layout.trade.columns", "mtm,nettingSet,notional")));
         try {
-            assertThat(p.health()).isEqualTo("UP (not laid out as the pack declares: trade (2 of 3 columns); searches read documents)");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP (not laid out as the pack declares: trade (2 of 3 columns); searches read documents)");
         } finally {
             p.close();
         }
@@ -239,7 +239,7 @@ class DuckDbSourcePluginTest extends DatedSourceContract {
         DuckDbSourcePlugin p = new DuckDbSourcePlugin();
         p.start(context(settings(later, "table", "hist.entities", "refresh-seconds", "1", "layout.trade.columns", "")));
         try {
-            assertThat(p.health()).startsWith("DOWN: no DuckDB file at");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DOWN: no DuckDB file at");
             // DATA-03: what the missing file holds is unknown, so a read fails (DRS-1003) rather than passing to another store
             org.assertj.core.api.Assertions.assertThatThrownBy(() -> p.fetch(EntityRef.of("trade", "T-9")))
                     .isInstanceOf(java.sql.SQLException.class).hasMessageContaining("has not read its catalogue yet: no DuckDB file at");
@@ -252,7 +252,7 @@ class DuckDbSourcePluginTest extends DatedSourceContract {
                 }
             });
             assertThat(p.fetch(EntityRef.of("trade", "T-8"))).as("not held, once the file is read").isEmpty();
-            assertThat(p.health()).isEqualTo("UP");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP");
         } finally {
             p.close();
         }

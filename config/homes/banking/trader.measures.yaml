@@ -12,23 +12,37 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# What the trader's Home follows (ROLE_HOME_SUTRAS 4). The same layout as risk-manager.measures.yaml; the subjects are the person's own
-# books (row rules decide which), and only the person's own trades appear as events.
-# Measure codes and what answers them today (VarHomeMeasures, banking module): VAR, LIM_USE, PNL_DAY as in risk-manager.measures.yaml.
-# TODO(R2): PNL_MTD, DV01 and POSITION have no view in the VaR service yet; their figures are left out until the engines are hosted.
+# What the trader's Home follows (docs/architecture/ROLE_HOME_SUTRAS.md 4). The scope own-books / own-desk is the person's rows: the firm scope
+# as their row rules let them see it. P&L figures are the supplied valuations' (Drishti never prices).
 home: trader
 reference: { cut-off: "17:00", zone: site, day: previous-business-day }
 kpis:
   - { label: Day P&L,    engine: var, measure: PNL_DAY,  args: { scope: own-books }, fmt: compact, history: 30, open: "VHIST BANK" }
-  - { label: MTD P&L,    engine: var, measure: PNL_MTD,  args: { scope: own-books }, fmt: compact, history: 30, open: "VHIST BANK" }
-  - { label: Desk VaR,   engine: var, measure: VAR,      args: { level: 0.99, horizon: 1, scope: own-desk }, fmt: compact, history: 30, open: "VAR BANK" }
+  - { label: My VaR,     engine: var, measure: VAR,      args: { level: 0.99, horizon: 1, scope: own-desk }, fmt: compact, history: 30, limit: LIMIT, open: "VAR BANK" }
+  - { label: My ES,      engine: var, measure: ES,       args: { level: 0.975, horizon: 1, scope: own-desk }, fmt: compact, history: 30, open: "VAR BANK" }
   - { label: Limit use,  engine: var, measure: LIM_USE,  args: { scope: own-desk }, fmt: pct0, history: 30, open: "LIM" }
-  - { label: Open risk,  engine: var, measure: DV01,     args: { scope: own-books }, fmt: compact, history: 30, open: "SENS" }
+  - { label: Breaches 250d, engine: var, measure: BREACHES, args: { scope: own-books, window: 250 }, fmt: amount0, history: 30, open: "VHIST BANK" }
+  - { label: Open risk DV01, engine: trading, measure: DV01, fmt: compact, open: "SENS" }
+  - { label: Live trades, engine: trading, measure: TRADES, fmt: count, open: "TRD" }
+  - { label: New today,  engine: trading, measure: NEW_TODAY, fmt: count, open: "TRD" }
+  - { label: Late loads, engine: platform, measure: LOADS_LATE, fmt: count, open: "LOADS" }
+  - { label: Open alerts, engine: platform, measure: ALERTS, fmt: count, open: "ALERTS" }
 follow:
-  - { measure: VAR,     engine: var, subjects: book,       min-abs: 50000, min-rel: 0.05, drivers: [new-trades, amended-trades, market-data, rolled-window] }
-  - { measure: PNL_DAY, engine: var, subjects: book,       min-abs: 25000, min-rel: 0.10 }
-  - { measure: POSITION, engine: var, subjects: instrument, min-abs: 0,     min-rel: 0.01 }
+  - { measure: VAR,     engine: var, subjects: book,       min-abs: 50000, min-rel: 0.05, open: "VAR BOOK {subject}", drivers: [new-trades, amended-trades, market-data, rolled-window] }
+  - { measure: ES,      engine: var, subjects: book,       min-abs: 50000, min-rel: 0.05, open: "VAR BOOK {subject}" }
+  - { measure: LIM_USE, engine: var, subjects: book,       min-abs: 0,     min-rel: 0.05, open: "VAR BOOK {subject}", fmt: pct0 }
 events: [ new-trade, amended-trade, limit-state ]
 exceptions:
-  - { when: "LIM_USE >= 0.95", severity: high,   text: "{subject} {measure} at {value} of limit", open: "LIM {subject}" }
-  - { when: order-rejected,    severity: medium, text: "{subject} order was rejected",            open: "ORD {subject}" }
+  - { when: "LIM_USE >= 0.95", severity: high,   text: "{subject} {measure} at {value} of limit", open: "VAR BOOK {subject}" }
+  - { when: "LIM_USE >= 0.80", severity: medium, text: "{subject} {measure} at {value} of limit", open: "VAR BOOK {subject}" }
+  - { when: load-failed,       severity: medium, text: "{subject} failed the load check",         open: "LOADS" }
+  - { when: source-down,       severity: high,   text: "{subject} is down",                       open: "HEALTH" }
+mnemonics:
+  - { mnemonic: "POS", about: "Positions" }
+  - { mnemonic: "TRD", about: "Trades" }
+  - { mnemonic: "VAR BANK", about: "VaR" }
+  - { mnemonic: "LIM", about: "Limits" }
+  - { mnemonic: "PREDEAL", about: "Pre-deal check" }
+  - { mnemonic: "VHIST BANK", about: "P&L against VaR" }
+  - { mnemonic: "SENS", about: "Sensitivities" }
+  - { mnemonic: "NEWS", about: "News" }

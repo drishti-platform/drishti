@@ -67,7 +67,7 @@ def test_health_offers_reload_index_for_a_connector_with_an_index(client, backen
 
     async def admin(method, path, ident, body=None, timeout=None, headers=None, **params):
         if path == "/health":
-            return {"status": "OK", "summary": {"sources": 1, "sourcesDown": 0, "sourcesDegraded": 0, "failedToStart": 0, "packs": 0, "packsWithProblems": 0},
+            return {"status": "UP", "summary": {"sources": 1, "sourcesDown": 0, "sourcesDegraded": 0, "failedToStart": 0, "packs": 0, "packsWithProblems": 0},
                     "server": {"version": "1", "uptimeSeconds": 5, "heapUsedMb": 1, "heapMaxMb": 2, "threads": 3, "java": "21"}, "packs": [], "failedToStart": {}, "live": {"streams": 0, "topics": 0, "frames": 0}, "tmp": {},
                     "sources": [{"name": "trading-lake", "status": "UP", "live": True, "dated": True, "search": True, "stale": False, "kinds": ["trade"], "reads": {}, "cache": {"indexDays": 5, "indexNextCheck": "2026-10-12T10:00:00Z"}}]}
         if path == "/connectors":

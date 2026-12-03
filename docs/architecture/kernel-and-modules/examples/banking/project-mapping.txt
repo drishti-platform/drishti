@@ -15,5 +15,4 @@ modules/banking/
 │   └── kernel-internals.txt        the kernel packages banking still reaches (BankingReachTest: true, only shrinking)
 └── pom.xml                         aggregates java/banking-compute and java/banking-service                       never packed
 
-Former places (before i5): modules/banking/dmod/* (the .dmod content), modules/banking/banking-compute, modules/banking/banking-service
 and modules/banking/kernel-internals.txt; moved with `git mv`, history kept.

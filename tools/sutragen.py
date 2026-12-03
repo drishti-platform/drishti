@@ -47,6 +47,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT / "tools") not in sys.path:
     sys.path.append(str(ROOT / "tools"))
+import javacmd  # noqa: E402
 from javacmd import cli_tmp, java_cmd  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools" / "packgen" / "common"))
 import sutracases as SC  # noqa: E402  (tests/<sutra>/cases.jsonl)
@@ -376,27 +377,9 @@ def build_groups(kinds: dict[str, list[dict]], opts) -> list[Group]:
 
 # ---------------------------------------------------------------------------------------------------- the JVM
 
-def find_jar(explicit: str | None) -> str:
-    """--jar, else the newest in <home>/lib (tools/javacmd.py ``server_jar``, the one place)."""
-    import javacmd
-    try:
-        return str(javacmd.server_jar(explicit))
-    except javacmd.JarError as e:
-        raise SystemExit(f"sutragen: {e}") from None
-
-
-def find_java(explicit: str | None) -> str:
-    """The one order of every Drishti tool (tools/javacmd.py ``find_java``): --java, drishti.java.home of --settings, DRISHTI_JAVA_HOME, JAVA_HOME, the PATH; Java 21+."""
-    import javacmd
-    try:
-        return javacmd.find_java(explicit)
-    except javacmd.JavaError as e:
-        raise SystemExit(f"sutragen: {e}") from None
-
-
 def sutra_cli(opts, *args: str) -> subprocess.CompletedProcess:
     with cli_tmp() as tmp:   # a temp folder outside the data folder: the command writes nothing to the site
-        cmd = java_cmd(find_java(opts.java), ["-jar", find_jar(opts.jar), "sutra", *args], tmp=tmp)
+        cmd = java_cmd(javacmd.find_java(opts.java), ["-jar", str(javacmd.server_jar(opts.jar)), "sutra", *args], tmp=tmp)
         return subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
 
 
@@ -516,13 +499,17 @@ def main(argv=None) -> int:
     p.add_argument("--tests-dir", type=pathlib.Path, help="put the samples here instead of <out>/tests")
     p.add_argument("--no-lint", action="store_true", help="do not run `sutra lint` on the result")
     opts = p.parse_args(argv)
-    kinds = load_folder(opts.inputs, opts.recursive, opts.kind)
-    groups = generate(kinds, opts, opts.out, opts.tests_dir)
-    summary(groups)
-    if opts.no_lint:
-        return 0
-    return 1 if lint(opts, opts.out) else 0
+    try:
+        kinds = load_folder(opts.inputs, opts.recursive, opts.kind)
+        groups = generate(kinds, opts, opts.out, opts.tests_dir)
+        summary(groups)
+        if opts.no_lint:
+            return 0
+        return 1 if lint(opts, opts.out) else 0
+    except javacmd.ResolveError as e:               # no Java / no server jar: said in words, with the fix
+        raise SystemExit(f"sutragen: {e}") from None
 
 
 if __name__ == "__main__":
+    __import__("sys").path.append(str(__import__("pathlib").Path(__file__).resolve().parents[0])); import javacmd; javacmd.use_drishti_tmp()   # the temp folder is Drishti's, never /tmp
     sys.exit(main())

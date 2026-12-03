@@ -17,7 +17,19 @@ package com.ash.drishti.banking.var;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ash.drishti.api.AsOf;
+import com.ash.drishti.api.ColumnSet;
+import com.ash.drishti.api.DataNode;
+import com.ash.drishti.api.EntityDocument;
+import com.ash.drishti.api.EntityRef;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Consumer;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -150,5 +162,82 @@ class VarMaturedTest {
         assertThat(all.listed()).containsOnlyKeys("P1", "P2");
         assertThat(VarMatured.merge(List.of(a, NONE.checked(Map.of("P3", List.of("T3")), DAY, feed(Map.of())))).check())
                 .isEqualTo(VarMatured.NOT_CHECKED);
+    }
+
+    /** A router double: no maturity column; documents in one pass when {@code pass}. */
+    private static final class Router implements VarMatured.Reader {
+        final boolean pass;
+        final Map<String, String> data;
+        int fetchAllCalls;
+        int inFlightMax;
+
+        Router(boolean pass, Map<String, String> data) {
+            this.pass = pass;
+            this.data = data;
+        }
+
+        @Override
+        public Optional<ColumnSet> columns(String kind, List<String> paths, AsOf asOf, Duration budget) {
+            return Optional.empty();
+        }
+
+        @Override
+        public boolean documents(String kind, AsOf asOf, Consumer<EntityDocument> sink) {
+            if (!pass) {
+                return false;
+            }
+            data.forEach((id, m) -> sink.accept(doc(id, m)));
+            return true;
+        }
+
+        @Override
+        public Map<EntityRef, EntityDocument> fetchAll(List<EntityRef> refs, Duration budget, AsOf asOf) {
+            fetchAllCalls++;
+            inFlightMax = Math.max(inFlightMax, refs.size());
+            Map<EntityRef, EntityDocument> out = new HashMap<>();
+            refs.forEach(r -> out.put(r, data.containsKey(r.id()) ? doc(r.id(), data.get(r.id())) : null));
+            return out;
+        }
+
+        private static EntityDocument doc(String id, String maturity) {
+            Map<String, DataNode> f = new HashMap<>();
+            f.put("MATURITY_DATE", DataNode.of(maturity));
+            return new EntityDocument(new EntityRef("trade", id), DataNode.of(f), null, false);
+        }
+    }
+
+    @Test
+    void withoutAColumnTheDocumentsAreReadInOnePassAndNoTradeIsFetchedSingly() {
+        Map<String, String> data = new HashMap<>();
+        Set<String> wanted = new HashSet<>();
+        for (int i = 0; i < 1000; i++) {
+            data.put("T" + i, "2020-01-01");
+            if (i % 2 == 0) {
+                wanted.add("T" + i);
+            }
+        }
+        Router r = new Router(true, data);
+        Map<String, String> got = new HashMap<>();
+        int found = VarMatured.feed(r, AsOf.LATEST).read(wanted, got::put);
+        assertThat(r.fetchAllCalls).isZero();
+        assertThat(found).isEqualTo(500);
+        assertThat(got).hasSize(500).containsEntry("T2", "2020-01-01");
+    }
+
+    @Test
+    void withoutAPassTheTradesAreFetchedInBatchesOf256() {
+        Map<String, String> data = new HashMap<>();
+        Set<String> wanted = new HashSet<>();
+        for (int i = 0; i < 1000; i++) {
+            data.put("T" + i, "2020-01-01");
+            wanted.add("T" + i);
+        }
+        Router r = new Router(false, data);
+        List<String> got = new ArrayList<>();
+        int found = VarMatured.feed(r, AsOf.LATEST).read(wanted, (t, m) -> got.add(t));
+        assertThat(found).isEqualTo(1000);
+        assertThat(got).hasSize(1000);
+        assertThat(r.fetchAllCalls).isEqualTo(4);
+        assertThat(r.inFlightMax).isEqualTo(256);
     }
 }

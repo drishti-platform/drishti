@@ -46,8 +46,9 @@ final class VarPositions {
     }
 
     /** Makes this the instance the {@code var-positions} connector reads through. */
-    static void install(VarPositions p) {
+    static Runnable install(VarPositions p) {
         INSTALLED.set(p);
+        return () -> INSTALLED.compareAndSet(p, null);                 // a later context's stays
     }
 
     static Optional<VarPositions> installed() {

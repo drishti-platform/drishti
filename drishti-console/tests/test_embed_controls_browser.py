@@ -33,6 +33,9 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from playwright.sync_api import expect  # noqa: E402
 
 from embed_stack import SR, browser, host, stack  # noqa: E402,F401 - fixtures and helpers
+
+#: one own stack with the other embed file (embed_stack.GROUP: one worker, one start)
+pytestmark = pytest.mark.xdist_group("own-embed")
 from scratch_ports import worker_ports  # noqa: E402
 
 # this file's own (server, console, host) ports plus the pytest-xdist worker offset: the stack of embed_stack.py switches to them

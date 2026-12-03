@@ -59,12 +59,17 @@ public final class DerivedSourcePlugin implements SourcePlugin {
 
     /**
      * One computation: every group of every derived kind, for one business date; {@code version} the version of the data it
-     * was built from (null when a source cannot say), {@code at} when it was built or its version last found unchanged.
+     * was built from (null when a source cannot say), {@code at} when it was built or its version last found unchanged; {@code restored}:
+     * left by a previous run and not yet found to be of the data's current version (it is not served until it is: never old pages for new data).
      */
     private record Snapshot(Pages pages, Map<String, Integer> scanned, LocalDate dataDate, long generation,
-            Instant at, String version) {
+            Instant at, String version, boolean restored) {
+        Snapshot(Pages pages, Map<String, Integer> scanned, LocalDate dataDate, long generation, Instant at, String version) {
+            this(pages, scanned, dataDate, generation, at, version, false);
+        }
+
         Snapshot checked(Instant now) {
-            return new Snapshot(pages, scanned, dataDate, generation, now, version);
+            return new Snapshot(pages, scanned, dataDate, generation, now, version, false);
         }
     }
 
@@ -72,13 +77,55 @@ public final class DerivedSourcePlugin implements SourcePlugin {
     interface Pages {
         DataNode page(String kind, String id);
 
+        /** One field of a page (null when there is no such page); store: disk reads the group's totals and builds no page where they hold it. */
+        default DataNode field(String kind, String id, String field) {
+            DataNode p = page(kind, id);
+            return p == null ? null : p.get(field);
+        }
+
         java.util.Set<String> ids(String kind);
 
         default void close() {}
     }
 
     /** Pages built as documents and held in the heap (store: heap, the default). */
-    record HeapPages(Map<String, Map<String, DataNode>> byKind) implements Pages {
+    record HeapPages(Map<String, Map<String, DataNode>> byKind, long[][] counted) implements Pages {
+        HeapPages(Map<String, Map<String, DataNode>> byKind) {
+            this(byKind, new long[1][]);
+        }
+
+        /**
+         * The distinct values, objects and arrays under every page ({@code {val, obj, arr}}, an instance counted once however many pages
+         * share it), walked once per computation: what the heap holds for these pages.
+         */
+        long[] nodes() {
+            synchronized (counted) {
+                if (counted[0] == null) {
+                    long[] c = new long[3];
+                    java.util.Set<DataNode> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+                    byKind.values().forEach(m -> m.values().forEach(n -> count(n, c, seen)));
+                    counted[0] = c;
+                }
+                return counted[0];
+            }
+        }
+
+        private static void count(DataNode n, long[] c, java.util.Set<DataNode> seen) {
+            if (!seen.add(n)) {
+                return;
+            }
+            if (n instanceof DataNode.Val) {
+                c[0]++;
+            } else if (n instanceof DataNode.Obj o) {
+                c[1]++;
+                o.fields().values().forEach(v -> count(v, c, seen));
+            } else if (n instanceof DataNode.Arr a) {
+                c[2]++;
+                a.elements().forEach(v -> count(v, c, seen));
+            }
+        }
+
+        @Override
         public DataNode page(String kind, String id) {
             return byKind.getOrDefault(kind, Map.of()).get(id);
         }
@@ -122,7 +169,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
     /** How long the rebuild after a purge waits for more purges (a burst of data-load signals) before it reads. */
     private Duration rebuildDelay = Duration.ofSeconds(5);
     private final AtomicLong builds = new AtomicLong();
-    private volatile String health = "UP (nothing computed yet)";
+    private volatile com.ash.engine.Health health = new com.ash.engine.Health(com.ash.engine.Health.State.UP, java.util.List.of("nothing computed yet"), java.time.Instant.now());
 
     @Override
     public PluginManifest manifest() {
@@ -151,7 +198,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
         maxStream = Integer.parseInt(context.setting("max-stream", "100000"));
         versionCheck = org.springframework.boot.convert.DurationStyle.detectAndParse(context.setting("version-check", "10s"));
         sourceName = context.setting("source-name", "derived");
-        onDisk = "disk".equalsIgnoreCase(context.setting("store", "heap"));
+        onDisk = !"heap".equalsIgnoreCase(context.setting("store", "disk"));
         zone = java.time.ZoneId.of(context.setting("zone", "America/New_York"));
         retireAfter = org.springframework.boot.convert.DurationStyle.detectAndParse(context.setting("retire-after", "60s"));
         rebuildDelay = org.springframework.boot.convert.DurationStyle.detectAndParse(context.setting("rebuild-delay", "5s"));
@@ -237,10 +284,14 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             if (out.size() >= limit) {
                 break;
             }
-            DataNode page = id.toLowerCase(Locale.ROOT).contains(t) && t.isEmpty() ? null : pages.page(kind, id);
-            String label = page == null ? id : page.get(k.searchFields().get(0)).isNull() ? id : page.get(k.searchFields().get(0)).asText();
+            boolean read = !t.isEmpty();                                     // an empty text lists every id: no field is read
+            DataNode first = read ? pages.field(kind, id, k.searchFields().get(0)) : null;
+            String label = first == null || first.isNull() ? id : first.asText();
             boolean hit = id.toLowerCase(Locale.ROOT).contains(t)
-                    || (page != null && k.searchFields().stream().anyMatch(f -> !page.get(f).isNull() && page.get(f).asText().toLowerCase(Locale.ROOT).contains(t)));
+                    || (read && k.searchFields().stream().anyMatch(f -> {
+                        DataNode v = f.equals(k.searchFields().get(0)) ? first : pages.field(kind, id, f);
+                        return v != null && !v.isNull() && v.asText().toLowerCase(Locale.ROOT).contains(t);
+                    }));
             if (hit) {
                 out.add(new EntityHit(EntityRef.of(kind, id), label, kind + " · " + id));
             }
@@ -262,6 +313,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             out.put("dates", cache.size());
             long pages = 0;
             long bytes = 0;
+            long[] nodes = new long[3];
             for (CompletableFuture<Snapshot> f : cache.values()) {
                 if (f.isDone() && !f.isCompletedExceptionally()) {
                     Pages p = f.join().pages();
@@ -270,17 +322,28 @@ public final class DerivedSourcePlugin implements SourcePlugin {
                     }
                     if (p instanceof DiskPages d) {
                         bytes += d.sizeOnDisk();
+                    } else if (p instanceof HeapPages h) {
+                        long[] c = h.nodes();
+                        for (int i = 0; i < 3; i++) {
+                            nodes[i] += c[i];
+                        }
                     }
                 }
             }
             out.put("pages", pages);
+            if (!onDisk) {
+                out.put("nodes", nodes[0] + nodes[1] + nodes[2]);   // the DataNode values, objects and arrays the heap holds for these pages
+                out.put("nodesVal", nodes[0]);
+                out.put("nodesObj", nodes[1]);
+                out.put("nodesArr", nodes[2]);
+            }
             if (onDisk) {
                 out.put("diskMB", bytes / (1024 * 1024));
                 out.put("folder", String.valueOf(storeRoot));
             }
         }
-        if (!"UP".equals(health)) {
-            out.put("health", health);
+        if (health.state() != com.ash.engine.Health.State.UP || !health.reasons().isEmpty()) {
+            out.put("health", com.ash.drishti.api.lifecycle.HealthView.line(health));
         }
         return out;
     }
@@ -356,6 +419,16 @@ public final class DerivedSourcePlugin implements SourcePlugin {
         }
     }
 
+    /** The pages of the latest computation (tests). */
+    Pages pagesOf() {
+        return snapshot(AsOf.LATEST).pages();
+    }
+
+    /** The ids of one kind's pages in the newest computation, in id order (tests). */
+    List<String> snapshotIds(String kind) {
+        return snapshot(AsOf.LATEST).pages().ids(kind).stream().sorted().toList();
+    }
+
     /** Full computations started since the start (tests: a burst of purges is one or two of them). */
     long builds() {
         return builds.get();
@@ -411,7 +484,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
         return health;
     }
 
@@ -440,7 +513,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             CompletableFuture<Snapshot> f0 = cache.get(key);
             if (f0 != null && f0.isDone() && !f0.isCompletedExceptionally()) {
                 Snapshot s0 = f0.join();
-                if (s0.version() != null && s0.at().plus(versionCheck).isBefore(Instant.now())) {
+                if (s0.version() != null && (s0.restored() || s0.at().plus(versionCheck).isBefore(Instant.now()))) {
                     asked = true;                               // asked below, outside the lock
                 }
             }
@@ -456,6 +529,9 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             // done before the last purge: built again (once: the new computation is cached at once and shared); while its version refresh
             // runs, the last pages are served until it ends
             boolean purged = f != null && f.isDone() && startedAt.getOrDefault(key, 0L) < purges;
+            // pages a previous run left are served only once their data's version is found current (or cannot be said and the build is awaited)
+            boolean unverified = f != null && f.isDone() && !f.isCompletedExceptionally() && f.join().restored() && !Boolean.FALSE.equals(changed);
+            purged = purged || unverified;
             if (purged && refreshing.contains(key) && !f.isCompletedExceptionally()) {
                 return f.join();
             }
@@ -485,7 +561,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
                         }
                     } catch (RuntimeException | OutOfMemoryError e) {
                         // the last computation stays in use; out of memory is said, not left to kill the thread silently
-                        health = (e instanceof OutOfMemoryError ? "DEGRADED: " : "DOWN: ") + e;
+                        health = e instanceof OutOfMemoryError ? com.ash.engine.Health.degraded(java.time.Instant.now(), String.valueOf(e)) : com.ash.engine.Health.down(java.time.Instant.now(), String.valueOf(e));
                         LOG.warn("derived pages for {} could not be refreshed: {}", asOf, e.toString());
                     } finally {
                         synchronized (cache) {
@@ -515,18 +591,18 @@ public final class DerivedSourcePlugin implements SourcePlugin {
                     // lost connection); the next reader builds the pages
                     LOG.info("derived pages for {} wait for the server to start: {}", asOf, e.getMessage());
                 } else {
-                    health = "DOWN: " + e.getMessage();
+                    health = com.ash.engine.Health.down(java.time.Instant.now(), String.valueOf(e.getMessage()));
                     LOG.warn("derived pages for {} could not be built: {}", asOf, e.toString());
                 }
                 f.completeExceptionally(e);
             } catch (OutOfMemoryError e) {
                 // never leave the computation pending: every later reader would wait on it forever
                 // DEGRADED, not DOWN: DOWN makes the registry restart the connector, which would run out of memory again
-                health = "DEGRADED: out of memory building the pages (lower max-stream, or give the server more heap)";
-                LOG.error("derived pages {} for {} ran out of memory: lower its max-stream setting or raise -Xmx", sourceName, asOf);
-                f.completeExceptionally(new IllegalStateException(health, e));
+                health = com.ash.engine.Health.degraded(java.time.Instant.now(), "out of memory building the pages (lower its max-stream, or keep its pages on disk: store: disk); the heap's holders are in Admin, Caches");
+                LOG.error("derived pages {} for {} ran out of memory: lower its max-stream setting or keep its pages on disk (store: disk); the cause may be another holder of the heap", sourceName, asOf);
+                f.completeExceptionally(new IllegalStateException(com.ash.drishti.api.lifecycle.HealthView.line(health), e));
             } catch (Error e) {
-                health = "DOWN: " + e;
+                health = com.ash.engine.Health.down(java.time.Instant.now(), String.valueOf(e));
                 f.completeExceptionally(e);
                 throw e;
             }
@@ -679,7 +755,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             }
         }
         // a cut build is said where an administrator looks (Admin -> Health), not only in the log
-        health = partial.isEmpty() ? "UP" : "DEGRADED: partial: " + String.join("; ", partial);
+        health = partial.isEmpty() ? com.ash.engine.Health.up(java.time.Instant.now()) : com.ash.engine.Health.degraded(java.time.Instant.now(), "partial: " + String.join("; ", partial));
         say(announce, "derived pages {} ({}) built in {} s: {}", sourceName, asOf.live() ? "latest" : asOf.businessDate(),
                 String.format("%.1f", (System.nanoTime() - started) / 1e9), byKind.entrySet().stream()
                         .map(e -> e.getKey() + " " + e.getValue().size() + " pages from " + String.format("%,d", scanned.getOrDefault(e.getKey(), 0)))
@@ -762,7 +838,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             });
             Manifest man = manifests.get(e.getKey());
             Snapshot s = new Snapshot(new DiskPages(store, byName, frozen, man.rowKeys()), man.scanned(), man.dataDate() == null ? null : LocalDate.parse(man.dataDate()), generation.incrementAndGet(),
-                    Instant.now(), man.version());
+                    Instant.now(), man.version(), true);
             synchronized (cache) {
                 cache.put(e.getKey(), CompletableFuture.completedFuture(s));
             }
@@ -875,7 +951,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             store.close();
             throw e;
         }
-        health = "UP";
+        health = com.ash.engine.Health.up(java.time.Instant.now());
         say(announce, "derived pages {} ({}) built in {} s on disk ({} MB): {}", sourceName, date, String.format("%.1f", (System.nanoTime() - started) / 1e9),
                 store.sizeOnDisk() / (1024 * 1024), frozen.entrySet().stream()
                         .map(t -> t.getKey() + " " + t.getValue().size() + " pages from " + String.format("%,d", scanned.getOrDefault(t.getKey(), 0)))
@@ -893,6 +969,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
         private final Map<String, DerivedKind> kinds;
         private final Map<String, Map<String, Frozen>> totals;
         private final Map<String, String> rowKeys;
+        private final java.util.concurrent.atomic.AtomicLong built = new java.util.concurrent.atomic.AtomicLong();
         private final com.github.benmanes.caffeine.cache.Cache<String, DataNode> recent =
                 com.github.benmanes.caffeine.cache.Caffeine.newBuilder().maximumSize(32).build();   // a page asked for again by the same view
 
@@ -912,6 +989,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
                 return null;
             }
             return recent.get(kind + SEP + id, x -> {
+                built.incrementAndGet();
                 String prefix = "m" + SEP + kind + SEP + id + SEP;
                 List<String> listed = new ArrayList<>();
                 store.scan(prefix, (key, v) -> {
@@ -921,6 +999,38 @@ public final class DerivedSourcePlugin implements SourcePlugin {
                 String sig = rowKeys.get(k.signature());
                 return k.buildStored(id, t.count(), t.values(), listed, member -> store.get("r" + SEP + sig + SEP + member));
             });
+        }
+
+        /** The totals hold the page's own aggregate fields, its id, source kind and member count: those are read without building the page. */
+        @Override
+        public DataNode field(String kind, String id, String field) {
+            DerivedKind k = kinds.get(kind);
+            Frozen t = totals.getOrDefault(kind, Map.of()).get(id);
+            if (k == null || t == null) {
+                return null;
+            }
+            if (k.finishes() || field.equals(k.membersField()) || field.equals(k.rowsField())) {
+                return page(kind, id).get(field);               // a page the kind finishes, a member list or the rows: the page
+            }
+            // as buildStored lays the document down: id, the id field, derivedFrom, the totals, memberCount (each over the one before)
+            if (field.equals("memberCount")) {
+                return DataNode.of(t.count());
+            }
+            if (t.values().containsKey(field)) {
+                return DataNode.of(t.values().get(field));
+            }
+            if (field.equals("derivedFrom")) {
+                return DataNode.of(k.from());
+            }
+            if (field.equals("id") || field.equals(k.idField())) {
+                return DataNode.of(id);
+            }
+            return page(kind, id).get(field);                    // anything else (a field the kind adds on finishing the page): the page
+        }
+
+        /** Pages built from the store so far (tests: a search builds none). */
+        long built() {
+            return built.get();
         }
 
         @Override

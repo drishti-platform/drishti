@@ -66,7 +66,7 @@ class DeltaLayoutTest {
     }
 
     private DeltaSourcePlugin plugin(boolean laidOut, String... extra) throws Exception {
-        Map<String, String> s = new HashMap<>(Map.of("root", root.toString(), "domain", "desk", "source-name", "lake", "engine", engine()));
+        Map<String, String> s = new HashMap<>(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", root.toString(), "domain", "desk", "source-name", "lake", "engine", engine()));
         if (laidOut) {
             s.put("layout.trade.columns", String.join(",", PROMOTED) + (extra.length > 0 ? "," + String.join(",", extra) : ""));
         }
@@ -106,7 +106,7 @@ class DeltaLayoutTest {
      */
     @Test
     void typeAheadColumnsFindAnEntityByTheirValues() throws Exception {
-        Map<String, String> s = new HashMap<>(Map.of("root", root.toString(), "domain", "desk", "source-name", "lake", "engine", engine(),
+        Map<String, String> s = new HashMap<>(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", root.toString(), "domain", "desk", "source-name", "lake", "engine", engine(),
                 "layout.trade.columns", String.join(",", PROMOTED), "layout.trade.type-ahead", "book, counterparty.id"));
         DeltaSourcePlugin p = new DeltaSourcePlugin();
         p.start(DatedSourceContract.context(s));
@@ -159,8 +159,8 @@ class DeltaLayoutTest {
 
     @Test
     void healthSaysWhenATableIsNotLaidOutAsDeclared() throws Exception {
-        assertThat(plugin(true).health()).isEqualTo("UP (engine: " + engine() + ")");
-        assertThat(plugin(true, "notional").health()).contains("not laid out as the pack declares: trade (4 of 5 columns)")
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(plugin(true).health())).isEqualTo("UP (engine: " + engine() + ")");
+        assertThat(com.ash.drishti.api.lifecycle.HealthView.line(plugin(true, "notional").health())).contains("not laid out as the pack declares: trade (4 of 5 columns)")
                 .startsWith("UP (engine: " + engine() + "; ");
     }
 }

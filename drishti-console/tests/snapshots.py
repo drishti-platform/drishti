@@ -42,7 +42,7 @@ TOLERANCE = 0.002   # a page changed: more than this share of its pixels changed
 
 #: masked on every page: the live clock, the business date box, Home's fact of the day (it changes on "Another fact" and by day), the
 #: data inbox's facts (its next cycle, the free disk, this host's name), relative times and
-#: anything marked data-snapshot-mask
+#: anything marked data-snapshot-mask; a panel marked data-snapshot-live is frozen (see _STILL)
 MASK = ["[data-clock]", "#asofDate", "[data-dyk]", "[data-ready-facts]", "[data-inbox-next]", "[data-snapshot-mask]", "time.timeago",
         "[data-relative-time]"]
 #: timings that change their own width (a mask over them would move with it): the VaR explorer's paint, server and aggregation
@@ -50,10 +50,14 @@ MASK = ["[data-clock]", "#asofDate", "[data-dyk]", "[data-ready-facts]", "[data-
 #: which differs between the drill's cached lake and the one the goldens were taken over); their words replaced by one dot
 QUIET = ["[data-vx-timing]", "[data-xx-timing]", "[data-vx-fresh]", "[data-live-time]", "[data-elapsed]", ".dc-ms", "[data-vx-version]", "[data-server-version]"]   # the footer's product version: a version bump moves no golden
 
-_STILL = """async ([quiet, today, repo]) => {
+#: Home tiles that count the site's live state (their label stays, their figure goes), lower case
+LIVE_TILES = ["sources up", "late loads", "open alerts"]
+
+_STILL = """async ([quiet, today, repo, LIVE_TILES]) => {
   // what the run, not the page, decides: the checkout's folder, the test's scratch folders and the real day's date and time, local or UTC
   // (the business date is fixed; a server stamps UTC, so after 19:00 in New York its day is tomorrow's)
   const run = [[new RegExp(repo.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'), 'g'), '<repo>'],
+               [/<repo>\\/data\\/tmp\\/drill\\/servers\\//g, '<test folder>/lane/'],   // the drill's server folders: the lane's (a pytest folder's) in the goldens
                [/\\S*pytest-\\d+\\/(?:popen-gw\\d+\\/)?[^\\/\\s]+\\//g, '<test folder>/'],
                [new RegExp('(?:' + today + ')(?:[ T]\\\\d\\\\d:\\\\d\\\\d(?::\\\\d\\\\d)?)?', 'g'), 'today']];
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -61,6 +65,22 @@ _STILL = """async ([quiet, today, repo]) => {
     let v = n.nodeValue;
     for (const [re, to] of run) { v = v.replace(re, to); }
     if (v !== n.nodeValue) { n.nodeValue = v; }
+  }
+  // a LIVE panel (data-snapshot-live: Home's Needs you and Exceptions, source alerts that come and go) is frozen: its title's count and its body
+  // replaced by one fixed block, so the page's layout does not depend on what happened to be alerting
+  for (const p of document.querySelectorAll('[data-snapshot-live]')) {
+    const h = p.querySelector('.dv-panel-h, .pnl-h');
+    const t = p.querySelector('.dv-panel-title, .pnl-h h3');
+    if (t) { t.textContent = t.textContent.split(' \u00b7 ')[0]; }
+    for (const c of Array.from(p.children)) { if (c !== h) { c.remove(); } }
+    const f = document.createElement('div');
+    f.style.height = '120px';
+    p.appendChild(f);
+  }
+  // the Home's tiles that count the site's live state (the sources up, the late loads, the open alerts) show their label only
+  for (const t of document.querySelectorAll('.dv-tile')) {
+    const label = LIVE_TILES.find((l) => t.textContent.trim().toLowerCase().startsWith(l));
+    if (label) { t.textContent = label; }
   }
   for (const e of document.querySelectorAll(quiet.join(','))) { if (e.textContent) { e.textContent = '\u00b7'; } }
   if (document.fonts && document.fonts.ready) { await document.fonts.ready; }
@@ -81,7 +101,7 @@ def capture(pg, masks: list[str] = (), part: str | None = None) -> bytes:
     """The page's viewport at its top as PNG, or only the element ``part`` (a page that scrolls itself to a part when it has drawn),
     still (toasts and the admin pages' live "Changed on the server" notice hidden: a connector's state moves on its own clock) with ``MASK`` and ``masks`` covered."""
     days = sorted({datetime.date.today().isoformat(), datetime.datetime.now(datetime.timezone.utc).date().isoformat()})
-    pg.evaluate(_STILL, [QUIET, "|".join(days), str(REPO)])
+    pg.evaluate(_STILL, [QUIET, "|".join(days), str(REPO), LIVE_TILES])
     pg.mouse.move(0, 0)
     locs = [pg.locator(s) for s in (*MASK, *masks)]
     shot = dict(animations="disabled", caret="hide", mask=locs, mask_color="#808080")

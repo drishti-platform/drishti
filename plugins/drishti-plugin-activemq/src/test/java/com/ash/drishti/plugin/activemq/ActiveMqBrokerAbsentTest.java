@@ -60,7 +60,7 @@ class ActiveMqBrokerAbsentTest {
             s.put("source-name", "waiting-test");
             p.start(DatedSourceContract.context(s));
             Thread.sleep(2_500);                                   // several looks, one line
-            assertThat(p.health()).startsWith("WAITING").contains("broker not reachable at").contains("live updates paused");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("DEGRADED: live updates paused: broker not reachable at").contains("live updates paused");
         } finally {
             p.close();
             root.detachAppender(log);

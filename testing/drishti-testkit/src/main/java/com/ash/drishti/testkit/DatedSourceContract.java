@@ -102,7 +102,7 @@ public abstract class DatedSourceContract {
     void isDatedAndServesTheKindsItHolds() throws Exception {
         assertThat(plugin().manifest().capabilities().dated()).isTrue();
         assertThat(plugin().manifest().kinds()).contains("trade", "counterparty");
-        assertThat(plugin().health()).startsWith("UP");                // "UP", or "UP (detail)": the server reads it so
+        assertThat(plugin().health().state()).isEqualTo(com.ash.engine.Health.State.UP);   // UP, with notes or none: the server reads it so
     }
 
     @Test

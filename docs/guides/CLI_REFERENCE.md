@@ -123,7 +123,7 @@ The browser column names the console page that runs the same engine; those pages
 | Keep a lake small and fast | | `drishti.py lake maintain` (on a timer) |
 | Load the demo data into Postgres, DuckDB, MongoDB, Redis, Aerospike, Cassandra, Iceberg, files or Delta | | `drishti.py data load` |
 | Check a machine before a demo | Admin → **Health** | `drishti.py doctor`, `drishti.py server smoke` |
-| Run the server's many-scope sums (the module's own VaR path) on the bundled OpenBLAS or on the pure-Java path, live. The risk engines bind their own (`linear-algebra: auto\|java` in `config/engines/market-risk.yaml`, once at start; [ENGINES_IN_DRISHTI.md section 9](../architecture/ENGINES_IN_DRISHTI.md#9-drishti-risk-on-the-host)) | Admin → **Engines** → Linear algebra: OpenBLAS | `drishti.py server blas status`, `server blas java --reason ...`, `server blas native --reason ...` (also as `admin blas`; [OPERATIONS_GUIDE.md section 2.1](OPERATIONS_GUIDE.md#149-native-libraries-blas)) |
+| Run the server's many-scope sums (the module's own VaR path) on the bundled OpenBLAS or on the pure-Java path, live. The risk engines bind their own (`linear-algebra: auto\|java` in `config/engines/market-risk.yaml`, once at start; [OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions)) | Admin → **Engines** → Linear algebra: OpenBLAS | `drishti.py server blas status`, `server blas java --reason ...`, `server blas native --reason ...` (also as `admin blas`; [OPERATIONS_GUIDE.md section 2.1](OPERATIONS_GUIDE.md#149-native-libraries-blas)) |
 | Make, check or remove the AWS side of the S3 Tables or Delta Lake on S3 connector (bucket, namespace or prefix, IAM policy) | | `deploy/aws/s3-tables/s3-tables.sh`, `deploy/aws/delta-s3/delta-s3.sh` (`.ps1` on Windows; [7.14](#714-the-aws-connectors-tool-scripts-s3-tables-and-delta-lake-on-s3)) |
 | See or check the shape of a command's data (its data contract), or draft the contract of a new kind | | `drishti.py contract list`, `contract show`, `contract check`, `contract docs`, `contract bootstrap` |
 | Pin the Python libraries code people write may use on the server's compute pool `python` (every file's sha256, for `pip --require-hashes`) | | `python tools/python_lock.py config/compute/locks/python.in --out config/compute/locks/python.lock` ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)) |
@@ -2119,7 +2119,7 @@ documents and promoted columns are exactly a Delta build's, then copied by `tool
 (`DrishtiLakeCli load`, loader rows: `tools/lake/loaderows.py`, from the server's exec jar: build it first, or `LAKE_CLASSPATH`; `DRISHTI_LAKE_LOADER_HEAP`, default 4g) into
 `<data>/iceberg/trading/trade_<system>` (beside `--lake`'s folder; `DRISHTI_ICEBERG_ROOT` moves it). Its Delta table is removed, and its
 connector file `trade-<system>.yaml` is written with `plugin: iceberg` and `table: {trade: trade_<system>}` (back to the
-pack's Delta template when the system returns to Delta; the replaced text is kept in `<data>/connectors/history/`), so one connector
+pack's Delta template when the system returns to Delta), so one connector
 serves each system, never two. A full build without `--store` puts every system in Delta; a partial one (`--only`,
 `--files-only`) keeps each system it does not name in the store it has, and `--only` with a `--store` that moves another system adds that
 system's `trades/<system>` to the rebuild. `--files-only` cannot move a system it does not load (it says to use `--only trades/<system>`
@@ -2520,7 +2520,7 @@ packs 8  sources 17 (degraded 0, down 2)  packs with problems 1  failed to start
 
 The other 14 sources are the seven packs' own, all `UP`.
 
-The exit code is 1 unless the status is `OK` (here two sources are down, so `DEGRADED`). `--json` prints the server's own
+The exit code is 1 unless the status is `UP` (here two sources are down, so `DEGRADED`). `--json` prints the server's own
 `GET /api/v1/admin/health` document.
 
 ### `server caches`
@@ -2888,12 +2888,13 @@ connector does not work; **2** usage (no such file, unknown option). The server 
 | `connector list` | every connector: where it is defined, plugin, kinds, state, which packs use it, problems | `--origin file\|pack\|application`, `--status running\|disabled\|failed\|idle\|not_loaded` |
 | `connector get NAME` | the effective settings (credentials masked), the file's path, kinds, state and **version** (the ETag) | `--yaml` prints only the file's text |
 | `connector apply FILE` | create or change a connector from a YAML file; the name is the file name without `.yaml` | `--name N` (override), `--if-match V` (the version you expect; default: read it now), `--test-first` (try the settings on the real source and apply only if they work), `--confirm` (go ahead although it switches off a connector packs use) |
-| `connector delete NAME` | remove the file (its text is kept in `<data dir>/connectors/history/`); refused for a connector a pack's template suggests (reset or disable it) | `--if-match V`, `--confirm` |
+| `connector delete NAME` | switch the connector off and hide it (no file is removed: the answer names the file or pack that still defines it, for you to remove); a connector only an Admin edit defines is gone with it | `--if-match V`, `--confirm` |
 | `connector test [NAME]` | start a throwaway instance on the saved settings, or the settings of `--file`, ask it what it holds, close it; exit 1 when it fails | `--file F` |
 | `connector plugins [NAME]` | the installed plugins; with a name, the settings that plugin reads (type, default, required, secret) | |
 | `connector enable NAME`, `disable NAME` | switch on or off, keeping the rest of the file | `--confirm` |
-| `connector reset NAME` | put the pack's suggested default back as the file (your text is kept in the history) | |
-| `connector history NAME` | the kept earlier versions of the file (restore them in the page or with `POST .../restore/{id}`) | |
+| `connector reset NAME` | withdraw the Admin override: the pack's template and your site file decide again (the withdrawn text is kept in the history) | |
+| `connector history NAME` | the kept earlier texts of the Admin override (restore them in the page or with `POST .../restore/{id}`) | |
+| `connector export NAME` | print the Admin override as YAML; the tool writes a file only where you say | `--effective` (the merged connector instead), `--out F` |
 
 `apply` reads the connector's current version and sends it as `If-Match`, so it is safe in a GitOps job: someone else's edit in between makes the job fail with
 `DRS-5032` instead of being overwritten. A new connector needs no version. A literal credential in the file is refused with `DRS-5031`; write `${ENV_VAR}` or `file:/path`.
@@ -3047,7 +3048,7 @@ $ python3 tools/drishti.py connector delete trade-endur
 drishti: the server said 409 DRS-5032: DRS-5032 connector 'trade-endur' is named by pack trading's template, so it is not deleted: reset it to the pack's default, or disable it
 [exit 1]
 $ python3 tools/drishti.py connector delete orders-lake
-deleted orders-lake (its text is kept in the connector folder's history/ folder)
+orders-lake is switched off and hidden; /srv/drishti/config/connectors/orders-lake.yaml still defines it: remove that file to remove the connector for good
 ```
 
 `connector reset NAME` prints `NAME is back to the pack's default (running)` and keeps your previous text in `connector history`. With `--json` every command prints
@@ -4064,6 +4065,7 @@ guides are listed in [DATA_GUIDE.md section 8](../guides/DATA_GUIDE.md#8-connect
 | `tools/knowledge.py` | the Knowledge pages' glossaries (`docs/knowledge/`): writes each page's terms and the home's A to Z from `docs/knowledge/glossary.yaml`; `--check` fails when a page differs or the glossary is invalid (`tools/test_knowledge_pages.py`) |
 | `tools/tmpguard.py` | gives each test session a private temp folder, removed at the end (`tools/conftest.py` and the console tests' `conftest.py` install it); `DRISHTI_TMP_STRICT=1` fails a session that leaves its own paths in `/tmp` |
 | `tools/lane_servers.py` | one Drishti server and console per test lane, shared by every pytest worker: the first worker starts them under a lock, the others attach through a state file, a watchdog stops them when no worker is left (`DRILL_TEST_SERVER_HEAP`, default 12g); docs/architecture/TEST_HARNESS.md section 3.32 |
+| `tools/lane_profile.py` | the one configuration of the drill's shared test servers (the `auth`, `in-tree` and `var-all` profiles: environment, command-line settings, config folders, the seeded test users); a test never adds settings of its own; docs/architecture/TEST_HARNESS.md section 3.32 |
 | `tools/packgen/module_readme.py` | a module's `docs/README.md`, generated whole from its `module.yaml` and its `docs/about.yaml` (`front`, `body`); `--all --check` fails on a stale one |
 | `tools/packgen/readme.py` | a pack's `README.md` (the README standard, [BUILD_GUIDE.md Part IV](BUILD_GUIDE.md#303-the-readme-standard)) for a pack without a generator of its own; `--all --check` fails on any pack whose README is missing, stale or breaks the standard |
 | `tools/packgen/common/guide_data.py` | every pack guide's *Data contracts* and *Data retrieval* sections (from the contracts and `data_retrieval.yaml`; the pack generators call it); run alone it writes compute-demo's guide and the generated block of the news-and-markets guide; `--check` fails when they are stale ([BUILD_GUIDE.md Part IV](BUILD_GUIDE.md#303-the-readme-standard)) |
@@ -4438,8 +4440,8 @@ On a generated pack (the `curves-demo` of section 5) `about-check --json` has `"
 
 | Code | Meaning | Examples |
 |---|---|---|
-| **0** | ok | a clean lint; a design that checks; a server whose health is `OK`; a `connector apply` that was saved |
-| **1** | problems found | a failing lint or test; `--strict` warnings; an unexplained field (`about-check`); a design with a failing sample; the server refused (401, 403, 404, 400...); the server cannot be reached; `server health` not `OK`; `server smoke` with a failing view or pack; `doctor` with a red line; `connector test` that cannot reach the source; `server packs datasource get` while a connector is not configured; a `connector` change refused (`DRS-5031`, `5032`, `5033`); `data ingest --watch --once` with a failed file |
+| **0** | ok | a clean lint; a design that checks; a server whose health is `UP`; a `connector apply` that was saved |
+| **1** | problems found | a failing lint or test; `--strict` warnings; an unexplained field (`about-check`); a design with a failing sample; the server refused (401, 403, 404, 400...); the server cannot be reached; `server health` not `UP`; `server smoke` with a failing view or pack; `doctor` with a red line; `connector test` that cannot reach the source; `server packs datasource get` while a connector is not configured; a `connector` change refused (`DRS-5031`, `5032`, `5033`); `data ingest --watch --once` with a failed file |
 | **2** | usage | a missing or unknown option or file (a `view` reference that is not KIND/ID); the exec jar not found; PyYAML or `deltalake` not installed; `--load` without `--server`; a pack folder without `pack.yaml` |
 
 The Java `sutra` commands keep their own 0/1/2 and pass them through.

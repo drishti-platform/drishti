@@ -17,8 +17,8 @@
 /* Admin -> Engines (templates/admin/engines.html; docs/guides/ADMIN_GUIDE.md section 8, mock-up A). Flipping a switch only stages
    the change; the side panel shows the dependency check (refused changes say why and offer "Turn on both" / "Turn off all three"), what
    disappears for people (from the catalogue), what happens on the server (live, drain up to 30 s, or restart needed) and asks for the
-   reason. Apply sends one batch; the server writes each engine's file (refusing a file changed by hand since the page read it) and the
-   page draws again from its answer. The Cluster tab is the nodes x engines matrix (mock-up C); a cell stages a change on that node. */
+   reason. Apply sends one batch; the server records each change in the switch ledger for that node (never in a file) and the page
+   draws again from its answer. The Cluster tab is the nodes x engines matrix (mock-up C); a cell stages a change on that node. */
 (function () {
   'use strict';
   var root = document.querySelector('[data-engines]');
@@ -65,7 +65,24 @@
     if (!h) { return ''; }
     var inputs = (h.inputs || []).map(function (i) { return i.input + ' <- ' + ((i.tables || []).join(' + ') || 'absent') + ' (rule ' + i.rule + ': ' + i.how + ')'; });
     return ' <span class="eng-muted" title="' + esc(inputs.join('\n')) + '">' + esc(h.jar) + ' · ' + esc((h.health || {}).state || '')
-      + ' · ' + esc(h.isolation) + (h.sessions ? ' · ' + h.sessions + ' session(s)' : '') + '</span>' + sessionStates(h);
+      + ' · ' + esc(h.isolation) + (h.sessions ? ' · ' + h.sessions + ' session(s)' : '') + '</span>' + budget(h) + pinned(h) + sessionStates(h);
+  }
+  /** Its slice of the engines pool (design S2): the floor it always gets, what it holds and borrowed beyond it, and the yields that made room. */
+  function budget(h) {
+    var b = h.budget;
+    if (!b || b.floorBytes === undefined) { return ''; }
+    var words = 'floor ' + mb(b.floorBytes) + (b.ceilingBytes ? ', ceiling ' + mb(b.ceilingBytes) : '') + ' (' + b.how + '); holds ' + mb(b.usedBytes)
+      + (Number(b.borrowedBytes) > 0 ? ', ' + mb(b.borrowedBytes) + ' borrowed from the engines pool' : '')
+      + '; ' + (b.yields || 0) + ' yield(s)' + (b.lastYield ? ' (last: ' + b.lastYield + ')' : '') + '; ' + (b.refusals || 0) + ' refusal(s)'
+      + ((b.pinned || []).length ? '; pinned: ' + b.pinned.join(', ') : '');
+    return ' <span class="eng-pill ' + (Number(b.borrowedBytes) > 0 ? 'a' : 'n') + '" data-eng-budget title="' + esc(words) + '">'
+      + esc(mb(b.usedBytes) + ' of ' + mb(b.floorBytes) + ' floor' + (Number(b.borrowedBytes) > 0 ? ' +' + mb(b.borrowedBytes) + ' borrowed' : '')) + '</span>';
+  }
+  /** Memory kept mapped for calls still running when the engine was switched off (review D1): released when they end or the node restarts. */
+  function pinned(h) {
+    if (!(Number(h.pinnedCalls) > 0)) { return ''; }
+    return ' <span class="eng-pill a" data-eng-pinned title="' + esc(h.pinnedCalls + ' call(s) still running from before the switch-off; '
+      + 'what they read stays mapped until they end or the node restarts') + '">' + esc(mb(h.pinnedBytes) + ' pinned') + '</span>';
   }
   /** Each session as the host keeps it (ENGINE_SPEC 7.2): opening with the stage the engine named, ready, or stale while its successor opens. */
   function sessionStates(h) {
@@ -109,8 +126,8 @@
     body.querySelectorAll('.eng-bar i[data-w]').forEach(function (i) { i.style.width = i.getAttribute('data-w') + '%'; });   // the CSP forbids inline style attributes
     var notes = [];
     (view.engines || []).forEach(function (e) {
-      if (e.restartNeeded) { notes.push(e.title + ' was turned on (' + e.restartNeeded + '): written to ' + e.file + '; it starts at the next restart.'); }
-      if (e.overridden && e.installed) { notes.push(e.title + "'s switch comes from " + e.source + ': a change here is written to the file but ' + e.source + ' still wins until it is removed.'); }
+      if (e.restartNeeded) { notes.push(e.title + ' was turned on (' + e.restartNeeded + '): recorded in the switch ledger; it starts at the next restart.'); }
+      if (e.overridden && e.installed) { notes.push(e.title + "'s switch comes from " + e.source + ': a change here is recorded in the switch ledger but ' + e.source + ' still wins until it is removed.'); }
     });
     var lib = view.engineLib || {};
     if (lib.folder) {
@@ -162,7 +179,7 @@
       return '<tr><td class="l">' + esc(String(h.at || '').replace('T', ' ').slice(0, 16)) + '</td><td class="l">' + esc(title(h.engine)) + '</td>'
         + '<td class="l">' + esc(h.change) + '</td><td class="l">' + esc(h.who || '-') + '</td><td class="l">' + esc(h.why || '-') + '</td>'
         + '<td class="l">' + esc(h.node) + '</td><td class="l"><span class="eng-pill ' + cls + '">' + esc(h.outcome) + '</span> '
-        + (h.outcome === 'refused' || h.outcome === 'written' ? '<span class="eng-muted">' + esc(h.detail) + '</span>' : '') + '</td></tr>';
+        + (h.outcome === 'refused' || h.outcome === 'recorded' || h.outcome === 'not applied' ? '<span class="eng-muted">' + esc(h.detail) + '</span>' : '') + '</td></tr>';
     }).join('') : '<tr><td class="l eng-muted" colspan="7">No change yet.</td></tr>';
   }
 
@@ -242,14 +259,14 @@
     $('[data-eng-hides]').innerHTML = (hides.join(' ') || '<p class="eng-muted">Nothing.</p>') + saved;
     var effect = staged.map(function (s) {
       var e = byId(s.engine);
-      if (s.on && !e.liveOn) { return '<p><span class="eng-pill a">restart needed</span> ' + esc(e.title) + ' is written to its file and starts at the next restart (its direct memory is set at start).</p>'; }
+      if (s.on && !e.liveOn) { return '<p><span class="eng-pill a">restart needed</span> ' + esc(e.title) + ' is recorded in the switch ledger and starts at the next restart (its direct memory is set at start).</p>'; }
       if (s.on) { return '<p>Live, no restart: ' + esc(e.title) + ' starts; its words come back at once.</p>'; }
       return '<p>Live, no restart: new requests answer "not running"; requests in flight finish (up to 30 s); '
         + (Number(e.memoryBytes) > 0 ? mb(e.memoryBytes) : 'what it holds') + ' and ' + (e.threads || 0) + ' thread' + (e.threads === 1 ? ' is' : 's are')
         + ' released.</p>';
     }).join('');
     $('[data-eng-effect]').innerHTML = effect;
-    $('[data-eng-writes]').textContent = 'writes ' + staged.map(function (s) { var e = byId(s.engine); return s.node ? s.node + ': config/engines/' + s.engine + '.yaml' : e.file; }).join(', ');
+    $('[data-eng-writes]').textContent = 'records in the switch ledger: ' + staged.map(function (s) { return (s.node ? s.node + ': ' : '') + s.engine; }).join(', ');
     var apply = $('[data-eng-apply]');
     apply.textContent = staged.length === 1 ? 'Turn ' + title(first.engine) + ' ' + (first.on ? 'on' : 'off') : 'Apply ' + staged.length + ' changes';
     apply.disabled = refusals.length > 0 || !String(RF.getField('reason') || '').trim() || nodesOf().length > 1;
@@ -311,9 +328,7 @@
   function apply() {
     var reason = String(RF.getField('reason') || '').trim();
     var node = staged[0].node || '';
-    var expected = {};
-    if (!node) { staged.forEach(function (s) { var e = byId(s.engine); expected[s.engine] = e.checksum || ''; }); }
-    var body = {reason: reason, node: node, withNeeds: withNeeds, withDependents: withDependents, expected: node ? null : expected,
+    var body = {reason: reason, node: node, withNeeds: withNeeds, withDependents: withDependents,
       changes: staged.map(function (s) { return {engine: s.engine, on: s.on}; })};
     var btn = $('[data-eng-apply]');
     btn.disabled = true;

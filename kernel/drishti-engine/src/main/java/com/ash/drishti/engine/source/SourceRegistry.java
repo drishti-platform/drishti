@@ -51,6 +51,8 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
     private final List<com.ash.drishti.api.lifecycle.LifecycleMachine.Listener> lifecycleListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
     /** Copy-on-write: readers take the current snapshot and never lock; changes swap in a new one under {@link #swap}. */
     private volatile Map<String, SourcePlugin> plugins = Map.of();
+    /** The one guard of the connectors' own checks (bounded, one call in flight each): nothing here calls a plugin's health() directly. */
+    private volatile com.ash.drishti.api.lifecycle.HealthCalls checks = new com.ash.drishti.api.lifecycle.HealthCalls();
     private final Map<String, String> failures = new java.util.concurrent.ConcurrentHashMap<>();
     private final List<SourcePlugin> discovered;
     private final JsonCodec codec;
@@ -371,14 +373,14 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
     private void retryOne(String name) {
         if (lost.contains(name)) {
             SourcePlugin p = plugins.get(name);
-            String h = p == null ? "DOWN" : healthOf(p);
-            if (!h.startsWith("DOWN")) {
+            com.ash.engine.Health h = p == null ? com.ash.engine.Health.down(java.time.Instant.now(), "not routed") : checks.bounded(name, p::health);
+            if (h.state() != com.ash.engine.Health.State.DOWN) {
                 lost.remove(name);
                 retry.succeeded(name);
                 return;
             }
             int attempt = retry.status(name).map(com.ash.drishti.common.RetryTracker.Status::attempt).orElse(1);
-            retry.failed(name, "connection lost: " + h, false);
+            retry.failed(name, "connection lost: " + com.ash.drishti.api.lifecycle.HealthView.line(h), false);
             if (attempt % 3 == 0 && applied.containsKey(name)) {          // still down after a few looks: start it afresh (it stays listed until it answers)
                 applyLocked(name, applied.get(name));
             }
@@ -423,15 +425,6 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
         }
     }
 
-    private static String healthOf(SourcePlugin p) {
-        try {
-            String h = p.health();
-            return h == null ? "UP" : h;
-        } catch (RuntimeException e) {
-            return "DOWN: " + e.getMessage();
-        }
-    }
-
     /** A running connector whose plugin says DOWN has lost its connection: it is listed as failing and looked at on the schedule. */
     private void watchHealth() {
         for (var e : plugins.entrySet()) {
@@ -439,10 +432,10 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
             if (!applied.containsKey(name) || retry.failing(name)) {
                 continue;
             }
-            String h = healthOf(e.getValue());
-            if (h.startsWith("DOWN")) {
+            com.ash.engine.Health h = checks.bounded(name, e.getValue()::health);
+            if (h.state() == com.ash.engine.Health.State.DOWN) {
                 lost.add(name);
-                retry.failed(name, "connection lost: " + h, false);
+                retry.failed(name, "connection lost: " + com.ash.drishti.api.lifecycle.HealthView.line(h), false);
             }
         }
     }
@@ -835,7 +828,10 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
         }
     }
 
-    /** The state of a connector whose class is a module's that has not loaded yet: it starts when the modules have loaded. */
+    /**
+     * The start state of a connector whose class is a module's that has not loaded yet: it starts when the modules have loaded (or fails as
+     * any connector does). A state of the start, like {@code IDLE} or {@code FAILED}, never a health word: its health is DOWN in words.
+     */
     public static final String WAITING = "WAITING";
 
     /** False until the server's modules have loaded ({@link #modulesLoaded}): a class not found until then is a module's still to come. */
@@ -1440,36 +1436,35 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
         return c;
     }
 
+    /** The guard with another bound: a test's, so that an answer is never late on a loaded machine (the late path has its own test). */
+    SourceRegistry healthCalls(com.ash.drishti.api.lifecycle.HealthCalls calls) {
+        this.checks = calls;
+        return this;
+    }
+
     /**
      * The connector's health (docs/architecture/LIFECYCLE.md section 7), from what the registry already knows: its state, then the plugin's
-     * own health line read as {@link SourceHealth} does for the health page (one reading, never a second one); a lost connection or a
-     * failure in words. Cheap: no I/O beyond the plugin's own {@code health()}, which is a field read.
+     * own check through the one guard ({@link com.ash.drishti.api.lifecycle.HealthCalls}: bounded, one call in flight, a throw or a late
+     * answer DEGRADED in words). A stream connector waiting for its broker is DEGRADED for that one reason ("live updates paused"), which
+     * every roll-up skips. A connector waiting for a module's class ({@link #WAITING}, a start state, not a health word) is DOWN in words
+     * until the modules have loaded.
      */
-    public com.ash.drishti.api.lifecycle.ComponentHealth health(String name) {
+    public com.ash.engine.Health health(String name) {
         java.time.Instant now = java.time.Instant.now();
         com.ash.drishti.api.lifecycle.LifecycleMachine m = machines.get(name);
-        ConnectorStatus st = statuses.get(name);
-        if (m == null || m.state() != com.ash.drishti.api.lifecycle.LifecycleState.RUNNING) {
-            if (m != null && m.state() == com.ash.drishti.api.lifecycle.LifecycleState.SUSPENDED) {
-                return com.ash.drishti.api.lifecycle.ComponentHealth.of(com.ash.drishti.api.lifecycle.ComponentHealth.Status.SUSPENDED,
-                        "suspended by " + m.by() + " at " + m.since(), now);
-            }
-            String why = st == null ? "not started here" : st.state().toLowerCase(java.util.Locale.ROOT) + (st.problem() == null ? "" : ": " + st.problem());
-            return com.ash.drishti.api.lifecycle.ComponentHealth.of(com.ash.drishti.api.lifecycle.ComponentHealth.Status.DOWN, why, now);
-        }
         SourcePlugin p = plugins.get(name);
-        String line;
-        try {
-            line = p == null ? "DOWN: not routed" : p.health();
-        } catch (RuntimeException e) {
-            line = "DOWN: " + e.getMessage();
+        if (m != null && m.state() == com.ash.drishti.api.lifecycle.LifecycleState.SUSPENDED) {
+            return com.ash.engine.Health.suspended(now, "suspended by " + m.by() + " at " + m.since());
         }
-        SourceHealth h = SourceHealth.of(line);
-        return switch (h) {
-            case UP -> com.ash.drishti.api.lifecycle.ComponentHealth.up(now);
-            case DEGRADED, WAITING -> com.ash.drishti.api.lifecycle.ComponentHealth.of(com.ash.drishti.api.lifecycle.ComponentHealth.Status.DEGRADED, line, now);
-            case DOWN -> com.ash.drishti.api.lifecycle.ComponentHealth.of(com.ash.drishti.api.lifecycle.ComponentHealth.Status.DOWN, line, now);
-        };
+        if (m == null ? p == null : m.state() != com.ash.drishti.api.lifecycle.LifecycleState.RUNNING) {
+            ConnectorStatus st = statuses.get(name);
+            String why = st == null ? "not started here" : st.state().toLowerCase(java.util.Locale.ROOT) + (st.problem() == null ? "" : ": " + st.problem());
+            return com.ash.engine.Health.down(now, why);
+        }
+        if (p == null) {
+            return com.ash.engine.Health.down(now, "not routed");
+        }
+        return checks.bounded(name, p::health);
     }
 
     /**

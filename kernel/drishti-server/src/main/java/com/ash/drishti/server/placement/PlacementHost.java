@@ -22,7 +22,7 @@ import com.ash.drishti.module.runtime.ModuleHost;
 import com.ash.drishti.module.runtime.placement.ModuleParts;
 
 /**
- * The kernel's side of the module runtime for placement (KERNEL_AND_MODULES.md sections 4.11 and 10.4): the runtime asks it whether a
+ * The kernel's side of the module runtime for placement (KERNEL_AND_MODULES.md sections 4.11 and 1.1): the runtime asks it whether a
  * module is placed on this node before loading it, and tells it what it loaded and removed. Placement keeps no registry of its own: the
  * modules it resolves are the runtime's (and today's in-process ones).
  */

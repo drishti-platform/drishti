@@ -40,6 +40,8 @@ connectors:
     - trade
     description: ICI trades read from its own table trading.trade_ici in the Delta lake
     settings:
+      layout:
+        trade: { search: true }
       lake: demo
       lake-tables: trading.trade_ici
       union: true

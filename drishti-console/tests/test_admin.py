@@ -29,6 +29,8 @@ def test_the_caches_page_shows_totals_sizes_dates_and_purges_a_date(client, back
     assert 'data-cache-row="var.hot-files"' in page and "11.2 GB / 40.0 GB (28%)" in page and "33 entries / 60" in page
     assert "94%" in page and "ops-admin" in page and 'data-purge-date="var.hot-files"' in page and 'data-cache-dates="var.hot-files"' in page
     assert "data-purge-cluster" in page
+    assert 'data-cache-pool="engine.answers"' in page and ">engines<" in page and "50.0 MB / 409.6 MB (12%)" in page and 'data-cache-pool="arrow.mapped"' in page
+    assert 'data-engine-slice="market-risk"' in page and "256.0 MB" in page and "768.0 MB" in page and "300.0 MB" in page and "44.0 MB" in page   # floor, ceiling, used, borrowed
     calls = []
     real = backend.admin
 
@@ -147,7 +149,7 @@ def test_the_health_page_shows_direct_memory_and_open_files(client, backend, mon
               "directUsedBytes": 50 * 1048576, "directCapacityBytes": 50 * 1048576, "directBuffers": 12, "directMaxBytes": 256 * 1048576,
               "directPercent": 19, "directWarning": False, "mappedUsedBytes": 80 * 1048576, "mappedBuffers": 4, "openFiles": 412,
               "maxFiles": 65536, "deletedOpenFiles": 3}
-    data = {"status": "OK", "summary": {"sources": 0, "sourcesDown": 0, "failedToStart": 0, "packs": 0, "packsWithProblems": 0},
+    data = {"status": "UP", "summary": {"sources": 0, "sourcesDown": 0, "failedToStart": 0, "packs": 0, "packsWithProblems": 0},
             "server": server, "sources": [], "packs": [], "live": {}, "tmp": {}}
 
     async def admin(method, path, ident, body=None, **params):
@@ -189,7 +191,7 @@ def test_the_health_page_draws_activity_and_page_times(client, backend, monkeypa
     # requests a minute and the average response time, the last 30 minutes, drawn as SVG; the slowest kinds of pages first
     activity = [{"minute": f"2026-10-18T13:{m:02d}:00Z", "requests": m * 10, "avgMs": 20.0 + m, "maxMs": 90.0 + m, "errors": 1 if m == 29 else 0}
                 for m in range(30)]
-    data = {"status": "OK", "summary": {"sources": 0, "sourcesDown": 0, "failedToStart": 0, "packs": 0, "packsWithProblems": 0}, "server": {"version": "2.3.0", "uptimeSeconds": 60, "java": "21", "heapUsedMb": 300, "heapMaxMb": 8000, "threads": 60, "cpus": 8}, "sources": [], "packs": [], "live": {},
+    data = {"status": "UP", "summary": {"sources": 0, "sourcesDown": 0, "failedToStart": 0, "packs": 0, "packsWithProblems": 0}, "server": {"version": "2.3.0", "uptimeSeconds": 60, "java": "21", "heapUsedMb": 300, "heapMaxMb": 8000, "threads": 60, "cpus": 8}, "sources": [], "packs": [], "live": {},
             "activity": activity, "pages": [{"kind": "counterparty-trades", "views": 277, "p50Ms": 70.3, "p95Ms": 1099.0, "p99Ms": 1430.0},
                                              {"kind": "trade", "views": 1678, "p50Ms": 17.6, "p95Ms": 53.7, "p99Ms": 84.5}]}
 

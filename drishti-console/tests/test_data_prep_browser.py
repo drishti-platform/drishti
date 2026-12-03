@@ -31,8 +31,6 @@ from pathlib import Path
 
 import pytest
 
-os.environ.setdefault("DRISHTI_BI_REPORT_SERVER_PORT", "18961")
-os.environ.setdefault("DRISHTI_BI_REPORT_CONSOLE_PORT", "17961")
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 pytest.importorskip("pandas")
 pytest.importorskip("pyarrow")
@@ -40,7 +38,7 @@ from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import bi_report_stack  # noqa: E402
 from bi_report_helpers import clean, sign_in  # noqa: E402
-from bi_report_stack import CONSOLE_URL, ROOT  # noqa: E402
+from bi_report_stack import ROOT  # noqa: E402
 from select_helpers import has_option
 
 DAY = "2026-10-08"
@@ -52,7 +50,7 @@ settings:
   rescan-seconds: 3600
   layout:
     trade:
-      columns: [TRADE_ID, TRADE_DATE, PORTFOLIO, CURRENCY, QUANTITY, PRICE, PRODUCT_TYPE, COUNTERPARTY]
+      columns: [TRADE_ID, TRADE_DATE, PORTFOLIO, CURRENCY, QUANTITY, PRICE, NOTIONAL, PRODUCT_TYPE, COUNTERPARTY]
 """
 PREP_TABLE = """rachana: 3
 table: banking.prep_trades
@@ -82,7 +80,7 @@ measures:
 def prep_trade(day: str, i: int) -> dict:
     """A synthetic trade in the trading pack's production-shaped names (TRADE_ID, PORTFOLIO, ...), read through the connector prep-store."""
     return {"id": f"PRP-{day[5:7]}{day[8:]}-{i:03d}", "TRADE_ID": f"PRP-{day[5:7]}{day[8:]}-{i:03d}", "TRADE_DATE": day, "PORTFOLIO": BOOKS[i % 3],
-            "CURRENCY": ["USD", "EUR"][i % 2], "QUANTITY": 1000.0 * (1 + i % 5), "PRICE": 1.0 + (i % 4) * 0.25, "PRODUCT_TYPE": "FX_FORWARD", "COUNTERPARTY": f"CP-{i % 7}"}
+            "CURRENCY": ["USD", "EUR"][i % 2], "QUANTITY": 1000.0 * (1 + i % 5), "PRICE": 1.0 + (i % 4) * 0.25, "NOTIONAL": 1.0 + (i % 4) * 0.25, "PRODUCT_TYPE": "FX_FORWARD", "COUNTERPARTY": f"CP-{i % 7}"}
 
 
 class PrepStack(bi_report_stack.ReportStack):
@@ -90,16 +88,12 @@ class PrepStack(bi_report_stack.ReportStack):
 
     def prepare(self, work):
         import json
-        lake = self.tmp / "prep-lake"
+        # prep-store, read only, beside the lane's own connectors (never a route of kind trade: the lake's trades stay the kind's)
+        lake = work / "prep-lake"
         for day in ("2026-10-07", DAY):
             (lake / day).mkdir(parents=True, exist_ok=True)
             (lake / day / "trade.jsonl").write_text("".join(json.dumps(prep_trade(day, i)) + "\n" for i in range(60)))
-        (work / "config" / "connectors").mkdir(parents=True, exist_ok=True)
         (work / "config" / "connectors" / "prep-store.yaml").write_text(PREP_STORE.format(root=lake))
-        # the kind's route serves the same trades, so the editor offers their UPPER_SNAKE fields (the pack dataset of kind trade is read through trade-endur)
-        (work / "config" / "connectors" / "trade-endur.yaml").write_text(PREP_STORE.format(root=lake))
-        # which connector serves a kind is the site's bindings file (a connector file's kinds: is no longer read): trade from trade-endur
-        (work / "config" / "bindings.yaml").write_text("format: 1\nbindings:\n  trade: { read: [trade-endur] }\n")
         # a model and its table in the tables layer (config/tables/<domain>/, as the shipped samples: bi_samples.copy_samples)
         (work / "config" / "tables" / "banking").mkdir(parents=True, exist_ok=True)
         (work / "config" / "tables" / "banking" / "prep_trades.table.yaml").write_text(PREP_TABLE)
@@ -117,13 +111,7 @@ def shot(page, name, locator=None):
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    for port in (bi_report_stack.SERVER_PORT, bi_report_stack.CONSOLE_PORT):
-        if bi_report_stack.listening(port):
-            pytest.skip(f"port {port} is in use: stop whatever listens there")
-    try:
-        s = PrepStack(tmp_path_factory.mktemp("prep"), delta_root="").start()
-    except FileNotFoundError as e:
-        pytest.skip(str(e))
+    s = PrepStack(tmp_path_factory).start()
     yield s
     s.close()
 
@@ -140,12 +128,12 @@ def browser(stack):
 
 
 def fx_value():
-    """The value (quantity times price) of the book BOOK-FX-1 on the latest day, per currency, from the same generator the lake was written with."""
+    """The value (quantity times the NOTIONAL column, which the trade kind's lake offers as a field; PRICE it does not) of the book BOOK-FX-1 on the latest day, per currency, from the same generator the lake was written with."""
     total = defaultdict(float)
     for i in range(60):
         t = prep_trade(DAY, i)
         if t["PORTFOLIO"] == "BOOK-FX-1":
-            total[t["CURRENCY"]] += t["QUANTITY"] * t["PRICE"]
+            total[t["CURRENCY"]] += t["QUANTITY"] * t["NOTIONAL"]
     return dict(total)
 
 
@@ -178,13 +166,13 @@ def open_kind_input(page, fields, connector="prep-store", name="trades"):
     page.click("[data-iadd]")
 
 
-STEPS = ["Start from trades", "Filter rows by values (PORTFOLIO)", "Calculated column (QUANTITY; PRICE)", "Group and total (CURRENCY; VALUE)"]
+STEPS = ["Start from trades", "Filter rows by values (PORTFOLIO)", "Calculated column (QUANTITY; NOTIONAL)", "Group and total (CURRENCY; VALUE)"]
 
 
 def test_a_transform_reading_a_connector_is_built_step_by_step_without_yaml(stack, browser):
     page = sign_in(browser, "wes", "/bi/transform")
     page.fill("[data-title]", "FX book value, cleaned")
-    fields = ["TRADE_ID", "TRADE_DATE", "PORTFOLIO", "CURRENCY", "QUANTITY", "PRICE"]
+    fields = ["TRADE_ID", "TRADE_DATE", "PORTFOLIO", "CURRENCY", "QUANTITY", "NOTIONAL"]       # fields of the trade kind's own table
     open_kind_input(page, fields)
     n = ran(page, 0)
     s = state(page)
@@ -207,7 +195,7 @@ def test_a_transform_reading_a_connector_is_built_step_by_step_without_yaml(stac
     shot(page, "02-profile.png", page.locator(".tx-work"))
 
     add_snippet(page, "calculated-column", lambda: (page.select_option("[data-param=left]", "QUANTITY"), page.select_option("[data-param=op]", "*"),
-                                                    page.select_option("[data-param=right]", "PRICE"), page.fill("[data-param=out]", "VALUE")))
+                                                    page.select_option("[data-param=right]", "NOTIONAL"), page.fill("[data-param=out]", "VALUE")))
     n = ran(page, n)
     add_snippet(page, "group-total", lambda: (page.click("[data-param=by] input[value=CURRENCY]"), page.click("[data-param=columns] input[value=VALUE]")))
     n = ran(page, n)

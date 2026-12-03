@@ -290,24 +290,66 @@ def demos(testdata: Path, dates: list[str], budget: int = 0, **kw) -> list[Demo]
     return [Demo(testdata, dates, budget, back=k, **kw) for k in range(VAR_DATES - 1, -1, -1)]
 
 
+class LazyDemos:
+    """The VaR dates' Demos for :func:`write`, made one at a time: the newest kept (its samples and stress set), each earlier one made
+    when its documents are written and dropped after (a Demo holds every trade's 509-value vector: three at once held 2.8 GB, owner
+    2026-12-01). The same files as :func:`demos`."""
+
+    def __init__(self, testdata: Path, dates: list[str], budget: int = 0, **kw):
+        self.args, self.kw = (testdata, dates, budget), kw
+        self._newest: Demo | None = None
+
+    def __len__(self) -> int:
+        return VAR_DATES
+
+    def __getitem__(self, i: int) -> Demo:
+        if i not in (-1, VAR_DATES - 1):
+            raise IndexError("a LazyDemos gives its newest Demo only; older() makes the others one at a time")
+        if self._newest is None:
+            self._newest = Demo(*self.args, back=0, **self.kw)
+        return self._newest
+
+    def older(self):
+        for k in range(VAR_DATES - 1, 0, -1):
+            yield Demo(*self.args, back=k, **self.kw)
+
+
+def _older(ds):
+    return ds.older() if isinstance(ds, LazyDemos) else iter(ds[:-1])
+
+
 #: the kinds written for the newest date only (histories of their own, or the stress window's input)
 NEWEST_ONLY = ("desk-pnl", "pnl-history")
 
 
-def all_documents(ds: list[Demo]) -> dict[str, list[dict]]:
-    """Every date's documents by kind, the oldest date first. Limits are a risk manager's settings, not the day's VaR: the earlier dates
-    carry the newest date's limit wherever it has one (a node or portfolio only an earlier date has keeps its own)."""
-    newest = documents(ds[-1])
+def _older_documents(ds, newest: dict[str, list[dict]]):
+    """The earlier dates' documents, the oldest first, each date's Demo made (LazyDemos) and dropped in turn. Limits are a risk manager's
+    settings, not the day's VaR: the earlier dates carry the newest date's limit wherever it has one (a node or portfolio only an earlier
+    date has keeps its own)."""
     limit = {r["LIMIT_ID"]: r["LIMIT_VAR"] for r in newest["var-limit"]}
-    out: dict[str, list[dict]] = {k: [] for k in newest}
-    for d in ds[:-1]:
+    for d in _older(ds):
         docs = documents(d, newest_only=False)
         docs["var-limit"] = [{**r, "LIMIT_VAR": limit.get(r["LIMIT_ID"], r["LIMIT_VAR"])} for r in docs["var-limit"]]
+        del d
+        yield docs
+
+
+def day_lines(ds) -> tuple[dict[str, dict[str, list[str]]], dict[str, list[dict]]]:
+    """({kind: {day: its lines, the oldest date's first}}, the newest date's documents): every date's documents as written text, one date's
+    rows held at a time (a JSON line is about a third of the memory of its row's floats)."""
+    newest = documents(ds[-1])
+    out: dict[str, dict[str, list[str]]] = {k: {} for k in newest}
+
+    def add(docs):
         for k, rows in docs.items():
-            out[k] += rows
-    for k, rows in newest.items():
-        out[k] += rows
-    return out
+            by = out.setdefault(k, {})
+            for r in rows:
+                by.setdefault(r["BUSINESS_DATE"], []).append(dumps(r))
+    for docs in _older_documents(ds, newest):
+        add(docs)
+        del docs                                                  # before the next date's Demo is made
+    add(newest)
+    return out, newest
 
 
 def newest(docs: dict[str, list[dict]], cob: str) -> dict[str, list[dict]]:
@@ -341,9 +383,9 @@ def write(out: Path, ds: list[Demo], with_samples: bool = True) -> list[dict]:
     entries. Each date has its own files (tools/lake/feedfiles.py: one dated file, or a tar's date folder, TARS)."""
     entries = []
     demo = ds[-1]
-    docs = all_documents(ds)
+    lines, today = day_lines(ds)
     if with_samples:
-        want = samples(demo, newest(docs, demo.cob))
+        want = samples(demo, newest(today, demo.cob))
         for path, text in want.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             if not path.is_file() or path.read_text(encoding="utf-8") != text:
@@ -353,20 +395,21 @@ def write(out: Path, ds: list[Demo], with_samples: bool = True) -> list[dict]:
     for kind in RETIRED:
         remove_folder(out / PACK / kind)
     stressed = demo.stress().rows()
-    for kind, rows in docs.items():
+    for kind, days in lines.items():
         extra = stressed.get(kind) or []
+        rows = sum(len(v) for v in days.values())
         if not rows and not extra:                                    # a kind no system sends (the demo sends no P&L vectors): no folder, no entry
             remove_folder(out / PACK / kind)
             continue
         by_day: dict[str, list[tuple[str, bytes]]] = {}
-        for day in sorted({r["BUSINESS_DATE"] for r in rows}):
-            by_day[day] = gz_parts("cob", [dumps(r) for r in rows if r["BUSINESS_DATE"] == day])
+        for day in sorted(days):
+            by_day[day] = gz_parts("cob", days.pop(day))
         for day in sorted({r["BUSINESS_DATE"] for r in extra}):     # the stress set (newest date): its own files beside the normal set's (stress.py)
             by_day.setdefault(day, []).extend(gz_parts(f"{ST.FILE_PREFIX}cob", [dumps(r) for r in extra if r["BUSINESS_DATE"] == day]))
         dates = sorted(by_day)
         files = FF.write_table(out / PACK / kind, kind, by_day, TARS.get(kind))
         entries.append({"folder": f"{PACK}/{kind}", "pack": PACK, "kind": kind, "connector": CONNECTOR, "key": KEYS[kind],
-                        "dated-by": "BUSINESS_DATE", "first-date": dates[0], "last-date": dates[-1], "documents": len(rows) + len(extra),
+                        "dated-by": "BUSINESS_DATE", "first-date": dates[0], "last-date": dates[-1], "documents": rows + len(extra),
                         "files": [f.name for f in files], "bytes": sum(f.stat().st_size for f in files)})
     return entries
 
@@ -468,7 +511,8 @@ def main(argv=None) -> int:
     if a.inputs_config:
         print(inputs_config(pv, by_position))
         return 0
-    ds = demos(td, dates, a.budget, pv_systems=pv, position_systems=by_position)
+    # the check holds one date's Demo at a time (LazyDemos); a write prints every date's figures, so it keeps them all
+    ds = (LazyDemos if a.check else demos)(td, dates, a.budget, pv_systems=pv, position_systems=by_position)
     demo = ds[-1]
     if a.check:
         import tempfile
@@ -537,4 +581,5 @@ def bank_figures(demo: Demo) -> str:
 
 
 if __name__ == "__main__":
+    __import__("sys").path.append(str(__import__("pathlib").Path(__file__).resolve().parents[2])); import javacmd; javacmd.use_drishti_tmp()   # the temp folder is Drishti's, never /tmp
     sys.exit(main())

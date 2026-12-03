@@ -49,14 +49,14 @@ public final class TempFiles {
 
     /**
      * The base when {@link #start} did not run (unit tests, a library used outside the server): the configured base when one
-     * is set, else the JVM's temp folder, so nothing is made under a working directory that is not the server's.
+     * is set, else {@code <data dir>/tmp/library}: never the system temp folder, never a working directory that is not the server's.
      */
     static String libraryBase() {
         String p = System.getProperty("drishti.tmp-dir");
         if (p == null || p.isBlank()) {
             p = System.getenv("DRISHTI_TMP_DIR");
         }
-        return p == null || p.isBlank() ? System.getProperty("java.io.tmpdir", "/tmp") : com.ash.drishti.api.Roots.anchored(p.strip()).toString();
+        return p == null || p.isBlank() ? com.ash.drishti.api.DataDir.under("tmp/library") : com.ash.drishti.api.Roots.anchored(p.strip()).toString();
     }
 
     /**
@@ -100,6 +100,22 @@ public final class TempFiles {
         }
     }
 
+    /**
+     * Sets, once at start and before any engine loads, the JavaCPP native-library cache folder ({@code org.bytedeco.javacpp.cachedir} =
+     * {@code <temp base>/javacpp}) and switches off its physical-memory cap ({@code org.bytedeco.javacpp.maxPhysicalBytes=0}); engines read no system properties.
+     * Values already set by the operator are kept. Returns the cache folder.
+     */
+    public static Path configureJavacpp(Path processFolder) {
+        Path cache = processFolder.toAbsolutePath().getParent().resolve("javacpp");
+        if (System.getProperty("org.bytedeco.javacpp.cachedir") == null) {
+            System.setProperty("org.bytedeco.javacpp.cachedir", cache.toString());
+        }
+        if (System.getProperty("org.bytedeco.javacpp.maxPhysicalBytes") == null) {
+            System.setProperty("org.bytedeco.javacpp.maxPhysicalBytes", "0");
+        }
+        return Path.of(System.getProperty("org.bytedeco.javacpp.cachedir"));
+    }
+
     /** The warning {@link #start} logged when {@code -Djava.io.tmpdir=} was not passed to Java, or null (for the server's log once logging is set up). */
     public static String startWarning() {
         return startWarning;
@@ -109,17 +125,29 @@ public final class TempFiles {
     public static Path root() {
         TempFolder f = folder;
         if (f != null) {
-            return f.root();
+            return present(f.root());
         }
         LOCK.lock();
         try {
             if (folder == null) {
                 make(Path.of(libraryBase()).toAbsolutePath());
             }
-            return folder.root();
+            return present(folder.root());
         } finally {
             LOCK.unlock();
         }
+    }
+
+    /** The folder as it is now: made again when something (a wiped data folder) removed it since it was made. */
+    private static Path present(Path root) {
+        if (!java.nio.file.Files.isDirectory(root)) {
+            try {
+                java.nio.file.Files.createDirectories(root);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+        return root;
     }
 
     private static Path make(Path base) {

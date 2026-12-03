@@ -949,28 +949,7 @@ connectors, starter workspaces, help guides and sample data.
 Maven multi-module reactor on `spring-boot-starter-parent`, `groupId com.ash.drishti`, Java 21 or newer (production runs 21; 25 also supported), packages
 `com.ash.drishti.<module>…`, `package-info.java` everywhere.
 
-| Module | Responsibility | Contributes |
-|---|---|---|
-| `drishti-api` | Plugin SPI: `SourcePlugin`, `PluginManifest`, `SourceCapabilities`, `DataNode`, `EntityRef`, `EntityDocument`, `Provenance`, `AsOf`, `HitIndex`, `Subscription` (no Spring, so plugins stay light) | – |
-| `drishti-common` | Error codes (`ErrorCode`, `DRS-nnnn`), `DrishtiException`, JSON codec, `ShapeFingerprinter`, `BusinessCalendar`; `diskcache.DiskCache`: a size-bounded, daily-cleared RocksDB cache on local disk for live connectors; `messaging.MessageStateSource`: the shared half of the ActiveMQ and RabbitMQ connectors (latest document per entity in a persistent RocksDB store plus a memory cache) | `CommonConfiguration` |
-| `drishti-rachana` | Sutra model, YAML parser and validator, the language's JSON Schema (`RachanaSchema`), Rachana-EL compiler, formats and tones, `SutraRegistry` + hot reload, `SutraMatcher` | `RachanaConfiguration` |
-| `drishti-inference` | Shape analysis, semantic hints, rules, scorer, packer, `LayoutMerger` (Sutra ⊕ inference) | `InferenceConfiguration` |
-| `drishti-engine` | `ViewPipeline`, `Binder`, caches, `graph.ReferenceCatalog` (identifier patterns, reference fields) and badges, `SourceRouter`, `SourceRegistry`, `PluginDiscovery`, `TopicHub`, `ViewStream`, `PatchDiffer`, suggestions, structured search, impact, business dates | `EngineConfiguration`, `GraphConfiguration` |
-| `drishti-identity` | Users, roles, passwords, lockout, audit, per-user preferences (workspaces, settings); the collaboration records (`com.ash.drishti.identity.collab`: shares, inbox, outbox, threads, holds, `HashChain`); stored in a JPA database (section 18) | `IdentityConfiguration` |
-| `drishti-packs` | Domain packs: reads `modules/<module>/packs/<name>/pack.yaml`, resolves inheritance, contributes lowest-precedence properties (an `EnvironmentPostProcessor`) | `PackRegistry` |
-| `drishti-ai` | The LLM provider layer and MCP client, no Spring: `LlmGateway`, `LlmRegistry`, providers (`openai`, `anthropic`, `mock`), `LlmPolicy` (masking, limits, audit), `McpGateway`, `McpRegistry`; off by default ([ADMIN_GUIDE.md › 27.1 Model providers](../guides/ADMIN_GUIDE.md#271-model-providers), [ADMIN_GUIDE.md › 27.2 The MCP client: other servers' tools, behind Drishti's policy](../guides/ADMIN_GUIDE.md#272-the-mcp-client-other-servers-tools-behind-drishtis-policy)) | – |
-| `drishti-lake-host` | Drishti's side of Drishti Lake, the lake product (its own repository; jars `lake-io`, `lake-config`, `lake-delta`, `lake-iceberg`, `lake-files`, `lake-load`, `lake-memory`, read API `com.ash.lake.read`): the shipped lake files, `DrishtiLakeCatalog`, the one `LakeRuntime` of the process (`DrishtiLake`, with the `mem://` storage), the loader and checker with Drishti's catalog (`DrishtiLakeCli`), `LakeReads` for the connectors. The product: the lake files and file access without Hadoop (local disk, Windows included, and S3), the Delta and Iceberg readers and writers, the parallel loader (`drishti.py lake build --engine java`, [PARALLEL_LOADER.md](DATA_ARCHITECTURE.md#10-the-parallel-lake-loader-lake-load)), the data inbox and the in-memory lake ([IN_MEMORY_LAKE.md](DATA_ARCHITECTURE.md#98-the-package-memlake-in-lake-load)) | – |
-| `drishti-tables` | The table layer, plain Java ([TABLES_AND_MODELS.md](../guides/bi/TABLES_AND_MODELS.md), [section 24](#24-virtual-tables-the-central-table-layer)): the catalogue of virtual tables and models (`config/tables`, stored items), their definitions and checks, preview, lineage, the materialisation's API, `tables migrate`; on Rachana and the pivot engine, never on BI | read by the server (`tables` on the command line); BI reads it with the switch |
-| `drishti-net` | Drishti*net's core, no Spring ([CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)): the member table and SWIM-style gossip over HTTP (`MemberTable`, `Gossiper`, `PeersFile`), the cluster key and on-behalf-of tokens (`ClusterKey`, `OnBehalfOf`), the `config/net/` folder and its schema (`NetFolder`, `NetSchema`), signed HTTP between nodes (`PeerHttp`) | – |
-| `drishti-registry` | The access registry, plain Java ([the access model](KERNEL_AND_MODULES.md)): licence → module → lens → function → permission decided in one place (`AccessRegistry`, `EmbeddedAccessRegistry`), over the YAML store (`AccessStore`, `YamlAccessStore`: the modules' manifests, `config/modules/`, `config/access/`); nothing else reads the access model | wired by `server.modules.ModuleConfiguration` |
-| `drishti-server` | **The** Spring Boot application, the core: `DrishtiApplication`, REST controllers, SSE, security (`TokenFilter`, OIDC), governance, alerts, actuator, OpenAPI; the SPIs a domain module fills (`PivotSourceProvider`, `CacheGroup`, `CapacityFigures`, `HealthFigures`, `ApiAlias`, `@ConditionalOnModule`) | controllers, filters |
-| `drishti-compute-banking` | The banking domain's maths, no Spring ([the domain modules part](KERNEL_AND_MODULES.md)): VaR and ES, parametric, components, backtesting, the scope algebra, exposure, FRTB-SA, SIMM, beta and correlation (`com.ash.drishti.banking.compute`) | – |
-| `drishti-banking` | The banking domain module ([the domain modules part](KERNEL_AND_MODULES.md)): the VaR, exposure, FRTB-SA, SIMM, sensitivities, MR cube and official-results services, storage and API under `/api/v1/risk` (`com.ash.drishti.banking`); its manifest and lenses; loaded only while the module is on | `BankingAutoConfiguration` |
-| `drishti-app` | The runnable jar: the core with the domain modules this build ships, at `kernel/drishti-server/target/drishti-server-<version>-exec.jar`; no code | – |
-| `plugins/drishti-plugin-*` | Source plugins: `demo`, `file`, `rest`, `jdbc`, `delta`, `aerospike`, `cassandra`, `redis`, `mongodb`, `iceberg`, `iceberg-external`, `duckdb`, `feeds`, `news`, `yfinance`, `kafka`, `activemq`, `rabbitmq`, `s3` (ServiceLoader; all are on the server's class path, extra jars from `drishti.sources.plugin-dir` get their own class loader) | – |
-| `drishti-testkit` | Shared contract tests for plugins (`DatedSourceContract`, `MessageSourceContract`, `BrokerOutage`) | – |
-| `drishti-it` | Architecture (ArchUnit: the layers, and the domain rules: the core never imports a domain, domains never import each other, only the registry reads the access model), licence-header and file-size tests | – |
-| `drishti-benchmarks` | JMH benchmark of the hot path (`HotPathBenchmark`) | – |
+The kernel's Maven modules and the four parts (kernel, module, engine, connector) are [MICROKERNEL.md](MICROKERNEL.md) section 1; the module layout a developer works in is [DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md) section 1.
 
 **Inside `drishti-server`** (packages of `com.ash.drishti.server`): `api` (the controllers), `security`, `governance`, `collab` (shares, threads, compliance, bridges), `connectors` (connector files and the manager), `deploy` and `registry` (pack archives, the signed registry), `design` (the Build workbench's Designs), `explain` (About this page and Ask), `embed` (Drishti Elements), `loads` (data loads), `reports` (scheduled reports), `pivot`, `calc`, `layout`, `ai` (the AI and MCP endpoints), `cli` (the Java `sutra` tool), `net` (Drishti*net: the node, its endpoints, the call filter that checks the cluster key) and `bi` (Rūpaka: workspaces and catalogue, datasets and the DuckDB query engine, reports, boards, governance, live tables).
 
@@ -1271,7 +1250,7 @@ one panel, updates strip cells in place, and hands chart panels new data — so 
 ## 19. Observability
 
 - **Health.** `GET /api/v1/admin/health` (Admin → Health) reports each connector's state, traffic, latency and last
-  error, each pack's connectors and Sutras, live streaming and the server, with an overall `OK`, `DEGRADED` or
+  error, each pack's connectors and Sutras, live streaming and the server, with an overall `UP`, `DEGRADED` or
   `DOWN`. Spring actuator serves `/actuator/health` (with liveness/readiness probes), `/actuator/info`,
   `/actuator/metrics` and `/actuator/prometheus`.
 - **Metrics** (Micrometer → Prometheus): `drishti_view_seconds` (time to build a view, p50/p99),
@@ -1314,39 +1293,7 @@ The full records are in [`docs/architecture/DECISIONS.md`](DECISIONS.md).
 
 ## 22. Testing architecture
 
-**The pyramid, from the bottom.**
-
-| Layer | What | Where |
-|---|---|---|
-| Unit and module suites | JUnit 5 in every Maven module (about 900 test classes): the grammar, inference, the engines, the stores, the connectors' contract tests from `drishti-testkit`, golden ViewModels of the reference entities (`ViewPipelineTest`, `ReferenceSutrasTest`); container suites (Testcontainers) for the JDBC, MongoDB, Redis, Cassandra and Aerospike plugins | `*/src/test/java` |
-| Rule tests | ArchUnit (`ArchitectureRulesTest`, `OneGrammarRulesTest`) and the repository rules of `drishti-it`: file size, licence headers, branding literals, caches weighed in bytes, no blocking under `synchronized`, connection discipline, schema parity; `TokenScopeGuardTest` | `drishti-it`, `drishti-server` |
-| Parity and regression checks | the BI parity recorder and `BiParityTest` (BI's figures against recorded ones), the render parity suites (the console's macros against the client renderer, every pack Sutra), the VaR regression check of a release (bit-exact on the Java path against the previous release, within 1e-12 on OpenBLAS; [BENCHMARK.md section 17](../admin/BENCHMARK.md#17-many-var-scopes-at-once-blas)) | `drishti-server`, `drishti-console/tests` |
-| Console, other lane | about 220 pytest files run in-process against a stand-in server (`conftest.py`'s `FakeBackend`): routes, templates, the help centre, the docs checks | `drishti-console/tests` |
-| Console, browser lane | about 160 pytest files that drive Chromium through Playwright, against a stand-in console, a real server (`wb_live`) or a stack of their own (`*_stack.py`) | `drishti-console/tests/*_browser.py` |
-| Tool tests | the `unittest` and pytest suites of `tools/` | `tools/` |
-
-**The drill** (`tools/drill.sh`, [BUILD_GUIDE.md section 2.6](../guides/DEVELOPER_GUIDE.md#26-the-drill-toolsdrillsh))
-is how work reaches `main`. Stage 1, the gate: the static checks, the docs and help console tests, the quick file checks (every test
-marked `static`: it reads files and starts nothing, so it runs here and never in a lane) and one Java 21 build that runs only the rule
-tests, stopping at the first failure. Stage 2, at once: the console's browser lane and other lane, the tool tests, and the
-Java 21 and Java 25 verifies each in a copy of the committed tree. A failed console test runs once more, file by file; one that passes
-then is logged as a flake. Nothing is pushed unless everything passes.
-
-**How the tests share the machine.** The other lane runs on up to eight pytest-xdist workers, a file per worker. The browser lane
-runs on as many workers as the memory available holds (2.5 GB each, after the Java verify's share; at most the CPU threads less two
-and at most twelve), handed out **by test**: a file that keeps a server or state between its tests is one group on one worker, and a
-small independent test marked `spread` is a unit of its own that any worker takes. Each worker starts its expensive things once and
-reuses them: one Chromium (its contexts reused per width, reset between tests), one stand-in console, a pool that keeps at most one
-idle real server, and the pack ViewModels bound once per run for every worker. Each worker's scratch ports are a block of their own.
-The lane's memory is sampled through the run.
-
-**Rules for writing tests.** Small and independent (a test that can run alone on any worker is marked `spread`); no fixed pause over
-100 ms in a browser test: wait on the page's settled signal (`Drishti.settled`: charts drawn, nothing aria-busy, no request
-unanswered, the page quiet) or on the condition itself; real servers only through the pool, never one per test; 300 s per browser
-file, or it is split or listed with its reason (the drill flags any other); a page is reloaded once, and only when Chromium cancelled
-its requests because the network changed (`net::ERR_NETWORK_CHANGED`); browser tests never run beside the Docker-based suites, whose
-containers change the network under Chrome. `test_browser_rules.py` checks the rules on the source. The full design, its
-measurements and the numbered rules: [TEST_HARNESS.md](TEST_HARNESS.md).
+Tests and the drill: [TEST_HARNESS.md](TEST_HARNESS.md); the drill's options: [DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md) section 2.6.
 
 ## 23. One grammar, one engine
 
@@ -1949,6 +1896,8 @@ through the pivot (local Parquet files are read today).
 
 ## 27. Compute engines
 
+This section is the built-in engines (`ComputeEngine`); hosted engines are [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) (the glossary is [MICROKERNEL.md](MICROKERNEL.md) section 5).
+
 A compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, the MR cube, the pivot engine, the in-memory lake, the data inbox, Arrow
 Flight, OpenBLAS) is switched on or off per node, each with its own configuration file, and off means the engine does not exist on that
 node. How an administrator uses it (the files, what off means for people, dependencies, Admin → Engines, the cluster, the command line) is
@@ -1995,7 +1944,7 @@ the shipped files, stop the start (the refusal names the key to use). Each lens'
 
 ### 27.3 The lifecycle and what off means on the server
 
-Every engine implements one lifecycle, `ComputeEngine` (`start`, `stop(drain)`, `state`, `memory`, `health`); each engine's configuration
+Every engine implements one lifecycle, `ComputeEngine` (`start`, `changing`, `stop`, `memoryBytes`, `datesOpen`, `threadPrefixes`, `running`); each engine's configuration
 makes one `BasicEngine` bean, and `EngineRegistry` finds every `ComputeEngine` bean, so an engine still to come registers by itself. The
 services keep their Spring beans, but they are thin: their open dates, caches, pools, schedulers, watchers and answers are created on first
 use and released by `stop` (the same release as Admin → Caches' purge of the engine). Each service asks the registry before any work and
@@ -2009,15 +1958,11 @@ while off) and **what it reads**. An input kind marked `engine-input: true` (lar
 `exposure-path`, `simulation-run`, `position-sensitivity`) is not read ahead, warmed or pinned on a node where no running engine reads it;
 its connector stays registered for the pack's own pages (`XPATH` browses a path). Reference kinds are never affected.
 
-**Live on and off.** Off: the gate refuses new requests, the requests in flight drain (`drishti.engines.drain`, then cancelled with a
-message), then `stop` releases everything and unregisters connectors and kinds; the live channel tells open pages. On: `start` reads and
-checks parameter files, registers connectors, creates threads. `memory-lake` and `flight` are written to their file and wait for a restart
+**Live on and off.** Off: the gate refuses new requests, the requests in flight drain (the sequence is [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 7.3), then `stop` releases everything and unregisters connectors and kinds; the live channel tells open pages. On: `start` reads and
+checks parameter files, registers connectors, creates threads. `memory-lake` and `flight` are recorded in the switch ledger and wait for a restart
 (direct-memory caps and the Flight port are set at start; the launchers' `tools/lake/memory_caps.py` reads the lake's file).
 
-**Writing the file.** Admin → Engines writes only `enabled` (keeping its `${VARIABLE:default}` form) and `changed`, with every comment and
-other key kept; atomically (a temporary file in the same folder, then a rename); refused with `409 DRS-1023` when the file changed on disk
-since it was read or the folder is not writable. The folder is watched (`drishti.engines.watch-seconds`), so a hand edit applies as a page
-change does and is recorded in History with no actor.
+**The switch ledger, not the file.** An engine's switch is a switch-ledger entry (scope `engine`) and Admin → Engines never writes an engine file; scopes, precedence and the start read are [SWITCHES.md](SWITCHES.md).
 
 ### 27.4 The gate, routing and the digest
 
@@ -2675,7 +2620,7 @@ test between the two. Base VaR needs neither: it adds precomputed vectors.
 
 How other web applications show Drishti screens without an iframe, and how the code that draws them is built. The how-to for host
 developers (the elements, tokens, the sign-in window, the render API, theming, versions) is [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md);
-the screen contract both renderers draw is [VIEWMODEL.md](VIEWMODEL.md); the JavaScript component libraries are [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v3.3.2-ide3/docs/DESIGN.md).
+the screen contract both renderers draw is [VIEWMODEL.md](VIEWMODEL.md); the JavaScript component libraries are [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v3.5.1/docs/DESIGN.md).
 Decisions: [ADR-021](DECISIONS.md) (embedding, the token, served versions) and
 [ADR-022](DECISIONS.md) (one renderer in the browser).
 
@@ -2844,7 +2789,7 @@ against every renderer version before it ships, and a hostile ViewModel (markup 
 Drishti Elements is two things with one name: the **embedding elements** above, and the **component libraries** (drishti-core,
 -inputs, -grid, -chart, -data, -insight, -renderer, -risk) that the console, the renderer and outside applications all draw with. The
 libraries' design (their APIs, the grid and its pivot, the AG Grid-style adapter, the chart spec and maps, packaging and licensing, the
-guards) is [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v3.3.2-ide3/docs/DESIGN.md); using them in another application is [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md) chapters 13 and 14.
+guards) is [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v3.5.1/docs/DESIGN.md); using them in another application is [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md) chapters 13 and 14.
 The renderer is library 7, so "no bespoke UI" holds for embeds too: a fix in a component reaches the console, the renderer and every host
 at once.
 

@@ -12,22 +12,29 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# What the quant Home follows (ROLE_HOME_SUTRAS 4). Same layout as risk-manager.measures.yaml; measure codes are answered by the engines' own
-# views (VAR, ES, LIM_USE, PNL_DAY, BREACHES: var; PFE, EXPOSURE: exposure); a code with no view yet answers nothing and its figure is left out.
+# What the quant's Home follows (docs/architecture/ROLE_HOME_SUTRAS.md 4): the figures the models produce, the backtest that tests them, and the data they ran on.
 home: quant
 reference: { cut-off: "17:00", zone: site, day: previous-business-day }
 kpis:
-  - { label: Firm VaR, engine: var, measure: VAR, args: { level: 0.99, horizon: 1, scope: firm }, fmt: compact, history: 30, open: "VAR BANK" }
-  - { label: Expected shortfall, engine: var, measure: ES, args: { scope: firm }, fmt: compact, history: 30, open: "VAR BANK" }
-  - { label: Breaches, engine: var, measure: BREACHES, args: { scope: firm, window: 250 }, fmt: amount0, history: 30, open: "VHIST BANK" }
+  - { label: Firm VaR 99% 1d, engine: var, measure: VAR, args: { level: 0.99, horizon: 1, scope: firm }, fmt: compact, history: 30, open: "VAR BANK" }
+  - { label: ES 97.5%, engine: var, measure: ES, args: { level: 0.975, horizon: 1, scope: firm }, fmt: compact, history: 30, open: "VAR BANK" }
+  - { label: Breaches 250d, engine: var, measure: BREACHES, args: { scope: firm, window: 250 }, fmt: amount0, history: 30, open: "VHIST BANK" }
+  - { label: Day P&L, engine: var, measure: PNL_DAY, args: { scope: firm }, fmt: compact, history: 30, open: "VHIST BANK" }
+  - { label: Limit use, engine: var, measure: LIM_USE, args: { scope: firm }, fmt: pct0, history: 30, open: "VLIM" }
+  - { label: Desks near limit, engine: var, measure: DESKS_NEAR, fmt: count, open: "VLIM" }
+  - { label: Sources up, engine: platform, measure: SOURCES_UP, of: SOURCES, fmt: count, open: "HEALTH" }
+  - { label: Tables behind, engine: platform, measure: KINDS_BEHIND, of: KINDS, fmt: count, open: "LOADS" }
 follow:
-  - { measure: VAR, engine: var, subjects: desk, min-abs: 100000, min-rel: 0.05, drivers: [new-trades, amended-trades, market-data, rolled-window] }
+  - { measure: VAR, engine: var, subjects: desk, min-abs: 100000, min-rel: 0.05, open: "VAR DESK {subject}", drivers: [new-trades, amended-trades, market-data, rolled-window] }
+  - { measure: ES,  engine: var, subjects: desk, min-abs: 100000, min-rel: 0.05, open: "VAR DESK {subject}" }
 events: [ load ]
 exceptions:
   - { when: load-failed,       severity: medium, text: "{subject} failed the load check",         open: "LOADS" }
   - { when: feed-late,         severity: low,    text: "{subject} is {minutes} minutes late",     open: "FEEDS" }
+  - { when: kind-gap,          severity: low,    text: "{subject} misses {value} business days",   open: "LOADS {subject}" }
 mnemonics:
   - { mnemonic: "VAR", about: "VaR of a scope" }
   - { mnemonic: "PLAY", about: "Playground" }
   - { mnemonic: "VHIST", about: "VaR and backtest history" }
   - { mnemonic: "FEEDS", about: "Data freshness" }
+  - { mnemonic: "LOADS", about: "Loads" }

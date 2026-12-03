@@ -118,15 +118,13 @@ def cmd_full_needed(a) -> int:
 
 
 def lake() -> Path:
-    """The page walk's lake (its fixed business date), from the cache the browser lane shares: built once per hash of the sources."""
+    """The page walk's lake: the ONE shared lake (var_stack.shared_cache_folder). The walk's own subset had the same date and options
+    (2026-11-06, --exposure committed) and only fewer datasets, so it was a duplicate build."""
     sys.path.insert(0, str(ROOT / "drishti-console" / "tests"))
     sys.path.append(str(ROOT / "tools"))                               # last: the test modules import tools/testenv.py (their conftest stays the console one)
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import lake_cache
-    from test_page_walk_browser import SNAPSHOT_DATE, WALK_DATA
-    from var_stack import var_data
+    from var_stack import shared_cache_folder
 
-    return (lake_cache.demo_lake(var_data(*WALK_DATA), SNAPSHOT_DATE, ("--exposure", "committed")) / "delta").resolve()
+    return (shared_cache_folder() / "delta").resolve()
 
 
 def get(url: str, timeout: float = 30) -> tuple[int, dict | str]:

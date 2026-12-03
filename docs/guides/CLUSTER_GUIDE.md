@@ -378,7 +378,7 @@ PostgreSQL or S3 need none. A member that finds another recorded with a differen
 ### 1.9 Module placement
 
 A module's **parts** (its API, compute, pages, feeds) run on the nodes the site places them on, in **`config/placement.yaml`** (beside the
-connectors' folder; `drishti.placement.file` moves it). The design is
+connectors' folder; `drishti.placement.file` moves it; you edit it, Drishti only reads it: an apply in Admin is kept in `<data>/placement/placement.yaml`, and the higher version of the two counts). The design is
 [KERNEL_AND_MODULES.md section 4.11](../architecture/KERNEL_AND_MODULES.md#411-modules-in-a-cluster).
 
 ```yaml
@@ -1897,7 +1897,7 @@ counterparty page in under a second on any date, with an 8 GB heap whatever the 
   50 ms at a million trades a day.
 - **A form search over one day:** the day's promoted columns, held in memory once read, are filtered; no document is read.
 - **Grouped pages** (counterparty, portfolio, legal-entity and index trades: the `derived` connector `trade-pages`) are built in one pass
-  over each source's day when its data version changes. With `store: disk` (the trading pack's default) each member's row goes to a sorted
+  over each source's day when its data version changes. With `store: disk` (the default) each member's row goes to a sorted
   store on disk (`<data dir>/derived/<connector>/<build>`) and the heap keeps only each group's totals; a page is assembled when asked, its
   first 1,000 members listed (`<kind>.max-members`), its counts and totals over all. Kept across restarts (`pages.json`): served at once
   while the data is unchanged. With `store: heap` the members are capped by `max-stream` (100,000), and a build that runs out of memory is
@@ -2215,7 +2215,7 @@ Each busy entity now costs at most ten frames a second instead of twenty; `p99Ms
 |---|---|---|---|
 | `delta` | `cache-mb`, `id-map-mb`, `columns-cache-mb`, `doc-cache-mb` | the shared budget: 5%, 20%, 20%, 5% of the heap | whole days of small tables, id maps, promoted columns, recent documents; set one and the connector keeps its own |
 | `delta` | `id-map-disk.enabled`, `doc-disk-cache.enabled`, `doc-disk-cache.max-gb` | `true`, `true`, `1` | id maps mapped from `<data dir>/cache/<connector>/idmaps`; documents in RocksDB under `…/docs` (12 h, cleared daily at 02:00) |
-| `derived` | `store`, `max-stream` | `heap` (`disk` in the trading pack), `100000` | grouped pages |
+| `derived` | `store`, `max-stream` | `disk`, `100000` | grouped pages |
 | `kafka` | `cache-mb`; `disk-cache.enabled`, `disk-cache.max-gb` | `256`; `false` (the trading pack turns it on), `10` | latest documents; a RocksDB disk cache (root `DRISHTI_CACHE_ROOT`) cleared nightly |
 | `s3` | `cache-entries`, `cache-seconds` | `10000`, `30` | documents read from S3, and for how long |
 
@@ -2399,7 +2399,7 @@ that reads it; the node must be stopped. Otherwise the node holds no trade of th
 
 A node with `lake:` **switches off every connector whose tables its lake does not hold**: of the connectors it may run (the modules'
 templates, its packs' connectors and its own connector files) each that reads the demo lake or an official results lake (a lake rooted at
-`${DRISHTI_DELTA_ROOT}`) with none of its tables in the synthetic lake, with the node's `off:` list (each becomes an `enabled: false` override file in the node's own connectors folder; a `home: repo` node takes no `off:`: put `enabled: false` in `config/connectors/` instead). Those kinds are served by the nodes
+`${DRISHTI_DELTA_ROOT}`) with none of its tables in the synthetic lake, with the node's `off:` list (each becomes an `enabled: false` override file in the node's own connectors folder; at run time a connector is switched off in Admin → Connectors, a ledger entry for the cluster; a `home: repo` node takes no `off:`: put `enabled: false` in `config/connectors/` instead). Those kinds are served by the nodes
 that hold them ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md), "Is the pack here but not the data?"), never reported DOWN, and a
 new module's connector needs no new line here. `start cluster` names them.
 
@@ -2446,7 +2446,7 @@ Add one entry under `nodes:` in `stack.yaml`, for example:
     heap: 1536m
     lake: shared            # a lake of stack.yaml's lakes (built when missing), or a new one you add there
     packs: trading
-    off: [trade-murex]      # connectors this node switches off (a file with enabled: false in its connectors folder) besides those whose tables its lake does not hold
+    off: [trade-murex]      # connectors this node switches off (a file with enabled: false in its connectors folder; at run time: Admin, a ledger entry for the cluster) besides those whose tables its lake does not hold
     args: [--drishti.security.registered-users-only=false]
 ```
 

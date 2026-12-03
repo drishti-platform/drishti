@@ -507,11 +507,11 @@ public final class AerospikeSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
+    public com.ash.engine.Health health() {
         if (client == null || !client.isConnected()) {
-            return "DOWN: not connected to Aerospike";
+            return com.ash.engine.Health.down(java.time.Instant.now(), "not connected to Aerospike");
         }
-        return tls == null ? "UP" : tls.annotate("UP", java.time.Instant.now());
+        return com.ash.drishti.api.lifecycle.ConnectionNotes.up(java.time.Instant.now(), tls);
     }
 
     /** The client's pools added up over the nodes: pool-size per node, connections in use and in the pool. Aerospike does not time borrows. */

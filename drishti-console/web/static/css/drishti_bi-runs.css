@@ -114,9 +114,9 @@
 .bi-run-drawer .bi-run-bar { margin: var(--d-sp-4) 0 var(--d-sp-8); }
 .bi-run-fill { display: block; height: 100%; background: var(--d-accent); transition: width .4s ease; }
 p.bi-run-acts { display: flex; flex-wrap: wrap; gap: var(--d-sp-7_2); margin-top: var(--d-sp-4_8); }   /* p.: as specific as .bi-run-card p, and after it */
-.bi-run-acts .btn-pill { min-height: 2.5rem; }
+.bi-run-acts .btn-pill { min-height: 44px; }
 .bi-run-banner { margin: var(--d-sp-4) 0 var(--d-sp-12); }
-.bi-run-help, .bi-runs-help { align-self: center; font-size: var(--d-fs-13_12); color: var(--d-link); }
+.bi-run-help, .bi-runs-help { align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; font-size: var(--d-fs-13_12); color: var(--d-link); }
 .bi-runs-help { font-weight: 400; margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .bi-run-fill { transition: none; } }
 

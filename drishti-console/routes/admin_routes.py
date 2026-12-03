@@ -844,6 +844,8 @@ _CACHE_KEYS = ("name", "owner", "type", "where", "path", "sizeBytes", "limitByte
                "oldestAgeSeconds", "hits", "misses", "freshness", "dates", "lastPurge", "stats")
 _MEMORY_KEYS = ("budgetBytes", "usedBytes", "heapMaxBytes", "heapUsedBytes", "squeezed")
 _DISK_KEYS = ("freeBytes", "guardBytes", "state", "folders")
+_POOL_KEYS = ("pool", "weight", "limitBytes", "usedBytes", "members")
+_SLICE_KEYS = ("id", "floorBytes", "ceilingBytes", "usedBytes", "borrowedBytes")
 
 
 def _cache_view(view: dict) -> dict:
@@ -851,7 +853,11 @@ def _cache_view(view: dict) -> dict:
     rows = [{k: (r or {}).get(k) for k in _CACHE_KEYS} for r in (view.get("caches") or [])]
     mem = view.get("memory") or {}
     disk = view.get("disk") or {}
-    return {"caches": rows, "memory": {k: mem.get(k) for k in _MEMORY_KEYS} if mem else {},
+    pools = [{k: (r or {}).get(k) for k in _POOL_KEYS} for r in (mem.get("pools") or [])]            # the one budget's pools, the engines' among them
+    slices = [{k: (sl or {}).get(k) for k in _SLICE_KEYS} for r in (mem.get("pools") or []) if (r or {}).get("pool") == "engines"
+              for sl in (r.get("slices") or [])]                                                   # each engine's slice of the engines pool (the server computes them)
+    off_heap = [{k: (r or {}).get(k) for k in ("pool", "limitBytes", "usedBytes")} for r in (mem.get("offHeap") or [])]
+    return {"caches": rows, "pools": pools, "slices": slices, "offHeap": off_heap, "memory": {k: mem.get(k) for k in _MEMORY_KEYS} if mem else {},
             "disk": {**{k: disk.get(k) for k in _DISK_KEYS}, "folders": [{"name": f.get("name"), "usedBytes": f.get("usedBytes"),
                                                                        "limitBytes": f.get("limitBytes")} for f in (disk.get("folders") or [])]}
             if disk else {}}
@@ -859,7 +865,7 @@ def _cache_view(view: dict) -> dict:
 
 # Admin -> Capacity (CLUSTER_GUIDE.md 9.7): the page, the planner and the live figures as JSON, and the workbook streamed. The server
 # enforces the admin role on each; F1 opens the guide's section on the page.
-CAPACITY_HELP = "/help/operations#146-admin--capacity-today-against-the-plan"
+CAPACITY_HELP = "/help/operations-monitor#146-admin--capacity-today-against-the-plan"
 
 
 @router.get("/capacity")

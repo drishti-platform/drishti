@@ -108,3 +108,26 @@ def test_every_base_lies_in_the_window_so_workers_never_meet():
 def test_the_guard_sees_the_known_stacks():
     found = {name for name, *_ in _scan()}
     assert {"bi_report_stack.py", "test_w1_model_designer_browser.py", "test_bi_languages_browser.py", "embed_stack.py"} <= found, found
+
+
+def test_two_parts_at_once_take_disjoint_blocks(monkeypatch):
+    """The drill's parts run pytest sessions at once, each with its own gw0..: DRILL_PORT_BLOCK starts each from a block of its own."""
+    import importlib
+
+    def ports(block, worker):
+        monkeypatch.setenv("DRILL_PORT_BLOCK", str(block))
+        monkeypatch.setenv("PYTEST_XDIST_WORKER", f"gw{worker}")
+        importlib.reload(scratch_ports)
+        try:
+            return scratch_ports.worker_port(17800)
+        except RuntimeError:
+            return None
+
+    try:
+        first = {ports(0, w) for w in range(4)}            # a part of 4 workers from block 0
+        second = {ports(4, w) for w in range(3)}           # one of 3 from block 4
+        assert None not in first | second and not first & second, (first, second)
+        assert ports(10, 2) is None                        # past the last block: refused, never a port in the ephemeral range
+    finally:
+        monkeypatch.undo()
+        importlib.reload(scratch_ports)

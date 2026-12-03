@@ -5,7 +5,7 @@
   "status" : 200,
   "figures" : {
     "size" : 25,
-    "total" : 0,
+    "total" : 2,
     "businessDate" : "2026-09-30"
   },
   "shape" : {
@@ -14,7 +14,15 @@
     "size" : "number",
     "total" : "number",
     "rows" : {
-      "[]" : "empty"
+      "[]" : {
+        "position" : "string",
+        "trades" : {
+          "[]" : {
+            "trade" : "string",
+            "maturity" : "string"
+          }
+        }
+      }
     },
     "more" : "boolean"
   }

@@ -389,7 +389,7 @@ def run_command(module: str, verb: str, args: list[str], env: dict | None = None
     mod = __import__({"server": "serverstart", "console": "consolestart"}[module])
     try:
         return getattr(mod, verb)(a, env or {**os.environ, "DRISHTI_PYTHON": python()})
-    except (procs.LaunchError, javacmd.JavaError, javacmd.JarError, javacmd.HomeError) as e:
+    except (procs.LaunchError, javacmd.ResolveError) as e:
         print(f"drishti: {e}", file=sys.stderr, flush=True)
         return getattr(e, "code", 1)
     finally:
@@ -588,7 +588,7 @@ def main(argv: list[str]) -> int:
         keys = {**javacmd.settings()[1], **settingsfile.read_all(opts.settings)}
     try:
         at = Layout(opts.cluster, opts.data_dir, keys)
-    except javacmd.HomeError as e:
+    except javacmd.ResolveError as e:
         say(f"drishti: {e}")
         return 2
     return {"start": start, "stop": stop, "status": status}[opts.command](opts.names)

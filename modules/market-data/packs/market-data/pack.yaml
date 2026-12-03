@@ -281,6 +281,47 @@ connectors:
     settings:
       lake: demo
       lake-tables: market.ir-curve,market.repo-curve,market.fx-spot,market.fx-forward-curve,market.fx-vol-surface,market.ir-vol-cube,market.cap-vol-surface,market.equity,market.equity-index,market.dividend-curve,market.equity-vol-surface,market.credit-curve,market.inflation-index,market.inflation-curve,market.commodity,market.commodity-curve,market.commodity-vol-surface,market.rate-fixing,market.bond,market.correlation-matrix
+      layout:
+        ir-curve:
+          search: true
+        repo-curve:
+          search: true
+        fx-spot:
+          search: true
+        fx-forward-curve:
+          search: true
+        fx-vol-surface:
+          search: true
+        ir-vol-cube:
+          search: true
+        cap-vol-surface:
+          search: true
+        equity:
+          search: true
+        equity-index:
+          search: true
+        dividend-curve:
+          search: true
+        equity-vol-surface:
+          search: true
+        credit-curve:
+          search: true
+        inflation-index:
+          search: true
+        inflation-curve:
+          search: true
+        commodity:
+          search: true
+        commodity-curve:
+          search: true
+        commodity-vol-surface:
+          search: true
+        rate-fixing:
+          search: true
+        bond:
+          search: true
+        correlation-matrix:
+          search: true
   nyfed-sofr-feed:
     plugin: feed
     enabled: ${DRISHTI_FEED_NYFED_SOFR:false}

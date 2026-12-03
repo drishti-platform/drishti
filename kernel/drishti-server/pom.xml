@@ -144,7 +144,7 @@
             <!-- the tests' scratch may sit on a RAM disk beside other suites: a free-space guard of 1 GB and 1%, not the site's 20 GB and 10% -->
             <drishti.disk.min-free-gb>1</drishti.disk.min-free-gb>
             <drishti.disk.min-free-percent>1</drishti.disk.min-free-percent>
-            <spring.test.context.cache.maxSize>8</spring.test.context.cache.maxSize>
+            <spring.test.context.cache.maxSize>4</spring.test.context.cache.maxSize>
             <drishti.packs.dir>${project.basedir}/../../config/packs</drishti.packs.dir>
             <!-- no shipped modules: the root's drishti.modules.home = none -->
             <drishti.ui-kit.dir>${project.basedir}/../../config/ui-kit</drishti.ui-kit.dir>

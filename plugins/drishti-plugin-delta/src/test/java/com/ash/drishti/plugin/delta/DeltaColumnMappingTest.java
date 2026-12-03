@@ -60,7 +60,7 @@ class DeltaColumnMappingTest {
     }
 
     static DeltaSourcePlugin plugin(String fixture, String domain, String engine, String... settings) throws Exception {
-        Map<String, String> s = new HashMap<>(Map.of("root", copy(fixture).toString(), "domain", domain, "source-name", "lake", "engine", engine));
+        Map<String, String> s = new HashMap<>(Map.of("layout.trade.search", "true", "layout.counterparty.search", "true", "root", copy(fixture).toString(), "domain", domain, "source-name", "lake", "engine", engine));
         for (int i = 0; i < settings.length; i += 2) {
             s.put(settings[i], settings[i + 1]);
         }

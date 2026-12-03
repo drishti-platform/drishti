@@ -57,6 +57,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -123,6 +124,9 @@ public final class IcebergSourcePlugin implements SourcePlugin {
     /** Set when a data-load signal found a new snapshot: the next refresh rebuilds type-ahead. */
     private volatile boolean reindexDue;
     private final HitIndex index = new HitIndex();
+    /** Which kinds are held in the search index: the rule every lake connector shares ({@link com.ash.drishti.api.SearchScope}). */
+    private volatile boolean reindexed;
+    private volatile com.ash.drishti.api.SearchScope scope = new com.ash.drishti.api.SearchScope(Map.of());
     private volatile DatedHitIndex dated = new DatedHitIndex(Map.of(), null);   // past days (index.days > 1), set at start
     private final Map<String, Long> datedSnapshots = new java.util.concurrent.ConcurrentHashMap<>();
     // loads run on virtual threads and callers of the same key wait on its future without holding a lock
@@ -203,6 +207,7 @@ public final class IcebergSourcePlugin implements SourcePlugin {
                 .weigher((String k, String v) -> 2 * (k.length() + v.length()) + 64).build();
         this.docReads = new com.ash.drishti.api.ReadSlots("document reads of " + ctx.setting("source-name", "iceberg"),
                 Integer.parseInt(ctx.setting("max-concurrent-reads", "16")), Integer.parseInt(ctx.setting("max-queued-reads", "4096")));
+        this.scope = new com.ash.drishti.api.SearchScope(ctx.settings());
         ctx.settings().forEach((k, v) -> {
             if (k.startsWith("layout.") && k.endsWith(".columns")) {
                 promoted.put(k.substring(7, k.length() - 8), Arrays.stream(v.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList());
@@ -271,8 +276,9 @@ public final class IcebergSourcePlugin implements SourcePlugin {
                     // unreachable or being rewritten: the last snapshot keeps serving, health reports reachability
                 }
             }
-            if (changed || reindexDue || index.size() == 0) {
+            if (changed || reindexDue || !reindexed) {
                 reindexDue = false;
+                reindexed = true;
                 reindex();
             }
         } finally {
@@ -282,31 +288,37 @@ public final class IcebergSourcePlugin implements SourcePlugin {
 
     /** Type-ahead from ids alone: the newest day's (snapshot kinds) or every day's (effective kinds, which are small). */
     private void reindex() {
-        List<EntityHit> hits = new ArrayList<>();
         for (String kind : tables.keySet()) {
             try {
                 layout(kind, null).ifPresent(l -> {
                     if (l.dates().isEmpty()) {
+                        index.removeKind(kind);
                         return;
                     }
-                    String subtitle = kind + " · " + sourceName;
-                    Collection<DayFiles> days = effective(kind) ? days(l, l.dates()) : days(l, List.of(l.dates().last()));
-                    Set<String> seen = new HashSet<>();
-                    int before = hits.size();
-                    for (DayFiles d : days) {
-                        for (String id : idMap(kind, l, d).ids()) {
-                            if (seen.add(id)) {
-                                hits.add(new EntityHit(EntityRef.of(kind, id), id, subtitle));
+                    boolean indexed = scope.indexed(kind);
+                    if (indexed) {
+                        String subtitle = kind + " \u00b7 " + sourceName;
+                        Collection<DayFiles> days = effective(kind) ? days(l, l.dates()) : days(l, List.of(l.dates().last()));
+                        Set<String> seen = new LinkedHashSet<>();
+                        List<String> newest = new ArrayList<>();
+                        for (DayFiles d : days) {
+                            for (String id : idMap(kind, l, d).ids()) {
+                                if (seen.add(id)) {
+                                    newest.add(id);
+                                }
                             }
                         }
-                    }
-                    if (!effective(kind) && dated.enabled()) {
-                        dated.putDay(kind, l.dates().last(), hits.subList(before, hits.size()));
-                        dated.plan(kind, l.dates());
-                        Long was = datedSnapshots.put(kind, l.version());
-                        if (was != null && was != l.version()) {
-                            dated.restatedAll(kind);            // a new snapshot: a past day may have been restated
+                        index.replaceKind(kind, subtitle, newest.toArray(String[]::new), null);
+                        if (!effective(kind) && dated.enabled()) {
+                            dated.putDay(kind, l.dates().last(), dayHits(kind, l.dates().last()));
+                            dated.plan(kind, l.dates());
+                            Long was = datedSnapshots.put(kind, l.version());
+                            if (was != null && was != l.version()) {
+                                dated.restatedAll(kind);        // a new snapshot: a past day may have been restated
+                            }
                         }
+                    } else {
+                        index.removeKind(kind);
                     }
                     Map<String, String> cols = promotedColumns(kind, l);
                     if (!cols.isEmpty() && !effective(kind)) {   // the newest day's columns, ready before the first search
@@ -320,10 +332,10 @@ public final class IcebergSourcePlugin implements SourcePlugin {
                     }
                 });
             } catch (RuntimeException e) {
-                // a table being rewritten is indexed next time
+                // a table being rewritten is indexed next time (its older ids stay)
             }
         }
-        index.replaceAll(hits);
+        index.retainKinds(tables.keySet());
     }
 
     private boolean effective(String kind) {
@@ -713,7 +725,7 @@ public final class IcebergSourcePlugin implements SourcePlugin {
     private List<EntityHit> dayHits(String kind, java.time.LocalDate day) {
         List<EntityHit> out = new ArrayList<>();
         Optional<TableSnapshot> l = layout(kind, null);
-        if (l.isPresent() && l.get().dates().contains(day)) {
+        if (scope.indexed(kind) && l.isPresent() && l.get().dates().contains(day)) {
             String subtitle = kind + " · " + sourceName;
             for (String id : idMap(kind, l.get(), l.get().day(day).orElseThrow()).ids()) {
                 out.add(new EntityHit(EntityRef.of(kind, id), id, subtitle));
@@ -1185,6 +1197,8 @@ public final class IcebergSourcePlugin implements SourcePlugin {
                 "columnSets", columnSets.synchronous().estimatedSize(), "documents", docs.estimatedSize(),
                 "partitions", parts.synchronous().estimatedSize(), "daysWithDeletes", deletes, "ids", index.size()));
         m.putAll(disk.stats());
+        m.put("searchIndexEntries", index.size());
+        m.put("searchIndexBytes", index.heapBytes());
         m.put("wherePushdown", pushdown.stats());
         if (dated.enabled()) {
             m.putAll(dated.health());
@@ -1259,13 +1273,14 @@ public final class IcebergSourcePlugin implements SourcePlugin {
     }
 
     @Override
-    public String health() {
-        LakeHealth h = lake.health(Instant.now());
+    public com.ash.engine.Health health() {
+        Instant now = Instant.now();
+        LakeHealth h = lake.health(now);
         if (!h.reachable()) {
-            return "DOWN: cannot reach " + h.describe();
+            return com.ash.engine.Health.down(now, "cannot reach " + h.describe());
         }
         if (tables.isEmpty()) {
-            return "DOWN: no Iceberg tables under " + h.describe();
+            return com.ash.engine.Health.down(now, "no Iceberg tables under " + h.describe());
         }
         // a pack declared a layout the table does not have: it works, but searches over it read documents
         List<String> notLaidOut = new ArrayList<>();
@@ -1282,12 +1297,16 @@ public final class IcebergSourcePlugin implements SourcePlugin {
             }
         });
         if (!listings.isEmpty(lake.problems())) {
-            return "DEGRADED: cannot read " + listings.summary(lake.problems(), 5);
+            return com.ash.engine.Health.degraded(now, "cannot read " + listings.summary(lake.problems(), 5));
         }
-        String indexNote = dated.enabled() ? dated.summary() : null;
-        String up = notLaidOut.isEmpty() ? (indexNote == null ? "UP" : "UP (" + indexNote + ")")
-                : "UP (not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents"
-                        + (indexNote == null ? "" : "; " + indexNote) + ")";
-        return h.notes().isEmpty() ? up : up + " (" + String.join("; ", h.notes()) + ")";
+        List<String> notes = new ArrayList<>();
+        if (!notLaidOut.isEmpty()) {
+            notes.add("not laid out as the pack declares: " + String.join(", ", notLaidOut) + "; searches read documents");
+        }
+        if (dated.enabled()) {
+            notes.add(dated.summary());
+        }
+        notes.addAll(h.notes());
+        return new com.ash.engine.Health(com.ash.engine.Health.State.UP, notes, now);
     }
 }

@@ -33,7 +33,15 @@ public final class RetentionHolder {
         return current;
     }
 
-    static void install(Retention r) {
+    /** Installs {@code r}; gives back the undo (the default again, unless a later context installed its own). */
+    static synchronized Runnable install(Retention r) {
         current = r;
+        return () -> {
+            synchronized (RetentionHolder.class) {
+                if (current == r) {
+                    current = new Retention(RowSource.NONE, null, s -> "");
+                }
+            }
+        };
     }
 }

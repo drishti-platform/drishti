@@ -38,6 +38,9 @@ from core import render_dist as rd  # noqa: E402
 from scratch_ports import worker_ports  # noqa: E402
 from embed_stack import stack  # noqa: E402,F401 - the fixture
 
+#: one own stack with the other embed file (embed_stack.GROUP: one worker, one start)
+pytestmark = pytest.mark.xdist_group("own-embed")
+
 PORTS = worker_ports(*(os.environ.get(k, d) for k, d in (("DRISHTI_ELEMENTS2_SERVER_PORT", 18973), ("DRISHTI_ELEMENTS2_CONSOLE_PORT", 17977), ("DRISHTI_ELEMENTS2_HOST_PORT", 17978))))
 
 

@@ -23,8 +23,8 @@ The folder: ``tmp`` when given (a test stack passes a folder under its own tmp_p
 stale native copies from that base at start. The folder is made if absent (Java warns and the libraries fail on a missing one).
 A ``-Djava.io.tmpdir=`` already in the arguments wins. Standard library only: the console tests load it through ``java_launch.py``.
 
-The ``sutra`` command line (``cli_tmp``) is the exception: it writes nothing under the data folder, so its JVM gets ``DRISHTI_TMP_DIR``
-when set, else a fresh folder in the system temp folder, removed when the command ends.
+The command lines (``cli_tmp``) get ``DRISHTI_TMP_DIR`` when set, else a fresh folder under ``<data dir>/tmp/cli``, removed when the command
+ends; the Python side of ``drishti.py`` points ``tempfile`` at the same base. Never the system /tmp.
 
 tests/test_java_launch_guard.py (drishti-console) fails when a file under drishti-console/tests or tools starts java without it."""
 from __future__ import annotations
@@ -74,6 +74,29 @@ def server_tmp(cwd=None, env=None) -> Path:
     return (p if p.is_absolute() else base / p).resolve()
 
 
+def drishti_tmp(cwd=None, env=None) -> Path:
+    """The one temp folder of everything Drishti runs from Python: ``DRISHTI_TMP_DIR`` when set, else ``<data dir>/tmp`` (``DRISHTI_DATA_DIR`` or
+    ``data``; the server's own part of it is ``tmp/server``). Created. Never the machine's /tmp."""
+    env = os.environ if env is None else env
+    p = server_tmp(cwd, env)
+    if not (env.get("DRISHTI_TMP_DIR") or "").strip():
+        p = p.parent
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def use_drishti_tmp(cwd=None, env=None) -> Path:
+    """The entry hook of a tool's own command line (``if __name__ == "__main__"``): ``tempfile`` and ``TMPDIR`` point at :func:`drishti_tmp`, so every
+    ``mkdtemp`` / ``TemporaryDirectory`` of the process and its children lands there. A temp folder already chosen (a test session's, ``drishti.py``'s)
+    stays."""
+    if tempfile.tempdir:
+        return Path(tempfile.tempdir)
+    folder = drishti_tmp(cwd, env)
+    tempfile.tempdir = str(folder)
+    os.environ["TMPDIR"] = str(folder)
+    return folder
+
+
 def tmp_flag(tmp=None, cwd=None, env=None) -> str:
     """``-Djava.io.tmpdir=<folder>``, the folder made."""
     folder = Path(tmp) if tmp else server_tmp(cwd, env)
@@ -85,6 +108,21 @@ def tmp_flag(tmp=None, cwd=None, env=None) -> str:
 # a server or loader with many threads then exhausts -XX:MaxDirectMemorySize (OPERATIONS_GUIDE.md, Direct memory). 256 KB.
 CACHE_FLAG = "-Djdk.nio.maxCachedBufferSize="
 CACHE_LIMIT = CACHE_FLAG + "262144"
+
+
+# The heap of a JVM whose arguments name none (owner 2026-12-01: "heap should never go to 18 GB"): never the JVM's own default of a
+# quarter of the machine. A command (sutra, module, tables, resolve, lakes) needs far less; a server or loader names its own (-Xmx from
+# drishti.launch.heap, DRISHTI_LAKE_LOADER_HEAP). DRISHTI_JVM_DEFAULT_HEAP moves it.
+HEAP_FLAGS = ("-Xmx", "-XX:MaxRAMPercentage=", "-XX:MaxRAM=")
+DEFAULT_HEAP = "1536m"
+
+
+def heap_flag(args, env=None) -> list:
+    """``[-Xmx<default>]`` unless the arguments name a heap: every JVM a tool or a test starts has an explicit, modest one."""
+    if any(str(a).startswith(HEAP_FLAGS) for a in args):
+        return []
+    env = os.environ if env is None else env
+    return ["-Xmx" + ((env.get("DRISHTI_JVM_DEFAULT_HEAP") or "").strip() or DEFAULT_HEAP)]
 
 
 # 2.9.7 (CLUSTER_GUIDE.md 5.4, D5): compact object headers (about 10% less heap) whenever the JVM is 25 or later. A product flag
@@ -124,7 +162,22 @@ MIN_JAVA = 21
 JAVA_HOME_KEY = "drishti.java.home"
 
 
-class JavaError(RuntimeError):
+class ResolveError(RuntimeError):
+    """The ONE base of every "cannot find what to run" failure (no Java, a wrong install folder, no server jar): the text is the one shape
+    ``<what>: <why>. Fix: <fix>`` (:func:`_failure`), so a caller catches this and prints the message as it is. ``what``, ``why`` and
+    ``fix`` are the parts it was built from (a caller that lays them out itself, as ``doctor`` does, uses them and never parses the text)."""
+
+    def __init__(self, text: str, what: str = "", why: str = "", fix: str = ""):
+        super().__init__(text)
+        self.what, self.why, self.fix = what, why, fix
+
+    @classmethod
+    def of(cls, what: str, why: str, fix: str) -> "ResolveError":
+        """The error in the one shape, with its three parts."""
+        return cls(_failure(what, why, fix), what, why.rstrip("."), fix)
+
+
+class JavaError(ResolveError):
     """No usable Java: said in words (which place was looked at, what it holds, and what to do)."""
 
 
@@ -144,7 +197,7 @@ def locate_java(explicit=None, java_home=None, env=None) -> tuple:
             return _home_java(e, "--java"), f"--java {explicit}"
         if e.is_file() or shutil.which(str(explicit)):
             return str(explicit) if e.is_file() else shutil.which(str(explicit)), f"--java {explicit}"
-        raise JavaError(f"--java {explicit}: no such file: give the java binary of a JDK {MIN_JAVA} (or --java-home <the JDK folder>)")
+        raise JavaError.of("Java", f"--java {explicit} is no such file", f"give the java binary of a JDK {MIN_JAVA} (or --java-home <the JDK folder>)")
     from_file = (_SETTINGS_KEYS.get(JAVA_HOME_KEY) or "").strip()
     for name, home in (("--java-home", java_home), (f"{JAVA_HOME_KEY} (settings file)", from_file), ("DRISHTI_JAVA_HOME", (env.get("DRISHTI_JAVA_HOME") or "").strip()),
                        ("JAVA_HOME", (env.get("JAVA_HOME") or "").strip())):
@@ -177,8 +230,8 @@ def _java_fix() -> str:
 def _home_java(home: Path, name: str) -> str:
     b = java_binary(home)
     if not b.is_file():
-        raise JavaError(_failure("Java", f"{name} is {home}, which has no {b.relative_to(home) if b.is_absolute() else b} (point it at a "
-                                 f"JDK {MIN_JAVA} folder, the folder that holds bin{os.sep}java)", _java_fix()))
+        raise JavaError.of("Java", f"{name} is {home}, which has no {b.relative_to(home) if b.is_absolute() else b} (point it at a "
+                                 f"JDK {MIN_JAVA} folder, the folder that holds bin{os.sep}java)", _java_fix())
     return str(b)
 
 
@@ -189,12 +242,12 @@ def find_java(explicit=None, java_home=None, env=None, required: bool = True):
     if not java:
         if not required:
             return None
-        raise JavaError(_failure("Java", f"no Java found ({why})", _java_fix() + ", or pass --java-home"))
+        raise JavaError.of("Java", f"no Java found ({why})", _java_fix() + ", or pass --java-home")
     v = java_version(java)
     if v < MIN_JAVA:
-        raise JavaError(_failure("Java", f"Drishti runs on Java {MIN_JAVA} or newer; the java from {why} ({java}) is Java {v}",
+        raise JavaError.of("Java", f"Drishti runs on Java {MIN_JAVA} or newer; the java from {why} ({java}) is Java {v}",
                                  f"install Java {MIN_JAVA} and set drishti.java.home in {_settings_file()} (or DRISHTI_JAVA_HOME) to its "
-                                 "folder (they come before JAVA_HOME and the PATH), or pass --java-home"))
+                                 "folder (they come before JAVA_HOME and the PATH), or pass --java-home")
     return java
 
 
@@ -211,7 +264,7 @@ def describe_java(explicit=None, java_home=None, env=None) -> dict:
             "problem": "" if v >= MIN_JAVA else f"Java {v} is older than {MIN_JAVA}"}
 
 
-class HomeError(RuntimeError):
+class HomeError(ResolveError):
     """The install folder named is not the one the running tools come from (one release's tools against another's install)."""
 
 
@@ -228,13 +281,14 @@ def find_home(explicit=None, env=None, keys=None) -> tuple:
                         ("DRISHTI_HOME", (env.get("DRISHTI_HOME") or "").strip())):
         if value:
             if not Path(value).expanduser().is_absolute():   # explicit paths: never taken under the working folder
-                raise HomeError(f"{name} is {value}, a relative path: name the install folder as an absolute path (or unset "
-                                f"{name.split(' ')[0]}; the default is the folder tools/drishti.py lives in)")
+                raise HomeError.of("the install folder", f"{name} is {value}, a relative path",
+                                         f"name the install folder as an absolute path (or unset {name.split(' ')[0]}; the default is the "
+                                         "folder tools/drishti.py lives in)")
             home = Path(value).expanduser().resolve()
             if home != REPO.resolve():
                 if name == "--home":
-                    raise HomeError(f"--home is {home}, but these tools come from {REPO}: run {home / 'tools' / 'drishti.py'} for that "
-                                    "install (one release's tools never drive another release's install)")
+                    raise HomeError.of("the install folder", f"--home is {home}, but these tools come from {REPO} (one release's tools never "
+                                             "drive another release's install)", f"run {home / 'tools' / 'drishti.py'} for that install")
                 if name == "DRISHTI_HOME" and str(home) not in _WARNED:   # the settings file's case is said once by drishti.py itself
                     _WARNED.add(str(home))
                     print(f"WARNING: DRISHTI_HOME={home} names another folder than these tools ({REPO}): ignored, the install is {REPO}; "
@@ -254,7 +308,7 @@ LIB = "lib"
 JAR_GLOB = "drishti-server-*-exec.jar"
 
 
-class JarError(RuntimeError):
+class JarError(ResolveError):
     """No server jar where the install keeps it: said in words, with the command that makes one."""
 
 
@@ -272,26 +326,36 @@ def lib_dir(home=None) -> Path:
     return (Path(home) if home else find_home()[0]) / LIB
 
 
-def server_jar(explicit=None, home=None) -> Path:
+def server_jar(explicit=None, home=None, required: bool = True):
     """The server's exec jar: ``explicit`` (a ``--jar`` for a one-off run), else the newest ``drishti-server-*-exec.jar`` in <home>/lib, the
     one place (``drishti.py build jar`` puts it there). :class:`JarError` in words when there is none, or more than one (a stale older
-    version left by an upgrade: the server never guesses which to run)."""
+    version left by an upgrade: the server never guesses which to run). None instead of the error when ``required`` is false (a tool that
+    has a fallback without the jar)."""
+    try:
+        return _server_jar(explicit, home)
+    except JarError:
+        if required:
+            raise
+        return None
+
+
+def _server_jar(explicit, home) -> Path:
     if explicit:
         p = Path(str(explicit)).expanduser()
         if not p.is_file():
-            raise JarError(f"--jar {explicit}: no such file")
+            raise JarError.of("the server jar", f"--jar {explicit} is no such file", f"give the path of a server jar, or leave --jar out ({_cmd('build', 'jar')} builds one)")
         return p.resolve()
     lib = lib_dir(home)
     jars = sorted(lib.glob(JAR_GLOB))
     if not jars:
-        raise JarError(_failure("the server jar", f"no server jar in {lib} (build jar builds it and copies it there)", _cmd("build", "jar")))
+        raise JarError.of("the server jar", f"no server jar in {lib} (build jar builds it and copies it there)", _cmd("build", "jar"))
     if len(jars) > 1:
-        raise JarError(f"{lib} holds {len(jars)} server jars ({', '.join(j.name for j in jars)}): an upgrade replaces the old one; remove "
-                       "all but the version to run (your own jars belong in lib/ext and are never touched)")
+        raise JarError.of("the server jar", f"{lib} holds {len(jars)} server jars ({', '.join(j.name for j in jars)}): an upgrade replaces "
+                                "the old one", "remove all but the version to run (your own jars belong in lib/ext and are never touched)")
     version = _version_of(home)
     if version and jars[0].name != f"drishti-server-{version}-exec.jar":
-        raise JarError(_failure("the server jar", f"lib/ holds {jars[0].name} but this checkout is {version} (build jar replaces the old "
-                                "jar; your own jars in lib/ext are never touched)", _cmd("build", "jar")))
+        raise JarError.of("the server jar", f"lib/ holds {jars[0].name} but this checkout is {version} (build jar replaces the old "
+                                "jar; your own jars in lib/ext are never touched)", _cmd("build", "jar"))
     return jars[0]
 
 
@@ -379,7 +443,7 @@ def root_flags(args: list, cwd=None, env=None) -> list:
 
 
 def java_cmd(java, args, tmp=None, cwd=None, env=None) -> list:
-    """``[java, -Djava.io.tmpdir=<folder>, -Djdk.nio.maxCachedBufferSize=262144, <launch roots>, *args]``; ``cwd`` and ``env`` are the
+    """``[java, -Djava.io.tmpdir=<folder>, -Xmx<default unless named>, -Djdk.nio.maxCachedBufferSize=262144, <launch roots>, *args]``; ``cwd`` and ``env`` are the
     ones the JVM will run with (they decide the default folder and the launch roots: :func:`root_flags`). A flag already in the
     arguments wins. On Java 25 and later ``-XX:+UseCompactObjectHeaders`` too (2.9.7)."""
     args = [str(a) for a in args]
@@ -387,22 +451,32 @@ def java_cmd(java, args, tmp=None, cwd=None, env=None) -> list:
     compact = version_flags(java, args)
     roots = root_flags(args, cwd, env)
     settings = [SETTINGS_FLAG + _SETTINGS[0]] if _SETTINGS and not any(a.startswith(SETTINGS_FLAG) for a in args) else []
+    heap = [] if any(a in ("-version", "--version") or a.startswith("-XshowSettings") for a in args) else heap_flag(args, env)
     if any(a.startswith(FLAG) for a in args):
-        return [str(java), *settings, *compact, *cache, *roots, *args]
-    return [str(java), tmp_flag(tmp, cwd, env), *settings, *compact, *cache, *roots, *args]
+        return [str(java), *settings, *compact, *heap, *cache, *roots, *args]
+    return [str(java), tmp_flag(tmp, cwd, env), *settings, *compact, *heap, *cache, *roots, *args]
+
+
+def cli_base(cwd=None, env=None) -> Path:
+    """The folder one command line's scratch lives in: ``DRISHTI_TMP_DIR`` when set, else ``<data dir>/tmp/cli`` (a sibling of the server's
+    ``tmp/server``, which the server cleans at start). Same resolution order as :func:`server_tmp`; never the system /tmp."""
+    env = os.environ if env is None else env
+    if (env.get("DRISHTI_TMP_DIR") or "").strip():
+        return server_tmp(cwd, env)
+    return server_tmp(cwd, env).parent / "cli"
 
 
 @contextlib.contextmanager
 def cli_tmp(env=None):
-    """The JVM temp folder of one ``sutra`` command: ``DRISHTI_TMP_DIR`` when set, else a fresh folder in the system temp folder,
-    removed afterwards. Never ``<data dir>/tmp/server``: the command line writes nothing under the site's data folder."""
+    """The JVM temp folder of one command line (``sutra``, ``module``, ``tables``...): ``DRISHTI_TMP_DIR`` when set, else a fresh folder
+    under :func:`cli_base`, removed afterwards."""
     env = os.environ if env is None else env
-    given = (env.get("DRISHTI_TMP_DIR") or "").strip()
-    if given:
-        Path(given).mkdir(parents=True, exist_ok=True)
-        yield Path(given)
+    base = cli_base(env=env)
+    base.mkdir(parents=True, exist_ok=True)
+    if (env.get("DRISHTI_TMP_DIR") or "").strip():
+        yield base
         return
-    folder = Path(tempfile.mkdtemp(prefix="drishti-sutra-"))
+    folder = Path(tempfile.mkdtemp(prefix="drishti-cli-", dir=base))
     try:
         yield folder
     finally:

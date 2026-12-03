@@ -16,40 +16,43 @@
     "applicable" : "boolean",
     "window" : "number",
     "days" : "number",
-    "from" : "null",
+    "from" : "string",
     "to" : "string",
     "counts" : {
       "[]" : {
         "confidence" : "number",
         "expected" : "number",
         "days" : "number",
-        "actual" : "null",
-        "hypothetical" : "null",
-        "riskTheoretical" : "null",
-        "note" : "string"
+        "actual" : "number",
+        "hypothetical" : "number",
+        "riskTheoretical" : "number",
+        "actualZone" : "string",
+        "hypotheticalZone" : "string"
       }
     },
     "counted" : "number",
-    "zone" : "null",
-    "multiplier" : "null",
+    "zone" : "string",
+    "multiplier" : "number",
     "full" : "boolean",
     "short" : "string",
     "synthetic" : "number",
     "spark" : {
-      "[]" : "empty"
+      "[]" : {
+        "[]" : "number"
+      }
     },
     "rule" : "string",
     "configuration" : {
-      "multipliers" : {
-        "[]" : "number"
-      },
-      "amber" : "number",
-      "green" : "number",
       "count" : "string",
       "window" : "number",
       "confidences" : {
         "[]" : "number"
-      }
+      },
+      "multipliers" : {
+        "[]" : "number"
+      },
+      "amber" : "number",
+      "green" : "number"
     },
     "tests" : {
       "kupiecLr" : "number",
@@ -58,16 +61,25 @@
       "christoffersenP" : "number"
     },
     "rows" : {
-      "[]" : "empty"
+      "[]" : {
+        "date" : "string",
+        "prior" : "string",
+        "var990" : "number",
+        "var975" : "number",
+        "actual" : "number",
+        "hypothetical" : "number",
+        "riskTheoretical" : "number",
+        "exceptionActual" : "boolean",
+        "exceptionHypothetical" : "boolean",
+        "exceptionActual975" : "boolean",
+        "exceptionHypothetical975" : "boolean"
+      }
     },
     "exceptions" : {
       "[]" : "empty"
     },
     "untested" : {
-      "[]" : {
-        "date" : "string",
-        "reason" : "string"
-      }
+      "[]" : "empty"
     },
     "source" : "string",
     "parts" : {
@@ -83,16 +95,19 @@
             "confidence" : "number",
             "expected" : "number",
             "days" : "number",
-            "actual" : "null",
-            "hypothetical" : "null",
-            "riskTheoretical" : "null",
-            "note" : "string"
+            "actual" : "number",
+            "hypothetical" : "number",
+            "riskTheoretical" : "number",
+            "actualZone" : "string",
+            "hypotheticalZone" : "string"
           }
         },
-        "zone" : "null",
-        "multiplier" : "null",
+        "zone" : "string",
+        "multiplier" : "number",
         "spark" : {
-          "[]" : "empty"
+          "[]" : {
+            "[]" : "number"
+          }
         }
       }
     }

@@ -131,7 +131,7 @@ final class DuckDbFile {
                 p.setProperty("jdbc_instance_cache", "false");                // a swapped file must open as a new instance
                 p.setProperty("jdbc_stream_results", "true");                 // a day of columns streams, never materialised whole
                 p.setProperty("memory_limit", memoryLimit);
-                p.setProperty("temp_directory", Path.of(System.getProperty("java.io.tmpdir"), "drishti-duckdb").toString());
+                p.setProperty("temp_directory", com.ash.drishti.common.TempFiles.root().resolve("duckdb").toString());
                 if (threads > 0) {
                     p.setProperty("threads", String.valueOf(threads));
                 }

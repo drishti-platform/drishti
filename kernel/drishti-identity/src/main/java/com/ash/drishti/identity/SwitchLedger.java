@@ -57,14 +57,21 @@ public final class SwitchLedger {
     public static final String PACK = "pack";
     /** A connector's {@code writes:} switched on by an administrator (ADMIN_GUIDE.md › The design and its reasons, section 12): off unless an entry says on. */
     public static final String WRITES = "connector-writes";
+    /** A module on or off for the whole cluster (i9b lane C, decision S1). */
+    public static final String MODULE = com.ash.drishti.api.resolution.SwitchSnapshot.MODULE;
+    /** An engine on or off: for one node (the grantee is its node key) or for every node (i9b lane C, decision S1). */
+    public static final String ENGINE = com.ash.drishti.api.resolution.SwitchSnapshot.ENGINE;
+    /** A connector on or off for the whole cluster (i9b lane C, decision S1): its file is never rewritten. */
+    public static final String CONNECTOR = com.ash.drishti.api.resolution.SwitchSnapshot.CONNECTOR;
+    private static final java.util.Set<String> SCOPES = java.util.Set.of(COMMAND, PACK, WRITES, MODULE, ENGINE, CONNECTOR);
     public static final String EVERYONE = "*";
 
     /**
      * One switch's newest state.
      *
-     * @param scope {@link #COMMAND} or {@link #PACK}
-     * @param name the command's mnemonic ({@code FRTB}) or the pack's name ({@code alpha})
-     * @param grantee {@link #EVERYONE}, or a role once grants per role exist
+     * @param scope {@link #COMMAND}, {@link #PACK}, {@link #WRITES}, {@link #MODULE}, {@link #ENGINE} or {@link #CONNECTOR}
+     * @param name the command's mnemonic ({@code FRTB}), the pack's, module's, engine's or connector's name
+     * @param grantee {@link #EVERYONE}, a node key (an engine switched for one node), or a role once grants per role exist
      * @param on true when it is on
      * @param reason why it was changed (the audit log keeps it)
      * @param actor who changed it
@@ -95,8 +102,18 @@ public final class SwitchLedger {
         }
     }
 
-    /** One change as asked for: {@code scope}, {@code name}, on or off. */
-    public record Change(String scope, String name, boolean on) {}
+    /** One change as asked for: {@code scope}, {@code name}, the grantee ({@link #EVERYONE} or a node key), on or off. */
+    public record Change(String scope, String name, String grantee, boolean on) {
+
+        public Change {
+            grantee = grantee == null || grantee.isBlank() ? EVERYONE : grantee;
+        }
+
+        /** A change for everyone. */
+        public Change(String scope, String name, boolean on) {
+            this(scope, name, EVERYONE, on);
+        }
+    }
 
     private final IdentityRepositories.Switches rows;
     private final IdentityRepositories.SwitchLog log;
@@ -109,6 +126,8 @@ public final class SwitchLedger {
     private volatile Supplier<String> node;
     private volatile Map<String, Entry> snapshot = Map.of();
     private volatile String hash = "";
+    /** The Admin-edited documents that travel with the switches: one gossiped hash, one pull (a connector's override). */
+    private volatile OverrideStore companion;
 
     public SwitchLedger(IdentityRepositories.Switches rows, IdentityRepositories.SwitchLog log, TransactionTemplate tx, String node, Clock clock) {
         this.rows = rows;
@@ -190,7 +209,18 @@ public final class SwitchLedger {
 
     /** A short hash of every entry's key, state, stamp and node: equal on two nodes exactly when they hold the same switches. */
     public String hash() {
-        return hash;
+        OverrideStore c = companion;
+        return c == null ? hash : hash + c.hash();
+    }
+
+    /** The override store that travels with this ledger: its hash is part of {@link #hash()}, and a peer's pull brings its documents too. */
+    public void companion(OverrideStore store) {
+        this.companion = store;
+    }
+
+    /** The override store that travels with this ledger, or null. */
+    public OverrideStore companion() {
+        return companion;
     }
 
     /** The newest stamp held, or 0. */
@@ -199,7 +229,12 @@ public final class SwitchLedger {
     }
 
     public Optional<Entry> find(String scope, String name) {
-        return Optional.ofNullable(snapshot.get(Entry.key(scope, name, EVERYONE)));
+        return find(scope, name, EVERYONE);
+    }
+
+    /** The entry of one grantee ({@link #EVERYONE} or a node key). */
+    public Optional<Entry> find(String scope, String name, String grantee) {
+        return Optional.ofNullable(snapshot.get(Entry.key(scope, name, grantee)));
     }
 
     /** True unless an administrator switched it off for everyone. */
@@ -215,7 +250,7 @@ public final class SwitchLedger {
         try {
             Instant now = clock.instant();
             for (Change c : changes) {
-                made.add(new Entry(c.scope(), c.name(), EVERYONE, c.on(), reason, actor, next(), node.get(), now));
+                made.add(new Entry(c.scope(), c.name(), c.grantee(), c.on(), reason, actor, next(), node.get(), now));
             }
             write(made, now);
             Map<String, Entry> m = new TreeMap<>(snapshot);
@@ -239,7 +274,7 @@ public final class SwitchLedger {
             Map<String, Entry> m = new TreeMap<>(snapshot);
             for (Entry e : theirs) {
                 observe(e.stamp());
-                if (e.scope() == null || e.name() == null || !(COMMAND.equals(e.scope()) || PACK.equals(e.scope()) || WRITES.equals(e.scope()))) {
+                if (e.scope() == null || e.name() == null || !SCOPES.contains(e.scope())) {
                     continue;
                 }
                 if (e.newerThan(m.get(e.key()))) {

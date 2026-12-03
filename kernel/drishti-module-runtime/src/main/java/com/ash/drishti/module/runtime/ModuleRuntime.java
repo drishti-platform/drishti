@@ -34,7 +34,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 /**
- * The module runtime (KERNEL_AND_MODULES.md sections 4, 9.8, 10.4 and 12): discovers the modules of the module folders, verifies each
+ * The module runtime (KERNEL_AND_MODULES.md sections 1.1, 4, 9.8 and 12): discovers the modules of the module folders, verifies each
  * (V1-V8), resolves their order, and loads each with its own class loader and a child Spring context under the host's context; keeps the
  * live route table and the registry of contributions; unloads a module in the design's order, with a leak check of its class loader. A
  * refused module is absent: no class loaded, no route, only its Health row. With no module folder (or an empty one) it does nothing.
@@ -437,6 +437,18 @@ public final class ModuleRuntime implements AutoCloseable {
     /** One module's Health row. */
     public Optional<ModuleHealth> health(String id) {
         return Optional.ofNullable(health.get(id));
+    }
+
+    /** The module call guard took a surface of a loaded module out: FAILED with the words; nothing for a module that is not loaded. */
+    public void failed(String id, String words) {
+        health.computeIfPresent(id, (k, h) -> loaded.containsKey(id) && (h.state() == ModuleHealth.State.LOADED || h.state() == ModuleHealth.State.FAILED)
+                ? new ModuleHealth(id, h.version(), ModuleHealth.State.FAILED, "GUARD", words, h.notes()) : h);
+    }
+
+    /** Every surface of it answers again: LOADED, when it was FAILED. */
+    public void recovered(String id) {
+        health.computeIfPresent(id, (k, h) -> h.state() == ModuleHealth.State.FAILED
+                ? new ModuleHealth(id, h.version(), ModuleHealth.State.LOADED, null, null, h.notes()) : h);
     }
 
     /** Stops every loaded module, dependants first (a shutdown: routes off). */

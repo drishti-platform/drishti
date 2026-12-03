@@ -109,12 +109,13 @@ def test_the_command_palette_works_by_keyboard_and_is_labelled(live_console, pag
 
 def test_palette_proposes_and_opens_the_guide(live_console, page):
     open_design(page, live_console, "palette 2", sutra=showcase_sutra(), files={"showcase.json": showcase_json()})
-    palette(page, "save")
-    assert "Needs the author right" in page.locator(".drishti-palette[open]").inner_text() or "Not allowed here" in page.locator(".drishti-palette[open]").inner_text()
+    palette(page, "propose")                                  # the lane's server reviews what is saved (four eyes): the command is Propose, not Save to the registry
+    shown = page.locator(".drishti-palette[open]").inner_text()
+    assert "Propose: submit for review" in shown and ("Needs the author right" in shown or "Not allowed here" in shown), shown
     page.keyboard.press("Escape")
     palette(page, "guide")
     page.keyboard.press("Enter")
-    page.wait_for_url(re.compile(r"/help/rachana-reference#screen-designer-and-the-build-workbench"))
+    page.wait_for_url(re.compile(r"/help/rachana-reference-designer"))
 
 
 def test_ctrl_s_says_why_it_cannot_save_and_ctrl_enter_previews(live_console, page):
@@ -123,7 +124,7 @@ def test_ctrl_s_says_why_it_cannot_save_and_ctrl_enter_previews(live_console, pa
     seen = []
     page.on("dialog", lambda d: seen.append(d.message))
     page.keyboard.press("Control+s")                         # not the browser's save dialog
-    wait(page, "document.querySelector('[data-say]').textContent.length > 0")
+    wait(page, "document.querySelector('[data-say]').textContent.length > 0 && !document.querySelector('[data-say]').textContent.startsWith('Submitting')")   # the answer, not the "Submitting for review..." before it
     text = say(page)
     assert "Designing is open to everyone" in text or "Saved" in text or "Submitted" in text, text
     page.keyboard.press("Control+Enter")

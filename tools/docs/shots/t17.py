@@ -85,8 +85,8 @@ def health(c: Ctx):
     login(c, height=900)
     go(c, "/admin/health", wait="table", settle=2500)
     c.save("08-health.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": 380})
-    go(c, "/admin/caches", wait="table", settle=1500)
-    c.save("09-caches.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": 560})
+    go(c, "/admin/caches", wait="table", settle=2500, height=1500)         # tall: the pools table and the engine slices under it
+    c.save("09-caches.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": 1400})
     go(c, "/admin/audit?subject=drishti-dev-admin", wait="table", settle=1500)
     c.save("10-audit.jpg", clip={"x": 0, "y": 56, "width": 1280, "height": 640})
 

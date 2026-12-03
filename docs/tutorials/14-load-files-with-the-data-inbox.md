@@ -75,8 +75,7 @@ the wait before a file is taken, so you do not wait half a minute at each step:
 drishti:
   engines:
     dataload:
-      enabled: true                  # written by Admin -> Engines (or DRISHTI_DATALOAD_ENABLED=true)
-      changed: { by: "admin", at: "...", reason: "tutorial 14" }
+      enabled: true                  # or DRISHTI_DATALOAD_ENABLED=true; Admin -> Engines records its switch in the switch ledger, not here
   dataload:
     owner: true                      # this node runs the cycles (in a cluster: one node only)
     dir: ./data/dataload             # inbox/, inprocess/, outbox/, failed/, ledger/

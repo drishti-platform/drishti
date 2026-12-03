@@ -23,16 +23,28 @@ import re
 import pytest
 
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
-from wb_live import BROWSER_WAIT_MS, TOKEN_SECRET, _stack
+import collab_cast
+from wb_live import BROWSER_WAIT_MS, lane_stack
 
-TRADE = "1000001"
+TRADE = "1000001"                        # the demo's; collab_cast.bind gives each file and worker its own on the lane's server
+ANN, RAVI, RNG, CMP = "ann", "ravi", "rng", "cmp"   # the people: their own names on the lane's server (collab_cast.bind)
 PASSWORD = "long-enough-pass-1"
+#: the compliance role of cmp (its own name on the lane's server: collab_cast.bind)
+AUDITOR = "auditor"
 LOCAL = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d [A-Za-z ]+")
 
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    yield from _stack(tmp_path_factory, {"DRISHTI_SECURITY_ENABLED": "true", "DRISHTI_TOKEN_SECRET": TOKEN_SECRET}, auth=True)
+    """The lane's common server (sign-in on; the development administrator: drishti-dev-admin / drishti-dev-admin123)."""
+    yield lane_stack(tmp_path_factory)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def cast(request, stack):
+    """This file's own trade, its TRADER_ID (SECRET), the pinned date and its own people on this worker (collab_cast.py: the lane's
+    common server holds every worker's)."""
+    collab_cast.bind(request, stack)
 
 
 def sign_in(browser, base, user, password, viewport=None):
@@ -55,13 +67,15 @@ def api(pg, base, path, body, method="post"):
 
 
 @pytest.fixture(scope="module")
-def people(browser, stack):
-    """The administrator makes ann and ravi (people who share) and cmp, whose role holds the compliance power and nothing else."""
+def people(request, browser, stack):
+    """The administrator makes ann and ravi (people who share) and cmp, whose role holds the compliance power and nothing else (this file's
+    own names on this worker: collab_cast.bind)."""
     base = str(stack)
+    m = request.module                                                                 # the asking file's own names (collab_cast.bind)
     admin = sign_in(browser, base, "drishti-dev-admin", "drishti-dev-admin123")
-    status, out = api(admin, base, "/admin/api/roles/auditor", {"description": "compliance", "kinds": ["trade"], "collaborate": True, "compliance": True}, "post")
+    status, out = api(admin, base, f"/admin/api/roles/{m.AUDITOR}", {"description": "compliance", "kinds": ["trade"], "collaborate": True, "compliance": True}, "post")
     assert status == 200, out
-    for name, display, roles in (("ann", "Ann Author", ["market-risk"]), ("ravi", "Ravi Kumar", ["trader"]), ("cmp", "Cora Compliance", ["auditor"])):
+    for name, display, roles in ((m.ANN, "Ann Author", ["market-risk"]), (m.RAVI, "Ravi Kumar", ["trader"]), (m.CMP, "Cora Compliance", [m.AUDITOR])):
         status, out = api(admin, base, "/admin/api/users", {"username": name, "displayName": display, "roles": roles, "packs": ["trading", "counterparty-risk", "market-risk"], "enabled": True,
                                                             "password": PASSWORD, "mustChangePassword": False})
         assert status == 201, out
@@ -97,14 +111,14 @@ def thread_bodies(pg, base):
 
 def test_the_discussion_tick_starts_a_thread_only_when_ticked(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD)
+    ann = sign_in(browser, base, ANN, PASSWORD)
     ann.goto(f"{base}/v/trade/{TRADE}")
     ann.locator(".vtitle .vid").wait_for()
     assert thread_bodies(ann, base) == []
-    share_to(ann, "rav", "Untick: nothing in the thread.", tick=False)
+    share_to(ann, RAVI, "Untick: nothing in the thread.", tick=False)
     assert thread_bodies(ann, base) == []
     ann.locator("[data-share-dialog]").wait_for(state="hidden")
-    share_to(ann, "rav", "Ticked: also in the thread.", tick=True)
+    share_to(ann, RAVI, "Ticked: also in the thread.", tick=True)
     assert any("Ticked: also in the thread." in (b or "") for b in thread_bodies(ann, base))
     assert not any("Untick" in (b or "") for b in thread_bodies(ann, base))
     ann.context.close()
@@ -112,11 +126,11 @@ def test_the_discussion_tick_starts_a_thread_only_when_ticked(stack, people, bro
 
 def test_the_parties_of_a_share_reply_in_the_banner(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD)
+    ann = sign_in(browser, base, ANN, PASSWORD)
     ann.goto(f"{base}/v/trade/{TRADE}")
     ann.locator(".vtitle .vid").wait_for()
-    share_to(ann, "rav", "Please look at the curve.")
-    ravi = sign_in(browser, base, "ravi", PASSWORD)
+    share_to(ann, RAVI, "Please look at the curve.")
+    ravi = sign_in(browser, base, RAVI, PASSWORD)
     ravi.goto(base + "/inbox")
     ravi.locator(".inbox-row.unread a.inbox-open").first.click()
     ravi.locator("[data-share-banner]").wait_for()
@@ -139,7 +153,7 @@ def test_the_parties_of_a_share_reply_in_the_banner(stack, people, browser):
 
 def test_moderation_by_keyboard_retention_and_bridges_for_the_administrator(stack, people, browser):
     base = str(stack)
-    ann = sign_in(browser, base, "ann", PASSWORD)
+    ann = sign_in(browser, base, ANN, PASSWORD)
     status, out = api(ann, base, f"/api/threads/trade/{TRADE}", {"anchor": "entity", "body": "A comment to moderate.", "generation": 1})
     assert status == 201, out
     admin = people
@@ -181,7 +195,7 @@ def test_moderation_by_keyboard_retention_and_bridges_for_the_administrator(stac
 
 def test_a_compliance_role_places_and_releases_a_hold_exports_once_and_verifies(stack, people, browser):
     base = str(stack)
-    cmp = sign_in(browser, base, "cmp", PASSWORD)
+    cmp = sign_in(browser, base, CMP, PASSWORD)
     cmp.goto(base + "/admin/collab")
     cmp.locator("[data-acol-hold-form]").wait_for()
     assert cmp.locator("[data-acol-retention]").count() == 0 and cmp.locator("[data-acol-bridges]").count() == 0     # administrators' sections
@@ -192,7 +206,7 @@ def test_a_compliance_role_places_and_releases_a_hold_exports_once_and_verifies(
     row.wait_for()
     assert LOCAL.search(row.inner_text()) and "active" in row.inner_text()
     row.locator("button", has_text="Release").click()
-    cmp.locator("[data-acol-holds] tbody tr", has_text="released by cmp").wait_for()
+    cmp.locator("[data-acol-holds] tbody tr", has_text=f"released by {CMP}").wait_for()
 
     cmp.locator("[data-acol-export-form] button[type=submit]").click()
     link = cmp.locator("[data-acol-download]")

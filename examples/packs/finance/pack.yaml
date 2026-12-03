@@ -80,7 +80,7 @@ connectors:                     # history for the business-date picker (build it
   finance-lake:
     plugin: delta
     enabled: ${DRISHTI_LAKE_ENABLED:true}
-    settings: { root: "${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta/demo}", domain: finance, lookback-days: 10 }
+    settings: { root: "${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta/demo}", domain: finance, lookback-days: 10, layout: { trade: { search: true }, netting-set: { search: true }, csa: { search: true }, agreement: { search: true }, curve: { search: true }, counterparty: { search: true }, credit-limit: { search: true }, clearing-account: { search: true }, contract-spec: { search: true }, index: { search: true }, fx-spot: { search: true }, book: { search: true }, fixing: { search: true } } }
   book-totals:                  # a derived kind: computed from the trades, wherever they come from (see BUILD_GUIDE.md)
     plugin: derived
     kinds: [book-pnl]

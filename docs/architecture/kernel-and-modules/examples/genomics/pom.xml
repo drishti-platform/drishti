@@ -14,7 +14,7 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 
-  EXAMPLE (design, not built): the parent pom of the genomics sample module (docs/architecture/KERNEL_AND_MODULES.md sections 8.2 and 8.9).
+  EXAMPLE (a sample file, not shipped): the parent pom of the genomics sample module (docs/architecture/KERNEL_AND_MODULES.md sections 8.2 and 8.9).
   The kernel API is `provided` (the kernel supplies it at run time, never packed); the testkit is `test`; the drishti-module-maven-plugin
   binds validate, conformance, assemble and sign to Maven's lifecycle, so `mvn verify` checks and `mvn package` writes the .dmod.
 -->

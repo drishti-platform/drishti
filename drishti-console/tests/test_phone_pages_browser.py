@@ -13,19 +13,19 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Every console page on a phone (390 px, touch) with a real server behind the console (UX-02, UX-03): real content, finger-sized
-controls, nothing clipped. The pages are the width sweep's (test_page_widths_browser.py), with the trading pack's sample trade as the
-view; they are opened PAGES_AT_ONCE at a time on the worker's Chromium (``browsers``) in one touch context. One test on one server
-(the file runs on one worker; under 300 s, docs/architecture/TEST_HARNESS.md rule 6). Skipped without the built server jar, Playwright
-or its Chromium."""
+controls, nothing clipped. The pages are the width sweep's (test_page_widths_browser.py), with a trade of the shared lake as the view and
+the lake's last two business dates for the dated pages; they are opened PAGES_AT_ONCE at a time on the worker's Chromium (``browsers``) in
+one touch context, on the lane's common server. Four shards (SHARDS), spread over the lane's workers: each under 300 s
+(docs/architecture/TEST_HARNESS.md rule 6). Skipped without the built server jar, Playwright or its Chromium."""
 import asyncio
 
 import pytest
 
-from wb_live import BROWSER_WAIT_MS, _stack
+from wb_live import BROWSER_WAIT_MS, lane_rows, lane_stack
 
 pytest.importorskip("playwright.async_api", reason="needs Playwright (pip install playwright)")
 
-from browser_harness import PAGES_AT_ONCE, SETTLED_JS, load_timeout, settled  # noqa: E402
+from browser_harness import PAGES_AT_ONCE, SETTLED_JS, _worker_session, load_timeout, settled  # noqa: E402
 from test_page_widths_browser import NO_SHARE, PACK, _pages  # noqa: E402 - the sweep's pages
 
 # Pages that are meant to be problem pages (a missing entity, a kind that does not exist, a share nobody may open).
@@ -79,15 +79,33 @@ CLIPPED = r"""() => {
 }"""
 
 
-@pytest.fixture(scope="module")
+#: the pages in shards, one test each, spread over the lane's workers (one test of all of them took 445 s on one worker)
+SHARDS = 4
+#: the dated pages' days (the width sweep's are the demo's) as the shared lake holds them: its last business date and the one before
+DAYS = {"2026-09-29": "2026-11-05", "2026-09-30": "2026-11-06"}
+
+
+@pytest.fixture(scope="session")
 def phone_console(tmp_path_factory):
-    """The real server with the trading pack (its sample trade exists) behind a console; skipped without the built jar."""
-    yield from _stack(tmp_path_factory, {"DRISHTI_PACKS": PACK})
+    """The lane's common server behind its console; skipped without the built jar."""
+    yield lane_stack(tmp_path_factory)
+
+
+@pytest.fixture(scope="session")
+def phone_urls(phone_console):
+    """The sweep's pages with a trade of the shared lake as the view (/history does not exist: it is in the sweep as a 404 page)."""
+    row = lane_rows(phone_console.server, "TRD", 1)[0]
+    trade = row.get("TRADE_ID") or row.get("id")
+    urls = [u for u in _pages([f"trade/{trade}"]) if u != "/history"]
+    for demo, lake in DAYS.items():
+        urls = [u.replace(demo, lake) for u in urls]
+    return urls
 
 
 async def _sweep(browsers, base: str, urls: list[str]) -> list[tuple]:
     """Each page's (url, status, CONTENT, TARGETS, CLIPPED), opened PAGES_AT_ONCE at a time in one phone context."""
     ctx = await browsers.browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    await _worker_session(ctx)                            # signed in as this worker's desk user (an administrator) on the lane's console
     await ctx.add_init_script(path=str(SETTLED_JS))
     gate = asyncio.Semaphore(PAGES_AT_ONCE)
 
@@ -106,8 +124,10 @@ async def _sweep(browsers, base: str, urls: list[str]) -> list[tuple]:
         await ctx.close()
 
 
-def test_phone_pages_show_content_have_finger_sized_targets_and_clip_nothing(browsers, phone_console):
-    urls = [u for u in _pages(["trade/1000008"]) if u != "/history"]   # /history does not exist (it is in the sweep as a 404 page)
+@pytest.mark.spread
+@pytest.mark.parametrize("shard", range(SHARDS))
+def test_phone_pages_show_content_have_finger_sized_targets_and_clip_nothing(browsers, phone_console, phone_urls, shard):
+    urls = phone_urls[shard::SHARDS]
     broken, small, clipped = [], [], []
     for url, status, seen, targets, clips in browsers.run(_sweep(browsers, str(phone_console), urls)):
         if url not in PROBLEM_PAGES and (status >= 400 or seen["bad"] or not seen["text"]):

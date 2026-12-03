@@ -53,3 +53,16 @@ def test_lines_survive_a_torn_last_line(tmp_path):
     dj.append(j, {"lane": "l", "id": "a", "outcome": "passed", "commit": "c", "key": "k"})
     Path(j).write_text(Path(j).read_text() + '{"lane": "l", "id"')
     assert [r["id"] for r in dj.read(j)] == ["a"]
+
+
+def test_a_class_level_failure_is_superseded_by_the_classes_later_tests(tmp_path):
+    """A forked JVM that died wrote 'p.A#' (failed); the class ran again and its tests passed: the class is done, the stale line is not a failure."""
+    j = str(tmp_path / "j.jsonl")
+    _xml(tmp_path, "p.A", False)
+    dj.append(j, {"lane": "java21", "id": "p.A#", "outcome": "failed", "commit": "c1", "key": "stale", "module": "m/x"})
+    assert dj.java_done_classes(j, "java21", "c1", tmp_path) == []          # failed, nothing after it: it runs again
+    dj.scan(tmp_path, "java21", "c1", j, {})
+    assert dj.java_done_classes(j, "java21", "c1", tmp_path) == ["p.A"]     # its tests ran after the dead fork: done
+    assert [r["id"] for r in dj.passed(j, "java21", "c1")] == ["p.A#t"]
+    dj.append(j, {"lane": "java21", "id": "p.A#", "outcome": "failed", "commit": "c1", "key": "stale", "module": "m/x"})
+    assert dj.java_done_classes(j, "java21", "c1", tmp_path) == []          # a later death counts again

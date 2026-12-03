@@ -87,7 +87,8 @@ public class DrishtiLiveTables {
             com.ash.drishti.engine.search.SearchProperties searchProps, com.ash.drishti.engine.command.Mnemonics mnemonics, EditableFields fields,
             ObjectProvider<EditRuntime> edits, Entitlements entitlements, ObjectProvider<com.ash.drishti.identity.AuditLog> auditLog,
             com.ash.rachana.format.Formats formats, com.ash.drishti.packs.PackRegistry packs,
-            ObjectProvider<com.ash.drishti.server.switches.CommandCatalog> catalog, LiveSources sources, KindBindings bindings, Environment env) {
+            ObjectProvider<com.ash.drishti.server.switches.CommandCatalog> catalog, LiveSources sources, KindBindings bindings, Environment env,
+            com.ash.drishti.common.Scope scope) {
         LiveTables.Options o = LiveTables.Options.DEFAULTS.withFlushMs(env.getProperty("drishti.live-sets.flush-ms", Long.class, 50L))
                 .withWindowCapacity(env.getProperty("drishti.live-sets.window-capacity", Integer.class, 5_000))
                 .withMaxSnapshotRows(env.getProperty("drishti.live-sets.default-max-rows", Integer.class, 250_000));
@@ -154,6 +155,11 @@ public class DrishtiLiveTables {
         });
         DEFAULTS.put(lt, defaults);
         SPECS.put(lt, specs);
+        scope.hold(() -> {                                             // their values reach the context, and so their key: they leave with it
+            AUTHORISERS.remove(lt);
+            DEFAULTS.remove(lt);
+            SPECS.remove(lt);
+        });
         sources.onEvict(name -> release(lt, specs, name));
         return lt;
     }

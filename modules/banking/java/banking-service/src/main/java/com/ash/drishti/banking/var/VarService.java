@@ -206,7 +206,7 @@ public final class VarService implements AutoCloseable {
      */
     private String roomStamp(LocalDate d) {
         return loader.version(d) + "|" + props.hotDates() + "|" + props.openHeapBytes() + "|" + props.memoryBudgetMb() + "|"
-                + props.tier().maxDiskGb() + "|" + Runtime.getRuntime().maxMemory();
+                + props.tier().maxDiskGb() + "|" + com.ash.drishti.api.KernelMemory.heapBytes();
     }
 
     /** The version watch (O9, 2.9.7): an open date notices a lake change without a signal ({@code drishti.var.version-check}). */
@@ -1077,7 +1077,7 @@ public final class VarService implements AutoCloseable {
             }
         }
         long ram = physicalMemory();
-        long beside = ram <= 0 ? -1 : Math.max(0, ram - Runtime.getRuntime().maxMemory());
+        long beside = ram <= 0 ? -1 : Math.max(0, ram - com.ash.drishti.api.KernelMemory.heapBytes());
         m.put("mappedBytes", mapped);
         m.put("physicalMemoryBytes", ram);
         m.put("pageCacheRoomBytes", beside);

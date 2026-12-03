@@ -47,8 +47,8 @@ class NativeLibrariesTest {
         assertThat(path.value()).isEqualTo(1.0);
         assertThat(reg.find("drishti.native.blas.fallback").gauge().value()).isEqualTo(s.degraded() ? 1.0 : 0.0);
         Map<String, Object> d = n.describe();
-        assertThat(d.get("status")).isIn("OK", "DEGRADED");
-        assertThat(d.get("status")).isEqualTo(s.degraded() ? "DEGRADED" : "OK");
+        assertThat(d.get("status")).isIn("UP", "DEGRADED");
+        assertThat(d.get("status")).isEqualTo(s.degraded() ? "DEGRADED" : "UP");
         assertThat((List<?>) d.get("banner")).hasSize(s.degraded() ? 8 : 0);
         assertThat(d).containsKeys("summary", "line", "members", "canaryInterval");
         assertThat(n.degraded()).isEqualTo(s.degraded());
@@ -66,7 +66,7 @@ class NativeLibrariesTest {
         assertThat(NativeLibraries.reasonTag(new Blas.Status(Blas.Mode.AUTO, "java", null, null, 0, "x".repeat(300)))).hasSize(120).endsWith("...");
         assertThat(nat.summary()).isEqualTo("native (bundled OpenBLAS 0.3.26)");
         assertThat(fell.health()).isEqualTo("DEGRADED");
-        assertThat(chose.health()).isEqualTo("OK");
+        assertThat(chose.health()).isEqualTo("UP");
     }
 
     @Test
@@ -98,7 +98,7 @@ class NativeLibrariesTest {
         Blas.Status s = Blas.status();
         assertThat(s.summary()).isEqualTo("java (chosen by admin: switched off by alice at 2026-11-04T00:10:00Z (benchmark on Java))");
         assertThat(s.degraded()).isFalse();
-        assertThat(n.describe().get("status")).isEqualTo("OK");                         // a notice, never DEGRADED
+        assertThat(n.describe().get("status")).isEqualTo("UP");                         // a notice, never DEGRADED
         assertThat(NativeLibraries.wire(s)).startsWith("java chosen by admin");           // the members count it as Java
         assertThat(Blas.get()).isSameAs(com.ash.drishti.compute.linalg.JavaBlas.INSTANCE);
         try {

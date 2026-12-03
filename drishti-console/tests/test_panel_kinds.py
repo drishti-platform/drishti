@@ -79,19 +79,22 @@ def test_the_catalogue_lists_all_twenty_two_kinds_each_with_its_own_anchor():
 
 # The kinds the grammar added at Level 1.2, which the twenty-two-kind catalogue of this reference does not describe as panel kinds; a kind the
 # pinned Rachana adds that is in neither list fails the test below.
-LEVEL_1_2_KINDS = {"bullet", "chart", "form", "grid", "live", "tree", "treemap"}
+LEVEL_1_2_KINDS = {"bullet", "chart", "form", "grid", "live", "tree", "treemap", "board", "sequence", "thread", "spans"}   # Rachana 1.3.0 adds board, sequence, thread and spans (Elements 3.5)
 
 
 def _grammar() -> dict:
     """The pinned Rachana release's published catalogue (``spec/1/rachana.lang.json`` in ``rachana-conformance-cases``), read from the local Maven
-    repository the way the SDK build finds the products: ``DRISHTI_LOCAL_MAVEN_REPO``, else the ``-Dmaven.repo.local`` of ``MAVEN_ARGS``, else ``~/.m2``."""
+    repository the SDK build and the drill use (``sdkbuild.configured_maven_repository``: ``DRISHTI_LOCAL_MAVEN_REPO``, else the ``-Dmaven.repo.local`` of
+    ``MAVEN_ARGS`` / ``MAVEN_OPTS``). ``~/.m2`` is never read: with none configured the test fails and says so."""
     import json
     import zipfile
     import sys
     sys.path.insert(0, str(ROOT / "tools" / "launch"))          # sdkbuild imports its neighbours by name, as drishti.py does
     import sdkbuild
     version = sdkbuild.pinned_versions(ROOT)["com.ash.rachana"]
-    jar = sdkbuild.local_maven_repository() / "com/ash/rachana/rachana-conformance-cases" / version / f"rachana-conformance-cases-{version}.jar"
+    repo = sdkbuild.configured_maven_repository()
+    assert repo is not None, "no local Maven repository is configured: set DRISHTI_LOCAL_MAVEN_REPO (or -Dmaven.repo.local in MAVEN_OPTS); ~/.m2 is never read"
+    jar = repo / "com/ash/rachana/rachana-conformance-cases" / version / f"rachana-conformance-cases-{version}.jar"
     assert jar.is_file(), f"{jar} is not there: install the pinned Rachana release in the local Maven repository (or set DRISHTI_LOCAL_MAVEN_REPO)"
     with zipfile.ZipFile(jar) as z:
         return json.loads(z.read("spec/1/rachana.lang.json"))
@@ -182,15 +185,19 @@ def test_the_developer_guide_walks_through_metric_with_the_real_code():
 
 
 def test_the_help_centre_serves_the_catalogue_with_an_anchor_per_kind_and_its_pictures(client):
-    """The help.yaml entry ``rachana-reference`` (doc: guides/RACHANA_REFERENCE.md); the retired ``panels``, ``panel-kinds`` and ``panel-developer-guide`` are gone (no aliases)."""
-    page = client.get("/help/rachana-reference")
+    """The help.yaml entry ``rachana-reference`` (doc: guides/RACHANA_REFERENCE.md); ``panels`` leads to the catalogue (help.yaml moved:, the address the pages and the renderer link), ``panel-kinds`` and ``panel-developer-guide`` are gone (no aliases)."""
+    page = client.get("/help/rachana-reference-panels")       # the Help split (help.yaml): the catalogue (an anchor per kind, the pictures) is in Panels; developing a kind is the kinds page
     assert page.status_code == 200 and "twenty-two kinds" in page.text and "data-unavailable" not in page.text
     for kind in KINDS:
         assert f'id="{kind}"' in page.text, kind
     srcs = [s for s in re.findall(r'<img[^>]*\bsrc="([^"]+)"', page.text) if "/img/panels/" in s]
     assert len(srcs) >= 21 and all(s.startswith("/help/files/guides/img/panels/") for s in srcs)
-    for retired in ("panels", "panel-kinds", "panel-developer-guide"):                 # retired pages have no alias: the reference holds their content
+    moved = client.get("/help/panels", follow_redirects=False)                       # the links of every panel's ? and of the vendored renderer: /help/panels#<kind>
+    assert moved.status_code == 301 and moved.headers["location"] == "/help/rachana-reference-panels"
+    assert client.get("/help/panels", follow_redirects=True).status_code == 200
+    for retired in ("panel-kinds", "panel-developer-guide"):                 # retired pages have no alias: the reference holds their content
         assert client.get(f"/help/{retired}", follow_redirects=False).status_code == 404, retired
     for s in srcs[:5]:
         assert client.get(s).status_code == 200, s
-    assert "metric" in page.text and "Developing a panel kind" in page.text
+    dev = client.get("/help/rachana-reference-kinds")
+    assert dev.status_code == 200 and "metric" in page.text and "Developing a panel kind" in dev.text

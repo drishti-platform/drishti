@@ -124,7 +124,7 @@ class RestProxyTest {
             assertThat(fetches(p)).isTrue();
             assertThat(proxy.forwarded()).isEqualTo(1);
             assertThat(proxy.requests()).singleElement().asString().startsWith("GET " + httpUrl());
-            assertThat(p.health()).isEqualTo("UP via proxy 127.0.0.1:" + proxy.port() + " (connector)");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).isEqualTo("UP (via proxy 127.0.0.1:" + proxy.port() + " (connector))");
         }
     }
 
@@ -135,7 +135,7 @@ class RestProxyTest {
             assertThat(fetches(p)).isTrue();
             assertThat(proxy.forwarded()).isEqualTo(1);
             assertThat(proxy.authorizations()).last().isEqualTo("Basic c3ZjOnMzY3IzdA==");      // base64("svc:s3cr3t")
-            assertThat(p.health()).doesNotContain("s3cr3t").doesNotContain("c3ZjOnMzY3IzdA==");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).doesNotContain("s3cr3t").doesNotContain("c3ZjOnMzY3IzdA==");
         }
     }
 
@@ -160,7 +160,7 @@ class RestProxyTest {
             assertThat(fetches(p)).isTrue();
             assertThat(proxy.connects()).isEqualTo(1);
             assertThat(proxy.requests()).singleElement().asString().startsWith("CONNECT localhost:" + https.getAddress().getPort());
-            assertThat(p.health()).startsWith("UP").contains("via proxy");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(p.health())).startsWith("UP").contains("via proxy");
         }
     }
 
@@ -207,11 +207,11 @@ class RestProxyTest {
             RestSourcePlugin inherits = start(httpUrl(), Map.of());
             assertThat(fetches(inherits)).isTrue();
             assertThat(proxy.forwarded()).isEqualTo(1);
-            assertThat(inherits.health()).endsWith("(site default)");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(inherits.health())).endsWith("(site default))");
             RestSourcePlugin direct = start(httpUrl(), Map.of("proxy", "none"));
             assertThat(fetches(direct)).isTrue();
             assertThat(proxy.forwarded()).as("proxy: none went direct").isEqualTo(1);
-            assertThat(direct.health()).isEqualTo("UP");
+            assertThat(com.ash.drishti.api.lifecycle.HealthView.line(direct.health())).isEqualTo("UP");
         }
     }
 

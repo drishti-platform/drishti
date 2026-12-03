@@ -16,7 +16,7 @@
 package com.ash.drishti.module.runtime;
 
 /**
- * What a host adds to the runtime's generic machinery (KERNEL_AND_MODULES.md section 10.4): the kernel starts and stops a module's entry
+ * What a host adds to the runtime's generic machinery (KERNEL_AND_MODULES.md section 1.1, one implementation and two hosts): the kernel starts and stops a module's entry
  * ({@code DrishtiModule}) and records the SPI registrations it collects from the module's context; the console (from i4) adds its own kind
  * of contribution. Every method has a do-nothing default, so a host overrides only what it hosts.
  */

@@ -12,11 +12,54 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# A Home (docs/architecture/ROLE_HOME_SUTRAS.md, 1) for the public-sector economist: indicators with sparklines, the release calendar, headlines.
+# The economist's / public-sector analyst's Home, made from the generic Home template (docs/architecture/ROLE_HOME_SUTRAS.md 7): know what is new since yesterday. The indicators, calendar
+# and headlines panels are left out until the economy module serves their tables; the freshness of every public source is the platform's own.
 home: economist
 title: Economist
-description: "Indicators and what moved, the release calendar, headlines"
-modules: [ external-data ]               # offered only while these modules are on (the module that replaced economy)
-sutra: economist.sutra.yaml
+description: "Source freshness by table, what printed and what moved (indicators, calendar, headlines when served), exceptions and what needs you"
+modules: [ external-data ]
+template: home@1
 arrange: allow
 measures: economist.measures.yaml
+layout: cockpit
+layouts:
+  cockpit:                                  # A: today and the indicators first, the freshness of the sources below
+    columns: [5, 4, 3]
+    areas:
+      - "calendar indicators attention"
+      - "news days health"
+      - "visit log log"
+    large:
+      columns: [5, 4, 3, 4]
+      areas:
+        - "calendar indicators attention visit"
+        - "news days health log"
+    panels:
+      calendar: [ calendar ]
+      indicators: [ indicators ]
+      attention: [ exceptions, needs ]
+      news: [ news ]
+      days: [ table-days ]
+      health: [ health, watchlist ]
+      visit: [ activity ]
+      log: [ load-log ]
+  wall:                                  # B: indicators and headlines as monitors, the sources beside them
+    columns: [5, 4, 3]
+    areas:
+      - "indicators news attention"
+      - "days days health"
+      - "log visit visit"
+    large:
+      columns: [5, 4, 3, 4]
+      areas:
+        - "indicators news attention visit"
+        - "days days health visit"
+        - "log log log log"
+    panels:
+      indicators: [ indicators, calendar ]
+      news: [ news ]
+      attention: [ exceptions, needs ]
+      days: [ table-days ]
+      health: [ health, watchlist ]
+      log: [ load-log ]
+      visit: [ activity ]

@@ -50,6 +50,8 @@ from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and he
 from select_helpers import choose, labels  # <drishti-select>: drishti-inputs' Select
 
 ROOT = Path(__file__).resolve().parents[2]
+#: the trade-grain files share one own server, on one worker (trade_grain_stack.GROUP, wb_live.own_group_stack)
+pytestmark = pytest.mark.xdist_group("own-trade-grain")
 VAR_DATA = ",".join([f"market-risk/{k}" for k in ("scenario-pv", "fx-scenario", "scenario-set", "var-limit")] + ["core/desk", "core/book", "core/legal-entity"] + ["trades/murex"])
 SHOTS = os.environ.get("DRISHTI_VAR_SHOTS")
 #: the time from a click on a desk to its painted panels (the product owner's target is 300 ms on the demo data); generous here, as the
@@ -61,17 +63,16 @@ PAINT_BUDGET_MS = int(os.environ.get("DRISHTI_VAR_PAINT_BUDGET_MS", "1500"))
 def stack(tmp_path_factory):
     """The cached VaR demo lake (built once per source hash by the Java loader; read-only, the server writes its own folders)."""
     import var_stack
-    yield from var_stack.var_server(tmp_path_factory, var_stack.shared_lake(tmp_path_factory),
-                                    DRISHTI_COMPUTE_ENABLED="false",    # the what-if needs no compute workers
-                                    DRISHTI_VAR_SCENARIO_WINDOW="all")  # the full 509-scenario set the figures below are written for
+    yield from var_stack.var_server(tmp_path_factory, var_stack.shared_lake(tmp_path_factory), shared=True,
+                                    DRISHTI_VAR_SCENARIO_WINDOW="all")  # the lane's var-all server: the full 509-scenario set the figures below are written for
 
 
 @pytest.fixture(scope="module")
-def trade_stack(tmp_path_factory):
-    """A small trade-grain date (trade_grain_stack: a copy of the shared lake in the cache's own folder): the engine\'s trade paths."""
-    from trade_grain_stack import trade_grain_lake
-    from var_stack import shared_lake, var_server
-    yield from var_server(tmp_path_factory, trade_grain_lake(shared_lake(tmp_path_factory)), DRISHTI_COMPUTE_ENABLED="false", DRISHTI_VAR_SCENARIO_WINDOW="all")
+def trade_stack(request, tmp_path_factory):
+    """A small trade-grain date (trade_grain_stack: a copy of the shared lake in the cache's own folder): the engine's trade paths, on the
+    own server the trade-grain files share (one start for the group, on one worker)."""
+    from trade_grain_stack import trade_grain_server
+    yield from trade_grain_server(request, tmp_path_factory)
 
 
 def _engine_ready(base, seconds=120, opener=None):
@@ -298,7 +299,9 @@ def paste(pg, text):
         document.querySelector('[data-vb-sheet]').dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true})); }""", text)
 
 
-def test_construct_your_basket_sheet_paste_checks_save_reopen_edit_and_delete(trade_stack, browser):
+def test_construct_your_basket_sheet_paste_checks_save_reopen_edit_and_delete(trade_stack, browser, request):
+    from browser_harness import unique
+    name = unique(request, "rates-mix")                                       # the basket's name, this test's own
     pg = open_var(browser, str(trade_stack), "/var?scope=BOOK:BOOK-RATES-1")
     pg.evaluate("localStorage.removeItem(window.Drishti.key('drishti.varBasket2'))")
     pg.reload()
@@ -370,11 +373,11 @@ def test_construct_your_basket_sheet_paste_checks_save_reopen_edit_and_delete(tr
     assert pg.evaluate("window.Drishti.VarExplorer.state.head.var") == sel_var
     assert "unsaved basket" in pg.locator(".vx-crumb").inner_text()
     # save: a basket kept as the sheet's lists; the explorer moves to it
-    pg.locator("[data-vb-name]").fill("rates-mix")
+    pg.locator("[data-vb-name]").fill(name)
     pg.locator("[data-vb-save]").click()
     wait(pg, "document.querySelector('[data-var]').dataset.saved && (document.querySelector('[data-var]').dataset.painted || '').indexOf('BASKET:') === 0", 60)
     basket = pg.get_attribute("[data-var]", "data-saved")
-    assert basket.endswith("/rates-mix")
+    assert basket.endswith("/" + name)
     assert pg.evaluate("window.Drishti.VarExplorer.state.head.var") == sel_var
     assert "saved basket · " + basket in pg.locator("[data-vb-state]").inner_text()
     kept = pg.evaluate("(id) => fetch('/api/var/baskets/' + id).then(r => r.json())", basket)
@@ -384,7 +387,7 @@ def test_construct_your_basket_sheet_paste_checks_save_reopen_edit_and_delete(tr
     # the saved basket is in My baskets (the toolbar's drop-down), its name with its buttons after it, the scope on the page chosen
     pg.locator('[data-vx-pick="mine"] [data-vx-pick-btn]').click()
     row = pg.locator("[data-vx-baskets-mine] .vx-opt", has=pg.locator(f'[data-vx-edit="BASKET:{basket}"]'))
-    assert row.locator(".lbl").is_visible() and "rates-mix" in row.locator(".lbl").inner_text()
+    assert row.locator(".lbl").is_visible() and name in row.locator(".lbl").inner_text()
     assert row.get_attribute("aria-selected") == "true"
     shot(pg, "basket-saved")
     pg.keyboard.press("Escape")
@@ -411,7 +414,7 @@ def test_construct_your_basket_sheet_paste_checks_save_reopen_edit_and_delete(tr
     sheet_live(pg)
     assert cell(pg, "TRD", 2).inner_text() == "-" + trades[2] and cell(pg, "PORT", 0).inner_text() == "PF-USD-RATES"
     assert "saved basket · " + basket in pg.locator("[data-vb-state]").inner_text()
-    assert pg.locator("[data-vb-name]").input_value() == "rates-mix"
+    assert pg.locator("[data-vb-name]").input_value() == name
     # the sheet's saved-basket picker (drishti-inputs' Select, searchable) asks the server when it opens: the basket is listed
     pg.locator("[data-vb-pick] .di-select-control").click()
     wait(pg, "document.querySelector('[data-vb-pick]').component.options.some(o => o.value === 'BASKET:%s')" % basket)

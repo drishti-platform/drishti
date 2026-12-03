@@ -55,6 +55,7 @@ connectors:
       lake: demo                    # config/lakes/demo.yaml: the tables, their promoted columns (the pack's lake: entries below)
       lake-tables: compute-demo.path-book,compute-demo.path-strip
       layout:
+        path-strip: { search: true }
         path-book: { type-ahead: [NAME] }
   path-sum-python:                  # the sample Python engine in the compute pool "sample" (config/compute/compute.yaml)
     plugin: reactive

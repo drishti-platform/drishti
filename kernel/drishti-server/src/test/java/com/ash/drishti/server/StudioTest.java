@@ -122,7 +122,17 @@ class StudioTest {
         // Rachana 1.x reads one level, 1.2: a number (1 or 1.2) or the text "1.2"
         org.assertj.core.api.Assertions.assertThat(schema.at("/properties/rachana/anyOf/1/enum").toString()).isEqualTo("[\"1.2\"]");
         org.assertj.core.api.Assertions.assertThat(schema.at("/properties/match/properties/kind/enum").toString()).contains("trade");
-        org.assertj.core.api.Assertions.assertThat(schema.at("/$defs/panel/properties/kind/enum")).hasSize(com.ash.rachana.model.PanelKind.values().length);
+        // the kinds AT THE SERVER'S DECLARED LEVEL (the same filter as ViewModelSchemaTest.levelKinds): a missing one fails, a later-level one fails
+        String level = com.ash.drishti.rachana.DrishtiRachana.current().language();
+        java.util.Set<String> atLevel = new java.util.TreeSet<>();
+        java.util.Set<String> later = new java.util.TreeSet<>();
+        for (com.ash.rachana.model.PanelKind k : com.ash.rachana.model.PanelKind.values()) {
+            (k.at(level) ? atLevel : later).add(k.id());
+        }
+        java.util.Set<String> offered = new java.util.TreeSet<>();
+        schema.at("/$defs/panel/properties/kind/enum").forEach(n -> offered.add(n.asText()));
+        org.assertj.core.api.Assertions.assertThat(offered).as("panel kinds of level " + level).isEqualTo(atLevel);
+        org.assertj.core.api.Assertions.assertThat(offered).as("no kind of a later level").doesNotContainAnyElementsOf(later);
         org.assertj.core.api.Assertions.assertThat(schema.at("/$defs/column/properties/fmt/enum").toString()).contains("signed0", "date");
         org.assertj.core.api.Assertions.assertThat(schema.at("/$defs/panel/properties/colors/enum").toString()).isEqualTo("[\"gain-loss\",\"theme\"]");
         org.assertj.core.api.Assertions.assertThat(schema.path("x-rachana-functions").has("link")).isTrue();

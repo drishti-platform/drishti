@@ -1,0 +1,82 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* drishti-tree's sequence part (a sequence diagram (participants, lifelines, events, statuses; lane T)); loaded beside the bundle by loadPart('drishti-tree', 'sequence') only when a page draws it. */
+import { Sequence } from './drishti_sequence-view.js';
+import { SequenceModel } from './drishti_sequence-model.js';
+import { defineSequenceElement } from './drishti_sequence-element.js';
+
+export { SequenceModel, Sequence, defineSequenceElement };
+
+/** The part's name. */
+export const SEQUENCE_PART = 'sequence';
+
+/**
+ * One participant (a lifeline). Order given is left to right; absent, derived from the events in first-seen order.
+ * @typedef {Object} SequenceParticipant
+ * @property {string} id
+ * @property {string} label
+ * @property {string} [group] participants with the same group fold into one lifeline when `groups: 'folded'`
+ */
+/**
+ * One event (an arrow between two lifelines, or a self event when `to` is absent or equals `from`).
+ * @typedef {Object} SequenceEvent
+ * @property {string} id
+ * @property {string} from participant id
+ * @property {string} [to]
+ * @property {number} at time (epoch ms) or an ordinal; ties keep input order
+ * @property {string} [kind] a host word, a key of `kinds`
+ * @property {string} label may be a restricted value
+ * @property {string} [status] a host word, a key of `statuses`
+ * @property {string} [tone] a SPAN_TONES member
+ * @property {string} [link]
+ * @property {Object<string, *>} [values]
+ */
+/**
+ * The options of `new Sequence(host, options)` (contract C2 of the wave-2 specs; lane T builds it, drishti-views' `sequence` kind calls it).
+ * Host words (kinds, statuses, tones) are data: the library holds no domain vocabulary.
+ * @typedef {Object} SequenceOptions
+ * @property {SequenceParticipant[]} [participants]
+ * @property {SequenceEvent[]} events
+ * @property {'time'|'ordinal'} [axis] default 'ordinal' (equal steps in `at` order)
+ * @property {Object<string, {label: string, glyph?: 'arrow'|'open'|'dot'|'square'|'none'}>} [kinds] default one kind, arrow
+ * @property {Object<string, {label: string, tone?: string, line?: 'solid'|'dashed'|'dotted', end?: 'arrow'|'cross'|'none'}>} [statuses]
+ * @property {string[]} [critical] event ids drawn emphasised and listed first in the table alternative
+ * @property {'open'|'folded'} [groups]
+ * @property {function(): number} [now]
+ * @property {string} [unit]
+ * @property {string} [density]
+ * @property {{throttleMs: number}} [live] default 200
+ * @property {number} [height] the view's height in pixels (default 420)
+ * @property {string} [label] the name of the list for a screen reader (default "Sequence diagram")
+ * @property {function(number): string} [formatTime] a time as text (default: the unit, an ISO time for epoch milliseconds, else the number)
+ */
+/** The events a Sequence emits. */
+export const SEQUENCE_EVENTS = Object.freeze(['select', 'axisChanged', 'groupChanged', 'windowChanged']);
+/** Line styles of a status (line style and glyph, never colour alone). */
+export const SEQUENCE_LINES = Object.freeze(['solid', 'dashed', 'dotted']);
+/** Arrow ends of a status. */
+export const SEQUENCE_ENDS = Object.freeze(['arrow', 'cross', 'none']);
+/** The custom element's tag. */
+export const SEQUENCE_ELEMENT = 'drishti-sequence';
+
+/**
+ * Defines <drishti-sequence> in a page (a part has no install hook: this runs when the part loads in a window).
+ * @param {Window} root
+ * @returns {void}
+ */
+export function install(root) { if (root && root.document && root.customElements) { defineSequenceElement(root.customElements, root); } }
+
+if (typeof window !== 'undefined' && window.customElements) { install(window); }

@@ -80,7 +80,7 @@ def realistic_lake(root, rows=ROWS, day="2026-10-08"):
     (root / "trade" / day / "trade.jsonl").write_text("")
 
 
-class BenchStack(bi_report_stack.ReportStack):
+class BenchStack(bi_report_stack.OwnReportStack):
     def prepare(self, work):
         for n in SIZES:
             (work / "config" / "bi" / "reports" / f"arrow-bench-{n}.report.yaml").write_text(GRID.format(n=n, limit=n + 1))
@@ -123,7 +123,7 @@ def test_a_trade_grid_both_ways(stack, browser, n):
     rid = f"file:report:arrow-bench-{n}"
     page.goto(f"{CONSOLE_URL}/bi/r/{rid}")
     painted(page, n)
-    page.add_script_tag(url="/static/vendor/drishti-elements/3.3.2/vendor/apache-arrow/21.1.0/Arrow.es2015.min.js")
+    page.add_script_tag(url="/static/vendor/drishti-elements/3.5.1/vendor/apache-arrow/21.1.0/Arrow.es2015.min.js")
     page.add_script_tag(url="/static/js/drishti_table.js")
     result = arrow_bench.measure(page, f"/bi/api/reports/{rid.replace(':', '%3A')}/query", "POST", {"page": "grid", "visual": "rows", "state": {}})
     assert result["arrowIsArrow"], result

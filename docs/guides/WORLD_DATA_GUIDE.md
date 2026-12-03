@@ -478,6 +478,8 @@ Sections 1 to 10 run, schedule, watch and write the feeds; sections 11 to 16 are
 every pack, its licence, whether it may leave the organisation, what its feed writes and how to check it. The lakes, the `.ready`
 file and the data inbox are the [data lake guide](DATA_LAKE_GUIDE.md).
 
+The third-party sample data in the repository (IMF, Yahoo Finance, Google News), with its sources, snapshot dates and how to refresh or remove it, is listed in [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md#sample-and-test-data-from-public-sources).
+
 !!! warning "Internal use only: IMF data and Yahoo prices"
     Two kinds of external data are for **internal demonstrations only**: the **IMF World Economic Outlook** figures in the
     world-economy pack (the IMF's terms need its permission for commercial reuse) and anything from **Yahoo Finance** (quotes and

@@ -548,6 +548,11 @@ async def view(request: Request, kind: str, id_: str, embed: int = 0, gen: int =
             vm = await request.app.state.backend.view(kind, id_, ident(request), **more)
             pin = "retry"
     except BackendError as e:
+        if e.page_status == 404 and asof.known_at() and await _exists_without_known_at(request, kind, id_, more):
+            # the entity is there for the date but no source held it at the chosen "known at" time: say that in words (200), not an error page
+            zone = (request.state.business_date or {}).get("zone") or "America/New_York"
+            return render(request, "terminal/not_known_yet.html", kind=kind, id=id_, day=asof.current(), embed=bool(embed),
+                          known_time=asof.to_local(asof.known_at(), zone).replace("T", " "), zone=zone, error=e)
         return render(request, "terminal/missing.html", status_code=e.page_status,
                       kind=kind, id=id_, error=e, embed=bool(embed))
     layout = await request.app.state.layouts.context(request, vm, bool(embed))      # the user's own arrangement, if any
@@ -574,6 +579,19 @@ async def view(request: Request, kind: str, id_: str, embed: int = 0, gen: int =
                   pin=pin, pin_gen=gen or None, chosen_sutra=chosen, pin_via="history" if request.query_params.get("via") == "history" else None, ctl_query=controls.to_query(ctl), shared=shared, calc=calc, layout=layout, hidden_ids=[p["id"] for p in layout["panels"] if p.get("hidden")],
                   designer=designer_routes.view_context(request, mine), grid=grid, phone=phone,
                   phone_everything=phone_routes.everything(request, bool(embed)))
+
+
+async def _exists_without_known_at(request: Request, kind: str, id_: str, more: dict) -> bool:
+    """True when the entity is held for the chosen business date once the "known at" time is left out: it was not yet known at that time."""
+    known = asof.known_at()
+    asof.set_known(None)
+    try:
+        await request.app.state.backend.view(kind, id_, ident(request), **more)
+        return True
+    except BackendError:
+        return False
+    finally:
+        asof.set_known(known)
 
 
 async def _grid_layout(request: Request, vm: dict, layout: dict) -> dict | None:

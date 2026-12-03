@@ -13,8 +13,8 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The launcher guards of docs/guides/IDE_GUIDE.md section 5: the committed launchers are what tools/launch/launchers.yaml generates
-(G1), carry only what has no config home (G2), start the server the terminal starts (G6), and name their paths so that a moved data
-folder and a user folder with a space work (G7). Quick file checks: the drill's gate runs them; G6 starts nothing."""
+(LG1), carry only what has no config home (LG2), start the server the terminal starts (LG6), and name their paths so that a moved data
+folder and a user folder with a space work (LG7). Quick file checks: the drill's gate runs them; LG6 starts nothing."""
 from __future__ import annotations
 
 import argparse
@@ -45,7 +45,7 @@ def conf(f: Path) -> ET.Element:
     return ET.parse(f).getroot().find("configuration")
 
 
-def test_g1_the_committed_launchers_are_what_the_table_generates():
+def test_lg1_the_committed_launchers_are_what_the_table_generates():
     """Any hand edit of a launcher file or of IDE_GUIDE section 4 fails here: change tools/launch/launchers.yaml, then
     python tools/drishti.py launchers."""
     assert launchers.check(ROOT) == []
@@ -61,12 +61,12 @@ def test_every_folder_of_the_owner_holds_a_launcher_and_the_tests_are_in_3_test(
     assert {row["name"]: row["group"] for row in doc["intellij"]}["Drishti: test"] == "IntelliJ-drishti-test"
 
 
-# G2: what a launcher may carry. Everything else with a config home lives in a profile (config/profiles/*.ini).
+# LG2: what a launcher may carry. Everything else with a config home lives in a profile (config/profiles/*.ini).
 ALLOWED_ENV = {"MALLOC_ARENA_MAX", "PYTHONUNBUFFERED", "DRISHTI_TOKEN_SECRET", "DRISHTI_SESSION_SECRET"}
 ALLOWED_D = ("-Ddrishti.home=", "-Ddrishti.settings.file=")
 
 
-def test_g2_a_launcher_carries_only_what_has_no_config_home():
+def test_lg2_a_launcher_carries_only_what_has_no_config_home():
     for f in LAUNCHERS:
         c = conf(f)
         for e in c.iter("env"):
@@ -89,7 +89,7 @@ def _flags_of(argfile: Path) -> list[str]:
     return [w for line in argfile.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#") for w in shlex.split(line)]
 
 
-def test_g6_start_server_demo_and_the_demo_launcher_start_the_same_server(tmp_path, monkeypatch):
+def test_lg6_start_server_demo_and_the_demo_launcher_start_the_same_server(tmp_path, monkeypatch):
     """drishti.py start server --demo and Drishti: run server (demo): the same JVM flags (from serverstart.jvm_flags), the same settings
     files (dev.ini, then config/profiles/demo.ini), the same environment the launcher sets; nothing apart but the pid file and the log."""
     envs = tmp_path / "drishti-envs"
@@ -116,7 +116,7 @@ def test_g6_start_server_demo_and_the_demo_launcher_start_the_same_server(tmp_pa
     monkeypatch.setattr(javacmd, "locate_java", lambda *a, **k: ("java", "test"))
     monkeypatch.setattr(javacmd, "java_version", lambda j: 21)
     monkeypatch.setattr(javacmd, "java_cmd", lambda java, args, **k: [java] + list(args))
-    monkeypatch.setattr(serverstart, "find_jar", lambda given, home: ROOT / "lib" / "drishti-server-exec.jar")
+    monkeypatch.setattr(javacmd, "server_jar", lambda given=None, home=None, required=True: ROOT / "lib" / "drishti-server-exec.jar")
     monkeypatch.setattr(serverstart, "check_modules", lambda a, m, j: "modules: test")
     monkeypatch.setattr(procs, "port_in_use", lambda p: False)
     (data / "run").mkdir(parents=True)                                   # setup made the data folder (start makes no root)
@@ -148,7 +148,7 @@ def test_g6_start_server_demo_and_the_demo_launcher_start_the_same_server(tmp_pa
     assert seen["env"]["DRISHTI_DATA_DIR"] == str(data.resolve())             # the data folder of dev.ini, as the IDE's server reads it
 
 
-def test_g7_paths_follow_the_data_folder_and_are_quoted():
+def test_lg7_paths_follow_the_data_folder_and_are_quoted():
     for f in LAUNCHERS:
         c = conf(f)
         o = {x.get("name"): x.get("value") or "" for x in c.findall("option")}
@@ -207,7 +207,7 @@ def _params(f: Path) -> str:
     return {x.get("name"): x.get("value") or "" for x in conf(f).findall("option")}.get("PARAMETERS", "")
 
 
-def test_g3_every_pycharm_launcher_parses_with_the_real_command_line():
+def test_lg3_every_pycharm_launcher_parses_with_the_real_command_line():
     """A retired command or option in a launcher fails here, not in a tester's PyCharm."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("drishti_main_for_test", ROOT / "tools" / "drishti.py")
@@ -241,7 +241,7 @@ def test_g3_every_pycharm_launcher_parses_with_the_real_command_line():
 NAME = __import__("re").compile(r"\b(DRISHTI_[A-Z0-9_]+|drishti\.[a-z0-9.-]+[a-z0-9])\b")
 
 
-def test_g4_every_setting_a_launcher_profile_or_cluster_file_names_is_documented():
+def test_lg4_every_setting_a_launcher_profile_or_cluster_file_names_is_documented():
     """A name in a launcher, a profile, the cluster files or the systemd unit is a row of CONFIGURATION.md (F11: no undocumented name)."""
     doc = (ROOT / "docs" / "admin" / "CONFIGURATION.md").read_text(encoding="utf-8")
     files = [*LAUNCHERS, *sorted((ROOT / "config" / "profiles").glob("*.ini")), ROOT / "deploy" / "stack" / "stack.yaml",
@@ -257,7 +257,7 @@ def test_g4_every_setting_a_launcher_profile_or_cluster_file_names_is_documented
             assert f"`{name}`" in doc or name in doc, f"{f.relative_to(ROOT)}: {name} is not in docs/admin/CONFIGURATION.md"
 
 
-def test_g5_every_pack_named_is_a_pack_and_no_tool_or_launcher_holds_a_pack_list():
+def test_lg5_every_pack_named_is_a_pack_and_no_tool_or_launcher_holds_a_pack_list():
     """D1: the default packs follow the modules; a profile or the cluster file names extra packs by id, each a pack.yaml on disk; no
     launcher and no tool writes a pack list of its own."""
     known = set(resolved.pack_dirs())
@@ -278,7 +278,7 @@ def test_g5_every_pack_named_is_a_pack_and_no_tool_or_launcher_holds_a_pack_list
         assert not lists.search(f.read_text(encoding="utf-8", errors="replace")), f"{f.relative_to(ROOT)}: a pack list (D1: the modules' manifests are the home)"
 
 
-def test_g8_the_docs_name_launchers_that_exist_and_no_retired_script():
+def test_lg8_the_docs_name_launchers_that_exist_and_no_retired_script():
     import yaml
     doc = yaml.safe_load((ROOT / "tools" / "launch" / "launchers.yaml").read_text(encoding="utf-8"))
     names = {r["name"] for ide in ("intellij", "pycharm") for r in doc[ide]}
@@ -294,7 +294,7 @@ def test_g8_the_docs_name_launchers_that_exist_and_no_retired_script():
             assert r not in text, f"{f.relative_to(ROOT)}: names the retired {r}"
 
 
-def test_g9_a_file_a_launcher_names_exists_unless_it_asks_for_it():
+def test_lg9_a_file_a_launcher_names_exists_unless_it_asks_for_it():
     import yaml
     doc = yaml.safe_load((ROOT / "tools" / "launch" / "launchers.yaml").read_text(encoding="utf-8"))
     for row in doc["pycharm"]:
@@ -307,7 +307,7 @@ def test_g9_a_file_a_launcher_names_exists_unless_it_asks_for_it():
                 assert (ROOT / path).exists() and path.startswith("data/testdata/"), f"{row['name']}: {path} (a sample under data/testdata/, or prompt: true)"
 
 
-def test_g10_no_shipped_launcher_or_config_holds_an_os_specific_path():
+def test_lg10_no_shipped_launcher_or_config_holds_an_os_specific_path():
     import yaml
     files = [*LAUNCHERS, *sorted((ROOT / "config" / "profiles").glob("*.ini")), ROOT / "deploy" / "stack" / "stack.yaml",
              *sorted((ROOT / "deploy" / "stack").glob("*.ini")), ROOT / "config" / "settings.examples" / "dev.ini"]

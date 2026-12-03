@@ -1745,12 +1745,12 @@ Links to other help documents with a relative path (`[the build guide](BUILD_GUI
 ### 7.4 Facts for Home
 
 A pack can give the console's Home page **Did you know** facts ([USER_GUIDE.md](USER_GUIDE.md#home-the-fact-of-the-day)): surprising things its data
-says on the business date. They live in `config/facts.yaml` (no `pack.yaml` key: the console reads the file when it is there) and carry no numbers:
-each fact fetches what it needs from the server's APIs as the user, picks the row that makes the point, and says when the point holds. Shipped
+says on the business date. They live in `config/facts.yaml` (no `pack.yaml` key: the server reads the file when it is there) and carry no numbers:
+each fact fetches what it needs from the engines and records as the user, on the server, and the console only draws the result; picks the row that makes the point, and says when the point holds. Shipped
 examples: `modules/banking/packs/market-risk/config/facts.yaml`, `counterparty-risk/config/facts.yaml`, `funds/config/facts.yaml`.
 
 ```yaml
-facts: 1
+facts: 2                                   # 2: expressions are Rachana-EL
 items:
   - id: book-over-limit-desk-within        # letters, digits, hyphens; unique in the file
     domain: Market risk                    # the tile's label
@@ -1759,9 +1759,9 @@ items:
       - { as: tree, var: /tree, params: { hierarchy: LEGAL } }      # GET /api/v1/risk/var/tree?hierarchy=LEGAL&asOf=<date>
       - as: book                                                    # the best row: where filters, order ranks (largest first)
         pick: tree.nodes
-        where: "book.limitStatus == 'breach' and find(tree.nodes, 'id', book.parent).limitStatus != 'breach'"
+        where: "book.limitStatus == 'breach' && first(tree.nodes[?id == $.book.parent]).limitStatus != 'breach'"
         order: book.limitUse
-      - { as: parent, let: "find(tree.nodes, 'id', book.parent)" }  # a value
+      - { as: parent, let: "first(tree.nodes[?id == $.book.parent])" }   # a value
     when: "book.limitStatus == 'breach'"   # what makes it surprising; false: not shown today
     text: "{book.name} is at **{book.limitUse|pct}** of its VaR limit."       # **…** is drawn highlighted
     why: "Its VaR is {book.var|money} against {book.limit|money}; …"
@@ -1782,19 +1782,22 @@ items:
 | `let: <expression>` | a value |
 | `pick: <list>`, `where`, `order` | the first row by `order` (largest first; `desc: false` for smallest) among those `where` keeps; none: the fact is not shown |
 
-**Expressions** are Python's expression syntax cut down to reading data: names bound by earlier steps (and `asOf`), `a.b` and `a['$.X']` (a missing
-key is `None`), `a[0]`, arithmetic, comparisons, `and or not`, `x if c else y`, lists and one-`for` comprehensions, and the functions
-`len sum min max abs round first find pluck flat top ratio overlap common pairs index upper`. `sum` and `overlap(a, b, key, weight)` are computed by
-the server's pivot engine as the user, so they belong in a `let` step, outside a comprehension. `None` is forgiving: missing data hides the fact
-instead of failing. **Templates** fill `{expression}` or `{expression|format}`: `money`, `int`, `num1`, `num2`, `pct`/`pct1`/`pct2` (a ratio),
-`pctv`/`pctv1`/`pctv2` (a value already in percent), `signpct`, `times`; an empty field hides the sentence. **Pictures:** `bars` (2 to 6 bars, each
-`label`, `value`, `format`, `tone`: `base`, `alert` or `muted`), `share` (`value` of `of`) and `line` (`values`, optional `labels` and `mark`).
+**Expressions** are Rachana-EL, the one expression language of the platform, run by the server over one record
+whose fields are the names bound by earlier steps (and `asOf`): `a.b`, `a['$.X']`, `a[0]`, `xs[?id == $.row.parent]` (a filter: inside it a bare
+name is a field of the element, so an earlier step's result is `$.name`), `first`, `flatten`, `map(xs, lambda x: x.f)`, `sort`, `take`, `sum`,
+`ratio`, `upper`, `&&`, `||`, `!`, `a ?? b`, `c ? x : y` and the fact functions `pairs(xs)` (every pair of a list), `common(a, b, key)` (how many
+keys two lists share) and `overlap(a, b, key, weight)` (for each key both lists hold, the smaller weight, added up). Reading is forgiving: a
+missing key, a division by zero and a comparison with nothing give nothing, so missing data hides the fact instead of failing. **Templates** fill
+`{expression}` or `{expression|format}`: `money`, `int`, `num1`, `num2`, `pct`/`pct1`/`pct2` (a ratio), `pctv`/`pctv1`/`pctv2` (a value already in
+percent), `signpct`, `times`; an empty field hides the sentence. **Pictures:** `bars` (2 to 6 bars, each `label`, `value`, `format`, `tone`: `base`,
+`alert` or `muted`), `share` (`value` of `of`) and `line` (`values`, optional `labels` and `mark`).
 
-Check a file before you ship it: from `drishti-console/`,
-`python3 -c "from pathlib import Path; from core.facts import check; print(check(Path('../config/packs')))"` prints each pack's problems;
-`tests/test_home_facts.py` runs the same check on every shipped pack and fails when a sentence carries a figure of its own. A fact with a problem is
-left out and logged. Results are cached per server, user, business date and set of packs for `ui.facts.cache_seconds`; a fact slower than
-`ui.facts.timeout_seconds` is left out.
+The server reads each pack's file when the pack is on for the person, compiles every expression and text when it reads it (a fact with a problem is
+left out and logged), runs the facts as the person, and keeps the result per person, business date and set of packs for six hours as the
+`home_fact` home table (`ID`, `PACK`, `DOMAIN`, `TEXT`, `WHY`, `CAPTION`, `PICTURE_KIND`, `PICTURE` rows, `OPEN`, `WHAT`, `KNOWLEDGE`); `GET /api/v1/homes/facts`
+answers it to the landing, and a Home Sutra may bind it. An engine's module gives the fetches (`var`, `exposure`: the engine's own `/tree`, `/scope`
+and `/scope/contributions` as the person) by a `FactSource`; `search` and `raw` are the kernel's. A fact slower than ninety seconds is left out of that
+answer. `FactServiceTest` holds the shipped facts to their recorded answers, word for word.
 
 ### 7.5 Roles and field masks
 

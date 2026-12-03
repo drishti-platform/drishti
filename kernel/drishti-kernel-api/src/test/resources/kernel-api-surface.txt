@@ -112,6 +112,8 @@
   function.FunctionProvider$Provided public java.util.function.Function<java.util.List<java.lang.Object>, java.lang.Object> com.ash.drishti.kernel.api.function.FunctionProvider$Provided.body()
   health.HealthFigures public abstract java.lang.Object com.ash.drishti.kernel.api.health.HealthFigures.value()
   health.HealthFigures public abstract java.lang.String com.ash.drishti.kernel.api.health.HealthFigures.key()
+  home.FactSource public abstract java.lang.Object com.ash.drishti.kernel.api.home.FactSource.get(com.ash.drishti.kernel.api.security.Principal,java.time.LocalDate,java.lang.String,java.util.Map<java.lang.String, java.lang.String>)
+  home.FactSource public abstract java.lang.String com.ash.drishti.kernel.api.home.FactSource.engine()
   home.HomeData$Change public double com.ash.drishti.kernel.api.home.HomeData$Change.change()
   home.HomeData$Change public final boolean com.ash.drishti.kernel.api.home.HomeData$Change.equals(java.lang.Object)
   home.HomeData$Change public final int com.ash.drishti.kernel.api.home.HomeData$Change.hashCode()
@@ -810,6 +812,7 @@ explain.Explanation
 function.FunctionProvider
 function.FunctionProvider$Provided
 health.HealthFigures
+home.FactSource
 home.HomeData
 home.HomeData$Change
 home.HomeData$Driver

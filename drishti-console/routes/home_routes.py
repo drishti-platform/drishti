@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Public pages: the landing page (Home), with its fact of the day (core/facts.py) and quick cards."""
+"""Public pages: the landing page (Home), with its fact of the day (the server's home_fact table, core/fact_view.py) and quick cards."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -22,6 +22,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 from fastapi.responses import FileResponse, JSONResponse
 
+from core.backend import BackendError
 from core.nextpath import safe_next
 from core.packs import samples
 from routes import edition_routes
@@ -52,7 +53,7 @@ async def landing(request: Request):
         if target and target.split("?", 1)[0] not in ("/", "/login"):
             back = {"href": target, "label": back_label(target)}
     me = getattr(request.state, "identity", None)
-    facts_on = me is not None and request.app.state.facts.enabled
+    facts_on = me is not None and str(settings.get("ui.facts.enabled", True)).strip().lower() in ("true", "1", "yes", "on")
     raw_cards = ed.home_cards if ed.active and ed.home_cards is not None else settings.get("ui.home_cards") or []   # the lens's (registry)
     cards = [c for c in home_cards(raw_cards, active) if ed.typed_shown(c["cmd"])] if me is not None else []
     if me is not None:                                                  # the hosted modules' cards (plugin.yaml home: cards:), while shown here
@@ -85,28 +86,22 @@ def home_cards(cards: list, current: list) -> list:
     return out
 
 
-@router.get("/api/home/facts")
-async def home_facts(request: Request):
-    """The fact of the day for the signed-in user (core/facts.py): ``{date, facts}``, the day's fact first, computed from the server's
-    answers on the user's business date for the packs the user has on. Empty when none holds; the page then hides the tile."""
-    from core import servers
-    from core.facts import Fetcher, links, rotate
+@router.get("/api/home/fact")
+async def home_fact(request: Request):
+    """The fact of the day for the signed-in user: ``{date, facts}``, the day's fact first, as the server worked them out for the packs the user
+    has on (``GET /api/v1/homes/facts``, its ``home_fact`` table). Empty when none holds; the page then hides the tile."""
+    from core import fact_view
 
     me = getattr(request.state, "identity", None)
-    svc = request.app.state.facts
-    if me is None or not svc.enabled:
+    if me is None:
         return JSONResponse({"date": None, "facts": []}, headers={"Cache-Control": "no-store"})
-    current = await packs(request)
-    eligible = svc.eligible(current)
-    info = await request.app.state.business_dates.info(request.app.state.backend, me, getattr(request.state, "asof", "live"))
-    day = str((info or {}).get("selected") or (info or {}).get("current") or "")
-    if not eligible or not day:
-        return JSONResponse({"date": day or None, "facts": []}, headers={"Cache-Control": "no-store"})
-    key = (servers.current(), me.user, tuple(sorted(me.roles)), day, tuple(sorted(p.get("name", "") for p in current)))
-    found = await svc.today(key, eligible, Fetcher(request.app.state.backend, me, day), day)
-    lib = await library(request)
-    out = [links(f, request.app.state.glossary, lib) for f in rotate(found, day)]
-    return JSONResponse({"date": day, "facts": out}, headers={"Cache-Control": "no-store"})
+    try:
+        answer = await request.app.state.backend._send("GET", "/homes/facts", me)
+    except BackendError:
+        return JSONResponse({"date": None, "facts": []}, headers={"Cache-Control": "no-store"})
+    out = fact_view.present(answer, request.app.state.glossary, await library(request))
+    return JSONResponse(out, headers={"Cache-Control": "no-store"})
+
 
 
 def back_label(path: str) -> str:

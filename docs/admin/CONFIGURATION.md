@@ -4814,8 +4814,6 @@ One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DI
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `ui.facts.enabled` | boolean | `true` | `DRISHTI_HOME_FACTS` | console | Home's Did you know tile, the fact of the day for a signed-in user; false: no tile | restart |  | admin |
-| `ui.facts.cache_seconds` | integer | `21600` |  | console | how long the facts of one user, business date and set of packs are kept | restart |  | expert |
-| `ui.facts.timeout_seconds` | integer | `90` |  | console | a fact taking longer is left out | restart |  | expert |
 
 #### `embed`
 

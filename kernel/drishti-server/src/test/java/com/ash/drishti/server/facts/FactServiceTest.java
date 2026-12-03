@@ -69,13 +69,13 @@ class FactServiceTest {
     }
 
     static Path resources() {
-        return Path.of("src/test/resources/facts");
+        return Path.of(System.getProperty("lake.module.root")).resolve("src/test/resources/facts");
     }
 
     /** A shipped pack's facts file: where the pack carries it. */
     static Path shippedFile(String pack) {
         String module = pack.equals("funds") ? "external-data" : "banking";
-        return Path.of("../../modules", module, "packs", pack, "config/facts.yaml");
+        return Path.of(System.getProperty("lake.repo.root")).resolve("modules").resolve(module).resolve("packs").resolve(pack).resolve("config/facts.yaml");
     }
 
     static List<Fact> shipped() throws Exception {

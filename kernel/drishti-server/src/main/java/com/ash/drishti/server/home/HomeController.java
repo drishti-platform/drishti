@@ -91,6 +91,27 @@ public class HomeController {
         this.switches = s;
     }
 
+    private HomeFacts facts;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void facts(HomeFacts f) {
+        this.facts = f;
+    }
+
+    /**
+     * The facts of the day for the caller ({@code home_fact}, ONE_WAY_AUDIT F12): the facts that hold on the business date for the packs they have
+     * on, the day's first. For the public landing, so it needs no Home offered to them; empty when none holds or facts are off.
+     */
+    @GetMapping("/facts")
+    public Map<String, Object> facts(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        java.time.LocalDate day = clock.today();
+        List<Map<String, Object>> rows = facts == null ? List.of() : facts.rows(new com.ash.drishti.kernel.api.home.HomeTable.Context(p, null, day, clock.previous()));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("date", day.toString());
+        out.put("facts", rows);
+        return out;
+    }
+
     /**
      * Whether a mnemonic is active for the site: the function switch (an engine's function such as VAR is not a pack command, so asking only the
      * pack commands left every VaR panel out), else, without the switches, a pack command that exists.

@@ -54,7 +54,7 @@ final class FactFile {
     /** The facts of {@code doc} (a file read as data) for {@code pack}; {@code engines} says which words are an engine's id. */
     static Parsed parse(Object doc, String pack, Predicate<String> engines) {
         String where0 = pack + "/" + FILE;
-        if (!(doc instanceof Map<?, ?> m) || !Integer.valueOf(VERSION).equals(m.get("facts")) || !(m.get("items") instanceof List<?> items)) {
+        if (!(doc instanceof Map<?, ?> m) || !(m.get("facts") instanceof Number v && v.intValue() == VERSION) || !(m.get("items") instanceof List<?> items)) {
             return new Parsed(List.of(), List.of(where0 + ": needs 'facts: " + VERSION + "' and a list under 'items'"));
         }
         List<Fact> out = new ArrayList<>();

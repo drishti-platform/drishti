@@ -72,10 +72,16 @@ class FactServiceTest {
         return Path.of("src/test/resources/facts");
     }
 
+    /** A shipped pack's facts file: where the pack carries it. */
+    static Path shippedFile(String pack) {
+        String module = pack.equals("funds") ? "external-data" : "banking";
+        return Path.of("../../modules", module, "packs", pack, "config/facts.yaml");
+    }
+
     static List<Fact> shipped() throws Exception {
         List<Fact> all = new ArrayList<>();
         for (String pack : List.of("market-risk", "counterparty-risk", "funds")) {
-            try (InputStream in = Files.newInputStream(resources().resolve("el/" + pack + ".yaml"))) {
+            try (InputStream in = Files.newInputStream(shippedFile(pack))) {
                 FactFile.Parsed r = FactFile.parse(new Yaml().load(in), pack, ENGINES::contains);
                 assertThat(r.problems()).as(pack).isEmpty();
                 all.addAll(r.facts());
@@ -172,7 +178,7 @@ class FactServiceTest {
     @Test
     void noNumberIsWrittenIntoAShippedSentence() throws Exception {
         for (String pack : List.of("market-risk", "counterparty-risk", "funds")) {
-            Object doc = new Yaml().load(Files.readString(resources().resolve("el/" + pack + ".yaml")));
+            Object doc = new Yaml().load(Files.readString(shippedFile(pack)));
             for (Object item : (List<?>) ((Map<?, ?>) doc).get("items")) {
                 for (String key : List.of("text", "why")) {
                     Object s = ((Map<?, ?>) item).get(key);
@@ -271,7 +277,7 @@ class FactServiceTest {
     private static List<FactService.PackFacts> packs(String... names) throws Exception {
         List<FactService.PackFacts> out = new ArrayList<>();
         for (String n : names) {
-            Path f = resources().resolve("el/" + n + ".yaml");
+            Path f = shippedFile(n);
             out.add(new FactService.PackFacts(n, String.valueOf(Files.getLastModifiedTime(f)), new Yaml().load(Files.readString(f))));
         }
         return out;

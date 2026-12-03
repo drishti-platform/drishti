@@ -145,6 +145,32 @@ class VarApiTest {
         return c;
     }
 
+    /**
+     * The Home facts' source (ONE_WAY_AUDIT F12) answers what the API answers, for the same person and date: the tree, a scope's headline and
+     * its contributions by desk; a path the facts do not use is refused in words.
+     */
+    @Autowired VarFacts facts;
+
+    @Test
+    @Order(2)
+    void theHomeFactsSourceAnswersWhatTheApiAnswers() throws Exception {
+        com.ash.drishti.kernel.api.security.Principal rita = new com.ash.drishti.kernel.api.security.Principal("rita", List.of("risk"));
+        java.time.LocalDate day = VarLakeFixture.DAY;
+        assertThat(facts.engine()).isEqualTo("var");
+        JsonNode tree = withoutClock(getJson("/api/v1/risk/var/tree", "", as("rita", "risk")));
+        assertThat(withoutClock(json.valueToTree(facts.get(rita, day, "/tree", java.util.Map.of())))).isEqualTo(tree);
+        JsonNode bank = withoutClock(getJson("/api/v1/risk/var/scope", "BANK", as("rita", "risk")));
+        assertThat(withoutClock(json.valueToTree(facts.get(rita, day, "/scope", java.util.Map.of("scope", "BANK"))))).isEqualTo(bank);
+        String by = mvc.perform(get("/api/v1/risk/var/scope/contributions").param("scope", "BANK").param("by", "desk").header("Authorization", as("rita", "risk")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(withoutClock(json.valueToTree(facts.get(rita, day, "/scope/contributions", java.util.Map.of("scope", "BANK", "by", "desk")))))
+                .isEqualTo(withoutClock(json.readTree(by)));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> facts.get(rita, day, "/status", java.util.Map.of()))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("/tree");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> facts.get(rita, day, "/scope", java.util.Map.of()))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("scope is needed");
+    }
+
     /** The operations the trading landings ask (K4) answer what the REST paths answer, for the same person and date. */
     @Test
     @Order(2)

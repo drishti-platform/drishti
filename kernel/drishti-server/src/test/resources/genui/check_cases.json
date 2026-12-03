@@ -1,5 +1,5 @@
 {
- "_about": "Source: drishti-rachana tools/sajha/tests/fixtures/check_cases.json at Rachana commit fe96c265 (branch i9c/gr2). The kit's source checks (RGK-111, RGK-112, RGK-113): a Sutra, the tables offered (name and columns only), and the error problems expected as (code, JSON Pointer). The kit's test_check_cases.py runs them; Drishti's GenUiCheck reads this file too, so both checkers give the same answers. Light cases: the compiler is not involved (no engine needed). A case that changes here changes in both checkers.",
+ "_about": "Source: drishti-rachana tools/sajha/tests/fixtures/check_cases.json at tag v1.4.0. The kit's source checks (RGK-111, RGK-112, RGK-113): a Sutra, the tables offered (name and columns only), and the error problems expected as (code, JSON Pointer). The kit's test_check_cases.py runs them; Drishti's GenUiCheck reads this file too, so both checkers give the same answers. Light cases: the compiler is not involved (no engine needed). A case that changes here changes in both checkers.",
  "cases": [
   {
    "id": "path-ok",
@@ -280,6 +280,90 @@
      "path": "/data/waits/table"
     }
    ]
+  },
+  {
+   "id": "group-builds-its-own-rows",
+   "description": "group() builds label/value rows: the kit does not judge them",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"group($.sales, @.REGION, sum(@.REVENUE))\", columns: { label: label, value: value } } } }\n",
+   "tables": {
+    "sales": {
+     "columns": [
+      {
+       "name": "REGION",
+       "type": "text"
+      },
+      {
+       "name": "REVENUE",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": []
+  },
+  {
+   "id": "group-with-names-builds-its-own-rows",
+   "description": "group() with column names builds label/value rows",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"group($.sales, 'REGION', 'REVENUE')\", columns: { label: label, value: value } } } }\n",
+   "tables": {
+    "sales": {
+     "columns": [
+      {
+       "name": "REGION",
+       "type": "text"
+      },
+      {
+       "name": "REVENUE",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": []
+  },
+  {
+   "id": "nested-filter-is-not-judged",
+   "description": "a filter inside a filter reads a nested list, not the table's row",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"$.sales[?@.legs[?@.ccy == 'USD']]\", columns: { label: REGION, value: REVENUE } } } }\n",
+   "tables": {
+    "sales": {
+     "columns": [
+      {
+       "name": "REGION",
+       "type": "text"
+      },
+      {
+       "name": "REVENUE",
+       "type": "number"
+      },
+      {
+       "name": "legs",
+       "type": "list"
+      }
+     ]
+    }
+   },
+   "expect": []
+  },
+  {
+   "id": "group-over-a-wrong-source-column",
+   "description": "a group() over a column the table lacks is left to the compiler",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/ranked-bars@1, with: { rows: { from: \"group($.sales, @.NOPE, sum(@.REVENUE))\", columns: { label: label, value: value } } } }\n",
+   "tables": {
+    "sales": {
+     "columns": [
+      {
+       "name": "REGION",
+       "type": "text"
+      },
+      {
+       "name": "REVENUE",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": []
   }
  ]
 }

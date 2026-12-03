@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
  * runs the very path the endpoint runs (a {@link RowsProvider} of the rows, {@link PivotCore} with the default settings) on the console
  * tests' fixtures and proves the engine gives the figures the console showed before: the trading landing's MTM, P&amp;L, DV01, by book and
  * the largest counterparty's share (trading_fake.py), the market landing's CDS median, its move and a move's sigma (market_fake.py), a
- * column filter's average (test_colfilter_browser.py), the facts' sum and fund overlap (test_home_facts.py), and the pivot chart's
+ * column filter's average (test_colfilter_browser.py), and the pivot chart's
  * diversification at every column (the gap the engine sends, never added up in the browser).
  */
 class ConsoleFiguresTest {
@@ -129,21 +129,12 @@ class ConsoleFiguresTest {
     }
 
     @Test
-    void aColumnFiltersAverageAndTheFactsSumAndOverlapAreTheEngines() {
+    void aColumnFiltersAverageAndASumAreTheEngines() {
         List<Object[]> col = List.of(new Object[] {1000.0}, new Object[] {250_000.0}, new Object[] {5_000_000.0}, new Object[] {-12_000.0});
         assertThat(v(inline(List.of(f("V", "number")), col, Map.of("values", List.of(m("avg(V)", "avg")))), "*|*", "avg")).isEqualTo(1_309_750.0);
 
         List<Object[]> pct = List.of(new Object[] {60.5}, new Object[] {70.25});
         assertThat(v(inline(List.of(f("V", "number")), pct, Map.of("values", List.of(m("sum(V)", "v")))), "*|*", "v")).isEqualTo(130.75);
-
-        // overlap(a, b, 'K', 'W') with a = x 3, y 2, x 1 and b = x 2, z 9: the keys both hold (x), each side's lines (facts_expr.overlap_rows)
-        List<Object[]> lines = List.of(new Object[] {"x", 3.0, null}, new Object[] {"x", 1.0, null}, new Object[] {"x", null, 2.0});
-        Map<String, Object> perKey = inline(List.of(f("KEY", "string"), f("A", "number"), f("B", "number")), lines,
-                Map.of("rows", List.of("KEY"), "values", List.of(m("least(sum(A), sum(B))", "m"))));
-        assertThat(v(perKey, "KEY=x|*", "m")).isEqualTo(2.0);
-        List<Object[]> smaller = new ArrayList<>();
-        smaller.add(new Object[] {v(perKey, "KEY=x|*", "m")});
-        assertThat(v(inline(List.of(f("V", "number")), smaller, Map.of("values", List.of(m("sum(V)", "v")))), "*|*", "v")).isEqualTo(2.0);
     }
 
     @Test

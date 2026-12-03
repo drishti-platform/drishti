@@ -37,7 +37,7 @@ import sutradoc  # noqa: E402  (the structured doc fields of every non-risk Sutr
 import sutras as TS  # noqa: E402  (tools/packgen/trades: the production-shaped deal screens and the derived trade pages)
 import booking as BK  # noqa: E402
 
-LEVEL = "1.2"   # the Rachana language level every shipped Sutra and fragment declares (LanguageLevelGuardTest)
+LEVEL = "1.3"   # the Rachana language level every generated Sutra and fragment declares: the level of the core and finance libraries, and a Sutra uses fragments of its own level only
 from data_deep import DEEP
 import taxonomy as T
 import trade_shape as S

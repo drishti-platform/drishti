@@ -1,0 +1,150 @@
+{
+  "id": "index-twins",
+  "pack": "funds",
+  "asOf": "2026-09-30",
+  "answers": [
+    {
+      "kind": "search",
+      "target": "TRACK where FUNDS > 1 order by TOTAL_NET_ASSETS desc limit 1",
+      "params": {},
+      "answer": {
+        "rows": [
+          {
+            "values": {},
+            "ref": {
+              "id": "SPX"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "raw",
+      "target": "index-funds/SPX",
+      "params": {},
+      "answer": {
+        "data": {
+          "NAME": "S&P 500 Index",
+          "ROWS": [
+            {
+              "FUND": "F1"
+            },
+            {
+              "FUND": "F2"
+            },
+            {
+              "FUND": "F3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "raw",
+      "target": "fund/F1",
+      "params": {},
+      "answer": {
+        "data": {
+          "TICKER": "VOO",
+          "ADVISER": "Vanguard",
+          "NET_ASSETS": 900.0,
+          "HOLDINGS": [
+            {
+              "COMPANY": "AAPL",
+              "PCT": 35.0
+            },
+            {
+              "COMPANY": "MSFT",
+              "PCT": 30.0
+            },
+            {
+              "COMPANY": "NVDA",
+              "PCT": 25.0
+            },
+            {
+              "COMPANY": "CASH",
+              "PCT": 3.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "raw",
+      "target": "fund/F2",
+      "params": {},
+      "answer": {
+        "data": {
+          "TICKER": "IVV",
+          "ADVISER": "BlackRock",
+          "NET_ASSETS": 700.0,
+          "HOLDINGS": [
+            {
+              "COMPANY": "AAPL",
+              "PCT": 34.0
+            },
+            {
+              "COMPANY": "MSFT",
+              "PCT": 31.0
+            },
+            {
+              "COMPANY": "NVDA",
+              "PCT": 24.0
+            },
+            {
+              "COMPANY": "XOM",
+              "PCT": 2.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "raw",
+      "target": "fund/F3",
+      "params": {},
+      "answer": {
+        "data": {
+          "TICKER": "SPLG",
+          "ADVISER": "Vanguard",
+          "NET_ASSETS": 100.0,
+          "HOLDINGS": [
+            {
+              "COMPANY": "AAPL",
+              "PCT": 35.0
+            },
+            {
+              "COMPANY": "MSFT",
+              "PCT": 30.0
+            },
+            {
+              "COMPANY": "NVDA",
+              "PCT": 25.0
+            },
+            {
+              "COMPANY": "CASH",
+              "PCT": 3.0
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expected": {
+    "id": "index-twins",
+    "pack": "funds",
+    "domain": "Funds and companies",
+    "text": "VOO and IVV, run by two different managers, are **88.0%** the same portfolio.",
+    "why": "Both track the S&P 500 Index. Overlap adds up, for each of the 3 companies both hold, the smaller of its two weights. It stays under 100% because weights are of net assets and each fund also holds cash, futures and companies outside the us-equities pack. Owning both is less diversified than it looks.",
+    "command": "FUND VOO",
+    "what": "Fund overlap",
+    "knowledge": "world.md#companies-funds-and-etfs-a-worked-example-on-the-demo-data",
+    "picture": {
+      "type": "share",
+      "ratio": 0.88,
+      "display": "88.0%",
+      "label": "VOO and IVV in common",
+      "caption": "Vanguard · BlackRock"
+    }
+  }
+}

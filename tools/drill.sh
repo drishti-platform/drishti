@@ -39,7 +39,8 @@
 #   A drill never writes a tracked file: when it ends it lists any tracked file it changed and fails.
 #   DRILL_CONTAINERS=full|smoke the containers lane: full runs every Testcontainers test after the browser lane as well as the smoke test;
 #                               smoke never; default: full only when the diff since origin/main needs it (container_smoke.py full-needed)
-#   tools/drill.sh --resume     a full drill that skips what already passed at this very commit: every finished test of the lanes is a line of
+#   tools/drill.sh --resume     a full drill that skips what already passed (at a newer commit: only what its changed main sources do not reach, see
+#                               TEST_HARNESS.md 3.10a): every finished test of the lanes is a line of
 #                               <data>/drill/journal.jsonl (tools/drillkit/drill_journal.py); with --resume a test that passed there with the
 #                               same key (hash of its own files) is not run again; failed and missing tests run. The gate always runs.
 #   tools/drill.sh --affected [--base REF] [--dry-run]   only the Maven modules and test files the diff against REF (default origin/develop) can reach
@@ -165,6 +166,7 @@ if (( DRY )); then
   _w="${PYTHONPATH%%:*}"
   [[ "$_w" == *.whl && -f "$_w" ]] && _v "wheel on PYTHONPATH" "ok $_w" || _v "wheel on PYTHONPATH" "MISSING first entry '${_w:-empty}' (place the pinned wheel in lib/wheels)"
   [[ -d "${DRISHTI_RISK_HOME:-}" ]] && _v "risk home" "ok $DRISHTI_RISK_HOME" || _v "risk home" "MISSING ${DRISHTI_RISK_HOME:-DRISHTI_RISK_HOME not set}"
+  "${DRISHTI_PYTHON:-python3}" tools/drillkit/drill_readiness.py check --stage all || true   # every readiness verdict, none stops a dry run
   # the admission loop alone, its parts sleeping budget / scale seconds: seconds, not the minutes of a real part
   ADMIT_EVERY="${ADMIT_EVERY:-1}" exec bash tools/drillkit/admission.sh --dry --scale "${DRILL_DRY_SCALE:-1200}" --parts "$(selected_parts | paste -sd, -)"
 fi
@@ -282,6 +284,12 @@ for d in /proc/[0-9]*; do
   done
 done
 [[ -z "$orphans" ]] || { echo "drill: pre-check failed: java processes are running from the checkout, the copies or the drill's temp folder (stop them yourself, by PID):" >&2; printf '%s' "$orphans" >&2; exit 1; }
+if [[ "$MODE" != docs ]]; then
+  # one drill at a time on the fixed cluster ports 18783-18785 (the lock lives as long as this drill), then nobody else may hold them
+  mkdir -p "$HOME/.cache/drishti-lanes"; exec 9>"$HOME/.cache/drishti-lanes/cluster-ports.lock"
+  flock -w "${DRILL_PORT_LOCK_WAIT:-0}" 9 || pre_fail "another drill holds ~/.cache/drishti-lanes/cluster-ports.lock (the fixed cluster ports 18783-18785): wait for it, or set DRILL_PORT_LOCK_WAIT=<seconds> to queue"
+  "$PY" tools/drillkit/drill_readiness.py check --stage pre || exit 1   # pyarrow, BOMs offline, disk, DRISHTI_LOCAL_MAVEN_REPO, ports: each failure says its fix
+fi
 DURATIONS="$LOGS/durations.json"; KNOWN=tools/drill-known.txt; PLAN=tools/drillkit/drill_plan.py
 T0=$SECONDS; STAGES=()
 # The journal (tools/drillkit/drill_journal.py): one line per finished test of the stage-two lanes, so a killed drill resumes (--resume).
@@ -290,6 +298,7 @@ JOURNAL_PY=tools/drillkit/drill_journal.py
 export DRILL_COMMIT; DRILL_COMMIT=$(git rev-parse HEAD)
 export DRILL_JOURNAL="$LOGS/journal.jsonl" DRILL_RESUMED="$LOGS/journal-resumed.jsonl"
 rm -f "$LOGS"/resume-*.jsonl "$DRILL_RESUMED"
+(( RESUME )) && python3 "$JOURNAL_PY" rebase   # a resume at a new commit: every test of what the changed main sources reach runs again
 python3 "$JOURNAL_PY" prune
 resume_java() {   # lane, then the Maven arguments the lane uses: the -Dtest list less its finished classes (sets JAVA_RESUME_ARGS)
   JAVA_RESUME_ARGS=()
@@ -1041,6 +1050,9 @@ else
   stage_done "gate ($(IFS=,; echo "${gate_jobs[*]}"))" $t
   gb=$(python3 "$PLAN" budgets --lanes gate | head -1 | cut -d" " -f2)
   (( SECONDS - t > gb )) && echo "drill: lane gate over budget: $(( SECONDS - t ))s > ${gb}s (the parts: $(for j in "${gate_jobs[@]}"; do printf '%s %ss ' "$j" "$(cat "$LOGS/$j.secs" 2>/dev/null)"; done))" >&2 || true
+fi
+if [[ "$MODE" != docs ]]; then   # the gate's build placed the exec jar server_jar() expects and the module packages
+  "$PY" tools/drillkit/drill_readiness.py check --stage post || exit 1
 fi
 if [[ "$MODE" != docs ]]; then   # the gate's build placed Drishti Risk's engine JARs: two, and which ones answered is in this log
   mapfile -t engine_jars < <(ls "$REPO"/lib/engines/*.jar 2>/dev/null)

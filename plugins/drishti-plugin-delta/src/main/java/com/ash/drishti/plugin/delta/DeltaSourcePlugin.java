@@ -1236,8 +1236,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
     }
 
     /**
-     * The kind's ids on its newest date into the search index (when {@link #indexed}), and that date's columns warmed for the first
-     * search. The index keeps the kind's subtitle once, and an entity's own type-ahead words.
+     * The kind's ids on its newest date into the search index (when {@link #indexed}); the date's columns load on first use. The index keeps the kind's subtitle once, and an entity's own type-ahead words.
      */
     private void refresh(String kind, TableSnapshot l) {
         String was = versions.put(kind, stamp(l));
@@ -1271,16 +1270,8 @@ public final class DeltaSourcePlugin implements SourcePlugin {
                     dated.restatedAll(kind);                    // a commit: a past day may have been restated
                 }
             }
-            Map<String, String> cols = promotedColumns(kind, l);
-            if (!cols.isEmpty() && !l.deletes()) {       // the newest day's columns, ready before the first search
-                loaders.execute(() -> {
-                    try {
-                        columnSet(kind, l, l.dates().last(), cols);
-                    } catch (RuntimeException e) {
-                        // the first search loads them instead
-                    }
-                });
-            }
+            // the newest day's columns are NOT read here: start-up holds no column set (minimal heap); the first search or scan of the kind
+            // loads them into the budgeted cache (columnSet), and the same answers follow
         } else {
             index.removeKind(kind);
         }

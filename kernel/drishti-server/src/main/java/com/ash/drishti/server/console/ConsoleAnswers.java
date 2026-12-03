@@ -481,7 +481,7 @@ public class ConsoleAnswers {
     }
 
     /**
-     * A pack's console contributions (section 3.4): its workspace starters, its Help guides and contextual help, its facts file and the
+     * A pack's console contributions (section 3.4): its workspace starters, its Help guides and contextual help and the
      * names of its README's {@code sources}, with every file the console may fetch ({@code files}: the guides and the pictures beside them,
      * each with its SHA-256). Shared by everyone the pack is assigned to; built again when the pack registry changes.
      */
@@ -536,20 +536,9 @@ public class ConsoleAnswers {
             }
         }
         doc.put("help", Map.of("guides", guides, "contextual", contextual));
-        Path facts = p.dir().resolve("config").resolve("facts.yaml");
-        doc.put("facts", Files.isRegularFile(facts) ? safeRead(facts) : null);
         doc.put("sources", sources(p.dir().resolve("README.md")));
         doc.put("files", files.values().stream().map(f -> Map.of("path", f.path(), "sha", f.sha())).toList());
         return new PackAnswer(seal(doc), Map.copyOf(files));
-    }
-
-    /** The facts file as data; a broken file is {@code null} (the console's facts reader names what is wrong in a file it can parse). */
-    private static Object safeRead(Path file) {
-        try {
-            return ResolutionSettings.yaml(file);
-        } catch (RuntimeException e) {
-            return null;
-        }
     }
 
     /** The names of a README's {@code sources} (the README standard's front matter): where the pack's data comes from, for DATAMAP. */

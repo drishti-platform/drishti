@@ -303,7 +303,7 @@ class GenUiApiShapeTest {
         };
     };
 
-    private static final String LIMITS_SUTRA = "rachana: 1.2\nsutra: limits-board\nversion: 1\ndoc:\n  summary: Limit use across the firm, breaches first.\n"
+    private static final String LIMITS_SUTRA = "rachana: 1.3\nsutra: limits-board\nversion: 1\ndoc:\n  summary: Limit use across the firm, breaches first.\n"
             + "  description: The limits of the day with what is used, the headroom and the share used.\nlibraries: [finance@1]\ntitle: { id: \"'Limits'\" }\n"
             + "data:\n  limit_use: { table: limit_use }\npanels:\n  - use: finance/limit-table@1\n    with: { rows: { from: $.limit_use, columns:"
             + " { name: LIMIT_NAME, limit: LIMIT_USD, used: USED_USD } } }\n";

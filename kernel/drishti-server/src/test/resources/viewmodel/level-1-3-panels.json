@@ -1,0 +1,9 @@
+{"DEPLOY_ID": "DEP-1",
+ "SPANS": [{"ID": "s1", "PARENT": "", "NAME": "release", "START": 0, "END": 10},
+           {"ID": "s2", "PARENT": "s1", "NAME": "build", "START": 0, "END": 4},
+           {"ID": "s3", "PARENT": "s1", "NAME": "ship", "START": 4, "END": 10}],
+ "MESSAGES": [{"ID": "m1", "FROM": "ci", "TO": "registry", "SEQ": 1, "TEXT": "push image", "THREAD": "t1"},
+              {"ID": "m2", "FROM": "registry", "TO": "ci", "SEQ": 2, "TEXT": "stored", "THREAD": "t1"}],
+ "CARDS": [{"ID": "c1", "STAGE": "todo", "NAME": "tag the release"},
+           {"ID": "c2", "STAGE": "doing", "NAME": "run the drill"},
+           {"ID": "c3", "STAGE": "done", "NAME": "pin Rachana"}]}

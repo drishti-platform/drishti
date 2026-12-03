@@ -131,7 +131,7 @@ class Packs:
                "kinds": list(row.get("kinds") or []), "mnemonics": {str(k).upper(): str(v) for k, v in (row.get("mnemonics") or {}).items()},
                "forms": {str(k): int(v) for k, v in (row.get("forms") or {}).items()},
                "python": row.get("python") or {"enabled": False, "snippets": []},
-               "workspaces": {}, "guides": [], "contextual": {}, "facts": None, "sources": []}
+               "workspaces": {}, "guides": [], "contextual": {}, "sources": []}
         digest = str((row.get("console") or {}).get("digest") or "")
         contributions = await self._contributions(backend, ident, name, digest)
         out.update(copy.deepcopy(contributions))
@@ -157,7 +157,7 @@ class Packs:
         guides = [{**g, "path": files[str(g["file"])], "pack": name} for g in help_.get("guides") or []
                   if isinstance(g, dict) and g.get("slug") and str(g.get("file")) in files]
         value = {"workspaces": dict(answer.get("workspaces") or {}), "guides": guides, "contextual": dict(help_.get("contextual") or {}),
-                 "facts": answer.get("facts"), "sources": [str(s) for s in answer.get("sources") or []], "consoleDigest": str(answer.get("digest") or "")}
+                 "sources": [str(s) for s in answer.get("sources") or []], "consoleDigest": str(answer.get("digest") or "")}
         self._console[key] = {"digest": str(answer.get("digest") or digest), "value": value}
         return value
 

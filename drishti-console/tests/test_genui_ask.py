@@ -202,3 +202,25 @@ def test_the_banner_offers_save_and_the_ask_script_is_text_only():
     assert "innerHTML" not in js and "location.replace" in js and "textContent" in js
     text = (root / "templates/genui/ask.html").read_text(encoding="utf-8")
     assert "<script>" not in text and "onclick=" not in text and "style=" not in text
+
+
+# ---- the GenUI gate (i9c): M8 and M9 ----------------------------------------------------------------------------------------
+
+def test_one_persons_401_or_403_is_not_kept_as_the_servers_answer(client, backend, monkeypatch):
+    for status in (401, 403):
+        async def send(method, path, ident=None, **kw):
+            if path == "/genui/tables":
+                return {"tables": []}
+            raise BackendError(status, "DRS-4001", "this person's session lapsed")
+        monkeypatch.setattr(backend, "_send", send, raising=False)
+        client.app.state.genui_ask_switch = {}
+        assert all(s.get("mnemonic") != "ASK" for s in bar(client, "ask hello"))          # not offered to this person ...
+        assert client.app.state.genui_ask_switch == {}                                    # ... and nothing about the server was kept for everyone
+        assert client.post("/api/genui/ask", json={"question": QUESTION}).status_code == 404
+        assert client.app.state.genui_ask_switch == {}
+    async def tables_401(method, path, ident=None, **kw):
+        raise BackendError(401, "DRS-4001", "this person's session lapsed")
+    monkeypatch.setattr(backend, "_send", tables_401, raising=False)
+    client.app.state.genui_switch = {}
+    client.get("/genui/ask", params={"q": QUESTION})
+    assert client.app.state.genui_switch == {}

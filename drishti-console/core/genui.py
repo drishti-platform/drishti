@@ -56,7 +56,8 @@ async def refresh(request) -> bool:
         if e.status == 404:
             on = False                                  # the routes are absent: switched off
         elif e.status in (401, 403):
-            on = True                                   # the route exists; this person may not use it, which the page itself says
+            return True                                 # the route exists; this person may not use it, which the page itself says. Not kept: it is a fact about this
+                                                        # person's session, not about the server (nothing per person lives in this shared slot)
         else:
             return bool(held and held[1])               # unreachable or failing: no new fact
     slot[key] = (time.monotonic(), on)
@@ -95,7 +96,7 @@ async def refresh_ask(request) -> bool:
         if e.status == 404:
             on = False                                  # AI or GenUI switched off: the route is absent
         elif e.status in (401, 403):
-            on = False                                  # not this person's to use: the bar offers nothing
+            return False                                # not this person's to use: the bar offers nothing to them; not kept (only 200 and 404 are facts about the server)
         else:
             return bool(held and held[1])
     slot[key] = (time.monotonic(), on)

@@ -39,6 +39,7 @@ serves twelve roles, and Help pages load on a phone.
 ## What changes for developers
 
 - **Drishti Engine 0.1.1 and the kit laws** (the host's memory slices are in the engine host, `Session.trim` is how an engine gives memory back): inputs are named by key; optional inputs are declared `optional`; notes travel with a result. To migrate an engine, add the `KEY_` names, declare what is optional and wrap with `withoutOptional`.
+- **One Scope per context.** A context owns what it puts into the process (`Scope`: hold a change with its undo, start a thread, close); a closed context is collectable.
 - **Flags are INTEGER 0 and 1.** The microkernel guards and the `drishti-api` surface pin hold the boundary ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)).
 
 ## Upgrade steps from i9a
@@ -57,6 +58,10 @@ Both operating systems; the same order.
 
 - An engine's ask stops only when the engine co-operates; a module's code loads and unloads at the next start; a module's call is never interrupted (a slow call is counted).
 - An approved Admin → Configuration key is written to `application.local.yaml`, the one operator file the server writes.
+- Repeated identical risk-speed asks are answered from the cache less often than designed; the figures are the same.
+- Running every server test in one JVM needs more memory than the drill's layout; a production server is unaffected.
+- Demo documents load at start rather than on first use.
+- Planned next: facts expressions in Rachana-EL, the server's lake maintenance API, and a relook at the SIMM page.
 
 ---
 

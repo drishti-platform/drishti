@@ -15,7 +15,21 @@
 -->
 # Changelog
 
-## i9b (unreleased)
+## 2.9.11.i9b (2026-12-02)
+
+### One Scope per context
+
+- A context owns what it puts into the process: `com.ash.drishti.common.Scope` holds a change with its undo, starts a thread and closes them all; `ServerScopeConfiguration` gives the server's context its one Scope. A closed context is collectable (`ClosedContextCollectableTest`, `BankingClosedContextCollectableTest`; guard G8 at 30).
+
+### Carried to i9c
+
+- `RiskSpeedCheckTest`: the warm-repeat answer cache still misses on repeated headline asks (I9_SPLIT i9c 3a).
+- Item 3 rest: `facts_expr` onto Rachana-EL, the `javacmd` error base, the entity pages' templates.
+- Item 4: the server lake maintenance API (`server/lakes/maintain`) replacing the console's lake maintenance.
+- Item 10: the SIMM page relook by the owner.
+- Item 11 (a to f): the listed i9b follow-ups.
+- Heap pressure with every server test in one JVM fork (10 `DRS-9502` in a single-fork banking-service run).
+- Demo documents are loaded lazily.
 
 ### The memory budget no longer holds itself
 

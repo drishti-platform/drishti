@@ -110,6 +110,11 @@ async def go(request: Request, q: str = ""):
     typed = q.replace("<GO>", "").replace("<go>", "").strip()
     ed = getattr(request.state, "edition", None) or request.app.state.editions.instance
     head = typed.split(None, 1)[0].upper() if typed else ""
+    if head == "ASK":                                              # ask <question>: the generated view, only while Ask is available (GenUI + model on); else not a command here
+        from core import genui as _genui
+        if _genui.ask_is_on(request):
+            question = typed.split(None, 1)[1].strip() if " " in typed else ""
+            return RedirectResponse("/genui/ask" + (f"?q={quote(question)}" if question else ""), status_code=303)
     if (gone := _modules.typed_refusal(typed)) is not None:        # a function whose module is off, switched off or not the person's
         return RedirectResponse(f"/t?error={quote(gone)}", status_code=303)   # (KERNEL_AND_MODULES.md): "VRES is not available to you: ..."
     if (hosted := request.app.state.module_parts.word(head)) is not None and hosted[1].page and _modules.module_on(hosted[0].id):

@@ -149,6 +149,18 @@ async def rupaka_words(request: Request, word: str, rest: str | None) -> list:
     return out
 
 
+def ask_words(request: Request, text: str, q: str) -> list | None:
+    """``ask <question>``: one row, which opens the generated view in place of this page. None when Ask is not available on this server (the bar then offers
+    no ``ask`` row, no hint, nothing: the words are searched like any others) or when the text is not an ``ask``."""
+    from core import genui
+    m = re.match(r"(?is)^\s*ask(?:\s+(.*))?$", text)
+    if not m or not genui.ask_is_on(request):
+        return None
+    w = (m.group(1) or "").strip()
+    return [{"mnemonic": "ASK", "title": w or "ask <question>", "type": "ask", "complete": f"ask {w}".strip(), "href": "/genui/ask?q=" + quote(w) if w else "",
+             "subtitle": "Enter: a model composes a view from the data you may read, the server checks it; it opens here, marked as generated"}]
+
+
 async def command_line(request: Request, q: str, limit: int | None) -> list:
     """The command line's type-ahead as it always was: a reserved word's own suggestions, else the server's (entities and commands)."""
     ed = getattr(request.state, "edition", None) or request.app.state.editions.instance     # the words an edition (or lens) keeps
@@ -160,6 +172,8 @@ async def command_line(request: Request, q: str, limit: int | None) -> list:
     bi = word(r"^\s*(bi|rupaka)(?:\s+(.*))?$")
     if bi and ed.word_on(bi.group(1)):                                                     # the reserved word RUPAKA: the BI pages and the reports you may open
         return await rupaka_words(request, bi.group(1), bi.group(2))
+    if (hit := ask_words(request, text, q)) is not None:                                   # ask <question>: only while Ask is available (GenUI and the model on)
+        return hit
     keyword = []
     if word(r"^\s*(b|bi|r|ru|rup|rupa|rupak)\s*$") and ed.word_on("BI" if q.strip().lower().startswith("b") else RUPAKA) \
             and await rupaka_words(request, "", None):    # the first letters of it: offer the keyword

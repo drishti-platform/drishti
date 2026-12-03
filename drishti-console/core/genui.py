@@ -69,6 +69,45 @@ def is_on(request) -> bool:
     return bool(held and held[1])
 
 
+def _ask_slot(app) -> dict:
+    slot = getattr(app.state, "genui_ask_switch", None)
+    if slot is None:
+        slot = app.state.genui_ask_switch = {}
+    return slot
+
+
+async def refresh_ask(request) -> bool:
+    """Whether Ask is available on this request's server: GenUI on **and** the model feature on (the server's ``GET /genui/ask`` exists only then and runs
+    no model). Asked at most once in :data:`TTL` per server, only while GenUI is on; unreachable keeps what was known (off before any answer)."""
+    if not await refresh(request):
+        return False
+    slot, key = _ask_slot(request.app), _server(request)
+    held = slot.get(key)
+    if held and time.monotonic() - held[0] < TTL:
+        return held[1]
+    me = getattr(request.state, "identity", None)
+    if me is None:
+        return bool(held and held[1])
+    try:
+        await request.app.state.backend._send("GET", "/genui/ask", me)
+        on = True
+    except BackendError as e:
+        if e.status == 404:
+            on = False                                  # AI or GenUI switched off: the route is absent
+        elif e.status in (401, 403):
+            on = False                                  # not this person's to use: the bar offers nothing
+        else:
+            return bool(held and held[1])
+    slot[key] = (time.monotonic(), on)
+    return on
+
+
+def ask_is_on(request) -> bool:
+    """The last answer for this request's server (the command bar asks this; the gate refreshes it): False before the first one, and whenever GenUI is off."""
+    held = _ask_slot(request.app).get(_server(request))
+    return bool(held and held[1]) and is_on(request)
+
+
 def expires_text(minutes) -> str:
     """\"expires in 23 h\" or \"expires in 40 min\" from the server's ``expires_minutes``; empty when the board has none (it was kept)."""
     if minutes is None:

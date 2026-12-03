@@ -47,6 +47,15 @@ public class GenUiAskController {
         this.urlTemplate = urlTemplate == null ? "" : urlTemplate.strip();
     }
 
+    /**
+     * Whether Ask is here: an answer (with the route present only while both switches are on) is the console's one cheap read to decide whether its command bar
+     * offers {@code ask}. It runs no model, writes no board and logs no event; a server with GenUI or AI off has no such route (404).
+     */
+    @org.springframework.web.bind.annotation.GetMapping("/ask")
+    public Map<String, Object> available() {
+        return Map.of("available", true, "max_question", MAX_QUESTION);
+    }
+
     @PostMapping("/ask")
     public Map<String, Object> ask(@RequestBody(required = false) Map<String, Object> body, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         if (body == null || !(body.get("question") instanceof String q) || q.isBlank()) {

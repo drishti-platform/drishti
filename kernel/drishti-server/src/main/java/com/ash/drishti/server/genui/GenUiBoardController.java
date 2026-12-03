@@ -138,6 +138,73 @@ public class GenUiBoardController {
         return Map.of("version", b.version());
     }
 
+    /**
+     * Save as Sutra (design 4.2, D9): proposes the board's newest Sutra to the one Approvals queue, always, whatever the governance switch says for a
+     * hand-written Sutra, with its evidence (the question, the hash, the check verdict, the tables and fragments it uses). The Sutra must carry a valid doc
+     * block and pass the server's check again as the caller; the proposer needs the author right; a second person decides (four eyes). Nothing becomes
+     * live here: the answer is {@code 202 {proposal: {id, name, version, status}}}.
+     */
+    @PostMapping("/{id}/save")
+    public ResponseEntity<Map<String, Object>> save(@PathVariable String id, @RequestBody(required = false) Map<String, Object> body, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
+        GenUiBoards.Board b = GenUiBoards.plausibleId(id) ? boards.get(who.user(), id, null).orElse(null) : null;
+        if (b == null) {
+            throw GenUiException.notFound("board");
+        }
+        if (governance == null) {
+            throw GenUiException.bad("saving a Sutra is not available on this server");
+        }
+        String why = docProblem(b.sutra());
+        if (why != null) {
+            throw new GenUiException(422, "RGK-173", "the Sutra cannot be saved: " + why + " (a Sutra for others needs a doc block with a summary and a description)");
+        }
+        Map<String, Object> verdict = check.verify(who, b.sutra());
+        if (!Boolean.TRUE.equals(verdict.get("ok"))) {
+            audit.check(who, "genui.refuse", id, verdict);
+            throw new GenUiException(422, "RGK-171", "the Sutra no longer passes the server's check for you: it cannot be saved");
+        }
+        com.fasterxml.jackson.databind.node.ObjectNode ev = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
+        ev.put("source", "genui").put("board", b.id()).put("boardVersion", b.version()).put("question", b.question()).put("sutraHash", b.hash());
+        ev.putObject("check").put("ok", true).put("summary", String.valueOf(verdict.get("summary"))).put("checkedAt", Instant.now().toString());
+        b.tables().forEach(t -> ev.withArray("tables").add(t));
+        b.fragments().forEach(f -> ev.withArray("fragments").add(f));
+        String note = body != null && body.get("note") instanceof String n ? n : "";
+        com.ash.drishti.server.governance.Proposal pr = governance.propose(b.sutra(), note.isBlank() ? "Generated view: " + b.question() : note, who, ev);
+        audit.check(who, "genui.save", id, verdict);
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("id", pr.id());
+        p.put("name", pr.name());
+        p.put("version", pr.version());
+        p.put("status", pr.status());
+        return ResponseEntity.status(202).body(Map.of("proposal", p, "board", b.id()));
+    }
+
+    /** What is wrong with the doc block of a Sutra (the rule of the shipped Sutras' guard), or null when it is valid. */
+    static String docProblem(String text) {
+        Object root;
+        try {
+            root = new org.yaml.snakeyaml.Yaml(new org.yaml.snakeyaml.LoaderOptions()).load(text);
+        } catch (RuntimeException e) {
+            return "it is not YAML";
+        }
+        if (!(root instanceof Map<?, ?> m) || !(m.get("doc") instanceof Map<?, ?> doc)) {
+            return "it has no doc block";
+        }
+        if (!(doc.get("summary") instanceof String s) || s.isBlank() || s.contains("\n")) {
+            return "doc.summary must be one non-blank line";
+        }
+        if (!(doc.get("description") instanceof String d) || d.isBlank()) {
+            return "doc.description is missing";
+        }
+        return null;
+    }
+
+    private com.ash.drishti.server.governance.SutraGovernance governance;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void governance(com.ash.drishti.server.governance.SutraGovernance g) {
+        this.governance = g;
+    }
+
     @DeleteMapping("/{id}")
     public Map<String, Object> delete(@PathVariable String id, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         if (!GenUiBoards.plausibleId(id) || !boards.delete(who.user(), id)) {

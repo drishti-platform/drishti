@@ -24,6 +24,7 @@
 <section class="dg-page" data-genui-board="{{ data.id }}" aria-label="Generated board">
   <header class="dg-head"><h1>{{ data.name }}</h1><p class="dg-sub">board {{ data.id }} · version {{ data.version }} · <a href="{{ BASE }}/genui/boards">My boards</a></p></header>
   <div data-genui-banner></div>
+  <div data-genui-note aria-live="polite"></div>
   <div class="dg-sutra" data-genui-sutra hidden></div>
   <div data-genui-tabs></div>
   <div id="genui-board-data" data-board="{{ data_json | forceescape }}" hidden></div>

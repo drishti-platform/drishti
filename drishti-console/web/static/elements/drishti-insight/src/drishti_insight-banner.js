@@ -25,7 +25,9 @@
  * @property {string} [when] when the board was last written, in the person's clock (the host's words)
  * @property {string} [expires] how long it lasts ("expires in 23 h"); empty for a kept board
  * @property {boolean} [open=false] the Sutra is shown (Show Sutra is pressed)
- * @property {function(string): void} [onAction] called with "show", "keep" or "delete"
+ * @property {boolean} [save=false] offer Save as Sutra (the host's: it proposes the Sutra through the Approvals queue with its evidence)
+ * @property {string} [proposed] the id of the proposal the board was saved as: the banner then says so and Save is not offered again
+ * @property {function(string): void} [onAction] called with "show", "keep", "save" or "delete"
  */
 
 /**
@@ -66,6 +68,9 @@ export class GeneratedBanner {
     }
     const life = o.state === 'kept' ? 'Kept · private · no expiry' : ['by you', o.when, o.expires].filter(Boolean).join(' · ');
     host.appendChild(this.h('span', 'dg-chip', o.state === 'kept' && o.when ? life + ' · ' + o.when : life));
+    if (o.proposed) {
+      host.appendChild(this.h('span', 'dg-chip', 'Proposed · in Approvals · evidence attached · ' + o.proposed));
+    }
     const acts = this.h('span', 'dg-acts');
     this.buttons = {};
     const add = (name, label, title) => {
@@ -80,6 +85,10 @@ export class GeneratedBanner {
     add('show', 'Show Sutra', 'The Sutra that was generated, read-only');
     this.buttons.show.setAttribute('aria-expanded', o.open ? 'true' : 'false');
     if (o.state !== 'kept') { add('keep', 'Keep', 'Keep this board: private to you, it no longer expires'); }
+    if (o.save && !o.proposed) {
+      add('save', 'Save as Sutra', 'Propose this Sutra for review: a second person decides in Approvals, with the question and the check as evidence');
+      this.buttons.save.classList.add('dg-btn-primary');
+    }
     add('delete', 'Delete', 'Delete this board and its versions');
     host.appendChild(acts);
   }

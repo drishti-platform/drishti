@@ -33,7 +33,7 @@ class EngineAnswerCachesJoinTest {
     @Test
     void theJoinHappensBeforeTheEnginesAreMade(@TempDir Path root) throws Exception {
         EngineHostSettings s = EngineHostSettings.of(k -> null, root, Files.createDirectories(root.resolve("config")), root.resolve("data"));
-        assertThat(s.answersBytes()).isEqualTo(256L << 20);
+        assertThat(s.answersBytes()).isEqualTo(40L << 20);
         EngineHost host = new EngineHost(s, getClass().getClassLoader(), new EngineHost.Ports(null, null, null, null, null, null, java.util.Set.of(),
                 java.util.function.Function.identity(), id -> false, null));
         assertThat(host.answerCaches()).as("no engine scanned yet").isEmpty();

@@ -636,7 +636,7 @@ public final class EngineHost implements AutoCloseable {
      * off keeps one byte until it starts and the shares are set again.
      */
     public void answersMaximum(long bytes) {
-        answersMaximum = Math.max(0, bytes);
+        answersMaximum = Math.max(0, settings.answersBytes() > 0 ? Math.min(bytes, settings.answersBytes()) : bytes);   // a loan from the pool never lifts the heap tier over its cap
         Map<String, HostedEngine> all = engines;
         List<String> ids = new ArrayList<>(answerCaches.keySet());
         long[] weight = new long[ids.size()];

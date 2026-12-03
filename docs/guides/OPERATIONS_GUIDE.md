@@ -954,7 +954,7 @@ previous release's JARs come with it). VaR, exposure and SIMM are answered by th
 installation: Admin → Engines shows each engine's JAR, state and card (sessions, prepared dates, the linear algebra in use and why).
 
 - **Answers cache.** The host keeps one answer cache for every engine: Admin → Caches, `engines.answers`, sized by
-  `drishti.engine-lib.answers-mb` (default 256). An answer is kept under the stamp of the data it read, so a load makes the next ask compute
+  `drishti.engine-lib.answers-mb` (default 40: the heap tier; larger answers sit in the mapped tier). An answer is kept under the stamp of the data it read, so a load makes the next ask compute
   again and nothing stale is served; its hits, misses and bytes are on that page ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
 - **Prepared dates.** `market-risk.yaml` opens the newest date and caches its headline answers at start and after every load; `ccr.yaml`
   does the same for the exposure tree, the counterparty summary, the bank scope and every netting set's SIMM total. While a date is being

@@ -102,7 +102,7 @@ from the cache. An input read across every date (an official-records history) is
 date is a new stamp. A start or an options change drops the engine's answers; a closed session's answers stay (each is valid for the
 versions its stamp names) and leave least recently used first. Single flight: one caller computes a stamp, the others asking it meanwhile
 wait within their own deadline for its answer or its failure. It is bounded in **bytes**
-(`drishti.engine-lib.answers-mb`, 256; 0 off) and joins the memory budget's `engine.answers` pool like every other answer cache of the
+(`drishti.engine-lib.answers-mb`, 40 on the heap, the mapped spill the second tier; 0 off) and joins the memory budget's `engine.answers` pool like every other answer cache of the
 server; Admin → Caches lists it as `engines.answers` (bytes, entries, hits, misses, mapped bytes and entries per engine) and purges it whole or per business date.
 A final answer of at least `drishti.engine-lib.answers-spill-kb` (8) is written once to a file under `<data>/engines/<id>/answers` and kept read in
 place from its mapping (`drishti.engine-lib.answers-mapped-mb`, 1024, bounds the mapped bytes); its tables answer the `Columns` view without copying a

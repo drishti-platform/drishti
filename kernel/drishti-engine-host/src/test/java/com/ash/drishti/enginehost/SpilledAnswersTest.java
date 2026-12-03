@@ -171,4 +171,25 @@ class SpilledAnswersTest {
             assertThat(host.answerCaches().get("group-totals").size()).isZero();
         }
     }
+
+    @Test
+    void theHeapTierNeverPassesItsCapWhileTheMappedSecondTierGrows(@TempDir Path root) throws Exception {
+        assertThat(EngineHostSettings.of(k -> null, root, root.resolve("config"), root.resolve("data")).answersBytes())
+                .as("the heap tier of the answers is 40 MB unless set").isEqualTo(40L << 20);
+        try (EngineHost host = host(root, Map.of("drishti.engine-lib.answers-spill-kb", "1", "drishti.engine-lib.answers-mb", "1"))) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            host.answersMaximum(200L << 20);                              // the memory budget lends far more than the cap
+            assertThat(host.answersMaximum()).as("a loan never lifts the heap tier over its cap").isEqualTo(1L << 20);
+            long mapped = 0;
+            for (int i = 0; i < 40; i++) {
+                gt.ask(new HostedEngine.Ask(List.of("totals"), Map.of(), Map.of(), null, false), Fixtures.viewer("u" + i, Map.of(), Set.of()));
+                assertThat(host.answersBytes()).isLessThanOrEqualTo(1L << 20);
+                assertThat(host.answerCaches().get("group-totals").maximum()).isLessThanOrEqualTo(1L << 20);
+                mapped = Math.max(mapped, host.answersMappedBytes());
+            }
+            assertThat(mapped).as("the answers sit in the mapped tier").isPositive();
+            assertThat(host.spillFailures("group-totals")).isZero();
+        }
+    }
 }

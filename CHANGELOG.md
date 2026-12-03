@@ -17,6 +17,12 @@
 
 ## i9c (unreleased)
 
+### The answers' heap tier capped at 40 MB
+
+`drishti.engine-lib.answers-mb` now means the heap tier of the engines' answer cache and defaults to 40 (was 256): the memory budget's
+`engine.answers` pool and `EngineHost.answersMaximum` (and so M1b's `answerShares`) never lend it past that. An answer of at least
+`answers-spill-kb` is kept in a mapped file (`answers-mapped-mb`) off the heap, so the mapped tier grows while the heap tier holds.
+
 ### The ask pool and the watchdog (MK-2)
 
 - An engine's ask runs on an ask thread of its own instance (`drishti-engine-<id>-ask-N`; a session opens on `-open-N`), not on the caller's thread. The caller leaves at its deadline with `ENG-5011`; the permit, the session lease and the place in the calls in flight belong to the call (one compare-and-set release, `Running`) and are given back when it ends. A late answer is kept only for the generation that asked it. A full ask pool is `ENG-5001`.

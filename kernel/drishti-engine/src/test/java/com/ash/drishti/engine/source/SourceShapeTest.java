@@ -509,9 +509,47 @@ class SourceShapeTest {
         assertThat(out).containsEntry("TRADE_ID", "S1").containsEntry("QUANTITY", 5000L).containsEntry("PRICE", 0.04).containsEntry("CURRENCY", "CAD")
                 .containsEntry("TRADE_DATE", "2026-11-03").containsEntry("SOURCE_UPDATE_TIME", "2026-11-03T00:00:00Z").containsEntry("TRADE_STATUS", "NEW")
                 .containsEntry("EXTRA", "kept").doesNotContainKey("SWAP_ID");
-        assertThat(shape.needsDocuments("QUANTITY")).isTrue();
+        assertThat(shape.needsDocuments("PRICE")).isTrue();
+        assertThat(shape.needsDocuments("QUANTITY")).as("one nested path, no scale: a column answers").isFalse();
         assertThat(shape.needsDocuments("TRADE_ID")).isFalse();
         assertThatThrownBy(() -> SourceShape.of("c", Map.of("map", Files.writeString(tmp.resolve("bad.yaml"), "map:\n  A:\n    from: a\n    scale: x\n").toString()),
                 List.of())).hasMessageContaining("DRS-5034").hasMessageContaining("scale");
+    }
+
+    @Test
+    void aNestedPromotedColumnReadAsADateIsOneUnionColumnWithTheDocumentsValue() throws Exception {
+        Path ici = Files.writeString(tmp.resolve("ici-maturity.yaml"), "format: 1\nmap:\n  TRADE_ID: TICKET\n  MATURITY_DATE:\n    from: DATES.END\n    as: yyyymmdd\n");
+        Map<String, Map<String, Object>> t = new ConcurrentHashMap<>();
+        t.put("I1", row("TICKET", "I1", "DATES.END", "20271231"));
+        t.put("I2", row("TICKET", "I2", "DATES.END", "20260101"));
+        TABLES.put("trade_ici", t);
+        Map<String, Map<String, Object>> w = new ConcurrentHashMap<>();
+        w.put("W1", row("TRADE_ID", "W1", "MATURITY_DATE", "2029-06-30"));
+        TABLES.put("trade_wss", w);
+        Map<String, Map<String, String>> c = new LinkedHashMap<>();
+        c.put("trade-ici", settings("table", "trade_ici", "union", "true", "map", ici.toString()));
+        c.put("trade-wss", settings("table", "trade_wss", "union", "true"));
+        SourceRouter r = router(c);
+        assertThat(r.registry().shape("trade-ici").orElseThrow().canonicalName("DATES.END")).isEqualTo("MATURITY_DATE");
+        ColumnSet cs = r.columns("trade", List.of("MATURITY_DATE"), AsOf.LATEST, Duration.ofSeconds(2)).orElseThrow();
+        Map<String, Object> viaColumns = new java.util.TreeMap<>();
+        for (int i = 0; i < cs.size(); i++) {
+            viaColumns.put(cs.ids()[i], cs.value("MATURITY_DATE", i));
+        }
+        Map<String, Object> viaDocuments = new java.util.TreeMap<>();
+        all(r).forEach((id, m) -> viaDocuments.put(id, m.get("MATURITY_DATE")));
+        assertThat(viaColumns).containsEntry("I1", "2027-12-31").containsEntry("I2", "2026-01-01").containsEntry("W1", "2029-06-30");
+        assertThat(viaColumns).as("the column path and the documents give the same dates").isEqualTo(viaDocuments);
+    }
+
+    @Test
+    void aNestedPathNotKeptAsAColumnIsLeftToTheDocuments() throws Exception {
+        Path ici = Files.writeString(tmp.resolve("ici-nocol.yaml"), "format: 1\nmap:\n  TRADE_ID: TICKET\n  MATURITY_DATE:\n    from: DATES.END\n    as: yyyymmdd\n");
+        Map<String, Map<String, Object>> t = new ConcurrentHashMap<>();
+        t.put("I1", row("TICKET", "I1", "OTHER", "x"));
+        TABLES.put("trade_ici", t);
+        SourceRouter r = router(Map.of("trade-ici", settings("table", "trade_ici", "union", "true", "map", ici.toString())));
+        assertThat(r.registry().shape("trade-ici").orElseThrow().convertedColumn("MATURITY_DATE")).isTrue();
+        assertThat(r.columns("trade", List.of("MATURITY_DATE"), AsOf.LATEST, Duration.ofSeconds(2))).isEmpty();
     }
 }

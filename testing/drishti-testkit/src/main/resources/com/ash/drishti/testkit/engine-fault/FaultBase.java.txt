@@ -22,7 +22,7 @@ import java.util.List;
  * answers {@code hold:<bytes>} by reserving that much more from its memory budget for its session (kept until the session closes, and
  * counted in its weight): the budget tests' warm state. Either engine answers {@code sleep:<ms>[:tag]} after sleeping that long (an
  * interrupt ends the sleep as a cancellation). The faulty engine's stuck asks (MK-2): {@code spin[:tag]} (a loop that ignores cancel and
- * interrupt), {@code alloc:<mb>} (MK-3: allocates that many MB on its thread, then waits for its cancel), {@code park[:tag]} (parks again after every interrupt), {@code deadlock:a} and {@code deadlock:b} (two asks that take two monitors in
+ * interrupt), {@code alloc:<mb>} (MK-3: allocates that many MB on its thread, then waits for its cancel; {@code alloc:<mb>:finish} answers anyway; {@code alloc:<mb>:retain} keeps what it allocated, then asks for more than the heap can ever hold: an out-of-memory error on its own thread only), {@code park[:tag]} (parks again after every interrupt), {@code deadlock:a} and {@code deadlock:b} (two asks that take two monitors in
  * opposite orders: a monitor wait ends by no interrupt).
  */
 public abstract class FaultBase extends EngineBase {
@@ -102,6 +102,7 @@ public abstract class FaultBase extends EngineBase {
     private final class Held implements Session {
         private final Snapshot snapshot;
         private volatile boolean closed;
+        private final java.util.List<byte[]> retained = new java.util.ArrayList<>();
         private final java.util.List<com.ash.engine.MemoryBudget.Reservation> holds = new java.util.concurrent.CopyOnWriteArrayList<>();
         private final java.util.concurrent.atomic.AtomicLong held = new java.util.concurrent.atomic.AtomicLong(4096);
 
@@ -125,8 +126,16 @@ public abstract class FaultBase extends EngineBase {
             if (fault.startsWith("alloc:")) {                  // MK-3: allocates that many MB on this thread, then waits (up to 20 s) for its cancel
                 int mb = Integer.parseInt(fault.split(":")[1]);
                 long sink = 0;
+                boolean retain = fault.endsWith(":retain");
                 for (int k = 0; k < mb; k++) {
-                    sink += new byte[1 << 20].length;
+                    byte[] chunk = new byte[1 << 20];
+                    sink += chunk.length;
+                    if (retain) {
+                        retained.add(chunk);                   // kept: the heap fills for real
+                    }
+                }
+                if (retain) {
+                    retained.add(new byte[(int) Math.min(Integer.MAX_VALUE - 8L, Runtime.getRuntime().maxMemory())]);   // never fits beside what is kept
                 }
                 for (int w = 0; w < 1000 && sink > 0 && !control.cancelled(); w++) {
                     sleep(20);
@@ -179,6 +188,7 @@ public abstract class FaultBase extends EngineBase {
             closed = true;
             holds.forEach(com.ash.engine.MemoryBudget.Reservation::close);
             holds.clear();
+            retained.clear();
         }
     }
 }

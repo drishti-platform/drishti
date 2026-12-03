@@ -53,8 +53,11 @@ import org.junit.jupiter.api.TestMethodOrder;
  *   <li>F10 (MODULE-GUARD): the test-only fault modules of {@link ModuleFaultDmod} in the install's {@code modules} folder; a route of one
  *       of them throws an Error: contained, counted, the module's routes taken out for the cool-down and tried again; its neighbour and
  *       the server's readiness answer throughout.</li>
+ * <li>MK-3 F5: a child server of -Xmx256m, an engine that allocates past the ceiling: ENG-5002, not an out-of-memory error, the neighbour answering
+ *       throughout; with {@code retain} the engine ends ENG-5027 and the neighbour still answers.</li>
+ *   <li>MK-7 F7 (middle case): the BLAS probe child dies ({@code drishti.native.probe-entry}, test profile only): ready, DEGRADED in words.</li>
  * </ul>
- * F5 (out of memory in a call) is the host-level {@code QuarantineFreesSessionsTest} (drishti-engine-host); F8 (switch-off mid-ask) is
+ * F5's host-level twin is {@code QuarantineFreesSessionsTest} (drishti-engine-host); F8 (switch-off mid-ask) is
  * {@code PackagedPackLifecycleTest}; LEDGER-START (B2) is {@code LedgerStartTest} (lane B2); F12 (an i9a data folder under the i9b server)
  * is not here yet. An own server, because the start itself is what is tested (boot): the fault JAR and the fault modules must never be on a lane server.
  */
@@ -116,6 +119,9 @@ class EngineFaultsTest {
 
     static final String ASK = "/api/v1/engines/" + EngineFaultJar.NEIGHBOUR + "/outputs/result?fault=ok";
 
+    /** F7 (test-only): a main class every JDK has that ends non-zero on the probe's arguments (javac: "file not found", exit 2): the child that dies. */
+    static final String DYING_PROBE = "com.sun.tools.javac.Main";
+
     private static PackagedServer server;
     private static String readyMinutesBefore;
 
@@ -130,7 +136,8 @@ class EngineFaultsTest {
         System.setProperty("sbs.ready.minutes", "3");                   // a start that never gets ready says so in 3 minutes, not 10
         try {
             server = PackagedServer.start(work, lake, "2026-09-30",
-                    Map.of("DRISHTI_ENGINE_FAULT_INIT", "hang", "DRISHTI_MODULES_GUARD_COOL_DOWN", "5s"), null, false);
+                    Map.of("DRISHTI_ENGINE_FAULT_INIT", "hang", "DRISHTI_MODULES_GUARD_COOL_DOWN", "5s", "DRISHTI_ENGINES_OPENBLAS_ENABLED", "true",
+                            "SPRING_PROFILES_ACTIVE", "test", "DRISHTI_NATIVE_PROBE_ENTRY", DYING_PROBE), null, false);
         } catch (IllegalStateException notReady) {
             restoreReadyMinutes();
             throw new AssertionError("the server never became ready with engine-fault's init hanging (the host's start holds the listener): "
@@ -143,6 +150,9 @@ class EngineFaultsTest {
         try {
             if (stuck != null) {
                 stuck.close();
+            }
+            if (small != null) {
+                small.close();
             }
             if (server != null) {
                 server.close();
@@ -178,6 +188,21 @@ class EngineFaultsTest {
         assertThat(answer.status()).as("the neighbour answers: " + answer.text()).isEqualTo(200);
         assertThat(answer.text()).contains("ok");
         assertThat(Quick.of(server, "GET", "/api/v1/admin/health", null).status()).as("Admin's health answers").isEqualTo(200);
+    }
+
+    /** F7, the middle case: the BLAS probe child dies; the server is ready and Health says DEGRADED in words, the Java maths serving. */
+    @Test
+    void aDyingBlasProbeChildLeavesTheServerReadyAndDegradedInWords() throws Exception {
+        assertThat(Quick.of(server, "GET", "/actuator/health/readiness", null).status()).as("ready with a probe child that dies").isEqualTo(200);
+        long until = System.currentTimeMillis() + 90_000;
+        String health = Quick.of(server, "GET", "/api/v1/admin/health", null).text();
+        while (!health.contains("did not pass its check in a child process") && System.currentTimeMillis() < until) {
+            Thread.sleep(1000);
+            health = Quick.of(server, "GET", "/api/v1/admin/health", null).text();
+        }
+        assertThat(health).as("Admin's health says it in words").contains("did not pass its check in a child process").contains("Java maths in use");
+        assertThat(health).contains("DEGRADED");
+        assertThat(Quick.of(server, "GET", "/actuator/health/readiness", null).status()).isEqualTo(200);
     }
 
     private static String call(String module, String mode) {
@@ -277,6 +302,103 @@ class EngineFaultsTest {
             stuck = PackagedServer.start(work, PackagedServer.sharedLake(), "2026-09-30", Map.of(), null, false);
         }
         return stuck;
+    }
+
+    /**
+     * MK-3, F5: a child server of {@code -Xmx256m} (this case's own; nothing shipped changes) whose host ceiling {@code request-alloc-mb} is 200
+     * (a test setting of this child). The faulty engine allocates; the neighbour is asked throughout.
+     */
+    private static PackagedServer small;
+
+    private static synchronized PackagedServer small() throws Exception {
+        if (small == null) {
+            Path work = FOLDER.resolve("small-heap");
+            RiskSideBySideTest.deleteTree(work);
+            home(work, 30);
+            String before = System.getProperty("sbs.xmx");
+            System.setProperty("sbs.xmx", "256m");
+            try {
+                small = PackagedServer.start(work, PackagedServer.sharedLake(), "2026-09-30", Map.of("DRISHTI_ENGINE_LIB_REQUEST_ALLOC_MB", "200"), null, false);
+            } finally {
+                if (before == null) {
+                    System.clearProperty("sbs.xmx");
+                } else {
+                    System.setProperty("sbs.xmx", before);
+                }
+            }
+        }
+        return small;
+    }
+
+    private static long neighbourAnswers(PackagedServer s, AtomicLong failures, long millis) throws Exception {
+        long until = System.currentTimeMillis() + millis;
+        long n = 0;
+        while (System.currentTimeMillis() < until) {
+            Quick q = Quick.of(s, "GET", ASK, null);
+            n++;
+            if (q.status() != 200) {
+                failures.incrementAndGet();
+            }
+            Thread.sleep(200);
+        }
+        return n;
+    }
+
+    @Test
+    @Order(4)
+    void aRequestThatAllocatesPastTheCeilingOnASmallHeapIsToldEng5002NotAnOutOfMemoryError() throws Exception {
+        PackagedServer s = small();
+        AtomicLong failures = new AtomicLong();
+        ExecutorService pool = Executors.newCachedThreadPool();
+        try {
+            Future<Quick> ask = pool.submit(() -> Quick.of(s, "GET", "/api/v1/engines/" + EngineFaultJar.FAULTY + "/outputs/result?fault=alloc:700", null));
+            neighbourAnswers(s, failures, 1_000);
+            Quick answer = ask.get(60, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(answer.json().path("code").asText()).as("the caller is told why: " + answer.text()).isEqualTo("ENG-5002");
+            assertThat(answer.text()).doesNotContain("OutOfMemory");
+            assertThat(neighbourAnswers(s, failures, 1_000)).isPositive();
+            assertThat(failures.get()).as("the neighbour answered throughout").isZero();
+            assertThat(hostCard(s, EngineFaultJar.NEIGHBOUR).path("state").asText()).isEqualTo("running");
+            assertThat(hostCard(s, EngineFaultJar.FAULTY).path("state").asText()).as("the faulty engine is not quarantined for a cancel").isNotEqualTo("failed");
+            assertThat(Quick.of(s, "GET", "/actuator/health/readiness", null).status()).isEqualTo(200);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    @Order(5)
+    void aRequestThatRetainsWhatItAllocatesOnASmallHeapEndsTheEngineEng5027AndTheNeighbourStillAnswers() throws Exception {
+        PackagedServer s = small();
+        Quick answer = Quick.of(s, "GET", "/api/v1/engines/" + EngineFaultJar.FAULTY + "/outputs/result?fault=alloc:40:retain", null);
+        assertThat(answer.status()).as("the caller does not get an answer: " + answer.text()).isNotEqualTo(200);
+        // the one error of the virtual machine happens on the ask thread; the small heap may be slow for a moment while it is freed: poll with patience
+        long until = System.currentTimeMillis() + 120_000;
+        JsonNode card = JSON.createObjectNode();
+        while (!"failed".equals(card.path("state").asText()) && System.currentTimeMillis() < until) {
+            try {
+                card = hostCard(s, EngineFaultJar.FAULTY);
+            } catch (IOException slow) {
+                card = JSON.createObjectNode();
+            }
+            Thread.sleep(500);
+        }
+        assertThat(card.path("state").asText()).as(card.toString()).isEqualTo("failed");
+        assertThat(card.path("code").asText()).as(card.toString()).isEqualTo("ENG-5027");
+        int status = 0;
+        until = System.currentTimeMillis() + 120_000;
+        while (status != 200 && System.currentTimeMillis() < until) {
+            try {
+                status = Quick.of(s, "GET", ASK, null).status();
+            } catch (IOException slow) {
+                status = 0;
+            }
+            Thread.sleep(500);
+        }
+        assertThat(status).as("the neighbour answers").isEqualTo(200);
+        assertThat(Quick.of(s, "GET", ASK, null).text()).contains("ok");
+        assertThat(hostCard(s, EngineFaultJar.NEIGHBOUR).path("state").asText()).isEqualTo("running");
+        assertThat(Quick.of(s, "GET", "/actuator/health/readiness", null).status()).isEqualTo(200);
     }
 
     private static String logLines() throws IOException {

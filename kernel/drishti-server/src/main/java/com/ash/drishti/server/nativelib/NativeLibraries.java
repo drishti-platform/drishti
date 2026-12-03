@@ -90,10 +90,11 @@ public class NativeLibraries {
                     + " (config/engines/openblas.yaml)");
         }
         this.blasSettings = settings;
+        String entry = probeEntry(env);                                // refused outside the test profile, whether or not a child runs
         Supervisor jobs = supervisor == null ? null : supervisor.getIfAvailable();
         boolean child = jobs != null && settings.mode() == Blas.Mode.AUTO && "child".equalsIgnoreCase(env.getProperty("drishti.native.probe", "child"))
                 && Blas.adminJava() == null && com.ash.drishti.compute.linalg.BlasProbe.supported();
-        this.prober = child ? new BlasProbeRunner(jobs, settings.cacheDir(), BlasProbeRunner.ENTRY, Duration.ofSeconds(60),
+        this.prober = child ? new BlasProbeRunner(jobs, settings.cacheDir(), entry, Duration.ofSeconds(60),
                 List.of(settings.cacheDir().toString(), String.valueOf(settings.maxCallBytes()), String.valueOf(settings.maxNativeBytes()))) : null;
         this.probeKey = child ? com.ash.drishti.compute.linalg.BlasProbe.key(settings) : null;
         Blas.Status s;
@@ -125,6 +126,22 @@ public class NativeLibraries {
                     .register(r);
             gauges();
         }
+    }
+
+    /**
+     * The child's main class: {@link BlasProbeRunner#ENTRY}. {@code drishti.native.probe-entry} is a test-only property (the fault drill's
+     * dying probe): honoured only in the Spring profile {@code test}, and it refuses the start anywhere else, so it can never point a real server's child elsewhere.
+     */
+    static String probeEntry(Environment env) {
+        String entry = env.getProperty("drishti.native.probe-entry", "").strip();
+        if (entry.isEmpty()) {
+            return BlasProbeRunner.ENTRY;
+        }
+        if (!env.acceptsProfiles(org.springframework.core.env.Profiles.of("test"))) {
+            throw new IllegalStateException("Drishti will not start: drishti.native.probe-entry is a test-only setting and is refused outside the test profile. "
+                    + "Fix: remove drishti.native.probe-entry (DRISHTI_NATIVE_PROBE_ENTRY)");
+        }
+        return entry;
     }
 
     /** MK-7: Java now; native when the child's verdict (cached or fresh) says the library survived. Returns the status of this moment. */

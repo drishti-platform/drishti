@@ -102,6 +102,7 @@ class GenUiAskCardTest {
                 server.add(m.group());
             }
         }
+        server.remove("RGK-173");                    // Save as Sutra's own refusal: a person's step in the console, never something the model is told
         assertThat(server).contains("RGK-110", "RGK-114", "RGK-140", "RGK-171");
         String guide = card().substring(card().indexOf("## 3. Fix guide"), card().indexOf("## 4. Tool protocol"));
         Set<String> rows = new TreeSet<>();

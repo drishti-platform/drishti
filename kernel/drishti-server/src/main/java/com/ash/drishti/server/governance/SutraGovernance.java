@@ -98,7 +98,7 @@ public class SutraGovernance {
     public Proposal approve(String id, String comment, Principal p) {
         requireApprover(p);
         Proposal done = store.decide(id, current -> {
-            if (fourEyes() && same(current.author(), p.user())) {
+            if (secondPerson(current) && same(current.author(), p.user())) {
                 throw new DrishtiException(ErrorCode.FOUR_EYES, "four eyes: " + p.user() + " proposed " + id + " and cannot approve it");
             }
             if (!sutras.source(current.name(), current.version()).orElse("").equals(current.baseText())) {
@@ -170,7 +170,7 @@ public class SutraGovernance {
 
     /** Whether {@code p} may approve {@code pr} now (for the console's buttons; the server checks again). */
     public boolean mayApprove(Proposal pr, Principal p) {
-        return pr.pending() && entitlements.mayApprove(p) && !(fourEyes() && same(pr.author(), p.user()));
+        return pr.pending() && entitlements.mayApprove(p) && !(secondPerson(pr) && same(pr.author(), p.user()));
     }
 
     /** User names compared the way sign-in canonicalises them (trimmed, lower case), so a differently spelled name is the same person. */
@@ -223,8 +223,13 @@ public class SutraGovernance {
         return pr.pending() && !liveText(pr).equals(pr.baseText());
     }
 
-    private boolean fourEyes() {
-        return props.fourEyes() && security.enabled();
+    /**
+     * Whether another person must decide this proposal: always for a generated view (evidence {@code source: genui}: GenUI design D9, four eyes whatever
+     * {@code drishti.governance.four-eyes} says), otherwise when the setting is on; both only while security is on (without sign-in there are no two people).
+     */
+    private boolean secondPerson(Proposal pr) {
+        boolean generated = pr.evidence() != null && "genui".equals(pr.evidence().path("source").asText(""));
+        return security.enabled() && (props.fourEyes() || generated);
     }
 
     private void save(String text) {

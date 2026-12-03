@@ -40,8 +40,12 @@ import javax.sql.DataSource;
  */
 public final class GenUiBoards {
 
-    /** What a publish or a new version stores. */
-    public record Draft(String name, String sutra, String hash, String question, List<String> tables, List<String> fragments, boolean keep) {}
+    /**
+     * What a publish or a new version stores.
+     *
+     * @param keep {@code true} keeps the board, {@code false} makes it ephemeral, {@code null} (not said) leaves a new version as its board is (a new board: ephemeral)
+     */
+    public record Draft(String name, String sutra, String hash, String question, List<String> tables, List<String> fragments, Boolean keep) {}
 
     /**
      * One version of a board.
@@ -80,7 +84,7 @@ public final class GenUiBoards {
                 if (count(c, owner, now) >= cap) {
                     throw new GenUiException(429, "DRS-429", "you have " + cap + " boards: delete one first (drishti.genui.board-cap)");
                 }
-                Board b = row(id, 1, owner, d, now, now);
+                Board b = row(id, 1, owner, d, Boolean.TRUE.equals(d.keep()), now, now);
                 insert(c, b);
                 return b;
             });
@@ -97,7 +101,21 @@ public final class GenUiBoards {
                     if (cur.isEmpty()) {
                         return Optional.<Board>empty();
                     }
-                    Board b = row(id, cur.get().version() + 1, owner, d, cur.get().createdMs(), now);
+                    boolean keep = d.keep() == null ? cur.get().kept() : d.keep();
+                    if (keep != cur.get().kept()) {                       // a change of keeping is the board's, not one version's: every version follows
+                        try (PreparedStatement s = c.prepareStatement("UPDATE drishti_genui_board SET kept = ?, expires_ms = ? WHERE board_id = ? AND owner_user = ?")) {
+                            s.setInt(1, keep ? 1 : 0);
+                            if (keep) {
+                                s.setNull(2, Types.BIGINT);
+                            } else {
+                                s.setLong(2, now + ttlMs);
+                            }
+                            s.setString(3, id);
+                            s.setString(4, owner);
+                            s.executeUpdate();
+                        }
+                    }
+                    Board b = row(id, cur.get().version() + 1, owner, d, keep, cur.get().createdMs(), now);
                     insert(c, b);
                     try (PreparedStatement s = c.prepareStatement("DELETE FROM drishti_genui_board WHERE board_id = ? AND version <= ?")) {
                         s.setString(1, id);
@@ -208,9 +226,9 @@ public final class GenUiBoards {
     private static final String SELECT = "SELECT board_id, version, owner_user, name, sutra, sutra_hash, question, table_names, fragments, kept, "
             + "created_ms, updated_ms, expires_ms FROM drishti_genui_board";
 
-    private Board row(String id, int version, String owner, Draft d, long created, long now) {
+    private Board row(String id, int version, String owner, Draft d, boolean keep, long created, long now) {
         return new Board(id, version, owner, d.name(), d.sutra(), d.hash(), d.question() == null ? "" : d.question(), List.copyOf(d.tables()),
-                List.copyOf(d.fragments()), d.keep(), created, now, d.keep() ? null : now + ttlMs);
+                List.copyOf(d.fragments()), keep, created, now, keep ? null : now + ttlMs);
     }
 
     private static int count(Connection c, String owner, long now) throws SQLException {
@@ -252,24 +270,26 @@ public final class GenUiBoards {
         }
     }
 
+    /** The newest version when the board is live: expiry is judged on the newest version only, so an expired board never shows an older version in its place. */
     private static Optional<Board> latest(Connection c, String owner, String id, long now) throws SQLException {
-        try (PreparedStatement s = c.prepareStatement(SELECT + " WHERE board_id = ? AND owner_user = ? AND (expires_ms IS NULL OR expires_ms > ?) "
-                + "ORDER BY version DESC LIMIT 1")) {
+        try (PreparedStatement s = c.prepareStatement(SELECT + " WHERE board_id = ? AND owner_user = ? ORDER BY version DESC LIMIT 1")) {
             s.setString(1, id);
             s.setString(2, owner);
-            s.setLong(3, now);
             try (ResultSet r = s.executeQuery()) {
-                return r.next() ? Optional.of(read(r)) : Optional.empty();
+                return r.next() ? Optional.of(read(r)).filter(b -> b.expiresMs() == null || b.expiresMs() > now) : Optional.empty();
             }
         }
     }
 
+    /** One version of a live board (the board's life is its newest version's). */
     private static Optional<Board> one(Connection c, String owner, String id, int version, long now) throws SQLException {
-        try (PreparedStatement s = c.prepareStatement(SELECT + " WHERE board_id = ? AND owner_user = ? AND version = ? AND (expires_ms IS NULL OR expires_ms > ?)")) {
+        if (latest(c, owner, id, now).isEmpty()) {
+            return Optional.empty();
+        }
+        try (PreparedStatement s = c.prepareStatement(SELECT + " WHERE board_id = ? AND owner_user = ? AND version = ?")) {
             s.setString(1, id);
             s.setString(2, owner);
             s.setInt(3, version);
-            s.setLong(4, now);
             try (ResultSet r = s.executeQuery()) {
                 return r.next() ? Optional.of(read(r)) : Optional.empty();
             }

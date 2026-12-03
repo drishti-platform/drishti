@@ -168,7 +168,10 @@ public class GenUiBoardController {
         b.tables().forEach(t -> ev.withArray("tables").add(t));
         b.fragments().forEach(f -> ev.withArray("fragments").add(f));
         String note = body != null && body.get("note") instanceof String n ? n : "";
-        com.ash.drishti.server.governance.Proposal pr = governance.propose(b.sutra(), note.isBlank() ? "Generated view: " + b.question() : note, who, ev);
+        // A board names no entity: it is proposed with the match the check adds (a kind no entity has), so it is a screen in the library and no entity page.
+        // The note is the author's own words or "Generated view"; the question stays in the evidence, where reviewers read it (an audit note is not a place for it).
+        String text = GenUiCheck.asScreen(b.sutra(), GenUiYaml.compose(b.sutra()));
+        com.ash.drishti.server.governance.Proposal pr = governance.propose(text, GenUiAsk.cut(GenUiAsk.flat(note.isBlank() ? "Generated view" : note), 200), who, ev);
         audit.check(who, "genui.save", id, verdict);
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("id", pr.id());
@@ -228,13 +231,19 @@ public class GenUiBoardController {
         }
         @SuppressWarnings("unchecked")
         Map<String, Object> plan = (Map<String, Object>) result.get("plan");
-        GenUiBoards.Draft draft = new GenUiBoards.Draft(name(text), text, String.valueOf(result.get("sutra_hash")), body.get("question") instanceof String q ? q : "",
-                strings(plan.get("tables")), strings(plan.get("fragments")), Boolean.TRUE.equals(body.get("keep")));
+        GenUiBoards.Draft draft = new GenUiBoards.Draft(name(text), text, String.valueOf(result.get("sutra_hash")), question(body),
+                strings(plan.get("tables")), strings(plan.get("fragments")), body.get("keep") instanceof Boolean k ? k : null);
         GenUiBoards.Board b = id == null ? boards.create(who.user(), draft) : boards.addVersion(who.user(), id, draft).orElseThrow(() -> GenUiException.notFound("board"));
         audit.publish(who, b);
         Map<String, Object> out = summary(b, false);
         out.put("summary", "Board " + b.id() + " v" + b.version());
         return ResponseEntity.ok(out);
+    }
+
+    /** The question a board shows in its banner: the sender's {@code question}, else its {@code note}; one line of plain words, at most 400 characters (as Ask's). */
+    static String question(Map<String, Object> body) {
+        Object q = body.get("question") instanceof String s && !s.isBlank() ? s : body.get("note");
+        return q instanceof String t ? GenUiAsk.cut(GenUiAsk.flat(t), 400) : "";
     }
 
     private Map<String, Object> summary(GenUiBoards.Board b, boolean withSutra) {

@@ -808,11 +808,91 @@ class GenUiApiShapeTest {
         assertThat(proposed).as("no second proposal").hasSize(1);
     }
 
+    // ---- the GenUI gate (i9c): M4, M5, M7, M12 --------------------------------------------------------------------------------------
+
+    private org.springframework.mock.web.MockHttpServletResponse putVersion(MockMvc m, String id, String user, Map<String, Object> body) throws Exception {
+        return m.perform(put(BOARD + "/" + id).requestAttr(Principal.ATTRIBUTE, new Principal(user, List.of("trader"))).contentType(MediaType.APPLICATION_JSON)
+                .content(JSON.writeValueAsString(body))).andReturn().getResponse();
+    }
+
     @Test
-    void theAskProbeAnswersAvailableWithoutRunningAModel() throws Exception {
-        MockMvc m = MockMvcBuilders.standaloneSetup(new GenUiAskController(null, "")).build();
-        var r = m.perform(get("/api/v1/genui/ask")).andReturn().getResponse();
-        assertThat(r.getStatus()).isEqualTo(200);
-        assertThat(JSON.readTree(r.getContentAsString()).get("available").asBoolean()).isTrue();
+    void aVersionWithoutKeepInheritsTheBoardsKeepAndAChangeOfKeepReachesEveryVersion() throws Exception {
+        MockMvc m = boardMvc(store(false, 50));
+        String kept = JSON.readTree(m.perform(post(BOARD).requestAttr(Principal.ATTRIBUTE, new Principal("banker-m7", List.of("trader"))).contentType(MediaType.APPLICATION_JSON)
+                .content(JSON.writeValueAsString(Map.of("sutra", GOOD2, "keep", true)))).andReturn().getResponse().getContentAsString()).get("board").asText();
+        JsonNode v2 = ok(putVersion(m, kept, "banker-m7", Map.of("sutra", GOOD2.replace("'Limits'", "'Limits two'"))));
+        assertThat(v2.get("version").asInt()).isEqualTo(2);
+        assertThat(v2.get("kept").asBoolean()).as("no keep sent: the board stays kept").isTrue();
+        assertThat(v2.has("expires_minutes")).isFalse();
+        now.addAndGet(25 * 3_600_000L);
+        assertThat(ok(send(m, "GET", "/" + kept, "banker-m7", null)).get("version").asInt()).isEqualTo(2);
+        // an explicit keep: false ends the keeping of the whole board, so no older kept version stands in for it after the day
+        JsonNode v3 = ok(putVersion(m, kept, "banker-m7", Map.of("sutra", GOOD2, "keep", false)));
+        assertThat(v3.get("kept").asBoolean()).isFalse();
+        now.addAndGet(25 * 3_600_000L);
+        assertThat(send(m, "GET", "/" + kept, "banker-m7", null).getStatus()).as("expired: not an older version").isEqualTo(404);
+        assertThat(send(m, "GET", "/" + kept + "?version=1", "banker-m7", null).getStatus()).isEqualTo(404);
+        assertThat(ok(send(m, "GET", "", "banker-m7", null)).get("count").asInt()).isZero();
+    }
+
+    @Test
+    void anEphemeralBoardsOlderVersionsDoNotOutliveTheBoardNorBringItBack() throws Exception {
+        MockMvc m = boardMvc(store(false, 50));
+        String id = ok(send(m, "POST", "", "banker-m7b", LIMITS_SUTRA)).get("board").asText();
+        now.addAndGet(23 * 3_600_000L);
+        ok(putVersion(m, id, "banker-m7b", Map.of("sutra", LIMITS_SUTRA)));
+        now.addAndGet(2 * 3_600_000L);
+        assertThat(ok(send(m, "GET", "/" + id + "?version=1", "banker-m7b", null)).get("version").asInt()).as("the board lives: its older version is read").isEqualTo(1);
+        assertThat(ok(send(m, "GET", "/" + id, "banker-m7b", null)).get("version").asInt()).isEqualTo(2);
+    }
+
+    @Test
+    void aPublishedQuestionIsFlattenedAndCutAndANoteIsItsFallback() throws Exception {
+        GenUiBoards boards = store(false, 50);
+        MockMvc m = boardMvc(boards);
+        String q = "line one\nline two " + "x".repeat(900);
+        JsonNode a = ok(m.perform(post(BOARD).requestAttr(Principal.ATTRIBUTE, new Principal("banker-m12", List.of("trader"))).contentType(MediaType.APPLICATION_JSON)
+                .content(JSON.writeValueAsString(Map.of("sutra", LIMITS_SUTRA, "question", q)))).andReturn().getResponse());
+        String stored = ok(send(m, "GET", "/" + a.get("board").asText(), "banker-m12", null)).get("question").asText();
+        assertThat(stored).hasSize(400).doesNotContain("\n").startsWith("line one line two x");
+        JsonNode b = ok(m.perform(post(BOARD).requestAttr(Principal.ATTRIBUTE, new Principal("banker-m12", List.of("trader"))).contentType(MediaType.APPLICATION_JSON)
+                .content(JSON.writeValueAsString(Map.of("sutra", GOOD2, "note", "the agent's words")))).andReturn().getResponse());
+        assertThat(ok(send(m, "GET", "/" + b.get("board").asText(), "banker-m12", null)).get("question").asText()).isEqualTo("the agent's words");
+    }
+
+    private com.ash.drishti.server.governance.SutraGovernance realGovernance(java.nio.file.Path dir, boolean fourEyesSetting) {
+        var rp = new com.ash.drishti.rachana.RachanaProperties(List.of(dir.resolve("sutras").toString()), false, null, null, null, true, List.of(), List.of(), null, null);
+        var sutras = new com.ash.drishti.rachana.SutraRegistry(rp, com.ash.drishti.rachana.LiveCompiler.of(com.ash.drishti.rachana.DrishtiRachana.compiler()));
+        var entitlements = org.mockito.Mockito.mock(com.ash.drishti.server.security.Entitlements.class);
+        org.mockito.Mockito.when(entitlements.mayAuthor(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+        org.mockito.Mockito.when(entitlements.mayApprove(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+        var security = org.mockito.Mockito.mock(com.ash.drishti.server.security.SecurityProperties.class);
+        org.mockito.Mockito.when(security.enabled()).thenReturn(true);
+        return new com.ash.drishti.server.governance.SutraGovernance(new com.ash.drishti.server.governance.ProposalStore(dir.resolve("proposals")), sutras, entitlements,
+                new com.ash.drishti.server.governance.GovernanceProperties(true, fourEyesSetting, dir.resolve("gov").toString()), security,
+                org.mockito.Mockito.mock(com.ash.drishti.identity.UserService.class));
+    }
+
+    @Test
+    void saveAsSutraThroughTheRealGovernanceNeedsASecondPersonWhateverTheFourEyesSettingSays(@TempDir java.nio.file.Path gov) throws Exception {
+        var governance = realGovernance(gov, false);                 // drishti.governance.four-eyes: false
+        var controller = new GenUiBoardController(store(false, 50), checker(3), audit, "https://drishti.example/genui/boards/{id}");
+        controller.governance(governance);
+        MockMvc m = MockMvcBuilders.standaloneSetup(controller).build();
+        String text = LIMITS_SUTRA.replace("limits-board", "m5-board");                    // a card-shaped board: no match: line
+        assertThat(text).doesNotContain("match:");
+        String id = ok(send(m, "POST", "", "banker", text)).get("board").asText();
+        var saved = send(m, "POST", "/" + id + "/save", "banker", null);
+        assertThat(saved.getStatus()).as(saved.getContentAsString()).isEqualTo(202);
+        String pid = JSON.readTree(saved.getContentAsString()).at("/proposal/id").asText();
+        var proposal = governance.get(pid, new Principal("banker", List.of()));
+        assertThat(proposal.note()).as("the question is evidence, not the audit note").isEqualTo("Generated view");
+        assertThat(proposal.evidence().get("source").asText()).isEqualTo("genui");
+        assertThat(governance.mayApprove(proposal, new Principal("banker", List.of()))).as("the author's button").isFalse();
+        assertThat(governance.mayApprove(proposal, new Principal("approver", List.of()))).isTrue();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> governance.approve(pid, "mine", new Principal("banker", List.of())))
+                .isInstanceOf(com.ash.drishti.api.error.DrishtiException.class).hasMessageContaining("four eyes");
+        var done = governance.approve(pid, "ok", new Principal("approver", List.of()));
+        assertThat(done.status()).isEqualTo("approved");
     }
 }

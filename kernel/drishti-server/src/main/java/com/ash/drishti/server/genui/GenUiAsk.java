@@ -43,7 +43,7 @@ import java.util.regex.Pattern;
  * result carries {@code budget: {rounds_left, checks_left}}. The answer is one of four endings: a published board ({@code published}), {@code DECLINED:} in words,
  * {@code ASK:} a question back, or {@code FALLBACK: <table>} (also when the budget runs out), which the server draws itself as a plain table of a table the caller was
  * offered. A model never writes a row (the check refuses a data source that is not a table, RGK-110) and never reaches a second person: the board is the caller's own,
- * as any board of the set. The published question is the person's own, not the model's note. Nothing here is kept per user: all state is in the call.
+ * as any board of the set. The published question is the person's own, not the model's note. Nothing here is kept per user beyond the question in flight: all other state is in the call.
  */
 public final class GenUiAsk {
 
@@ -464,7 +464,7 @@ public final class GenUiAsk {
         return o == null ? "" : String.valueOf(o);
     }
 
-    private static String cut(String s, int max) {
+    static String cut(String s, int max) {
         return s.length() > max ? s.substring(0, max) : s;
     }
 

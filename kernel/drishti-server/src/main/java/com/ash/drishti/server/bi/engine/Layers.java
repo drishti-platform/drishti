@@ -567,7 +567,7 @@ public final class Layers {
      * The partition when it exists, is complete, was built for this signature and (when the source can say) from the data the source holds now;
      * else null.
      */
-    private Partition valid(Path dir, LocalDate date, String sig, String sourceVersion) {
+    Partition valid(Path dir, LocalDate date, String sig, String sourceVersion) {
         Path pd = partitionDir(dir, date);
         Path meta = pd.resolve("meta.json");
         if (!Files.isRegularFile(meta)) {
@@ -586,7 +586,13 @@ public final class Layers {
                 LOG.info("{} {}: the source holds other data now (a rebuilt or restated table): built again", dir.getFileName(), date);
                 return null;
             }
-            return new Partition(date, file, m.path("rows").asLong(), m.path("buildId").asText());
+            long rows = m.path("rows").asLong();
+            if (rows == 0 && sourceVersion == null) {
+                // an empty date that the source cannot vouch for (no data version): data may have landed since, so it is read again
+                // (cheap: nothing to build) rather than filed as valid for ever
+                return null;
+            }
+            return new Partition(date, file, rows, m.path("buildId").asText());
         } catch (IOException e) {
             return null;
         }

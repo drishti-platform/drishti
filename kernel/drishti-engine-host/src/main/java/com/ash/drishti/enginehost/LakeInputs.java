@@ -442,8 +442,8 @@ final class LakeInputs implements Inputs {
         @Override
         public Set<String> columns() {
             try {
-                if (input.open()) {
-                    return Set.of();
+                if (input.open()) {                                    // the caller names the columns: asked, not listed (OpenColumns)
+                    return new OpenColumns(c -> kinds.stream().anyMatch(k -> data.serves(k) && (data.columnar(k).isEmpty() || data.columnar(k).contains(c))));
                 }
                 Shape l = shape();
                 if (!l.present()) {

@@ -35,7 +35,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The child JVM ({@link PythonFrameChild}, heap fixed at 1024 MB here, never more) hosts the packaged {@code engines-python} JAR on the
  * real worker supervisor with table files on a 256 MB direct-memory budget, and asks a transform over a 20-column frame twice at once: each
  * call reserves 65,536 x 20 x 64 = 80 MB of direct memory (a heap slice of the engines pool at 1024 MB could never hold it), the frame goes to
- * the worker as an Arrow file, the transform comes back as a table file and is read, the instance's heap slice never holds a byte of it and
+ * the worker as an Arrow file, the transform comes back as a table file and is read, the instance's heap slice holds none of it and
  * the budget and the allocator are empty after. Needs the built drishti-engines ({@code engines.python.jar}) and an interpreter with pyarrow and
  * pandas ({@code DRISHTI_PYTHON}); without either the test fails in words (a lane that proved nothing is never green).
  */
@@ -73,13 +73,14 @@ class PythonFrameRoundTripTest {
         assertThat(r.get("state")).as(log).isEqualTo("RUNNING");
         for (int i = 0; i < 2; i++) {
             assertThat(r.get("status" + i)).as("ask " + i + ": " + log).isEqualTo("COMPLETE");
+            assertThat(r.get("words" + i)).as("what the engine answered: " + log).contains("tables [transform]");
             assertThat(r.get("rows" + i)).as("the transform's rows, read back from the worker's table file").isEqualTo(Integer.toString(ROWS));
             // the last row: c_k = (ROWS-1) + k, total = sum over 20 columns = 20 x (ROWS-1) + 190
             long total = 20L * (ROWS - 1) + 190;
             assertThat(r.get("last" + i)).as(log).contains("\"total\":" + total + ".0");
         }
         assertThat(r.get("tableFilesHeld")).as("the direct budget is empty after").isEqualTo("0");
-        assertThat(r.get("heapSliceUsed")).as("not one byte of it on the instance's heap slice").isEqualTo("0");
+        assertThat(Long.parseLong(r.get("heapSliceUsed"))).as("the instance's heap slice holds its own small session state, nothing of the 80 MB calls").isLessThan(1L << 20);
         assertThat(r.get("arrowHeld")).as("no Arrow buffer left under the parent").isEqualTo("0");
         assertThat(p.exitValue()).as(log).isZero();
     }

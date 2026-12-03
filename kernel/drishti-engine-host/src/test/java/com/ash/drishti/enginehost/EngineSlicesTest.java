@@ -133,6 +133,10 @@ class EngineSlicesTest {
             assertThatThrownBy(() -> faulty.ask(FaultHome.ask("oom"), FaultHome.ANN)).isInstanceOfSatisfying(EngineException.class,
                     e -> assertThat(e.code()).isEqualTo("ENG-5027"));
             assertThat(pool.used()).as("the quarantined engine's 15 MB came back; the neighbour's stay").isEqualTo(2 * MB);
+            long until = System.nanoTime() + 10_000_000_000L;           // the release runs on the quarantined generation's own thread: the bytes first, the leave last
+            while (pool.members().size() > 1 && System.nanoTime() < until) {
+                Thread.sleep(20);
+            }
             assertThat(pool.members()).as("its budget left the pool").hasSize(1);
             assertThat(used(faulty)).isZero();
             neighbour.ask(hold(30 * MB), FaultHome.ANN);                 // the room it held is the neighbour's to borrow

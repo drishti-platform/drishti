@@ -85,7 +85,18 @@ public final class PythonFrameChild {
                 "frames", List.of("wide")), Map.of(), null, false);
     }
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
+        int code = 0;
+        try {
+            run(args);
+        } catch (Throwable t) {
+            t.printStackTrace(System.out);
+            code = 1;
+        }
+        System.exit(code);                                              // the ask pool's threads never keep a failed child alive
+    }
+
+    private static void run(String[] args) throws Exception {
         Path jar = Path.of(args[0]);
         String python = args[1];
         Path root = Path.of(args[2]);
@@ -113,13 +124,14 @@ public final class PythonFrameChild {
             }
             for (int i = 0; i < 2; i++) {
                 Answer a = two.get(i).get();
-                List<Object[]> out = Tables.rows(a.table("transform"));
                 System.out.println("RESULT status" + i + " " + a.status());
+                System.out.println("RESULT words" + i + " missing " + a.missing() + " notes " + a.notes() + " tables " + a.tables().stream().map(t -> t.schema().name()).toList());
+                List<Object[]> out = a.table("transform") == null ? List.of() : Tables.rows(a.table("transform"));
                 System.out.println("RESULT rows" + i + " " + out.size());
                 String cells = out.isEmpty() ? "" : String.valueOf(out.get(out.size() - 1)[2]);
                 System.out.println("RESULT last" + i + " " + cells);
             }
-            pool.shutdown();
+            pool.shutdownNow();
             System.out.println("RESULT tableFilesHeld " + host.tableFilesBytes());
             System.out.println("RESULT heapSliceUsed " + ((Number) py.budgetView().get("usedBytes")).longValue());
             System.out.println("RESULT arrowHeld " + arrow.allocated());

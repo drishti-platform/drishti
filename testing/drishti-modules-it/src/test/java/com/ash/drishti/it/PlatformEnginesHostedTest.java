@@ -90,17 +90,106 @@ class PlatformEnginesHostedTest {
         }
     }
 
-    @Test
-    void theEnginesThatReadLakeTablesAnswerATableOrSayWhichTableIsMissing() throws Exception {
-        String[][] asks = {{"indicators", "series"}, {"genomics-workbench", "summary"}};
-        for (String[] ask : asks) {
-            PackagedServer.Answer a = server.send("GET", "/api/v1/engines/" + ask[0] + "/outputs/" + ask[1]);
-            assertThat(a.status()).as(ask[0] + ": " + a.text()).isLessThan(500);
-            String status = a.json().path("status").asText();
-            assertThat(status.equals("COMPLETE") || a.json().path("missing").size() > 0 || a.status() >= 400)
-                    .as(ask[0] + " answers a table or says in words what it did not find: " + a.text()).isTrue();
-            System.out.println("P5 " + ask[0] + "/" + ask[1] + ": http " + a.status() + ", status " + status + ", missing " + a.json().path("missing"));
+    /** The index of a column in an answer table, by the name its {@code columns} give (strings or objects with a name). */
+    static int column(JsonNode table, String name) {
+        int i = 0;
+        for (JsonNode c : table.path("columns")) {
+            if (name.equals(c.isTextual() ? c.asText() : c.path("name").asText())) {
+                return i;
+            }
+            i++;
         }
+        throw new AssertionError("no column " + name + " in " + table.path("columns"));
+    }
+
+    static JsonNode tableNamed(PackagedServer.Answer a, String suffix) {
+        for (JsonNode t : a.json().path("tables")) {
+            if (t.path("name").asText().endsWith(suffix)) {
+                return t;
+            }
+        }
+        throw new AssertionError("no table " + suffix + " in " + a.text());
+    }
+
+    /**
+     * P5's open point (G-D3): {@code indicators} binds the world-economy pack's {@code macro-indicator} HISTORY with real data. The contract types
+     * {@code HISTORY[].YEAR} as text and the engine reads an integer: the answer must be COMPLETE, hold rows, and one economy's compound growth
+     * must equal the figure worked by hand from its HISTORY in the committed test data (the lake holds the same records).
+     */
+    @Test
+    void indicatorsBindsTheMacroIndicatorHistoryAndItsCompoundGrowthIsTheHandFigure() throws Exception {
+        java.nio.file.Path file;
+        try (java.util.stream.Stream<java.nio.file.Path> s = java.nio.file.Files.list(PackagedServer.REPO.resolve("data/testdata/world-economy/macro-indicator"))) {
+            file = s.filter(f -> f.toString().endsWith(".jsonl.gz")).sorted().findFirst().orElseThrow();
+        }
+        JsonNode rec;
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.util.zip.GZIPInputStream(java.nio.file.Files.newInputStream(file)),
+                StandardCharsets.UTF_8))) {
+            rec = PackagedServer.JSON.readTree(r.readLine());
+        }
+        String economy = rec.path("ECONOMY").asText();
+        String indicator = rec.path("INDICATOR").asText();
+        JsonNode hist = rec.path("HISTORY");
+        int n = hist.size();
+        double latest = hist.get(n - 1).path("VALUE").asDouble();
+        double start = hist.get(n - 1 - 5).path("VALUE").asDouble();
+        double byHand = (Math.pow(latest / start, 1.0 / 5) - 1) * 100;
+
+        PackagedServer.Answer a = server.send("GET", "/api/v1/engines/indicators/outputs/series?years=5&indicator=" + URLEncoder.encode(indicator, StandardCharsets.UTF_8));
+        assertThat(a.status()).as(a.text()).isEqualTo(200);
+        assertThat(a.json().path("status").asText()).as(a.text()).isEqualTo("COMPLETE");
+        assertThat(a.json().path("missing").size()).as("nothing missing: " + a.text()).isZero();
+        JsonNode t = tableNamed(a, "series");
+        assertThat(t.path("rows").size()).as("economies of " + indicator).isGreaterThan(50);
+        int e = column(t, "ECONOMY");
+        int cagr = column(t, "CAGR");
+        int ly = column(t, "LATEST_YEAR");
+        JsonNode row = null;
+        for (JsonNode r : t.path("rows")) {
+            if (economy.equals(r.get(e).asText())) {
+                row = r;
+            }
+        }
+        assertThat(row).as(economy + " in the series").isNotNull();
+        assertThat(row.get(ly).asInt()).as("YEAR read as an integer: the latest year").isEqualTo(hist.get(n - 1).path("YEAR").asInt());
+        assertThat(row.get(cagr).asDouble()).as("compound annual growth of " + economy + " " + indicator + " over 5 years, by hand").isEqualTo(byHand,
+                org.assertj.core.data.Offset.offset(1e-9));
+        System.out.println("P5 indicators " + economy + " " + indicator + ": rows " + t.path("rows").size() + ", CAGR " + row.get(cagr).asDouble() + " (by hand " + byHand + ")");
+    }
+
+    /** The python engine is hosted: switched on in the ledger it runs and reads UP; its code input is the host's (no approved code yet) so an ask says so in words. */
+    @Test
+    void thePythonEngineIsHostedAndSaysInWordsWhatItLacks() throws Exception {
+        try {
+            PackagedServer.Answer on = server.exchange("POST", "/api/v1/admin/engines",
+                    "{\"reason\":\"P5\",\"changes\":[{\"engine\":\"python\",\"on\":true}],\"withDependents\":true}");
+            assertThat(on.status()).as(on.text()).isEqualTo(200);
+            long until = System.currentTimeMillis() + 60_000;
+            while (System.currentTimeMillis() < until && !"running".equals(engine("python") == null ? "" : engine("python").path("state").asText())) {
+                Thread.sleep(250);
+            }
+            JsonNode e = engine("python");
+            assertThat(e).as("python is listed").isNotNull();
+            assertThat(e.path("state").asText()).as("python: " + e).isEqualTo("running");
+            assertThat(e.path("health").asText()).as("python: " + e).isEqualTo("UP");
+            PackagedServer.Answer a = server.send("GET", "/api/v1/engines/python/outputs/check?item=none");
+            assertThat(a.status()).as(a.text()).isLessThan(500);
+            assertThat(a.text()).as("an answer in words about the code it does not have").isNotBlank();
+        } finally {
+            PackagedServer.Answer off = server.exchange("POST", "/api/v1/admin/engines",
+                    "{\"reason\":\"P5\",\"changes\":[{\"engine\":\"python\",\"on\":false}],\"withDependents\":true}");
+            assertThat(off.status()).as(off.text()).isEqualTo(200);
+        }
+    }
+
+    @Test
+    void genomicsWorkbenchAnswersATableOrSaysWhichTableIsMissing() throws Exception {
+        PackagedServer.Answer a = server.send("GET", "/api/v1/engines/genomics-workbench/outputs/summary");
+        assertThat(a.status()).as(a.text()).isLessThan(500);
+        String status = a.json().path("status").asText();
+        assertThat(status.equals("COMPLETE") || a.json().path("missing").size() > 0 || a.status() >= 400)
+                .as("genomics-workbench answers a table or says in words what it did not find: " + a.text()).isTrue();
+        System.out.println("P5 genomics-workbench/summary: http " + a.status() + ", status " + status + ", missing " + a.json().path("missing"));
     }
 
     @Test
@@ -144,8 +233,9 @@ class PlatformEnginesHostedTest {
             files.add(j.path("file").asText());
             System.out.println("P5 jar " + j.path("file").asText() + " engines " + j.path("engines") + " notes " + j.path("notes"));
         }
+        assertThat(files).as("the seven JARs of lib/engines (python is ONE jar)").noneMatch(f -> f.startsWith("engines-python-pool-"));
         assertThat(files).as("the seven engines' JARs of lib/engines").anyMatch(f -> f.startsWith("engine-capacity-")).anyMatch(f -> f.startsWith("engine-indicators-"))
-                .anyMatch(f -> f.startsWith("engine-genomics-workbench-")).anyMatch(f -> f.startsWith("engine-query-")).anyMatch(f -> f.startsWith("drishti-risk-market-"))
+                .anyMatch(f -> f.startsWith("engine-genomics-workbench-")).anyMatch(f -> f.startsWith("engine-query-")).anyMatch(f -> f.startsWith("engines-python-")).anyMatch(f -> f.startsWith("drishti-risk-market-"))
                 .anyMatch(f -> f.startsWith("drishti-risk-ccr-"));
         for (JsonNode e : host.path("engines")) {
             System.out.println("P5 engine " + e.path("id").asText() + " state " + e.path("state").asText() + " words " + e.path("words").asText());

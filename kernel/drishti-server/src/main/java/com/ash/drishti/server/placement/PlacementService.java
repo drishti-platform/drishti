@@ -231,6 +231,18 @@ public final class PlacementService {
         return self.get();
     }
 
+    /**
+     * Whether this node owns the one-runner job {@code name} (lake maintenance's schedules): the first live node by name, as a singleton part
+     * is placed; always true on a single node. Every node reads the same members, so all agree without a vote and failover is the next node.
+     */
+    public boolean ownsSingleton(String name) {
+        if (singleNode.getAsBoolean()) {
+            return true;
+        }
+        election.candidates(name, nodes.get().stream().filter(NodeView::up).map(NodeView::id).toList());
+        return election.owner(name).filter(self()::equals).isPresent();
+    }
+
     public PlacementResolver.Matrix matrix() {
         return PlacementResolver.resolve(withDefaults(current), modules(), nodes.get(), election);
     }

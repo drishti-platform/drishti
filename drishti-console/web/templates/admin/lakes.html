@@ -33,6 +33,8 @@
 
   {% if maint %}
   {% include "admin/_lake_maintain.html" %}
+  {% elif maint_off %}
+  <p class="text-muted-d" data-maint-off>Lake maintenance is off on the server: {{ maint_off }}</p>
   {% endif %}
   {% if lake_files %}{% include "admin/_lake_files.html" %}{% endif %}
   {% if memory %}{% include "admin/_lake_memory.html" %}{% endif %}

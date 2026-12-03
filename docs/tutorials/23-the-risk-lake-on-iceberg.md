@@ -142,7 +142,7 @@ applies from the next capture.
 ## Step 3 · Start the server and look at the connectors
 
 Start the server and the console as in tutorial 1, Part A, with the samples off (`DRISHTI_DEMO_ENABLED=false`). For Admin → Lakes to list the
-Iceberg tables too, give the console both roots: `DRISHTI_LAKE_ROOTS=data/delta/demo,data/iceberg`.
+Iceberg tables too, name the Iceberg lake in a lake file of the server (`config/lakes/`, see the data lake guide): the server lists the tables of its lake files.
 
 **In the UI.** **Admin → Connectors**, filter `market-risk`: `risk-store` on **iceberg**, `var-results` on **iceberg** (after step 5).
 
@@ -259,4 +259,4 @@ a table keeps its format). A full build without `--store risk=…` also puts the
 | `VAR BANK` answers *no P&L vectors in any connector* | the server reads another Iceberg root: set `DRISHTI_ICEBERG_ROOT` to the folder beside your `--lake` |
 | `publishError` *… is a Delta table and the official format is iceberg* | give the official results another root (step 30) |
 | `var-results` stays `delta` | a site override names `plugin`: Admin → Connectors → var-results → **Reset** (step 33) |
-| Admin → Lakes lists no Iceberg table | the console's `DRISHTI_LAKE_ROOTS` lacks `data/iceberg` (step 31) |
+| Admin → Lakes lists no Iceberg table | no lake file of the server names `data/iceberg` (step 31) |

@@ -13,11 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 """The Admin write routes the console only relays to its server: each one passes its request on as the server's call (checked here by what the
 stand-in server was asked), a malformed request is a 4xx of the console's own, and the server's refusal comes back with its status, never a 500."""
-import threading
-from types import SimpleNamespace
-
 from core.backend import BackendError
-from core.lake_maint import maintenance
 
 OCTET = {"Content-Type": "application/octet-stream"}
 
@@ -87,18 +83,6 @@ def test_an_upload_is_streamed_on_and_a_wrong_type_is_refused(client, backend, m
     serving(backend, monkeypatch, calls)
     assert client.delete("/admin/api/dataload/upload/up-1").status_code == 200
     assert ("DELETE", "/dataload/upload/up-1", None) in calls
-
-
-def test_a_maintenance_run_is_cancelled_and_an_unknown_one_is_not_found(client):
-    run = SimpleNamespace(cancel=threading.Event(), view=lambda: {"id": "r-1", "state": "running"})
-    maintenance(client.app).runs["r-1"] = run
-    try:
-        r = client.post("/admin/api/lakes/maintain/runs/r-1/cancel", json={})
-        assert r.status_code == 200 and r.json()["id"] == "r-1" and run.cancel.is_set()
-        assert client.post("/admin/api/lakes/maintain/runs/nope/cancel", json={}).status_code == 404
-        assert client.post("/admin/api/lakes/maintain/runs/r-1/cancel", json=[1]).status_code == 400
-    finally:
-        maintenance(client.app).runs.pop("r-1", None)
 
 
 def test_rollback_revoke_and_mail_test_are_relayed(client, backend, monkeypatch):

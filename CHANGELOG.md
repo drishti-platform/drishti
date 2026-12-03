@@ -17,6 +17,24 @@
 
 ## i9c (unreleased)
 
+### Lake maintenance is the server's (carried i9c item 4)
+
+Retention, compaction, checkpoint and vacuum of the lake tables now run on the server and nowhere else. New `server/lakes/maintain`
+(`LakeMaintenanceService`, `LakeMaintenanceController`) and the admin API `/api/v1/admin/lakes/maintenance` (overview, `command`, `runs`, `runs/{id}`,
+`runs/{id}/cancel`, `settings`, `schedules`, `schedules/pause`, `schedules/delete`; administrators only; changes and runs audited). Each call is
+the installation's one tool `tools/lake/maintapi.py` started as a supervised job of the server's own Python, over the one YAML
+(`<data>/lakes/lake-maintenance.yaml`) and the one history; the engine underneath is Drishti Lake's `LakeMaintain`. The schedules tick on the server every
+30 seconds, on the one node that owns them in a cluster (the first live node by name; `PlacementService.ownsSingleton`), and the data-load signal
+of each changed table goes out as the administrator who started the run. A node without the tools folder or a usable Python says
+*Lake maintenance is off* in words (`503 DRS-5062`); new codes `DRS-5060` (conflict), `DRS-5061` (no such run or schedule). **Deleted:** the console's
+`core/lake_maint.py`, its schedule loop, its settings `lakes.roots`, `lakes.data_dir`, `lakes.maintenance_schedules` and the `LakeSettings`
+holder (the console's routes under `/admin/api/lakes/maintain` now pass each call to the server), the two console-boundary guard entries, and
+`drishti.py lake maintain --daemon` (`--once` and `--history` stay: a terminal or cron runs once on the same file; the schedules are the server's).
+**The table page** gains **Commits** (version, time, operation, parameters, metrics, engine; newest 50), **Protocol** (reader and writer versions and features) and
+**Properties**, read by the server through Drishti Lake's table-log API (`TableStore.history`, `protocol`, `properties`: Delta from the log through Delta Kernel,
+Iceberg from its snapshots and format version, the files store, which keeps no such log, answers in words). Documented in
+[OPERATIONS_GUIDE.md section 16](docs/guides/OPERATIONS_GUIDE.md#16-lake-maintenance-and-scheduling) and [API_REFERENCE.md](docs/guides/API_REFERENCE.md).
+
 ### The BLAS probe child (MK-7)
 
 The server no longer loads the bundled OpenBLAS before it has been proved in a short-lived child `java` run through the node's one worker

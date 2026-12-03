@@ -34,6 +34,33 @@ holder (the console's routes under `/admin/api/lakes/maintain` now pass each cal
 **Properties**, read by the server through Drishti Lake's table-log API (`TableStore.history`, `protocol`, `properties`: Delta from the log through Delta Kernel,
 Iceberg from its snapshots and format version, the files store, which keeps no such log, answers in words). The lake maintenance browser tests (`test_admin_lake_maintain_browser.py`, rewritten on a stand-in server) are unrun until the drill (no Playwright with the console's dependencies here). Documented in
 [OPERATIONS_GUIDE.md section 16](docs/guides/OPERATIONS_GUIDE.md#16-lake-maintenance-and-scheduling) and [API_REFERENCE.md](docs/guides/API_REFERENCE.md).
+### GenUI: tables and the check of a Sutra, as the caller (GD2)
+
+`GET /api/v1/genui/tables` (`?query&domain&limit`) and `/tables/{name}` describe the tables the caller may use: columns, types, units, the contract's
+words, masked columns flagged (never a value, no sample row), figures of risk tables flagged `additive: false`. A table the caller may not use is
+unknown (`404`, never `403`). `POST /api/v1/genui/check` (a read-post) compiles a posted Sutra as the caller: the Rachana parser, expression
+check and table plan run over the caller's own tables and fragments, so a table or fragment they may not see is "not offered" with only their own
+names in `expected`. New rules (`RGK-1xx`): rows or addresses written by a model are refused (D6) and so is an aggregate of risk figures no contract
+calls additive (D7, applied to all risk tables because the contracts carry no machine-readable mark yet). Settings `drishti.genui.contract-words`
+(D14), `drishti.genui.check-attempts`, `drishti.genui.risk-packs`.
+
+### GenUI: the fragment catalogue (GD1)
+
+New endpoint set for outside agents, `/api/v1/genui`, off by default (`drishti.genui.enabled`, default false; off means the routes do not
+exist). First part: `POST /genui/fragments/search` (words and the shape of the caller's tables, a read-post) and
+`GET /genui/fragments/{library}/{name}`, over a catalogue built once from the Rachana libraries, the UI kit and the pack fragments and
+filtered per request: a fragment of a switched-off, hidden or not-active pack, or of a module that is not on, is absent for the caller and
+answers `404` exactly as an unknown fragment does (never `403`). Ranking runs over what the caller sees only. Errors are `{error:{code,message}}`.
+New scope `genui:use` (defined; the board routes join it later). New classes `GenUiCatalogue`, `GenUiFit`, `GenUiSource`, `GenUiVisibility`,
+`GenUiController`, `GenUiConfiguration` in `com.ash.drishti.server.genui`. See API_REFERENCE section 41.
+
+The ranking and shape-fit cases live in one file, `src/test/resources/genui/ranking_cases.json` (from the Rachana kit's catalogue tests,
+commit 72a01214), and `GenUiRankingCasesTest` runs every case through `GenUiCatalogue`, so the kit's Python ranker and Drishti's cannot drift.
+The Java ranker (`GenUiFit`, the scoring in `GenUiCatalogue`) is to move into Rachana's Java library later, so that one owner holds the rules.
+
+`GET /api/v1/sutras/library` and `GET /api/v1/ui-kit` now apply the same visibility rule (`GenUiVisibility`): a pack fragment of a pack or module
+that is off, hidden or not active for the caller, or whose data kinds the caller's roles may not open, is absent from the listing and from the
+single read (unseen = unknown). The answers keep their shape.
 
 ### The BLAS probe child (MK-7)
 

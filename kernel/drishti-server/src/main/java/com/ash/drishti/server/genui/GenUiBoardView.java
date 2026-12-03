@@ -34,7 +34,6 @@ import java.util.Map;
 import java.util.Optional;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
-import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.nodes.Node;
 
 /**
@@ -70,7 +69,7 @@ public final class GenUiBoardView {
             sutra = DrishtiRachana.parser().parse(GenUiCheck.asScreen(text, root), SutraParser.STUDIO, "genui");
         } catch (SutraException e) {
             throw new GenUiException(422, "RGK-172", "the board's Sutra no longer compiles: " + e.getMessage());
-        } catch (YAMLException | RuntimeException e) {
+        } catch (RuntimeException e) {
             throw new GenUiException(422, "RGK-172", "the board's text could not be read as a Sutra");
         }
         EntityDocument doc = new EntityDocument(EntityRef.of(KIND, board), codec.read("{}"), new Provenance("generated board " + board, 0, Instant.now(), false));

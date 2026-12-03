@@ -66,7 +66,7 @@ public final class DemoSourcePlugin implements SourcePlugin {
     /** A kind's documents not yet read: kind -> the samples folders and ids that hold them; emptied by {@link #load}. */
     private final Map<String, List<Pending>> pending = new ConcurrentHashMap<>();
 
-    private record Pending(java.nio.file.Path root, java.util.Set<String> ids) { }
+    private record Pending(java.nio.file.Path root, Map<String, DataNode> entries) { }
 
     /** Reads and parses a kind's documents the first time anything asks for that kind (start-up holds none of them). */
     private void load(String kind) {
@@ -81,8 +81,8 @@ public final class DemoSourcePlugin implements SourcePlugin {
             try {
                 for (Pending p : todo) {
                     // samples/<kind>.jsonl (one document a line) or samples/<kind>/<id>.json; an id may not lead outside the pack's samples
-                    Map<String, String> texts = PackSamples.documents(p.root(), kind, p.ids(), 0);
-                    for (String id : p.ids()) {
+                    Map<String, String> texts = PackSamples.documents(p.root(), kind, p.entries().keySet(), 0);
+                    for (String id : p.entries().keySet()) {
                         String text = texts.get(id);
                         if (text == null) {
                             continue;
@@ -91,6 +91,8 @@ public final class DemoSourcePlugin implements SourcePlugin {
                         DataNode raw = context.parseJson(new java.io.ByteArrayInputStream(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
                         documents.put(ref, toDocument(ref, raw));
                         walks.put(ref, raw.get("_meta").get("walk"));
+                        DataNode c = p.entries().get(id);
+                        index.add(new EntityHit(ref, c.get("title").asText(), c.get("subtitle").asText()));
                     }
                 }
             } catch (IOException e) {
@@ -127,11 +129,8 @@ public final class DemoSourcePlugin implements SourcePlugin {
                 byKind.computeIfAbsent(e.get("kind").asText(), k -> new LinkedHashMap<>()).put(e.get("id").asText(), e);
             }
             for (Map.Entry<String, Map<String, DataNode>> k : byKind.entrySet()) {
-                // the search index is built from the catalogue; the documents themselves are read on first use of their kind (load)
-                for (Map.Entry<String, DataNode> c : k.getValue().entrySet()) {
-                    index.add(new EntityHit(EntityRef.of(k.getKey(), c.getKey()), c.getValue().get("title").asText(), c.getValue().get("subtitle").asText()));
-                }
-                pending.computeIfAbsent(k.getKey(), x -> new CopyOnWriteArrayList<>()).add(new Pending(root, k.getValue().keySet()));
+                // nothing is parsed or indexed here: a kind's documents and its search entries (only the ids that have a document) come with load
+                pending.computeIfAbsent(k.getKey(), x -> new CopyOnWriteArrayList<>()).add(new Pending(root, k.getValue()));
             }
         }
         this.context = context;
@@ -259,6 +258,11 @@ public final class DemoSourcePlugin implements SourcePlugin {
 
     @Override
     public List<EntityHit> search(String kind, String text, int limit) {
+        if (kind == null) {
+            List.copyOf(pending.keySet()).forEach(this::load);
+        } else {
+            load(kind);
+        }
         return index.search(kind, text, limit);
     }
 

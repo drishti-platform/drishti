@@ -20,7 +20,7 @@
 ### Start-up heap (i9c/startheap)
 
 - A server starts holding no column set: a Delta connector no longer reads each promoted table's newest-day columns into the column cache at start (about 58 MB of the full server's live set); the first search or scan of the kind loads them into the same budgeted cache, with the same answers.
-- Demo documents are read on first use of their kind: start-up indexes the catalogue only (search answers from it), `fetch`, `subscribe` and `reverse` load the asked kind (`DemoLazyLoadTest`).
+- Demo documents are read on first use of their kind: start-up parses and indexes nothing; `fetch`, `subscribe`, `reverse` and `search` load the asked kind (all kinds for a search of every kind), and only ids that have a document are searchable, as before (`DemoLazyLoadTest`).
 
 ### i9c item 11: the i9a gate carry-ins
 

@@ -55,11 +55,36 @@ class DemoLazyLoadTest {
         int atStart = parsed.get();
         assertThat(plugin.loaded("trade")).isFalse();
         assertThat(plugin.loaded("netting-set")).isFalse();
-        assertThat(plugin.search("trade", "IRS-48", 5)).isNotEmpty();             // search answers from the catalogue
-        assertThat(parsed.get()).isEqualTo(atStart);
         assertThat(plugin.fetch(EntityRef.of("trade", "IRS-48213"))).isPresent();
         assertThat(plugin.loaded("trade")).isTrue();
         assertThat(plugin.loaded("netting-set")).isFalse();                       // only the asked kind
         assertThat(parsed.get()).isGreaterThan(atStart);
+    }
+
+    @Test
+    void aCatalogueEntryWithoutADocumentStaysOutOfSearch(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Files.writeString(dir.resolve("catalog.jsonl"),
+                "{\"kind\":\"thing\",\"id\":\"T-1\",\"title\":\"T-1\",\"subtitle\":\"has a document\"}\n"
+                + "{\"kind\":\"thing\",\"id\":\"T-2\",\"title\":\"T-2\",\"subtitle\":\"has none\"}\n");
+        java.nio.file.Files.writeString(dir.resolve("thing.jsonl"),
+                "{\"id\":\"T-1\",\"_meta\":{\"source\":\"s\",\"generation\":1,\"live\":false}}\n");
+        JsonCodec codec = new JsonCodec();
+        DemoSourcePlugin plugin = new DemoSourcePlugin();
+        plugin.start(new SourceContext() {
+            public Map<String, String> settings() {
+                return Map.of("dirs", dir.toString(), "ticking", "false");
+            }
+
+            public DataNode parseJson(InputStream in) throws IOException {
+                return codec.read(in);
+            }
+
+            public ScheduledExecutorService scheduler() {
+                return Executors.newSingleThreadScheduledExecutor();
+            }
+        });
+        assertThat(plugin.loaded("thing")).isFalse();
+        assertThat(plugin.search("thing", "", 10)).extracting(h -> h.ref().id()).containsExactly("T-1");
+        assertThat(plugin.search(null, "T-", 10)).extracting(h -> h.ref().id()).containsExactly("T-1");
     }
 }

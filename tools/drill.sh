@@ -1054,9 +1054,9 @@ fi
 if [[ "$MODE" != docs ]]; then   # the gate's build placed the exec jar server_jar() expects and the module packages
   "$PY" tools/drillkit/drill_readiness.py check --stage post || exit 1
 fi
-if [[ "$MODE" != docs ]]; then   # the gate's build placed Drishti Risk's engine JARs: two, and which ones answered is in this log
+if [[ "$MODE" != docs ]]; then   # the gate's build placed the engine JARs: two Drishti Risk and five platform engines (DRISHTI_ENGINES_HOME), and which ones answered is in this log
   mapfile -t engine_jars < <(ls "$REPO"/lib/engines/*.jar 2>/dev/null)
-  (( ${#engine_jars[@]} == 2 )) || { echo "drill: pre-check failed: $REPO/lib/engines holds ${#engine_jars[@]} engine JARs, expected 2 (python tools/drishti.py build all)" >&2; exit 1; }
+  (( ${#engine_jars[@]} == 7 )) || { echo "drill: pre-check failed: $REPO/lib/engines holds ${#engine_jars[@]} engine JARs, expected 7: 2 Risk + 5 platform engines (python tools/drishti.py build all)" >&2; exit 1; }
   echo "drill: engine JARs (sha256):"; sha256sum "${engine_jars[@]}" | sed 's/^/  /'
 fi
 if [[ "$MODE" != docs ]]; then   # the gate's "lake" step: the ONE shared lake verified (built only with DRILL_BUILD_LAKE=1, alone, at the drill's CPU budget)

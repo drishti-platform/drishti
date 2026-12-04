@@ -386,12 +386,16 @@ function pivotButton(body, panel, ctx) {
   return p;
 }
 
-/** A table whose Sutra says levels: one level at a time (breadcrumb, Esc up, parent facts), drawn by the makers part. */
-function drillKind(body, panel, ctx) {
+/** A kind the makers part draws (the drill table, the pivot): the body is aria-busy and 'drawn' is emitted once the part has drawn it, so a reader that waits for the view to settle sees its cells. */
+function lazyKind(make, code, body, panel, ctx) {
   let drawn = null, gone = false, latest = panel;
-  ctx.library('drishti-views:makers').then((M) => { if (!gone) { drawn = M.drill(body, latest, ctx); } }).catch((e) => { ctx.emit('error', { code: 'view.drill', error: e }); });
+  body.setAttribute('aria-busy', 'true');
+  ctx.library('drishti-views:makers').then((M) => { if (!gone) { drawn = M[make](body, latest, ctx); ctx.emit('drawn', { panel: String(panel.id), kind: panel.kind }); } }).catch((e) => ctx.emit('error', { code: code, error: e })).then(() => body.removeAttribute('aria-busy'));
   return { update(p) { latest = p; if (drawn) { drawn.update(p); } }, dispose() { gone = true; if (drawn) { drawn.dispose(); } } };
 }
+
+/** A table whose Sutra says levels: one level at a time (breadcrumb, Esc up, parent facts), drawn by the makers part. */
+const drillKind = (body, panel, ctx) => lazyKind('drill', 'view.drill', body, panel, ctx);
 
 const tableKind = (ladder) => ({ paint: (body, panel, ctx) => {
   if (!ladder && list(panel.data && panel.data.levels).length) { return drillKind(body, panel, ctx); }
@@ -403,13 +407,7 @@ const tableKind = (ladder) => ({ paint: (body, panel, ctx) => {
 } });
 
 /* ---- pivot: rows nested by their path, totals, heat (drawn by the makers part, loaded the first time a view has a pivot) ---- */
-const pivotKind = {
-  paint(body, panel, ctx) {
-    let drawn = null, gone = false, latest = panel;
-    ctx.library('drishti-views:makers').then((M) => { if (!gone) { drawn = M.pivot(body, latest, ctx); } }).catch((e) => { ctx.emit('error', { code: 'view.pivot', error: e }); });
-    return { update(p) { latest = p; if (drawn) { drawn.update(p); } }, dispose() { gone = true; if (drawn) { drawn.dispose(); } } };
-  }
-};
+const pivotKind = { paint: (body, panel, ctx) => lazyKind('pivot', 'view.pivot', body, panel, ctx) };
 
 defineKind('table', tableKind(false));
 defineKind('ladder', tableKind(true));

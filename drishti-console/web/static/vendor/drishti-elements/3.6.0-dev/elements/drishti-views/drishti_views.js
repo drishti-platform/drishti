@@ -3768,11 +3768,13 @@
       body.appendChild(p);
       return p;
     }
-    function drillKind(body, panel, ctx) {
+    function lazyKind(make, code, body, panel, ctx) {
       let drawn = null, gone = false, latest = panel;
-      ctx.library('drishti-views:makers').then((M) => { if (!gone) { drawn = M.drill(body, latest, ctx); } }).catch((e) => { ctx.emit('error', { code: 'view.drill', error: e }); });
+      body.setAttribute('aria-busy', 'true');
+      ctx.library('drishti-views:makers').then((M) => { if (!gone) { drawn = M[make](body, latest, ctx); ctx.emit('drawn', { panel: String(panel.id), kind: panel.kind }); } }).catch((e) => ctx.emit('error', { code: code, error: e })).then(() => body.removeAttribute('aria-busy'));
       return { update(p) { latest = p; if (drawn) { drawn.update(p); } }, dispose() { gone = true; if (drawn) { drawn.dispose(); } } };
     }
+    const drillKind = (body, panel, ctx) => lazyKind('drill', 'view.drill', body, panel, ctx);
     const tableKind = (ladder) => ({ paint: (body, panel, ctx) => {
       if (!ladder && list(panel.data && panel.data.levels).length) { return drillKind(body, panel, ctx); }
       const how = ladder ? null : presentOf(ctx, panel);
@@ -3781,13 +3783,7 @@
       if (!btn) { return inst; }
       return { update: (p) => { if (typeof inst.update === 'function') { inst.update(p); } }, dispose: () => { btn.remove(); inst.dispose(); }, instance: inst };
     } });
-    const pivotKind = {
-      paint(body, panel, ctx) {
-        let drawn = null, gone = false, latest = panel;
-        ctx.library('drishti-views:makers').then((M) => { if (!gone) { drawn = M.pivot(body, latest, ctx); } }).catch((e) => { ctx.emit('error', { code: 'view.pivot', error: e }); });
-        return { update(p) { latest = p; if (drawn) { drawn.update(p); } }, dispose() { gone = true; if (drawn) { drawn.dispose(); } } };
-      }
-    };
+    const pivotKind = { paint: (body, panel, ctx) => lazyKind('pivot', 'view.pivot', body, panel, ctx) };
     defineKind('table', tableKind(false));
     defineKind('ladder', tableKind(true));
     defineKind('pivot', pivotKind);

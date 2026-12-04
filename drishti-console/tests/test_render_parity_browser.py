@@ -101,6 +101,8 @@ async def draw(browsers, site, url, width, library):
         if library:
             await page.wait_for_function("() => window.__rendered === true", timeout=20000)
             ph.mark("rendered")
+        if library:
+            await settled(page, animations=False)      # the lazy parts' panels (a pivot) are drawn before the closed rows are looked for
         if library and await H.open_all_async(page):  # pages and closed rows: the painter's content a click away, opened before the read
             ph.mark("opened")
         await settled(page, animations=False)          # the read takes each chart's option, never its pixels

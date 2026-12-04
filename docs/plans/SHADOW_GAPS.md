@@ -28,7 +28,7 @@ in the i9d design (section 2); "painter" is the Elements painter for level 1.4 (
 
 ## Re-measured with Elements 3.6.0-dev (i9d dev pin, 2026-12-04)
 
-The gap files were recorded again with the painter of contract 1.5 vendored (docs/plans/I9D_DEV_PINS.md): 331 gaps closed, 13 new, 1 785 to 1 467.
+The gap files were recorded again with the painter of contract 1.5 vendored (docs/plans/I9D_DEV_PINS.md): 331 gaps closed, 13 new, 1 785 to 1 467. The shell family then drew through the vendored Elements `Shell` part (`render_harness.shell_html`, fed by the captured shell model) and closed all 79 (79 -> 0, no gap files): the 1 467 are 1 388 now.
 By family (before -> after): entity-view 446 -> 365, shell 79 -> 79, terminal-lists 356 -> 172, help 58 -> 38, admin 126 -> 115, personal 26 -> 19,
 state-pages 15 -> 7, auth-embed 10 -> 6, genui 10 -> 7, banking 67 -> 67, bi 156 -> 156, build-designer 436 -> 436. The 13 new ones: entity-view
 edge-states (4 state words in a status role), edge-more-shapes (a sub text), and one each on the embed sign-in heading, Ask's empty state, a
@@ -66,7 +66,7 @@ the ones listed in `page_capture_pack.py` (`COMMITTED`, `SHELL_PAGES`). The mail
 | 4 | **Row actions and header buttons.** Per-row Edit, Reset password, Disable, Delete (disabled with a reason), header New user. | actions: admin 6, shell 29 (menus), entity-view 53; row-level ones are inside the table gaps | painter: `row-actions`, disabled with a reason; Sutra `requires:` with a reason | 11, 18 |
 | 5 | **Heading outline and page title.** The page's `h1` comes from `page:`/the title line, the `h2` of a panel from its title; the painter draws panel titles at one level and the page title in its own frame. | a11y-heading: 97 (every family: the page h1 and each section h2) | Sutra `page:` title (row 4); painter heading levels (row 23) | 4, 23 |
 | 6 | **Landmarks.** `form`, `search` (a search bar), `navigation` (breadcrumb, tabs, "Where you are") and `contentinfo`/`banner` are named by the templates; the painter names few. | a11y-landmark: 47 | painter (form and search regions) and the Shell (banner, navigation, contentinfo, skip link) | 3, 23 |
-| 7 | **The chrome itself.** The top bar, mega menus, the business date, the server and theme menus, the account menu, the live indicator and the footer are Jinja; the shadow shows the model's parts as plain lists. | shell: 79 gaps over three pages (29 buttons, 18 links, 15 texts, 11 landmarks, 6 controls) | Elements `Shell` fed by the shell model (lane E4); closes when the part draws it | 3, 20, 21 |
+| 7 | **The chrome itself.** The top bar, mega menus, the business date, the server and theme menus, the account menu, the live indicator and the footer are Jinja; the shadow is the shell model, drawn by the Elements `Shell`. | closed: the shell family drew 79 gaps through the model's parts as plain lists, 0 through the `Shell` | Elements `Shell` fed by the shell model (lane E4); closed in the shadow harness | 3, 20, 21 |
 | 8 | **Forms.** Field labels, required marks, a hidden field, a select and its options, a check list. | controls: 34 (build-designer 15, personal 3, auth-embed 2, terminal-lists 3) | painter inputs and form field types (row 12); search and filter controls (row 13) | 12, 13 |
 | 9 | **Tool surfaces.** Pages a script fills (BI runs, Explain, VaR report grid, designer intake) are shown as a host kind with a text alternative; only their server-drawn skeleton is compared. | bi_runs_admin 90 gaps (mostly the tabs and h1), var_reports 3 | module kind manifest with options, events and a text alternative (row 14) | 14 |
 | 10 | **Long conditional prose.** Texts the template writes between elements, with inline code and links, that a markdown panel flattens. | build/new 357 texts; terminal-lists form index (field counts and chips as links) 188 | `prose` with inline spans, a `plural()` function in templates (row 17), cell `sub` | 8, 11, 17 |
@@ -99,7 +99,7 @@ scripts run (cause 9).
 **banking (2 pages, 67).** Ad-hoc scopes (64: the admin tabs, cause 1, and the basket table's words) and VaR reports (3: the h1, an h2 and the help link: the
 rest of the page is host kinds).
 
-**shell (3 pages, 79).** The chrome of the home page (full top bar), of an Admin page (the tab strip) and of a BI page (the rail). Closes with the Shell.
+**shell (3 pages, 0).** The chrome of the home page (full top bar), of an Admin page (the tab strip) and of a BI page (the rail), drawn by the `Shell` part: all 79 gaps closed.
 
 ## What closes what (the order of the burn-down)
 

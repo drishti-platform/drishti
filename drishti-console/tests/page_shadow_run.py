@@ -46,12 +46,13 @@ def recorded_html(capture: dict) -> str:
     return re.sub(r"<head([^>]*)>", lambda m: "<head" + m.group(1) + ">" + CSP_META, html, count=1)
 
 
-async def draw(browsers, url: str, library: bool, scope: str | None = None, chrome_only: bool = False) -> dict:
+async def draw(browsers, url: str, library: bool, scope: str | None = None, chrome_only: bool = False) -> dict:   # noqa: D401
     ph = Phases("shadow-library" if library else "shadow-jinja")
     async with browsers.page(WIDTH) as page:
         await page.goto(url)
         if library:
             await page.wait_for_function("() => window.__rendered === true", timeout=20000)
+            await settled(page, animations=False)      # the lazy parts' panels are drawn before the closed rows are looked for
             await H.open_all_async(page)               # the painter's content a click away, opened before the read (as the panel parity suite)
         await settled(page, animations=False)
         if chrome_only:
@@ -88,6 +89,6 @@ def measure_capture(browsers, site, capture: dict, shadow_vm: dict, chrome_only:
 
     async def both():
         return await asyncio.gather(draw(browsers, f"{H.ORIGIN}/render-test/console/capture-{key}.html", False, scope, chrome_only),
-                                    draw(browsers, f"{H.ORIGIN}/render-test/library.html?case={key}&design=1&theme=inherit&o={{}}", True))
+                                    draw(browsers, f"{H.ORIGIN}/render-test/{'shell' if chrome_only else 'library'}.html?case={key}&design=1&theme=inherit&o={{}}", True, None, chrome_only))
     jinja, shadow = browsers.run(both())
     return C.diff(jinja, shadow), problems_of(jinja, shadow, scripts_off=True)

@@ -93,6 +93,27 @@ def library_html() -> str:
             '<div id="host"></div><script src="/render-test/csp.js"></script><script type="module" src="/render-test/harness.js"></script></body></html>')
 
 
+def shell_html() -> str:
+    """The page of the shell family's shadow (i9d lane D1): the Elements ``Shell`` part draws the chrome from the captured shell model, as a host page does."""
+    sheets = "".join(f'<link rel="stylesheet" href="{_pin.URL}/css/{n}">' for n in ("drishti_tokens.css", "drishti_states.css"))
+    return ('<!DOCTYPE html><html lang="en" data-theme="terminal"><head><meta charset="utf-8"><title>shell</title><link rel="stylesheet" href="/render-test/page.css">' + sheets + '</head><body>'
+            '<div id="host"></div><script src="/render-test/csp.js"></script>'
+            f'<script src="{_pin.URL}/elements/drishti-core/drishti_core.js"></script><script src="{_pin.URL}/elements/drishti-views/drishti_views.js"></script>'
+            '<script type="module" src="/render-test/shell.js"></script></body></html>')
+
+
+#: the shell family's page script: the Shell part by loadPart, the shadow's model and page asks (the vm's ``shellModel`` and ``shellPage``), no server
+SHELL_JS = """
+const E = window.Drishti.elements;
+const q = new URLSearchParams(location.search);
+const vm = await (await fetch('/render-test/vm/' + q.get('case') + '.json')).json();
+const part = await E.core.loadPart('drishti-views', 'shell');
+const routes = { home: '/', approvals: '/approvals', bell: '/inbox', enter: '/t', signIn: '/login', command: '/go?q={q}' };
+window.__shell = new part.Shell(document.getElementById('host'), { model: vm.shellModel, page: vm.shellPage || null, routes: routes, fromParam: 'from', mainId: 'main' });
+window.__rendered = true;
+"""
+
+
 CSP_JS = "window.__csp = []; document.addEventListener('securitypolicyviolation', function (e) { window.__csp.push(e.violatedDirective + ' ' + e.blockedURI); });"
 # the console's tables with children, drawn as drishti_tree-rows.js draws them (drishti-tree's treeTables), without its nested pivots
 TREES_JS = ("(function () { var E = window.Drishti && window.Drishti.elements; if (E && document.querySelector('table.tbl-tree')) {"
@@ -135,7 +156,7 @@ class Site:
     """The made-up origin: static files from web/static, test pages and ViewModels from memory; every request is recorded."""
 
     def __init__(self):
-        self.pages: dict[str, str] = {"/render-test/library.html": library_html(), "/render-test/csp.js": CSP_JS, "/render-test/trees.js": TREES_JS, "/render-test/chips.js": CHIPS_JS, "/render-test/harness.js": HARNESS_JS,
+        self.pages: dict[str, str] = {"/render-test/library.html": library_html(), "/render-test/csp.js": CSP_JS, "/render-test/trees.js": TREES_JS, "/render-test/chips.js": CHIPS_JS, "/render-test/harness.js": HARNESS_JS, "/render-test/shell.html": shell_html(), "/render-test/shell.js": SHELL_JS,
                                      "/render-test/page.css": "body { margin: 0; }", "/render-test/lab.html": LAB_HTML, "/render-test/lab.js": LAB_JS}
         self.requests: list[str] = []
 

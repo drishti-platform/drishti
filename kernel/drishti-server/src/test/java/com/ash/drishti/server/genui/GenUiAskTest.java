@@ -186,6 +186,7 @@ class GenUiAskTest {
     private HikariDataSource pool;
     private GenUiBoards boards;
     private Scripted llm;
+    private volatile boolean auditFails;
 
     @BeforeEach
     void start() throws Exception {
@@ -228,7 +229,13 @@ class GenUiAskTest {
         GenUiCatalogue catalogue = new GenUiCatalogue(GenUiSource.live(pk -> null));
         GenUiVisibility visibility = new GenUiVisibility(ALL);
         GenUiCheck check = new GenUiCheck(DATA, catalogue, visibility, com.ash.drishti.rachana.LiveCompiler.of(com.ash.drishti.rachana.DrishtiRachana.compiler()), 3);
-        GenUiAudit audit = new GenUiAudit(events::add, events::add, java.time.Instant::now);
+        java.util.function.Consumer<AccessLog.Event> sink = e -> {
+            if (auditFails && "genui.publish".equals(e.action())) {
+                throw new IllegalStateException("the log is down");
+            }
+            events.add(e);
+        };
+        GenUiAudit audit = new GenUiAudit(sink, sink, java.time.Instant::now);
         return new GenUiAsk(new LLMFactory(new LlmGateway(reg, p), Duration.ofSeconds(5)), catalogue, visibility, DATA, new GenUiTables(DATA, true), check, boards, audit, card,
                 settings);
     }
@@ -534,5 +541,27 @@ class GenUiAskTest {
         GenUiAsk.Answer second = ask.ask(ann(), QUESTION);
         assertThat(second.outcome()).isEqualTo("refused");
         assertThat(second.message()).contains("delete one first");
+    }
+
+    @Test
+    void theModelsClosingWordsAreCutAtSixHundred() throws Exception {
+        String long700 = "w".repeat(700);
+        llm.then(tools("check_sutra", arg("sutra", LIMITS)))
+                .then(tools("publish_ui", JSON.createObjectNode().put("sutra", LIMITS).put("say", long700).toString()));
+        GenUiAsk.Answer a = ask().ask(ann(), QUESTION);
+        assertThat(a.outcome()).isEqualTo("published");
+        assertThat(a.message()).hasSize(600);
+    }
+
+    @Test
+    void aPublishWhoseAuditEventFailsKeepsNoBoardAndEndsTheLoopWithTheRealReason() throws Exception {
+        auditFails = true;
+        llm.then(tools("check_sutra", arg("sutra", LIMITS))).then(tools("publish_ui", JSON.createObjectNode().put("sutra", LIMITS).toString()))
+                .then(tools("publish_ui", JSON.createObjectNode().put("sutra", LIMITS).toString()));
+        GenUiAsk.Answer a = ask().ask(ann(), QUESTION);
+        assertThat(a.outcome()).isEqualTo("refused");
+        assertThat(a.message()).contains("audit log").doesNotContain("arguments");
+        assertThat(boards.list("ann")).as("no board without its event").isEmpty();
+        assertThat(llm.requests).as("the model is not asked to publish again").hasSize(2);
     }
 }

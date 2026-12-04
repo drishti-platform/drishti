@@ -118,6 +118,12 @@ final class GenUiRules {
         Node panels = get(m, "panels");
         int[] count = {0};
         walkPanels(panels, "/panels", count);
+        for (NodeTuple t : m.getValue()) {                  // L2: a `use:` anywhere else under the root is judged as well (a panel keyed under another name)
+            String k = text(t.getKeyNode());
+            if (!NOT_UNITS.contains(k)) {
+                judgeUses(t.getValueNode(), "/" + k);
+            }
+        }
         if (count[0] > MAX_PANELS) {
             out.error("RGK-103", count[0] + " panels; at most " + MAX_PANELS + ": split the board or use fewer fragments", "/panels", null);
         }
@@ -229,6 +235,8 @@ final class GenUiRules {
 
     // ---- panels and fragments --------------------------------------------------------------------------------------------------
 
+    private final java.util.IdentityHashMap<Node, Boolean> judged = new java.util.IdentityHashMap<>();
+
     private void walkPanels(Node panels, String path, int[] count) {
         if (!(panels instanceof SequenceNode s)) {
             return;
@@ -239,7 +247,7 @@ final class GenUiRules {
             }
             String here = path + "/" + i;
             count[0]++;
-            if (get(p, "use") instanceof ScalarNode use) {
+            if (get(p, "use") instanceof ScalarNode use && judged.put(p, true) == null) {
                 use(p, use.getValue(), here);
             }
             walkPanels(get(p, "panels"), here + "/panels", count);
@@ -248,6 +256,22 @@ final class GenUiRules {
                 for (NodeTuple t : slots.getValue()) {
                     walkPanels(t.getValueNode(), here + "/slots/" + text(t.getKeyNode()), count);
                 }
+            }
+        }
+    }
+
+    /** Every mapping with a scalar {@code use:} key under {@code n}, judged as a panel is; one the panel walk reached is never judged twice. */
+    private void judgeUses(Node n, String path) {
+        if (n instanceof MappingNode mm) {
+            if (get(mm, "use") instanceof ScalarNode use && judged.put(mm, true) == null) {
+                use(mm, use.getValue(), path);
+            }
+            for (NodeTuple t : mm.getValue()) {
+                judgeUses(t.getValueNode(), path + "/" + text(t.getKeyNode()).replace("~", "~0").replace("/", "~1"));
+            }
+        } else if (n instanceof SequenceNode sq) {
+            for (int i = 0; i < sq.getValue().size(); i++) {
+                judgeUses(sq.getValue().get(i), path + "/" + i);
             }
         }
     }

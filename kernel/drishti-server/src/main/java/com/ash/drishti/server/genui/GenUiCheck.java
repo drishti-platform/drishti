@@ -48,7 +48,8 @@ public final class GenUiCheck {
 
     public static final int MAX_BYTES = 65536;
     private static final int MAX_PROBLEMS = 25;
-    private static final int TRACKED = 5000;
+    private static final int TRACKED_USERS = 5000;
+    private static final int NAMES_PER_USER = 100;
 
     private final GenUiData data;
     private final GenUiCatalogue catalogue;
@@ -56,7 +57,34 @@ public final class GenUiCheck {
     private final LiveCompiler compiler;
     private final Supplier<SutraExpressions> expressions;
     private final int maxAttempts;
-    private final Map<String, Integer> attempts = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Per node, per caller: a bounded map of Sutra name to count (the oldest name goes first); one caller's names never evict another's counts until 5000 callers are tracked. */
+    private final Map<String, Map<String, Integer>> attempts = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Map<String, Integer>> e) {
+            return size() > TRACKED_USERS;
+        }
+    });
+
+    private int count(String user, String name) {
+        synchronized (attempts) {
+            Map<String, Integer> mine = attempts.computeIfAbsent(user, u -> new java.util.LinkedHashMap<>() {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Integer> e) {
+                    return size() > NAMES_PER_USER;
+                }
+            });
+            return mine.merge(name, 1, Integer::sum);
+        }
+    }
+
+    private void clear(String user, String name) {
+        synchronized (attempts) {
+            Map<String, Integer> mine = attempts.get(user);
+            if (mine != null) {
+                mine.remove(name);
+            }
+        }
+    }
 
     public GenUiCheck(GenUiData data, GenUiCatalogue catalogue, GenUiVisibility visibility, LiveCompiler compiler, int maxAttempts) {
         this.data = data;
@@ -102,11 +130,7 @@ public final class GenUiCheck {
             name = nameOf(root);
             compile(who, text, root, problems, plan);
         }
-        String key = who.user() + "|" + name;
-        if (counted && attempts.size() > TRACKED) {
-            attempts.clear();                              // a bound on memory: past it the counts start again
-        }
-        int n = counted ? attempts.merge(key, 1, Integer::sum) : 0;
+        int n = counted ? count(who.user(), name) : 0;
         boolean ok = !problems.hasErrors();
         boolean stop = !ok && n > maxAttempts;
         List<Map<String, Object>> items = problems.sorted();
@@ -144,7 +168,7 @@ public final class GenUiCheck {
         if (ok) {
             result.put("check_token", hash);
             if (counted) {
-                attempts.remove(key);
+                clear(who.user(), name);
             }
         }
         result.put("summary", summary(ok, shown, plan, stop));
@@ -170,7 +194,7 @@ public final class GenUiCheck {
             e.problems().forEach(p -> place(problems, p));
             return;
         } catch (RuntimeException e) {
-            problems.error("RCH-2001", "the text could not be read as a Sutra: " + e.getMessage(), "", null);
+            problems.error("RCH-2001", "the text could not be read as a Sutra: " + plain(e.getMessage()), "", null);
             return;
         }
         expressions.get().check(sutra).forEach(p -> place(problems, p));
@@ -194,10 +218,10 @@ public final class GenUiCheck {
                     continue;                              // the rules said it: RGK-111, with the caller's names
                 }
                 List<String> expected = p.get("expected") instanceof List<?> l ? l.stream().map(String::valueOf).toList() : null;
-                problems.error(code.equals("RCH-2071") ? "RGK-112" : code, String.valueOf(p.get("message")), "", expected);
+                problems.error(code.equals("RCH-2071") ? "RGK-112" : code, plain(String.valueOf(p.get("message"))), "", expected);
             }
         } catch (RuntimeException e) {
-            problems.error("RCH-2001", "the tables could not be planned: " + e.getMessage(), "", null);
+            problems.error("RCH-2001", "the tables could not be planned: " + plain(e.getMessage()), "", null);
         }
     }
 
@@ -212,11 +236,23 @@ public final class GenUiCheck {
         return text;
     }
 
+    private static final java.util.regex.Pattern KNOWN_TAIL = java.util.regex.Pattern.compile(";?\\s*known:[^\\n]*");
+    private static final java.util.regex.Pattern OFF_WORDS = java.util.regex.Pattern.compile("the function '([^']+)' is off: its module '[^']*' is not running on this server");
+
+    /** A parser answer as a GenUI caller reads it: no list of every function name ("known: ...") and no module name (a function of a stopped module is just unknown). */
+    static String plain(String message) {
+        if (message == null) {
+            return "";
+        }
+        String m = OFF_WORDS.matcher(message).replaceAll("unknown function '$1'");
+        return KNOWN_TAIL.matcher(m).replaceAll("").stripTrailing();
+    }
+
     private static void place(GenUiProblems out, SutraProblem p) {
         var r = p.range();
         int line = r != null ? r.line() : p.location() != null ? p.location().line() : 1;
         int col = r != null ? r.column() : p.location() != null ? p.location().column() : 1;
-        out.placed(p.code(), p.severity(), p.message(), line, col, r != null ? r.endLine() : 0, r != null ? r.endColumn() : 0);
+        out.placed(p.code(), p.severity(), plain(p.message()), line, col, r != null ? r.endLine() : 0, r != null ? r.endColumn() : 0);
     }
 
     private static String schemaType(String t) {

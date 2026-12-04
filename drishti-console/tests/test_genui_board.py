@@ -181,3 +181,12 @@ def test_the_banner_is_one_elements_component_and_nothing_here_draws_a_view():
     for t in ("board.html", "boards.html"):
         text = (root / "templates/genui" / t).read_text(encoding="utf-8")
         assert "<script>" not in text and "onclick=" not in text and "style=" not in text          # strict CSP: no inline script or style
+
+
+def test_a_board_fires_no_event_and_host_run_stays_a_no_op():
+    """GenUI gate L4: boards have no event route, so the wiring's raw-payload rule is out of reach of user-written Sutras."""
+    from pathlib import Path
+    js = (Path(__file__).resolve().parent.parent / "web/static/js/drishti_genui-board.js").read_text(encoding="utf-8")
+    assert "host: { run: function () {} }" in js
+    for word in ("/events", "/fire", "fireEvent", "onEvent"):
+        assert word not in js

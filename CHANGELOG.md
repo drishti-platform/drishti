@@ -15,6 +15,19 @@
 -->
 # Changelog
 
+## 2.9.11.i9d (unreleased)
+
+### GenUI hardening from the gate's "Later" table (i9d/genui-later)
+
+- Check attempts are kept per person in a bounded map (the oldest Sutra names go first; the persons tracked are bounded too), so posting many names no longer clears anyone else's counts (L1).
+- The fragment rule judges every mapping with a `use:` key anywhere under the root, not only under `panels`, `children` and `slots` (L2).
+- A check's answer no longer lists every function name (`known: ...`) or says a function's module is off (L3).
+- A guard test that no GenUI route is an event route, the board view only draws, and the board page's `host.run` stays a no-op (L4).
+- A version clash is a unique violation only (23505, SQLite 2067/1555); a NOT NULL fault is no longer retried four times (L5).
+- A board whose audit event cannot be written is deleted again (a new version: only that version); the caller and Ask's loop are told the real reason and Ask stops (L6).
+- Ask's closing words after a publish are cut at 600 characters like the other endings (L7).
+- GenUI guide: one token is one person; Keep by REST is a version (`PUT`); which counters are per node (L9, L10).
+
 ## 2.9.11.i9c (2026-12-04)
 
 ### Pins of this release

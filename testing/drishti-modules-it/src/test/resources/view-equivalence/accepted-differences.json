@@ -1,0 +1,11 @@
+{
+  "_format": "Each entry of 'accepted' covers differences from the baseline: change = FIELD_ADDED | FIELD_REMOVED | ELEMENT_ADDED | ELEMENT_REMOVED | TYPE_CHANGED | VALUE_CHANGED | STATUS_CHANGED | VIEW_ADDED | VIEW_REMOVED | * ; path = the normalised path ($.panels[*].notices; '*' is one name, '**' anything; a path also covers everything under it); views = a pattern over the view's name ('masked|*' = every view of the masked reader, 'admin|sutra *' ...; default *); reason = the owner-accepted reason in words (required). Anything the baseline does not show and no entry covers fails ViewEquivalenceTest.",
+  "_proposed_for_H1": [
+    { "change": "FIELD_ADDED", "path": "$.maskReasons", "views": "masked|*", "reason": "contract 1.3: the host's mask reasons, written to the view (owner question 4 of i9d-host-level-14)" },
+    { "change": "FIELD_ADDED", "path": "$.panels[*].notices", "views": "masked|*", "reason": "contract 1.3: a panel's notices about the reader's scope" },
+    { "change": "FIELD_ADDED", "path": "$.historical", "views": "*|asof *", "reason": "contract 1.3: an as-of view says it is history (a painter then offers no action, form or live)" },
+    { "change": "FIELD_ADDED", "path": "$.panels[*].load", "reason": "contract 1.4: lazy panels (load: visible)" },
+    { "change": "FIELD_ADDED", "path": "$.state", "reason": "level 1.2: screen state" }
+  ],
+  "accepted": []
+}

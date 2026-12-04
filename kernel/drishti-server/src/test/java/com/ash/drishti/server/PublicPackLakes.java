@@ -55,7 +55,8 @@ final class PublicPackLakes {
     /** The business days written: the last three weekdays up to today. */
     static List<LocalDate> days() {
         List<LocalDate> out = new ArrayList<>();
-        LocalDate today = LocalDate.now(java.time.ZoneId.of("America/New_York"));       // the server's business-date zone
+        String pinned = System.getProperty("drishti.lake.today");                    // a run that must be the same on every day (ViewEquivalenceTest) pins it
+        LocalDate today = pinned != null ? LocalDate.parse(pinned) : LocalDate.now(java.time.ZoneId.of("America/New_York"));       // the server's business-date zone
         for (LocalDate d = today; out.size() < 3; d = d.minusDays(1)) {
             if (d.getDayOfWeek() != DayOfWeek.SATURDAY && d.getDayOfWeek() != DayOfWeek.SUNDAY) {
                 out.add(0, d);

@@ -95,6 +95,44 @@ def _scopes(rec: dict) -> dict:
     return rec
 
 
+def _product(cap: dict, words) -> str:
+    return (words or "").replace("{product}", ((cap.get("shell") or {}).get("brand") or {}).get("product", ""))
+
+
+def _pages(n: int) -> str:
+    return f"{n} page{'' if n == 1 else 's'}"
+
+
+def _help_index(rec: dict, cap: dict) -> dict:
+    for sec in rec.get("sections") or []:
+        sec["blurb_text"] = _product(cap, sec.get("blurb"))
+        sec["pages_text"] = _pages(len(sec.get("guides") or []))
+    rec["sub_text"] = (_pages(rec.get("count") or 0) + (" · the pages of engines not running here are left out" if rec.get("engines_hidden") else "")
+                       + " · press F1 anywhere for help on the screen you are on")
+    rec["product"] = ((cap.get("shell") or {}).get("brand") or {}).get("product", "")
+    return rec
+
+
+def _help_section(rec: dict, cap: dict) -> dict:
+    el = rec.get("engines_line") or {}
+    line = _pages(rec.get("count") or 0) + (" · each guide beside its tutorial" if rec.get("paired") else "")
+    on, off = el.get("on") or [], el.get("off") or []
+    if on or off:
+        line += " · " + (f"this server runs {', '.join(on)}" if on else "") + ("; " if on and off else "") + (f"{', '.join(off)} runs on no server" if off else "")
+    rec["line"] = line
+    for g in rec.get("groups") or []:
+        flat = []
+        for r in g.get("rows") or []:
+            gd, pr = r["guide"], r.get("pair")
+            live = r.get("status") == "on"
+            kind = gd.get("kind", "") + (f" · {pr['kind']}" if pr else "")
+            titles = [gd["title"]] + ([pr["title"]] if pr else [])
+            flat.append({"title_text": " · ".join(_product(cap, t) for t in titles), "slug": gd["slug"], "summary_text": _product(cap, gd.get("summary")),
+                         "note": kind if live else "not running on any server"})
+        g["rows"] = flat
+    return rec
+
+
 SYNTAX = ("<mnemonic> <start of an id or a name> lists what it names (MX-2*0: * is any text) · <mnemonic> <field>=<value> lists by value · case never "
           "matters · one match opens at once. <mnemonic> [where] <condition> [order by <field> [desc]] [limit N] · fields by name or path (COUNTERPARTY, "
           "LEGS[0].NOTIONAL) · = != < <= > >= · and or not · contains · startswith · amounts 250k 1.5m 2bn. It follows the date in the top bar.")
@@ -109,6 +147,8 @@ PAGES = {
     "bi/runs_admin.html": ("bi", None),
     "admin/scopes.html": ("banking", _scopes),
     "terminal/var_reports.html": ("banking", None),
+    "help/index.html": ("help", _help_index),
+    "help/section.html": ("help", _help_section),
     "terminal/search.html": ("terminal-lists", _search),
     "terminal/form_index.html": ("terminal-lists", None),
 }
@@ -122,7 +162,8 @@ def _shadow(family: str, template: str, bind):
     def shadow(cap: dict) -> dict:
         if bind:
             import copy
-            cap = {**cap, "context": bind(copy.deepcopy(cap["context"]))}
+            ctx = copy.deepcopy(cap["context"])
+            cap = {**cap, "context": bind(ctx, cap) if bind.__code__.co_argcount == 2 else bind(ctx)}
         return SS.compile_page(family, key_of(template), cap)
     return shadow
 

@@ -127,7 +127,7 @@ CHIPS_JS = "(function () { var C = window.Drishti && window.Drishti.elements && 
 ROUTES = {
     "entity": "/v/{kind}/{id}", "board": "/genui/boards/{id}", "boards": "/genui/boards", "ask": "/genui/ask", "search": "/search", "home": "/home",
     "help": "/help/{page}", "command": "/go",
-    "build": "/build", "build.new": "/build/new", "form": "/form/{pack}", "admin": "/admin", "admin.audit": "/admin/audit", "admin.bi": "/admin/bi", "admin.bi.usage": "/admin/bi/usage", "approvals": "/approvals", "account": "/account", "reports": "/reports", "export.csv": "/export/search.csv", "export.jsonl": "/export/search.jsonl",
+    "build": "/build", "build.new": "/build/new", "form": "/form/{pack}", "admin": "/admin", "admin.audit": "/admin/audit", "help.home": "/help", "help.section": "/help/section/{id}", "about": "/about", "admin.bi": "/admin/bi", "admin.bi.usage": "/admin/bi/usage", "approvals": "/approvals", "account": "/account", "reports": "/reports", "export.csv": "/export/search.csv", "export.jsonl": "/export/search.jsonl",
 }
 ROUTES_JS = ("const ROUTES = %s;\n"
              "const routeHref = (ref) => { const path = ROUTES[ref && ref.route]; if (!path) { return null; } const a = Object.assign({}, ref.args || {}); const q = new URLSearchParams();\n"

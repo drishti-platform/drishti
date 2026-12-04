@@ -66,7 +66,7 @@ final class VarEngineParts {
      * sees the scope in aggregate only.
      */
     List<Map<String, Object>> rows(Principal p, String scope, LocalDate date, String by) {
-        VarService.Scoped s = svc.scoped(p, scope, date, VarDate.USD);
+        VarService.Scoped s = VarEngineHeadline.hostScoped(svc, p, scope, date, VarDate.USD);
         VarBook b = s.date().book();
         if (!s.view().seesPositions(s.set())) {
             throw new DrishtiException(ErrorCode.FORBIDDEN, "your role sees this scope in aggregate only: no positions or trades");
@@ -672,7 +672,7 @@ final class VarEngineParts {
                 return new Plan(hp.parts(), hp.rows(), null, hp.parts().size() > svc.props().maxParts() && mode.equals("position"));
             }
             case "trade" -> {
-                VarService.Scoped s = svc.scoped(p, VarEngineHeadline.partScope(res), date, currency);
+                VarService.Scoped s = VarEngineHeadline.hostScoped(svc, p, VarEngineHeadline.partScope(res), date, currency);
                 if (!s.view().seesPositions(s.set())) {
                     throw new DrishtiException(ErrorCode.FORBIDDEN, "your role sees this scope in aggregate only: no positions or trades");
                 }

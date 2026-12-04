@@ -17,6 +17,11 @@
 
 ## 2.9.11.i9c (unreleased)
 
+### VaR engine path: one date for the host's parts (i9c/fix1)
+
+- **The engine path never lists one date's positions against another date's index**: when the host refuses a date's inputs (`DRS-5203`) and answers from the day before, the engine path's parts (positions, trades, terms, contributions by part) are refused with the host's own reason (`DRS-5203`, both dates named) instead of looking the day before's keys up in the engine's index of the date asked (a position matured in between was reported as `DRS-1022` "the engine has no position"). `VarEngineHeadline.hostScoped`; `VarEngineHostDateTest`.
+- **Speed check lake**: `RiskSpeedCheckTest` (and `PreparedDateTest`) keep the shared lake's scenario sets of the date (HS-509 and its stress set); the vargen load replaced the date's whole `scenario-set` and dropped the stress set whose scenario-PV rows the date still held, so the host answered the day before. The check now refuses to compare when the in-tree path answers another date.
+
 ### GenUI gate fixes (i9c/genuifix)
 
 - **M1, one YAML reader (`GenUiYaml`)**: every GenUI parse of text a person or a model wrote (check, publish, board view, Save, card) reads with aliases off, a nesting and a size limit; a 430-byte alias bomb is `RGK-102` at once instead of a minute of one core.

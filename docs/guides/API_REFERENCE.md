@@ -219,6 +219,8 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/
  "cleared": []}
 ```
 
+A form panel is sent with `POST /api/v1/views/{kind}/{id}/panels/{panel}/form`, body `{trigger, values}` (`trigger` is `submit` or `cancel`): the server checks the form and runs its effects as the caller, and answers Core's one answer with Drishti's notice and the page to open next. A refused form is a `200` with its problems, shown at their fields; a body with no trigger is `400`; `403 DRS-5002` as the view.
+
 `payload` is what the caller saw (a masked field `•••`); `panels` are only those that read the event; `cleared` the panels whose own
 selections the click made stale. Send every `token` you hold in `selections` with the next click, and as `sel` to
 `GET /api/v1/views/{kind}/{id}/panels/{panel}/children?sel=tok_…` (a panel's groups, lazily; `hidden` when its parent has no

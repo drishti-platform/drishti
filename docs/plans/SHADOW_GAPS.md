@@ -5,9 +5,11 @@
 
 # Shadow gaps: the measured burn-down list for i9d
 
+Status: a burn-down list, proposed work; the gaps it names are not built yet.
+
 What the Jinja pages show that their shadow Sutras do not, measured by the shadow-render harness (lanes D1 to D3). Each number is the length of an exact gap
 file under `drishti-console/tests/shadow/gaps/<family>/`; the test fails when a gap appears or closes, so this table is regenerated, never edited by hand
-(`DRISHTI_TEST_SHADOW_RECORD=1 pytest drishti-console/tests/test_page_shadow_families_browser.py`, then count). Capability rows are those of the capability matrix
+(`export DRISHTI_TEST_SHADOW_RECORD=1`, run `pytest drishti-console/tests/test_page_shadow_families_browser.py`, then count). Capability rows are those of the capability matrix
 in the i9d design (section 2); "painter" is the Elements painter for level 1.4 (lane E2 and its successors), "Sutra" the level 1.4 grammar, "host" a hook the host
 (the console) answers, "server" a datum the server must give.
 

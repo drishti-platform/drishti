@@ -17,6 +17,10 @@
 
 ## 2.9.11.i9d (unreleased)
 
+### View equivalence made order-independent
+
+- The view equivalence check treats `provenance.generation` and derived "gen N" text as volatile (they count data loads the node has seen, which depends on the order tests ran in one JVM), so the check passes whatever ran before it.
+
 ### GenUI hardening from the gate's "Later" table (i9d/genui-later)
 
 - Check attempts are kept per person in a bounded map (the oldest Sutra names go first; the persons tracked are bounded too), so posting many names no longer clears anyone else's counts (L1).

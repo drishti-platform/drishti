@@ -69,6 +69,7 @@ final class ViewEquivalenceDiff {
         m.put("updatedAt", "the instant a record or panel's source last wrote (the demo data stamps the moment it was served)");
         m.put("UPDATED_AT", "a Home table's last-update instant (the moment of the run)");
         m.put("UPDATED", "a Home table's last-update time, drawn relative to the moment of the run");
+        m.put("generation", "provenance.generation: a counter of the data loads the node has seen, which depends on which tests ran before in the JVM");
         m.put("AGE", "a Home table's age column, relative to the moment of the run");
         return java.util.Collections.unmodifiableMap(m);
     }
@@ -101,8 +102,14 @@ final class ViewEquivalenceDiff {
             n.forEach(c -> out.add(canonical(c)));
             return out;
         }
+        if (n.isTextual() && GEN_TEXT.matcher(n.asText()).find()) {
+            return com.fasterxml.jackson.databind.node.TextNode.valueOf(GEN_TEXT.matcher(n.asText()).replaceAll("gen N"));
+        }
         return n;
     }
+
+    /** Derived text such as "gen 7" repeats provenance.generation, so it is volatile for the same reason. */
+    private static final java.util.regex.Pattern GEN_TEXT = java.util.regex.Pattern.compile("\\bgen \\d+\\b");
 
     // ---- files -------------------------------------------------------------------------------------------------
 

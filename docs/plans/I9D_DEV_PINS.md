@@ -15,6 +15,8 @@
 -->
 # i9d dev pins (not releases)
 
+Status: not built into a release; the pins stand until the products tag, then this file is deleted.
+
 Between releases the i9d integration branch (`i9d/develop`) builds against development states of Rachana and Drishti Elements, so GenUI and
 the host hooks can be wired to Rachana language level 1.4 (ViewModel contract 1.5) before those products tag. Every place a pin touches is
 the same as for a release pin (the `Pin Rachana 1.4.2` commit 8f83007be4 lists them); the version strings say they are dev pins. Before the

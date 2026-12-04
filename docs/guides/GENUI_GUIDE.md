@@ -243,6 +243,14 @@ curl -s -X POST $B/genui/fragments/search -H 'Content-Type: application/json' -H
 A token without `genui:use` can search the catalogue, describe the tables and check a Sutra, but it does not see boards at all (every board route answers `404`) and cannot store, replace or delete them. One token is one person: a host that serves several people waits for the sign-in flow. A sign-in flow for agents that replaces the
 fixed token is planned for a later release.
 
+**What a token reads, and what the scope adds.** A token never exceeds the person it belongs to: whatever it reads, it reads as that person, through
+the same rights and masks. Every personal API token reads (`GET`, `HEAD`) without a scope, so a token without `genui:use` may read the fragment
+catalogue (`/genui/fragments/**`), describe the tables its person may open (`/genui/tables/**`), check a Sutra, and ask whether Ask is here
+(`GET /genui/ask`, which runs no model and answers server-wide facts only). Three things need the scope on top of that, because they are the person's
+to hand to an agent and not to every token: the person's boards (list, read, view and version answer `404` without it), asking a question
+(`POST /genui/ask`, which spends the cost cap) and every write. Save as Sutra is never a token's call, with any scope. The scope is one switch for the
+agent's whole footprint: grant `genui:use` only to a token that should see the person's boards and ask in their name.
+
 ## 9. Administration: audit, limits, cost cap, the card
 
 - **Audit.** Every board step is one access-log event (kind `genui-board`): `genui.publish`, `genui.read`, `genui.list`, `genui.delete`,

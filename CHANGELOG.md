@@ -15,6 +15,11 @@
 -->
 # Changelog
 
+## 2.9.11.i9d (unreleased)
+
+- i9d GenUI carry-in (from 738cb10c82, GenUI part only): GenUI's column-name fit takes its banking words (pnl, exposure, var, notional, cpty ...) from the banking module's `DomainVocabulary` (`columnSynonyms`, `columnAbbreviations`), not from the kernel. GenUI guide section 8 says what a token reads without `genui:use` and what the scope adds.
+- GenUI check: RGK-113 no longer reads a `$.word` inside a quoted literal (prose) as a data reference, as the Rachana kit's checker (1.4.2 follow-up); a real `$.nope` is still refused. Two shared cases in `check_cases.json`.
+
 ## 2.9.11.i9c (unreleased)
 
 

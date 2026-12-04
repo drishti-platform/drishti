@@ -15,6 +15,8 @@
  */
 package com.ash.drishti.banking.var;
 
+import com.ash.drishti.api.error.DrishtiException;
+import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.kernel.api.home.HomeTable;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -60,7 +62,8 @@ final class VarHomeBacktest implements HomeTable {
         return out;
     }
 
-    /** The firm's history as the person may read it (in-tree or the engine route); empty when the engine is off or has none for the day. */
+    /** The firm's history as the person may read it (in-tree or the engine route); empty when the engine
+     * is off or has none for the day; any other refusal propagates coded. */
     Map<String, Object> history(Context c) {
         boolean viaEngine = engine.consumers();                  // R2: the family switch var.consumers.route
         if (viaEngine ? !engine.running() : !svc.running()) {
@@ -72,11 +75,13 @@ final class VarHomeBacktest implements HomeTable {
                 return engine.history(c.person(), "BANK", c.today(), null, n -> views.lensNote(l, n, null));
             }
             return views.history(c.person(), "BANK", c.today());
-        } catch (RuntimeException e) {
-            if (viaEngine) {                                      // the engine path says why the panel is empty
-                org.slf4j.LoggerFactory.getLogger(VarHomeBacktest.class).warn("role Home backtest from the market-risk engine: {}", e.toString());
+        } catch (DrishtiException e) {
+            if (e.errorCode() == ErrorCode.ENTITY_NOT_FOUND || e.errorCode() == ErrorCode.FORBIDDEN) {
+                return Map.of();                                  // no history for the date, or none the person may see: an empty panel
             }
-            return Map.of();                                      // no history for the date, or none the person may see
+            throw e;                                              // any other refusal (DRS-1022 engine blocked, ...) reaches the caller, coded
+        } catch (RuntimeException e) {                            // an uncoded failure is carried as a coded "not available: <reason>"
+            throw new DrishtiException(ErrorCode.ENGINE_BLOCKED, "home backtest not available: " + e.getMessage(), e);
         }
     }
 

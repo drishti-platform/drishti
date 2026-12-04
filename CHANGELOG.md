@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## 2.9.11.i9d (unreleased)
+
+- i9d carry-in: the Home backtest tables (`home_backtest`, `home_backtest_summary`) carry the engine's refusal (DRS-1022 and any other coded one, an uncoded failure as DRS-1022 "home backtest not available: <reason>") to the caller instead of an empty table with a WARN; "no history for the day" and "not allowed" stay empty. GenUI's column-name fit takes its banking words (pnl, exposure, var, notional, cpty ...) from the banking module's `DomainVocabulary` (`columnSynonyms`, `columnAbbreviations`), not from the kernel. GenUI guide section 8 says what a token reads without `genui:use` and what the scope adds.
+
 ## 2.9.11.i9c (unreleased)
 
 

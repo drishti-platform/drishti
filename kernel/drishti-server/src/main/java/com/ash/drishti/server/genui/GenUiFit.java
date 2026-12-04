@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.genui;
 
+import com.ash.drishti.kernel.api.vocabulary.DomainVocabulary;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -37,25 +38,32 @@ final class GenUiFit {
     private static final Set<String> TEXT = Set.of("text", "string", "str", "varchar");
     private static final Map<String, Set<String>> SYNONYMS = new HashMap<>();
     private static final Map<String, String> ABBREVIATIONS = Map.of("previous", "prev", "prior", "prev", "yesterday", "prev",
-            "utilisation", "util", "utilization", "util", "amount", "amt", "number", "num", "quantity", "qty", "counterparty", "cpty",
-            "exposure", "exp");   // domain-strings: generic (column-name synonyms the fit matches on, any domain)
+            "utilisation", "util", "utilization", "util", "amount", "amt", "number", "num", "quantity", "qty");
 
     static {
-        syn("label", "name", "desk", "book", "region", "counterparty", "cpty", "sector", "group", "category", "scenario", "limitname");
-        syn("name", "label", "desk", "book", "counterparty", "cpty", "limitname", "instrument", "issuer", "entity");
-        syn("value", "amount", "amt", "pnl", "exposure", "var", "mtm", "notional", "usd", "total");   // domain-strings: generic (column-name synonyms the fit matches on, any domain)
-        syn("used", "usage", "utilisation", "utilization", "usedamt", "current", "exposure");   // domain-strings: generic (column-name synonyms the fit matches on, any domain)
+        syn("label", "name", "desk", "book", "region", "counterparty", "sector", "group", "category", "scenario");
+        syn("name", "label", "desk", "book", "counterparty", "instrument", "issuer", "entity");
+        syn("value", "amount", "amt", "total");
+        syn("used", "usage", "utilisation", "utilization", "usedamt", "current");
         syn("limit", "lim", "limitamt", "cap", "max");
         syn("date", "day", "asof", "businessdate", "cob", "valuedate", "dt");
-        syn("pnl", "profit", "pl", "profitloss", "dailypnl");
-        syn("exposure", "ead", "mtm", "exp", "exposureusd");   // domain-strings: generic (column-name synonyms the fit matches on, any domain)
         syn("group", "sector", "industry", "country", "region", "desk");
-        syn("var", "valueatrisk", "var99", "var95");   // domain-strings: generic (column-name synonyms the fit matches on, any domain)
-        syn("es", "expectedshortfall", "cvar", "es975");
         syn("headline", "title", "subject", "heading", "summary", "topic");
         syn("source", "publisher", "provider", "origin", "outlet", "agency", "author");
         syn("link", "url", "href", "uri", "permalink");
-        syn("previousvar", "varprev", "prevvar", "varyesterday", "varprior");
+    }
+
+    /** The kernel's generic synonyms and abbreviations with the loaded modules' (the domain words come from {@link DomainVocabulary}). */
+    private record Vocab(Map<String, Set<String>> synonyms, Map<String, String> abbreviations) {
+
+        static Vocab current() {
+            Map<String, Set<String>> syn = new HashMap<>();
+            SYNONYMS.forEach((k, w) -> syn.put(k, new HashSet<>(w)));
+            DomainVocabulary.allColumnSynonyms().forEach((k, w) -> syn.computeIfAbsent(k, x -> new HashSet<>()).addAll(w));
+            Map<String, String> abbr = new HashMap<>(ABBREVIATIONS);
+            abbr.putAll(DomainVocabulary.allColumnAbbreviations());
+            return new Vocab(syn, abbr);
+        }
     }
 
     private GenUiFit() {
@@ -136,6 +144,7 @@ final class GenUiFit {
 
     @SuppressWarnings("unchecked")
     static Fit fit(Map<String, Object> shape, Map<String, Table> callers) {
+        Vocab vocab = Vocab.current();
         Map<String, Map<String, Object>> shapeTables = (Map<String, Map<String, Object>>) shape.get("tables");
         Map<String, Map<String, Object>> shapeValues = (Map<String, Map<String, Object>>) shape.get("values");
         Map<String, Map<String, Object>> outTables = new LinkedHashMap<>();
@@ -166,7 +175,7 @@ final class GenUiFit {
                     boolean isOpt = opt.contains(l);
                     for (Col c : cols) {
                         if (fits(l[1], kind(c.type()))) {
-                            pairs.add(new Pair(affinity(l[0], c.name()), isOpt, l[0], c.name()));
+                            pairs.add(new Pair(affinity(vocab, l[0], c.name()), isOpt, l[0], c.name()));
                         }
                     }
                 }
@@ -225,7 +234,7 @@ final class GenUiFit {
                 }
                 for (Col c : te.getValue().columns()) {
                     if (fits(kind((String) ve.getValue().get("type")), kind(c.type()))) {
-                        vpairs.add(new VPair(affinity(ve.getKey(), c.name()), ve.getKey(), te.getKey(), c.name()));
+                        vpairs.add(new VPair(affinity(vocab, ve.getKey(), c.name()), ve.getKey(), te.getKey(), c.name()));
                     }
                 }
             }
@@ -317,25 +326,25 @@ final class GenUiFit {
                 || local.equals("text") && (caller.equals("date") || caller.equals("datetime"));
     }
 
-    static double affinity(String local, String caller) {
+    private static double affinity(Vocab vocab, String local, String caller) {
         String a = norm(local);
         String b = norm(caller);
         if (a.equals(b)) {
             return 1.0;
         }
-        if (SYNONYMS.getOrDefault(a, Set.of()).contains(b) || SYNONYMS.getOrDefault(b, Set.of()).contains(a)) {
+        if (vocab.synonyms().getOrDefault(a, Set.of()).contains(b) || vocab.synonyms().getOrDefault(b, Set.of()).contains(a)) {
             return 0.8;
         }
         if (!a.isEmpty() && !b.isEmpty() && (b.contains(a) || a.contains(b))) {
             return 0.6;
         }
-        for (String syn : SYNONYMS.getOrDefault(a, Set.of())) {
+        for (String syn : vocab.synonyms().getOrDefault(a, Set.of())) {
             if (b.contains(syn)) {
                 return 0.5;
             }
         }
-        Set<String> lt = parts(local);
-        Set<String> ct = parts(caller);
+        Set<String> lt = parts(vocab, local);
+        Set<String> ct = parts(vocab, caller);
         if (!lt.isEmpty() && !ct.isEmpty()) {
             double share = (double) lt.stream().filter(ct::contains).count() / lt.size();
             return share == 1 ? 0.5 : round(0.3 * share, 3);
@@ -343,13 +352,13 @@ final class GenUiFit {
         return 0.0;
     }
 
-    private static Set<String> parts(String name) {
+    private static Set<String> parts(Vocab vocab, String name) {
         Set<String> out = new TreeSet<>();
         var m = java.util.regex.Pattern.compile("[a-z]+|[0-9]+").matcher(name.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase());
         while (m.find()) {
             String w = m.group();
             if (!Character.isDigit(w.charAt(0))) {
-                out.add(ABBREVIATIONS.getOrDefault(w, w));
+                out.add(vocab.abbreviations().getOrDefault(w, w));
             }
         }
         return out;

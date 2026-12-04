@@ -14,7 +14,7 @@ panels:
   - id: sub
     kind: prose
     title: ""
-    text: "${$.line}\n\n[Help](route:help.home) · [search](route:help?page=search)"
+    text: "${$.line}\n\n[Help](route:help.home) · [search](route:help?page=search)\n\nonly this section · [all of Help](route:help?page=search)"
   - id: groups
     kind: group
     title: ""

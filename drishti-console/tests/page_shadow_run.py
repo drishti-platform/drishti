@@ -31,6 +31,8 @@ import render_harness as H
 from browser_harness import Phases, settled
 
 WIDTH = 1280
+#: the level of a panel's title where the console's own page draws it below its h1 without an h2 (the host's outline, Elements' `panelLevel`): by the shadow's section
+PANEL_LEVEL = {"personal": 3}
 CSP_META = '<meta http-equiv="Content-Security-Policy" content="script-src \'none\'; object-src \'none\'">'
 #: hides the main area (the chrome is what is read) before the read of the shell family's Jinja side
 CHROME_ONLY_JS = "() => { const m = document.querySelector('main#main'); if (m) { m.hidden = true; } }"
@@ -86,13 +88,14 @@ def shadow_page(shadow_vm: dict, chrome_only: bool = False) -> str:
         return "shell"
     if shadow_vm.get("shadowReal"):
         model = shadow_vm.get("shellModel") or {}
-        return "shellpage" if (model.get("section_tabs") or model.get("rail")) else "paint"
+        return "shellpage" if (model.get("section_tabs") or model.get("rail") or (shadow_vm.get("shellPage") or {}).get("breadcrumb")) else "paint"      # the Shell draws the strip and the breadcrumb
     return "library"
 
 
 def measure_capture(browsers, site, capture: dict, shadow_vm: dict, chrome_only: bool = False) -> tuple[list[str], list[str]]:
     """(the gaps, the problems) of one captured page against its shadow ViewModel."""
     key = key_of(capture["template"])
+    panel_level = PANEL_LEVEL.get(str(shadow_vm.get("page", {}).get("section") or "").split(".")[0], 0)
     site.add_vm(key, shadow_vm)
     site.add_console(f"capture-{key}", recorded_html(capture))
     html = capture.get("html") or ""
@@ -100,6 +103,6 @@ def measure_capture(browsers, site, capture: dict, shadow_vm: dict, chrome_only:
 
     async def both():
         return await asyncio.gather(draw(browsers, f"{H.ORIGIN}/render-test/console/capture-{key}.html", False, scope, chrome_only),
-                                    draw(browsers, f"{H.ORIGIN}/render-test/{shadow_page(shadow_vm, chrome_only)}.html?case={key}&design=1&theme=inherit&o={{}}", True, None, chrome_only))
+                                    draw(browsers, f"{H.ORIGIN}/render-test/{shadow_page(shadow_vm, chrome_only)}.html?case={key}&design=1&theme=inherit&o={{}}&pl={panel_level}", True, None, chrome_only))
     jinja, shadow = browsers.run(both())
     return C.diff(jinja, shadow), problems_of(jinja, shadow, scripts_off=True)

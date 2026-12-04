@@ -21,7 +21,6 @@
  "a11y-heading:h4 Relationships",
  "a11y-heading:h4 Risk distribution",
  "a11y-heading:h4 Tree table",
- "a11y-landmark:navigation | Breadcrumb",
  "actions:Create design | False | ",
  "actions:Open as my copy | False | ",
  "controls:input:file | Choose a folder | False | False | False | ",

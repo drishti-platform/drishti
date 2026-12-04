@@ -1,9 +1,6 @@
 [
- "a11y-landmark:navigation | Breadcrumb",
  "controls:input:search | Search Data | False | False | False | ",
  "links:/help/docs-tutorials-15-connect-your-data |  | ",
  "links:/help/docs-tutorials-16-load-your-own-data-into-a-new-lake |  | ",
- "texts:Search Data",
- "texts:all of Help",
- "texts:only this section ·"
+ "texts:Search Data"
 ]

@@ -114,10 +114,17 @@ def shell_model(capture: dict, vm: dict) -> dict:
     from its donor capture (the same chrome the host builds for any page of that section; ``page.section`` names the current tab)."""
     model = capture.get("shell") or {}
     if model.get("section_tabs") or model.get("rail"):
+        if model.get("section_label") is None:
+            from core import menus
+            model = dict(model, section_label=menus.section_label(str(model.get("path") or ""), model.get("section_tabs") or [], model.get("rail") or []))
         return model
     section = str((vm.get("page") or {}).get("section") or "").split(".")[0]
     donor = SECTION_DONORS.get(section)
     if donor:
         import page_capture
-        return (page_capture.captured().get(donor) or {}).get("shell") or model
+        got = (page_capture.captured().get(donor) or {}).get("shell") or model
+        if got.get("section_label") is None and (got.get("section_tabs") or got.get("rail")):       # the host names the strip (core/menus.section_label); a capture made before the field has none
+            from core import menus
+            got = dict(got, section_label=menus.section_label(str(got.get("path") or ""), got.get("section_tabs") or [], got.get("rail") or []))
+        return got
     return model

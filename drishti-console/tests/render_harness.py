@@ -172,7 +172,7 @@ const q = new URLSearchParams(location.search);
 const vm = await (await fetch('/render-test/vm/' + q.get('case') + '.json')).json();
 const V = await E.core.load('drishti-views');
 const paintInto = async (host) => {
-  const handle = V.paint(host, vm, { shadow: false, validate: 'warn', complete: true, headingLevel: 1, links: { href: () => null, route: routeHref, help: (p) => '/help/panels#' + p.kind } });
+  const handle = V.paint(host, vm, { shadow: false, validate: 'warn', complete: true, headingLevel: 1, panelLevel: Number(q.get('pl')) || undefined, links: { href: () => null, route: routeHref, help: (p) => '/help/panels#' + p.kind } });
   await handle.ready;
   window.__handle = handle;
 };

@@ -102,6 +102,29 @@ def shell_html() -> str:
             '<script type="module" src="/render-test/shell.js"></script></body></html>')
 
 
+def shellpage_html() -> str:
+    """A page of a real shadow drawn as a host draws it (i9d lane S1): the Elements ``Shell`` around the painted view, the section tabs where the Shell draws them."""
+    return shell_html().replace('<div id="host"></div>', '<div id="shellhost"></div>').replace("/render-test/shell.js", "/render-test/shellpage.js")
+
+
+#: the page script of the whole page: the Shell part draws the chrome from the captured model and the page's asks (``page:``), the painter draws the body in the
+#: Shell's main region (host ``#host``), with the test route table
+SHELLPAGE_JS = routes_js() + """
+import { render } from '%s';
+const E = window.Drishti.elements;
+const q = new URLSearchParams(location.search);
+const vm = await (await fetch('/render-test/vm/' + q.get('case') + '.json')).json();
+const part = await E.core.loadPart('drishti-views', 'shell');
+const body = document.createElement('div');
+body.id = 'host';
+const routes = { home: '/', approvals: '/approvals', bell: '/inbox', enter: '/t', signIn: '/login', command: '/go?q={q}' };
+window.__shell = new part.Shell(document.getElementById('shellhost'), { model: vm.shellModel, page: vm.shellPage || null, routes: routes, fromParam: 'from', mainId: 'main', main: body });
+window.__handle = render(body, vm, { tables: false, designOn: true, theme: 'inherit', links: { route: routeHref } });
+await window.__handle.ready;
+window.__rendered = true;
+""" % LIB
+
+
 #: the shell family's page script: the Shell part by loadPart, the shadow's model and page asks (the vm's ``shellModel`` and ``shellPage``), no server
 SHELL_JS = """
 const E = window.Drishti.elements;
@@ -122,13 +145,29 @@ TREES_JS = ("(function () { var E = window.Drishti && window.Drishti.elements; i
 # the list values the macros wrote (span[data-drishti-chips]) as chips, as drishti_app.js upgrades them on every console page
 CHIPS_JS = "(function () { var C = window.Drishti && window.Drishti.elements && window.Drishti.elements.core; if (C && C.upgradeChips) { C.upgradeChips(document); } })();"
 
-HARNESS_JS = """
+#: the test route table (i9d lane S1): the pages a real shadow Sutra links to by name (a ``RouteRef``), as the console addresses them. It mirrors Drishti.ROUTES
+#: (drishti_app.js) and names the console pages the Sutras reach; an argument not written into the address (``{name}``) is appended as a query
+ROUTES = {
+    "entity": "/v/{kind}/{id}", "board": "/genui/boards/{id}", "boards": "/genui/boards", "ask": "/genui/ask", "search": "/search", "home": "/home",
+    "help": "/help/{page}", "command": "/go",
+}
+ROUTES_JS = ("const ROUTES = %s;\n"
+             "const routeHref = (ref) => { const path = ROUTES[ref && ref.route]; if (!path) { return null; } const a = Object.assign({}, ref.args || {}); const q = new URLSearchParams();\n"
+             "  let at = path.replace(/\\{(\\w+)\\}/g, (m, k) => { const v = a[k]; delete a[k]; return v == null ? '' : encodeURIComponent(v); });\n"
+             "  Object.keys(a).forEach((k) => q.set(k, a[k])); const s = q.toString(); return at + (s ? '?' + s : ''); };\n")
+
+
+def routes_js() -> str:
+    return ROUTES_JS % json.dumps(ROUTES)
+
+
+HARNESS_JS = routes_js() + """
 import { render } from '%s';
 const q = new URLSearchParams(location.search);
 const vm = await (await fetch('/render-test/vm/' + q.get('case') + '.json')).json();
 const opts = JSON.parse(q.get('o') || '{}');
 const host = document.getElementById('host');
-window.__handle = render(host, vm, Object.assign({ tables: false, designOn: q.get('design') === '1', theme: q.get('theme') || 'inherit' }, opts));
+window.__handle = render(host, vm, Object.assign({ tables: false, designOn: q.get('design') === '1', theme: q.get('theme') || 'inherit', links: { route: routeHref } }, opts));
 await window.__handle.ready;
 window.__rendered = true;
 """ % LIB
@@ -156,7 +195,7 @@ class Site:
     """The made-up origin: static files from web/static, test pages and ViewModels from memory; every request is recorded."""
 
     def __init__(self):
-        self.pages: dict[str, str] = {"/render-test/library.html": library_html(), "/render-test/csp.js": CSP_JS, "/render-test/trees.js": TREES_JS, "/render-test/chips.js": CHIPS_JS, "/render-test/harness.js": HARNESS_JS, "/render-test/shell.html": shell_html(), "/render-test/shell.js": SHELL_JS,
+        self.pages: dict[str, str] = {"/render-test/library.html": library_html(), "/render-test/csp.js": CSP_JS, "/render-test/trees.js": TREES_JS, "/render-test/chips.js": CHIPS_JS, "/render-test/harness.js": HARNESS_JS, "/render-test/shell.html": shell_html(), "/render-test/shell.js": SHELL_JS, "/render-test/shellpage.html": shellpage_html(), "/render-test/shellpage.js": SHELLPAGE_JS,
                                      "/render-test/page.css": "body { margin: 0; }", "/render-test/lab.html": LAB_HTML, "/render-test/lab.js": LAB_JS}
         self.requests: list[str] = []
 

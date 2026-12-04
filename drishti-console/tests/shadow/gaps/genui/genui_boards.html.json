@@ -1,6 +1,9 @@
 [
- "a11y-heading:h1 My boards",
  "a11y-landmark:region | My boards",
- "links:/genui/boards/b1 |  | ",
- "links:/genui/boards/b2 |  | "
+ "actions:Delete | False | ",
+ "texts:Changed",
+ "texts:Delete",
+ "texts:Life",
+ "texts:Reads",
+ "texts:Version"
 ]

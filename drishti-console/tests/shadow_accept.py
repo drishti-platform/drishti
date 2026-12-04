@@ -54,7 +54,7 @@ def build() -> list[dict]:
     out = []
     for fam, page, gap in G.load():
         _cause, closer, group = G.tag(fam, page, gap)
-        if closer == G.ACCEPT and not group.startswith(NOT_ACCEPTED):
+        if closer == G.ACCEPT and not group.startswith(NOT_ACCEPTED) and group.startswith(tuple(REASONS)):   # only the groups the owner named
             stem = next(f.stem for f in (C.GAPS / fam).glob("*.json") if G.re.sub(r"\.html\.json$|\.json$", "", f.name) == page)   # the gap file's own name
             out.append({"family": fam, "page": stem, "gap": gap, "date": DATE, "by": "owner", "reason": reason_of(group)})
     return out

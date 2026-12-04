@@ -1,0 +1,31 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: my-boards
+version: 1
+libraries: [core@1]
+title: { id: "'My boards'" }
+page:
+  title: "My boards"
+  section: genui
+  breadcrumb: [ { label: My boards } ]
+panels:
+  - id: sub
+    kind: prose
+    title: ""
+    text: "Views generated for you and kept private to you. Ephemeral ones expire; Keep one to stop that."
+  - id: failed
+    kind: alert
+    when: "$.failure"
+    is: error
+    text: "Your boards could not be listed: ${$.failure.code} ${$.failure.detail}"
+  - id: none
+    kind: prose
+    title: ""
+    when: "!$.failure && count($.boards) == 0"
+    text: "You have no boards."
+  - id: boards
+    kind: group
+    title: ""
+    each: "$.boards"
+    panels:
+      - { id: board, kind: prose, title: "", text: "[${@.name}](route:board?id=${@.id}) ${@.version} ${@.when} ${@.life_text} ${@.reads_text}" }

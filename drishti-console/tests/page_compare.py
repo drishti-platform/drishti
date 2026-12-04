@@ -97,6 +97,7 @@ NORMALISE = {
     "console-chrome": "a one-character text of the console's own affordances (its help '?'), and the dash of an empty cell: the painter prints a dash itself",
     "drill-count": "a drill-down row's count of children ('2 ▸'): the console's affordance; the painter opens the row by a click",
     "timings": "a measured duration of a graph's own layout or frame ('layout layered in 2 ms'): it differs on every draw, both sides read it as 'N ms'",
+    "named-landmark": "an UNNAMED form or search landmark on the Jinja page is matched by the same role WITH a name on the painted side: a name is better for accessibility, so it is no gap (the comparison of landmarks)",
     "inactive-words": "an inactive cell: the console adds the words 'not active' for a screen reader, the painter says it with the tone",
 }
 
@@ -137,8 +138,9 @@ def diff(jinja: dict, shadow: dict) -> list[str]:
         elif not any(r in ("status", "alert", "live") and words.lower() in w.lower() for r, w in sh_states):
             gaps.append(f"states-role:{role} | {words[:100]}")
     sh_land = {tuple(x) for x in shadow["a11y"]["landmarks"]}
+    sh_roles = {r for r, _n in sh_land}
     for item in dict.fromkeys(tuple(x) for x in jinja["a11y"]["landmarks"]):
-        if item not in sh_land:
+        if item not in sh_land and not (item[0] in ("form", "search") and not item[1] and item[0] in sh_roles):     # NORMALISE "named-landmark"
             gaps.append(f"a11y-landmark:{_key(item)[:100]}")
     sh_head = {(lv, t.lower()) for lv, t in shadow["a11y"]["headings"]}
     for lv, t in dict.fromkeys(tuple(x) for x in jinja["a11y"]["headings"]):

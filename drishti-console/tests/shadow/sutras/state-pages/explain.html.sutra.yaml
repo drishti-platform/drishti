@@ -1,0 +1,14 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: explain-page
+version: 1
+libraries: [core@1]
+title: { id: "'explaining…'" }
+page:
+  title: "Explain"
+  chrome: full
+panels:
+  - id: explain
+    kind: prose
+    title: "Explain"
+    text: "One number's four parts at once: formula, inputs and lineage, why it moved, workbook.\n\n[Back to the screen](route:home)"

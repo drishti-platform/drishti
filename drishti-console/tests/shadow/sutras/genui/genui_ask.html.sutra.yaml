@@ -1,0 +1,36 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: ask
+version: 1
+libraries: [core@1]
+title: { id: "'Generated view'" }
+page:
+  title: "Generated view"
+  section: genui
+  breadcrumb: [ { label: Generated view } ]
+panels:
+  - id: sub
+    kind: prose
+    title: ""
+    text: "opened in place of the page you were on; Back returns to it"
+  - id: asked
+    kind: prose
+    title: ""
+    when: "$.question"
+    text: "Asked: “${$.question}”"
+  - id: composing
+    kind: alert
+    when: "$.question && $.auto"
+    is: info
+    text: "Composing a view from the data you may read; the server checks it before you see it…"
+  - id: cost
+    kind: alert
+    when: "$.question && !$.auto"
+    is: info
+    text: "Asking runs the model as you and may cost money. Nothing has been asked yet."
+    links: [ { label: Ask, link: { route: ask, args: { q: "$.question" } } } ]
+  - id: empty
+    kind: alert
+    when: "!$.question"
+    is: needs-args
+    text: "Type ask and your question in the command line, for example ask VaR by desk for the last 10 days vs limit."

@@ -368,12 +368,13 @@
     }
     function head(sh) {
       const doc = sh.doc, page = sh.page || {}, crumbs = list(page.breadcrumb).filter((c) => c && c.label), tools = list(page.tools).filter((a) => a && a.label);
-      if (!crumbs.length && !tools.length) { return null; }
+      const title = typeof page.title === 'string' ? page.title.trim() : '';
+      if (!crumbs.length && !tools.length && !title) { return null; }
       const trail = crumbs.length ? h(doc, 'nav', { cls: 'dsh-crumbs', attrs: { 'aria-label': sh.say('shCrumbs') } }, [h(doc, 'ol', {}, crumbs.map((c, i) => {
         const last = i === crumbs.length - 1, kids = [sh.icon(c.icon, true), c.label];
         return h(doc, 'li', { attrs: { 'aria-current': last ? 'page' : null } }, [!last && c.link ? sh.routeLink(c.link, kids) : h(doc, 'span', {}, kids)]);
       }))]) : null;
-      return h(doc, 'div', { cls: 'dsh-head' }, [trail, tools.length ? h(doc, 'div', { cls: 'dsh-htools', attrs: { role: 'group', 'aria-label': sh.say('shTools') } }, tools.map((a) => headTool(sh, a))) : null]);
+      return h(doc, 'div', { cls: 'dsh-head' }, [trail, title ? h(doc, 'h1', { cls: 'dsh-title', text: title }) : null, tools.length ? h(doc, 'div', { cls: 'dsh-htools', attrs: { role: 'group', 'aria-label': sh.say('shTools') } }, tools.map((a) => headTool(sh, a))) : null]);
     }
     function footer(sh) {
       const doc = sh.doc, F = sh.m.footer || {}, b = sh.m.brand || {}, name = F.name || b.product || '', fine = [F.fine || b.copyright, F.notice].filter(Boolean).join(' · ');

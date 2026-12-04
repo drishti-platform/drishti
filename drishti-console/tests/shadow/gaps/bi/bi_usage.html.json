@@ -1,9 +1,4 @@
 [
- "a11y-heading:h1 BI usage",
- "a11y-heading:h2 Busiest readers",
- "a11y-heading:h2 By model",
- "a11y-heading:h2 Other BI actions",
- "a11y-heading:h2 Python on the server",
  "a11y-heading:h2 The engine",
  "a11y-landmark:navigation | Administration",
  "actions:duckdb · live tables, transforms, limits and connector pools | False | ",

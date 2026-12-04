@@ -107,3 +107,33 @@ rest of the page is host kinds).
 2. The Shell part and the `page:` block (cause 1, 5, 7): the section tabs alone are 270 gaps, and the whole shell family.
 3. Host kind manifests (cause 9): the tool pages' skeleton and text alternatives.
 4. Server data: none found. No gap in this set asks for a datum the server does not already give.
+
+## Real shadows: measured after lane S1 (2026-12-04)
+
+Every page family but the entity view is now a real level 1.4 Sutra under `drishti-console/tests/shadow/sutras/<family>/`, compiled and bound by the Rachana runtime bundle
+(`shadow_compile.mjs`, `shadow_sutra.py`) over the captured context, drawn by the Elements painter (`headingLevel: 1`, the test route table in `render_harness.ROUTES`) and,
+for Admin and BI pages, inside the Elements `Shell` (the comparison reads the Shell's column, so section tabs and breadcrumb count; `page_compare.EXTRACT_JS`). The entity view's
+shadow is the ViewModel the console's Sutra produced, drawn by the console renderer with the host's `links.help` (Elements be0bbdc) through a test-served copy of `drishti_screen.js`.
+Gaps now: 639 (was 1,388): admin 9, auth-embed 3, banking 8, bi 22, build-designer 341 (297 are owner-accepted tool surface), entity-view 180, genui 10, help 12, personal 18,
+state-pages 9, terminal-lists 27; 308 accepted.
+
+### Real painter fixes (Elements draws it differently; another lane fixes them there)
+
+| # | What the Jinja page has and the painted Sutra lacks | Where it shows |
+|---|---|---|
+| P1 | A panel with no title is drawn with its id as a heading (`title: ""` is the same as none): extra headings and a poorer outline, and a heading of a group's inner panel at h3 where the page has none | every shadow with prose panels |
+| P2 | The Shell's `nav.dsh-tabs` carries no accessible name ("Administration"), and the breadcrumb's name differs ("Breadcrumb") | admin, bi, banking, help, personal |
+| P3 | A search form is not a `role=search` landmark when it is a painted control (strip control) | admin users, scopes, help, terminal search |
+| P4 | Control labels and required marks: the painter draws `search` and `date` strip controls as other inputs (type text, not search/date), a form field's `required` and text/boolean kinds (checkbox for `bool`, a text input for an enum written as options) | terminal search, personal reports, auth login |
+| P5 | An empty table draws no column headers (the console draws them); an empty `record-list` says "No data available" | admin tokens, scopes, bi usage, bi runs |
+| P6 | Row and header actions with a disabled reason (Delete not on yourself) and a button on a panel's alert (Ask, Open the lens, Print) | admin users, genui ask, state pages |
+| P7 | A panel's group title at the level the page uses (h2 for a group of tables, h3 for a table inside) and the group `each` heading levels (nested groups draw h3/h4) | build home, form index, help section, personal |
+| P8 | Entity pages: headings follow the painter's default (h2 title, h3 panels) while the shadow pages ask `headingLevel: 1`; the 180 remaining gaps are the grid tools (R3), chart words (R4), state words, provenance links and mnemonic chips already listed above | entity-view |
+
+### Language and library gaps found while writing the Sutras (not painter)
+
+- A route link cannot sit in a table cell (`link: {route}` is accepted only in a breadcrumb, an alert, an image and a prose address), so help pages use a prose list, and two links in one cell (a guide and its tutorial) cannot be expressed.
+- A route address has no fragment (`/alerts#measure`, `/reports#subscriptions`, `/build/new#examples`): those links stay gaps.
+- Core has no host panel kind, so a tool surface (designer intake, VaR report pack and sheet, explain) is prose naming it; the owner accepted the designer intake and the BI runs tables.
+- `join`, `string` and `string_agg` are not in the core function set: lists of links are made by `group each`, not by one expression.
+- The "Continue where you left off" tiles of the Build home read the console route's recent items, which the captured context does not hold.

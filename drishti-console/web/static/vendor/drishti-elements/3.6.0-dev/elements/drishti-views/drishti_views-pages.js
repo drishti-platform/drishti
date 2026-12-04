@@ -203,13 +203,13 @@
     var h = __lib("drishti-core").h, formatCount = __lib("drishti-core").formatCount;
     var say = __lib("drishti-views").say, MAX_NESTING = __lib("drishti-views").MAX_NESTING;
     function groupKind(body, panel, ctx) {
-      const doc = ctx.doc, d = panel.data || {}, depth = (ctx.depth || 0) + 1, inner = Object.assign(Object.create(ctx), { depth: depth });
+      const doc = ctx.doc, d = panel.data || {}, depth = (ctx.depth || 0) + 1, hl = ctx.hl || 3;
       const layout = ['stack', 'columns', 'grid'].indexOf(d.layout) >= 0 ? d.layout : 'stack';
       const frames = [], box = h(doc, 'div', { cls: 'dv-group dv-group-' + layout, attrs: { 'data-drawn': '' } });
       (Array.isArray(d.groups) ? d.groups : []).forEach((g, i) => {
         if (!g || typeof g !== 'object') { return; }
-        const hid = ctx.uid('g-' + panel.id + '-' + i), sec = h(doc, 'section', { cls: 'dv-group-item', attrs: { 'aria-labelledby': g.title ? hid : null, role: g.title ? 'group' : null } });
-        if (g.title) { sec.appendChild(h(doc, 'h4', { cls: 'dv-group-title', text: String(g.title), attrs: { id: hid } })); }
+        const inner = Object.assign(Object.create(ctx), { depth: depth, hl: hl + (g.title ? 2 : 1) }), hid = ctx.uid('g-' + panel.id + '-' + i), sec = h(doc, 'section', { cls: 'dv-group-item', attrs: { 'aria-labelledby': g.title ? hid : null, role: g.title ? 'group' : null } });
+        if (g.title) { sec.appendChild(h(doc, 'h' + Math.min(6, hl + 1), { cls: 'dv-group-title', text: String(g.title), attrs: { id: hid } })); }
         const grid = h(doc, 'div', { cls: 'dv-group-panels' });
         (Array.isArray(g.panels) ? g.panels : []).forEach((p) => {
           if (!p || typeof p !== 'object') { return; }

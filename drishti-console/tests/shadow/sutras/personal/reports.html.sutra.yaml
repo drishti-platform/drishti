@@ -1,0 +1,65 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: reports-and-subscriptions
+version: 1
+libraries: [core@1]
+title: { id: "'Reports and subscriptions'" }
+page:
+  title: "Reports and subscriptions"
+  section: personal.reports
+  breadcrumb: [ { label: Reports and subscriptions } ]
+controls:
+  - { id: find, kind: search, label: Find a report, placement: strip }
+panels:
+  - id: intro
+    kind: prose
+    title: ""
+    text: "Everything that runs for you on a schedule, in one list. A scheduled report is a search, run as you and delivered as a CSV or JSON Lines file: to the server's reports folder, or posted to a webhook your administrator allows. A subscription is a BI report, page or visual, or a view, sent by email on a schedule (or after the day's data lands), rendered for each recipient with their own masks and row rules. Press Subscribe on a report or a view to make one.\n\n[My subscriptions](route:reports) · [My alerts](route:alerts)${$.bi_on ? ' · [BI reports and boards](route:bi.catalogue?kind=report)' : ''}${$.is_admin ? ' · [All subscriptions](route:reports.all) · [All alerts](route:alerts.all)' : ''}"
+  - id: msg
+    kind: alert
+    when: "$.msg"
+    is: info
+    text: "${$.msg}"
+  - id: error
+    kind: alert
+    when: "$.error"
+    is: error
+    text: "${$.error}"
+  - id: rows
+    kind: table
+    title: "Your reports and subscriptions"
+    rows: "$.items"
+    empty: "None yet. Make a scheduled report below, press Schedule… on a search, or press Subscribe on a BI report or a view."
+    columns:
+      - { label: Name, bind: "@.name", sub: "${@.kind_text}" }
+      - { label: What, bind: "@.what", sub: "${@.note}" }
+      - { label: When, bind: "@.when" }
+      - { label: To, bind: "@.to", sub: "${@.to_note}" }
+      - { label: Next run (UTC), bind: "@.next_text" }
+      - { label: Last run, bind: "@.last_text" }
+    actions:
+      - { id: everyone, label: "Everyone's subscriptions", requires: admin, do: [ { host: reports.all } ] }
+    row-actions:
+      - { id: run, label: Run now, do: [ { host: reports.run, with: { base: "@.base" } } ] }
+      - { id: pause, label: Pause, do: [ { host: reports.pause, with: { base: "@.base" } } ] }
+      - { id: delete, label: Delete, tone: bad, do: [ { host: reports.delete, with: { base: "@.base" } } ] }
+  - use: core/entry-form@1
+    as: report
+    with:
+      title: New report, or change one (same name)
+      submit-label: Save report
+      fields:
+        - { id: name, label: Name, required: true }
+        - { id: query, label: Search, required: true }
+        - { id: schedule, label: When, required: true }
+        - { id: date, label: Data for, type: enum, options: [ the current business day, the business day before ] }
+        - { id: deliver, label: Deliver to, type: enum, options: [ the reports folder, a webhook ] }
+        - { id: format, label: Format, type: enum, options: [ CSV, JSON Lines (one entity a line) ] }
+        - { id: webhook, label: Webhook URL (if a webhook) }
+        - { id: enabled, label: Active, type: bool }
+    on:
+      submit: [ { host: reports.save, with: { values: event.values } } ]
+  - id: when
+    kind: prose
+    title: ""
+    text: "When: daily HH:MM, weekdays HH:MM, business-days HH:MM (skips holidays), hourly, or cron and six fields (a subscription also takes weekly mon HH:MM, monthly 1|last HH:MM, each with business after it to move off a holiday, and after-load). Times are in the business-date zone. Email delivery needs SMTP settings on the server."

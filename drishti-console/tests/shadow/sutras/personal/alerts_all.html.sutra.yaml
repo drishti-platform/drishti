@@ -1,0 +1,62 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: all-alerts
+version: 1
+libraries: [core@1]
+title: { id: "'All alerts'" }
+page:
+  title: "All alerts"
+  section: personal.alerts
+  breadcrumb: [ { label: All alerts } ]
+panels:
+  - id: intro
+    kind: prose
+    title: ""
+    text: "Every person's alerts on numbers, and the board tiles that tell the people who read their board. Pause or remove any of them. You see names, states and the words of each message, which hold only what the person it was sent to may see; you do not see anyone's numbers by being here.\n\n[My alerts](route:alerts)"
+  - id: msg
+    kind: alert
+    when: "$.msg"
+    is: info
+    text: "${$.msg}"
+  - id: people
+    kind: table
+    title: "People's alerts"
+    rows: "$.people_rows"
+    empty: "Nobody has made an alert on a number yet."
+    columns:
+      - { label: Owner, bind: "@.owner" }
+      - { label: Name, bind: "@.name" }
+      - { label: Watching, bind: "@.label" }
+      - { label: Tell when, bind: "@.describe" }
+      - { label: Look, bind: "@.mode" }
+      - { label: State, bind: "@.standing" }
+      - { label: Last, bind: "@.last_text" }
+    row-actions:
+      - { id: pause, label: Pause, do: [ { host: alerts.pause, with: { id: "@.id" } } ] }
+      - { id: delete, label: Delete, tone: bad, do: [ { host: alerts.delete, with: { id: "@.id" } } ] }
+  - id: boards
+    kind: table
+    title: "Board tiles that notify"
+    rows: "$.board_rows"
+    empty: "No published board has a tile with notify. Add notify: true to a tile's alert in the board's YAML."
+    columns:
+      - { label: Board, bind: "@.board" }
+      - { label: Tile, bind: "@.title" }
+      - { label: Tells when, bind: "@.describe" }
+      - { label: Look, bind: "@.mode" }
+      - { label: Told now, bind: "@.active" }
+      - { label: Latest, bind: "@.latest" }
+  - id: platform
+    kind: prose
+    title: "Platform alerts ${$.open_count} open"
+    text: "${$.platform_text}"
+  - id: open
+    kind: table
+    title: ""
+    when: "$.open_count > 0"
+    rows: "$.open_rows"
+    columns:
+      - { label: Opened, bind: "@.opened" }
+      - { label: Severity, bind: "@.severity" }
+      - { label: Rule, bind: "@.rule" }
+      - { label: Summary, bind: "@.summary" }

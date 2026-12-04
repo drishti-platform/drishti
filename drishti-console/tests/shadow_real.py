@@ -133,6 +133,51 @@ def _help_section(rec: dict, cap: dict) -> dict:
     return rec
 
 
+def _reports(rec: dict, cap: dict) -> dict:
+    inputs = (cap.get("shell") or {}).get("inputs") or {}
+    rec["is_admin"] = bool((inputs.get("me") or {}).get("is_admin"))
+    rec["bi_on"] = bool((inputs.get("bi_me") or {}).get("enabled"))
+    items = []
+    for r in rec.get("rows") or []:
+        last = (r.get("runs") or [None])[0]
+        nxt = r.get("next") or ("after a data load" if "after-load" in (r.get("when") or "") else "—")
+        items.append({"name": r.get("name"), "kind_text": ("subscription" if r.get("kind") == "subscription" else "report") + ("" if r.get("enabled") else " · paused"),
+                      "what": r.get("what"), "note": r.get("note"), "when": r.get("when"), "to": r.get("to"), "to_note": r.get("to_note"), "base": r.get("base"),
+                      "next_text": nxt[:16].replace("T", " "), "last_text": f"{last['status']} {last['at'][:16].replace('T', ' ')}" if last else "—"})
+    rec["items"] = items
+    return rec
+
+
+def _alerts_all(rec: dict) -> dict:
+    pf = rec.get("platform") or {}
+    rec["people_rows"] = [{"id": a.get("id"), "owner": a.get("owner"), "name": a.get("name"), "label": a.get("label"), "describe": a.get("describe"),
+                           "mode": (a.get("trigger") or {}).get("mode", ""), "standing": a.get("standing"), "last_text": (a.get("last") or {}).get("action") or "—"}
+                          for a in rec.get("items") or []]
+    rec["board_rows"] = [{"board": (b.get("board") or {}).get("board"), "title": b.get("title"), "describe": b.get("describe"), "mode": (b.get("trigger") or {}).get("mode", ""),
+                          "active": str(b.get("activeFor")), "latest": "—"} for b in rec.get("boards") or []]
+    opened = pf.get("open") or []
+    rec["open_count"] = len(opened)
+    rec["open_rows"] = [{"opened": o.get("openedAt", "")[:16].replace("T", " "), "severity": o.get("severity"), "rule": o.get("rule"), "summary": o.get("summary")} for o in opened]
+    if not pf.get("enabled"):
+        rec["platform_text"] = "The platform alert rules are off on this server (drishti.metrics.alerts.enabled)."
+    else:
+        rec["platform_text"] = (f"The rules of {pf.get('file', '')}, read against this server's own meters" + (f" ({pf['member']})" if pf.get("member") else "")
+                                + ". Acknowledge, snooze or assign an open one on Alerts." + ("" if opened else " None open."))
+    return rec
+
+
+def _boards(rec: dict) -> dict:
+    for b in rec.get("boards") or []:
+        b["life_text"] = "Kept" if b.get("kept") else b.get("expires", "")
+        b["reads_text"] = ", ".join(b.get("tables") or [])
+    return rec
+
+
+def _embed(rec: dict, cap: dict) -> dict:
+    rec["product"] = ((cap.get("shell") or {}).get("brand") or {}).get("product", "")
+    return rec
+
+
 SYNTAX = ("<mnemonic> <start of an id or a name> lists what it names (MX-2*0: * is any text) · <mnemonic> <field>=<value> lists by value · case never "
           "matters · one match opens at once. <mnemonic> [where] <condition> [order by <field> [desc]] [limit N] · fields by name or path (COUNTERPARTY, "
           "LEGS[0].NOTIONAL) · = != < <= > >= · and or not · contains · startswith · amounts 250k 1.5m 2bn. It follows the date in the top bar.")
@@ -149,6 +194,15 @@ PAGES = {
     "terminal/var_reports.html": ("banking", None),
     "help/index.html": ("help", _help_index),
     "help/section.html": ("help", _help_section),
+    "reports.html": ("personal", _reports),
+    "alerts_all.html": ("personal", _alerts_all),
+    "confirm_post.html": ("state-pages", None),
+    "terminal/notfound.html": ("state-pages", None),
+    "explain.html": ("state-pages", None),
+    "genui/boards.html": ("genui", _boards),
+    "genui/ask.html": ("genui", None),
+    "auth/login.html": ("auth-embed", None),
+    "embed/sign_in.html": ("auth-embed", _embed),
     "terminal/search.html": ("terminal-lists", _search),
     "terminal/form_index.html": ("terminal-lists", None),
 }

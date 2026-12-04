@@ -60,7 +60,7 @@ export class PanelFrame {
     this.ctx = ctx;
     this.id = String(panel.id);
     const doc = ctx.doc, hid = ctx.uid('h-' + this.id);
-    this.title = h(doc, 'h3', { cls: 'dv-panel-title', attrs: { id: hid } });
+    this.title = h(doc, 'h' + Math.min(6, ctx.hl || 3), { cls: 'dv-panel-title', attrs: { id: hid } });
     this.tags = h(doc, 'span', { cls: 'dv-panel-tags' });
     this.acts = h(doc, 'span', { cls: 'dv-panel-acts', attrs: { hidden: '' } });
     this.head = h(doc, 'header', { cls: 'dv-panel-h' }, [this.title, this.tags, this.acts]);
@@ -74,6 +74,16 @@ export class PanelFrame {
     this.instance = null;
     this.panel = null;
     this.draw(panel);
+  }
+
+  /** Moves the panel's title to heading level n (a panel inside a section or a group sits one below it). */
+  level(n) {
+    const t = this.title, tag = 'h' + Math.min(6, n);
+    if (t.localName === tag) { return; }
+    const nt = h(this.ctx.doc, tag, { cls: 'dv-panel-title', attrs: { id: t.id } });
+    while (t.firstChild) { nt.appendChild(t.firstChild); }
+    t.replaceWith(nt);
+    this.title = nt;
   }
 
   /** The bulk bar's count and buttons follow the selection (n rows selected). */
@@ -113,10 +123,13 @@ export class PanelFrame {
     this.clearBody();
     const m = ctx.messages;
     if (state === 'error') {
-      this.body.appendChild(stateBlock(doc, 'error', { text: say(m, 'error'), detail: panel.error }));
+      this.body.appendChild(stateBlock(doc, 'error', { text: say(m, 'noData'), detail: say(m, 'errorShape') }));
+      this.body.firstChild.title = panel.error;
+      this.body.firstChild.appendChild(h(doc, 'span', { cls: 'drishti-state-detail', text: panel.error }));      // the producer's own words, after the server-drawn ones
     } else if (state === 'denied') {
-      const b = stateBlock(doc, 'empty', { text: say(m, 'denied'), detail: panel.denied });
+      const why = String(panel.denied), b = stateBlock(doc, 'empty', { text: why.charAt(0).toUpperCase() + why.slice(1) });
       b.setAttribute('data-state', 'denied');
+      b.appendChild(doc.createTextNode(' '));
       b.appendChild(h(doc, 'span', { cls: 'dv-denied-why', text: say(m, deniedKey(panel.denied)) }));      // why, in words, by the reason
       this.body.appendChild(b);
     } else if (state === 'waiting') {
@@ -169,6 +182,8 @@ export class PanelFrame {
   headTags(panel) {
     const doc = this.ctx.doc, m = this.ctx.messages, t = this.tags;
     while (t.firstChild) { t.removeChild(t.firstChild); }
+    const hp = this.ctx.helpHref(panel), name = String(panel.title || this.id);
+    if (hp) { t.appendChild(h(doc, 'a', { cls: 'dv-help', text: '?', attrs: { href: hp, 'aria-label': say(m, 'panelHelp', { title: name }), title: say(m, 'panelHelp', { title: name }) } })); }
     if (panel.code) { t.appendChild(h(doc, 'span', { cls: 'dv-code', text: String(panel.code) })); }
     if (panel.key) { t.appendChild(h(doc, 'kbd', { cls: 'dv-key', text: String(panel.key) })); }
     if (panel.inferred === true) { t.appendChild(h(doc, 'span', { cls: 'dv-tag', text: say(m, 'inferred'), attrs: { title: panel.explanation || null } })); }

@@ -88,6 +88,16 @@ def console_html(vm: dict, theme: str = "", design_on: bool = True) -> str:
     return f'<!DOCTYPE html><html lang="en"{t}><head><meta charset="utf-8"><title>console</title>{links}{resize}</head><body class="terminal">{view}{scripts}</body></html>'
 
 
+def shadow_library_html() -> str:
+    """The library page of the shadow comparison of the entity family: the same console renderer, served from ``/static-shadow/`` where ``drishti_screen.js`` hands the
+    painter the options a host gives it (``headingLevel: 1`` and ``links.help``, Elements be0bbdc). Test only: the console's own file is not changed."""
+    return library_html().replace("/render-test/harness.js", "/render-test/shadow-harness.js")
+
+
+#: what the shadow comparison's host adds to the painter's options (the console's renderer passes neither yet)
+SHADOW_OPTIONS_JS = ("const SHADOW_OPTIONS = (o) => Object.assign({}, o, { links: Object.assign({}, o.links, { help: (p) => '/help/panels#' + p.kind }) });\n")
+
+
 def library_html() -> str:
     return ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>library</title><link rel="stylesheet" href="/render-test/page.css"></head><body>'
             '<div id="host"></div><script src="/render-test/csp.js"></script><script type="module" src="/render-test/harness.js"></script></body></html>')
@@ -127,7 +137,7 @@ CHIPS_JS = "(function () { var C = window.Drishti && window.Drishti.elements && 
 ROUTES = {
     "entity": "/v/{kind}/{id}", "board": "/genui/boards/{id}", "boards": "/genui/boards", "ask": "/genui/ask", "search": "/search", "home": "/home",
     "help": "/help/{page}", "command": "/go",
-    "build": "/build", "build.new": "/build/new", "form": "/form/{pack}", "admin": "/admin", "admin.audit": "/admin/audit", "help.home": "/help", "help.section": "/help/section/{id}", "about": "/about", "admin.bi": "/admin/bi", "admin.bi.usage": "/admin/bi/usage", "approvals": "/approvals", "account": "/account", "reports": "/reports", "export.csv": "/export/search.csv", "export.jsonl": "/export/search.jsonl",
+    "build": "/build", "build.new": "/build/new", "form": "/form/{pack}", "admin": "/admin", "admin.audit": "/admin/audit", "alerts": "/alerts", "alerts.all": "/alerts/all", "reports.all": "/reports/all", "bi.catalogue": "/bi/catalogue", "terminal": "/t", "help.home": "/help", "help.section": "/help/section/{id}", "about": "/about", "admin.bi": "/admin/bi", "admin.bi.usage": "/admin/bi/usage", "approvals": "/approvals", "account": "/account", "reports": "/reports", "export.csv": "/export/search.csv", "export.jsonl": "/export/search.jsonl",
 }
 ROUTES_JS = ("const ROUTES = %s;\n"
              "const routeHref = (ref) => { const path = ROUTES[ref && ref.route]; if (!path) { return null; } const a = Object.assign({}, ref.args || {}); const q = new URLSearchParams();\n"
@@ -160,7 +170,7 @@ const q = new URLSearchParams(location.search);
 const vm = await (await fetch('/render-test/vm/' + q.get('case') + '.json')).json();
 const V = await E.core.load('drishti-views');
 const paintInto = async (host) => {
-  const handle = V.paint(host, vm, { shadow: false, validate: 'warn', complete: true, links: { href: () => null, route: routeHref } });
+  const handle = V.paint(host, vm, { shadow: false, validate: 'warn', complete: true, headingLevel: 1, links: { href: () => null, route: routeHref, help: (p) => '/help/panels#' + p.kind } });
   await handle.ready;
   window.__handle = handle;
 };
@@ -194,6 +204,9 @@ window.__rendered = true;
 """ % LIB
 
 
+SHADOW_HARNESS_JS = HARNESS_JS.replace("/static/render/", "/static-shadow/render/")
+
+
 LAB_HTML = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>lab</title><link rel="stylesheet" href="/render-test/page.css"></head><body>'
             '<div id="host"></div><script src="/render-test/csp.js"></script><script type="module" src="/render-test/lab.js"></script></body></html>')
 # the lab page: the library's module and its parts on window, every drishti:* event recorded, window.open counted (never called in place)
@@ -216,7 +229,7 @@ class Site:
     """The made-up origin: static files from web/static, test pages and ViewModels from memory; every request is recorded."""
 
     def __init__(self):
-        self.pages: dict[str, str] = {"/render-test/library.html": library_html(), "/render-test/csp.js": CSP_JS, "/render-test/trees.js": TREES_JS, "/render-test/chips.js": CHIPS_JS, "/render-test/harness.js": HARNESS_JS, "/render-test/shell.html": shell_html(), "/render-test/shell.js": SHELL_JS, "/render-test/shellpage.html": shellpage_html(), "/render-test/shellpage.js": SHELLPAGE_JS, "/render-test/paint.html": paint_html(), "/render-test/paint.js": PAINT_PAGE_JS,
+        self.pages: dict[str, str] = {"/render-test/library.html": library_html(), "/render-test/csp.js": CSP_JS, "/render-test/trees.js": TREES_JS, "/render-test/chips.js": CHIPS_JS, "/render-test/harness.js": HARNESS_JS, "/render-test/shadow-harness.js": SHADOW_HARNESS_JS, "/render-test/shadowlib.html": shadow_library_html(), "/render-test/shell.html": shell_html(), "/render-test/shell.js": SHELL_JS, "/render-test/shellpage.html": shellpage_html(), "/render-test/shellpage.js": SHELLPAGE_JS, "/render-test/paint.html": paint_html(), "/render-test/paint.js": PAINT_PAGE_JS,
                                      "/render-test/page.css": "body { margin: 0; }", "/render-test/lab.html": LAB_HTML, "/render-test/lab.js": LAB_JS}
         self.requests: list[str] = []
 
@@ -242,6 +255,10 @@ class Site:
             ctype = ("text/event-stream" if path.startswith(("/render-test/sse/", "/api/stream/")) else "text/html" if path.endswith(".html") else "application/json" if (path.endswith(".json") or path.startswith("/api/"))
                      else "text/css" if path.endswith(".css") else "text/javascript")
             return 200, body, {**headers, "Content-Type": ctype + "; charset=utf-8"}
+        if path.startswith("/static-shadow/"):
+            got = _shadow_static(path)
+            if got:
+                return 200, got[0], {**headers, "Content-Type": got[1]}
         if path.startswith("/static/"):
             got = _static(path)
             if got:
@@ -336,6 +353,17 @@ def _static(path: str):
         ctype = {".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2"}.get(f.suffix) or mimetypes.guess_type(f.name)[0] or "application/octet-stream"
         got = (f.read_bytes(), ctype)
     _STATIC[path] = got
+    return got
+
+
+def _shadow_static(path: str):
+    """``/static-shadow/<x>`` is ``/static/<x>`` with ``render/<v>/m/drishti_screen.js`` handing the painter the host options of SHADOW_OPTIONS_JS (the shadow comparison only)."""
+    got = _static("/static/" + path[len("/static-shadow/"):])
+    if got and re.fullmatch(r"/static-shadow/render/[^/]+/m/drishti_screen\.js", path):
+        text = got[0].decode("utf-8")
+        assert "paintView(el, vm, this.paintOptions())" in text, "drishti_screen.js changed: the shadow host options need a new hook"
+        text = text.replace("paintView(el, vm, this.paintOptions())", "paintView(el, vm, SHADOW_OPTIONS(this.paintOptions()))") + "\n" + SHADOW_OPTIONS_JS
+        return text.encode("utf-8"), got[1]
     return got
 
 

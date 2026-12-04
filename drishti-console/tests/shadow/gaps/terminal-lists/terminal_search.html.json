@@ -1,8 +1,5 @@
 [
- "a11y-heading:h1 Pick a book",
- "a11y-landmark:form | ",
  "a11y-landmark:navigation | Pages of BOOK",
- "a11y-landmark:search | ",
  "actions:Make the search | False | ",
  "actions:Search | False | ",
  "controls:input:date | Compare with | False | False | False | ",

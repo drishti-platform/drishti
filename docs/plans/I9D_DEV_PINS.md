@@ -23,7 +23,7 @@ i9d tag each pin is replaced by the product's release (version, tag, docs folder
 | Product | Pinned as | Source | What it holds |
 |---|---|---|---|
 | Rachana | `1.5.0-i9d-SNAPSHOT` (`drishti.rachana.version` in the root `pom.xml`) | drishti-rachana, branch `i9d/domain-libs`, commit `1850faa2` | language 1.4 complete with level mixing, ViewModel contract 1.5, core library 1.5.0, the domain libraries, the `ViewBuilder` host seams (host `ScreenWire`, `Request.withLinked`, `withBinds`/`BindRunner`) |
-| Drishti Elements | `3.6.0-dev` (`drishti.elements.version`; `drishti-console/web/static/vendor/drishti-elements/3.6.0-dev/`) | drishti-elements, branch `i9d/elements-parity`, commit `287ad95` | the painter of contract 1.5 (page, overlays, form answers, route links), the shell view, parity fixes |
+| Drishti Elements | `3.6.0-dev` (`drishti.elements.version`; `drishti-console/web/static/vendor/drishti-elements/3.6.0-dev/`) | drishti-elements, branch `i9d/elements-parity`, commit `be0bbdc` | the painter of contract 1.5 (page, overlays, form answers, route links), the shell view, parity fixes |
 
 ## How the Rachana jars were made
 
@@ -38,7 +38,7 @@ The poms of a clean clone of `1850faa2` (first built at `69adbb5d`, rebuilt at `
   `tools/docs/product_docs.py --ref rachana=50b88a87 --ref elements=0391ecd`; Help, the docs corpus and the guides link those folders.
 - GenUI shared cases (`kernel/drishti-server/src/test/resources/genui/check_cases.json`, `ranking_cases.json`, `drishti_shapes.json`): the
   kit's files at `50b88a87` are the same as at v1.4.2 (compared), so nothing was copied; their source note names this pin.
-- Elements: the tree `tools/elements/cli.py dist` built in a fresh clone of `287ad95` (VENDOR.md's procedure), Drishti's own libraries
+- Elements: the tree `tools/elements/cli.py dist` built in a fresh clone of `be0bbdc` (VENDOR.md's procedure), Drishti's own libraries
   (drishti-insight, drishti-risk) and the render folder (`render/3.6.0-dev/`) rebuilt against it; the module ranges say `>=3.6 <4`.
 
 ## Not moved by a dev pin

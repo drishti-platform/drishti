@@ -26,6 +26,7 @@ export const LAZY_MESSAGES = {};
 /** The painter's own words; a host's options.messages replaces any of them ({name} is filled in as text). */
 export const MESSAGES = Object.freeze({
   noData: 'No data available',
+  panelHelp: 'Help: {title}',
   submit: 'Submit',
   cancel: 'Cancel',
   yes: 'Yes',
@@ -51,6 +52,7 @@ export const MESSAGES = Object.freeze({
   inactiveTitle: 'Not active: an administrator turned this off',
   openExternal: 'Opens {url} in a new tab',
   error: 'This panel could not be filled',
+  errorShape: 'The data did not have the shape this panel expects.',
   notDrawn: 'This drishti-views does not draw the kind "{kind}"',
   painterFailed: 'This panel could not be drawn',
   waiting: 'Waiting',
@@ -80,7 +82,7 @@ export const MESSAGES = Object.freeze({
   moreRows: '{count} more rows',
   rowActions: 'Actions',
   showMore: 'Show {count} more',
-  filterRows: 'Filter the rows',
+  filterRows: 'Filter rows',
   filterColumn: 'Filter {label}',
   clearFilters: 'Clear filters',
   searchValues: 'Search the values',

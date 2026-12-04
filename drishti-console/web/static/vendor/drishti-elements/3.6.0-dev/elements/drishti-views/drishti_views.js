@@ -52,6 +52,7 @@
     const LAZY_MESSAGES = {};
     const MESSAGES = Object.freeze({
       noData: 'No data available',
+      panelHelp: 'Help: {title}',
       submit: 'Submit',
       cancel: 'Cancel',
       yes: 'Yes',
@@ -77,6 +78,7 @@
       inactiveTitle: 'Not active: an administrator turned this off',
       openExternal: 'Opens {url} in a new tab',
       error: 'This panel could not be filled',
+      errorShape: 'The data did not have the shape this panel expects.',
       notDrawn: 'This drishti-views does not draw the kind "{kind}"',
       painterFailed: 'This panel could not be drawn',
       waiting: 'Waiting',
@@ -106,7 +108,7 @@
       moreRows: '{count} more rows',
       rowActions: 'Actions',
       showMore: 'Show {count} more',
-      filterRows: 'Filter the rows',
+      filterRows: 'Filter rows',
       filterColumn: 'Filter {label}',
       clearFilters: 'Clear filters',
       searchValues: 'Search the values',
@@ -1505,7 +1507,7 @@
         this.ctx = ctx;
         this.id = String(panel.id);
         const doc = ctx.doc, hid = ctx.uid('h-' + this.id);
-        this.title = h(doc, 'h3', { cls: 'dv-panel-title', attrs: { id: hid } });
+        this.title = h(doc, 'h' + Math.min(6, ctx.hl || 3), { cls: 'dv-panel-title', attrs: { id: hid } });
         this.tags = h(doc, 'span', { cls: 'dv-panel-tags' });
         this.acts = h(doc, 'span', { cls: 'dv-panel-acts', attrs: { hidden: '' } });
         this.head = h(doc, 'header', { cls: 'dv-panel-h' }, [this.title, this.tags, this.acts]);
@@ -1519,6 +1521,14 @@
         this.instance = null;
         this.panel = null;
         this.draw(panel);
+      }
+      level(n) {
+        const t = this.title, tag = 'h' + Math.min(6, n);
+        if (t.localName === tag) { return; }
+        const nt = h(this.ctx.doc, tag, { cls: 'dv-panel-title', attrs: { id: t.id } });
+        while (t.firstChild) { nt.appendChild(t.firstChild); }
+        t.replaceWith(nt);
+        this.title = nt;
       }
       selected(n) { bulkCount(this.ctx, this.bulk, n); }
       draw(panel) {
@@ -1550,10 +1560,13 @@
         this.clearBody();
         const m = ctx.messages;
         if (state === 'error') {
-          this.body.appendChild(stateBlock(doc, 'error', { text: say(m, 'error'), detail: panel.error }));
+          this.body.appendChild(stateBlock(doc, 'error', { text: say(m, 'noData'), detail: say(m, 'errorShape') }));
+          this.body.firstChild.title = panel.error;
+          this.body.firstChild.appendChild(h(doc, 'span', { cls: 'drishti-state-detail', text: panel.error }));      // the producer's own words, after the server-drawn ones
         } else if (state === 'denied') {
-          const b = stateBlock(doc, 'empty', { text: say(m, 'denied'), detail: panel.denied });
+          const why = String(panel.denied), b = stateBlock(doc, 'empty', { text: why.charAt(0).toUpperCase() + why.slice(1) });
           b.setAttribute('data-state', 'denied');
+          b.appendChild(doc.createTextNode(' '));
           b.appendChild(h(doc, 'span', { cls: 'dv-denied-why', text: say(m, deniedKey(panel.denied)) }));      // why, in words, by the reason
           this.body.appendChild(b);
         } else if (state === 'waiting') {
@@ -1596,6 +1609,8 @@
       headTags(panel) {
         const doc = this.ctx.doc, m = this.ctx.messages, t = this.tags;
         while (t.firstChild) { t.removeChild(t.firstChild); }
+        const hp = this.ctx.helpHref(panel), name = String(panel.title || this.id);
+        if (hp) { t.appendChild(h(doc, 'a', { cls: 'dv-help', text: '?', attrs: { href: hp, 'aria-label': say(m, 'panelHelp', { title: name }), title: say(m, 'panelHelp', { title: name }) } })); }
         if (panel.code) { t.appendChild(h(doc, 'span', { cls: 'dv-code', text: String(panel.code) })); }
         if (panel.key) { t.appendChild(h(doc, 'kbd', { cls: 'dv-key', text: String(panel.key) })); }
         if (panel.inferred === true) { t.appendChild(h(doc, 'span', { cls: 'dv-tag', text: say(m, 'inferred'), attrs: { title: panel.explanation || null } })); }
@@ -1800,7 +1815,8 @@
         const btn = h(doc, 'button', { cls: 'dv-sec-fold', attrs: { type: 'button', 'aria-expanded': s.collapsed ? 'false' : 'true', 'aria-controls': bid } },
           [h(doc, 'span', { cls: 'dv-chev', attrs: { 'aria-hidden': 'true' } }), s.title + ' ', h(doc, 'span', { cls: 'dv-count', text: String(s.panels.length) })]);
         const sec = h(doc, 'section', { cls: 'dv-sec' + (s.collapsed ? ' dv-closed' : ''), attrs: { 'data-section': s.id, 'aria-labelledby': hid } },
-          [h(doc, 'h2', { cls: 'dv-sec-h', attrs: { id: hid } }, [btn]), body]);
+          [h(doc, 'h' + Math.min(6, this.ctx.hl), { cls: 'dv-sec-h', attrs: { id: hid } }, [btn]), body]);
+        s.panels.forEach((id) => { const f = this.frames.get(id); if (f && f.level) { f.level(this.ctx.hl + 1); } });
         btn.addEventListener('click', () => {
           const open = btn.getAttribute('aria-expanded') !== 'true';
           btn.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -1937,7 +1953,7 @@
         const parts = [];
         if (str(t.pill)) { parts.push(h(doc, 'span', { cls: 'dv-pill', text: t.pill })); }
         if (str(t.id)) { parts.push(h(doc, 'span', { cls: 'dv-id', text: t.id })); }
-        const out = h(doc, 'h2', { cls: 'dv-title', attrs: { id: this.ctx.uid('title') } }, parts);
+        const out = h(doc, 'h' + this.ctx.hb, { cls: 'dv-title', attrs: { id: this.ctx.uid('title') } }, parts);
         if (t.with && typeof t.with === 'object') {
           const w = drawCell(this.ctx, t.with);
           w.classList.add('dv-with');
@@ -2775,9 +2791,11 @@
         let timeFmt = null;
         return {
           doc: doc, messages: messages, label: o.label || '',
+          hb: Math.max(1, Math.min(5, Math.floor(o.headingLevel) || 2)), hl: Math.max(1, Math.min(5, Math.floor(o.headingLevel) || 2)) + 1,      // heading levels: the view's title, then its panels (options.headingLevel: the host's starting level, default 2)
           uid: (s) => self.prefix + String(s).replace(/[^A-Za-z0-9_-]/g, '_'),
           hrefOf: (link) => (o.links && typeof o.links.href === 'function' ? safeHref(o.links.href(link)) : null),
           pivotHref: (source) => (o.links && typeof o.links.pivot === 'function' ? safeHref(o.links.pivot(source)) : null),                // host hook: where a table's rows open as a pivot
+          helpHref: (p) => (o.links && typeof o.links.help === 'function' ? safeHref(o.links.help(p)) : null),       // host hook: the help page of a panel's kind
           sutraHref: (name, version, ref) => (o.links && typeof o.links.sutra === 'function' ? safeHref(o.links.sutra(name, version, ref)) : null),   // host hook: where a Sutra opens
           drillAt: (id) => (typeof o.drillAt === 'function' ? o.drillAt(id) : ''),                                                          // host hook: the address of the drill level to open first ("1.6")
           open: (link, how) => self.openLink(link, how),
@@ -3535,7 +3553,7 @@
         this.clearBtn = tbtn(doc, { cls: 'dv-tool-btn dv-cf-clear', text: say(ctx.messages, 'clearFilters'), attrs: { type: 'button' }, on: { click: () => { this.cf.clear(); this.shown = PAGE_ROWS; this.drawHead(); this.drawRows(); } } });
         this.chartBtn = tbtn(doc, { cls: 'dv-tool-btn dv-chart-btn', text: say(ctx.messages, 'chartTable'), attrs: { type: 'button', 'data-chart-table': '', title: say(ctx.messages, 'chartTableTitle') },
           on: { click: () => this.chart() } });
-        this.bar = h(doc, 'div', { cls: 'dv-table-bar' }, [this.filter, this.count, h(doc, 'span', { cls: 'dv-sp' }), this.clearBtn, this.chartBtn]);
+        this.bar = h(doc, 'div', { cls: 'dv-table-bar', attrs: { role: 'search', 'aria-label': say(ctx.messages, 'filterRows') } }, [this.filter, this.count, h(doc, 'span', { cls: 'dv-sp' }), this.clearBtn, this.chartBtn]);
         this.table = h(doc, 'table', { cls: 'dv-tbl' });
         this.thead = h(doc, 'thead');
         this.tbody = h(doc, 'tbody');
@@ -3808,7 +3826,7 @@
       update(panel) {
         this.clear();
         const ctx = this.ctx, doc = ctx.doc, d = panel.data || {}, tabs = list(d.tabs), depth = (ctx.depth || 0) + 1;
-        const inner = Object.assign(Object.create(ctx), { depth: depth });
+        const columns0 = d.layout === 'columns', inner = Object.assign(Object.create(ctx), { depth: depth, hl: (ctx.hl || 3) + (columns0 ? 2 : 1) });
         const columns = d.layout === 'columns';
         this.box = h(doc, 'div', { cls: 'dv-tabs' + (columns ? ' dv-tabs-columns' : '') });
         const strip = columns ? null : h(doc, 'div', { cls: 'dv-tablist', attrs: { role: 'tablist', 'aria-label': panel.title || panel.id } });
@@ -3820,7 +3838,7 @@
           const title = typeof t.title === 'string' && t.title ? t.title : String(i + 1);
           const tid = ctx.uid('tab-' + panel.id + '-' + i), pid = ctx.uid('tabp-' + panel.id + '-' + i);
           const pane = h(doc, columns ? 'section' : 'div', { cls: 'dv-tabpane', attrs: columns ? { 'aria-label': title } : { role: 'tabpanel', id: pid, 'aria-labelledby': tid, tabindex: '0' } });
-          if (columns) { const hd = h(doc, 'h4', { cls: 'dv-tabpane-h', text: title }); iconInto(ctx, hd, t.icon); pane.appendChild(hd); }
+          if (columns) { const hd = h(doc, 'h' + Math.min(6, (ctx.hl || 3) + 1), { cls: 'dv-tabpane-h', text: title }); iconInto(ctx, hd, t.icon); pane.appendChild(hd); }
           const fields = list(t.fields);
           if (fields.length) {
             const dl = h(doc, 'dl', { cls: 'dv-kv' });

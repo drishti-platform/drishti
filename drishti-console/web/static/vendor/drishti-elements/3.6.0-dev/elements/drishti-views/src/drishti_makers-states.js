@@ -60,7 +60,7 @@ export function computeStrip(ctx, strip, panel) {
     const bar = h(doc, 'span', { cls: 'dv-cmp-bar', attrs: { 'aria-hidden': 'true' } }, [h(doc, 'span', { cls: 'dv-cmp-fill' })]);
     bar.firstChild.style.setProperty('width', (pct === null ? 0 : Math.max(0, Math.min(100, pct))) + '%');
     strip.appendChild(bar);
-    text = [pct === null ? say(m, 'computing') : say(m, 'computingAt', { pct: pct }), conn].filter(Boolean).join(' · ');
+    text = [pct === null ? say(m, 'computing').replace(/…$/, '') : say(m, 'computingAt', { pct: pct }), conn].filter(Boolean).join(' · ');
     strip.setAttribute('role', 'status');
   } else if (st === 'stale') {
     text = say(m, 'staleStrip', { message: msg || say(m, 'staleDefault', { connector: conn }) });

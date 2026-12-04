@@ -108,7 +108,7 @@ class TableView {
     this.clearBtn = tbtn(doc, { cls: 'dv-tool-btn dv-cf-clear', text: say(ctx.messages, 'clearFilters'), attrs: { type: 'button' }, on: { click: () => { this.cf.clear(); this.shown = PAGE_ROWS; this.drawHead(); this.drawRows(); } } });
     this.chartBtn = tbtn(doc, { cls: 'dv-tool-btn dv-chart-btn', text: say(ctx.messages, 'chartTable'), attrs: { type: 'button', 'data-chart-table': '', title: say(ctx.messages, 'chartTableTitle') },
       on: { click: () => this.chart() } });
-    this.bar = h(doc, 'div', { cls: 'dv-table-bar' }, [this.filter, this.count, h(doc, 'span', { cls: 'dv-sp' }), this.clearBtn, this.chartBtn]);
+    this.bar = h(doc, 'div', { cls: 'dv-table-bar', attrs: { role: 'search', 'aria-label': say(ctx.messages, 'filterRows') } }, [this.filter, this.count, h(doc, 'span', { cls: 'dv-sp' }), this.clearBtn, this.chartBtn]);
     this.table = h(doc, 'table', { cls: 'dv-tbl' });
     this.thead = h(doc, 'thead');
     this.tbody = h(doc, 'tbody');

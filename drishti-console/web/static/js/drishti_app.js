@@ -22,6 +22,13 @@ window.Drishti.drsMessage = function (p, fallback) {
   if (/^DRS-\d+$/.test(code)) { detail = detail.split(code + ': ').join('').split(code + ' ').join('').split(code).join('').trim(); }
   return detail ? code + ': ' + detail : code;
 };
+/* A Sutra link ({kind, id}) as the console address it opens: a command, a same-site path, or an entity page; null when it is none of them. */
+window.Drishti.linkHref = function (link) {
+  var id = String((link && link.id) || '');
+  if (link && link.kind === 'command') { return drishti_url('/go?q=' + encodeURIComponent(id + ' <GO>')); }
+  if (link && link.kind === 'href') { return /^\/(?!\/)/.test(id) ? drishti_url(id) : null; }
+  return link && link.kind && id ? drishti_url('/v/' + encodeURIComponent(link.kind) + '/' + encodeURIComponent(id)) : null;
+};
 /* "Back to where I was" on the not-active page (a command an administrator turned off): the page before, when it was one of ours. */
 (function () {                                      /* list attributes the server page wrote: chips (drishti-core) */
   var C = window.Drishti.elements && window.Drishti.elements.core;

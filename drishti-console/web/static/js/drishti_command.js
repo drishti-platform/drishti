@@ -26,7 +26,7 @@
   var input = form.querySelector('.cmd-input');
   var D = window.Drishti;
 
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var esc = D.elements.core.escapeHtml;   /* drishti-core's one HTML escaper */
   function mark(text, q) {
     var t = String(text || ''), word = (q.trim().split(/\s+/).pop() || '').toLowerCase();
     var i = word ? t.toLowerCase().indexOf(word) : -1;

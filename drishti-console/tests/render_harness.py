@@ -102,29 +102,6 @@ def shell_html() -> str:
             '<script type="module" src="/render-test/shell.js"></script></body></html>')
 
 
-def shellpage_html() -> str:
-    """A page of a real shadow drawn as a host draws it (i9d lane S1): the Elements ``Shell`` around the painted view, the section tabs where the Shell draws them."""
-    return shell_html().replace('<div id="host"></div>', '<div id="shellhost"></div>').replace("/render-test/shell.js", "/render-test/shellpage.js")
-
-
-#: the page script of the whole page: the Shell part draws the chrome from the captured model and the page's asks (``page:``), the painter draws the body in the
-#: Shell's main region (host ``#host``), with the test route table
-SHELLPAGE_JS = routes_js() + """
-import { render } from '%s';
-const E = window.Drishti.elements;
-const q = new URLSearchParams(location.search);
-const vm = await (await fetch('/render-test/vm/' + q.get('case') + '.json')).json();
-const part = await E.core.loadPart('drishti-views', 'shell');
-const body = document.createElement('div');
-body.id = 'host';
-const routes = { home: '/', approvals: '/approvals', bell: '/inbox', enter: '/t', signIn: '/login', command: '/go?q={q}' };
-window.__shell = new part.Shell(document.getElementById('shellhost'), { model: vm.shellModel, page: vm.shellPage || null, routes: routes, fromParam: 'from', mainId: 'main', main: body });
-window.__handle = render(body, vm, { tables: false, designOn: true, theme: 'inherit', links: { route: routeHref } });
-await window.__handle.ready;
-window.__rendered = true;
-""" % LIB
-
-
 #: the shell family's page script: the Shell part by loadPart, the shadow's model and page asks (the vm's ``shellModel`` and ``shellPage``), no server
 SHELL_JS = """
 const E = window.Drishti.elements;
@@ -150,6 +127,7 @@ CHIPS_JS = "(function () { var C = window.Drishti && window.Drishti.elements && 
 ROUTES = {
     "entity": "/v/{kind}/{id}", "board": "/genui/boards/{id}", "boards": "/genui/boards", "ask": "/genui/ask", "search": "/search", "home": "/home",
     "help": "/help/{page}", "command": "/go",
+    "build": "/build", "build.new": "/build/new",
 }
 ROUTES_JS = ("const ROUTES = %s;\n"
              "const routeHref = (ref) => { const path = ROUTES[ref && ref.route]; if (!path) { return null; } const a = Object.assign({}, ref.args || {}); const q = new URLSearchParams();\n"
@@ -159,6 +137,48 @@ ROUTES_JS = ("const ROUTES = %s;\n"
 
 def routes_js() -> str:
     return ROUTES_JS % json.dumps(ROUTES)
+
+
+def paint_html(whole: bool = False) -> str:
+    """The page of a real shadow (i9d lane S1): Drishti Elements' painter draws the compiled ViewModel directly (the console's renderer library passes no route hook yet, so it
+    cannot draw a ``RouteRef``); ``whole`` puts the Elements ``Shell`` around the painted view, as a host page does, so the section tabs sit where the Shell draws them."""
+    links = "".join(f'<link rel="stylesheet" href="{_pin.static_url(sheet.removeprefix("static/"))}">' for sheet in CONSOLE_SHEETS)
+    scripts = "".join(f'<script src="{src}"></script>' for src in ("/render-test/csp.js", _pin.URL + "/elements/drishti-core/drishti_core.js", _pin.URL + "/elements/drishti-views/drishti_views.js"))
+    host = '<div id="shellhost"></div>' if whole else '<div id="host"></div>'
+    return (f'<!DOCTYPE html><html lang="en" data-theme="terminal"><head><meta charset="utf-8"><title>paint</title><link rel="stylesheet" href="/render-test/page.css">{links}</head><body>'
+            f'{host}{scripts}<script type="module" src="/render-test/{"shellpage" if whole else "paint"}.js"></script></body></html>')
+
+
+def shellpage_html() -> str:
+    return paint_html(True)
+
+
+#: the painter's page script (a real shadow): the Elements painter with the test route table (a RouteRef becomes an address) and nothing else of the host's
+PAINT_JS = routes_js() + """
+const E = window.Drishti.elements;
+const q = new URLSearchParams(location.search);
+const vm = await (await fetch('/render-test/vm/' + q.get('case') + '.json')).json();
+const V = await E.core.load('drishti-views');
+const paintInto = async (host) => {
+  const handle = V.paint(host, vm, { validate: 'warn', complete: true, links: { href: () => null, route: routeHref } });
+  await handle.ready;
+  window.__handle = handle;
+};
+"""
+#: the whole page: the Shell part draws the chrome from the captured model and the page's asks (``page:``); the painter draws the body in the Shell's main region
+SHELLPAGE_JS = PAINT_JS + """
+const part = await E.core.loadPart('drishti-views', 'shell');
+const body = document.createElement('div');
+body.id = 'host';
+const routes = { home: '/', approvals: '/approvals', bell: '/inbox', enter: '/t', signIn: '/login', command: '/go?q={q}' };
+window.__shell = new part.Shell(document.getElementById('shellhost'), { model: vm.shellModel, page: vm.shellPage || null, routes: routes, fromParam: 'from', mainId: 'main', main: body });
+await paintInto(body);
+window.__rendered = true;
+"""
+PAINT_PAGE_JS = PAINT_JS + """
+await paintInto(document.getElementById('host'));
+window.__rendered = true;
+"""
 
 
 HARNESS_JS = routes_js() + """
@@ -195,7 +215,7 @@ class Site:
     """The made-up origin: static files from web/static, test pages and ViewModels from memory; every request is recorded."""
 
     def __init__(self):
-        self.pages: dict[str, str] = {"/render-test/library.html": library_html(), "/render-test/csp.js": CSP_JS, "/render-test/trees.js": TREES_JS, "/render-test/chips.js": CHIPS_JS, "/render-test/harness.js": HARNESS_JS, "/render-test/shell.html": shell_html(), "/render-test/shell.js": SHELL_JS, "/render-test/shellpage.html": shellpage_html(), "/render-test/shellpage.js": SHELLPAGE_JS,
+        self.pages: dict[str, str] = {"/render-test/library.html": library_html(), "/render-test/csp.js": CSP_JS, "/render-test/trees.js": TREES_JS, "/render-test/chips.js": CHIPS_JS, "/render-test/harness.js": HARNESS_JS, "/render-test/shell.html": shell_html(), "/render-test/shell.js": SHELL_JS, "/render-test/shellpage.html": shellpage_html(), "/render-test/shellpage.js": SHELLPAGE_JS, "/render-test/paint.html": paint_html(), "/render-test/paint.js": PAINT_PAGE_JS,
                                      "/render-test/page.css": "body { margin: 0; }", "/render-test/lab.html": LAB_HTML, "/render-test/lab.js": LAB_JS}
         self.requests: list[str] = []
 

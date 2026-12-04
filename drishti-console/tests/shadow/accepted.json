@@ -362,22 +362,6 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "links:/build |  | ",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "links:/help/rachana-reference-designer |  | ",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:(none)",
   "date": "2026-12-04",
   "by": "owner",
@@ -402,47 +386,7 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:.json (one document) or .jsonl (one document per line) · up to 50 samples · 5 MB per file · 25 MB in",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:2. Start from",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:: its Sutra, its JSON as a sample and its README as notes. The example files themselves are never ch",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:A JSON Schema or shape.json",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:A country on the map: the world with the country highlighted, and the same country's regions (states",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:A desk's headline numbers as big-number tiles: one large formatted, toned figure each, with a small ",
   "date": "2026-12-04",
   "by": "owner",
   "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
@@ -459,30 +403,6 @@
   "family": "build-designer",
   "page": "build_new.html",
   "gap": "texts:A pivot whose `by` is a list: desks hold books, books hold product families, each level with a subto",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:All panels showcase",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:All twenty-two panel kinds on one screen, reading one self-contained bond trade.",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:An existing Sutra",
   "date": "2026-12-04",
   "by": "owner",
   "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
@@ -538,23 +458,7 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:Documents",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:Each Sutra (",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Entities from a store",
   "date": "2026-12-04",
   "by": "owner",
   "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
@@ -570,54 +474,6 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:Examples",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Expected and potential future exposure over tenor, against a limit.",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Exposure profile",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:From the registry",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:How entities relate: a group and its agreements as a graph, netting sets as tabs, and the entities a",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:How risk is spread: scenario P&L as a histogram with VaR lines, books as points, a limit as a dial.",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:Ids (comma separated), or leave empty to take",
   "date": "2026-12-04",
   "by": "owner",
@@ -626,71 +482,7 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:JSON files or a folder",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Kept as references and read again each time with your current rights and field masks, never copied. ",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:Kind of entity the screen is for",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Level 1.2 panels",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Linked sources",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Map",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Market charts",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Market data: daily bars, a line of closes and a volatility surface.",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Metric",
   "date": "2026-12-04",
   "by": "owner",
   "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
@@ -714,14 +506,6 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:Operations status",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:Or import a pack",
   "date": "2026-12-04",
   "by": "owner",
@@ -730,39 +514,7 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:P&L explain",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:Panels that read other entities with `source: \"link(id, kind)\"`: the counterparty's netting sets, a ",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Pivot with row groups",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Relationships",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Risk distribution",
   "date": "2026-12-04",
   "by": "owner",
   "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
@@ -786,14 +538,6 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:Start from a schema alone: sample documents are generated from its types, enums, formats, examples a",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:Sutra for the kind",
   "date": "2026-12-04",
   "by": "owner",
@@ -802,39 +546,7 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:Tables and ladders whose rows hold their own children: an organisation of units, each with sub-units",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:The back office on one screen: where a trade stands and what comes next.",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:The panel kinds of Rachana language levels 1.1 and 1.2 on one desk screen, each reading the document",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Tree table",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:Where a trade's P&L came from, and how sensitive it is.",
   "date": "2026-12-04",
   "by": "owner",
   "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
@@ -886,14 +598,6 @@
   "date": "2026-12-04",
   "by": "owner",
   "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:and are not evidence that a screen works on real data.",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
  },
  {
   "family": "build-designer",
@@ -1330,14 +1034,6 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:counterparty-summary",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:counterparty-trades@1 · counterparty-trades",
   "date": "2026-12-04",
   "by": "owner",
@@ -1350,14 +1046,6 @@
   "date": "2026-12-04",
   "by": "owner",
   "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:country-brief",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
  },
  {
   "family": "build-designer",
@@ -1454,22 +1142,6 @@
   "date": "2026-12-04",
   "by": "owner",
   "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:desk",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:desk-summary",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
  },
  {
   "family": "build-designer",
@@ -1758,22 +1430,6 @@
   "date": "2026-12-04",
   "by": "owner",
   "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:existing Sutra",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:exposure",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
  },
  {
   "family": "build-designer",
@@ -2122,14 +1778,6 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:instrument",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:ir-curve@1 · ir-curve",
   "date": "2026-12-04",
   "by": "owner",
@@ -2330,14 +1978,6 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:no access",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:oecd-country@1 · oecd-country",
   "date": "2026-12-04",
   "by": "owner",
@@ -2386,14 +2026,6 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:organisation",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:party@1 · party",
   "date": "2026-12-04",
   "by": "owner",
@@ -2414,14 +2046,6 @@
   "date": "2026-12-04",
   "by": "owner",
   "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:portfolio",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
  },
  {
   "family": "build-designer",
@@ -2618,14 +2242,6 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:risk-run",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:sa-ccr@1 · sa-ccr",
   "date": "2026-12-04",
   "by": "owner",
@@ -2802,14 +2418,6 @@
  {
   "family": "build-designer",
   "page": "build_new.html",
-  "gap": "texts:synthetic",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
   "gap": "texts:system-basket@1 · system-basket",
   "date": "2026-12-04",
   "by": "owner",
@@ -2851,22 +2459,6 @@
   "family": "build-designer",
   "page": "build_new.html",
   "gap": "texts:this many",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:trade",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:trade-ops",
   "date": "2026-12-04",
   "by": "owner",
   "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
@@ -3006,14 +2598,6 @@
   "date": "2026-12-04",
   "by": "owner",
   "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
- },
- {
-  "family": "build-designer",
-  "page": "build_new.html",
-  "gap": "texts:·",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
  },
  {
   "family": "entity-view",

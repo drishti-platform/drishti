@@ -63,42 +63,6 @@ def bi_runs_admin(cap: dict) -> dict:
 
 # ---- build and designer ----------------------------------------------------------------------------------------------------------------------
 
-def build_home(cap: dict) -> dict:
-    """The Build home: the rail of object types with their counts, the header (crumb, title, search, New), For you, and the task tiles."""
-    c = cap["context"]
-    groups, rows, chosen, q = c.get("groups") or [], c.get("rows") or {}, c.get("chosen") or {}, c.get("q") or ""
-    rail = []
-    for g in groups:
-        for t in g.get("types") or []:
-            n = rows.get(t["id"])
-            rail.append((t["label"], f"{t['label']} {'–' if n is None else len(n)}", L.route("/build", type=t["id"])))
-    rail.append(("Show the task tiles", "Show the task tiles", L.route("/build", tiles=1)))
-    title = f"Everything matching “{q}”" if q else chosen.get("label") or "Build"
-    crumb = "Build" + (" › Search" if q else f" › {next((g['label'] for g in groups if g['id'] == chosen.get('group')), '')}" if chosen else "")
-    news = [(t.get("new_label") or t["label"], t.get("new_label") or t["label"], L.route(t["new"])) for t in c.get("news") or [] if t.get("new")]
-    panels = [L.links("rail", "What you can build", rail), L.markdown("crumb", "", crumb)]
-    panels.append(L.links("new", "New", news))
-    if c.get("for_you"):
-        panels.append(L.group("foryou", "For you", [(lb, [L.markdown(f"fy-{lb}", "", empty)]) for lb, empty in (
-            ("Recent", "Nothing opened yet."), ("Favourites", "No favourites: use the star."), ("Certified for you", "Nothing certified for you yet."), ("Shared with me", "Nothing shared with you yet."))]))
-    designs = c.get("designs") or []
-    lim = c.get("limits") or {}
-    panels.append(L.markdown("designs", "Screen designs", f"A design is your work on one screen: the data you brought, the Sutra, notes. Only you can open yours. They are kept on the server: up to {lim.get('maxPerUser')} named designs" + (" Nothing here yet." if not designs else "")))
-    return L.vm(title, panels, L.page(title, section="build", crumbs=[("Build", L.route("/build"))]), controls=[L.control("q", "Search everything you can build", "search", q)])
-
-
-def build_new(cap: dict) -> dict:
-    """New screen: two steps, bring data (five ways) then choose what to start from; the page script runs the steps, the shadow mounts the designer's intake host kind."""
-    c = cap["context"]
-    lim = c.get("limits") or {}
-    words = ("Two steps: bring data (any mix of the five ways below), then choose what to start from. What you bring is kept on the server in a design that only you can open, "
-             "so you can leave and come back (see My designs). An unnamed design is forgotten after a day; a named one after 90 days untouched.")
-    return L.vm("New screen", [L.markdown("steps", "", words), L.links("designs", "", [("My designs", "My designs", L.route("/build")),
-                                                                                         ("Screen designer guide", "Screen designer guide", L.route("/help/rachana-reference-designer"))]),
-                               L.host_kind("intake", "designer-intake", {"limits": lim, "examples": len(c.get("examples") or []), "sutras": len(c.get("sutras") or [])}, "1. Bring data",
-                                           alt="JSON files or a folder, a pasted document, a sample from a pack, a record, a Sutra: five ways to bring data.")],
-                L.page("New screen", section="build", crumbs=[("Build", L.route("/build"))]))
-
 
 # ---- banking -----------------------------------------------------------------------------------------------------------------------------------
 
@@ -190,7 +154,6 @@ def genui_boards(cap: dict) -> dict:
 
 SHADOWS = {
     "bi": {"bi/usage.html": bi_usage, "bi/runs_admin.html": bi_runs_admin},
-    "build-designer": {"build/home.html": build_home, "build/new.html": build_new},
     "banking": {"terminal/var_reports.html": var_reports, "admin/scopes.html": scopes},
     "auth-embed": {"auth/login.html": login, "embed/sign_in.html": embed_sign_in},
     "genui": {"genui/ask.html": genui_ask, "genui/boards.html": genui_boards},

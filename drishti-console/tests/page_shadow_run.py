@@ -79,6 +79,17 @@ def problems_of(jinja: dict, shadow: dict, scripts_off: bool = False) -> list[st
     return problems
 
 
+def shadow_page(shadow_vm: dict, chrome_only: bool = False) -> str:
+    """The harness page that draws a shadow: the Shell family's chrome page; a real shadow (compiled Sutra) through the Elements painter, inside the Elements ``Shell``
+    when the page's section has tabs or a rail (they are drawn there, outside ``main``); else the console's renderer library (the stand-ins not yet replaced)."""
+    if chrome_only:
+        return "shell"
+    if shadow_vm.get("shadowReal"):
+        model = shadow_vm.get("shellModel") or {}
+        return "shellpage" if (model.get("section_tabs") or model.get("rail")) else "paint"
+    return "library"
+
+
 def measure_capture(browsers, site, capture: dict, shadow_vm: dict, chrome_only: bool = False) -> tuple[list[str], list[str]]:
     """(the gaps, the problems) of one captured page against its shadow ViewModel."""
     key = key_of(capture["template"])
@@ -89,6 +100,6 @@ def measure_capture(browsers, site, capture: dict, shadow_vm: dict, chrome_only:
 
     async def both():
         return await asyncio.gather(draw(browsers, f"{H.ORIGIN}/render-test/console/capture-{key}.html", False, scope, chrome_only),
-                                    draw(browsers, f"{H.ORIGIN}/render-test/{'shell' if chrome_only else 'library'}.html?case={key}&design=1&theme=inherit&o={{}}", True, None, chrome_only))
+                                    draw(browsers, f"{H.ORIGIN}/render-test/{shadow_page(shadow_vm, chrome_only)}.html?case={key}&design=1&theme=inherit&o={{}}", True, None, chrome_only))
     jinja, shadow = browsers.run(both())
     return C.diff(jinja, shadow), problems_of(jinja, shadow, scripts_off=True)

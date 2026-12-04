@@ -70,7 +70,24 @@ def compile_page(family: str, page: str, capture: dict, args: dict | None = None
     if chrome:
         given["chrome"] = chrome
     vm = compile_many([{"name": page, "sutra": sutra_text(family, page), "given": given}])[page]
+    broken = panel_errors(vm.get("panels") or [])
+    if broken:
+        raise RuntimeError(f"{page}: panels the Sutra could not bind: {broken[:5]}")
     return host_wrap(vm, capture, page)
+
+
+def panel_errors(panels: list) -> list[str]:
+    """The ``error`` words of panels (a panel that fails to bind is drawn as an error, never silently): inner panels of groups, tabs and overlays too."""
+    out = []
+    for p in panels:
+        if p.get("error"):
+            out.append(f"{p.get('id')}: {p['error'][:300]}")
+        data = p.get("data") if isinstance(p.get("data"), dict) else {}
+        for g in data.get("groups") or []:
+            out += panel_errors(g.get("panels") or [])
+        for t in data.get("tabs") or []:
+            out += panel_errors(t.get("panels") or [])
+    return out
 
 
 def host_wrap(vm: dict, capture: dict, page: str) -> dict:
@@ -82,6 +99,7 @@ def host_wrap(vm: dict, capture: dict, page: str) -> dict:
     vm.setdefault("timings", {})
     vm.setdefault("provenance", {"layout": "shadow", "fingerprint": "", "source": "capture", "generation": 0, "live": False, "stale": False, "sutra": page})
     vm.setdefault("contract", CONTRACT)
+    vm["shadowReal"] = True
     vm["shellModel"] = capture.get("shell") or {}
     vm["shellPage"] = vm.get("page") or {}
     return vm

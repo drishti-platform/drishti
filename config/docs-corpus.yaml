@@ -295,16 +295,20 @@ files:
   - {path: 'docs/plans/FIGMA_INTEGRATION.md', class: keep, lane: B}
   - {path: 'docs/plans/FINANCIAL_CRIME.md', class: keep, lane: B}
   - {path: 'docs/plans/G4_REHEARSAL.md', class: delete, lane: B}
+  - {path: 'docs/plans/GAP_FORECAST.md', class: delete, lane: B}
   - {path: 'docs/plans/H2_INVENTORY.md', class: keep, lane: B}
   - {path: 'docs/plans/HIGH_PERFORMANCE_NATIVE.md', class: keep, lane: B}
   - {path: 'docs/plans/I7A_BUILD_PLAN.md', class: delete, lane: B}
   - {path: 'docs/plans/I7A_IMPACT.md', class: delete, lane: B}
   - {path: 'docs/plans/I7A_PREDRILL_REVIEW.md', class: delete, lane: B}
+  - {path: 'docs/plans/I9D_DEV_PINS.md', class: delete, lane: B}
   - {path: 'docs/plans/IFRS9_ECL.md', class: keep, lane: B}
   - {path: 'docs/plans/LAUNCHER_REVIEW.md', class: delete, lane: B}
   - {path: 'docs/plans/LENSES_PROPOSALS.md', class: keep, lane: B}
   - {path: 'docs/plans/QUANT_SERVICE.md', class: keep, lane: B}
   - {path: 'docs/plans/R2_CUT_PLAN.md', class: keep, lane: B}
+  - {path: 'docs/plans/RENDERER_PARITY_GAPS.md', class: delete, lane: B}
+  - {path: 'docs/plans/SHADOW_GAPS.md', class: delete, lane: B}
   - {path: 'docs/plans/contracts/COLL.md', class: keep, lane: C}
   - {path: 'docs/plans/contracts/CVA.md', class: keep, lane: C}
   - {path: 'docs/plans/contracts/GRP.md', class: keep, lane: C}

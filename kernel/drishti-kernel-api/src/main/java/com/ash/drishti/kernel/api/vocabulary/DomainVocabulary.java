@@ -55,6 +55,32 @@ public interface DomainVocabulary {
         return false;
     }
 
+    /**
+     * Column-name synonyms the GenUI fit matches a fragment's columns to a caller's on: a key (normalised: lower case, letters and digits)
+     * to the words that stand for it in the domain ({@code value} to {@code pnl}, {@code notional}). A word listed both ways is matched
+     * both ways. The kernel carries only the generic ones.
+     */
+    default Map<String, Collection<String>> columnSynonyms() {
+        return Map.of();
+    }
+
+    /** Abbreviations the GenUI fit uses when it compares the words of two column names ({@code counterparty} to {@code cpty}). */
+    default Map<String, String> columnAbbreviations() {
+        return Map.of();
+    }
+
+    /** The synonyms of every module, merged: a key's words are the union over the modules. */
+    static Map<String, Set<String>> allColumnSynonyms() {
+        Map<String, Set<String>> out = new LinkedHashMap<>();
+        Vocabularies.all().forEach(v -> v.columnSynonyms().forEach((k, w) -> out.computeIfAbsent(k, x -> new LinkedHashSet<>()).addAll(w)));
+        return out;
+    }
+
+    /** The abbreviations of every module, a later module's entry winning. */
+    static Map<String, String> allColumnAbbreviations() {
+        return notes(DomainVocabulary::columnAbbreviations);
+    }
+
     /** The union of one part over every module, in load order. */
     static Set<String> union(Function<DomainVocabulary, Collection<String>> part) {
         Set<String> out = new LinkedHashSet<>();

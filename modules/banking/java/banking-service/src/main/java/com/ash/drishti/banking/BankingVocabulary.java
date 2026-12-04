@@ -16,6 +16,7 @@
 package com.ash.drishti.banking;
 
 import com.ash.drishti.kernel.api.vocabulary.DomainVocabulary;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,5 +49,24 @@ public final class BankingVocabulary implements DomainVocabulary {
     @Override
     public boolean diversifies(String n, int inputs) {
         return n.equals("var") || n.equals("es") || n.startsWith("var") && inputs == 0;
+    }
+
+    @Override
+    public Map<String, Collection<String>> columnSynonyms() {
+        return Map.of(
+                "label", List.of("cpty", "limitname"),
+                "name", List.of("cpty", "limitname"),
+                "value", List.of("pnl", "exposure", "var", "mtm", "notional", "usd"),
+                "used", List.of("exposure"),
+                "pnl", List.of("profit", "pl", "profitloss", "dailypnl"),
+                "exposure", List.of("ead", "mtm", "exp", "exposureusd"),
+                "var", List.of("valueatrisk", "var99", "var95"),
+                "es", List.of("expectedshortfall", "cvar", "es975"),
+                "previousvar", List.of("varprev", "prevvar", "varyesterday", "varprior"));
+    }
+
+    @Override
+    public Map<String, String> columnAbbreviations() {
+        return Map.of("counterparty", "cpty", "exposure", "exp");
     }
 }

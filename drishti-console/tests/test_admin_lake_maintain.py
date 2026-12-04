@@ -118,7 +118,7 @@ def test_no_console_code_runs_lake_maintenance_or_touches_a_table_log():
     bad = []
     for path in sorted(CONSOLE.rglob("*.py")):
         rel = path.relative_to(CONSOLE).as_posix()
-        if rel.startswith(("tests/", ".venv/", "web/")):
+        if rel.startswith(("tests/", "web/")):
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         docs = {id(n.body[0].value) for n in ast.walk(tree) if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and n.body

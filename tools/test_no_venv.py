@@ -54,8 +54,9 @@ def test_no_file_names_a_virtual_environment_but_as_an_ignore_pattern():
     assert found == [], "Drishti names no virtual environment (an ignore pattern says so on its line):\n" + "\n".join(found)
 
 
-#: test harnesses that make a Python of THEIR OWN, outside any checkout, playing the owner (who prepares his Python himself): never Drishti
-HARNESS = {"test_doctor_acceptance.py", "test_system_python_untouched.py"}
+#: test harnesses that make a Python of THEIR OWN, outside any checkout, playing the owner (who prepares his Python himself): never Drishti.
+#: EnvironmentTest.java: the supervisor runs Python isolated (-I) with a clean environment, so the only way to play "the owner's interpreter with his libraries" is a virtual environment of the test's own in its temp folder
+HARNESS = {"test_doctor_acceptance.py", "test_system_python_untouched.py", "EnvironmentTest.java"}
 
 
 def test_no_code_makes_a_virtual_environment():

@@ -60,7 +60,8 @@ Under any other `--dist` (the other lane, the gate, a single run) the marks chan
 The two render suites are spread: one test per pack Sutra (both widths, both modes or both renderers in it), per edge case, per
 captured view and per theme. The page-width sweep is spread one test per page (`test_page_widths_browser.py`: the page's three widths opened side by
 side on the worker's Chromium, against a stand-in console of the file, one per worker); its phone sweep on a real server is a file group
-of its own (`test_phone_pages_browser.py`: one server, the pages four at a time in one touch context).
+of its own (`test_phone_pages_browser.py`: one server, the pages four at a time in one touch context, in four spread shards each under 300 s; the Elements API
+reference that once held a shard over its budget is split into pages under the help size budget, `test_help.py`).
 
 ### 3.2 Per-worker fixtures
 
@@ -229,6 +230,21 @@ the lane starts, so every xdist worker collects the same tests); a Java class wh
 (`-Dsurefire.excludesFile`, or out of the lane's `-Dtest` list); a failed or missing test, and a class killed before its report, runs again. The
 gate always runs. The summary prints per lane what passed, failed and was resumed.
 
+A resume at a **newer commit** (a fix was committed) does not start from nothing and does not trust a green test whose main code changed: the lines
+of the journal's stamped commit (the newest line not of this commit) are carried over (`drill_journal.py rebase`) except the failed ones and
+every test the changed main sources reach. `affected.classify` decides, the one module graph of `--affected`: every test class of a changed
+Java module and of the modules that depend on it, every console or tools test file `tools/drillkit/affected-map.txt` (or the file's name) ties
+to a changed path, every test of an area when the change is shared infrastructure or no test names it. Test sources are left out of the
+diff: their own key already reruns them. A stamped commit git does not know carries nothing over.
+
+**Pre-flight checks** (`tools/drillkit/drill_readiness.py`, before the gate and, for the built artefacts, after it; a dry run prints every
+verdict): pyarrow importable in the drill's Python (`PythonOnWorkersIT` skips green without it); every BOM the root pom imports (tools-bom and
+the like) in the drill's Maven repository, offline; at least 10% of the disk free (the packaged servers' `DRS-5218` guard) and the `*-m2` copies of
+other lanes under 20 GB together; `DRISHTI_LOCAL_MAVEN_REPO` set; no listener on the fixed cluster ports 18783-18785 (`ss -ltn`); after the gate,
+`lib/drishti-server-<revision>-exec.jar` as `tools/javacmd.py server_jar()` expects it and `modules/*.dmod` with `first-party.yaml`. A failure is
+one line with the fix. The drill holds `flock ~/.cache/drishti-lanes/cluster-ports.lock` for its whole run (`DRILL_PORT_LOCK_WAIT=<seconds>`
+queues behind another drill instead of refusing).
+
 ### 3.11 Quick file checks
 
 A check that only reads the repository's files (a guard, a lint, a registry or a generated document that must be current) needs no
@@ -376,6 +392,15 @@ WebKit on a Linux host without its system libraries and without root: `tools/bro
 unpacks them under `DRISHTI_WEBKIT_LIBS` (default `~/.cache/drishti-lanes/webkit-libs`), and gives the browser `LD_PRELOAD` of those files and
 `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1`. `python tools/browser/webkit_env.py --check` says whether WebKit can start. The Playwright
 version must match the installed browser build (`playwright install webkit`).
+
+The embed browser files (`embed_stack.py`: Chromium, Firefox and WebKit each) start WebKit through the same helper. An engine that still cannot
+start fails in a drill and skips elsewhere with the reason and what lifts it (`testenv.missing`). The skips that remain are platform limits, each
+saying what lifts it: a port in use (stop what listens), the framework builds not fetched (`fetch-vendor.sh`, needs the network), no Flight server
+(`DRISHTI_FLIGHT_URL` and a token: the heavy run's server) and a missing `pyarrow`, `pyarrow.flight` or `cryptography`.
+
+The BI report browser files (`bi_report_stack.py`) read the official-results lakes (`ccr-official`, `var-official`) that the loaded module
+packages register: a lane's server built without them (`python tools/drishti.py build modules` not run beside the jar) has no `ccr-official`
+and `test_bi_reports_cross_browser.py` is red for that reason alone; build the modules first.
 
 ### 3.18 The memory budget and the Java 25 lane
 

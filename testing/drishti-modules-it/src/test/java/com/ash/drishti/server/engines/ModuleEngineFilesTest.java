@@ -41,6 +41,8 @@ class ModuleEngineFilesTest {
                 .forEach(n -> files.add(n.path("file").asText(n.path("id").asText() + ".yaml")));
         // Drishti Risk's engines (counterparty, market risk) ship in their own jars (lib/engines): their files sit in the site folder, "not installed" without the jar
         files.addAll(List.of("ccr.yaml", "market-risk.yaml"));
+        // the platform engines (drishti-engines 0.1.0: capacity, indicators, genomics workbench, query, and the Python worker) ship in lib/engines the same way
+        files.addAll(List.of("capacity.yaml", "genomics-workbench.yaml", "indicators.yaml", "query.yaml", "python.yaml"));
         try (var listed = Files.list(site)) {
             assertThat(listed.map(f -> f.getFileName().toString()).sorted().toList()).as("a file without an engine")
                     .containsExactlyInAnyOrderElementsOf(files);

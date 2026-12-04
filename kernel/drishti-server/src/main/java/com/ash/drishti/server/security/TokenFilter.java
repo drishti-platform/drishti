@@ -124,6 +124,12 @@ public final class TokenFilter extends OncePerRequestFilter {
                 TokenScopes.Verdict v = scopes.check(g.scopes(), method, path);
                 if (v != TokenScopes.Verdict.ALLOWED) {
                     record(g, "token-denied", method, path, 403);
+                    if (v == TokenScopes.Verdict.NEEDS_SCOPE && scopes.scopedRead(method, path)) {      // a read a scope opens: without it the thing is simply not there
+                        res.setStatus(404);
+                        res.setContentType("application/problem+json");
+                        res.getWriter().write("{\"title\":\"not found\",\"status\":404,\"code\":\"DRS-404\",\"detail\":\"not found\"}");
+                        return;
+                    }
                     String detail = scopes.refusal(v, method, path);
                     res.setStatus(403);
                     res.setContentType("application/problem+json");

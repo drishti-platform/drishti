@@ -16,6 +16,17 @@ rachana: 1.2
 sutra: tree-table
 version: 1
 description: Tables and ladders whose rows hold their own children, opened in place with expand.
+doc:
+  summary: "Tables and ladders whose rows hold their own children, opened in place with expand."
+  description: "Tables and ladders whose rows hold their own children, opened in place with expand. The panels are: Exposure by unit (opens to the second level) (table); The same tree as a ladder, every level open (schedule)."
+  category: "Tree rows"
+  tags: ["organisation", "tree-rows", "schedule", "table"]
+  use-when: "You have one organisation (its id, or a link from another screen) and want to read it in full: tables and ladders whose rows hold their own children, opened in place with expand."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One organisation record (kind organisation); the page reads ORGANISATION, UNITS."
+  keywords: ["organisation", "tree rows"]
+  since: "2.9.11"
 match: { kind: organisation }
 title: { pill: "Tree rows · ${$.ORGANISATION}", id: $.ORGANISATION }
 panels:

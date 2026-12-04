@@ -62,12 +62,12 @@
   {% endif %}
   {% if view.slices %}
   <div class="tbl-wrap"><table class="tbl" data-engine-slices>   {# a console table (drishti-grid, Drishti Elements), drawn from the server's engines pool slices #}
-    <caption class="visually-hidden">Each engine's slice of the engines pool: its floor, its ceiling, what it holds and what it borrowed over the floor</caption>
-    <thead><tr><th scope="col">Engine</th><th scope="col" class="num">Floor</th><th scope="col" class="num">Ceiling</th><th scope="col" class="num">Used</th><th scope="col" class="num">Borrowed</th></tr></thead>
+    <caption class="visually-hidden">Each engine's slice of the engines pool: its floor, its ceiling, what it holds, what it borrowed over the floor and the RAM its worker processes may hold</caption>
+    <thead><tr><th scope="col">Engine</th><th scope="col" class="num">Floor</th><th scope="col" class="num">Ceiling</th><th scope="col" class="num">Used</th><th scope="col" class="num">Borrowed</th><th scope="col" class="num">Workers RAM</th></tr></thead>
     <tbody>{% for s in view.slices %}<tr data-engine-slice="{{ s.id }}">
       <td class="mono">{{ s.id }}</td><td class="num mono">{{ size(s.floorBytes) }}</td>
       <td class="num mono">{{ size(s.ceilingBytes) if s.ceilingBytes else 'pool' }}</td>
-      <td class="num mono">{{ size(s.usedBytes) }}</td><td class="num mono">{{ size(s.borrowedBytes) }}</td></tr>{% endfor %}</tbody>
+      <td class="num mono">{{ size(s.usedBytes) }}</td><td class="num mono">{{ size(s.borrowedBytes) }}</td><td class="num mono">{{ size(s.workersRamBytes or 0) }}</td></tr>{% endfor %}</tbody>
   </table></div>
   {% endif %}
   <p class="adm-status mono" data-purge-status role="status" aria-live="polite"></p>

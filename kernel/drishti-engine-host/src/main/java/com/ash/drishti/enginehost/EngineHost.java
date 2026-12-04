@@ -19,10 +19,12 @@ import com.ash.engine.Descriptor;
 import com.ash.engine.EngineException;
 import com.ash.engine.EngineException.Kind;
 import com.ash.engine.host.AnswerCache;
+import com.ash.engine.host.AnswerSpill;
 import com.ash.engine.host.EngineFile;
 import com.ash.engine.host.EngineLib;
 import com.ash.engine.host.EngineTemplate;
 import com.ash.engine.host.HealthBoard;
+import com.ash.engine.host.KeptImages;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -75,7 +77,14 @@ public final class EngineHost implements AutoCloseable {
     /** The ports a host is built with. */
     public record Ports(KindData data, KindContracts contracts, PackUses uses, WhereCompiler wheres, Outputs outputs, HostedEngine.Auditor audit,
             Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, CronNext cron,
-            java.util.function.BiPredicate<String, Boolean> switchedOn) {
+            java.util.function.BiPredicate<String, Boolean> switchedOn, com.ash.engine.host.process.Supervisor supervisor) {
+
+        /** Without a supervisor: an engine is offered no workers. */
+        public Ports(KindData data, KindContracts contracts, PackUses uses, WhereCompiler wheres, Outputs outputs, HostedEngine.Auditor audit,
+                Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, CronNext cron,
+                java.util.function.BiPredicate<String, Boolean> switchedOn) {
+            this(data, contracts, uses, wheres, outputs, audit, visibilityRules, placeholders, inTreeEngine, cron, switchedOn, null);
+        }
 
         /** Without a ledger: the engine file's switch decides. */
         public Ports(KindData data, KindContracts contracts, PackUses uses, WhereCompiler wheres, Outputs outputs, HostedEngine.Auditor audit,
@@ -96,12 +105,16 @@ public final class EngineHost implements AutoCloseable {
     private volatile EngineLib lib;
     private volatile FileLicence licence;
     private ScheduledExecutorService scheduler;
+    /** The one watchdog of the host's engines (MK-2): ticked every 250 ms by the watch scheduler; no thread of its own. */
+    private final com.ash.engine.host.Watchdog watchdog = new com.ash.engine.host.Watchdog();
 
     /**
      * The engines' answer caches (specification 13 rule 6; heap review item 8): one an engine, so one engine's many answers never evict
      * another's; together at most {@link #answersMaximum}, split by the engines' floors (an engine switched off keeps a share of zero).
      */
     private final Map<String, AnswerCache> answerCaches = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The engines' answer files, one {@link AnswerSpill} an engine ({@code <data>/engines/<id>/answers}); empty when spilling is off. */
+    private final Map<String, AnswerSpill> answerSpills = new java.util.concurrent.ConcurrentHashMap<>();
     /** The answers' bytes together ({@code drishti.engine-lib.answers-mb}, then the memory budget's {@code engine.answers} share); 0: off. */
     private volatile long answersMaximum;
 
@@ -128,6 +141,101 @@ public final class EngineHost implements AutoCloseable {
             h.hostNotes(notes);
         }
     }
+
+    /** Level 2 of the memory governor over every engine, the one furthest over its floor first; answers the bytes given back. */
+    public long yieldIdle(long bytes) {
+        long gave = 0;
+        List<HostedEngine> order = new java.util.ArrayList<>(engines.values());
+        order.sort(java.util.Comparator.comparingLong(HostedEngine::overFloor).reversed());
+        for (HostedEngine e : order) {
+            if (gave >= bytes) {
+                break;
+            }
+            gave += e.yieldIdle(bytes - gave);
+        }
+        if (gave > 0) {
+            LOG.info("engines: memory governor: {} MB of idle sessions closed", gave >> 20);
+        }
+        return gave;
+    }
+
+    /** Level 3: no engine opens a further session for {@code howLong}. */
+    public void refuseOpens(java.time.Duration howLong) {
+        engines.values().forEach(e -> e.refuseOpens(howLong));
+    }
+
+    /**
+     * Level 4: cancels the one running call that has allocated most, in the engine furthest over its floor (engines that run nothing are
+     * passed over); its caller gets {@code ENG-5002} with the megabytes. Answers "engine, N MB", or null when no call runs.
+     */
+    public String cancelHeaviest() {
+        HostedEngine pick = null;
+        for (HostedEngine e : engines.values()) {
+            if (e.heaviestBytes() <= 0 && e.allocRunning() == 0) {
+                continue;
+            }
+            if (pick == null || e.overFloor() > pick.overFloor() || e.overFloor() == pick.overFloor() && e.heaviestBytes() > pick.heaviestBytes()) {
+                pick = e;
+            }
+        }
+        String c = pick == null ? null : pick.cancelHeaviest();
+        return c == null ? null : pick.id() + ", " + c;
+    }
+
+    /**
+     * Gives every engine's instance table files ({@link TableFileWiring}: Arrow buffers from {@code allocators}, the calls' reservations on a
+     * direct-memory budget of {@code totalBytes}); before the first start. Without it an engine's {@code tableFiles()} is {@code NONE}.
+     */
+    public void tableFiles(com.ash.engine.host.arrow.ArrowTableFiles.Allocators allocators, long totalBytes) {
+        this.tableFiles = new TableFileWiring(allocators, totalBytes);
+    }
+
+    private volatile TableFileWiring tableFiles;
+
+    /** Bytes the table-file calls of all engines hold now (direct memory); 0 without table files. */
+    public long tableFilesBytes() {
+        TableFileWiring t = tableFiles;
+        return t == null ? 0 : t.usedBytes();
+    }
+
+    /** The table-file budget ({@code drishti.engine-lib.table-files-mb}); 0 without table files. */
+    public long tableFilesMaximum() {
+        TableFileWiring t = tableFiles;
+        return t == null ? 0 : t.maximumBytes();
+    }
+
+    /** {@code drishti.engine-lib.request-alloc-mb}: the most one request may allocate (the watch tick cancels past it); 0: none. */
+    public void requestAllocMb(long mb) {
+        requestAllocMb = Math.max(0, mb);
+    }
+
+    private volatile long requestAllocMb;
+
+    /** The node's one cap on Python worker processes ({@code drishti.python-workers-max}) every hosted engine's workers count against; null: none. */
+    public void workerCap(com.ash.drishti.api.WorkerCap cap) {
+        this.workerCap = cap;
+    }
+
+    private volatile com.ash.drishti.api.WorkerCap workerCap;
+
+    private void watchAllocation() {
+        long limit = requestAllocMb;
+        if (limit > 0) {
+            try {
+                engines.values().forEach(e -> e.watchAllocation(limit));
+            } catch (RuntimeException x) {
+                LOG.warn("engines: the allocation watch failed: {}", x.toString());     // never ends the scheduled run
+            }
+        }
+    }
+
+    /** The hook run when an engine is quarantined by an out-of-memory error (the server wires the governor's culprit rule). */
+    public void onCulprit(Runnable hook) {
+        culpritHook = hook;
+        engines.values().forEach(e -> e.onCulprit(hook));
+    }
+
+    private volatile Runnable culpritHook;
 
     /** The host's reason lines, given to each engine as it is made at the start (the server sets them before it). */
     private volatile java.util.function.Supplier<List<String>> hostNotes;
@@ -272,16 +380,35 @@ public final class EngineHost implements AutoCloseable {
                     }
                 }
             }
+            if (ports.supervisor() != null) {
+                int swept = ports.supervisor().sweep();                 // a worker or job a dead run left: killed by its PID record, once, before any start
+                if (swept > 0) {
+                    LOG.warn("engines: the start sweep ended {} worker process(es) left by a run that did not end cleanly", swept);
+                }
+            }
             lib = EngineLib.scan(settings.libPath(), platform, settings.provided(), switches, licence);
             Map<String, HostedEngine> all = new LinkedHashMap<>();
             for (EngineLib.Entry e : lib.entries()) {
                 AnswerCache answers = answersMaximum > 0 ? new AnswerCache(answersMaximum) : null;
+                AnswerSpill spill = null;
                 if (answers != null) {
                     answerCaches.put(e.id(), answers);
+                    spill = answerSpill(e.id());
+                    if (spill != null) {
+                        answers.onEvict(k -> answerSpills.get(e.id()).drop(k.answer()));      // its file goes with its entry
+                        answerSpills.put(e.id(), spill);
+                        spill.clear();                                  // a file is never read by a later run: empty before any engine starts
+                    }
                 }
                 HostedEngine h = new HostedEngine(e.id(), e, files.get(e.id()), fileProblems.get(e.id()), settings, ports.data(), ports.contracts(),
-                        ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers);
+                        ports.wheres(), ports.outputs(), ports.audit(), ports.visibilityRules(), answers, spill);
                 h.onInstance(i -> board.register(h.id(), i));
+                h.watchdog(watchdog);
+                h.supervisor(ports.supervisor());
+                h.workerCap(workerCap);
+                h.tableFiles(tableFiles);
+                h.onCulprit(culpritHook);
+                h.onRefused(this::answerRefused);
                 h.hostNotes(hostNotes);            // every new instance on the board from its creation ("starting")
                 all.put(e.id(), h);
             }
@@ -306,6 +433,8 @@ public final class EngineHost implements AutoCloseable {
             long poll = Math.max(1, settings.poll().toSeconds());
             timers.add(board.every(scheduler, poll, TimeUnit.SECONDS));
             timers.add(scheduler.scheduleWithFixedDelay(this::lookAtDataVersions, poll, poll, TimeUnit.SECONDS));
+            timers.add(scheduler.scheduleWithFixedDelay(() -> watchdog.tick(System.currentTimeMillis()), 250, 250, TimeUnit.MILLISECONDS));
+            timers.add(scheduler.scheduleWithFixedDelay(this::watchAllocation, 250, 250, TimeUnit.MILLISECONDS));
             all.values().forEach(this::schedule);
 
         } finally {
@@ -490,6 +619,18 @@ public final class EngineHost implements AutoCloseable {
         return settings.provided().line();
     }
 
+    /**
+     * The answer files of engine {@code id}, or null when spilling is off ({@code answers-spill-kb} or {@code answers-mapped-mb} 0). The
+     * mapper is the JDK's: a mapping of an answer is released when the last table reading it is collected, never by a call (an answer
+     * has no lease), so {@code HostedEngine::map}, which on Java 22 and later uses an arena closed only by hand, must not be used here.
+     */
+    private AnswerSpill answerSpill(String id) {
+        if (settings.answersSpillBytes() <= 0 || settings.answersMappedBytes() <= 0 || settings.workRoot() == null) {
+            return null;
+        }
+        return new AnswerSpill(settings.workRoot().getParent().resolve(id).resolve("answers"), KeptImages.Mapper.JDK, settings.answersSpillBytes());
+    }
+
     /** Each engine's answer cache by id (empty: off, {@code drishti.engine-lib.answers-mb} 0). */
     public Map<String, AnswerCache> answerCaches() {
         return Map.copyOf(answerCaches);
@@ -500,58 +641,161 @@ public final class EngineHost implements AutoCloseable {
         return answerCaches.values().stream().mapToLong(AnswerCache::bytes).sum();
     }
 
+    /** The bytes the engines' spilled answers map together now (disk and page cache, not heap). */
+    public long answersMappedBytes() {
+        return answerCaches.values().stream().mapToLong(AnswerCache::mappedBytes).sum();
+    }
+
+    /** The most the spilled answers may map together ({@code drishti.engine-lib.answers-mapped-mb}); 0 when spilling is off. */
+    public long answersMappedMaximum() {
+        return answerSpills.isEmpty() ? 0 : settings.answersMappedBytes();
+    }
+
+    /** Answers that could not be written to a file and stayed on the heap, by engine id (never thrown: counted). */
+    public long spillFailures(String id) {
+        AnswerSpill s = answerSpills.get(id);
+        return s == null ? 0 : s.failures();
+    }
+
     /** The most the answers may hold together. */
     public long answersMaximum() {
         return answersMaximum;
     }
 
     /**
-     * Sets the most the answers may hold together and gives each engine its share (i9b M1, demand-aware): in proportion to its memory
-     * floor among the engines running or switched on; an engine that uses under half of its part takes {@code max(total / (8 x engines
-     * on), 2 x what it holds)} and the rest goes to the others by floor (an engine off: the smallest share, one byte, until it starts and
-     * the shares are set again).
+     * Sets the most the answers may hold together and gives each engine its share (i9b M1, M1b): see {@link #answerShares}. An engine
+     * off keeps one byte until it starts and the shares are set again.
      */
     public void answersMaximum(long bytes) {
-        answersMaximum = Math.max(0, bytes);
+        answersMaximum = Math.max(0, settings.answersBytes() > 0 ? Math.min(bytes, settings.answersBytes()) : bytes);   // a loan from the pool never lifts the heap tier over its cap
         Map<String, HostedEngine> all = engines;
+        List<String> ids = new ArrayList<>(answerCaches.keySet());
+        long[] weight = new long[ids.size()];
+        long[] held = new long[ids.size()];
+        long[] unmet = new long[ids.size()];
         long sum = 0;
-        int on = 0;
-        Map<String, Long> weight = new TreeMap<>();
-        for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
-            HostedEngine h = all.get(c.getKey());
-            long w = h == null || h.slice() == null || !h.startable() || !(h.enabled() || h.lifecycle() == com.ash.engine.LifecycleState.RUNNING)
+        for (int i = 0; i < ids.size(); i++) {
+            HostedEngine h = all.get(ids.get(i));
+            weight[i] = h == null || h.slice() == null || !h.startable() || !(h.enabled() || h.lifecycle() == com.ash.engine.LifecycleState.RUNNING)
                     ? 0 : Math.max(1, h.slice().floor());
-            weight.put(c.getKey(), w);
-            sum += w;
-            on += w > 0 ? 1 : 0;
+            held[i] = Math.max(0, answerCaches.get(ids.get(i)).bytes());
+            unmet[i] = h == null ? 0 : h.unmet();
+            sum += weight[i];
         }
         if (sum == 0) {
             for (AnswerCache c : answerCaches.values()) {
                 c.maximum(Math.max(1, answersMaximum / Math.max(1, answerCaches.size())));
+                c.maximumMapped(Math.max(1, settings.answersMappedBytes() / Math.max(1, answerCaches.size())));
             }
             return;
         }
-        Map<String, Long> given = new TreeMap<>();
-        long left = answersMaximum;
-        long leftWeight = sum;
-        for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
-            long w = weight.get(c.getKey());
-            if (w > 0) {
-                long part = (long) ((double) answersMaximum * w / sum);
-                long use = 2 * Math.max(0, c.getValue().bytes());
-                if (use < part) {
-                    long take = Math.min(part, Math.max(answersMaximum / (8L * on), use));
-                    given.put(c.getKey(), take);
-                    left -= take;
-                    leftWeight -= w;
-                }
+        long[] share = answerShares(answersMaximum, weight, held, unmet);
+        long[] mapped = new long[ids.size()];
+        for (int i = 0; i < ids.size(); i++) {
+            mapped[i] = Math.max(0, answerCaches.get(ids.get(i)).mappedBytes());
+        }
+        long[] mappedShare = answerShares(settings.answersMappedBytes(), weight, mapped, new long[ids.size()]);
+        for (int i = 0; i < ids.size(); i++) {
+            AnswerCache c = answerCaches.get(ids.get(i));
+            if (c != null) {
+                c.maximum(share[i]);
+                c.maximumMapped(mappedShare[i]);
             }
         }
-        for (Map.Entry<String, AnswerCache> c : answerCaches.entrySet()) {
-            long w = weight.get(c.getKey());
-            Long g = given.get(c.getKey());
-            c.getValue().maximum(w == 0 ? 1 : Math.max(1, g != null ? g : leftWeight <= 0 ? 1 : (long) ((double) left * w / leftWeight)));
+    }
+
+    /**
+     * The split of the answers' total among the engines (pure). An engine with weight 0 is off and takes one byte. Of the others, each one
+     * whose demand {@code 2 x (bytes + unmet)} is under its part (the total by weight) takes {@code max(total / (8 x on), demand)}; the rest of the
+     * total goes by weight to the engines over their part, and when none is over, to every engine on: the shares always add up to the total
+     * (less one byte for each engine off). An answer refused is demand ({@code unmet}): the share grows to take it at once.
+     */
+    public static long[] answerShares(long total, long[] weight, long[] bytes, long[] unmet) {
+        int n = weight.length;
+        long[] out = new long[n];
+        long sum = 0;
+        int on = 0;
+        for (long w : weight) {
+            sum += Math.max(0, w);
+            on += w > 0 ? 1 : 0;
         }
+        long left = Math.max(0, total) - (n - on);
+        if (on == 0) {
+            java.util.Arrays.fill(out, 1);
+            return out;
+        }
+        boolean[] over = new boolean[n];
+        long overWeight = 0;
+        for (int i = 0; i < n; i++) {
+            if (weight[i] <= 0) {
+                out[i] = 1;
+                continue;
+            }
+            long part = (long) ((double) Math.max(0, total) * weight[i] / sum);
+            long demand = 2 * (Math.max(0, bytes[i]) + Math.max(0, unmet[i]));
+            if (demand < part) {
+                out[i] = Math.min(part, Math.max(Math.max(0, total) / (8L * on), demand));
+                left -= out[i];
+            } else {
+                over[i] = true;
+                overWeight += weight[i];
+            }
+        }
+        boolean anyOver = overWeight > 0;
+        long denominator = anyOver ? overWeight : sum;
+        long handed = 0;
+        int last = -1;
+        for (int i = 0; i < n; i++) {
+            if (weight[i] > 0 && (!anyOver || over[i])) {
+                long give = Math.max(0, (long) ((double) left * weight[i] / denominator));
+                out[i] += give;
+                handed += give;
+                last = i;
+            }
+        }
+        if (last >= 0 && left > handed) {
+            out[last] += left - handed;                                 // the rounding stays with an engine on
+        }
+        for (int i = 0; i < n; i++) {
+            out[i] = Math.max(1, out[i]);
+        }
+        return out;
+    }
+
+    private volatile Runnable pressure;
+    private final java.util.concurrent.atomic.AtomicLong pressureAt = new java.util.concurrent.atomic.AtomicLong();
+
+    /** What runs when an answer was refused (the memory budget's rebalance); none: the host splits its own total again. */
+    public void onPressure(Runnable r) {
+        pressure = r;
+    }
+
+    /**
+     * An engine's answer was too heavy for its share (M1b): the shares are set again at once, at most once a second, on the host's watch
+     * thread (no thread of its own) and never under a cache lock.
+     */
+    public void answerRefused() {
+        long now = System.currentTimeMillis();
+        long was = pressureAt.get();
+        if (now - was < 1000 || !pressureAt.compareAndSet(was, now)) {
+            return;
+        }
+        ScheduledExecutorService watch = scheduler;
+        if (watch == null || watch.isShutdown()) {
+            return;
+        }
+        watch.execute(() -> {
+            try {
+                Runnable r = pressure;
+                if (r != null) {
+                    r.run();
+                } else {
+                    answersMaximum(answersMaximum);
+                }
+            } catch (RuntimeException e) {
+                LOG.warn("engines: the answers' shares could not be set again: {}", e.toString());
+            }
+        });
     }
 
     public EngineHostSettings settings() {
@@ -657,6 +901,7 @@ public final class EngineHost implements AutoCloseable {
             if (l != null) {
                 l.close();
             }
+            answerSpills.values().forEach(AnswerSpill::clear);                  // a file is never read by a later run
 
         } finally {
             lock.unlock();

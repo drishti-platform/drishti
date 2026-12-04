@@ -263,7 +263,11 @@ def test_a_theme_is_made_published_and_offered_to_reports(stack, browser):
     s, _ = bi_report_stack.api("PUT", "/bi/workspaces/" + ws["id"], "wes", ["bi-writer"], {"reviewRequired": False})
     assert s == 200
     page = sign_in(browser, "wes")
-    page.goto(bi_report_stack.CONSOLE_URL + "/bi/design/theme/new")
+    # the theme is made in THIS workspace: /bi/design/theme/new picks the first shared workspace the user can write, and on the shared lane stack
+    # that is any earlier test's (one that requires review answers "Proposed for review", not "Published")
+    s, made = bi_report_stack.api("POST", "/bi/workspaces/" + ws["id"] + "/items", "wes", ["bi-writer"], {"kind": "theme", "title": "My theme", "description": "", "body": 'rachana: 1\ntheme: my-theme\ntitle: My theme\npalette: ["#1f4e79", "#2e75b6", "#9dc3e6"]\n'})
+    assert s in (200, 201), made
+    page.goto(bi_report_stack.CONSOLE_URL + "/bi/design/theme/" + made["id"])
     page.wait_for_selector("[data-theme-root][data-ready=yes]", timeout=60000)
     fill(page, "[data-theme-key]", "desk-blue")
     fill(page, "[data-theme-title]", "Desk blue")

@@ -235,4 +235,43 @@ public final class NativeBlas implements LinearAlgebra {
             return null;
         }
     }
+
+    private static volatile String libraryHash;
+
+    /**
+     * The sha256 of the bundled native library's file (its content, read from the platform jar's resource: {@code libopenblas.so.0} or the
+     * Windows DLL), computed once per start: what a recorded probe verdict is for ({@link BlasProbe#key}). When the resource cannot be
+     * found or read, the jar's name, size and time stand in.
+     */
+    static String libraryHash() {
+        String h = libraryHash;
+        if (h == null) {
+            h = computeLibraryHash();
+            libraryHash = h;
+        }
+        return h;
+    }
+
+    private static String computeLibraryHash() {
+        String platform = org.bytedeco.javacpp.Loader.getPlatform();
+        for (String name : new String[] {"libopenblas.so.0", "libopenblas.dll", "openblas.dll", "libopenblas.dylib"}) {
+            try (InputStream in = openblas_nolapack.class.getClassLoader().getResourceAsStream("org/bytedeco/openblas/" + platform + "/" + name)) {
+                if (in != null) {
+                    return com.ash.tools.codec.Hashes.hex(com.ash.tools.codec.Hashes.update(com.ash.tools.codec.Hashes.sha256(), in));
+                }
+            } catch (IOException | RuntimeException e) {
+                break;
+            }
+        }
+        try {
+            var src = openblas_nolapack.class.getProtectionDomain().getCodeSource();
+            if (src != null && "file".equals(src.getLocation().getProtocol())) {
+                Path p = Path.of(src.getLocation().toURI());
+                return p.getFileName() + ":" + Files.size(p) + ":" + Files.getLastModifiedTime(p).toMillis();
+            }
+            return String.valueOf(src == null ? "" : src.getLocation());
+        } catch (IOException | java.net.URISyntaxException | RuntimeException e) {
+            return "?";
+        }
+    }
 }

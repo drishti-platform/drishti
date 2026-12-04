@@ -70,6 +70,12 @@
   }
   function fitAll() { fitted = fitted.filter(function (h) { return h.isConnected; }); fitted.forEach(fit); }
   window.addEventListener('resize', fitAll);
+  /* the room under the page's top is measured from what sits below the grid (the footer): fonts and late content change it after the first
+     measures, so the grid is fitted again when the fonts have loaded, when the page has loaded and whenever the page's own height settles
+     (an unchanged room sets the same height, so this ends). Without it the grid's height, and so the page, depends on the timing of the draw. */
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitAll); }
+  window.addEventListener('load', fitAll);
+  if (window.ResizeObserver) { var raf = 0; new ResizeObserver(function () { if (!raf) { raf = requestAnimationFrame(function () { raf = 0; fitAll(); }); } }).observe(document.documentElement); }
   function fill(host) { if (fitted.indexOf(host) < 0) { fitted.push(host); } host.setAttribute('data-records-fill', ''); fit(host); setTimeout(function () { fit(host); }, 60); }
   function json(text, fallback) { try { return text ? JSON.parse(text) : fallback; } catch (e) { return fallback; } }
 

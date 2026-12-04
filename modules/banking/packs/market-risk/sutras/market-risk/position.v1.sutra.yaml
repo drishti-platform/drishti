@@ -14,7 +14,7 @@
 
 # Hand-written (docs/guides/VAR_GUIDE.md section 15.6): a position Drishti derives from the trades (the var-positions connector); its VaR
 # figures are the engine's, added under VAR_ENGINE as the page opens (VarFigures), never stored. Data: tools/packgen/var/make_var_data.py.
-rachana: 1.2
+rachana: 1.3
 sutra: position
 version: 1
 description: "A position: one security held in one book (or one OTC trade), the trades that build or reduce it, and its VaR computed as the page opens."

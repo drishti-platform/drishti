@@ -261,13 +261,13 @@ class HostPartsTest {
     void aTriggerPreparesOnlyWhenAnInputItWatchesMoved() {
         java.util.SortedMap<String, String> was = new java.util.TreeMap<>(Map.of("pnl-vector", "v1", "var-history", "h1", "var-history:synthetic", "s1"));
         java.util.SortedMap<String, String> now = new java.util.TreeMap<>(Map.of("pnl-vector", "v1", "var-history", "h1", "var-history:synthetic", "s2"));
-        assertThat(HostedEngine.moved(was, now)).containsExactly("var-history");
+        assertThat(EngineRules.moved(was, now)).containsExactly("var-history");
         com.ash.engine.host.EngineFile.Trigger watching = new com.ash.engine.host.EngineFile.Trigger("data-version", null, null, null, null,
                 List.of("pnl-vector", "scenario-pv"), null, null, null, null, null, null, List.of("prepare-nodes"));
         com.ash.engine.host.EngineFile.Trigger every = new com.ash.engine.host.EngineFile.Trigger("data-version", null, null, null, null,
                 null, null, null, null, null, null, null, List.of("prepare-nodes"));
-        assertThat(HostedEngine.watches(watching, HostedEngine.moved(was, now))).as("var-history is not watched").isFalse();
-        assertThat(HostedEngine.watches(watching, Set.of("var-history", "pnl-vector"))).isTrue();
-        assertThat(HostedEngine.watches(every, Set.of("var-history"))).as("no inputs: every input").isTrue();
+        assertThat(EngineRules.watches(watching, EngineRules.moved(was, now))).as("var-history is not watched").isFalse();
+        assertThat(EngineRules.watches(watching, Set.of("var-history", "pnl-vector"))).isTrue();
+        assertThat(EngineRules.watches(every, Set.of("var-history"))).as("no inputs: every input").isTrue();
     }
 }

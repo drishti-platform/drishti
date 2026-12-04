@@ -20,7 +20,10 @@ import java.util.List;
  * {@code DRISHTI_ENGINE_FAULT_INIT} / {@code _START}), and an ask misbehaves as its {@code fault} parameter says: ok (answers), oom (an
  * out-of-memory error), deep (a stack overflow), error (an internal error of the virtual machine). A neighbour never faults. Either engine
  * answers {@code hold:<bytes>} by reserving that much more from its memory budget for its session (kept until the session closes, and
- * counted in its weight): the budget tests' warm state.
+ * counted in its weight): the budget tests' warm state. Either engine answers {@code sleep:<ms>[:tag]} after sleeping that long (an
+ * interrupt ends the sleep as a cancellation). The faulty engine's stuck asks (MK-2): {@code spin[:tag]} (a loop that ignores cancel and
+ * interrupt), {@code alloc:<mb>} (MK-3: allocates that many MB on its thread, then waits for its cancel; {@code alloc:<mb>:finish} answers anyway; {@code alloc:<mb>:retain} keeps what it allocated, then asks for more than the heap can ever hold: an out-of-memory error on its own thread only), {@code park[:tag]} (parks again after every interrupt), {@code deadlock:a} and {@code deadlock:b} (two asks that take two monitors in
+ * opposite orders: a monitor wait ends by no interrupt).
  */
 public abstract class FaultBase extends EngineBase {
 
@@ -66,6 +69,31 @@ public abstract class FaultBase extends EngineBase {
         return new Held(snapshot);
     }
 
+    private static final Object LOCK_A = new Object();
+    private static final Object LOCK_B = new Object();
+
+    private static void sleep(long ms) throws EngineException {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new EngineException("ENG-5010", EngineException.Kind.CANCELLED, "fault: the sleep was interrupted");
+        }
+    }
+
+    private static void lockBoth(Object first, Object second) {
+        synchronized (first) {
+            try {
+                Thread.sleep(400);                          // the other ask holds its own monitor by now
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            synchronized (second) {
+                return;
+            }
+        }
+    }
+
     private static int deep(int n) {
         return deep(n + 1) + 1;
     }
@@ -74,6 +102,7 @@ public abstract class FaultBase extends EngineBase {
     private final class Held implements Session {
         private final Snapshot snapshot;
         private volatile boolean closed;
+        private final java.util.List<byte[]> retained = new java.util.ArrayList<>();
         private final java.util.List<com.ash.engine.MemoryBudget.Reservation> holds = new java.util.concurrent.CopyOnWriteArrayList<>();
         private final java.util.concurrent.atomic.AtomicLong held = new java.util.concurrent.atomic.AtomicLong(4096);
 
@@ -94,8 +123,56 @@ public abstract class FaultBase extends EngineBase {
                 holds.add(context().memory().reserve(bytes, "a test hold of " + bytes + " bytes"));
                 held.addAndGet(bytes);
             }
+            if (fault.startsWith("alloc:")) {                  // MK-3: allocates that many MB on this thread, then waits (up to 20 s) for its cancel
+                int mb = Integer.parseInt(fault.split(":")[1]);
+                long sink = 0;
+                boolean retain = fault.endsWith(":retain");
+                for (int k = 0; k < mb; k++) {
+                    byte[] chunk = new byte[1 << 20];
+                    sink += chunk.length;
+                    if (retain) {
+                        retained.add(chunk);                   // kept: the heap fills for real
+                    }
+                }
+                if (retain) {
+                    retained.add(new byte[(int) Math.min(Integer.MAX_VALUE - 8L, Runtime.getRuntime().maxMemory())]);   // never fits beside what is kept
+                }
+                for (int w = 0; w < 1000 && sink > 0 && !control.cancelled(); w++) {
+                    sleep(20);
+                }
+                if (control.cancelled() && !fault.endsWith(":finish")) {   // a cooperative engine leaves on its cancel; ":finish" answers anyway
+                    throw new EngineException("ENG-5010", EngineException.Kind.CANCELLED, "fault: cancelled");
+                }
+            }
+            if (fault.startsWith("sleep:")) {
+                String[] parts = fault.split(":");
+                sleep(Long.parseLong(parts[1]));
+            }
             if (faulty) {
-                switch (fault) {
+                String kind = fault.indexOf(':') < 0 ? fault : fault.substring(0, fault.indexOf(':'));
+                String tag = fault.indexOf(':') < 0 ? "" : fault.substring(fault.indexOf(':') + 1);
+                switch (kind) {
+                    case "spin" -> {
+                        long x = 0;
+                        while (true) {
+                            x++;                           // no cancel check, no interrupt check, no end
+                            if (x == Long.MIN_VALUE) {
+                                break;
+                            }
+                        }
+                    }
+                    case "park" -> {
+                        while (true) {
+                            java.util.concurrent.locks.LockSupport.park(this);   // an interrupt only wakes it: it parks again
+                        }
+                    }
+                    case "deadlock" -> {
+                        if (tag.startsWith("a")) {
+                            lockBoth(LOCK_A, LOCK_B);
+                        } else {
+                            lockBoth(LOCK_B, LOCK_A);
+                        }
+                    }
                     case "oom" -> throw new OutOfMemoryError("fault: out of memory");
                     case "deep" -> deep(0);
                     case "error" -> throw new InternalError("fault: internal error");
@@ -111,6 +188,7 @@ public abstract class FaultBase extends EngineBase {
             closed = true;
             holds.forEach(com.ash.engine.MemoryBudget.Reservation::close);
             holds.clear();
+            retained.clear();
         }
     }
 }

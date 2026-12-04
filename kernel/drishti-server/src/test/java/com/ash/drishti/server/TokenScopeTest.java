@@ -48,6 +48,7 @@ class TokenScopeTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier signer;
+    @Autowired com.ash.drishti.server.security.TokenScopes scopes;
     @Autowired IdentityRepositories.ApiTokens tokenRows;
 
     private String as(String user, String... roles) {
@@ -98,6 +99,22 @@ class TokenScopeTest {
         assertThat(code(write, "POST", "/api/v1/me/tokens")).isEqualTo(403);                                  // nor mint tokens
         assertThat(code(write, "POST", "/api/v1/admin/users")).isEqualTo(403);
         mvc.perform(get("/api/v1/auth/me").header("Authorization", write)).andExpect(jsonPath("$.username").value("ada"));   // and it still reads
+    }
+
+    @Test
+    void theGenUiBoardRoutesNeedTheGenUiScopeEvenToReadAndSaveIsNeverATokensCall() {
+        var plain = List.of("read");
+        var genui = List.of("read", "genui:use");
+        for (String path : List.of("/api/v1/genui/boards", "/api/v1/genui/boards/abc12345/view", "/api/v1/genui/boards/abc12345", "/api/v1/genui/boards/abc12345/version")) {
+            assertThat(scopes.check(plain, "GET", path)).as("a plain read token: GET " + path).isEqualTo(com.ash.drishti.server.security.TokenScopes.Verdict.NEEDS_SCOPE);
+            assertThat(scopes.check(genui, "GET", path)).as("genui:use: GET " + path).isEqualTo(com.ash.drishti.server.security.TokenScopes.Verdict.ALLOWED);
+        }
+        for (String path : List.of("/api/v1/genui/tables", "/api/v1/genui/tables/limit_use", "/api/v1/genui/fragments/finance/limit-table")) {
+            assertThat(scopes.check(plain, "GET", path)).as("the catalogue and the tables stay reads: " + path).isEqualTo(com.ash.drishti.server.security.TokenScopes.Verdict.ALLOWED);
+        }
+        assertThat(scopes.check(genui, "POST", "/api/v1/genui/boards/abc12345/save")).as("a person proposes in the console").isEqualTo(com.ash.drishti.server.security.TokenScopes.Verdict.NEVER);
+        assertThat(scopes.check(genui, "POST", "/api/v1/genui/boards")).isEqualTo(com.ash.drishti.server.security.TokenScopes.Verdict.ALLOWED);
+        assertThat(scopes.check(plain, "POST", "/api/v1/genui/check")).as("the check is a read post").isEqualTo(com.ash.drishti.server.security.TokenScopes.Verdict.ALLOWED);
     }
 
     @Test

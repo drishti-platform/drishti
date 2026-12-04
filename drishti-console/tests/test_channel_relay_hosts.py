@@ -158,12 +158,15 @@ def test_an_answer_not_signed_with_the_key_is_not_believed(monkeypatch):
 # -- two real consoles ---------------------------------------------------------------------------------------------------------
 
 _CONSOLE_MAIN = """
+import os
 import sys
 sys.path[:0] = [sys.argv[1], sys.argv[1] + '/tests']
 from pathlib import Path
 import uvicorn
 import asyncio
+mine = {k: v for k, v in os.environ.items() if k.startswith('DRISHTI_CONSOLE_')}   # this console's own settings: the conftest's scrub deletes them
 from conftest import FakeBackend
+os.environ.update(mine)
 from core.app import create_app
 from core.config import load_settings
 

@@ -91,6 +91,7 @@ public class ConsoleAnswers {
     private final ObjectProvider<com.ash.drishti.engine.shape.ShapeService> shapes;
     private final ObjectMapper json = new ObjectMapper();
     private volatile Built bootstrap;
+    private volatile com.ash.drishti.identity.OverrideStore overrides;
     private final Map<String, Built> namedAnswers = new ConcurrentHashMap<>();
     private final Map<String, BuiltPack> packAnswers = new ConcurrentHashMap<>();
 
@@ -106,6 +107,26 @@ public class ConsoleAnswers {
         this.started = started;
         this.node = node;
         this.env = env;
+    }
+
+    /** The override store whose console-area setting rows the installation's answer carries (the console layers them over its own files). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void overrides(com.ash.drishti.identity.OverrideStore store) {
+        this.overrides = store;
+    }
+
+    /** The console's settings Admin overrode (area {@code console}): key to value, sorted; empty without the store. */
+    private Map<String, String> consoleSettings() {
+        Map<String, String> out = new TreeMap<>();
+        com.ash.drishti.identity.OverrideStore o = overrides;
+        if (o != null) {
+            o.active(com.ash.drishti.identity.OverrideStore.SETTING).forEach((name, d) -> {
+                if (name.startsWith("console/")) {
+                    out.put(name.substring("console/".length()), d.document());
+                }
+            });
+        }
+        return out;
     }
 
     // -- the stamps ---------------------------------------------------------------------------------------------------------------------
@@ -156,7 +177,7 @@ public class ConsoleAnswers {
         ModuleConfiguration.Started s = started.getIfAvailable();
         return (r == null ? "-" : Long.toString(r.version())) + "|" + packs.version() + "|" + (n == null ? "-" : n.fingerprint()) + "|"
                 + edition.instance().about() + "|" + edition.lensNames() + "|" + (c == null ? "-" : c.about()) + "|"
-                + (s == null ? "-" : new TreeMap<>(s.loaded()));
+                + (s == null ? "-" : new TreeMap<>(s.loaded())) + "|" + consoleSettings();
     }
 
     private Map<String, Object> buildBootstrap() {
@@ -181,6 +202,7 @@ public class ConsoleAnswers {
         EngineCluster c = engines.getIfAvailable();
         doc.put("engines", c == null ? List.of() : c.console());   // the catalogue with what runs: the console keeps no copy (S3)
         doc.put("under-construction", underConstruction());
+        doc.put("settings-overrides", consoleSettings());       // the console's keys Admin changed: layered over its files, in memory
         doc.put("limits", limits());
         doc.put("commands", commands());
         return doc;
@@ -459,7 +481,7 @@ public class ConsoleAnswers {
     }
 
     /**
-     * A pack's console contributions (section 3.4): its workspace starters, its Help guides and contextual help, its facts file and the
+     * A pack's console contributions (section 3.4): its workspace starters, its Help guides and contextual help and the
      * names of its README's {@code sources}, with every file the console may fetch ({@code files}: the guides and the pictures beside them,
      * each with its SHA-256). Shared by everyone the pack is assigned to; built again when the pack registry changes.
      */
@@ -514,20 +536,9 @@ public class ConsoleAnswers {
             }
         }
         doc.put("help", Map.of("guides", guides, "contextual", contextual));
-        Path facts = p.dir().resolve("config").resolve("facts.yaml");
-        doc.put("facts", Files.isRegularFile(facts) ? safeRead(facts) : null);
         doc.put("sources", sources(p.dir().resolve("README.md")));
         doc.put("files", files.values().stream().map(f -> Map.of("path", f.path(), "sha", f.sha())).toList());
         return new PackAnswer(seal(doc), Map.copyOf(files));
-    }
-
-    /** The facts file as data; a broken file is {@code null} (the console's facts reader names what is wrong in a file it can parse). */
-    private static Object safeRead(Path file) {
-        try {
-            return ResolutionSettings.yaml(file);
-        } catch (RuntimeException e) {
-            return null;
-        }
     }
 
     /** The names of a README's {@code sources} (the README standard's front matter): where the pack's data comes from, for DATAMAP. */

@@ -16,12 +16,13 @@
 # banking-3.0.0.dmod (docs/architecture/KERNEL_AND_MODULES.md section 3). Rachana grammar 1, unchanged: the same file a pack holds today.
 # Nothing in it names where the data lives: the desk and its positions are read through the kernel's bindings (data/needs.yaml), the VaR
 # figures come from the module's computed kind var-result (a KindProvider) through the view augmenter.
-rachana: 1.2
+rachana: 1.3
 sutra: var-desk
 version: 1
 description: "A desk's VaR on one page: the headline figures, its books' contributions, its limit use and the P&L distribution."
 doc:
   summary: "A desk's VaR and ES, its books' component VaR (adds up to the desk's VaR), its limit use and the scenario P&L distribution"
+  description: "One page per desk: the header strip shows VaR 99% 1D, ES 97.5%, the limit, the limit use, the number of books and the business date, all from the VaR engine's answer. The books table lists each book with its own VaR, its component VaR (which adds up to the desk's VaR), its share and its positions; a click opens the book. The P&L distribution panel draws the desk's scenario P&L with the VaR and ES marked. A note points to the VaR explorer. F7 opens the legal entity."
   params: {}
   emits: []
   expects: []

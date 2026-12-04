@@ -45,7 +45,7 @@ import java.util.Set;
  * packs ({@link ModulePack}, the one packager), installs packages and the server jar into an install, says whether the packages are current,
  * and verifies: the package rules and the API ranges (V1, V2, V3, V5,
  * V7, V8: {@link ModuleVerifier}), the origin and the kernel-internals allowance ({@link FirstParty}) and, with {@code --conformance}, the
- * fourteen conformance checks C1-C14 ({@link ModuleConformance}).
+ * fifteen conformance checks C1-C15 ({@link ModuleConformance}).
  *
  * <pre>
  * verify  FILE.dmod [--conformance] [--with FILE.dmod]... [--project DIR] [--first-party FILE] [--kernel-build ID] [--json]
@@ -69,7 +69,7 @@ public final class ModuleCli {
 
     private static final String USAGE = """
             usage: java -jar drishti-server-exec.jar module COMMAND PATH [options]
-              verify  FILE.dmod [--conformance] [--with FILE.dmod]... [--project DIR] [--json]  the package rules and API ranges; --conformance adds C1-C14
+              verify  FILE.dmod [--conformance] [--with FILE.dmod]... [--project DIR] [--json]  the package rules and API ranges; --conformance adds C1-C15
               verify  FOLDER --manifest-only [--id ID] [--version V]                              the manifest of a folder
               inspect FILE.dmod|FOLDER                                                            what the module is and holds, its origin, its hash list
               visual  FOLDER --id ID --name NAME [--title T]                                      add a visual kind to a module folder

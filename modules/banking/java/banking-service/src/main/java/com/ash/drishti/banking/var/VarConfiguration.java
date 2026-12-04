@@ -63,24 +63,24 @@ public class VarConfiguration {
             ObjectProvider<com.ash.drishti.server.disk.DiskBudget> disk, VarReadProperties reads,
             ObjectProvider<com.ash.drishti.engine.time.BusinessDates> businessDates,
             ObjectProvider<com.ash.drishti.server.nativelib.NativeLibraries> nativeLibraries, org.springframework.core.env.Environment env,
-            com.ash.drishti.common.Scope scope) {
+            com.ash.drishti.common.Scope scope, com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
         nativeLibraries.getIfAvailable();                                 // BLAS bound from drishti.native.* before any sum (OPERATIONS_GUIDE.md 2.1)
         ParallelSums sums = new ParallelSums(props.threads(), props.parallelRows());
         com.ash.drishti.banking.compute.var.VarBook.positionCacheBytes(props.memoryBudgetMb() * 1024 * 1024 / 4);   // heap tier: a quarter of a date's budget
         VarAccess access = new VarAccess(props, entitlements);
         java.util.function.Supplier<Hierarchies> hierarchies = Hierarchies.of(props, packs::getIfAvailable);   // a bad setting refuses the start
-        VarLoader loader = new VarLoader(router, props, sums, rules(props, packs), new VarTier(props.tier()).start().budget(disk.getIfAvailable()),
+        VarLoader loader = new VarLoader(router, props, sums, rules(props, packs), new VarTier(props.tier(), executors).start().budget(disk.getIfAvailable()),
                 hierarchies);
         loader.reads(reads.options());                                  // a first open's files decoded several at once (VAR_GUIDE.md 27a.6)
         VarService svc = new VarService(props, loader, access, new VarSaved(store, access::seesAll), new VarOfficialStore(store),
-                audit.getIfAvailable(), sums);
+                audit.getIfAvailable(), sums, executors);
         svc.saved().words(() -> svc.words().keySet());
         com.ash.drishti.engine.time.BusinessDates bd = businessDates.getIfAvailable();
         svc.calendar(bd == null ? null : bd.calendar());                 // the pinned dates' calendars (VAR_GUIDE.md section 26.8)
         // VaR sharding across Drishti*net (DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built): off unless the pack's sharding block or drishti.var.sharding switches it on
         java.util.function.Supplier<VarSharding> shardSettings = VarSharding.of(sharding, props, packs::getIfAvailable);
         svc.shards(new VarShards(props, sharding, shardSettings, loader, new com.ash.drishti.server.shard.ShardPeers(VarSharding.MEASURE.service(), net::getIfAvailable, digests::getIfAvailable), access,
-                sums).start());
+                sums, executors).start());
         scope.hold(VarPositions.install(new VarPositions(svc)));
         svc.onEngineRoute(() -> VarService.engineRoute(env));          // i9a heap A2: no in-tree currency books built ahead on the engine route
         seedSystemBaskets(svc, packs, env);
@@ -199,7 +199,7 @@ public class VarConfiguration {
                 .onStop(() -> caches.purge("all", null))
                 .memory(svc::openHeapBytesUsed)
                 .dates(() -> svc.openDates().size())
-                .threads("drishti-var-");
+                .threads("drishti-m-banking-var-");
         svc.running(() -> eng.on(() -> svc.props().enabled()));
         return eng;
     }
@@ -254,12 +254,13 @@ public class VarConfiguration {
     @Bean(destroyMethod = "close")
     VarOfficial varOfficial(VarService svc, VarViews views, VarProperties props, ObjectProvider<LoadService> loads,
             ObjectProvider<com.ash.drishti.engine.source.SourceRegistry> sources,
-            ObjectProvider<com.ash.drishti.kernel.api.services.Engines> engines, ObjectProvider<VarEnginePath> enginePath) {
+            ObjectProvider<com.ash.drishti.kernel.api.services.Engines> engines, ObjectProvider<VarEnginePath> enginePath,
+            com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
         var off = props.official();                                      // a folder or s3://, Delta (the default) or Iceberg (2.9.5)
         VarOfficial o = new VarOfficial(svc, views, new VarPublisher(com.ash.drishti.banking.official.OfficialSink.of(off.format(), off.root(),
                 off.storage(), off.retentionYears(),
                 com.ash.drishti.banking.official.OfficialSink.uris("var-official", java.util.List.of(VarPublisher.TABLE,
-                        VarPublisher.SYNTHETIC_TABLE), off.root())), off.jsonl()));
+                        VarPublisher.SYNTHETIC_TABLE), off.root())), off.jsonl()), executors);
         o.engine(enginePath.getIfAvailable());                         // i9a step 10: the record's figures the engine's on var.route=engine
         LoadService l = loads.getIfAvailable();
         if (l != null) {
@@ -296,7 +297,9 @@ public class VarConfiguration {
 
     @Bean
     Object varPvStreamSinks(VarService svc, VarOfficial official, VarProperties props, ObjectProvider<LoadService> loads,
-            ObjectProvider<PackRegistry> packs, com.ash.drishti.engine.source.SourceRegistry registry, com.ash.drishti.common.Scope scope) {
+            ObjectProvider<PackRegistry> packs, com.ash.drishti.engine.source.SourceRegistry registry, com.ash.drishti.common.Scope scope,
+            com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
+        VarPvStreamPlugin.executors(executors);
         java.util.function.Function<Map<String, String>, VarPvStream> sink = settings -> {
             String root = pvLake(settings.get("lake"));
             if (root == null || root.isBlank()) {
@@ -396,7 +399,7 @@ public class VarConfiguration {
                 official.then(() -> openPrevious(svc));
             }
         } else if (previous) {
-            e.getApplicationContext().getBean(com.ash.drishti.common.Scope.class).start("drishti-var-previous", () -> openPrevious(svc));   // close interrupts it
+            e.getApplicationContext().getBean(com.ash.drishti.kernel.api.services.ModuleExecutors.class).perTask("var-previous").execute(() -> openPrevious(svc));
         }
     }
 

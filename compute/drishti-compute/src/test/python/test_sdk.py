@@ -26,6 +26,7 @@ import sys
 import pytest
 
 from drishti_compute import arrow as A
+from supervised_worker import FrameWorker, host_lib
 from drishti_compute.engine import Inputs, Progress, Request
 from drishti_compute.samples.vectors import VectorEngine
 
@@ -118,16 +119,12 @@ def test_the_path_sum_engine_adds_paths_day_by_day_in_the_shape_of_its_java_twin
 
 
 class Worker:
-    """A worker process driven over its JSON-lines protocol, as the server's supervisor drives it."""
+    """A worker process driven over the supervisor's frames (supervised_worker.FrameWorker), with the faults engine's request shape."""
 
-    def __init__(self, mode, tmp_path):
-        env = {"PYTHONPATH": os.pathsep.join([SDK, HERE]), "PATH": os.environ.get("PATH", ""), "PYTHONHASHSEED": "0",
-               "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
+    def __init__(self, mode, tmp_path, lib):
+        self.w = FrameWorker(tmp_path, lib, [SDK, HERE], ENGINES, mode=mode)
         self.tmp = tmp_path
-        self.p = subprocess.Popen([sys.executable, "-s", "-B", "-m", "drishti_compute.worker", "--engines", ENGINES, "--mode", mode],
-                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env,
-                                  cwd=str(tmp_path))
-        self.ready = json.loads(self.p.stdout.readline())
+        self.ready = self.w.ready[2]
         self.n = 0
 
     def run(self, kind, engine=FAULTS, **params):
@@ -136,23 +133,11 @@ class Worker:
         scratch = self.tmp / rid
         os.makedirs(scratch / "in")
         A.write_file(A.Table([A.float64("X", [1.0, 2.0])]), scratch / "in" / "values.arrows")
-        self.p.stdin.write(json.dumps({"type": "run", "id": rid, "engine": engine, "kind": kind, "params": params, "user": "asha",
-                                       "scratch": str(scratch), "inputs": {"values": "in/values.arrows"}}) + "\n")
-        self.p.stdin.flush()
-        out = []
-        while True:
-            line = self.p.stdout.readline()
-            if not line:
-                return out
-            m = json.loads(line)
-            out.append(m)
-            if m["type"] == "done":
-                return out
+        return self.w.send({"id": rid, "engine": engine, "kind": kind, "params": params, "user": "asha", "scratch": str(scratch),
+                            "inputs": {"values": "in/values.arrows"}})
 
     def close(self):
-        self.p.stdin.write('{"type":"shutdown"}\n')
-        self.p.stdin.flush()
-        self.p.wait(timeout=10)
+        self.w.close()
 
 
 MODES = ["warm"] + ([] if os.name == "nt" else ["fork"])
@@ -160,10 +145,12 @@ MODES = ["warm"] + ([] if os.name == "nt" else ["fork"])
 
 @pytest.mark.parametrize("mode", MODES)
 def test_the_worker_answers_isolates_and_refuses(mode, tmp_path):
-    w = Worker(mode, tmp_path)
+    lib = host_lib(tmp_path)
+    if lib is None:
+        pytest.skip("the supervisor's worker library: set DRISHTI_WORKER_LIB or DRISHTI_ENGINE_HOST_JAR")
+    w = Worker(mode, tmp_path, lib)
     try:
-        assert w.ready["type"] == "ready" and w.ready["mode"] == mode
-        assert "sum-vectors" in w.ready["engines"]["drishti_compute.samples.vectors:VectorEngine"]
+        assert f"mode={mode}" in w.ready and "drishti_compute.samples.vectors:VectorEngine=echo+sum+sum-vectors" in w.ready
         msgs = w.run("echo", engine="drishti_compute.samples.vectors:VectorEngine", a=1)
         result = [m for m in msgs if m["type"] == "result"][0]
         assert result["rows"][0]["params"] == {"a": 1}
@@ -172,24 +159,29 @@ def test_the_worker_answers_isolates_and_refuses(mode, tmp_path):
         who = [m for m in w.run("who") if m["type"] == "result"][0]["rows"][0]
         assert who["leak"] is None                                       # fork: a fresh child; warm: the registered cache cleared
         err = [m for m in w.run("socket") if m["type"] == "error"][0]
-        assert err["code"] == "limit" and "network" in err["message"]
+        assert err["code"] == "DRC-2072" and "network" in err["message"]
         outside = tmp_path / "escaped.txt"
         err = [m for m in w.run("write-outside", path=str(outside)) if m["type"] == "error"][0]
-        assert err["code"] == "limit" and not outside.exists()
+        assert err["code"] == "DRC-2072" and not outside.exists()
         err = [m for m in w.run("boom") if m["type"] == "error"][0]
-        assert err["code"] == "failed" and "secret" not in err["message"]
-        progress = [m for m in w.run("progress") if m["type"] == "progress"]
-        assert [p["data"]["done"] for p in progress] == [1, 2, 3]
+        assert err["code"] == "DRC-9000" and "secret" not in err["message"]
+        err = [m for m in w.run("refuse") if m["type"] == "error"][0]
+        assert err["code"] == "DRC-4002" and err["message"] == "the scope is empty"
+        progress = [json.loads(m["words"])["done"] for m in w.run("progress") if m["type"] == "progress"]
+        assert progress == [1, 2, 3]
     finally:
         w.close()
 
 
 @pytest.mark.skipif(os.name == "nt", reason="fork mode: there is no fork on Windows")
 def test_a_crash_in_fork_mode_kills_only_the_request(tmp_path):
-    w = Worker("fork", tmp_path)
+    lib = host_lib(tmp_path)
+    if lib is None:
+        pytest.skip("the supervisor's worker library: set DRISHTI_WORKER_LIB or DRISHTI_ENGINE_HOST_JAR")
+    w = Worker("fork", tmp_path, lib)
     try:
-        done = w.run("crash")[-1]
-        assert done["type"] == "done" and done["exit"] == 9
+        err = [m for m in w.run("crash") if m["type"] == "error"][0]
+        assert err["code"] == "DRC-7001" and "exit code 9" in err["message"]
         assert [m for m in w.run("who") if m["type"] == "result"]          # the worker carries on
     finally:
         w.close()

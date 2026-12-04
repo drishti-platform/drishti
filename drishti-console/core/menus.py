@@ -119,6 +119,9 @@ def _holds(request, edition: Edition, need: str, ctx: dict) -> bool:
         return bool(request.app.state.settings.get("ui.designer", False))
     if need == "edition":
         return edition.active
+    if need == "genui":                                          # the server serves GenUI (drishti.genui.enabled): My boards
+        from core import genui
+        return genui.is_on(request)
     kind, _, value = need.partition(":")
     if kind == "feature":
         return feature_on(request, edition, value)

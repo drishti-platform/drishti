@@ -102,8 +102,11 @@ from the cache. An input read across every date (an official-records history) is
 date is a new stamp. A start or an options change drops the engine's answers; a closed session's answers stay (each is valid for the
 versions its stamp names) and leave least recently used first. Single flight: one caller computes a stamp, the others asking it meanwhile
 wait within their own deadline for its answer or its failure. It is bounded in **bytes**
-(`drishti.engine-lib.answers-mb`, 256; 0 off) and joins the memory budget's `engine.answers` pool like every other answer cache of the
-server; Admin → Caches lists it as `engines.answers` (bytes, entries, hits and misses per engine) and purges it whole or per business date.
+(`drishti.engine-lib.answers-mb`, 40 on the heap, the mapped spill the second tier; 0 off) and joins the memory budget's `engine.answers` pool like every other answer cache of the
+server; Admin → Caches lists it as `engines.answers` (bytes, entries, hits, misses, mapped bytes and entries per engine) and purges it whole or per business date.
+A final answer of at least `drishti.engine-lib.answers-spill-kb` (8) is written once to a file under `<data>/engines/<id>/answers` and kept read in
+place from its mapping (`drishti.engine-lib.answers-mapped-mb`, 1024, bounds the mapped bytes); its tables answer the `Columns` view without copying a
+column, the output gate and the kernel API read cell by cell, and a late answer (a caller that left) is spilled like any other. See MEMORY_AND_STATE section 4.
 An engine keeps no answer cache of its own, and a module keeps none either: what a module derives from an answer (an index of the date,
 rows by key, figures by node) it keeps **with the answer** through the kernel API's `EngineAnswer.shaped`, so it is counted, evicted and
 purged with it and reachable only through the same stamp. A shape function reads the answer and reference data that is the same for every
@@ -268,6 +271,14 @@ stop, running calls are cancelled, its sessions are abandoned and its answer cac
 its last call ends. Neighbours are untouched. Health adds "out of memory met in a call of <id>; the cause may be elsewhere". An administrator
 starts the engine again.
 
+### 7.4a Asks on their own threads and the watchdog
+
+Each generation of an engine has two pools of platform threads that end with it: asks (`drishti-engine-<id>-ask-N`, at most the sum of `limits.concurrent` over the three classes, a class the file does not name counting 64) and session opens (`drishti-engine-<id>-open-N`, `snapshot.hot + 2`). A full ask pool is `ENG-5001` at once; nothing queues. The admission permit, the session lease and the place in the calls in flight belong to the call, not to the caller: they are released once, when the call ends (or by the caller when it never reached the engine), so a caller that left at its deadline never frees what a running call still reads. A late answer is kept only for the generation that asked it. The server's one watchdog (ticked every 250 ms on `drishti-engine-watch`) interrupts a request once its caller has left and the cancel latency has passed, reads the engine DEGRADED ("a request did not stop") after the longer of three cancel latencies and 5 s, and quarantines the engine (`ENG-5026`) when `limits.stuck-requests` (default 2) requests are stuck at once or one is stuck for 60 s. The engine card carries `stuckRequests` and `stuckWords` (the stacks). An administrator's start makes a new generation with new pools.
+
+### 7.4b Workers
+
+The node has one worker supervisor (`com.ash.engine.host.process.Supervisor`, bean `workerSupervisor`, files under `<data>/engines/workers`). It is built with the interpreter `PythonSetting` resolves (`DRISHTI_PYTHON`, then `drishti.python`; none is allowed) and given to the host, which sweeps the worker processes a dead run recorded before any engine starts. An engine reaches it as `ctx.workers()`: `offers()` names what this node can run (`python` only with an interpreter that is a Python of at least `PythonSetting.FLOOR`, not under `Scripts` or `WindowsApps`; the words of why not are the supervisor's `pythonVerdict()` and the server log at start). A node with no interpreter starts all the same; the engine that needs Python says why. The workers of an engine end with its generation (a switch-off, a quarantine, the host's close). The engine card's budget view says `workersRamBytes`, what its workers may hold outside the heap and the slice; `/actuator/health` `engineHost.workers` lists the offers, the interpreter, the total and the engines that have workers. The same supervisor runs the kernel's one-shot jobs (`Supervisor.job`): Run now of a data feed and the interpreter checks of a locked environment, one at a time per lock (a second is `ENG-5020`), each in an isolated interpreter with a clean environment and its temporary folder under the job's work folder.
+
 ### 7.5 Scheduling
 
 One host thread only dispatches. Each engine's data-version looks and scheduled asks run on that engine's own threads, one look at a time, and a
@@ -278,6 +289,66 @@ fire is skipped while the last still runs.
 Health is [LIFECYCLE.md](LIFECYCLE.md) section 7; an engine's row is the host's last poll. `/actuator/health` carries `engineHost`. Prometheus
 has the `drishti_lifecycle_*` series of LIFECYCLE section 7 with `type=engine`, `name=<id>`, plus `drishti_lifecycle_host_refusals` (requests the
 host refused before the engine). A pack whose `uses.engines` names an engine that is not serving is degraded, not refused.
+
+## 8. The engines the build ships
+
+`<home>/lib/engines` of a build holds Drishti Risk's two engine JARs and the five platform engines of drishti-engines (`packaging/dist`: the executions
+`install-risk-engines` and `install-platform-engines`; the engines checkout is `drishti.engines.home`, default `../drishti-engines`). Each has its engine file in
+`config/engines/<id>.yaml`, one switch in Admin → Engines, a floor in the engines pool (the seven floors together are 0.246 of the heap, inside the
+pool's quarter at 1024m and 1536m, so the host never scales them) and a kit that proves it against this host. They are hosted: shipped, switchable, healthy and
+asked through the engine routes. Moving a consumer onto its engine is a lane of its own with a parity test first.
+
+| Engine | Engine file | On as shipped | Floor / ceiling | Input bound | Consumer today |
+|---|---|---|---|---|---|
+| `capacity` | `capacity.yaml` | yes | 0.002 / 16 MB | none (a calculator over parameters) | Admin → Capacity evaluates in the browser; the engine is asked by its route |
+| `indicators` | `indicators.yaml` | yes | 0.004 / 32 MB | `observation`: the `macro-indicator` kind's `HISTORY` list (one row a year beside `ECONOMY`, `INDICATOR`, `UNIT`) | none: its outputs are the new tables `engine.indicators.series` and `.ranks` |
+| `genomics-workbench` | `genomics-workbench.yaml` | yes (its nine kinds are the genomics and protein packs'; without them it reads blocked in words) | 0.008 / 64 MB | the nine kinds of the genomics and protein packs | `GenomicsBoard` and `ProteinBench` compute in-tree |
+| `query` | `query.yaml` | **no** (decision W-2) | 0.010 / 128 MB | `tables`: open | the pivot core and the BI query engine; no move until the open points of its E0 are decided |
+| `python` | `python.yaml` | follows `compute.enabled` | 0.002 / 16 MB (workers are RAM outside the heap) | `code`: the approved items; `frames`: open | the python fold (the callers move lane by lane) |
+
+`query` is shipped and switched off so that a third query stack is not hosted beside the two it will replace; off means gone everywhere (the engine switch
+rule): not listed as running, its route answers 404, its slice is 0. Switch it on in Admin → Engines to try it.
+
+### 8.1 Table files
+
+`EngineContext.tableFiles()` (engine API 0.1.3) is the host's own: `TableFileWiring` over `engine-host-arrow`, one `ArrowTableFiles` per instance, writing and reading
+Arrow IPC files only under the instance's work folder. Engines never link Arrow; the host's Arrow (`arrow.version`) must equal the one the pinned engine release
+was made with, which a guard test and the wiring's start check hold. The reservation of a call is direct memory on one budget, `drishti.engine-lib.table-files-mb`
+(256; 0: none, the python engine then off in words `ENG-7006`), shared by every instance first come first served, never the instance's heap slice and so never
+the floors above; buffers are children of the process's one Arrow root. The python engine's frames round trip is proven at -Xmx1024m by `PythonFrameRoundTripTest`.
+
+## 9. The Python callers and the fold (W3)
+
+Every Drishti caller of Python compute, what it sends, what it expects back, where it runs, and the python-engine kind it maps to (W3-0, written before
+any code moved). All of them reach Python through one door, `ComputeService` (`ComputeRequest` in, `ComputeResult` out), except the pivot functions
+(`SupervisedPythonClient`, already on the supervisor) and the two kernel jobs (`Supervisor.job`: feeds, library checks).
+
+| Caller | Sends | Expects back | Pool and isolation | python-engine kind | Fold |
+|---|---|---|---|---|---|
+| BI Python items, notebook cells, Python-driven tables and models: `PythonRuns.run` (`server/bi/python`) | kind `run`; params `interface` (`measure`, `column`, `transform`, `visual`, `cell`, `steps`, `profile`), `manifest` (the item: source, entry, packages, inputs, limits), `params`, `limits`; the frames as files (Arrow IPC bytes the BI already ruled and masked as the viewer) | one JSON answer (`kind`, payload, `ms`), a Transform's table as a result file | pool `python`, engine `drishti_compute.items:ItemsEngine`, strict, fork | `measure`, `column`, `transform`, `visual`, `cell` (the same five interfaces); `profile`/`steps` have none | pool on the supervisor; the engine kind does not take its input (see below) |
+| `about` / `check` of the same item: `PythonRuns.unavailable`, `.check` | kinds `about` (the pinned packages) and `check` (manifest, allowed packages) | the interpreter's versions and sandbox state; a list of problems | pool `python`, `ItemsEngine` | `check` (static check; the engine's takes an approved item, this one takes a manifest being edited) | pool on the supervisor |
+| Module Python parts: `ModulePython`, `ModuleWiring` (`server/modules/host`) | nothing itself: adds the pool `m-<id>` with the module's engines and its wheels' folder (`site`) and extra `python-path` | the module's engine classes answer whatever kinds they declare | pool `m-<id>`, `PoolSettings.forModule`, from the module's `python:` section | none: module engines are Python classes, not approved code items | pool on the supervisor; the site folder and path reach the worker as its arguments |
+| Reactive packs: `PythonRunner` (`compute/reactive`), `ReactiveHostImpl` | kind from the entry, `engine` = the entry class, the entry's id and `businessDate` as params, inputs already read as the viewer (Arrow tables), class (interactive, event or batch), the request's timeout and seed | rows, result tables and meta, reduced by the entry's `reduce` | the pool named by the entry (`spec.pool()`) | none: the entry names a Python class, not an item | pool on the supervisor |
+| Fan-out and peers: `FanOut`, `PeerTransport` (`compute/drishti-compute`, package `cluster`) | one parent request cut into `chunk` requests (`parent`, `index`, `of`), local ones to the same `submit`, the rest to peer nodes over HTTP | the chunks gathered in order | the same pool on each node | the chunk's own | stays the kernel's (routing); it asks `ComputeService.submit`, which now asks the supervisor |
+| Admin, Compute: `ComputeController`, `ComputeApprovals`, `Environments` | Test = kind `sum` of the sample engine; Build, Approve = the environment's locked libraries; Load = pool statistics | the sample sum; the environment's state; `Pool.stats()` | pool `sample` (any pool for Test) | none | statistics read from the supervisor's `Worker.status()` for process counts; the build and the checks were already `Supervisor.job` |
+| Pivot Python functions: `SupervisedPythonClient` (`server/pivot/functions`) | per cell: `start`, `add` (a batch as Arrow IPC bytes), `merge`, `finish` on one function version's worker set | a state as bytes, then one number | `pivot-fn`, warm, standard, one worker set a function version | `function` is per frame and group (start, add, merge, finish inside one call); the pivot core drives them per cell | stays on `SupervisedPythonClient`: the engine's `function` answers one number per group over a whole frame, the pivot core asks per cell and keeps the states in its cache across nodes; bending the engine to that would be a second contract in it |
+| Feeds Run now, library checks: `DataFeeds`, `Environments` | a script or probe | exit code and log | `Supervisor.job` | none (not compute) | done in H0 |
+| The SDK: `drishti_compute/*.py` against `engine_python/*.py` | the import name code people wrote against (`drishti_compute`, `drishti_pivot`) | n/a | n/a | n/a | `drishti_compute` stays the home (the engine kinds do not replace the item runtime, below); the worker loop and the sandbox are now the supervisor's (`channel`, `guard`) |
+| `config/compute/compute.yaml` | read by `ComputeSettings` / `PoolSettings`: pools, workers, mode, isolation, limits | n/a | n/a | the engine's option `pools` is the same vocabulary (KSD O3) | read unchanged; the pool's workers become `WorkerSpec`s (below) |
+
+**Why the engine's kinds do not take these callers' input.** The python engine's requests name an approved item read from the input kind
+`platform/code-item@1` and frames resolved in the host's catalogue as the person who asks. Drishti's callers hand the frames as files the BI has
+already read and ruled, hand module and reactive Python as engine classes (not items), and ask for kinds (`about`, `steps`, `profile`, a module's own)
+the engine does not have. Mapping them would make the engine accept caller-made frames and arbitrary engine classes, which bends it; so the
+engine is hosted and asked through its routes for approved items read from the catalogue, and Drishti's callers keep their request shape.
+
+**What folds.** The pools' own process machinery goes: `WorkerProcess` (the `ProcessBuilder`, the JSON-lines reader threads, the control protocol) is
+deleted; a pool's worker processes are `Worker`s of the node's one supervisor (`Supervisor.workersFor("compute", ...)`), spoken to over the
+supervisor's frames (`drishti_compute.worker` on `channel`, the guard first on its path). The pool keeps what the supervisor does not do: the
+fair queue (round robin among people, per-class depth and back-pressure answered as `DRS-9203` "busy"), request scratch folders, and result
+reading, so every answer is unchanged. **One global cap**: `drishti.python-workers-max` (0: none) is the most Python worker processes on the
+node over every pool and every engine (`WorkerCap`, around the supervisor's `Workers`); a start over it is refused in words and a set beyond the
+rest is cut down to what is left. Code people write runs strict by default (the pool `python`, or the implicit strict pool the engine makes).
 
 ## Refusal and failure words
 
@@ -294,6 +365,7 @@ An engine's refusals and failures carry a code of the engine specification (sect
 | `ENG-5020` | REFUSED | a call in a state that does not allow it, for example a second lifecycle transition while one runs |
 | `ENG-5023` | REFUSED | the engine is suspended or switching off: the words say which and why |
 | `ENG-5025` | UNAVAILABLE | the snapshot is being prepared: its session is opening, with the stage and a retry time (shown by the console as one busy message) |
+| `ENG-5026` | UNAVAILABLE | the instance is quarantined because requests did not stop after cancel and interrupt (`limits.stuck-requests`, default 2, or one for 60 s): the stacks are on the card; start it again |
 | `ENG-5027` | UNAVAILABLE | the instance is quarantined after an error of the virtual machine in one of its calls: start it again |
 | `ENG-7004` | UNAVAILABLE | the sandbox or mode a worker asks for is not offered on this node, so that worker is off in words and others run on |
 | `ENG-7005` | UNAVAILABLE | the host has no worker seam, so it starts no worker processes |

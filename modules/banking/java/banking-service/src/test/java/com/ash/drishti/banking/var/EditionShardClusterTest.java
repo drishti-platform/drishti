@@ -109,8 +109,17 @@ class EditionShardClusterTest {
                 return false;
             }
         })).as("A sees B's digest").isTrue();
+        // digests settle member by member: an edition warning seen while B's digest is still arriving clears; one that stays 30 s is real
         List<String> warnings = new ArrayList<>();
-        admin(VarShardClusterTest.url("a") + "/api/v1/net/capabilities").path("warnings").forEach(w -> warnings.add(w.path("what").asText()));
+        NetNodes.await(30_000, () -> {
+            warnings.clear();
+            try {
+                admin(VarShardClusterTest.url("a") + "/api/v1/net/capabilities").path("warnings").forEach(w -> warnings.add(w.path("what").asText()));
+            } catch (Exception e) {
+                return false;
+            }
+            return !warnings.contains("edition");
+        });
         assertThat(warnings).doesNotContain("edition");
     }
 

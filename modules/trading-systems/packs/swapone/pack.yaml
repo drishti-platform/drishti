@@ -103,6 +103,7 @@ lake:
       kind: trade
       promote:
       - SOURCE_SYSTEM
+      - TERMINATION_DT
       sort-by:
       - id
 

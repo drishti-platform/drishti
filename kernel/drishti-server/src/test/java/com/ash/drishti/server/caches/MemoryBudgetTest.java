@@ -146,6 +146,11 @@ class MemoryBudgetTest {
         final long own;
         volatile long size;
         volatile long max;
+        volatile long unmet;
+
+        public long unmet() {
+            return unmet;
+        }
 
         Fake(String name, long own, long size) {
             this.name = name;
@@ -207,6 +212,54 @@ class MemoryBudgetTest {
         MemoryBudget one = pool100();
         one.join("engine.answers", only);
         assertThat(only.max).as("one member gets the whole pool").isEqualTo(100 * MB);
+    }
+
+    @Test
+    void unmetCountsAsDemand() {
+        MemoryBudget b = pool100();
+        Fake a = new Fake("a", 0, 0);
+        Fake c = new Fake("b", 0, 0);
+        Fake d = new Fake("c", 0, 6 * MB);
+        Fake e = new Fake("d", 0, 1 * MB);
+        e.unmet = 20 * MB;
+        for (Fake f : List.of(a, c, d, e)) {
+            b.join("engine.answers", f);
+        }
+        b.rebalance();
+        assertThat(e.max).isGreaterThanOrEqualTo(42 * MB);
+        assertThat(a.max + c.max + d.max + e.max).isEqualTo(100 * MB);
+    }
+
+    @Test
+    void aMemberWithRoomLendsIt() {
+        Map<String, Integer> w = new java.util.HashMap<>();
+        MemoryBudget.DEFAULT_WEIGHTS.keySet().forEach(n -> w.put(n, 0));
+        w.put("engine.answers", 1);
+        MemoryBudget b = new MemoryBudget(0.5, w, 0.85, 215 * MB);
+        long pool = b.poolBytes("engine.answers");
+        Fake a = new Fake("a", 0, 0);
+        Fake c = new Fake("b", 0, 0);
+        Fake d = new Fake("c", 0, 0);
+        Fake e = new Fake("d", 0, 0);
+        for (Fake f : List.of(a, c, d, e)) {
+            b.join("engine.answers", f);
+        }
+        d.size = 29_500_000L;
+        e.size = 50_100_000L;
+        b.rebalance();                                                  // as before: even parts for the two that use theirs
+        long minPart = pool / 32;
+        assertThat(a.max).isEqualTo(minPart);
+        long even = (pool - 2 * minPart) / 2;
+        assertThat(d.max).isEqualTo(even);
+        assertThat(e.max).isEqualTo(even);
+        b.rebalance();                                                  // the third has room under its maximum: it lends the rest
+        long lent = 29_500_000L + Math.max(minPart, 29_500_000L / 4);
+        assertThat(d.max).isEqualTo(lent);
+        assertThat(e.max).isEqualTo(pool - 2 * minPart - lent);
+        d.size = 36_000_000L;                                           // it fills its lent part: back to an even split
+        b.rebalance();
+        assertThat(d.max).isEqualTo(even);
+        assertThat(e.max).isEqualTo(even);
     }
 
     @Test

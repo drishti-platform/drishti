@@ -20,7 +20,6 @@ from __future__ import annotations
 import re
 
 import pytest
-import yaml
 from fastapi.testclient import TestClient
 
 from conftest import CONSOLE
@@ -45,7 +44,7 @@ def editor(backend, monkeypatch, tmp_path):
     """A console whose people are told apart by a cookie (alice and li administrators, vic a viewer), the server's proposals kept here."""
     app = create_app(load_settings(CONSOLE / "config"))
     app.state.backend = backend
-    app.state.console_local_file = tmp_path / "application.local.yaml"
+    app.state.written = tmp_path
     kept: list[dict] = []
     original = backend.admin
 
@@ -65,17 +64,19 @@ def editor(backend, monkeypatch, tmp_path):
                 raise BackendError(409, "DRS-2006", "already waiting")
             kept.append({**body, "id": f"SP-{len(kept) + 1}", "proposedBy": ident.user, "state": "proposed", "applied": False})
             return kept[-1]
+        if path in ("/settings/proposals/overrides/reset", "/settings/proposals/overrides/restore"):
+            app.state.override_calls.append((path.rsplit("/", 1)[1], dict(body)))
+            return {"id": "SP-9", "kind": path.rsplit("/", 1)[1], "state": "proposed", "applied": False, "key": body["key"]}
+        if path.startswith("/settings/proposals/overrides/history"):
+            return {"history": [{"id": "7", "value": "TRD", "reset": False, "version": 1, "actor": "li", "at": "2026-12-02T00:00:00Z"}]}
         m = re.fullmatch(r"/settings/proposals/([\w-]+)/(\w+)", path)
         if m:
             p = next(x for x in kept if x["id"] == m.group(1))
             verb = m.group(2)
             if verb in ("approve", "reject") and p["proposedBy"] == ident.user:
                 raise BackendError(403, "DRS-2007", "four eyes: a second administrator decides your proposal")
-            if verb == "applied":
-                p["applied"] = True
-            else:
-                p["state"] = {"approve": "approved", "reject": "rejected", "withdraw": "withdrawn"}[verb]
-                p["applied"] = verb == "approve" and p["area"] != "console"
+            p["state"] = {"approve": "approved", "reject": "rejected", "withdraw": "withdrawn"}[verb]
+            p["applied"] = verb == "approve"                    # an approval is an override row on the server
             return dict(p)
         return await original(method, path, ident, body, **params)
 
@@ -87,6 +88,7 @@ def editor(backend, monkeypatch, tmp_path):
 
     monkeypatch.setattr(app.state.auth, "current", current)
     app.state.kept = kept
+    app.state.override_calls = []
     return app
 
 
@@ -131,7 +133,7 @@ def test_a_change_is_a_proposal_never_a_live_write(editor):
     r = alice.post("/admin/configuration/propose", json={"key": "drishti.module.banking.var.confidence", "area": "engines", "value": "0.99",
                                                          "was": "0.975", "reason": "the board asked"})
     assert r.status_code == 200 and r.json()["state"] == "proposed"
-    assert not editor.state.console_local_file.exists()
+    assert not list(editor.state.written.iterdir())               # nothing written by the console
     again = alice.post("/admin/configuration/propose", json={"key": "drishti.module.banking.var.confidence", "area": "engines", "value": "0.95", "reason": "x"})
     assert again.status_code == 409
     secret = alice.post("/admin/configuration/propose", json={"key": "auth.session_secret", "area": "console", "value": "x", "reason": "x"})
@@ -149,8 +151,8 @@ def test_four_eyes_the_proposer_withdraws_another_administrator_decides(editor):
     assert 'data-decide="approve"' in theirs and 'data-decide="reject"' in theirs
     assert alice.post(f"/admin/configuration/proposals/{pid}/approve", json={}).status_code == 403
     done = li.post(f"/admin/configuration/proposals/{pid}/approve", json={"comment": "fine"})
-    assert done.status_code == 200 and done.json()["applied"] is True                               # a console key: written here
-    assert yaml.safe_load(editor.state.console_local_file.read_text())["ui"]["placeholder"] == "TRD …"
+    assert done.status_code == 200 and done.json()["applied"] is True                               # the server wrote its row
+    assert not list(editor.state.written.iterdir()), "the console writes no settings file"
     assert "Nothing is waiting" in li.get("/admin/configuration").text
 
 
@@ -167,9 +169,55 @@ def test_the_resolved_paths_show_each_root_and_where_it_came_from(editor):
     assert 'data-path-key="drishti.collab.dir"' in page and "/srv/drishti/collab" in page
 
 
-def test_the_console_file_keeps_its_other_keys(tmp_path):
-    f = tmp_path / "application.local.yaml"
-    f.write_text("ui:\n  desk: Credit\nbackend:\n  url: http://x\n", encoding="utf-8")
-    config_editor.write_console_key(f, "ui.placeholder", "TRD", "note")
-    data = yaml.safe_load(f.read_text())
-    assert data == {"ui": {"desk": "Credit", "placeholder": "TRD"}, "backend": {"url": "http://x"}}
+def test_reset_and_restore_go_to_the_server_and_an_overridden_row_offers_them(editor):
+    alice = _as(editor)
+    assert alice.post("/admin/configuration/overrides/reset", json={"area": "console", "key": "ui.placeholder", "reason": "back"}).json()["state"] == "proposed"
+    assert alice.get("/admin/api/configuration/overrides/history", params={"area": "console", "key": "ui.placeholder"}).json()["history"][0]["id"] == "7"
+    assert alice.post("/admin/configuration/overrides/restore", json={"area": "console", "key": "ui.placeholder", "revision": "7", "reason": "first was better"}).json()["kind"] == "restore"
+    assert editor.state.override_calls == [("reset", {"area": "console", "key": "ui.placeholder", "revision": "", "reason": "back"}),
+                                           ("restore", {"area": "console", "key": "ui.placeholder", "revision": "7", "reason": "first was better"})]
+    assert alice.post("/admin/configuration/overrides/explode", json={}).status_code == 404
+    vic = _as(editor, "vic")
+    assert vic.post("/admin/configuration/overrides/reset", json={"area": "console", "key": "x"}).status_code == 403
+    assert not list(editor.state.written.iterdir())
+
+
+def test_a_row_replaces_the_files_value_in_memory_below_the_launch_settings(tmp_path, monkeypatch):
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    (cfg / "application.yaml").write_text("ui:\n  placeholder: SEARCH\n  desk: Ops\nlimit: 10\n", encoding="utf-8")
+    (cfg / "application.local.yaml").write_text("ui:\n  desk: Credit\n", encoding="utf-8")
+    monkeypatch.delenv("DRISHTI_SITE_DIR", raising=False)
+    monkeypatch.setenv("DRISHTI_CONSOLE__LIMIT", "99")
+    before = {f.name: f.read_text() for f in cfg.iterdir()}
+    st = load_settings(cfg)
+    assert st.rows({"ui.placeholder": "TRD …", "ui.desk": "Rates", "limit": "5"}) is True
+    assert st.get("ui.placeholder") == "TRD …" and st.get("ui.desk") == "Rates"           # file ⊕ row
+    assert st.get("limit") == 99                                                          # the environment stays above the row
+    assert st.rows({"ui.placeholder": "TRD …", "ui.desk": "Rates", "limit": "5"}) is False   # unchanged
+    st.rows({})                                                                           # reset: the file's values again
+    assert st.get("ui.placeholder") == "SEARCH" and st.get("ui.desk") == "Credit"
+    assert st.rows({"limit2": "[1, 2]"}) and st.get("limit2") == [1, 2]                   # a row reads as YAML would
+    assert {f.name: f.read_text() for f in cfg.iterdir()} == before, "no file was written"
+
+
+def test_the_effective_origin_says_override_for_a_row(tmp_path, monkeypatch):
+    from core.settings_page import console_effective
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    (cfg / "application.yaml").write_text("ui:\n  placeholder: SEARCH\n", encoding="utf-8")
+    monkeypatch.delenv("DRISHTI_SITE_DIR", raising=False)
+    st = load_settings(cfg)
+    st.rows({"ui.placeholder": "TRD"})
+    got = console_effective(st, cfg, environ={})["ui.placeholder"]
+    assert got["origin"] == "override" and got["value"] == "TRD"
+
+
+def test_follow_applies_the_servers_rows_and_a_withdrawn_row_goes_back(monkeypatch):
+    from core.edition import Editions
+    st = load_settings(CONSOLE / "config")
+    ed = Editions(st, CONSOLE)
+    ed.follow({"digest": "d1", "distribution": {}, "modules": [], "engines": [], "settings-overrides": {"ui.placeholder": "TRD"}})
+    assert st.get("ui.placeholder") == "TRD"
+    ed.follow({"digest": "d2", "distribution": {}, "modules": [], "engines": [], "settings-overrides": {}})
+    assert st.get("ui.placeholder") != "TRD"

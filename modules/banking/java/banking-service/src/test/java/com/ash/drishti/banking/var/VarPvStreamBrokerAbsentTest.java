@@ -44,6 +44,7 @@ class VarPvStreamBrokerAbsentTest {
         root.addAppender(log);
         Level before = root.getLevel();
         root.setLevel(Level.INFO);
+        VarPvStreamPlugin.executors(new com.ash.drishti.server.modules.host.ModuleExecutorsImpl("banking"));
         VarPvStreamPlugin p = new VarPvStreamPlugin();
         try {
             p.start(DatedSourceContract.context(Map.of("bootstrap-servers", "127.0.0.1:" + port, "topic", "pv", "source-name", "pv-waiting-test")));

@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The Drishti UI kit (RACHANA_REFERENCE.md): platform UI vocabulary every server loads, hand-written, versioned, used as { use: cashflow-ladder@1, with: {...} }.
-rachana: 1.2
+rachana: 1.3
 fragment: cashflow-ladder
 version: 1
 description: "Cash flows down a ladder by date: payment date, type, amount and currency."

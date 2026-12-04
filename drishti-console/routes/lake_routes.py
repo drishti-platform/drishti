@@ -15,44 +15,18 @@
 """Admin → Data loads → Lakes (/admin/lakes): the lakes and tables as the server answers them (its lake files, the figures of each table read
 from its own log, its in-memory lake, the lakes' run logs) and a table's page in full. The console opens no lake folder: every figure is
 the server's (``GET /api/v1/admin/lakes/…``, docs/guides/API_REFERENCE.md). A file is loaded into a table through the data inbox
-(Admin → Data loads → Upload), the server's one way. Lake maintenance, which still runs the tools beside the lakes, is on this page only
-on a console that has them (``Lakes.here``; core/lake_maint.py). Administrators only."""
+(Admin → Data loads → Upload), the server's one way. Lake maintenance is the server's too (``/api/v1/admin/lakes/maintenance``): the page
+shows it when the server answers it, in words when it is off there. Administrators only."""
 from __future__ import annotations
 
-import asyncio
-from pathlib import Path
-
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import RedirectResponse
 
 from core import lakes as server_lakes
 from core.backend import BackendError
-from core.lakes import LakeError, Lakes, LakeSettings
 from routes.common import ident, render
 
 router = APIRouter(prefix="/admin", include_in_schema=False)
-
-
-def lakes_of(app) -> Lakes:
-    st = app.state
-    if not hasattr(st, "lakes"):
-        st.lakes = Lakes(LakeSettings.from_settings(st.settings, Path(__file__).resolve().parent.parent))
-    return st.lakes
-
-
-def _lakes(request: Request) -> Lakes:
-    return lakes_of(request.app)
-
-
-def _err(e: LakeError) -> JSONResponse:
-    return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status)
-
-
-def _admin(request: Request):
-    me = ident(request)
-    if not me.is_admin:
-        raise LakeError(403, "administrators only", "DRS-5002")
-    return me
 
 
 @router.get("/lakes")
@@ -60,7 +34,6 @@ async def page(request: Request):
     me = ident(request)
     if not me.is_admin:
         return render(request, "admin/forbidden.html", status_code=403)
-    lakes = _lakes(request)
     backend = request.app.state.backend
     try:
         status = await backend.admin("GET", "/status", me)
@@ -74,15 +47,17 @@ async def page(request: Request):
         runs = await server_lakes.runs(backend, me, 10)
     except BackendError:
         runs = []
-    maint = None
-    if lakes.here():
-        try:
-            from core.lake_maint import maintenance
-            maint = await asyncio.to_thread(maintenance(request.app).overview, [t for t in figures if t.get("root")])
-        except Exception:                 # noqa: BLE001 - without the tools folder or with a broken file the tables are listed without Maintain
-            maint = None
+    maint, maint_off = await _maintenance(backend, me)
     memory, lake_files = await _servers_lakes(request, me)
-    return render(request, "admin/lakes.html", status=status, runs=runs, tables=figures, figures={f"{t.get('lake')}/{t.get('name')}": t for t in figures}, maint=maint, memory=memory, lake_files=lake_files)
+    return render(request, "admin/lakes.html", status=status, runs=runs, tables=figures, figures={f"{t.get('lake')}/{t.get('name')}": t for t in figures}, maint=maint, maint_off=maint_off, memory=memory, lake_files=lake_files)
+
+
+async def _maintenance(backend, me) -> tuple[dict | None, str | None]:
+    """The server's maintenance overview, or (None, why) in the server's words when it is off there (no tools folder, no usable Python)."""
+    try:
+        return await backend.admin("GET", "/lakes/maintenance", me), None
+    except BackendError as e:
+        return None, str(e.detail or e)
 
 
 async def _servers_lakes(request: Request, me) -> tuple[dict | None, dict | None]:
@@ -116,13 +91,9 @@ async def table_page(request: Request, lake: str = "", table: str = ""):
     if t is None:
         return render(request, "admin/lake_table.html", t=None, lake=lake, table=table, status_code=404)
     maint = None
-    if t.get("root") and not t.get("error") and _lakes(request).here():
-        try:
-            from core.lake_maint import maintenance
-            over = await asyncio.to_thread(maintenance(request.app).overview, [t])
-            maint = next((m for m in over["tables"] if m["table"] == t.get("table")), None)
-        except Exception:                 # noqa: BLE001 - the page opens without maintenance rather than not at all
-            pass
+    if t.get("root") and not t.get("error"):
+        over, _ = await _maintenance(request.app.state.backend, me)               # the page opens without maintenance rather than not at all
+        maint = next((m for m in (over or {}).get("tables") or [] if m.get("table") == t.get("table") and m.get("root") == t.get("root")), None)
     readers = await _readers(request, me, t)
     return render(request, "admin/lake_table.html", t=t, lake=lake, table=table, loads=t.get("loads") or [], maint=maint, readers=readers)
 

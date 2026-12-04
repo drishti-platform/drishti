@@ -1,0 +1,194 @@
+{
+ "_about": "Ranking and shape-fit cases shared by the two rankers (the Rachana kit's catalogue.py and Drishti's GenUiCatalogue). Source: drishti-rachana tools/sajha/tests/fixtures/ranking_cases.json at tag v1.4.2 (the kit runs it in tests/test_ranking_cases.py; the first four cases came from test_tools.py), extended in Rachana 1.4.2 with the stem (quote/quoted, breach/breaching/breaches) and the stop words (their, they, which, how; who and when are NOT stop words). Each case: query + tables -> the first result's id, its fit coverage, its ready use. A case that changes here changes in both rankers. A null expectation is not asserted.",
+ "cases": [
+  {
+   "name": "text only: var es tiles",
+   "query": "var es tiles",
+   "tables": {},
+   "first": "finance/var-tiles@1",
+   "coverage": null,
+   "use": null
+  },
+  {
+   "name": "shape: limits table fills every column, owner too",
+   "query": "limits",
+   "tables": {
+    "limit_use": {
+     "columns": [
+      {
+       "name": "LIMIT_NAME",
+       "type": "text"
+      },
+      {
+       "name": "LIMIT_USD",
+       "type": "number"
+      },
+      {
+       "name": "USED_USD",
+       "type": "number"
+      },
+      {
+       "name": "OWNER",
+       "type": "text"
+      }
+     ]
+    }
+   },
+   "first": "finance/limit-table@1",
+   "coverage": 1.0,
+   "use": {
+    "use": "finance/limit-table@1",
+    "with": {
+     "rows": {
+      "from": "$.limit_use",
+      "columns": {
+       "name": "LIMIT_NAME",
+       "limit": "LIMIT_USD",
+       "used": "USED_USD",
+       "owner": "OWNER"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "shape: a record fills value parameters",
+   "query": "var tiles",
+   "tables": {
+    "firm": {
+     "as": "record",
+     "columns": [
+      {
+       "name": "VAR_99",
+       "type": "number"
+      },
+      {
+       "name": "VAR_99_PREV",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "first": null,
+   "coverage": null,
+   "useWith": {
+    "var": "$.firm.VAR_99",
+    "previous-var": "$.firm.VAR_99_PREV"
+   }
+  },
+  {
+   "name": "shape: name semantics beat type (news headlines)",
+   "query": "news headlines newest first",
+   "tables": {
+    "news": {
+     "columns": [
+      {
+       "name": "TITLE",
+       "type": "text"
+      },
+      {
+       "name": "PUBLISHER",
+       "type": "text"
+      },
+      {
+       "name": "URL",
+       "type": "text"
+      },
+      {
+       "name": "PUBLISHED",
+       "type": "datetime"
+      }
+     ]
+    }
+   },
+   "first": "core/headline-list@1",
+   "coverage": 1.0,
+   "useRowsColumns": {
+    "date": "PUBLISHED",
+    "headline": "TITLE",
+    "source": "PUBLISHER",
+    "link": "URL"
+   }
+  },
+  {
+   "name": "stem: quote meets quoted",
+   "query": "which documents did the model quote",
+   "tables": {},
+   "first": "ai/citation-list@1",
+   "coverage": null,
+   "use": null
+  },
+  {
+   "name": "stem: quoted meets quote",
+   "query": "documents quoted by the model",
+   "tables": {},
+   "first": "ai/citation-list@1",
+   "coverage": null,
+   "use": null
+  },
+  {
+   "name": "stem: breaching meets breach",
+   "query": "controls breaching thresholds",
+   "tables": {},
+   "first": "core/exceptions-list@1",
+   "coverage": null,
+   "use": null
+  },
+  {
+   "name": "stem: breaches meets breach",
+   "query": "a control that breaches a threshold",
+   "tables": {},
+   "first": "core/exceptions-list@1",
+   "coverage": null,
+   "use": null
+  },
+  {
+   "name": "stop words: their and which carry no subject (full question)",
+   "query": "which controls are breaching their thresholds",
+   "tables": {},
+   "first": "core/exceptions-list@1",
+   "coverage": null,
+   "use": null
+  },
+  {
+   "name": "stop words: their and which carry no subject (budget)",
+   "query": "which agencies have spent most of their budget show the share used",
+   "tables": {},
+   "first": "core/gauge-figure@1",
+   "coverage": null,
+   "use": null
+  },
+  {
+   "name": "stop words: the same question without them",
+   "query": "agencies spent budget share used",
+   "tables": {},
+   "first": "core/gauge-figure@1",
+   "coverage": null,
+   "use": null
+  },
+  {
+   "name": "who and when are kept: audit trail",
+   "query": "who changed the pricing table and when",
+   "tables": {},
+   "first": "core/audit-trail@1",
+   "coverage": null,
+   "use": null
+  },
+  {
+   "name": "who and when are kept: without filler",
+   "query": "changed the table who when",
+   "tables": {},
+   "first": "core/audit-trail@1",
+   "coverage": null,
+   "use": null
+  },
+  {
+   "name": "text: a draft against an approved text",
+   "query": "compare the draft policy text against the approved one line by line",
+   "tables": {},
+   "first": "core/version-diff@1",
+   "coverage": null,
+   "use": null
+  }
+ ]
+}

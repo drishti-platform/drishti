@@ -30,7 +30,7 @@ import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /** The guard: every endpoint that changes anything must say what a personal API token may do with it (read POST, a scope, or never). */
-@SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
+@SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.genui.enabled=true", "drishti.ai.enabled=true", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db"})
 class TokenScopeGuardTest {
 
@@ -65,6 +65,8 @@ class TokenScopeGuardTest {
         assertThat(undeclared).as("add each to token-read-posts, a token-scopes entry or token-never in application.yaml").isEmpty();
         assertThat(props.tokenScopes()).containsKeys("design:write", "design:approve", "packs:admin", "bi:write", "bi:approve", "bi:admin");
         assertThat(scopes.all()).as("no module's scope without the module").containsKey("compute:write").doesNotContainKey("risk:write");
+        assertThat(mappings.getHandlerMethods().keySet().stream().flatMap(i -> i.getPathPatternsCondition().getPatternValues().stream()))
+                .as("the GenUI controllers are conditional: this guard runs with them on").contains("/api/v1/genui/boards", "/api/v1/genui/ask");
         assertThat(props.tokenNever()).noneMatch(p -> p.matches("\\S+ /api/v1/\\*\\*"));   // no blanket never
     }
 }

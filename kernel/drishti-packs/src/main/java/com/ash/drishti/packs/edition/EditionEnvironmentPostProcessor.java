@@ -142,8 +142,11 @@ public final class EditionEnvironmentPostProcessor implements EnvironmentPostPro
         return props;
     }
 
+    /** The feed run's own Python setting: retired, the one Python is {@code drishti.python}. */
+    static final String FEEDS_PYTHON = "drishti.feeds.python";
+
     /**
-     * The old product keys a site still sets ({@code drishti.edition}, {@code drishti.branding.*}, {@code DRISHTI_PRODUCT}): each is a retired
+     * The old keys a site still sets ({@code drishti.edition}, {@code drishti.branding.*}, {@code DRISHTI_PRODUCT}, {@code drishti.feeds.python}): each is a retired
      * name (the distribution file is the one way, KERNEL_AND_MODULES.md section 6), refused at start with the key to use instead.
      */
     static List<String> retiredKeys(ConfigurableEnvironment env) {
@@ -154,14 +157,16 @@ public final class EditionEnvironmentPostProcessor implements EnvironmentPostPro
                 continue;
             }
             for (String k : e.getPropertyNames()) {
-                String key = k.equals("DRISHTI_EDITION") ? Editions.NAME : k.equals("DRISHTI_PRODUCT") ? "drishti.branding.product" : k;
-                boolean old = key.equals(Editions.NAME) || key.startsWith("drishti.branding.");
+                String key = k.equals("DRISHTI_EDITION") ? Editions.NAME : k.equals("DRISHTI_PRODUCT") ? "drishti.branding.product"
+                        : k.equals("DRISHTI_FEEDS_PYTHON") ? FEEDS_PYTHON : k;
+                boolean old = key.equals(Editions.NAME) || key.startsWith("drishti.branding.") || key.equals(FEEDS_PYTHON);
                 Object v = ps.getProperty(k);
                 if (!old || v == null || v.toString().isBlank() || out.stream().anyMatch(o -> o.contains(" " + key + " ") || o.startsWith("  " + key + " "))) {
                     continue;
                 }
                 out.add(RetiredNames.line(key, ps.getName(), key.equals(Editions.NAME)
                         ? "a distribution file (--distribution, DRISHTI_DISTRIBUTION): it says what exists; a lens only arranges (drishti.lenses)"
+                        : key.equals(FEEDS_PYTHON) ? "drishti.python (or DRISHTI_PYTHON): the one Python of every worker, job and feed run"
                         : "brand: in the distribution file"));
             }
         }

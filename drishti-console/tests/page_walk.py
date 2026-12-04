@@ -52,17 +52,27 @@ def go(cmd: str) -> str:
     return "/go?q=" + quote_plus(f"{cmd} <GO>")
 
 
-def sitemap_addresses() -> list[str]:
+def sitemap_addresses(drawn=None) -> list[str]:
     """Every menu item's link (an item with only a command: /go?q=<cmd> <GO>; one that only fills the command line is skipped), the
-    in-context pages, Help's section pages and the parameterised pages, each once, in the sitemap's order."""
-    spec, out = sitemap(), []
+    in-context pages, Help's section pages and the parameterised pages, each once, in the sitemap's order. ``drawn``: the links the
+    console's own top bar draws (:func:`menu_links`); an item with ``requires:`` is kept only when drawn, the one rule of
+    core/menus.py ``_holds`` applied by the console itself. An in-context page under the first path segment of an undrawn
+    ``requires:`` item (/genui/ask beside My boards) is skipped with it."""
+    spec, out, off = sitemap(), [], set()
     for m in spec["menus"]:
         for c in m.get("columns") or []:
             for it in c.get("items") or []:
                 href = it.get("href") or (go(str(it["cmd"])) if it.get("cmd") else "")
-                if href:
-                    out.append(str(href))
-    out += [IN_CONTEXT.get(str(p), str(p)) for p in (spec.get("in-context") or {}) if IN_CONTEXT.get(str(p), str(p))]
+                if not href:
+                    continue
+                if drawn is not None and it.get("requires") and str(href).split("?", 1)[0] not in {d.split("?", 1)[0] for d in drawn}:
+                    off.add("/" + str(href).split("/")[1] if str(href).startswith("/") else "")
+                    continue
+                out.append(str(href))
+    off.discard("/")
+    off.discard("")
+    out += [IN_CONTEXT.get(str(p), str(p)) for p in (spec.get("in-context") or {}) if IN_CONTEXT.get(str(p), str(p))
+            and not any(str(p) == seg or str(p).startswith(seg + "/") for seg in off)]
     out += [f"/help/section/{s['id']}" for s in spec.get("help-sections") or []]
     out += PARAMETERISED
     return dedupe(out)

@@ -82,10 +82,15 @@ public final class DefaultLlmPolicy implements LlmPolicy {
         if (settings.costPerUserPerDay() > 0) {
             double[] s = spend.get(ctx.user());
             if (s != null && s[0] == today && s[1] >= settings.costPerUserPerDay()) {
-                throw new LlmException(LlmException.Kind.RATE_LIMITED, "the daily cost limit is used up");
+                throw new LlmException(LlmException.Kind.RATE_LIMITED, "the daily cost limit of " + money(settings.costPerUserPerDay()) + " is used up for " + ctx.user()
+                        + " (spent " + money(s[1]) + " today); try again tomorrow or ask an administrator to raise drishti.ai.policy.cost-per-user-per-day");
             }
         }
         return masker.mask(request);
+    }
+
+    private static String money(double v) {
+        return new java.math.BigDecimal(v).setScale(4, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
     }
 
     @Override

@@ -497,8 +497,11 @@
   Provenance public java.time.LocalDate com.ash.drishti.api.Provenance.businessDate()
   Provenance public long com.ash.drishti.api.Provenance.generation()
   PythonSetting public static final java.lang.String com.ash.drishti.api.PythonSetting.ENV
+  PythonSetting public static final java.lang.String com.ash.drishti.api.PythonSetting.FLOOR
   PythonSetting public static final java.lang.String com.ash.drishti.api.PythonSetting.PROPERTY
+  PythonSetting public static java.lang.String com.ash.drishti.api.PythonSetting.interpreter(java.util.function.UnaryOperator<java.lang.String>,java.util.function.UnaryOperator<java.lang.String>)
   PythonSetting public static java.lang.String com.ash.drishti.api.PythonSetting.orDefault(java.lang.String)
+  PythonSetting public static java.lang.String com.ash.drishti.api.PythonSetting.refusal(java.lang.String)
   PythonSetting public static java.lang.String com.ash.drishti.api.PythonSetting.resolve(java.lang.String,java.util.function.UnaryOperator<java.lang.String>,java.util.function.UnaryOperator<java.lang.String>)
   ReadDeadline public boolean com.ash.drishti.api.ReadDeadline.abandoned()
   ReadDeadline public long com.ash.drishti.api.ReadDeadline.remainingNanos()
@@ -690,6 +693,10 @@
   VectorReads$Parallel public com.ash.drishti.api.VectorReads$Options com.ash.drishti.api.VectorReads$Parallel.options()
   VectorReads$Parallel public void com.ash.drishti.api.VectorReads$Parallel.row(java.lang.String,double[],int,java.lang.String[])
   VectorSink public abstract void com.ash.drishti.api.VectorSink.row(java.lang.String,double[],int,java.lang.String[])
+  WorkerCap public com.ash.drishti.api.WorkerCap(int)
+  WorkerCap public com.ash.engine.Workers com.ash.drishti.api.WorkerCap.wrap(com.ash.engine.Workers)
+  WorkerCap public int com.ash.drishti.api.WorkerCap.cap()
+  WorkerCap public synchronized int com.ash.drishti.api.WorkerCap.reserved()
   compute.ComputeEngine public default com.ash.drishti.api.compute.EngineManifest com.ash.drishti.api.compute.ComputeEngine.manifest()
   compute.ComputeEngine public default com.ash.drishti.api.compute.EngineResult com.ash.drishti.api.compute.ComputeEngine.compute(com.ash.drishti.api.compute.EngineRequest,com.ash.drishti.api.compute.EngineInputs,com.ash.drishti.api.compute.EngineProgress) throws java.lang.Exception
   compute.ComputeEngine public default int com.ash.drishti.api.compute.ComputeEngine.datesOpen()
@@ -929,6 +936,9 @@
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.INFERENCE_FAILED
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.INVALID_JSON
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.INVALID_USER
+  error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.LAKE_MAINTENANCE_CONFLICT
+  error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.LAKE_MAINTENANCE_NOT_FOUND
+  error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.LAKE_MAINTENANCE_OFF
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.LAST_ADMIN
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.LATER_WAVE
   error.ErrorCode public static final com.ash.drishti.api.error.ErrorCode com.ash.drishti.api.error.ErrorCode.LAYER_DATASET_GENERATED
@@ -1367,6 +1377,7 @@
   resolution.ConfigResolution public static com.ash.drishti.api.resolution.ConfigResolution com.ash.drishti.api.resolution.ConfigResolution.offline(java.util.function.Function<java.lang.String, java.lang.String>)
   resolution.ConfigResolution public static com.ash.drishti.api.resolution.ConfigResolution com.ash.drishti.api.resolution.ConfigResolution.repository(java.nio.file.Path)
   resolution.ConfigResolution public static java.lang.AutoCloseable com.ash.drishti.api.resolution.ConfigResolution.onChange(java.util.function.Consumer<com.ash.drishti.api.resolution.ConfigResolution>)
+  resolution.ConfigResolution public static void com.ash.drishti.api.resolution.ConfigResolution.release(com.ash.drishti.api.resolution.ConfigResolution)
   resolution.ModuleHomes public boolean com.ash.drishti.api.resolution.ModuleHomes.equals(java.lang.Object)
   resolution.ModuleHomes public int com.ash.drishti.api.resolution.ModuleHomes.hashCode()
   resolution.ModuleHomes public java.lang.String com.ash.drishti.api.resolution.ModuleHomes.fingerprint()
@@ -1581,6 +1592,7 @@
   resolution.SwitchSnapshot public java.util.List<com.ash.drishti.api.resolution.SwitchSnapshot$Entry> com.ash.drishti.api.resolution.SwitchSnapshot.entries()
   resolution.SwitchSnapshot public java.util.Map<java.lang.String, java.lang.Boolean> com.ash.drishti.api.resolution.SwitchSnapshot.modules()
   resolution.SwitchSnapshot public java.util.Map<java.lang.String, java.lang.Object> com.ash.drishti.api.resolution.SwitchSnapshot.engineSettings()
+  resolution.SwitchSnapshot public java.util.Map<java.lang.String, java.lang.Object> com.ash.drishti.api.resolution.SwitchSnapshot.settingOverrides(java.lang.String...)
   resolution.SwitchSnapshot public java.util.Map<java.lang.String, java.lang.String> com.ash.drishti.api.resolution.SwitchSnapshot.overrideTexts(java.lang.String)
   resolution.SwitchSnapshot public java.util.Optional<com.ash.drishti.api.resolution.SwitchSnapshot$Entry> com.ash.drishti.api.resolution.SwitchSnapshot.all(java.lang.String,java.lang.String)
   resolution.SwitchSnapshot public java.util.Optional<com.ash.drishti.api.resolution.SwitchSnapshot$Entry> com.ash.drishti.api.resolution.SwitchSnapshot.mine(java.lang.String,java.lang.String)
@@ -1592,6 +1604,7 @@
   resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.EVERYONE
   resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.MODULE
   resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.PROPERTY_SOURCE
+  resolution.SwitchSnapshot public static final java.lang.String com.ash.drishti.api.resolution.SwitchSnapshot.SETTING_OVERRIDE
   resolution.SwitchSnapshot$Carrier public abstract com.ash.drishti.api.resolution.SwitchSnapshot com.ash.drishti.api.resolution.SwitchSnapshot$Carrier.switchSnapshot()
   resolution.SwitchSnapshot$Document public boolean com.ash.drishti.api.resolution.SwitchSnapshot$Document.hidden()
   resolution.SwitchSnapshot$Document public boolean com.ash.drishti.api.resolution.SwitchSnapshot$Document.removed()
@@ -1750,6 +1763,7 @@ VectorReads$FileRead
 VectorReads$Options
 VectorReads$Parallel
 VectorSink
+WorkerCap
 compute.ComputeEngine
 compute.ComputeEvent
 compute.ComputeRef

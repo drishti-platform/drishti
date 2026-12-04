@@ -102,12 +102,8 @@ public final class VarService implements AutoCloseable {
      * The listed currencies built ahead after a date's USD book loads (VAR_GUIDE.md section 15.11): one at a time, on one low-priority
      * thread, so a USD answer never waits for them; a request in a currency not built yet builds it on first ask, as before.
      */
-    private final java.util.concurrent.ExecutorService ahead = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "drishti-var-currencies");
-        t.setDaemon(true);
-        t.setPriority(Thread.MIN_PRIORITY);
-        return t;
-    });
+    private final java.util.concurrent.ExecutorService ahead;
+    private final com.ash.drishti.kernel.api.services.ModuleExecutors executors;
     /** The dates (and versions) whose listed currencies were queued, and what building each did ({@code <date>|<CCY>}: a sentence). */
     private final java.util.Set<String> aheadQueued = ConcurrentHashMap.newKeySet();
     private final Map<String, String> aheadState = new java.util.concurrent.ConcurrentSkipListMap<>();
@@ -126,10 +122,24 @@ public final class VarService implements AutoCloseable {
         long b = 2048L + 2L * key.length() + (s.vector() == null ? 0 : 8L * s.vector().length) + (s.set() == null ? 0 : 8L * s.set().words().length);
         return (int) Math.min(Integer.MAX_VALUE, b);
     }
+    /**
+     * Keeps an answer in the in-tree cache, except on {@code var.route} engine (i9c heap gate: the engine route's answers are held once, by
+     * the engine host's answer pool; the in-tree route's vectors beside them were 11 MB of double[] and 8 MB of int[] kept twice). A
+     * caller that still asks the in-tree route (a fallback, a part scope) gets the same answer, made again at its next ask.
+     */
+    private void keep(String key, Scoped s) {
+        if (!engineRouteNow()) {
+            cache.put(key, s);
+        }
+    }
+
     /** The dates' loads and currency conversions (2.9.7): {@code drishti.var.load-threads} workers of their own, never the common pool. */
     private final java.util.concurrent.ForkJoinPool loads;
 
-    VarService(VarProperties props, VarLoader loader, VarAccess access, VarSaved saved, VarOfficialStore official, AuditLog audit, ParallelSums sums) {
+    VarService(VarProperties props, VarLoader loader, VarAccess access, VarSaved saved, VarOfficialStore official, AuditLog audit, ParallelSums sums,
+            com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
+        this.executors = executors;
+        this.ahead = executors.pool("var-currencies", 1);
         this.props = props;
         this.loader = loader;
         this.access = access;
@@ -139,7 +149,7 @@ public final class VarService implements AutoCloseable {
         this.sums = sums;
         this.calc = props.calc();
         this.currencies = new VarCurrencies(loader, props, sums);
-        this.loads = com.ash.drishti.server.compute.LoadPools.named("drishti-var-load", props.loadThreads());
+        this.loads = executors.forkJoin("var-load", props.loadThreads());
         this.watch = new com.ash.drishti.server.compute.VersionWatch("VaR", props.versionCheck(), loader::version);
         this.room = new com.ash.drishti.server.caches.Refusals(java.util.Set.of(ErrorCode.VAR_CAPACITY, ErrorCode.DISK_GUARD),
                 props::refusalTtlSeconds, System::currentTimeMillis);
@@ -400,7 +410,7 @@ public final class VarService implements AutoCloseable {
             return MORNING.get() ? usd.morning() : usd;
         }
         String key = usd.date() + "|" + c + "|" + usd.version();
-        CompletableFuture<VarDate> f = inCurrency.computeIfAbsent(key, k -> CompletableFuture.supplyAsync(() -> convertMorning(usd, c), loads));
+        CompletableFuture<VarDate> f = inCurrency.computeIfAbsent(key, k -> new CompletableFuture<VarDate>().completeAsync(() -> convertMorning(usd, c), loads));
         VarDate vd;
         try {
             vd = f.join();
@@ -439,7 +449,7 @@ public final class VarService implements AutoCloseable {
             return Optional.of(f.join());
         }
         if (f == null) {
-            Thread.ofVirtual().name("drishti-var-open-" + d).start(() -> {     // it waits for the load: never on the load pool itself
+            executors.perTask("var-open").execute(() -> {     // it waits for the load: never on the load pool itself
                 try {
                     date(d);
                 } catch (RuntimeException e) {
@@ -494,7 +504,7 @@ public final class VarService implements AutoCloseable {
         CompletableFuture<VarDate> f = dates.computeIfAbsent(d, x -> {
             com.ash.drishti.server.admission.AdmissionGate.Slot slot = loadSlot(x);   // busy protection: refused here, nothing is held
             try {
-                return CompletableFuture.supplyAsync(() -> {
+                return new CompletableFuture<VarDate>().completeAsync(() -> {
                     try {
                         return sharded() ? shards.assemble(x) : loader.load(x);
                     } finally {
@@ -1186,7 +1196,7 @@ public final class VarService implements AutoCloseable {
                 retire(f, false);                                      // built from older inputs: read again
             }
         }
-        f = stressDates.computeIfAbsent(d, x -> CompletableFuture.supplyAsync(() -> loader.loadStress(x), loads));
+        f = stressDates.computeIfAbsent(d, x -> new CompletableFuture<VarDate>().completeAsync(() -> loader.loadStress(x), loads));
         VarDate vd;
         try {
             vd = f.join();
@@ -1474,7 +1484,7 @@ public final class VarService implements AutoCloseable {
                     base.computeMs() + (System.nanoTime() - t0) / 1_000_000, true, hit.shards(), hit.lens(), hit.oneDay());
         }
         Scoped s = base.through(lens, calc, base.computeMs() + (System.nanoTime() - t0) / 1_000_000, false);
-        cache.put(key, s);
+        keep(key, s);
         return s;
     }
 
@@ -1582,7 +1592,7 @@ public final class VarService implements AutoCloseable {
         String kind = kindOf(res, parsed);
         Scoped s = new Scoped(d, view, res, set, hidden, v, m, kind, label(d, res, parsed, kind, p), (System.nanoTime() - t0) / 1_000_000, false,
                 st == null ? null : shardNote(d, st));
-        cache.put(key, s);
+        keep(key, s);
         return s;
     }
 

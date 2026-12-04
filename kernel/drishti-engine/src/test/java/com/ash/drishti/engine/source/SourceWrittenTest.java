@@ -73,4 +73,63 @@ class SourceWrittenTest {
         assertThat(r.written("unrelated")).isZero();
         assertThat(Cached.REFRESHED).hasValue(1);
     }
+
+    /** Holds nothing of its kind, however often it is started; counts the starts. */
+    public static final class Empty implements SourcePlugin {
+        static final AtomicInteger STARTS = new AtomicInteger();
+
+        public PluginManifest manifest() {
+            return new PluginManifest("empty", "t", Set.of("official"), SourceCapabilities.FETCH_ONLY);
+        }
+
+        public void start(SourceContext c) {
+            STARTS.incrementAndGet();
+        }
+
+        public Optional<EntityDocument> fetch(EntityRef ref) {
+            return Optional.empty();
+        }
+
+        @Override
+        public boolean holdsNone(String kind) {
+            return true;
+        }
+
+        public void close() {
+        }
+    }
+
+    private SourceRegistry emptyRegistry(Map<String, String> settings) throws Exception {
+        Empty.STARTS.set(0);
+        var props = new SourcesProperties(Map.of(), null, Map.of("empty", new SourcesProperties.PluginSettings(false, Map.of())), Duration.ofSeconds(1),
+                null, Map.of(), null, "off", null, Duration.ZERO);
+        SourceRegistry r = new SourceRegistry(List.of(new Empty()), props, new JsonCodec());
+        r.apply("results", new SourcesProperties.ConnectorSettings("empty", true, List.of("official"), settings));
+        return r;
+    }
+
+    @Test
+    void aConnectorThatStillHoldsNothingAfterItsRestartIsNotRestartedByEveryWrite() throws Exception {
+        try (SourceRegistry r = emptyRegistry(Map.of())) {
+            int started = Empty.STARTS.get();
+            r.written("official");
+            int afterFirst = Empty.STARTS.get();
+            assertThat(afterFirst).as("the first write tries it once more").isGreaterThan(started);
+            for (int i = 0; i < 5; i++) {
+                r.written("official");
+            }
+            assertThat(Empty.STARTS).as("a restart that found nothing is not repeated by the writes that follow").hasValue(afterFirst);
+        }
+    }
+
+    @Test
+    void aSwitchedOffSystemsConnectorIsNeverRestartedByAWrite() throws Exception {
+        try (SourceRegistry r = emptyRegistry(Map.of("where", "SOURCE_SYSTEM = 'ENDUR'"))) {
+            r.systems().installed(List.of(new SourceSystems.System("ENDUR", "source-endur", Set.of("official"), false)));
+            int started = Empty.STARTS.get();
+            r.written("official");
+            r.written("official");
+            assertThat(Empty.STARTS).as("it holds nothing by design: nothing to start again").hasValue(started);
+        }
+    }
 }

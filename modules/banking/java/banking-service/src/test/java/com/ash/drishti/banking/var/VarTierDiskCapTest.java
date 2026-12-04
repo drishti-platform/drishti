@@ -47,7 +47,7 @@ class VarTierDiskCapTest {
     }
 
     private VarTier tier(double maxGb) {
-        return new VarTier(new VarProperties.Tier("mapped", dir.toString(), 60, true, 0, maxGb)).start();
+        return new VarTier(new VarProperties.Tier("mapped", dir.toString(), 60, true, 0, maxGb), new com.ash.drishti.server.modules.host.ModuleExecutorsImpl("banking")).start();
     }
 
     @Test

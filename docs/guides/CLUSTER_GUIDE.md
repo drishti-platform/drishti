@@ -400,6 +400,8 @@ modules:
 - **Singletons.** A `feed` or `singleton` part has exactly one owner: the **first live placed node by name**. Every node sees the same
   placement and the same members, so all agree without a vote; when the owner stops, the next placed node takes over, never a node outside
   the placement. With no placed node up the part is *unavailable*.
+  Lake maintenance's schedules follow the same rule without a module: the first live node by name ticks them (every 30 seconds), so one due schedule is one run;
+  a manual run runs on the node the console is connected to (the lake's lock keeps two nodes' runs apart).
 - **Heavy-work guards.** A request for a part (`/api/v1/<module>/…`, the part by the paths its manifest declares) runs on a node only when
   the part is placed there; any other node forwards it once, for the same person, to a placed node that is up (the owner of a one-runner
   part), and the answer's `X-Drishti-Placement` header names the node that ran it. With none up it is refused with `503 DRS-1032`. A plan
@@ -1238,8 +1240,8 @@ On EFS each node's paths sit under `/drishti/<environment>/<node>`; below that p
 
 | Container path | Written by | Content |
 |---|---|---|
-| `/opt/drishti/data/identity`, `governance`, `bi-store`, `reports`, `collab`, `loads`, `packs/installed`, `uninstalled`, `derived`, `cache`, `designs`, `dev-sutras`, `net`, `logs` | server | users and tokens, certification, BI layers, reports, collaboration, load history, deployed packs, grouped pages, caches, designs, Drishti\*net state, logs and heap dumps |
-| `/opt/drishti/data/lakes`, `/opt/drishti/data/console` | console | lake maintenance settings and history; `net/servers.json` |
+| `/opt/drishti/data/identity`, `governance`, `bi-store`, `reports`, `collab`, `loads`, `packs/installed`, `uninstalled`, `derived`, `cache`, `designs`, `dev-sutras`, `lakes`, `net`, `logs` | server | users and tokens, certification, BI layers, reports, collaboration, load history, deployed packs, grouped pages, caches, designs, lake maintenance settings, schedules and history, Drishti\*net state, logs and heap dumps |
+| `/opt/drishti/data/console` | console | `net/servers.json` |
 | `/opt/drishti/data/tmp/{server,console}`, `/opt/drishti/data/home/{server,console}` | both | temp folders (`java.io.tmpdir`, unpacked native libraries, Python's `TMPDIR`) and `HOME` |
 | `/opt/drishti/config/connectors`, `net`, `ai`, `mcp`, `bi` | server (and console for AI, MCP) | connector files, `node.yaml` and `peers/`, AI providers, MCP servers, Rūpaka files |
 | `/opt/drishti/sutras` | server | site Sutras |

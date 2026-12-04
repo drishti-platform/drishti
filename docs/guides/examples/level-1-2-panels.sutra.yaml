@@ -17,6 +17,17 @@ version: 1
 description: >
   The panel kinds of language levels 1.1 and 1.2 (grid, tree, chart, treemap, bullet, form, live) on one screen, each reading the
   desk document in level-1-2-panels.json; all-panels-showcase has the other twenty-two.
+doc:
+  summary: "The panel kinds of language levels 1.1 and 1.2 (grid, tree, chart, treemap, bullet, form, live) on one screen, each..."
+  description: "The panel kinds of language levels 1.1 and 1.2 (grid, tree, chart, treemap, bullet, form, live) on one screen, each reading the desk document in level-1-2-panels.json; all-panels-showcase has the other twenty-two. The panels are: 23 · grid: the desk's trades (grid); 24 · tree: VaR by node (tree); 25 · chart: notional by book (chart); 26 · treemap: exposure by issuer (treemap); 27 · bullet: net delta against its limit (bullet); 28 · form: an order ticket (form); 29 · live: the desk's orders (live)."
+  category: "Desk"
+  tags: ["desk"]
+  use-when: "You have one desk (its id, or a link from another screen) and want to read it in full: the panel kinds of language levels 1.1 and 1.2 (grid, tree, chart, treemap, bullet, form, live) on one screen, each."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One desk record (kind desk, DESK_ID = DESK-DEMO-12); the page reads DESK_ID, TRADES, NODES, POSITIONS, DELTA, DELTA_LIMIT, blotter."
+  keywords: ["desk"]
+  since: "2.9.11"
 match: { kind: desk, where: "$.DESK_ID == 'DESK-DEMO-12'", priority: 1 }
 title: { pill: "Desk", id: $.DESK_ID }
 state:

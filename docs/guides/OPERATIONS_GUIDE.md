@@ -844,14 +844,18 @@ joint such as `USNY+GBLO`), `DRISHTI_STUDIO_SAVE`, `DRISHTI_SUTRA_REVIEW`, `DRIS
 **Everyday** (what a business lead changes: the lenses offered, the VaR confidences and window, the console's feature switches),
 **Admin** (security, connectors, lakes, engines, retention, paths, branding) and **Expert** (pools, caches, buffers, timeouts, threads,
 sharding, native code, admission). Each row shows the key and its variable, its meaning, its area, whether a change needs a restart, the
-**value in effect** on this server (or console) and **where it came from** (`default`, `file`, `env`, `argument`), its default and its tier.
+**value in effect** on this server (or console) and **where it came from** (`default`, `file`, `override`, `env`, `argument`), its default and its tier.
 The search box takes a key, a variable or words of a meaning. Secrets are never shown (`••••`) and cannot be changed here.
 
 **A change is a proposal, never a live write.** *Propose a change* asks for the value and a reason; the proposal waits under *Waiting for
 approval*, its proposer may *Withdraw* it, and only a **second administrator** may *Approve* or *Reject* it (one change waiting per key). On
-approval a server or engine key is written as one line of the server's `application.local.yaml` (every other line and comment kept, the line
-naming the proposal, proposer and approver), a console key into the approving console's `config/application.local.yaml`; both are read at the
-next start. Every step is audited. Settings of other files (connectors, packs, editions, the cluster folder, the content store) say *in its
+approval the change is a **row of the database** (`drishti_override`, scope `setting`, the table the connector edits use): no file is written,
+neither the server's nor the console's `application.local.yaml`. The value in effect is the file's value replaced by the row in memory
+(below the environment variables and `--arguments`, which still win; [CONFIGURATION.md, Precedence](../admin/CONFIGURATION.md#precedence)),
+and the *In effect* column says `override` for it. A setting that needs a restart takes effect at the next start; the rows are shared by every
+node of a Drishti*net cluster with the switches. **Reset** proposes withdrawing a setting's row (the file's value in force again) and **Earlier
+values** proposes putting an earlier value back (every value an approval or a reset made is kept, the newest 50 per setting, `drishti.overrides.keep`);
+both are proposals like any change: they are asked for with a reason, apply only when a second administrator approves them (never the one who asked) and are audited. Every step is audited. Settings of other files (connectors, packs, editions, the cluster folder, the content store) say *in its
 file*: they are changed on their own screens. The API is `/api/v1/admin/settings/proposals` ([API_REFERENCE.md](API_REFERENCE.md)).
 
 **The Admin screens' forms** are drawn by one form component, so they behave alike: a field's problem is said in words under it and nothing
@@ -950,7 +954,7 @@ previous release's JARs come with it). VaR, exposure and SIMM are answered by th
 installation: Admin → Engines shows each engine's JAR, state and card (sessions, prepared dates, the linear algebra in use and why).
 
 - **Answers cache.** The host keeps one answer cache for every engine: Admin → Caches, `engines.answers`, sized by
-  `drishti.engine-lib.answers-mb` (default 256). An answer is kept under the stamp of the data it read, so a load makes the next ask compute
+  `drishti.engine-lib.answers-mb` (default 40: the heap tier; larger answers sit in the mapped tier). An answer is kept under the stamp of the data it read, so a load makes the next ask compute
   again and nothing stale is served; its hits, misses and bytes are on that page ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
 - **Prepared dates.** `market-risk.yaml` opens the newest date and caches its headline answers at start and after every load; `ccr.yaml`
   does the same for the exposure tree, the counterparty summary, the bank scope and every netting set's SIMM total. While a date is being
@@ -2497,6 +2501,16 @@ one thread per call (no `OPENBLAS_NUM_THREADS`). The settings: `drishti.native.b
 warning; `java`: Java, chosen, silent, and the switch cannot turn it on), `drishti.native.cache-dir` (`<data>/native-cache`, must be writable),
 `max-bytes-mb`, `blas.max-call-mb` and `blas.canary-interval` (the self-test against Java, `6h`) ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
 
+**The library is proved in a child process first** (`drishti.native.probe: child`, the default). A fault of a native library ends its process, so the
+server never loads OpenBLAS before a short-lived child `java` (the node's one worker supervisor runs it) loaded it, passed the self-test and one
+200 x 200 product against Java, and ended normally. A server that finds no verdict for this library, CPU and JVM starts on Java (Health DEGRADED,
+"the native library is being checked"), proves the library on one background thread, `drishti-blas-probe`, and then switches to OpenBLAS; a later
+start finds the verdict in `<native-cache>/probe-verdict.json` and binds OpenBLAS at once. When the child crashed, timed out or answered wrongly, the
+server stays on Java and says so ("the bundled OpenBLAS did not pass its check in a child process (exit 139); Java maths in use"), the same as any
+other fallback (the banner, the alert, Health). Nodes of one machine probe one at a time (`<native-cache>/probe.lock`). A new library, CPU model or JVM
+is a new key and is proved again; to prove again at once, delete `probe-verdict.json`. `probe: off` binds in the server's process, as before. Switching
+the engine on in Admin does the same check first when no verdict fits.
+
 The risk engines bind their own linear algebra (`linear-algebra: auto|java` in `config/engines/market-risk.yaml`), once at start, and fall back to
 Java with the reason on the engine's card: [ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md) and [section 6.5](#65-engines-modules-and-editions). Java is the
 same figures to the bit.
@@ -2672,12 +2686,15 @@ the same way (16.3). The examples use a small lake with two trade tables built b
 
 ### 16.2 Maintain from the page or the command line
 
-**The tables.** **Admin → Data loads → Lakes** (`/admin/lakes`; the tables are the lake files' and the server answers for them; the roots this console may maintain are those of the local tables the server lists and `lakes.roots`, `DRISHTI_LAKE_ROOTS`) lists
+**The tables.** **Admin → Data loads → Lakes** (`/admin/lakes`; the tables are the lake files' and the server answers for them; the roots maintained are those of the local tables the server lists) lists
 every table with its rows, files, size, partitions, business dates, last build and **Maintenance** (its settings, or *Maintained by its publisher: not
 built by drishti.py lake build: read only here*, with its box disabled). Tick tables, **Select all**, or **Select a domain**; the line under the table
 shows the equivalent command with **Copy**. A table's name opens its page, read from its Delta log alone (it opens at once on millions of rows):
 summary, the connectors that read it, business dates with rows and partitions, columns and their roles, its `lake build` runs,
-maintenance and table properties.
+**Commits** (the table's own log: version, time, operation, parameters, metrics, engine; the newest 50), **Protocol** (reader and writer versions
+and features; for a store that keeps none, in words), **Properties** (the table's own, such as `delta.appendOnly` and the retention intervals),
+and maintenance. The server reads them through Drishti Lake's one table-log API: for Delta from the log through Delta Kernel, for Iceberg from the
+snapshots, format version and properties, and a files store, which keeps no such log, says so in words.
 
 ![The lakes with Maintain: a table another system published is read only](../admin/img/lake-maintenance/lake-maintain-tables.png)
 
@@ -2726,7 +2743,7 @@ still use those files); only changed fields are saved. The file holds them; edit
 your comments are not kept, unknown keys are):
 
 ```yaml
-schedule: {at: "02:30", zone: America/New_York}
+schedule: {zone: America/New_York}
 lakes:
   - root: data/delta/demo          # a local path or s3://bucket/path (the server says s3a:// for the same bucket)
     domains: ["*"]
@@ -2745,10 +2762,10 @@ lakes:
 **Schedules.** Tick tables (from one lake), open **Schedules**, name it, and choose **at a time** (tick days and pick the time; the cron text and its plain
 words, *Tue–Sat 02:30*, are written as you pick; or type cron, `*/30 * * * *`; in `schedule.zone`) or **after every build of the table** (whether from
 the page, the command line or cron). **Pause**, **Resume** and **Delete**. A run missed while the console was stopped runs **once** at its next start
-(*catch-up*). Schedules run in the console (`lakes.maintenance_schedules`, checked every 30 s), or without a console in the tool's daemon, which reads the
-same file: `drishti.py lake maintain --daemon` (the file's schedules; with none, every table daily at `schedule.at`; it logs `{"event": "sleeping",
-"until": ...}`). Run them in **one** place: with the daemon set `DRISHTI_LAKE_MAINTENANCE_SCHEDULES=false` on the console. The state is
-`<data>/lakes/maintenance-schedule-state.json`:
+(*catch-up*). Schedules run **on the server**, one place only: it checks them every 30 seconds, and in a cluster the node that does is the first live
+node by name (when it stops, the next one takes over; one run, never two). There is no daemon and no console loop; a terminal or cron runs
+`drishti.py lake maintain --once` for a single run, on the same file. A manual run runs on the node the console is connected to; a lake's lock
+keeps two nodes' runs apart. The state is `<data>/lakes/maintenance-schedule-state.json`:
 
 ```yaml
 lakes:
@@ -2774,10 +2791,15 @@ From the command line:
     risk/var_published: refused: maintained by its publisher: not built by drishti.py lake build (no build record in _drishti-lake); --force-foreign maintains it anyway
 ```
 
-The page calls the console's API under `/admin/api/lakes/maintain` (administrators): `GET` (tables with `owned` and `settings`, schedules, history),
-`POST /runs` (`{tables, dryRun}`; a foreign table `403 DRS-5002`), `GET /runs/{id}`, `POST /runs/{id}/cancel`, `PUT /settings`, `POST /schedules`,
-`/schedules/pause`, `/schedules/delete`, and `POST /command` (the equivalent `lake maintain` line). Console settings: `lakes.data_dir`,
-`lakes.maintenance_schedules`, `lakes.roots` ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
+**Where it runs.** Maintenance is the server's: the settings, schedules, runs and history are its (`<data>/lakes`, `drishti.data.dir`), started
+as a supervised job of the server's own Python (`drishti.python`) over the installation's tools (`drishti.home`, the install folder); the
+engine underneath is Drishti Lake's `LakeMaintain`. The console only displays: its routes under `/admin/api/lakes/maintain` pass each call to the
+server's API `/api/v1/admin/lakes/maintenance` as the signed-in administrator ([API_REFERENCE.md](API_REFERENCE.md)): `GET` (tables with `owned` and
+`settings`, schedules, history, runs going), `POST /runs` (`{tables, dryRun}`; `403 DRS-5002` for a table another system published, `400` for a root
+that is not this server's, `409 DRS-5060` while a run is going on that lake), `GET /runs/{id}`, `POST /runs/{id}/cancel`, `PUT /settings`,
+`POST /schedules`, `/schedules/pause`, `/schedules/delete`, and `POST /command` (the equivalent `lake maintain` line). Administrators only, every
+call; changes and runs are audited. With no tools folder or no usable Python the page says *Lake maintenance is off on the server* and why
+(`503 DRS-5062`); nothing else is affected. Only lakes under the server's own disk are maintained, and only tables lake build made.
 
 ### 16.3 Iceberg lakes
 
@@ -2878,8 +2900,7 @@ Description=Drishti lake maintenance
 [Service]
 User=drishti
 WorkingDirectory=/opt/drishti
-ExecStart=/opt/drishti/python3 tools/drishti.py lake maintain --config /etc/drishti/lake-maintenance.yaml --daemon
-Restart=on-failure
+ExecStart=/opt/drishti/python3 tools/drishti.py lake maintain --config /etc/drishti/lake-maintenance.yaml --once
 [Install]
 WantedBy=multi-user.target
 ```

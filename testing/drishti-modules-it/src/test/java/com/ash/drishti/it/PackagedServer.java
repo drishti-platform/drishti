@@ -740,16 +740,53 @@ final class PackagedServer implements AutoCloseable {
     /** As the five-argument start; {@code riskAnswers} false waits for readiness only (a server without the Risk engines: the VaR status route does not answer 200). */
     static PackagedServer start(Path work, Path lake, String today, Map<String, String> overrides, String authorization, boolean riskAnswers)
             throws IOException, InterruptedException {
+        return start(work, lake, today, overrides, authorization, riskAnswers, false);
+    }
+
+    /**
+     * A lean start (the small-heap fault cases): the distribution {@link #LEAN} (config/distributions: the kernel and no module, every optional
+     * feature off), none of the install's {@code .dmod} packages, no Risk engine JARs; what the test put in {@code modules} and {@code lib/engines}
+     * itself is all there is.
+     */
+    static PackagedServer startLean(Path work, Path lake, String today, Map<String, String> overrides) throws IOException, InterruptedException {
+        return start(work, lake, today, overrides, null, false, true);
+    }
+
+    /** The distribution of a lean start: written into the server's own {@code config/distributions} (beside links to the committed ones). */
+    static final String LEAN = "lean";
+
+    private static void leanDistribution(Path config) throws IOException {
+        Path dir = Files.createDirectories(config.resolve("distributions"));
+        try (Stream<Path> s = Files.list(REPO.resolve("config/distributions"))) {
+            for (Path c : s.toList()) {
+                Files.createSymbolicLink(dir.resolve(c.getFileName()), c);
+            }
+        }
+        StringBuilder y = new StringBuilder("format: 1\ndistribution: drishti.lean\nversion: 1.0.0\nkernel: \">=2.9.11 <2.10\"\n"
+                + "brand: { product: Drishti Lean, owner: test }\nmodules: []\nkernel-packs: []\nfeatures:\n");
+        for (String f : List.of("bi", "calc", "layouts", "pivot", "reports", "collaboration", "var", "exposure", "frtb-sa", "simm", "governance", "ai", "mcp",
+                "embed", "python", "data")) {
+            y.append("  ").append(f).append(": off\n");
+        }
+        y.append("demo: { ships: false, enabled: false }\n");
+        Files.writeString(dir.resolve("drishti." + LEAN + ".yaml"), y.toString());
+    }
+
+    private static PackagedServer start(Path work, Path lake, String today, Map<String, String> overrides, String authorization, boolean riskAnswers,
+                                        boolean lean) throws IOException, InterruptedException {
         SharedDates dates = lake.toAbsolutePath().normalize().equals(SHARED) ? new SharedDates() : null;   // the shared lake: its dates
         Files.createDirectories(work);
         Path config = Files.createDirectories(work.resolve("config"));
         try (Stream<Path> s = Files.list(REPO.resolve("config"))) {
             for (Path c : s.toList()) {
                 String n = c.getFileName().toString();
-                if (!n.equals("connectors") && !n.equals("net") && !Files.exists(config.resolve(n), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {   // a part the test made itself stays
+                if (!n.equals("connectors") && !n.equals("net") && !(lean && n.equals("distributions")) && !Files.exists(config.resolve(n), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {   // a part the test made itself stays
                     Files.createSymbolicLink(config.resolve(n), c);                // each committed part linked; the site's own parts never
                 }
             }
+        }
+        if (lean) {
+            leanDistribution(config);
         }
         Path connectors = Files.createDirectories(config.resolve("connectors"));
         try (Stream<Path> s = Files.list(lake.resolve("connectors"))) {
@@ -758,7 +795,7 @@ final class PackagedServer implements AutoCloseable {
             }
         }
         Path modules = Files.createDirectories(work.resolve("modules"));
-        try (Stream<Path> s = Files.list(packages())) {
+        try (Stream<Path> s = lean ? Stream.<Path>empty() : Files.list(packages())) {
             for (Path p : s.toList()) {
                 Files.copy(p, modules.resolve(p.getFileName()), StandardCopyOption.REPLACE_EXISTING);   // the install's packages, as built
             }
@@ -787,6 +824,9 @@ final class PackagedServer implements AutoCloseable {
         isolate(pb.environment(), work.resolve("home"), Set.of());
         Map<String, String> env = pb.environment();
         env.put("DRISHTI_PORT", Integer.toString(port));
+        if (lean) {
+            env.put("DRISHTI_DISTRIBUTION", LEAN);
+        }
         env.put("DRISHTI_DELTA_ROOT", lake.resolve("delta").toString());
         env.put("DRISHTI_DEMO_ENABLED", "false");
         env.put("DRISHTI_OFFLINE", "true");

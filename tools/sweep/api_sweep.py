@@ -463,6 +463,8 @@ def check(t: Target, e: dict, res: Resolver) -> dict:
     if status >= 500:
         if status == 503 and ENGINE_NOT_INSTALLED.search(text):         # ENG-5030/5033: the engine is configured and not installed on this server: a clean, coded refusal
             return done("refused", f"HTTP {status}: the engine is not installed here: {text[:120]}")
+        if status == 503 and "DRS-5062" in text:   # a coded refusal of a feature that is off here (DRS-5062: lake maintenance has no script in this installation)
+            return done("refused", f"HTTP {status}: {re.sub(r'<[^>]+>', ' ', text)[:140]}")
         return done("FAIL", f"HTTP {status}: {text[:160]}")
     if status >= 400 or status == 502:
         if not real:
@@ -471,6 +473,8 @@ def check(t: Target, e: dict, res: Resolver) -> dict:
             return done("FAIL", f"HTTP {status} for a missing id")
         if REFUSED.search(text) and status in (400, 401, 403, 404, 409, 502, 503):
             return done("refused", f"HTTP {status}: {re.sub(r'<[^>]+>', ' ', text)[:140]}")
+        if status == 404 and "genui" in e["source"].lower():       # GenUI's controllers are mounted only when drishti.genui.enabled (and drishti.ai.enabled): off by default
+            return done("not served", "HTTP 404: GenUI is switched off here (drishti.genui.enabled), its routes are not mounted")
         if NOT_MOUNTED.search(text) and status == 404 and (e["path"].startswith(("/embed", "/m/")) or e["source"].startswith("modules/")):
             return done("not served", f"HTTP 404: the route is not mounted here (embedding or a module that is not installed)")
         unsupplied = any(k not in q for k in e["params"])

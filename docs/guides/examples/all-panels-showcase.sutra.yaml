@@ -18,6 +18,17 @@ version: 1
 description: >
   All twenty-two panel kinds on one screen, each reading the self-contained bond trade in all-panels-showcase.json.
   Copy the panel you need; the number in each title is the kind's place in this list.
+doc:
+  summary: "All twenty-two panel kinds on one screen, each reading the self-contained bond trade in all-panels-showcase.json...."
+  description: "All twenty-two panel kinds on one screen, each reading the self-contained bond trade in all-panels-showcase.json. Copy the panel you need; the number in each title is the kind's place in this list. The header strip shows Notional, Direction, Maturity, MTM (USD), 1-day P&L, DV01 (USD). The panels are: 1 · kv: bond terms (record); 2 · status: operations (status); 3 · waterfall: P&L explain (USD) (chart); 4 · line: daily P&L (USD) (chart); 5 · hbar: DV01 by bucket (USD) (chart); 6 · gauge: DV01 of a 250k guideline (gauge); 7 · ladder: coupon schedule (schedule); 8 · timeline: lifecycle (timeline); 9 · table: versions (table); 9b · table with children: desk → book → trade, click ▸ to expand (table); 10 · tabs: netting sets, one tab each (tabs); 12 · area: exposure profile (USD) (chart); 11 · graph: the counterparty's group (network); 13 · pivot: MTM by book and family (USD) (pivot); 14 · scatter: books, MTM vs trades (chart); 15 · histogram: scenario P&L (USD) (histogram); 16 · candlestick: front month (USD/bbl) (chart); 17 · surface: implied vol (%) (chart); 19 · markdown: reading this view (markdown); 21 · metric: mark to market (USD) (figures); 22 · map: the issuer's country (map). Linked entities open the records it points to."
+  category: "Showcase"
+  tags: ["trade", "showcase", "chart", "figures", "map", "network", "pivot", "record", "schedule", "status", "table", "tabs", "timeline"]
+  use-when: "You have one trade (its id, or a link from another screen) and want to read it in full: all twenty-two panel kinds on one screen, each reading the self-contained bond trade in all-panels-showcase.json."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One trade record (kind trade, PRODUCT_TYPE = GOVT_BOND); the page reads PRODUCT_NAME, TRADE_ID, CURRENCY, NOTIONAL, DIRECTION, MATURITY_DATE, MTM, PNL1D, RISK, TERMS, CONFIRMATION, CLEARING."
+  keywords: ["trade", "showcase"]
+  since: "2.9.11"
 match: { kind: trade, where: "$.PRODUCT_TYPE == 'GOVT_BOND'", priority: 1 }
 title:
   pill: "Showcase · ${$.PRODUCT_NAME}"

@@ -1263,7 +1263,7 @@ drishti:
 ```
 
 **What wins, from strongest to weakest:** `--key=value` on the command line, then environment variables; `application.local.yaml`; the
-site's `config/engines/<id>.yaml`; the copy of the same file inside the server jar; `application.yaml` (which holds no engine keys). A site
+site's `config/engines/<id>.yaml`; the copy of the same file inside the server jar; `application.yaml` (which holds no engine keys). A setting an administrator changed in **Admin → Configuration** is an override row of the database that sits between `application.local.yaml` and the environment variables ([OPERATIONS_GUIDE.md 6.2](OPERATIONS_GUIDE.md#62-admin--configuration-the-configuration-editor)): Reset (a proposal a second administrator approves, like any change) puts the file's value back. A site
 that deletes a file gets the shipped values. A lens's feature presets (`var: off`) sit above the engine files.
 
 **Old switch names stop the start.** `drishti.var.enabled`, `drishti.ccr.exposure.enabled`, `drishti.frtb.enabled`, `drishti.simm.enabled`
@@ -1818,11 +1818,16 @@ The console needs nothing: it calls the server's layer only.
 | `mask-patterns` | Extra regular expressions replaced by `•••` in every prompt (card numbers, ...). |
 | `audit` (true) | One access-log row per call, action `ai`: user, feature, `provider/model`, prompt and answer sizes, tokens, outcome, milliseconds. **Never the prompt or the answer.** |
 | `per-user-per-minute`, `per-user-per-day` | Call limits (0 = none); `features.<feature>.per-user-per-minute` overrides per feature. `RATE_LIMITED` (HTTP 429, DRS-4017). |
-| `cost-per-user-per-day` | Stops further calls once a user's cost (from the models' prices) reaches it. |
+| `cost-per-user-per-day` | Stops further calls once a user's cost (from the models' `cost-per-1k-*` prices) reaches it; the refusal says the limit, what the user spent and what to change. The call that crosses the limit completes; the next one is refused. |
 | `features.<feature>.roles` | Roles allowed to use a feature; empty or absent = every signed-in user. `POLICY` (HTTP 403, DRS-4018). |
 
 Feature names: `ask`, `admin-test`, and `api:<name>` for callers of `POST /api/v1/ai/chat` (the prefix stops an API caller posing as a
 built-in feature). Replace the whole policy by providing your own `LlmPolicy` bean.
+
+#### 27.1.4.1 The model for Ask (GenUI)
+
+Ask in the command bar uses one OpenAI-compatible provider file (`config/ai/ask_model.yaml.example`) and the policy feature `genui`. Turning it on,
+connecting the model, the limits, the cost cap, the audit and the prompt card are in [GENUI_GUIDE.md](GENUI_GUIDE.md#3-connecting-a-model).
 
 #### 27.1.5 REST
 
@@ -1874,7 +1879,7 @@ only on the console moves the file to the server's `config/ai` (the same format)
 
 #### 27.1.9 Tests
 
-`drishti-ai`: `AiProxyTest` (the proxy: credentials from the environment, the site default, `proxy: none`, no-proxy, a literal password refused), `LlmLayerTest` (mock, files, registry and reload, a stub OpenAI-compatible server incl. headers, cost and error
+`drishti-ai`: `AskModelContractTest` (the Ask model: a provider file through the registry, the policy and `LLMFactory` against a fake OpenAI-compatible server: request, key, usage and cost, tool call, 401/429/500, timeout, the cost cap refusing in words, feature limit and roles, prompt mask, no provider = no model), `AiProxyTest` (the proxy: credentials from the environment, the site default, `proxy: none`, no-proxy, a literal password refused), `LlmLayerTest` (mock, files, registry and reload, a stub OpenAI-compatible server incl. headers, cost and error
 handling, a stub Anthropic server, policy), `McpLayerTest`. `drishti-server`: `AiApiTest` (REST end to end with the mock),
 `AskEndToEndTest` and friends (Ask on the layer, incl. the legacy settings), `AskOffByDefaultTest`. None touches a network beyond
 loopback. The providers of section 27.1.11 have their own tests ([27.1.11.10](#2711110-tests)).

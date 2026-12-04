@@ -25,7 +25,7 @@ import urllib.request
 import pytest
 
 import detached_console
-from page_walk import dedupe, new_page, open_page, report, sitemap_addresses
+from page_walk import dedupe, menu_links, new_page, open_page, report, sitemap_addresses
 from test_workbench_browser import browser  # noqa: F401 - the fixture
 from wb_live import _stack
 
@@ -33,8 +33,6 @@ from wb_live import _stack
 #: Help's documents are the console's own (section 4.1): they ship beside it (detached_console.SHIPPED) and are no reader.
 KNOWN_READERS = {
     "core/config_editor.py": "S6: the settings documents for Admin -> Configuration",
-    "core/lakes.py": "S8: the lake build on the console's machine (a console elsewhere says where it runs and reads nothing)",
-    "core/lake_maint.py": "S8: lake maintenance on the console's machine (a console elsewhere says where it runs and reads nothing)",
     "core/external_lib.py": "S6: the external library folder beside the repository (to become an explicit setting)",
     "core/guides.py": "S6: Help's library lists the install folder (help.docs_dir's parent) for the root documents shipped beside docs/",
 }
@@ -54,7 +52,9 @@ def _json(url: str):
 def test_the_detached_console_serves_the_sitemap_s_pages_without_a_fault(browser, detached):  # noqa: F811 - the fixture
     pg = new_page(browser)
     try:
-        results = [open_page(pg, detached.url, h) for h in dedupe(sitemap_addresses())]
+        open_page(pg, detached.url, "/")
+        drawn = menu_links(pg, detached.url)                       # what the console's own menus offer (requires: held by core/menus.py)
+        results = [open_page(pg, detached.url, h) for h in dedupe(sitemap_addresses(drawn))]
     finally:
         pg.context.close()
     bad, _ = report(results)

@@ -63,11 +63,12 @@ public class UiKitController {
     }
 
     @GetMapping
-    public Map<String, Object> summary() {
+    public Map<String, Object> summary(@org.springframework.web.bind.annotation.RequestAttribute(
+            com.ash.drishti.kernel.api.security.Principal.ATTRIBUTE) com.ash.drishti.kernel.api.security.Principal who) {
         List<Map<String, Object>> fragments = new ArrayList<>();
         List<Map<String, Object>> packFragments = new ArrayList<>();
         for (SutraBlocks.Block b : com.ash.drishti.rachana.DrishtiRachana.blocks().blocks()) {
-            if (b.fragment()) {
+            if (b.fragment() && library.sees(who, b)) {
                 (com.ash.drishti.rachana.DrishtiRachana.blocks().fromKit(b) ? fragments : packFragments).add(library.describe(b, false));
             }
         }

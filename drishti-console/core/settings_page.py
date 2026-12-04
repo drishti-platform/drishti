@@ -86,7 +86,7 @@ def console_effective(settings, config_dir: Path, environ: dict | None = None, s
     """Every key of the console's application.yaml, as this process has it: ``{key: {value, origin, source, secret}}``; ``secrets`` are
     the keys the server's rule calls secret (their values are masked). The origin is the
     layer that set it: ``env`` (``DRISHTI_CONSOLE__…`` or the placeholder's variable), ``file`` (application.local.yaml), ``argument``,
-    ``edition`` (the edition's presets) or ``default`` (application.yaml as shipped)."""
+    ``override`` (an Admin row, over the file), ``edition`` (the edition's presets) or ``default`` (application.yaml as shipped)."""
     environ = os.environ if environ is None else environ
     raw = _flat(_read(config_dir / "application.yaml"))
     from core.config import local_file
@@ -98,6 +98,8 @@ def console_effective(settings, config_dir: Path, environ: dict | None = None, s
         value = settings.get(key) if settings is not None else None
         if env_name in environ:
             origin, source = "env", env_name
+        elif settings is not None and settings.row(key) is not None:
+            origin, source = "override", "Admin override (drishti_override)"
         elif key in local:
             origin, source = "file", "application.local.yaml"
         elif settings is not None and settings.site(key, _Missing) is not _Missing:

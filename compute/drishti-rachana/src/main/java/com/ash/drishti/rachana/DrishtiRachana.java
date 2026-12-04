@@ -31,8 +31,8 @@ import java.util.function.Supplier;
  */
 public final class DrishtiRachana {
 
-    /** The one language level of this server: Rachana 1.x reads one level, 1.2. */
-    public static final String LEVEL = com.ash.rachana.profile.Grammar.LEVEL;
+    /** The language level of this server: 1.3, the level of the bundled core and finance libraries (Rachana 1.4.2; a Rachana release alone does not raise a host). */
+    public static final String LEVEL = "1.3";
 
     private static final Object LOCK = new Object();
     private static final BlockLibrary BLOCKS = new BlockLibrary();
@@ -213,7 +213,7 @@ public final class DrishtiRachana {
                 .withFormats(props.formatsFile(), props.packFormatsFiles());
     }
 
-    /** The server's language level: the one level. */
+    /** The server's language level. */
     public static String level() {
         return LEVEL;
     }
@@ -333,6 +333,6 @@ public final class DrishtiRachana {
                 .functions(providers.toArray(FunctionProvider[]::new))
                 .calendars(spec -> BusinessCalendar.of(spec))
                 .build();
-        return Rachana.with(options, Profile.core(), drishti).libraries(libraries);   // Rachana 1.x reads one language level; library uses are qualified
+        return Rachana.at(LEVEL, options, Profile.core(), drishti).libraries(libraries);   // the host names its level once; a Sutra uses fragments of its own level only
     }
 }

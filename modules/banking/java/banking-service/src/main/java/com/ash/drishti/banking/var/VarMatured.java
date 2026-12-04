@@ -236,6 +236,7 @@ record VarMatured(Map<String, Map<String, Integer>> records, String check, Strin
             Optional<ColumnSet> columns = router.columns(TRADE_KIND, List.of(MATURITY), asOf, BUDGET);
             if (columns.isPresent()) {
                 ColumnSet c = columns.get();
+                LOG.info("The trade feed gave the {} column for {} ({} trades): no trade document is read", MATURITY, asOf, c.size());
                 int found = 0;
                 for (int i = 0; i < c.size(); i++) {
                     if (wanted.contains(c.ids()[i]) && c.value(MATURITY, i) instanceof String m) {

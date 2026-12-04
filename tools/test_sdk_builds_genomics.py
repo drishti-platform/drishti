@@ -104,4 +104,4 @@ def test_a_module_builds_from_the_sdk_folder_alone(tmp_path, way):
     assert dmod.is_file()
     ok = drishti.run_module_cli(type("A", (), {})(), ["verify", str(dmod), "--conformance", "--project", str(project)], capture=True)
     assert ok.returncode == 0, ok.stdout + ok.stderr
-    assert "all 14 conformance checks passed" in ok.stdout
+    assert "all 15 conformance checks passed" in ok.stdout

@@ -1,0 +1,36 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# One generated board (GenUI design 4.1 to 4.5, D8 and D13): drawn by Drishti Elements' painter from the ViewModel the server compiled for this reader.
+   The banner is drishti-insight's GeneratedBanner; Show Sutra, Keep, Delete and the raw data are in drishti_genui-board.js. #}
+{% extends "base.html" %}
+{% block title %}{{ data.name if data else "Board" }} · Board · {{ PRODUCT }}{% endblock %}
+{% block screen %}genui-board{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_generated.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs/drishti_inputs.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid/drishti_grid.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_records.css?v={{ ASSET_V }}">{% endblock %}
+{% block content %}
+{% if data %}
+<section class="dg-page" data-genui-board="{{ data.id }}" aria-label="Generated board">
+  <header class="dg-head"><h1>{{ data.name }}</h1><p class="dg-sub">board {{ data.id }} · version {{ data.version }} · <a href="{{ BASE }}/genui/boards">My boards</a></p></header>
+  <div data-genui-banner></div>
+  <div data-genui-note aria-live="polite"></div>
+  <div class="dg-sutra" data-genui-sutra hidden></div>
+  <div data-genui-tabs></div>
+  <div id="genui-board-data" data-board="{{ data_json | forceescape }}" hidden></div>
+</section>
+{% else %}
+<section class="dg-page"><p class="dg-failed" role="alert" data-genui-failed>This board could not be read: {{ failure.code }} {{ failure.detail }}</p></section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_genui-board.js?v={{ ASSET_V }}" defer></script>{% endblock %}

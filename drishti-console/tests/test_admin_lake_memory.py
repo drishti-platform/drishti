@@ -22,8 +22,6 @@ from pathlib import Path
 
 import pytest
 
-from core.lakes import Lakes, LakeSettings
-
 REPO = Path(__file__).resolve().parents[2]
 
 MEMORY = {
@@ -38,14 +36,6 @@ MEMORY = {
 }
 
 
-@pytest.fixture
-def lakes(client, tmp_path):
-    lk = Lakes(LakeSettings(roots=[tmp_path / "lake"], tools_dir=REPO / "tools"))      # nothing is built here: the default engine
-    client.app.state.lakes = lk
-    yield lk
-    del client.app.state.lakes
-
-
 def fake(backend, monkeypatch, memory):
     async def admin(method, path, ident, body=None, timeout=None, headers=None, **params):
         if path == "/lakes/memory":
@@ -54,7 +44,7 @@ def fake(backend, monkeypatch, memory):
     monkeypatch.setattr(backend, "admin", admin)
 
 
-def test_the_lakes_page_lists_memory_stores_and_tables(client, backend, monkeypatch, lakes):
+def test_the_lakes_page_lists_memory_stores_and_tables(client, backend, monkeypatch):
     fake(backend, monkeypatch, MEMORY)
     page = client.get("/admin/lakes").text
     for text in ("Held in memory only", "mem://news", "VX-2026-07", "256.0 MB", "evicted to make room; a refill is queued", "4.2x",
@@ -62,7 +52,7 @@ def test_the_lakes_page_lists_memory_stores_and_tables(client, backend, monkeypa
         assert text in page, text
 
 
-def test_no_memory_section_without_stores(client, backend, monkeypatch, lakes):
+def test_no_memory_section_without_stores(client, backend, monkeypatch):
     fake(backend, monkeypatch, {"stores": [], "tables": []})
     assert "Held in memory only" not in client.get("/admin/lakes").text
 

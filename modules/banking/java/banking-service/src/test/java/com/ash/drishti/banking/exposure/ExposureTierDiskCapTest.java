@@ -46,13 +46,13 @@ class ExposureTierDiskCapTest {
             Files.write(f, new byte[100 * 1024]);
             Files.setLastModifiedTime(f, FileTime.fromMillis(t += 1_000));
         }
-        ExposureTier tier = new ExposureTier(props(dir, 250.0 / 1024 / 1024)).start();
+        ExposureTier tier = new ExposureTier(props(dir, 250.0 / 1024 / 1024), new com.ash.drishti.server.modules.host.ModuleExecutorsImpl("banking")).start();
         assertThat(tier.trimTo(tier.maxDiskBytes(), null)).isEqualTo(200 * 1024);
         assertThat(tier.dates()).extracting(m -> m.get("date")).containsExactly("2026-09-30", "2026-08-31");
         assertThat(tier.purgeDate(LocalDate.of(2026, 8, 31))).isEqualTo(1);
         assertThat(props(dir, null).maxDiskGb()).isZero();
         assertThat(props(dir, null).loadThreads()).isEqualTo(2);
-        assertThat(new ExposureTier(props(dir, null)).maxDiskBytes()).as("0: a quarter of the disk")
+        assertThat(new ExposureTier(props(dir, null), new com.ash.drishti.server.modules.host.ModuleExecutorsImpl("banking")).maxDiskBytes()).as("0: a quarter of the disk")
                 .isEqualTo(com.ash.drishti.server.disk.DiskBudget.shareOfDisk(dir, 0.25));
     }
 }

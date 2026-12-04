@@ -71,6 +71,12 @@ public final class CliLauncher {
         try (ConfigurableApplicationContext ctx = new SpringApplicationBuilder(DrishtiApplication.class)
                 .web(WebApplicationType.NONE).bannerMode(Banner.Mode.OFF).logStartupInfo(false)
                 .run()) {
+            String noPacks = draftWithoutPacks(rest, ctx.getBean(com.ash.drishti.packs.PackRegistry.class).packs().stream().map(com.ash.drishti.packs.Pack::name).toList(),
+                    String.valueOf(com.ash.drishti.module.runtime.ModuleBoot.folderOf(System::getProperty)));
+            if (noPacks != null) {
+                err.println(noPacks);
+                return SutraCli.PROBLEMS;
+            }
             SutraCli.Services s = new SutraCli.Services(ctx.getBean(SutraRegistry.class), ctx.getBean(ViewPipeline.class),
                     ctx.getBean(ShapeService.class), ctx.getBean(AutoDesigner.class), ctx.getBean(JsonCodec.class),
                     new HelpChecks(ctx.getBean(com.ash.drishti.rachana.about.AboutCatalog.class), glossaryLookup(ctx),
@@ -93,6 +99,19 @@ public final class CliLauncher {
                 // a scratch directory left in the temp folder is harmless
             }
         }
+    }
+
+    /**
+     * Why a draft ({@code sutra design}) cannot be made: it needs the packs' graph configuration (id-patterns and fields: a {@code CP-...} value
+     * is a counterparty, so the title, F7 and the links panel link to it), and no pack is loaded, which happens when the modules folder holds
+     * no module package (a checkout whose modules are not built). Null when a pack is loaded or the command is not a draft.
+     */
+    static String draftWithoutPacks(List<String> rest, java.util.Collection<String> loadedPacks, String modulesHome) {
+        if (rest.isEmpty() || !"design".equals(rest.get(0)) || !loadedPacks.isEmpty()) {
+            return null;
+        }
+        return "sutra design: no pack is loaded (the modules folder " + modulesHome + " holds no module package), so the draft would have none of the links "
+                + "the packs' id-patterns define: build the packages (python tools/drishti.py build modules) or name the folder that holds them (DRISHTI_MODULES_HOME)";
     }
 
     /** Settings of the site's data folder a command reads, each named by the variable that overrides it, and its place in the data folder. */

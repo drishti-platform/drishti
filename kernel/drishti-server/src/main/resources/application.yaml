@@ -190,6 +190,7 @@ drishti:
     dumps-dir: ${drishti.data.dir}/dumps   # the dump folder when -XX:HeapDumpPath does not name one
   native:                            # native libraries (docs/guides/OPERATIONS_GUIDE.md section 2.1; HIGH_PERFORMANCE_NATIVE.md section 6): nothing here can stop the server
     cache-dir: ${DRISHTI_NATIVE_CACHE_DIR:${drishti.data.dir}/native-cache}  # where the bundled native libraries are unpacked (JavaCPP's cache), under the data folder
+    probe: child                     # child: the bundled OpenBLAS is proved in a short-lived child java (through the node's one supervisor) before this server binds it; the server runs on Java until the child passed, and a crash of the library ends the child, never the server (the verdict is kept in <cache-dir>/probe-verdict.json for the same library, CPU and JVM); off: bind in this process at once, as before
     max-bytes-mb: 1024               # the most off-heap memory JavaCPP may allocate itself (org.bytedeco.javacpp.maxBytes); BLAS calls take Java arrays
     blas:
       mode: ${DRISHTI_NATIVE_BLAS_MODE:auto}  # auto: the bundled OpenBLAS (Linux and Windows x86-64), else the Java kernels with a warning, an alert and Health DEGRADED; java: the Java kernels, chosen (no warning)
@@ -221,7 +222,11 @@ drishti:
     poll-seconds: 10                 # how often the engines' health and stats are polled and their inputs' data versions looked at
     read-seconds: 60                 # the longest one input read through the router may take
     store-format: delta              # the lake format a stored output (outputs.<name>.store) is written in: delta or iceberg
-    answers-mb: 256                  # the host's one answer cache, every engine's (engine specification 13 rule 6): answers kept by stamp (engine, options, the inputs' lake data versions the session read, the request and the viewer's visibility: a kept answer is only ever served to the same question over the same rows) and what modules shape from them, at most this many MB and within the memory budget's engine.answers pool; a new data version, a closed session or an options change drops them; Admin -> Caches lists (bytes) and purges it, whole or per business date; 0: off
+    answers-mb: 40                   # the HEAP tier of the host's one answer cache, every engine's (engine specification 13 rule 6; the memory budget never lends it past this; an answer over answers-spill-kb is kept in a mapped file instead, off the heap): answers kept by stamp (engine, options, the inputs' lake data versions the session read, the request and the viewer's visibility: a kept answer is only ever served to the same question over the same rows) and what modules shape from them, at most this many MB and within the memory budget's engine.answers pool; a new data version, a closed session or an options change drops them; Admin -> Caches lists (bytes) and purges it, whole or per business date; 0: off
+    answers-spill-kb: 8              # a final answer weighing at least this many KB is written once to a file under <data>/engines/<id>/answers and read in place from its mapping, off the heap (only its handles stay on it); the folder is emptied at the host's start and close, a file goes when its entry leaves the cache, the mapping when the last reader of it is collected; 0: never spill
+    answers-mapped-mb: 1024          # the most the spilled answers of all engines map together (MB, disk and page cache, never heap), shared among the engines like their heap share, and at most 16384 spilled answers an engine; the least recently used leave first; Admin -> Caches lists the mapped bytes
+    table-files-mb: 256              # the DIRECT-memory budget of every engine's table files together (MB; Arrow buffers, children of the process's one Arrow root, outside the heap and a part of the Arrow exchange budget DRISHTI_ARROW_EXCHANGE_MB, 512): a call reserves max(16 MB, 65,536 rows x columns x 64 bytes) while it writes or reads one, so a 20-column frame holds 80 MB and three such calls at once do not fit the default; a call the budget cannot hold is ENG-5002 in words, nothing is taken from an engine's heap slice; Admin -> Health shows it in the memory budget's off-heap list as engines.tablefiles; 0: engines are given no table files (the python engine is then off in words)
+    request-alloc-mb: 0              # the most one engine request may allocate on its ask thread (MB); the host's watch tick (250 ms) cancels a request past it and its caller gets ENG-5002 with the figure; the memory governor's level 4 uses the same counter; 0: no ceiling
   launcher:                          # the Python launcher's stop (docs/DEPLOYMENT_AND_QA_GUIDE.md section 7.1; POST /launcher/stop)
     stop-key: ${DRISHTI_STOP_KEY:}   # the key `drishti.py start server` makes and keeps in the pid file; `stop server` sends it straight from this machine (loopback, no proxy header) to stop gracefully on every OS; empty: every call refused (403); never logged
   access:                            # the access model's files (docs/architecture/KERNEL_AND_MODULES.md): the access registry reads them, nothing else does
@@ -235,11 +240,11 @@ drishti:
       file: ${DRISHTI_ALERTS_FILE:${drishti.config.dir}/alerts/platform-alerts.yaml}  # the rules: metric, threshold, how long, severity (a missing file: no rules, and Health says so)
       notify-roles: admin            # the roles told in their inbox (and the bell) when an alert opens, comma-separated; blank: nobody
       keep: 200                      # alerts opened and closed kept for the page, newest first (in memory: a restart starts afresh)
-  python: ${DRISHTI_PYTHON:}         # the ONE Python (the console, the tools and the server's Python work: yours, Drishti makes no virtual environment), as an absolute path (tools/drishti.py setup writes the Python it ran with into the settings file; a value naming a missing file is replaced): used where the work's own setting (drishti.feeds.python, compute.python) is blank; DRISHTI_PYTHON beats every setting; blank: the work's own default (python3, python on Windows)
+  python: ${DRISHTI_PYTHON:}         # the ONE Python (the console, the tools and the server's Python work: yours, Drishti makes no virtual environment), as an absolute path (tools/drishti.py setup writes the Python it ran with into the settings file; a value naming a missing file is replaced): used by every worker, job and check (feed runs, library checks, engine workers); DRISHTI_PYTHON beats the setting; blank: the PATH's Python (python3, python on Windows) (the old drishti.feeds.python and compute.python are retired and stop the start)
+  python-workers-max: 64             # the ONE cap on Python worker processes on this node, over every compute pool, every hosted engine (the python engine, ...) and the pivot functions: each set reserves its workers.max from it when it starts and gives it back when it stops; a set that does not fit whole is cut down to what is left, one with nothing left is off in words (ENG-7001) and the others run on; 0: no cap
   feeds:                             # the data feeds as the server sees them (docs/guides/WORLD_DATA_GUIDE.md section 19.6; Admin -> Data loads -> Feeds)
     config: ${DRISHTI_FEEDS_CONFIG:${drishti.config.dir}/feeds}   # the feed files' folder (config/feeds/<feed>.yaml); the run ledger is <data folder>/datafeeds/ledger.jsonl
     root: ${DRISHTI_FEEDS_ROOT:${drishti.home}}    # the installation's folder (the one holding tools/drishti.py): Run now starts `tools/drishti.py feed run <feed>` there
-    python: ${DRISHTI_FEEDS_PYTHON:}  # the Python Run now starts (blank: drishti.python, else python3, python on Windows)
     sample-seconds: 60               # how often the ledger is read for the gauge drishti.datafeed.failed (the alert rule data-feed-failed)
   store:
     # The content store (docs/architecture/DATA_ARCHITECTURE.md): user content every node of a cluster can reach. Its settings are in their own file.
@@ -393,6 +398,8 @@ drishti:
     token-read-posts:
       - /api/v1/engines/*/output         # a hosted engine's answer as the caller (ENGINES_IN_DRISHTI.md): an ask, writes nothing
       - /api/v1/admin/settings/secret-keys   # which of the console's own setting keys are secrets (keys only, no values): reads, writes nothing
+      - /api/v1/genui/check              # GenUI: a posted Sutra compiled as the caller (problems and names only, no row): reads, writes nothing
+      - /api/v1/genui/fragments/search   # GenUI: the fragment catalogue's search by words and table shape (names only, as the caller sees them): reads, writes nothing
       - /api/v1/modules/needs            # which saved items need a switched-off or removed module ("needs module X"): reads, writes nothing
       - /api/v1/pivot/query              # the pivot engine (bi/PIVOT.md): a view's answer, its estimate, a node opened, two dates compared,
       - /api/v1/pivot/estimate           # a cell's rows and an export: each reads as the caller and writes nothing
@@ -625,11 +632,23 @@ drishti:
           - POST /api/v1/ai/chat
           - POST /api/v1/ai/mcp/*/tools/*
           - POST /api/v1/bi/ai/*
+      "[genui:use]":
+        description: "GenUI for outside agents (with read): search and read the fragment catalogue and describe the tables you may open. List, read, view, store, replace and delete your own boards (a board is a Sutra text, never a row; without this scope a token does not see boards at all). Names and shapes only, never a row; needs drishti.genui.enabled."
+        allow:
+          - GET /api/v1/genui/boards            # a read the scope opens: without it a token gets not found (a person's boards are theirs to hand over)
+          - GET /api/v1/genui/boards/*
+          - GET /api/v1/genui/boards/*/view
+          - GET /api/v1/genui/boards/*/version
+          - POST /api/v1/genui/boards
+          - PUT /api/v1/genui/boards/*
+          - DELETE /api/v1/genui/boards/*
+          - POST /api/v1/genui/ask
       "[ai:admin]":
         description: "Send a test call to a configured model (Admin -> AI). Needs the admin role."
         allow:
           - POST /api/v1/admin/ai/test
     token-never:                       # never for a token, whatever its scopes: tokens, users, sign-in, personal and collaboration state
+      - POST /api/v1/genui/boards/*/save   # Save as Sutra: a person proposes in the console (an agent's board becomes a Sutra only by a person's decision)
       - PUT /api/v1/homes/me             # the caller's own start Home: a person's choice in the console
       - POST /api/v1/homes/state         # the person's Home layout state (what they moved, hid or collapsed): personal state, saved from the console
       - POST /api/v1/homes/admin/snapshot   # Role Homes: take the snapshot now (an administrator in the console)
@@ -649,6 +668,7 @@ drishti:
       - PUT /api/v1/tables/editor/prefs         # a person's editor view: personal, in the console
       - "* /api/v1/me/**"
       - "* /api/v1/drafts/**"                  # form drafts: personal, kept per person, saved from the console (ADMIN_GUIDE.md)
+      - "* /api/v1/admin/lakes/maintenance/**"  # lake maintenance (runs, settings, schedules): an administrator in the console; a terminal or cron runs lake maintain --once on the files
       - POST /api/v1/admin/edits/**            # write-back's switches (a connector's writes, withdrawing an overlay): an administrator in the console
       - "* /api/v1/auth/**"
       - "* /api/v1/admin/tokens/**"
@@ -771,6 +791,21 @@ drishti:
     jitter: 0.2                      # each wait varies by up to this fraction either way
     permanent-after: 3               # a failure waiting cannot fix (refused credentials, bad settings) seen this often in a row is retried only every max
     # packs: {initial: 2s}           # drishti.retry.<area>.<key> overrides any of these for one area: packs, connectors, ai, mcp
+  genui:                             # GenUI endpoint set for outside agents (docs/guides/API_REFERENCE.md, GenUI): OFF by default; no model is needed or called
+    enabled: ${DRISHTI_GENUI_ENABLED:false}  # serve /api/v1/genui/*: the fragment catalogue (search, get), the tables the caller may use and the check of a Sutra, all as the caller sees them; off = the routes do not exist (404)
+    contract-words: ${DRISHTI_GENUI_CONTRACT_WORDS:true}  # true: describe a table with its title, unit and the contract's words (design D14 a); false: names and types only, for strict sites (D14 b)
+    check-attempts: ${DRISHTI_GENUI_CHECK_ATTEMPTS:3}  # failed checks per caller and Sutra name before the check says stop and simplify (RGK-140); an ok check clears the count
+    risk-packs: ${DRISHTI_GENUI_RISK_PACKS:market-risk,counterparty-risk}  # packs whose tables carry risk figures: a generated Sutra may not add up or average a figure of one that no contract calls additive (D7, RGK-114)
+    board-ttl-hours: ${DRISHTI_GENUI_BOARD_TTL_HOURS:24}  # an ephemeral board lives this long after its last version; a kept board never expires (D10)
+    board-cap: ${DRISHTI_GENUI_BOARD_CAP:50}  # live boards a user may hold; the next publish answers 429 until one is deleted (D10)
+    board-versions: ${DRISHTI_GENUI_BOARD_VERSIONS:10}  # versions kept per board; older ones are removed when a new one is stored
+    board-sweep-minutes: ${DRISHTI_GENUI_BOARD_SWEEP_MINUTES:10}  # how often each node removes the boards whose time passed and records genui.expire
+    board-url: ${DRISHTI_GENUI_BOARD_URL:}  # the link answered for a board, with {id} in it (the console page that draws it); empty: this server's /genui/boards/{id}
+    ask:                             # Ask: a question becomes a board, the loop on the server (needs drishti.ai.enabled and a model; feature genui of the AI policy); off = POST /api/v1/genui/ask does not exist
+      card: ${DRISHTI_GENUI_ASK_CARD:}  # a file with a site's own prompt card (the text between the card markers, or the whole file); empty: the built-in card. Held to the built-in card's checks; a card that fails switches Ask off
+      rounds: ${DRISHTI_GENUI_ASK_ROUNDS:8}  # model turns one question may take (design D10); the last one has no tools and must end in words
+      checks: ${DRISHTI_GENUI_ASK_CHECKS:3}  # Sutra checks one question may spend; the third failure stops the loop and the person gets the plain table
+      model: ${DRISHTI_GENUI_ASK_MODEL:}  # the model Ask uses (provider/model or a name only one provider has); empty: the AI layer's default model
   ai:                                # LLM provider layer (docs/guides/ADMIN_GUIDE.md): OFF by default, the ONE switch of all AI (MCP, Ask, BI hooks); not in this release's console
     enabled: ${DRISHTI_AI_ENABLED:false}  # turn on the LLM provider layer: provider files in drishti.ai.dir are read and models become callable
     dir: ${DRISHTI_AI_DIR:${drishti.site.dir}/ai}        # one YAML per provider: type, base-url, api-key as ${ENV}, models with logical names
@@ -784,7 +819,10 @@ drishti:
       per-user-per-minute: 0         # 0 = no limit
       per-user-per-day: 0  # calls a user may make per day (0 = no limit)
       cost-per-user-per-day: 0       # in the unit of the models' cost-per-1k-* prices
-      features: {}                   # per feature: "[ask]": {roles: [..], per-user-per-minute: 6}
+      # per feature: "[ask]": {roles: [..], per-user-per-minute: 6}. Shipped: GenUI Ask (feature genui) may make 24 model calls a minute per user (about three questions);
+      # the limits and the cost cap count per node, and the cap needs models with cost-per-1k-* prices (docs/guides/GENUI_GUIDE.md section 9)
+      features:
+        "[genui]": {per-user-per-minute: 24}   # GenUI Ask (feature genui): model calls a user may make a minute, about three questions; per node
       # BI hooks use the features bi-draft, bi-ask and bi-explain (docs/guides/bi/README.md), e.g. "[bi-ask]": {roles: [analyst], per-user-per-minute: 10}
   mcp:                               # MCP client (docs/guides/ADMIN_GUIDE.md): OFF by default
     enabled: ${DRISHTI_MCP_ENABLED:false}  # turn on the MCP client (also needs drishti.ai.enabled): server files in drishti.mcp.dir are read and their tools become callable

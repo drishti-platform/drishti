@@ -17,12 +17,14 @@ like the deploy API does, served at ``/public/modules/console`` and its zip, wit
 way the server does (a saved item that names the module's kind or word needs it while it is gone)."""
 from __future__ import annotations
 
+import logging
 import io
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ARCHETYPE = ROOT / "drishti-sdk" / "drishti-module-archetype" / "src" / "main" / "resources" / "archetype-resources"
+LOG = logging.getLogger(__name__)
 FILL = {"${artifactId.toUpperCase()}": "GREETER", "${artifactId}": "greeter", "${version}": "1.0.0", "${groupId}": "com.example",
         "${domain}": "testing", "${package}": "com.example.greeter"}
 
@@ -69,6 +71,20 @@ class Registry:
         mods = {**(eds.server_modules or {}), "greeter": row}
         (monkeypatch.setattr if monkeypatch is not None else setattr)(eds, "server_modules", mods)
 
+    @staticmethod
+    async def _shipped(shipped, path):
+        """The server's own shipped modules' list. It is read through the server jar in lib/ (``drishti.py build jar``); on a checkout with
+        no jar built (a lane's worktree) the tests of this stand-in module still run: they are about the deployed module, so it is the only one
+        listed, and the missing jar is said here, not hidden (the shipped modules' own parts are tested where a jar is built)."""
+        if shipped is None:
+            return {"modules": [], "fingerprint": ""}
+        from resolved import Unbuilt
+        try:
+            return await shipped(path)
+        except Unbuilt as e:
+            LOG.warning("no server jar: only the stand-in module is listed (%s)", str(e)[:120])
+            return {"modules": [], "fingerprint": "no-jar"}
+
     def install(self, backend, monkeypatch) -> None:
         from core.backend import BackendError
 
@@ -77,7 +93,7 @@ class Registry:
         async def public(path, raw=False, timeout=30.0):
             if path == "/public/modules/console":
                 mine = self.listing()
-                theirs = await shipped(path) if shipped is not None else {"modules": [], "fingerprint": ""}
+                theirs = await self._shipped(shipped, path)
                 return {"modules": mine["modules"] + [m for m in theirs["modules"] if m["id"] != "greeter"],
                         "fingerprint": f"{mine['fingerprint']}|{theirs['fingerprint']}"}
             if path == f"/public/modules/console/greeter/{self.version}" and self.state == "active":

@@ -350,7 +350,7 @@ tables:
     format: delta
     contract: trade@1
     kind: trade
-    promote: [SOURCE_SYSTEM]
+    promote: [SOURCE_SYSTEM, MATURITY_DATE]
     sort-by: [id]
     maintenance: {compaction: true, target-file-mb: 256, vacuum: 7d}
   trading.trade_swapone:
@@ -358,7 +358,7 @@ tables:
     format: delta
     contract: trade@1
     kind: trade
-    promote: [SOURCE_SYSTEM]
+    promote: [SOURCE_SYSTEM, TERMINATION_DT]
     sort-by: [id]
     maintenance: {compaction: true, target-file-mb: 256, vacuum: 7d}
   trading.trade_ici:
@@ -366,7 +366,7 @@ tables:
     format: delta
     contract: trade@1
     kind: trade
-    promote: [SOURCE_SYSTEM]
+    promote: [SOURCE_SYSTEM, DATES.END]
     sort-by: [id]
     maintenance: {compaction: true, target-file-mb: 256, vacuum: 7d}
   us-equities.us-company:

@@ -144,7 +144,7 @@ the candidate verified at boot. A part can be suspended alone; the module stays 
 
 ## 6. Engines
 
-An engine has the same states and the same five transitions as every other part: `POST /api/v1/admin/engines/{id}/lifecycle/{init|start|suspend|resume|shutdown}`, one transition at a time (a second one meanwhile is `409 ENG-5020`). The detail of an engine's lifecycle (the start bound, suspend, switch-off while calls run, quarantine, scheduling) is [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 7. Composition with packs:
+An engine has the same states and the same five transitions as every other part: `POST /api/v1/admin/engines/{id}/lifecycle/{init|start|suspend|resume|shutdown}`, one transition at a time (a second one meanwhile is `409 ENG-5020`). An engine's asks run on its own ask threads and are watched: a request that does not stop after its caller has left quarantines the engine (`ENG-5026`, [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 7.4a), and an administrator's start leaves the quarantine. The detail of an engine's lifecycle (the start bound, suspend, switch-off while calls run, quarantine, scheduling) is [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 7. Composition with packs:
 
 - **Start.** A pack whose `uses.engines` names an engine that is not running still starts. This is the engine specification's section 10.3
   rule 4: no absence of an engine is a start failure. Its health is `DEGRADED`, naming the engine. The parts derived from the engine answer

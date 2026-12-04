@@ -19,9 +19,14 @@ import com.ash.drishti.compute.arrow.ArrowTable;
 import com.ash.drishti.compute.sched.FairQueue;
 import com.ash.drishti.compute.sched.Latencies;
 import com.ash.drishti.compute.worker.Scratch;
-import com.ash.drishti.compute.worker.WorkerProcess;
+import com.ash.engine.Control;
+import com.ash.engine.EngineException;
+import com.ash.engine.Worker;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.util.ArrayDeque;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -30,20 +35,28 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.function.Consumer;
-import java.util.function.IntFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * One pool on this node (docs/guides/bi/README.md section 7): its worker processes, its fair queue, and the dispatch between
- * them. Concurrency is the number of workers ({@code workers.max}, configuration only): each worker runs one request at a time, on its own
- * virtual thread on the server side. Workers start on demand up to the maximum, idle ones beyond the minimum stop after {@code idle-stop},
- * a worker is replaced after {@code recycle-after} requests, and a dead one is replaced by the next request that needs it.
+ * One pool on this node (docs/guides/bi/README.md section 7): its fair queue and the dispatch to its worker set. The processes are the node's
+ * one supervisor's ({@link Worker}: it starts them on demand up to {@code workers.max}, keeps {@code workers.min}, stops idle ones after
+ * {@code idle-stop}, replaces one after {@code recycle-after} requests and a dead one by the next call, enforces the wall-time budget and
+ * the cancel, and counts them against the node's one cap on Python workers); this class starts no process. Concurrency is the number of
+ * workers: each runs one request at a time, on its own virtual thread on the server side. What the supervisor does not do stays here: round
+ * robin among people, the bounded queue of each class (back-pressure) and the request's scratch folder with its inputs and results.
  */
 final class Pool implements AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(Pool.class);
+    private static final ObjectMapper JSON = new ObjectMapper();
+    /** The codes the worker answers with ({@code drishti_compute.worker}). */
+    static final String E_REFUSED = "DRC-4002";
+    static final String E_LIMIT = "DRC-2072";
+    static final String E_CRASHED = "DRC-7001";
+    static final String E_FAILED = "DRC-9000";
+    /** The exit code a warm worker's memory watchdog uses ({@code guard.EXIT_MEMORY}). */
+    static final int EXIT_MEMORY = 86;
 
     /** One request in this pool. */
     final class Job implements FairQueue.Item, ComputeHandle {
@@ -55,6 +68,7 @@ final class Pool implements AutoCloseable {
         volatile boolean cancelled;
         volatile String state = "queued";
         volatile String worker;
+        int slot;
 
         Job(ComputeRequest req, ProgressSink progress, long deadline) {
             this.req = req;
@@ -106,34 +120,35 @@ final class Pool implements AutoCloseable {
     private final PoolSettings settings;
     private final ComputeSettings compute;
     private final String node;
-    private final IntFunction<WorkerProcess.Spec> specs;
-    private final Consumer<Finished> finished;
+    private final java.util.function.Supplier<Worker> workerSet;
+    private Worker workers;                                 // the supervisor's set of this pool: made at the first request (guarded by lock)
+    private final java.util.function.Consumer<Finished> finished;
     private final ReentrantLock lock = new ReentrantLock();
     private final FairQueue<Job> queue;
-    private final ArrayDeque<WorkerProcess> idle = new ArrayDeque<>();
     private final List<Job> running = new ArrayList<>();
-    private final AtomicLong seq = new AtomicLong();
-    private int active;                                     // requests holding a slot (running or starting their worker)
-    private int warming;                                    // workers being started to reach workers.min
+    private final java.util.BitSet slots = new java.util.BitSet();   // the worker slot each running request holds: its stable name in logs and Admin
+    private int active;                                     // requests holding a slot (running or waiting for their worker)
     private volatile boolean closed;
     private final Latencies queueMs = new Latencies(4096);
     private final Latencies runMs = new Latencies(4096);
-    private final AtomicLong started = new AtomicLong();
     private final AtomicLong startFailures = new AtomicLong();
-    private final AtomicLong recycled = new AtomicLong();
     private final AtomicLong crashed = new AtomicLong();
-    private final AtomicLong stopped = new AtomicLong();
     private final Map<ComputeException.Code, AtomicLong> failures = new EnumMap<>(ComputeException.Code.class);
     private final AtomicLong served = new AtomicLong();
 
     /** What a finished request reports to the service (its recent list and audit). */
     record Finished(ComputeRequest req, String outcome, long queuedMs, long runMs, String worker) {}
 
-    Pool(PoolSettings settings, ComputeSettings compute, String node, IntFunction<WorkerProcess.Spec> specs, Consumer<Finished> finished) {
+    /**
+     * @param workerSet makes the pool's worker set at the first request (the supervisor's, with the pool's limits, mode and isolation): it checks the
+     *     pool's environment then, and refuses in words ({@link ComputeException}) when the node cannot run it
+     */
+    Pool(PoolSettings settings, ComputeSettings compute, String node, java.util.function.Supplier<Worker> workerSet,
+            java.util.function.Consumer<Finished> finished) {
         this.settings = settings;
         this.compute = compute;
         this.node = node;
-        this.specs = specs;
+        this.workerSet = workerSet;
         this.finished = finished;
         this.queue = new FairQueue<>(compute.queueInteractive(), compute.queueEvent(), compute.queueBatch(), compute.maxInflightPerUser(),
                 settings.batchSlots());
@@ -178,19 +193,11 @@ final class Pool implements AutoCloseable {
                     break;
                 }
                 active++;
+                job.slot = slots.nextClearBit(0);
+                slots.set(job.slot);
                 job.state = "running";
                 running.add(job);
-                WorkerProcess w = null;
-                while (!idle.isEmpty() && w == null) {
-                    WorkerProcess c = idle.pollFirst();
-                    if (c.alive()) {
-                        w = c;
-                    } else {
-                        c.kill();
-                    }
-                }
-                WorkerProcess worker = w;
-                launches.add(() -> execute(job, worker));
+                launches.add(() -> execute(job));
             }
         } finally {
             lock.unlock();
@@ -200,24 +207,10 @@ final class Pool implements AutoCloseable {
         }
     }
 
-    private WorkerProcess newWorker() {
-        WorkerProcess.Spec spec = specs.apply((int) seq.incrementAndGet());
-        try {
-            WorkerProcess w = WorkerProcess.start(spec);
-            started.incrementAndGet();
-            return w;
-        } catch (RuntimeException e) {
-            startFailures.incrementAndGet();
-            throw e;
-        }
-    }
-
-    private void execute(Job job, WorkerProcess given) {
+    private void execute(Job job) {
         long queued = (System.nanoTime() - job.enqueued) / 1_000_000;
         queueMs.add(queued);
         long t0 = System.nanoTime();
-        WorkerProcess worker = given;
-        boolean reusable = false;
         String outcome = "done";
         try {
             if (job.cancelled) {
@@ -226,25 +219,13 @@ final class Pool implements AutoCloseable {
             if (System.nanoTime() >= job.deadline) {
                 throw new ComputeException(ComputeException.Code.TIMEOUT, "the computation waited longer than its time budget for a worker", job.id(), null);
             }
-            if (worker == null) {
-                worker = newWorker();
-            }
-            if (job.cancelled) {
-                reusable = true;                                            // a fresh worker, never used: keep it
-                throw new ComputeException(ComputeException.Code.CANCELLED, "the computation was cancelled before it started", job.id(), null);
-            }
-            job.worker = worker.id();
+            job.worker = node + "/" + settings.name() + "#" + (job.slot + 1);
             ComputeResult r;
             try (Scratch scratch = Scratch.create(compute.scratch(), job.id())) {
                 Map<String, String> files = scratch.writeInputs(job.req.inputs());
                 files.putAll(scratch.writeFiles(job.req.files()));
-                WorkerProcess.Outcome o = worker.run(message(job, scratch.dir(), files), job.id(), job.deadline, () -> job.cancelled,
-                        data -> job.progress.progress(job.id(), data));
-                reusable = o.reusable();
-                if (o.error() != null) {
-                    throw o.error();
-                }
-                r = result(job, worker, o.result(), scratch, queued, (System.nanoTime() - t0) / 1_000_000);
+                Map<String, Object> answer = ask(job, scratch.dir(), files);
+                r = result(job, answer, scratch, queued, (System.nanoTime() - t0) / 1_000_000);
             }                                                               // the scratch folder is gone before anyone hears the answer
             served.incrementAndGet();
             runMs.add(r.runMs());
@@ -261,9 +242,133 @@ final class Pool implements AutoCloseable {
             LOG.warn("compute {}: request {} failed in the supervisor", settings.name(), job.id(), e);
             fail(job, new ComputeException(ComputeException.Code.FAILED, "the computation failed (request " + job.id() + ")", job.id(), e));
         } finally {
-            release(job, worker, reusable);
+            release(job);
             finished.accept(new Finished(job.req, outcome, queued, (System.nanoTime() - t0) / 1_000_000, job.worker));
         }
+    }
+
+    /** The pool's worker set, made once. */
+    private Worker workers() {
+        lock.lock();
+        try {
+            if (closed) {
+                throw new ComputeException(ComputeException.Code.OFF, "compute pool " + settings.name() + " stopped");
+            }
+            if (workers == null) {
+                workers = workerSet.get();
+            }
+            return workers;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private Worker workersIfMade() {
+        lock.lock();
+        try {
+            return workers;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /** One call on the pool's worker set: the request as JSON, the answer as JSON; the supervisor's refusals say in words what went wrong. */
+    private Map<String, Object> ask(Job job, Path scratch, Map<String, String> files) {
+        byte[] body;
+        try {
+            body = JSON.writeValueAsBytes(message(job, scratch, files));
+        } catch (java.io.IOException e) {
+            throw new ComputeException(ComputeException.Code.INVALID, "the request could not be written", job.id(), e);
+        }
+        Control control = new Control() {
+            @Override
+            public boolean cancelled() {
+                return job.cancelled;
+            }
+
+            @Override
+            public void check() throws EngineException {
+                // the supervisor ends a call past its deadline or cancelled
+            }
+
+            @Override
+            public Instant deadline() {
+                return Instant.now().plusNanos(Math.max(0, job.deadline - System.nanoTime()));
+            }
+
+            @Override
+            public void progress(double fraction, String words) {
+                // the worker's progress arrives through the call's progress callback
+            }
+
+            @Override
+            public void interim(com.ash.engine.Answer answer) {
+                // no interim answers
+            }
+        };
+        try {
+            byte[] out = workers().call(job.id(), "run", body, job.cls() == RequestClass.BATCH ? com.ash.engine.RequestClass.BATCH
+                    : job.cls() == RequestClass.EVENT ? com.ash.engine.RequestClass.EVENT : com.ash.engine.RequestClass.INTERACTIVE, control,
+                    (words, b) -> relay(job, words));
+            return JSON.readValue(new String(out, StandardCharsets.UTF_8), new TypeReference<Map<String, Object>>() {});
+        } catch (EngineException e) {
+            throw refused(job, e);
+        } catch (java.io.IOException e) {
+            throw new ComputeException(ComputeException.Code.INVALID, "the computation returned an invalid result", job.id(), e);
+        }
+    }
+
+    private void relay(Job job, String words) {
+        try {
+            job.progress.progress(job.id(), JSON.readValue(words, new TypeReference<Map<String, Object>>() {}));
+        } catch (java.io.IOException | RuntimeException e) {
+            LOG.debug("compute {}: a progress report that is not a document was ignored", settings.name());
+        }
+    }
+
+    /** What the supervisor's or the worker's refusal means to the person who asked (the words of every code are the ones the pool always used). */
+    private ComputeException refused(Job job, EngineException e) {
+        String code = e.code() == null ? "" : e.code();
+        String id = job.id();
+        switch (code) {
+            case E_REFUSED:
+                return new ComputeException(ComputeException.Code.ENGINE, e.getMessage(), id, null);
+            case E_LIMIT:
+                return new ComputeException(ComputeException.Code.LIMIT, e.getMessage(), id, null);
+            case E_FAILED:
+                return new ComputeException(ComputeException.Code.FAILED, "the computation failed (request " + id + "; the details are in the server's log)", id, null);
+            case E_CRASHED:
+                return new ComputeException(ComputeException.Code.CRASHED, e.getMessage(), id, null);
+            case "ENG-5010", "DRC-5010":
+                return new ComputeException(ComputeException.Code.CANCELLED, "the computation was cancelled", id, null);
+            case "ENG-5011", "ENG-5001":
+                return new ComputeException(ComputeException.Code.TIMEOUT, "the computation passed its time budget and was stopped", id, null);
+            default:
+                break;
+        }
+        if (e.kind() == EngineException.Kind.TIMED_OUT) {
+            return new ComputeException(ComputeException.Code.TIMEOUT, "the computation passed its time budget and was stopped", id, null);
+        }
+        if (e.kind() == EngineException.Kind.CANCELLED) {
+            return new ComputeException(ComputeException.Code.CANCELLED, "the computation was cancelled", id, null);
+        }
+        if (code.equals("ENG-7001")) {                                     // the worker's process ended during the call, or could not start
+            Worker.Status st = workers().status();
+            if (st.lastExit() != null && st.lastExit() == EXIT_MEMORY) {
+                return new ComputeException(ComputeException.Code.LIMIT, "the computation passed its memory limit and the worker was stopped", id, null);
+            }
+            if (st.lastExit() == null) {
+                startFailures.incrementAndGet();
+                return new ComputeException(ComputeException.Code.REFUSED, "the worker of pool " + settings.name() + " could not start: " + e.getMessage()
+                        + "; set drishti.python (or DRISHTI_PYTHON) to a Python 3.10+ interpreter", id, null);
+            }
+            return new ComputeException(ComputeException.Code.CRASHED, "the worker crashed (exit code " + st.lastExit() + ")", id, null);
+        }
+        if (code.startsWith("ENG-7")) {                                    // another wire, a sandbox or a seam the host does not offer
+            return new ComputeException(ComputeException.Code.REFUSED, "compute pool " + settings.name() + ": " + e.getMessage(), id, null);
+        }
+        LOG.warn("compute {}: request {} ended with {}: {}", settings.name(), id, code, e.getMessage());
+        return new ComputeException(ComputeException.Code.FAILED, "the computation failed (request " + id + "; the details are in the server's log)", id, e);
     }
 
     private void fail(Job job, ComputeException e) {
@@ -272,28 +377,15 @@ final class Pool implements AutoCloseable {
         job.future.completeExceptionally(e);
     }
 
-    private void release(Job job, WorkerProcess worker, boolean reusable) {
-        WorkerProcess toClose = null;
+    private void release(Job job) {
         lock.lock();
         try {
             active--;
             running.remove(job);
+            slots.clear(job.slot);
             queue.finished(job);
-            if (worker != null) {
-                if (!closed && reusable && worker.alive() && worker.served() < settings.recycleAfter()) {
-                    idle.addFirst(worker);                                  // the hottest worker is reused first; cold ones idle out
-                } else {
-                    toClose = worker;
-                    if (worker.alive() && worker.served() >= settings.recycleAfter()) {
-                        recycled.incrementAndGet();
-                    }
-                }
-            }
         } finally {
             lock.unlock();
-        }
-        if (toClose != null) {
-            toClose.close();
         }
         pump();
     }
@@ -321,7 +413,7 @@ final class Pool implements AutoCloseable {
     }
 
     @SuppressWarnings("unchecked")
-    private ComputeResult result(Job job, WorkerProcess worker, Map<String, Object> msg, Scratch scratch, long queued, long run) {
+    private ComputeResult result(Job job, Map<String, Object> msg, Scratch scratch, long queued, long run) {
         Object rows = msg.get("rows");
         Object tables = msg.get("tables");
         Object meta = msg.get("meta");
@@ -345,17 +437,14 @@ final class Pool implements AutoCloseable {
         if (files != null) {
             ((Map<String, Object>) files).forEach((k, v) -> fileNames.put(k, String.valueOf(v)));
         }
-        return new ComputeResult(job.id(), rs, read, meta == null ? Map.of() : (Map<String, Object>) meta, worker.id(), node, queued, run,
+        return new ComputeResult(job.id(), rs, read, meta == null ? Map.of() : (Map<String, Object>) meta, job.worker, node, queued, run,
                 scratch.readFiles(fileNames, compute.maxResultBytes()));
     }
 
-    /** Housekeeping, every second: expired waiting requests time out; workers are kept between min and max; idle ones stop. */
+    /** Housekeeping, every second: expired waiting requests time out. (Workers between min and max, idle stops and recycling are the supervisor's.) */
     void tick() {
         List<Job> expired = new ArrayList<>();
-        List<WorkerProcess> stop = new ArrayList<>();
-        int startN = 0;
         long now = System.nanoTime();
-        long idleCut = System.currentTimeMillis() - settings.idleStop().toMillis();
         lock.lock();
         try {
             if (closed) {
@@ -366,68 +455,21 @@ final class Pool implements AutoCloseable {
                     expired.add(j);
                 }
             }
-            idle.removeIf(w -> {
-                if (!w.alive()) {
-                    stop.add(w);
-                    return true;
-                }
-                return false;
-            });
-            int live = idle.size() + active + warming;
-            var it = idle.descendingIterator();                            // the coldest first
-            while (it.hasNext() && live > settings.workersMin()) {
-                WorkerProcess w = it.next();
-                if (w.lastUsed() < idleCut) {
-                    it.remove();
-                    stop.add(w);
-                    stopped.incrementAndGet();
-                    live--;
-                }
-            }
-            if (live < settings.workersMin()) {
-                startN = settings.workersMin() - live;
-                warming += startN;
-            }
         } finally {
             lock.unlock();
         }
         expired.forEach(j -> fail(j, new ComputeException(ComputeException.Code.TIMEOUT, "the computation waited longer than its time budget for a worker",
                 j.id(), null)));
-        stop.forEach(WorkerProcess::close);
-        for (int i = 0; i < startN; i++) {
-            Thread.ofVirtual().name("compute-warm-" + settings.name()).start(this::warmOne);
-        }
-    }
-
-    private void warmOne() {
-        WorkerProcess w = null;
-        try {
-            w = newWorker();
-        } catch (RuntimeException e) {
-            LOG.warn("compute {}: a worker could not be started: {}", settings.name(), e.getMessage());
-        }
-        lock.lock();
-        try {
-            warming--;
-            if (w != null) {
-                if (closed) {
-                    w.close();
-                } else {
-                    idle.addLast(w);
-                }
-            }
-        } finally {
-            lock.unlock();
-        }
-        pump();
     }
 
     /** The pool's state for Admin → Compute and for other nodes deciding where to send work. */
     Map<String, Object> stats() {
         Map<String, Object> m = new LinkedHashMap<>();
-        List<Map<String, Object>> workers = new ArrayList<>();
+        List<Map<String, Object>> list = new ArrayList<>();
         int waiting;
         Map<String, Object> queues = new LinkedHashMap<>();
+        Worker w = workersIfMade();
+        Worker.Status st = w == null ? new Worker.Status(Worker.Status.STOPPED, "", 0, 0, 0, 0, null, 0) : w.status();
         lock.lock();
         try {
             m.put("name", settings.name());
@@ -438,15 +480,12 @@ final class Pool implements AutoCloseable {
             m.put("workersMin", settings.workersMin());
             m.put("workersMax", settings.workersMax());
             m.put("busy", active);
-            m.put("idle", idle.size());
-            m.put("starting", warming);
+            m.put("idle", Math.max(0, st.processes() - st.busy()));
+            m.put("starting", Worker.Status.RESTARTING.equals(st.state()) ? 1 : 0);
             for (RequestClass c : RequestClass.values()) {
                 queues.put(c.label(), queue.size(c));
             }
             waiting = queue.size();
-            for (WorkerProcess w : idle) {
-                workers.add(Map.of("id", w.id(), "pid", w.pid(), "state", "idle", "served", w.served()));
-            }
             for (Job j : running) {
                 Map<String, Object> r = new LinkedHashMap<>();
                 r.put("id", j.worker == null ? "(starting)" : j.worker);
@@ -456,7 +495,7 @@ final class Pool implements AutoCloseable {
                 r.put("class", j.cls().label());
                 r.put("kind", j.req.kind());
                 r.put("forMs", (System.nanoTime() - j.enqueued) / 1_000_000);
-                workers.add(r);
+                list.add(r);
             }
         } finally {
             lock.unlock();
@@ -465,11 +504,14 @@ final class Pool implements AutoCloseable {
         m.put("queues", queues);
         m.put("batchSlots", settings.batchSlots());
         m.put("served", served.get());
-        m.put("started", started.get());
+        m.put("processes", st.processes());
+        m.put("state", st.state());
+        if (st.words() != null && !st.words().isBlank()) {
+            m.put("words", st.words());
+        }
         m.put("startFailures", startFailures.get());
-        m.put("recycled", recycled.get());
+        m.put("recycled", settings.recycleAfter() > 0 ? served.get() / settings.recycleAfter() : 0L);
         m.put("crashed", crashed.get());
-        m.put("idleStopped", stopped.get());
         Map<String, Long> f = new LinkedHashMap<>();
         failures.forEach((k, v) -> {
             if (v.get() > 0) {
@@ -479,7 +521,7 @@ final class Pool implements AutoCloseable {
         m.put("failures", f);
         m.put("queueMs", queueMs.summary());
         m.put("runMs", runMs.summary());
-        m.put("workers", workers);
+        m.put("workers", list);
         return m;
     }
 
@@ -495,14 +537,11 @@ final class Pool implements AutoCloseable {
 
     @Override
     public void close() {
-        List<WorkerProcess> all;
         List<Job> waiting;
         List<Job> busy;
         lock.lock();
         try {
             closed = true;
-            all = new ArrayList<>(idle);
-            idle.clear();
             waiting = queue.waiting();
             waiting.forEach(queue::remove);
             busy = new ArrayList<>(running);
@@ -511,6 +550,9 @@ final class Pool implements AutoCloseable {
         }
         waiting.forEach(j -> fail(j, new ComputeException(ComputeException.Code.OFF, "compute pool " + settings.name() + " stopped", j.id(), null)));
         busy.forEach(j -> j.cancelled = true);
-        all.forEach(WorkerProcess::close);
+        Worker w = workersIfMade();
+        if (w != null) {
+            w.close();
+        }
     }
 }

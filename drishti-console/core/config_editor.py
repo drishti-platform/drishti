@@ -16,16 +16,15 @@
 docs/admin/CONFIGURATION.md in three tiers (everyday, admin, expert; the tier is the document's Tier column, kept in
 tools/settings_schemas.yaml), searchable, each with its value in effect and where it came from (the server's ``GET /admin/settings`` and
 this console's own, core/settings_page.py), and a change **proposed**, never written live: a second administrator approves it (the
-server's four-eyes proposals, which refuse a secret). The server's and the engines' keys are written by the server on approval; a console key is written here,
-into this console's ``config/application.local.yaml``, by the console the approver uses. Secrets are never shown and never proposed.
+server's four-eyes proposals, which refuse a secret). An approval is a row of the server's ``drishti_override`` (scope ``setting``): the server
+resolves its own keys as file + row in memory, and this console follows the rows of its own keys in the server's installation answer
+(``Settings.rows``). No settings file is written by either. A row can be reset (the file's value is in force again) or restored from an
+earlier value. Secrets are never shown and never proposed.
 """
 from __future__ import annotations
 
 import html
 import re
-from pathlib import Path
-
-import yaml
 
 from core.settings_page import BEGIN, END, _CELL, _PIECE, _ROW
 
@@ -99,33 +98,5 @@ def with_effect(r: dict, server: dict, console: dict) -> dict:
     eff = (console if r["edit"] == "console" else server if r["edit"] in ("server", "engines") else {}).get(r["key"])
     secret = bool(eff and eff.get("secret"))                       # the server's rule (its answer, and its secret-keys answer)
     return {**r, "value": eff.get("value", "") if eff else "", "origin": eff.get("origin", "") if eff else "",
-            "source": eff.get("source", "") if eff else "", "secret": secret, "proposable": bool(r["edit"]) and not secret
+            "source": eff.get("source", "") if eff else "", "secret": secret, "overridden": bool(eff and eff.get("origin") == "override"), "proposable": bool(r["edit"]) and not secret
             and "<" not in r["key"] and "[]" not in r["key"]}
-
-
-# ---- the console's own file -----------------------------------------------------------------------------------------------------
-
-def _parse(value: str):
-    try:
-        return yaml.safe_load(value) if value.strip() else ""
-    except yaml.YAMLError:
-        return value
-
-
-def write_console_key(path: Path, key: str, value: str, note: str) -> None:
-    """An approved console key into the console's application.local.yaml (the dotted key as nested maps), every other key kept. A secret
-    never reaches here: the server refuses to file a proposal for one."""
-    data = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}) if path.is_file() else {}
-    node = data
-    parts = key.split(".")
-    for p in parts[:-1]:
-        if not isinstance(node.get(p), dict):
-            node[p] = {}
-        node = node[p]
-    node[parts[-1]] = _parse(value)
-    head = ("# The console's own settings (read after application.yaml). Admin -> Configuration writes approved changes here; the last: "
-            + note.replace("\n", " ") + "\n")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".writing")
-    tmp.write_text(head + yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
-    tmp.replace(path)

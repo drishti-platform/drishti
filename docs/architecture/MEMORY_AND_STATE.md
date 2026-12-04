@@ -59,6 +59,10 @@ Within its floor an engine is always given what it reserves. Above it the engine
 the floor are warm by definition and are the first to be asked back. The shipped files: market-risk has a share of 0.10 and a ceiling of 256 MB
 (a floor of 153 MB at a heap of 1536 MB), ccr a share of 0.12 and a ceiling of 768 MB.
 
+**The engines' answers.** The answer cache's total (the `engine.answers` pool's share) is split among the engines on by their floors, and the split
+always adds up to the total: an engine that holds little takes twice what it holds, and the rest goes to the others by floor, or to every engine on
+when none needs it. An answer the cache refused as too heavy counts as demand: the share grows to take it at once, not by doubling each 15 seconds.
+
 **When the shares do not fit.** The floors of the engines that are switched on are added up. Shares that sum over the pool are scaled down in
 proportion, and the start log writes the figures. An explicit `memory-mb` that does not fit beside the explicit ones before it (in id order)
 leaves its engine off with `ENG-1016`, in words that name the size asked and the room left; lower it or name `limits.memory-share` instead
@@ -77,12 +81,23 @@ none) keeps a date used within it from being closed for `hot` alone; memory wins
 first, before the caches are halved (the squeeze waits for them up to two seconds). A floor, a pinned session and a session a call holds are
 never taken. A quarantined engine (`ENG-5027`) is released when its last call ends: its sessions close and its budget leaves the pool.
 
+**The governor.** A ladder above the squeeze: each further reading over the line (at least five seconds apart) climbs one level, each full
+minute without one falls one. Level 1 is the squeeze above. Level 2 closes the sessions no call leases, the least recently used first (their
+warm state, then the pinned ones, after). Level 3 refuses new session opens for a minute (`ENG-5002`, "memory is short"); open sessions are
+served. Level 4 cancels the request that allocated most, and is never reached without a minute at level 3. An engine quarantined by an
+out-of-memory error runs level 2 once. The level, when it was entered and the last act are on Admin → Caches (`governor`).
+
+**The request ceiling.** The bytes each engine ask thread has allocated since its call began are read from the JVM's per-thread counter by the host's
+watch tick (every 250 ms, on the scheduler that ticks the watchdog; no thread of its own). A request past `drishti.engine-lib.request-alloc-mb`
+(0: no ceiling) is cancelled and, when the call leaves without an answer, its caller gets `ENG-5002` with the megabytes (a call that finished with its answer keeps it); level 4 cancels the request with the largest counter in the engine
+furthest over its floor by the same counter. A request is entered when its call starts and removed when it ends, so an idle thread is referred to by nothing.
+
 **Answers.** The answers of the engines are kept by `engine.answers` in the cache budget, one answer cache for each engine, together within that
 pool's share and split by the engines' floors; an engine that is switched off keeps a share of zero. Its entries, bytes, hits and misses are
-on Admin → Caches.
+on Admin → Caches. Answers over the spill threshold are read in place from a mapped file (section 4).
 
 **Where an operator sees it.** Admin → Caches draws a table of the slices below the pools: each engine's floor, ceiling (`pool` when it has
-none), use and loan, and the engines pool among the pools. Admin → Engines draws the engine's budget pill
+none), use, loan and workers RAM, and the engines pool among the pools. Admin → Engines draws the engine's budget pill
 ([ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md) section 21). The JSON of `GET /api/v1/admin/caches` carries `enginesPoolBytes`, `inFlightShare`
 and the pool's `slices`. An engine sees only its own budget ([ENGINE_DEVELOPER_GUIDE.md](../guides/ENGINE_DEVELOPER_GUIDE.md) section 7).
 
@@ -91,6 +106,25 @@ and the pool's `slices`. An engine sees only its own budget ([ENGINE_DEVELOPER_G
 A file is mapped only in `FileMaps` (guard G7). The kept images of an engine are mapped outside the heap. After an engine is switched off, what
 a running call holds stays mapped and shows as `pinnedBytes` until that call ends ([ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 7.3).
 An engine's own bounds are its slice (section 3.1) and `limits.disk-gb` (the engine file, ENGINES_IN_DRISHTI section 3).
+
+**The workers' RAM.** An engine's worker processes (`ctx.workers()`, the node's one supervisor) live outside the heap and outside the slice; the slice's
+`workersRamBytes` is what they may hold (the largest number of processes times each one's memory limit, summed over the engine's worker sets), shown
+as the Workers RAM column of Admin -> Caches and in the engine's budget view. The workers end with the engine's generation.
+
+**The spilled answers.** A final answer whose heap weight is at least `drishti.engine-lib.answers-spill-kb` (default 8 KB; 0: never) is
+written once to `<data>/engines/<id>/answers/<2 hex>/<40 hex>.ans` and its tables are read in place from the mapping of that file; only their
+handles (`512 + 96 x columns` bytes) stay on the heap, so a date's answer is counted a few KB instead of megabytes of `double[]` and `String`. The
+mapping is the JDK's (`KeptImages.Mapper.JDK`) and is never released by a call: it goes when the last table reading it is collected, and the file is
+deleted when its entry leaves the cache (a purge, an eviction, a refusal). The folder is emptied at the host's start and close. The mapped bytes have
+their own bound, `drishti.engine-lib.answers-mapped-mb` (default 1024; disk and page cache, never heap), shared among the engines like the heap
+share, and at most 16,384 spilled answers an engine; the pool `engines.answers.mapped` shows them in the budget's off-heap list and Admin -> Caches
+lists `mappedBytes`, `mappedEntries` and `spillFailures` per engine (a file that could not be written leaves the answer on the heap, counted).
+
+**The engines' table files.** An engine that hands frames to a worker (the python engine) writes and reads Arrow IPC files in its work folder through
+`EngineContext.tableFiles()`. The bytes are Arrow buffers, direct memory outside the heap, children of the process's one Arrow root, and each call
+reserves `max(16 MB, 65,536 x columns x 64 bytes)` (a 20-column frame: 80 MB) on ONE budget the host names, `drishti.engine-lib.table-files-mb` (default
+256; a part of the Arrow exchange budget `DRISHTI_ARROW_EXCHANGE_MB`), never on an instance's heap slice. A call the budget cannot hold is `ENG-5002` in words;
+the pool `engines.tablefiles` shows the held bytes in the budget's off-heap list; the files and the buffers are gone when the call ends.
 
 ## 5. The search index
 
@@ -104,6 +138,9 @@ Which kinds of a Delta, Iceberg or file connector are searched is one rule (`Sea
 
 An entry keeps the kind, the id, a title that differs from the id and its own subtitle words. The index's bytes are on Admin → Caches as
 `searchIndexBytes`. The how-to is DATA_GUIDE "Which kinds are searched".
+
+A server holds no data it has not been asked for: the search index is built from ids (a demo connector's as its kinds load), and the columns of a promoted
+kind and a demo kind's documents are read on the first search, scan or fetch of that kind, into the budgeted column cache.
 
 ## 6. Temp folders
 

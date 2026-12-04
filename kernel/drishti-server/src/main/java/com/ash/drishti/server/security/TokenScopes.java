@@ -94,8 +94,26 @@ public final class TokenScopes {
                 || p().tokenScopes().values().stream().anyMatch(s -> matches(s.allow(), method, path));
     }
 
+    /**
+     * Whether a GET or HEAD is a read that needs a scope: some scope declares that very route (a {@code GET ...} pattern in its {@code allow}), so the route
+     * is no longer a free read (GenUI boards: a person's boards are theirs to hand to an agent by a scope, not to every read token).
+     */
+    public boolean scopedRead(String method, String path) {
+        return ("GET".equals(method) || "HEAD".equals(method)) && p().tokenScopes().values().stream()
+                .anyMatch(s -> s.allow().stream().anyMatch(a -> a.startsWith("GET ") && matches(List.of(a), method.equals("HEAD") ? "GET" : method, path)));
+    }
+
     public Verdict check(Collection<String> granted, String method, String path) {
         if (reads(method, path)) {
+            if (scopedRead(method, path)) {
+                for (String g : granted) {
+                    SecurityProperties.TokenScope s = p().tokenScopes().get(g);
+                    if (s != null && s.allow().stream().anyMatch(a -> a.startsWith("GET ") && matches(List.of(a), "GET", path))) {
+                        return Verdict.ALLOWED;
+                    }
+                }
+                return Verdict.NEEDS_SCOPE;
+            }
             return Verdict.ALLOWED;
         }
         if (matches(p().tokenNever(), method, path)) {

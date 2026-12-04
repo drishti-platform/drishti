@@ -119,13 +119,10 @@ ui:
     - { slug: commodity-future, title: Commodity future, cmd: TRD CFT-77120, sutra: listed-future v1 }
     - { slug: netting-set, title: Netting set, cmd: NSET NS-NORTH-01, sutra: netting-set v1 }
   # Home, signed in: "Did you know", the fact of the day, beside the headline. Each pack declares its facts in
-  # modules/<module>/packs/<pack>/config/facts.yaml (docs/guides/BUILD_GUIDE.md, "Facts for Home"); they are computed from the server's
-  # answers on the business date, as the user, and kept cache_seconds per user, date and set of packs. A fact taking longer than
-  # timeout_seconds is left out. enabled false: no tile.
+  # modules/<module>/packs/<pack>/config/facts.yaml (docs/guides/BUILD_GUIDE.md, "Facts for Home"); the server works them out on the business
+  # date, as the user (its home_fact table), and the console draws them. enabled false: no tile.
   facts:
     enabled: ${DRISHTI_HOME_FACTS:true}  # Home's Did you know tile, the fact of the day for a signed-in user; false: no tile
-    cache_seconds: 21600  # how long the facts of one user, business date and set of packs are kept
-    timeout_seconds: 90  # a fact taking longer is left out
   # The quick cards under the Home headline, signed in: each opens its command; one naming a pack shows only while that pack is on.
   placeholder: ""             # the command line's placeholder; blank: config/sitemap.yaml's (an edition's menus.placeholder presets it)
   logo: ""                   # a logo image (a URL under /static/, or a data: URL) instead of the eye mark, in the top bar and on public pages; blank: the eye
@@ -224,10 +221,6 @@ builder:                     # Build workbench, New (/build/new); docs/guides/RA
   pack_load_max_mb: 2048     # Admin -> Packs -> a pack -> Load data: the largest file the console streams on to the server (which has drishti.loads.upload-max-mb)
   tools_dir: ../tools        # the repository's tools/ folder (the Pack designer runs tools/packgen/designer_job.py from it); relative to drishti-console/
   studio_kind: sample        # the kind a new Design and "Open in Studio" preview a brought document as (a pasted document has no kind of its own)
-lakes:                       # Admin -> Data loads -> Lakes (/admin/lakes): the tables are the server's answers; these settings are lake maintenance's only (core/lake_maint.py)
-  roots: ${DRISHTI_LAKE_ROOTS:}   # lake roots this console may maintain beside the roots of the local tables the server lists, comma-separated
-  data_dir: ${DRISHTI_DATA_DIR:../data}   # <data>: Lakes -> Maintain keeps <data>/lakes/lake-maintenance.yaml (also lake maintain's default) and its history there
-  maintenance_schedules: ${DRISHTI_LAKE_MAINTENANCE_SCHEDULES:true}   # run the lake-maintenance schedules in this console (false: run lake maintain --daemon instead)
 data_view:                   # Export data (EXPORT, /data; docs/guides/DATA_GUIDE.md "Export data"); switched by features.data
   list_timeout_seconds: 30   # how long the dataset list may take (the server reads the dates each dataset holds)
   count_timeout_seconds: 90  # how long a row count may take (the server's own limit is drishti.data-view.count-budget, 60 s)

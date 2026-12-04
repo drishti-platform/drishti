@@ -1,9 +1,9 @@
 {
   "_about": "The drop-in test's pins and its recorded answer (tools/drillkit/dropin.py). The engine is built from the drishti-engine repository at engineRef; bump engineRef with the pinned engine version. 'api' holds the server routes the lane calls: a route moves here, never into the code.",
   "engineRepo": "https://github.com/drishti-platform/drishti-engine.git",
-  "engineRef": "965bf9d65e28dc601fe589ea9b6ffd9bf1254380",
+  "engineRef": "71a3bd1b6a3d1dc21d83cf19c1ad9833b2f5ddac",
   "engineModule": "engine-sample",
-  "engineApi": "0.1.1",
+  "engineApi": "0.1.3",
   "product": "drishti-engine-samples",
   "engine": "wmean",
   "neighbour": "group-totals",

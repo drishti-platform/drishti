@@ -303,6 +303,20 @@ public final class Blas {
     }
 
     /**
+     * Binds Java for now because the native library is not yet proven (MK-7: the child process checks it first), and says why in the
+     * status; {@code auto} stays degraded with this reason until {@link #switchToNative} (the child passed) or a failure's words replace it
+     * (calling this again). Never replaces a binding that loaded OpenBLAS.
+     */
+    public static synchronized Status javaBecause(Settings st, String reason) {
+        if (bound != null && bound.guard() != null) {
+            return bound.now();
+        }
+        settings = st;
+        bound = new Binding(JavaBlas.INSTANCE, new Status(st.mode(), "java", null, null, 0, reason));
+        return bound.now();
+    }
+
+    /**
      * Told once, with the reason, if the native path is switched off during the run (a failed call, a divergence, a failed scheduled
      * self-test): the server logs the banner, raises the alert and marks health DEGRADED. Nothing happens on a Java binding.
      */

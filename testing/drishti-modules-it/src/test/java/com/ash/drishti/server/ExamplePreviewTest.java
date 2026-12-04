@@ -142,8 +142,26 @@ class ExamplePreviewTest {
         String who = as("stu", "author");
         ObjectNode body = JSON.createObjectNode().put("yaml", example("linked-sources", ".sutra.yaml")).put("kind", "trade");
         body.set("document", JSON.readTree(example("linked-sources", ".json")));
-        JsonNode view = ok(call("POST", "/api/v1/studio/preview", who, body.toString()));
-        for (JsonNode p : view.path("panels")) {
+        // a linked entity not read within the view's link budget (drishti.graph.link-budget, 40 ms) is "waiting for ..." in that view and
+        // is there in the next: the page asks again. The first read of a lane server's demo lake is slower than the budget, so the test
+        // asks again, bounded by what it waits for (every panel has its linked entity's data), as the page does.
+        List<String> notYet = new ArrayList<>();
+        JsonNode[] last = new JsonNode[1];
+        try {
+            org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(30)).pollInterval(java.time.Duration.ofMillis(50)).until(() -> {
+                last[0] = ok(call("POST", "/api/v1/studio/preview", who, body.toString()));
+                notYet.clear();
+                for (JsonNode p : last[0].path("panels")) {
+                    if (p.path("error").asText("").startsWith("waiting for ") || p.path("empty").asBoolean(false)) {
+                        notYet.add(p.path("id").asText());
+                    }
+                }
+                return notYet.isEmpty();
+            });
+        } catch (org.awaitility.core.ConditionTimeoutException e) {
+            // fall through: the assertions below name the panel and what it still lacks
+        }
+        for (JsonNode p : last[0].path("panels")) {
             assertThat(p.path("error").asText("")).as(p.path("id").asText()).isEmpty();
             assertThat(p.path("empty").asBoolean(false)).as(p.path("id").asText() + " has the linked entity's data").isFalse();
         }

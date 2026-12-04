@@ -78,7 +78,7 @@ format. *Server API today*: **yes** = the console could ask now; **part** = the 
 | `core/packs.py` (187) | the person's packs from the server (`GET /api/v1/packs`), then **each pack's console files from its folder**: examples, workspace starters, Help guides, contextual help, monitors, alerts, mnemonics, form counts. With no server: the resolver's loaded packs | `PackRegistry`, the pack model | top bar, Home, type-ahead, Help, FORM, workspaces, monitors | **H** (the fallback and the folder read) | **part**: the list, kinds and Python snippets are served; the console contributions are not |
 | `core/edition.py` `Editions.default_packs` | "the default packs: every pack the resolver loads here" | the server's pack start | settings layer, Home | **H** (the USEQ evidence) | **part** (`GET /api/v1/packs`) |
 | `core/menus.py` `_pack_command_on` | whether a command's pack loads, from the resolver's pack list | `PackRegistry` | every menu item with a pack command | **H** | **part** |
-| `core/facts.py` (536) lines 262–271 | every pack's `config/facts.yaml`, found through the resolver | none (console only) | Home's fact of the day | **M** | **no** |
+| `core/facts.py` (gone) | every pack's `config/facts.yaml` | the kernel's `FactService` reads it (`home_fact`) | Home's fact of the day | **M** | **yes** |
 | `core/readmes.py` (75) | a pack's README folder through the resolver (the text itself is the server's) | `Readme` | Admin → Packs, Admin → Connectors | **M** | **yes** (the pack's `readme` answer) |
 | `core/datamap.py` (261) lines 101–117 | a pack README's front matter, read from the pack folder | `DataMapService` | DATAMAP | **M** | **part** (`GET /api/v1/datamap`) |
 | `routes/pack_routes.py` lines 378–379 | the modules folder a designed pack is written into | `ResolutionSettings` | Build → New pack | **M** | **no** |
@@ -111,7 +111,7 @@ format. *Server API today*: **yes** = the console could ask now; **part** = the 
 | Console file (lines) | What it does | Counterpart | Used by | Risk | Server API today |
 |---|---|---|---|---|---|
 | `core/lakes.py` (459), `routes/lake_routes.py` (247) | builds a Delta lake **on the console's machine** with `tools/lake/build.py` put on `sys.path` | the lake loader (Drishti Lake's `lake-load`) | Admin → Data loads → Lakes | **M** (not a twin, the same engine imported; but it writes the server's data from the console's host and needs its disk) | **no** |
-| `core/lake_maint.py` (394), `routes/lake_maint_routes.py` (137) | retention, compaction, checkpoint and vacuum with `tools/lake/maintain.py`, schedules kept by the console | none on the server | Admin → Lakes → Maintain | **M** | **no** |
+| `routes/lake_maint_routes.py` | passes each call to the server's lake maintenance (`/api/v1/admin/lakes/maintenance`; `core/lake_maint.py` is deleted) | the server's maintenance service over Drishti Lake's `LakeMaintain` | Admin → Lakes → Maintain | **done** | no |
 | `core/packdesigner.py` (307), `core/schemakit/` (3,217) | pack generation as a subprocess of the tools, in workspaces under the console's data folder; `schemakit` is also imported by the tools | the Java auto-designer (drafting only) | Build → New pack | **M** | **part** |
 | `core/ai/` (4,678) | a second AI layer: providers, registry, policy, masking, limits, an MCP layer, TLS and proxy rules, each "mirroring the server's" | `kernel/drishti-ai`, Drishti Tools `tools-net` (`TlsHttp`), the connector proxy rules | the assistant, Admin → AI | **M** (policy, masking and audit exist twice; the recommended provider is already `server`) | **yes** (`POST /api/v1/ai/chat`, the MCP call) |
 | `core/retry.py` (243) | "the console's twin of the server's `RetryPolicy`" | `common/RetryPolicy` | the AI and MCP calls only | **M** | goes with `core/ai` |
@@ -126,7 +126,7 @@ then compute:
 |---|---|---|---|---|
 | `plugins/banking/trading_landing.py` (907) | who "my" is; the Trader desk's and Desk head's figures | the trading module's API | **M** | **no** (the inputs are served, the figures are not) Deleted in step S8a. |
 | `plugins/banking/market_landing.py` (499) | the Market desk's tiles, curves and biggest moves; the Quality landing's checks | the market-data module's API | **M** | **no** Deleted in step S8a. |
-| `core/facts.py` (536), `core/facts_expr.py` (409) | Home's fact of the day: an expression language over the server's answers | a kernel service, or stays (section 7, Q6) | **L** | **no** |
+| `core/facts.py`, `core/facts_expr.py` (gone) | Home's fact of the day: an expression language over the server's answers | the kernel's `FactService` on Rachana-EL; the console draws `GET /api/v1/homes/facts` (`core/fact_view.py`) | **L** | **yes** |
 | `core/half_up.py` (38) | half-up rounding "as the server's `FormatSpec` rounds" | stays, for drawing only (bar widths, shares); a number shown as a number is the server's formatted text | **L** | not needed |
 
 ### 2.6 Already thin: the patterns to copy
@@ -267,7 +267,7 @@ grants: [layout, design, export, ...]          # what the pages ask as "may this
 ### 3.4 A pack's console contributions: `GET /api/v1/packs/{pack}/console` and `/console/files/{path}` (new)
 
 The larger things a pack gives the console, which do not belong in every person's answer: workspace starters
-(`console.workspaces`), the Help guide list and contextual help (`console.help`), the facts file, the README's front matter for
+(`console.workspaces`), the Help guide list and contextual help (`console.help`), the README's front matter for
 the data map. `/console/files/{path}` serves a Help guide's Markdown or picture, and only a file the pack's `console.help` lists
 (an allow-list on the server; no path arithmetic in the console).
 
@@ -277,7 +277,7 @@ the data map. `/console/files/{path}` serves a Help guide's Markdown or picture,
 | **Caching** | `ETag` = the pack's digest (the `console.digest` of 3.3 says when to ask again); kept per pack, shared by people (it is the pack's, not the person's), fetched on first use. Help files are cached on the console's disk under its own temp folder by digest, as module bundles are. |
 | **Cluster** | any node that loads the pack; the cluster's routing sends the call on when the answering node does not (packs are placed per node). |
 | **Budget** | `200` p95 under 20 ms; a Help page costs no call once its file is cached. |
-| **Replaces** | `Packs._load` and `_read` (the folder by `dir`), `core/readmes.py`'s resolver use, the pack half of `core/facts.py` and `core/datamap.py` |
+| **Replaces** | `Packs._load` and `_read` (the folder by `dir`), `core/readmes.py`'s resolver use, the pack half of `core/datamap.py` |
 
 ### 3.5 The resolution for administrators and tools: `GET /api/v1/admin/resolution` (new) and `resolve` on the command line
 
@@ -488,7 +488,7 @@ a pair of consoles are enough and the latency budget is met, keep the thin Pytho
 | **Q3** | A console may today run its own distribution over a Drishti All server (`--distribution` on the console). Keep that? | **Keep the feature, move the compile**: the console names the distribution (`GET /api/v1/console/bootstrap?distribution=finance`) and the server compiles it and answers only if the installation holds that distribution's modules. The console reads no distribution file |
 | **Q4** | Delete the console's own AI providers (S7), leaving the server as the only place a model is called? | **Yes.** Keys, policy, masking, limits and audit in one place; the recommended setting is already the `server` provider. Sites with a console-only provider file move it to the server |
 | **Q5** | The console's start-up file: keep its small placeholder grammar, or read it with the Java settings-file rules too? | **Keep it small and say so**: `${NAME}` and `${NAME:default}`, one level, nothing else, since after i5 it holds only start-up keys. No twin to hold in step because the two files never share a key |
-| **Q6** | Home's fact of the day: leave its expression language in the console, or move it to the server? | **Leave it in i5** (it draws from served answers, risk L) with the facts file served by the pack answer; revisit with i7, since a Java console would otherwise have to port the expression language |
+| **Q6** | Home's fact of the day: leave its expression language in the console, or move it to the server? | **Moved to the server (i9c)**: Rachana-EL, `FactService`, the `home_fact` table; was: leave it in i5 (it draws from served answers, risk L) with the facts file served by the pack answer; revisit with i7, since a Java console would otherwise have to port the expression language |
 | **Q7** | Is S8 (lake build, lake maintenance, pack design as server jobs; landing figures in the modules) in i5 or the release after? | **Landing figures in i5** (the server-computes-risk rule, and they are module work that can run beside S1 to S4); **the three jobs in the release after**, unless the detached console must also do Admin → Lakes in i5. Until then those three pages say they need a console on the server's machine (built for Admin → Lakes and a lake table's page: a console with no lake engine beside it says so and lists the server's read-only lake files) |
 | **Q8** | Push of the stamps (the event stream) in i5, or the 5-second poll only? | **Both in i5**: the poll is S0, the push is a small addition in Drill B once the answers are stable. The poll alone already matches today's delay |
 | **Q9** | The release numbers in [the release notes](../../RELEASE_NOTES.md) still describe i5 as the cluster and the Spring Boot console. Where does the cluster on standard libraries go? | Keep the cluster item where the plan has it and replace only the console item with this design; move the Spring Boot console row to i7 with "decided after i5". The plan's table is edited once the owner confirms |

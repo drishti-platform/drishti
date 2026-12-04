@@ -93,21 +93,23 @@ final class VarShards implements AutoCloseable {
     private volatile Supplier<Set<LocalDate>> openDates = Set::of;
     /** When each date was last seen open on any member (epoch ms): a date stays in use for {@code release-after} after that. */
     private final Map<LocalDate, Long> lastOpen = new java.util.concurrent.ConcurrentHashMap<>();
-    private volatile Thread loop;
+    private volatile java.util.concurrent.Future<?> loop;
+    private final com.ash.drishti.kernel.api.services.ModuleExecutors executors;
     private final java.util.concurrent.locks.ReentrantLock tickLock = new java.util.concurrent.locks.ReentrantLock();
 
     VarShards(VarProperties props, VarShardingProperties own, Supplier<VarSharding> settings, VarLoader loader, ShardPeers peers,
-            VarAccess access, ParallelSums sums) {
+            VarAccess access, ParallelSums sums, com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
+        this.executors = executors;
         this.own = own;
         this.hotDates = props.hotDates();
         this.settings = settings;
         this.loader = loader;
-        this.books = new VarShardBooks(loader, props, sums);
+        this.books = new VarShardBooks(loader, props, sums, executors);
         this.peers = peers;
         this.access = access;
         this.sums = sums;
         this.draining = own.drain();
-        this.rows = new VarShardRows(this);
+        this.rows = new VarShardRows(this, executors);
         this.membership = new ShardMembership(peers, this::state, own::stableSeconds, own.zoneTag(), own.pins());
         peers.publish(() -> on() ? state().json() : "");
     }
@@ -331,7 +333,7 @@ final class VarShards implements AutoCloseable {
         for (ShardMap.Shard s : map.shards()) {
             VarShardScope scope = new VarShardScope(map, s.index());
             String want = digests != null ? digests[s.index()] : loader.shardDigest(map.date(), scope);
-            fs.add(CompletableFuture.supplyAsync(() -> part(scope, ccy, want), rows.ask()));
+            fs.add(new CompletableFuture<ShardAssembly.Part>().completeAsync(() -> part(scope, ccy, want), rows.ask()));
         }
         List<ShardAssembly.Part> out = new ArrayList<>();
         for (CompletableFuture<ShardAssembly.Part> f : fs) {
@@ -405,7 +407,7 @@ final class VarShards implements AutoCloseable {
 
     /** Starts the rebalancing loop (every {@code rebalance-seconds}). */
     VarShards start() {
-        Thread t = Thread.ofVirtual().name("drishti-var-shards").unstarted(() -> {
+        loop = executors.perTask("var-shards").submit(() -> {
             while (!Thread.currentThread().isInterrupted()) {
                 try {
                     Thread.sleep(own.rebalanceSeconds() * 1000L);
@@ -419,8 +421,6 @@ final class VarShards implements AutoCloseable {
                 }
             }
         });
-        loop = t;
-        t.start();
         return this;
     }
 
@@ -660,7 +660,7 @@ final class VarShards implements AutoCloseable {
         if (running != null) {
             return running;
         }
-        CompletableFuture.runAsync(() -> {
+        rows.ask().execute(() -> {
             boolean swapped = false;
             RuntimeException failed = null;
             try {
@@ -676,7 +676,7 @@ final class VarShards implements AutoCloseable {
             } else {
                 mine.complete(swapped);
             }
-        }, rows.ask());
+        });
         return mine;
     }
 
@@ -819,9 +819,9 @@ final class VarShards implements AutoCloseable {
 
     @Override
     public void close() {
-        Thread t = loop;
+        java.util.concurrent.Future<?> t = loop;
         if (t != null) {
-            t.interrupt();
+            t.cancel(true);
         }
         peers.publish(null);
         books.close();

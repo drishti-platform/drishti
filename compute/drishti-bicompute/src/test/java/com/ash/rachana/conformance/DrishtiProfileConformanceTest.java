@@ -128,7 +128,7 @@ class DrishtiProfileConformanceTest {
         for (int i = 0; i < lines.size(); i++) {
             String ours = Cases.answer(lines.get(i));
             String id = String.valueOf(Json.read(lines.get(i)) instanceof Map<?, ?> m ? m.get("case") : "");
-            if (ours.equals(reference.get(i)) || KNOWN.contains(id)) {
+            if (withoutKnownList(ours).equals(withoutKnownList(reference.get(i))) || KNOWN.contains(id)) {
                 same++;
             } else if (differ.size() < 25) {
                 differ.add(reference.get(i) + "\n   drishti: " + ours);
@@ -137,6 +137,15 @@ class DrishtiProfileConformanceTest {
         System.out.printf("Rachana conformance inside Drishti: %d cases, %d alike%n", lines.size(), same);
         assertThat(lines.size()).as("the suite's cases of these kinds").isGreaterThan(1500);
         assertThat(differ).as("answers that differ on Drishti's instance and nodes").isEmpty();
+    }
+
+    /**
+     * An unknown-function refusal ({@code RCH-2101}) lists the functions the instance knows; Drishti's profile registers more than the
+     * suite's reference instance (the fact functions: common, overlap, pairs), so the list is not part of the comparison: the code, the
+     * function named and the expression still are.
+     */
+    static String withoutKnownList(String answer) {
+        return answer.replaceAll("(unknown function '[^']*'; known:)[^\"]*?( at \\d+\")", "$1 *$2");
     }
 
     /** The suite runner's instances per language level, made from the instance it held: forgotten when the instance changes. */

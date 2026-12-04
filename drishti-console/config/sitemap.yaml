@@ -54,6 +54,7 @@ menus:
           - { id: data, href: /data, icon: cloud-arrow-down, label: Export data, desc: "Every dataset, its dates; choose columns and filters, download a day as .jsonl.gz · also EXPORT <GO> (or DATA)", match: /data/, requires: [feature:data, word:DATA] }
           - { id: pivot, cmd: PIVOT, href: /pivot, icon: grid-3x3-gap, label: Pivot, desc: "Any table, any entity document or VaR as a pivot: nested rows opened lazily, right totals, provenance, charts, Excel with formulas · also PIVOT <GO>", match: /pivot, requires: [word:PIVOT, route:/pivot] }
           - { id: reports, href: /reports, icon: file-earmark-bar-graph, label: Reports, desc: "Every report you have: scheduled reports, subscriptions, alerts, and BI reports", match: /reports, requires: [feature:reports] }
+          - { id: boards, href: /genui/boards, icon: columns-gap, label: My boards, desc: "Views generated for you, private to you: open one, keep it, delete it", match: /genui/boards, requires: [genui] }
       - title: Watch
         items:
           - { id: workspaces, href: /w, icon: grid-1x2, label: Workspaces, desc: Several live views on one screen, match: /w, requires: [feature:workspaces] }
@@ -228,6 +229,7 @@ in-context:
   /designer/new: "New screen (the designer's Describe mode)"
   /designer/grid: "New screen (the designer's Grid mode)"
   /designer/outline: "New screen (the designer's Outline mode)"
+  /genui/ask: "the command line: ask <question> (offered only while GenUI and the model are on); it opens the generated view"
   /form: "Forms"
   /inbox: "the inbox button of the top bar"
   /reports/all: "Reports"

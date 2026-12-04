@@ -52,6 +52,8 @@ final class ShapedColumns {
             nativeOf.put(p, n);
             if (stored.isEmpty() || stored.contains(n)) {
                 ask.add(n);
+            } else if (shape.convertedColumn(p)) {
+                return Optional.empty();                      // a nested or re-read field not kept as a column: the documents answer
             }
         }
         Set<String> tested = new LinkedHashSet<>(shape.where().fields());
@@ -108,7 +110,7 @@ final class ShapedColumns {
             Object constant = always != null ? always : shape.set().get(canonical);
             SourceShape.Target target = shape.map().get(n);
             java.util.Map<String, Object> values = target == null ? java.util.Map.of() : target.values();
-            if (cs.numbers().containsKey(n) && constant == null && values.isEmpty()) {
+            if (cs.numbers().containsKey(n) && constant == null && values.isEmpty() && (target == null || target.as() == null)) {
                 double[] src = cs.numbers().get(n);
                 double[] out = new double[ids.length];
                 for (int j = 0; j < out.length; j++) {
@@ -116,12 +118,15 @@ final class ShapedColumns {
                 }
                 numbers.put(canonical, out);
             } else if (cs.has(n) || constant != null) {
-                boolean text = constant == null ? cs.texts().containsKey(n) : constant instanceof String;
+                boolean text = constant == null ? cs.texts().containsKey(n) || target != null && target.as() != null : constant instanceof String;
                 Object[] vals = new Object[ids.length];
                 for (int j = 0; j < vals.length; j++) {
                     Object v = always != null || !cs.has(n) ? null : cs.value(n, keep.get(j));
                     if (v != null && values.containsKey(String.valueOf(v))) {
                         v = values.get(String.valueOf(v));
+                    }
+                    if (v != null && target != null && target.as() != null) {
+                        v = SourceShape.read(v, target.as());           // the date or time as the documents give it (one reading)
                     }
                     vals[j] = v == null || v instanceof String s && s.isBlank() ? constant == null ? v : constant : v;
                 }

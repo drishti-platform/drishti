@@ -106,4 +106,27 @@ class ExposureEngineDateTest {
         }
         org.mockito.Mockito.verifyNoInteractions(loader);
     }
+
+    /** i9c item 11 b: a wholly unknown scope name is a 404 in words even when the engine refuses the resolution ask itself, never a 503. */
+    @Test
+    void aWhollyUnknownScopeIsA404EvenWhenTheEngineRefusesTheResolutionAsk() {
+        ExposureService es = mock(ExposureService.class);
+        ExposureLoader loader = mock(ExposureLoader.class);
+        when(es.loader()).thenReturn(loader);
+        when(loader.latest()).thenReturn(NEWEST);
+        ExposureProperties props = mock(ExposureProperties.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        when(props.limitConfidence()).thenReturn(0.95);
+        when(props.collateralModel()).thenReturn("none");
+        when(es.props()).thenReturn(props);
+        Engines engines = mock(Engines.class);
+        when(engines.running("ccr")).thenReturn(true);
+        when(engines.ask(org.mockito.ArgumentMatchers.<Principal>any(), eq("ccr"), any(), any(), any(), any()))
+                .thenThrow(new com.ash.drishti.kernel.api.services.Kernel.Refused(503, "RSK-3101", "the scope names nothing the date holds"));
+        ExposureEnginePath path = new ExposureEnginePath(provider(engines), new org.springframework.mock.env.MockEnvironment(), provider(es),
+                provider(mock(ExposureViews.class)));
+        assertThatThrownBy(() -> path.figures(null, "CPTY:ZZ-NOWHERE", null))
+                .isInstanceOfSatisfying(com.ash.drishti.api.error.DrishtiException.class,
+                        x -> assertThat(x.errorCode()).isEqualTo(com.ash.drishti.api.error.ErrorCode.ENTITY_NOT_FOUND))
+                .hasMessageContaining("ZZ-NOWHERE").hasMessageContaining(NEWEST.toString());
+    }
 }

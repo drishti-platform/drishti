@@ -41,4 +41,17 @@ class CliLauncherPacksTest {
         assertThat(CliLauncher.packProperties(List.of("test", sutra.toString())).get("drishti.packs.enabled")).contains("my-bank");
         assertThat(CliLauncher.packProperties(List.of("design", dir.resolve("samples").toString()))).as("no pack named: nothing changes").isEmpty();
     }
+
+    /**
+     * A draft is made with the packs' graph configuration (the id-patterns: a CP-... value is a counterparty, so the title, F7 and the links
+     * panel link to it). A run that loaded no pack (a modules folder holding no module package) would draft without every link and look
+     * fine: it says so instead, and how to fix it.
+     */
+    @Test
+    void aDraftWithNoPackLoadedIsRefusedWithTheFix() {
+        String why = CliLauncher.draftWithoutPacks(List.of("design", "--each", "samples"), List.of(), "/site/modules");
+        assertThat(why).contains("no pack is loaded").contains("/site/modules").contains("build modules").contains("DRISHTI_MODULES_HOME");
+        assertThat(CliLauncher.draftWithoutPacks(List.of("design", "samples"), List.of("core"), "/site/modules")).as("packs loaded").isNull();
+        assertThat(CliLauncher.draftWithoutPacks(List.of("lint", "pack"), List.of(), "/site/modules")).as("only a draft needs the graph").isNull();
+    }
 }

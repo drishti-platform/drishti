@@ -35,8 +35,7 @@ import org.junit.jupiter.api.Test;
 class SiteFolderGuardTest {
 
     /** The Admin writers of site files: each must ask the guard (or write through FileReplace, which does). */
-    static final List<String> WRITERS = List.of(
-            "kernel/drishti-server/src/main/java/com/ash/drishti/server/settings/SettingProposals.java");   // the others (bindings, placement, artifacts) write Drishti's own copies under the data folder: OperatorFilesGuardTest
+    static final List<String> WRITERS = List.of();   // none: bindings, placement, artifacts and settings write Drishti's own copies or database rows (OperatorFilesGuardTest)
 
     /** Classes that write files and name the release's configuration folder, and why that is right. */
     static final List<String> RELEASE_CONFIG_WRITERS_ALLOWED = List.of(

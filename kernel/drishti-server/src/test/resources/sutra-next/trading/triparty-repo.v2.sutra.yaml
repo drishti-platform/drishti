@@ -14,7 +14,7 @@
 
 # The triparty-repo Sutra as make_sutras.py generated it before Sutra Next (its blocks as old-<block>), as version 2 so it
 # wins while the trading equivalence test draws the "before" view. Test data only.
-rachana: 1.2
+rachana: 1.3
 sutra: triparty-repo
 version: 2
 description: "Repo with collateral managed by a tri-party agent."

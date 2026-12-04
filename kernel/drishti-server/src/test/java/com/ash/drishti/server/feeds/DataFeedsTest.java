@@ -60,7 +60,7 @@ class DataFeedsTest {
                 "{\"at\": \"2026-11-07T06:45:00-05:00\", \"feed\": \"world-economy\", \"status\": \"ok\", \"exit\": 0, \"rows\": 12, \"businessDate\": \"2026-11-07\"}",
                 "{not json",
                 ""));
-        return new DataFeeds(config, tmp.resolve("data"), tmp.resolve("root"), "", registry);
+        return new DataFeeds(config, tmp.resolve("data"), tmp.resolve("root"), registry, jobs());
     }
 
     @Test
@@ -94,6 +94,10 @@ class DataFeedsTest {
         assertThat(registry.get("drishti.datafeed.failed").tag("feed", "world-economy").gauge().value()).isEqualTo(0.0);
     }
 
+    private com.ash.engine.host.process.Supervisor jobs() {
+        return new com.ash.engine.host.process.Supervisor(tmp.resolve("jobs"), com.ash.engine.host.process.Supervisor.Os.current(), null);
+    }
+
     @Test
     void runNowRefusesAnUnknownFeedAndSkipsWhileOneRuns() throws Exception {
         DataFeeds f = feeds(null);
@@ -110,7 +114,7 @@ class DataFeedsTest {
 
     @Test
     void theShippedFeedFilesAllList() {
-        DataFeeds f = new DataFeeds(Path.of(TestRoots.repo(), "config", "feeds"), tmp, tmp, "", null);
+        DataFeeds f = new DataFeeds(Path.of(TestRoots.repo(), "config", "feeds"), tmp, tmp, null, jobs());
         List<Map<String, Object>> all = f.feeds();
         assertThat(all).extracting(m -> m.get("feed")).contains("gleif", "us-equities", "funds", "world-economy");
         assertThat(all).allSatisfy(m -> assertThat(m).doesNotContainKey("problem"));

@@ -16,7 +16,7 @@
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* Admin → Lakes → Maintain: pick tables (all, by domain, one by one), dry run or maintain now with progress per table and cancel, settings per
    table, schedules (a day-and-time picker that writes the cron text, or after every build) and the history. Everything goes through
-   /admin/api/lakes/maintain/... (routes/lake_maint_routes.py); the engine is tools/lake/maintain.py, the same as `drishti.py lake maintain`. */
+   /admin/api/lakes/maintain/... (routes/lake_maint_routes.py passes each call to the server's /api/v1/admin/lakes/maintenance); the engine is the server's. */
 (function () {
   'use strict';
   var box = document.querySelector('[data-maint]');
@@ -34,12 +34,7 @@
   var DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
   function say(text, bad) { msg.textContent = text || ''; msg.classList.toggle('t-bad', !!bad); }
-  function el(tag, attrs, text) {
-    var e = document.createElement(tag);
-    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
-    if (text !== undefined && text !== null) { e.textContent = String(text); }
-    return e;
-  }
+  function el(tag, attrs, text) { return window.Drishti.elements.core.h(document, tag, { attrs: attrs, text: text }); }   /* drishti-core's one element builder */
   function api(method, url, body) {
     return fetch(drishti_url(url), { method: method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json', 'Accept': 'application/json' } : { 'Accept': 'application/json' },
       body: body ? JSON.stringify(body) : undefined }).then(function (r) {

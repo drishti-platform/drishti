@@ -192,7 +192,7 @@ def _configured():
 def server():
     if not _configured():
         pytest.skip("no Flight server: set DRISHTI_FLIGHT_URL and DRISHTI_TOKEN (or DRISHTI_TOKEN_FILE)")
-    pytest.importorskip("pyarrow.flight")
+    pytest.importorskip("pyarrow.flight", reason="needs pyarrow built with Flight (the standard pyarrow wheel has it)")
     sys.path.insert(0, str(PY))
     from flight_setup import connect
     try:

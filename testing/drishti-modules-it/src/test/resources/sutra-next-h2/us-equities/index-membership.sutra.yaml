@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Hand-written from the Drishti UI kit (config/ui-kit/fragments) and the pack's own fragments (sutras/common).
-rachana: 1.2
+rachana: 1.3
 sutra: index-membership
 version: 99
 description: "An equity index's members (Dow 30, Nasdaq-100, S&P 500) as its tracking ETF reports holding them; a click opens the member's summary beside."

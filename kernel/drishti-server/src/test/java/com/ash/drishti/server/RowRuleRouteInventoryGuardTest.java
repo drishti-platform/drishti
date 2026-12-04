@@ -103,6 +103,16 @@ class RowRuleRouteInventoryGuardTest {
         assertThat(problems).as("classify each controller in kernel/drishti-server/src/test/resources/row-rule-route-inventory.tsv").isEmpty();
     }
 
+    @Test
+    void theGenUiBoardControllerIsDelegatedForItsViewRouteReturnsRows() throws IOException {
+        try (InputStream in = getClass().getResourceAsStream("/row-rule-route-inventory.tsv")) {
+            String row = new String(in.readAllBytes(), StandardCharsets.UTF_8).lines()
+                    .filter(l -> l.contains("genui/GenUiBoardController.java")).findFirst().orElseThrow();
+            assertThat(row.split("\t", -1)[0]).as("GET /boards/{id}/view carries table rows as the reader: it belongs in the i10 matrix proof").isEqualTo("delegated");
+            assertThat(row).contains("GenUiBoardView");
+        }
+    }
+
     private static Path repositoryRoot() {
         Path p = Path.of(com.ash.lake.tck.TestRoots.repo());
         assertThat(Files.isDirectory(p.resolve("kernel").resolve("drishti-server"))).as("repository root " + p).isTrue();

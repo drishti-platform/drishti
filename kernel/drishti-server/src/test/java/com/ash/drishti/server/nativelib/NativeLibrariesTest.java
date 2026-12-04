@@ -110,4 +110,15 @@ class NativeLibrariesTest {
             assertThat(Blas.status().summary()).startsWith("java (chosen by admin");
         }
     }
+
+    @Test
+    void theProbeEntryIsTestOnly() {
+        StandardEnvironment env = new StandardEnvironment();
+        env.getPropertySources().addFirst(new MapPropertySource("t", Map.of("drishti.native.probe-entry", "com.example.Dying")));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> NativeLibraries.probeEntry(env))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("test-only").hasMessageContaining("refused outside the test profile");
+        env.setActiveProfiles("test");
+        assertThat(NativeLibraries.probeEntry(env)).isEqualTo("com.example.Dying");
+        assertThat(NativeLibraries.probeEntry(new StandardEnvironment())).isEqualTo(BlasProbeRunner.ENTRY);
+    }
 }

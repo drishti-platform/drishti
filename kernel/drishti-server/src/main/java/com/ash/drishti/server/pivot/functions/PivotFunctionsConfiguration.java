@@ -28,6 +28,8 @@ import com.ash.drishti.compute.worker.Sdk;
 import com.ash.drishti.identity.AuditLog;
 import com.ash.drishti.identity.content.ContentStore;
 import com.ash.drishti.server.security.Entitlements;
+import com.ash.engine.host.process.Supervisor;
+import org.springframework.beans.factory.ObjectProvider;
 import com.ash.drishti.kernel.api.security.Principal;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -52,22 +54,37 @@ public class PivotFunctionsConfiguration {
 
     @Bean(destroyMethod = "close")
     public PythonPool pivotPythonPool(PivotFunctionProperties props, @Value("${drishti.data.dir}") String dataDir,
-            org.springframework.core.env.Environment env) {
+            org.springframework.core.env.Environment env, ObjectProvider<Supervisor> supervisor, ObjectProvider<com.ash.drishti.api.WorkerCap> cap) {
+        retired(env.getProperty(RETIRED_INTERPRETER));
         if (!props.python().enabled()) {
             return new PythonPool(null);
         }
-        Path sdk = Sdk.install(Path.of(dataDir).resolve("compute").resolve("sdk"));
+        Supervisor workers = supervisor.getIfAvailable();
+        if (workers == null) {
+            throw new IllegalStateException("drishti.pivot.functions.python.enabled needs the node's worker supervisor (the engine host)");
+        }
+        Path data = Path.of(dataDir);
+        Path work = data.resolve("engines").resolve("workers").resolve("pivot-fn");
+        Path sdk = Sdk.install(work.resolve("sdk"));
         PivotFunctionProperties.Python p = props.python();
-        return new PythonPool(new ProcessPythonClient(interpreter(p.interpreter(), env::getProperty, System::getenv), sdk, p.workers(), p.timeoutSeconds(), p.memoryMb()));
+        com.ash.drishti.api.WorkerCap c = cap.getIfAvailable();
+        com.ash.engine.Workers seam = workers.workersFor("pivot-fn", work);
+        return new PythonPool(new SupervisedPythonClient(c == null ? seam : c.wrap(seam), sdk, work, p.workers(), p.timeoutSeconds(), p.memoryMb()));
     }
 
-    /** The interpreter: DRISHTI_PYTHON, the setting above, then the shared {@code drishti.python}; blank when none (the client's own last resort). */
-    static String interpreter(String own, java.util.function.UnaryOperator<String> property, java.util.function.UnaryOperator<String> env) {
-        return com.ash.drishti.api.PythonSetting.resolve(own, property, env);
+    /** The key of the retired own interpreter setting: the one Python is {@code drishti.python} (PythonSetting). */
+    static final String RETIRED_INTERPRETER = "drishti.pivot.functions.python.interpreter";
+
+    /** A site file that still sets the retired key stops the start, naming the one to use. */
+    static void retired(String value) {
+        if (value != null && !value.isBlank()) {
+            throw new IllegalStateException(RETIRED_INTERPRETER + " is retired: the Python functions run in the node's workers under the one interpreter, "
+                    + "so use drishti.python (or DRISHTI_PYTHON) and remove " + RETIRED_INTERPRETER);
+        }
     }
 
     /** The Python pool, or none when Python functions are off. */
-    public record PythonPool(ProcessPythonClient client) implements AutoCloseable {
+    public record PythonPool(SupervisedPythonClient client) implements AutoCloseable {
         @Override
         public void close() {
             if (client != null) {

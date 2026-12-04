@@ -89,6 +89,7 @@ drishti:
         memory-mb: ${DRISHTI_MARKET_RISK_MEMORY_MB:256}   # the ceiling with the loan: three dates' book skeletons (~6 MB a book at 10,000 positions) and one build's transient (~98 MB), measured
         request-seconds: ${DRISHTI_MARKET_RISK_REQUEST_SECONDS:30}   # the longest one request may take (the engine library's default; ccr allows 300)
         open-wait-seconds: 2               # an interactive ask waits at most this for an opening date, then "preparing" (ENG-5025)
+        stuck-requests: 2   # requests that did not stop after cancel and interrupt (their caller has left) that quarantine the engine, ENG-5026; one stuck for 60 s does too
         disk-gb: ${DRISHTI_MARKET_RISK_KEPT_GB:20}   # the kept images of its books (<data>/engines/market-risk/kept), least recently used beyond leave; 0 keeps no limit
       access:
         visibility: row-rules   # who sees which rows: row-rules (the row rules of the person)

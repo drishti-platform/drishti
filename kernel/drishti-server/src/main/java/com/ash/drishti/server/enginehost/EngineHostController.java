@@ -289,6 +289,9 @@ public class EngineHostController {
         r.put("pinnedBytes", h.pinnedBytes());                                // switched off mid-call: mapped until the call ends (review D1, owner Q1)
         r.put("pinnedCalls", h.pinnedCalls());
         r.put("stuckStarts", h.stuckStarts());                                // lifecycle calls past their bound whose threads still run (review D2)
+        List<String> stuckRequests = h.stuckRequests();                         // MK-2: requests that did not stop after cancel and interrupt (read-only)
+        r.put("stuckRequests", stuckRequests.size());
+        r.put("stuckWords", stuckRequests);
         r.put("waiting", h.waiting());
         r.put("problems", h.problems().stream().map(Object::toString).toList());
         return r;

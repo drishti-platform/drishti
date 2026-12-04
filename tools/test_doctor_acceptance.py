@@ -274,25 +274,32 @@ def _printed_offline_command(text: str) -> tuple[Path, list[list[str]]]:
 @pytest.mark.skipif(not E2E, reason="the Linux end-to-end run: DRISHTI_FIRSTRUN_E2E=1 (needs the built jar and modules; minutes)")
 def test_e2e_first_run_on_linux():
     """The owner's way, on a fresh Python: setup checks and prints the pip command (it installs nothing); the owner runs it; setup is
-    ready; a second setup changes no byte; lake demo; start all --demo; doctor --acceptance PASS; stop all. The Python is a virtual
-    environment this HARNESS makes outside the scratch home (the owner's role; Drishti makes none), never the owner's stack venv."""
+    ready; a second setup changes no byte; lake demo; start all --demo; doctor --acceptance PASS; stop all. The Python is the one the owner
+    configures (DRISHTI_PYTHON) behind a script that lands his pip installs in a scratch folder; no environment is made."""
     assert not ({SPORT, CPORT} & set(mo.OWNER_PORTS))
     scratch = Path(os.environ.get("DRISHTI_FIRSTRUN_SCRATCH") or (Path.home() / "drishti-bench-scratch" / "firstrun-e2e"))
     pack_src = Path(os.environ.get("DRISHTI_FIRSTRUN_PACK") or (Path.home() / "drishti-bench-scratch" / "firstrun-pack"))
-    base = os.environ.get("DRISHTI_FIRSTRUN_BASE_PYTHON") or shutil.which("python3.13") or ""
+    base = os.environ.get("DRISHTI_PYTHON") or ""
     assert pack_src.is_dir() and any(pack_src.glob("*.whl")), f"the harness's wheel pack ({pack_src}): pip download the requirements into it once"
-    assert base, "a Python 3.13 for the harness's own virtual environment (DRISHTI_FIRSTRUN_BASE_PYTHON)"
+    if not base:
+        pytest.skip("no interpreter configured: set DRISHTI_PYTHON to the owner's Python 3.10+ (no environment is made for it)")
     shutil.rmtree(scratch, ignore_errors=True)
-    venv = scratch.parent / (scratch.name + "-py")                   # the owner's own environment: outside the scratch home
-    shutil.rmtree(venv, ignore_errors=True)
+    owner_bin = scratch.parent / (scratch.name + "-py")              # the owner's interpreter as configured: a script, outside the scratch home
+    site = scratch.parent / (scratch.name + "-site")                 # where the owner's own pip installs land (PIP_TARGET), seen through PYTHONPATH
+    shutil.rmtree(owner_bin, ignore_errors=True)
+    shutil.rmtree(site, ignore_errors=True)
     home = scratch / "John Smith"
     checkout = home / "IdeaProjects" / "drishti-platform (1)" / "drishti"
     old = scratch / "old clone"
     assert list(mo.ROOT.glob("lib/drishti-server-*-exec.jar")), "build the jar first (build jar)"
     system_before = mo.system_python_state()                         # the owner's operating-system Python, before the whole run
-    subprocess.run([base, "-m", "venv", str(venv)], check=True, capture_output=True)
-    py = str(venv / "bin" / "python")
-    site = next((venv / "lib").glob("python3*/site-packages"))
+    owner_bin.mkdir(parents=True)
+    site.mkdir(parents=True)
+    wrapper = owner_bin / "python3"                                   # Drishti runs Python isolated (-I, no PYTHONPATH): the script lets the owner's folder through
+    wrapper.write_text('#!/bin/bash\nargs=()\nfor a in "$@"; do\n  [ "$a" = -I ] && a=-s\n  args+=("$a")\ndone\n'
+                       f"export PIP_TARGET='{site}' PYTHONPATH='{site}'\nexec '{base}' \"${{args[@]}}\"\n", encoding="utf-8")
+    wrapper.chmod(0o755)
+    py = str(wrapper)
     _copy_checkout(checkout)
     shutil.copytree(pack_src, home / "drishti-wheels")                # the owner unzipped the pack where START_HERE says
     (home / "drishti-envs").mkdir(parents=True)
@@ -304,6 +311,8 @@ def test_e2e_first_run_on_linux():
     try:
         bare = mo.snapshot(site)
         r0 = run("setup")                                            # a fresh Python: checked, NOTHING installed, the command printed
+        if r0.returncode == 0:
+            pytest.skip("the configured interpreter already holds Drishti's libraries: this run needs one lacking them")
         assert r0.returncode == 1 and "[FAIL] libraries" in r0.stdout and r0.stdout.rstrip().splitlines()[-1].startswith("Drishti is NOT ready:")
         assert "[move]" in r0.stdout and mo.snapshot(site) == bare, "setup installed nothing into the Python"
         folder, commands = _printed_offline_command(r0.stdout)

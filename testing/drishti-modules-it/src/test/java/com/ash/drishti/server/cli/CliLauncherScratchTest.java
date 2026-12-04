@@ -84,7 +84,8 @@ class CliLauncherScratchTest {
         pb.environment().keySet().removeIf(k -> k.startsWith("DRISHTI_"));
         pb.environment().putAll(Map.of("DRISHTI_PACKS_DIR", REPO.resolve("config/packs").toString(), "DRISHTI_MODULES_HOME", System.getProperty("drishti.modules.home"),
                 "DRISHTI_PACKS", "trading",     // the shipped modules as packages (KERNEL_AND_MODULES.md 18.2)
-                "DRISHTI_HOME", REPO.toString()));   // the install folder, as every launcher names it (never the working folder)
+                "DRISHTI_HOME", REPO.toString(),     // the install folder, as every launcher names it (never the working folder)
+                "DRISHTI_DATA_DIR", jvmTmp.resolve("site-data").toString()));   // the command's data folder (its library temp folder): the test's own, never the checkout's data/
         Path log = jvmTmp.resolve("run.log");
         pb.redirectOutput(log.toFile());
         Process proc = pb.start();

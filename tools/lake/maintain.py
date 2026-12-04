@@ -29,8 +29,6 @@ no delta-rs). Drishti's server only reads the lake; this job does what readers c
     vacuum      remove files no longer referenced, older than vacuum-hours (time travel reaches back that far)
 
     python tools/lake/maintain.py --config deploy/lake-maintenance.yaml --once
-    ... --daemon            run the file's schedules (lakes[].schedules: cron text or after-build); with none, every day at
-                            schedule.at in schedule.zone (a container or service); a time missed while down runs once at start
     ... --dry-run           report what would happen (files and MB before -> after, dates retention drops, files vacuum removes)
     ... --tables trading/trade_endur,risk/var   only these tables (root|domain/table to name a lake)
     ... --force-foreign     also maintain tables Drishti's lake tool did not build (their publisher maintains them: a warning)
@@ -444,12 +442,6 @@ def relayout_main(argv: list[str]) -> int:
     return 1 if failures else 0
 
 
-def next_run(now: datetime, at: str) -> datetime:
-    hh, mm = (int(x) for x in at.split(":"))
-    target = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
-    return target if target > now else target + timedelta(days=1)
-
-
 def post_signals(url: str, bodies: list[tuple[str, str, dict]], token: str | None, user: str | None) -> list[dict]:
     """POST /api/v1/packs/{pack}/loads for each changed table (lake build's signal, same headers)."""
     import urllib.error
@@ -474,7 +466,7 @@ def post_signals(url: str, bodies: list[tuple[str, str, dict]], token: str | Non
 
 
 def once(config: dict, a, tables_spec=None, by: str | None = None, schedule: str | None = None, note: str | None = None) -> int:
-    """One run from the command line or the daemon: run, signal, keep it in the history; returns the failures."""
+    """One run from the command line: run, signal, keep it in the history; returns the failures."""
     started = maintconfig.now_iso()
     as_of = date.fromisoformat(a.as_of) if a.as_of else None
     report = run_detailed(config, a.dry_run, as_of, a.force_drop, tables_spec=tables_spec, force_foreign=a.force_foreign)
@@ -494,31 +486,6 @@ def once(config: dict, a, tables_spec=None, by: str | None = None, schedule: str
     return report["failures"]
 
 
-def daemon(config_file: Path, a) -> int:
-    """The file's schedules, ticking every 30 seconds (the file is read again each tick, so Admin -> Lakes changes apply), or, with
-    no schedules in it, every table once a day at schedule.at."""
-    sched = None
-    while True:
-        config = maintconfig.load(config_file)
-        zone = ZoneInfo(config.get("schedule", {}).get("zone", "America/New_York"))
-        all_schedules = maintconfig.schedules(config)
-        if not all_schedules:
-            wake = next_run(datetime.now(zone), str(config.get("schedule", {}).get("at", "02:30")))
-            log(event="sleeping", until=wake)
-            time.sleep(max(1.0, (wake - datetime.now(zone)).total_seconds()))
-            once(config, a, by="daemon", schedule="daily " + str(config.get("schedule", {}).get("at", "02:30")))
-            continue
-        sched = sched or maintschedule.Scheduler(maintconfig.state_path(config))
-        now = datetime.now(zone)
-        built = {str(lake.get("root")): {k: v.get("lastBuild") for k, v in ownership.built(str(lake.get("root"))).items()}
-                 for lake in config.get("lakes") or []}
-        for s, why in sched.due(all_schedules, now, built):
-            once(config, a, tables_spec={s["root"]: list(s.get("tables") or [])}, by=s.get("by") or "daemon", schedule=s.get("name"),
-                 note=why if why.startswith("catch-up") else None)
-            sched.ran(s, now, built)
-        time.sleep(30)
-
-
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv[:1] == ["relayout"]:
@@ -526,8 +493,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--config", default=None, help="the lake-maintenance YAML (default <data>/lakes/lake-maintenance.yaml, the file Admin -> Lakes writes)")
     mode = ap.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--once", action="store_true")
-    mode.add_argument("--daemon", action="store_true")
+    mode.add_argument("--once", action="store_true", help="one run now; the schedules run on the server (Admin -> Lakes -> Maintain), never from here")
     mode.add_argument("--history", action="store_true", help="print the last runs (Admin -> Lakes and command line), newest first")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--tables", default=None, help="only these tables: domain/table[,domain/table] (root|domain/table names a lake)")
@@ -554,10 +520,8 @@ def main(argv=None) -> int:
     if a.force_foreign:
         print("WARNING: --force-foreign maintains tables another system published; compaction and vacuum can break what that "
               "publisher expects. Prefer letting the publisher maintain them.", file=sys.stderr)
-    if a.once:
-        spec = [t.strip() for t in a.tables.split(",") if t.strip()] if a.tables else None
-        return 1 if once(config, a, spec) else 0
-    return daemon(config_file, a)
+    spec = [t.strip() for t in a.tables.split(",") if t.strip()] if a.tables else None
+    return 1 if once(config, a, spec) else 0
 
 
 if __name__ == "__main__":

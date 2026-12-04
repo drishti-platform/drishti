@@ -35,12 +35,7 @@
     return m ? m.getAttribute('content') : '';
   }
 
-  function href(link) {
-    var id = String((link && link.id) || '');
-    if (link && link.kind === 'command') { return drishti_url('/go?q=' + encodeURIComponent(id + ' <GO>')); }
-    if (link && link.kind === 'href') { return /^\/(?!\/)/.test(id) ? drishti_url(id) : null; }
-    return link && link.kind && id ? drishti_url('/v/' + encodeURIComponent(link.kind) + '/' + encodeURIComponent(id)) : null;
-  }
+  var href = D.linkHref;   /* the one place a Sutra link becomes an address (drishti_app.js) */
 
   function send(action, panel, keys) {
     return fetch(drishti_url('/api/home/state'), {

@@ -16,6 +16,17 @@ rachana: 1.2
 sutra: operations-status
 version: 1
 description: "The back office on one screen: status lights, a lifecycle timeline, a coupon ladder, a note and how the view was built."
+doc:
+  summary: "The back office on one screen: status lights, a lifecycle timeline, a coupon ladder, a note and how the view was built."
+  description: "The back office on one screen: status lights, a lifecycle timeline, a coupon ladder, a note and how the view was built. The panels are: Operations (status); Lifecycle (timeline); Coupon schedule (schedule); Reading this view (markdown)."
+  category: "Operations"
+  tags: ["trade-ops", "operations", "schedule", "status", "timeline"]
+  use-when: "You have one trade ops (its id, or a link from another screen) and want to read it in full: the back office on one screen: status lights, a lifecycle timeline, a coupon ladder, a note and how the view was built."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One trade ops record (kind trade-ops); the page reads TRADE_ID, CONFIRMATION, CLEARING, REGULATORY, SETTLEMENT, LIFECYCLE, SCHEDULE, NEXT_INDEX."
+  keywords: ["trade ops", "operations"]
+  since: "2.9.11"
 match: { kind: trade-ops }
 title: { pill: "Operations · ${$.TRADE_ID}", id: $.TRADE_ID }
 panels:

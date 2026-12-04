@@ -46,7 +46,7 @@ class DrishtiLibrariesTest {
     }
 
     private static String sutra(String libraries, String use) {
-        return "rachana: 1.2\nsutra: probe\nversion: 1\n" + libraries + "match: { kind: trade }\ntitle: { id: $.ID }\npanels:\n" + use;
+        return "rachana: 1.3\nsutra: probe\nversion: 1\n" + libraries + "match: { kind: trade }\ntitle: { id: $.ID }\npanels:\n" + use;
     }
 
     private static final String CARD = "  - use: core/record-card@1\n    with:\n      record: \"{name: $.NAME, subtitle: $.SECTOR, status: $.STATE}\"\n"

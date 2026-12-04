@@ -52,6 +52,11 @@ public final class MemoryBudget implements AutoCloseable {
         long ownLimit();
 
         void maximum(long bytes);
+
+        /** The heaviest answer this member refused lately, in bytes: demand it could not keep (0: none). */
+        default long unmet() {
+            return 0;
+        }
     }
 
     /** The proposed pools and weights (section 5.2): name, weight, squeeze order. */
@@ -85,6 +90,27 @@ public final class MemoryBudget implements AutoCloseable {
 
         /** Gives back up to {@code bytes} borrowed over the floors (warm sessions, then warm state); answers what was given. */
         long yieldWarm(long bytes);
+
+        /** Level 2 of the governor: closes idle sessions no call leases (least recently used first, pinned ones after their warm state); answers the bytes given. */
+        default long yieldIdle(long bytes) {
+            return 0;
+        }
+
+        /** Level 3: refuses new session opens for {@code how long} ({@code ENG-5002}); open sessions are served. */
+        default void refuseOpens(java.time.Duration howLong) {
+        }
+
+        /** Level 4: cancels the request that has allocated most, in the engine furthest over its floor; answers it in words, or null when none. */
+        default String cancelHeaviest() {
+            return null;
+        }
+    }
+
+    private final MemoryGovernor governor = new MemoryGovernor();
+
+    /** The governor (MK-3): the ladder above the squeeze. */
+    public MemoryGovernor governor() {
+        return governor;
     }
 
     private volatile Engines engines;
@@ -130,6 +156,11 @@ public final class MemoryBudget implements AutoCloseable {
     /** The heap the budget is a share of. */
     public long heapMaxBytes() {
         return heapMax;
+    }
+
+    /** The engines pool's hooks now (none until the engine host joins). */
+    public Engines engines() {
+        return engines;
     }
 
     /** The engine host joins: its slices show in the ledger, and a squeeze asks it for what the engines borrowed. */
@@ -179,12 +210,16 @@ public final class MemoryBudget implements AutoCloseable {
     }
 
     /**
-     * Sets each member's maximum, demand-aware (i9b M1): {@code want(m) = max(pool / (8 x members), 2 x weightedSize)}, held to the
+     * Sets each member's maximum, demand-aware (i9b M1): {@code want(m) = max(pool / (8 x members), 2 x (weightedSize + unmet))} (a member under 7/8 of its last maximum asks for its size and a quarter more), held to the
      * member's own limit; members whose want is at most the even part of what is left take it, the others share the rest evenly, and
      * what is still left is spread evenly over all members up to their own limits (a pool with one member, or with all members idle, is
      * assigned whole). A member that holds nothing lends its part; one that fills is given more within a few {@link #rebalance} rounds.
      */
     void apply(Pool p) {
+        apply(p, false);
+    }
+
+    private void apply(Pool p, boolean remember) {
         List<Member> ms = p.members();
         if (ms.isEmpty()) {
             return;
@@ -193,7 +228,11 @@ public final class MemoryBudget implements AutoCloseable {
         long minPart = pool / (8L * ms.size());
         Map<Member, Long> want = new java.util.IdentityHashMap<>();
         for (Member m : ms) {
-            long w = Math.max(minPart, 2 * Math.max(0, m.weightedSize()));
+            long size = Math.max(0, m.weightedSize());
+            Long last = lastMax.get(m.name());
+            long w = last != null && size * 8 < last * 7                // it has room under its last maximum: it lends the rest (i9b M1b)
+                    ? size + Math.max(minPart, size / 4) + 2 * Math.max(0, m.unmet())
+                    : Math.max(minPart, 2 * (size + Math.max(0, m.unmet())));
             want.put(m, m.ownLimit() > 0 ? Math.min(w, m.ownLimit()) : w);
         }
         long left = pool;
@@ -243,12 +282,19 @@ public final class MemoryBudget implements AutoCloseable {
         }
         for (Member m : ms) {
             m.maximum(set.get(m));
+            if (remember) {
+                lastMax.put(m.name(), set.get(m));
+            }
         }
     }
 
+    /** Each member's maximum at the last rebalance: one with room under it (under 7/8 full) asks for its size and a quarter more, not twice (the idle part is lent). */
+    private final Map<String, Long> lastMax = new java.util.concurrent.ConcurrentHashMap<>();
+
     /** Shares every pool again by what its members hold now (the server calls it every 15 s; an idle member that fills is given more). */
     public void rebalance() {
-        pools.values().forEach(this::apply);
+        governor.tick(System.currentTimeMillis());
+        pools.values().forEach(p -> apply(p, true));
     }
 
     /**
@@ -271,6 +317,7 @@ public final class MemoryBudget implements AutoCloseable {
                 LOG.warn("memory: the engines could not give back what they borrowed: {}", x.toString());
             }
         }
+        governor.reading(e, now);                                        // levels 2 to 4 above the squeeze (level 1)
         squeezedUntil = now + 60_000;
         int total = squeezes.incrementAndGet();
         pools.values().forEach(this::apply);
@@ -489,6 +536,7 @@ public final class MemoryBudget implements AutoCloseable {
         m.put("squeezeAt", squeezeAt);
         m.put("squeezes", squeezes.get());
         m.put("squeezed", System.currentTimeMillis() < squeezedUntil);
+        m.put("governor", governor.describe());
         List<Map<String, Object>> ps = new java.util.ArrayList<>();
         for (Pool p : pools.values()) {
             Map<String, Object> x = new LinkedHashMap<>();

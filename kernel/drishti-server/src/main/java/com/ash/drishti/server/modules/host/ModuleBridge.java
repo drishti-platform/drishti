@@ -56,6 +56,26 @@ final class ModuleBridge {
     private final List<Port<?>> ports = new ArrayList<>();
     private Supplier<SourceRegistry> sources = () -> null;
     private final ModuleCallGuard guard;
+    private final Map<String, ModuleExecutorsImpl> executors = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The module's executors (one a module, made on first ask: its context takes them as a bean before it starts). */
+    ModuleExecutorsImpl executors(String module) {
+        return executors.computeIfAbsent(module, ModuleExecutorsImpl::new);
+    }
+
+    /** The figures of the module's executors; none when it has none. */
+    List<ModuleExecutorsImpl.Figures> figures(String module) {
+        ModuleExecutorsImpl e = executors.get(module);
+        return e == null ? List.of() : e.figures();
+    }
+
+    /** The module disconnects: its executors are stopped (their tasks interrupted) and forgotten. */
+    void disconnect(String module) {
+        ModuleExecutorsImpl e = executors.remove(module);
+        if (e != null) {
+            e.close();
+        }
+    }
 
     ModuleBridge(Supplier<SourceRegistry> sources, Supplier<EngineRegistry> engines) {
         this(sources, engines, (m, p) -> Map.of(), () -> null, new ModuleCallGuard(ModuleCallGuard.Settings.defaults()));
@@ -100,6 +120,7 @@ final class ModuleBridge {
         live(AiToolProvider.class, Contributions.Surface.AI_TOOL);
         live(com.ash.drishti.kernel.api.home.HomeTable.class, Contributions.Surface.SPI);       // a module's own home tables and measure sources (ROLE_HOME_SUTRAS.md 2):
         live(com.ash.drishti.kernel.api.home.MeasureSource.class, Contributions.Surface.SPI);   // the Homes ask Extensions when they need one
+        live(com.ash.drishti.kernel.api.home.FactSource.class, Contributions.Surface.SPI);      // an engine's answers for the Home facts (F12)
     }
 
     /** The module's own catalogue entry of an engine ({@code META-INF/drishti/engines.yaml} in its jars), or null. */

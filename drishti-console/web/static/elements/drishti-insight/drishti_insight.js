@@ -1266,6 +1266,70 @@
     }
     return { "workbookLinks": workbookLinks, "exportWorkbook": exportWorkbook };
   })();
+  /* ---- src/drishti_insight-banner.js ---- */
+  __m["src/drishti_insight-banner.js"] = (function () {
+    class GeneratedBanner {
+      constructor(host, options) {
+        this.host = host;
+        this.o = Object.assign({ state: 'ephemeral' }, options || {});
+        this.buttons = {};
+        this.paint();
+      }
+      h(tag, cls, text) {
+        const e = this.host.ownerDocument.createElement(tag);
+        if (cls) { e.className = cls; }
+        if (text !== undefined && text !== null) { e.textContent = text; }
+        return e;
+      }
+      paint() {
+        const o = this.o, host = this.host;
+        host.textContent = '';
+        host.classList.add('dg-banner');
+        host.setAttribute('role', 'status');
+        host.setAttribute('data-generated-banner', o.state);
+        host.appendChild(this.h('span', 'dg-tag', 'Generated; not reviewed'));
+        if (o.question) {
+          const q = this.h('span', 'dg-asked', 'Asked: ');
+          q.appendChild(this.h('span', 'dg-q', '“' + o.question + '”'));
+          host.appendChild(q);
+        }
+        const life = o.state === 'kept' ? 'Kept · private · no expiry' : ['by you', o.when, o.expires].filter(Boolean).join(' · ');
+        host.appendChild(this.h('span', 'dg-chip', o.state === 'kept' && o.when ? life + ' · ' + o.when : life));
+        if (o.proposed) {
+          host.appendChild(this.h('span', 'dg-chip', 'Proposed · in Approvals · evidence attached · ' + o.proposed));
+        }
+        const acts = this.h('span', 'dg-acts');
+        this.buttons = {};
+        const add = (name, label, title) => {
+          const b = this.h('button', 'dg-btn', label);
+          b.type = 'button';
+          b.title = title;
+          b.setAttribute('data-generated-action', name);
+          b.addEventListener('click', () => { if (typeof o.onAction === 'function') { o.onAction(name); } });
+          acts.appendChild(b);
+          this.buttons[name] = b;
+        };
+        add('show', 'Show Sutra', 'The Sutra that was generated, read-only');
+        this.buttons.show.setAttribute('aria-expanded', o.open ? 'true' : 'false');
+        if (o.state !== 'kept') { add('keep', 'Keep', 'Keep this board: private to you, it no longer expires'); }
+        if (o.save && !o.proposed) {
+          add('save', 'Save as Sutra', 'Propose this Sutra for review: a second person decides in Approvals, with the question and the check as evidence');
+          this.buttons.save.classList.add('dg-btn-primary');
+        }
+        add('delete', 'Delete', 'Delete this board and its versions');
+        host.appendChild(acts);
+      }
+      update(options) {
+        Object.assign(this.o, options || {});
+        this.paint();
+      }
+      dispose() {
+        this.host.textContent = '';
+        this.host.classList.remove('dg-banner');
+      }
+    }
+    return { "GeneratedBanner": GeneratedBanner };
+  })();
   /* ---- src/drishti_index.js ---- */
   __m["src/drishti_index.js"] = (function () {
     var installExplain = __m["src/drishti_insight-explain.js"].installExplain;
@@ -1284,7 +1348,7 @@
       if (!(tag && tag.getAttribute('data-explain') === 'off')) { installExplain(root); }
       if (doc.readyState === 'loading') { doc.addEventListener('DOMContentLoaded', () => startApprovals(root)); } else { startApprovals(root); }
     }
-    return { "install": install, "installExplain": __m["src/drishti_insight-explain.js"].installExplain, "installSearch": __m["src/drishti_insight-search.js"].installSearch, "startApprovals": __m["src/drishti_insight-approvals.js"].startApprovals, "workbookLinks": __m["src/drishti_insight-workbook.js"].workbookLinks, "exportWorkbook": __m["src/drishti_insight-workbook.js"].exportWorkbook, "SnapshotStore": __m["src/drishti_insight-snapshot.js"].SnapshotStore };
+    return { "install": install, "installExplain": __m["src/drishti_insight-explain.js"].installExplain, "installSearch": __m["src/drishti_insight-search.js"].installSearch, "startApprovals": __m["src/drishti_insight-approvals.js"].startApprovals, "workbookLinks": __m["src/drishti_insight-workbook.js"].workbookLinks, "exportWorkbook": __m["src/drishti_insight-workbook.js"].exportWorkbook, "SnapshotStore": __m["src/drishti_insight-snapshot.js"].SnapshotStore, "GeneratedBanner": __m["src/drishti_insight-banner.js"].GeneratedBanner };
   })();
   return Object.freeze(Object.assign({ library: "drishti-insight", version: "3.5.1" }, __m["src/drishti_index.js"]));
 });

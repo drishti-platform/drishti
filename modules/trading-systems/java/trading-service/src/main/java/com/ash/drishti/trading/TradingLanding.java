@@ -45,7 +45,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -94,10 +93,11 @@ public class TradingLanding {
     private final Environment env;
     /** What was read, per person (the caller's key: user, roles, lens, date box), two minutes each, the 64 most recent. */
     private final PersonCache<Object> cache;
-    private final ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService pool;
 
-    public TradingLanding(Kernel kernel, Environment env) {
+    public TradingLanding(Kernel kernel, Environment env, com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
         this.kernel = kernel;
+        this.pool = executors.perTask("trading-landing");
         this.risk = kernel.operations().of("banking", RiskFigures.class);
         this.env = env;
         this.cache = kernel.cache(64, TTL_MILLIS);
@@ -130,7 +130,7 @@ public class TradingLanding {
     }
 
     private <T> CompletableFuture<T> async(Supplier<T> s) {
-        return CompletableFuture.supplyAsync(s, pool);
+        return new CompletableFuture<T>().completeAsync(s, pool);
     }
 
     private static <T> T join(CompletableFuture<T> f) {

@@ -103,6 +103,7 @@ lake:
       kind: trade
       promote:
       - SOURCE_SYSTEM
+      - DATES.END
       sort-by:
       - id
 

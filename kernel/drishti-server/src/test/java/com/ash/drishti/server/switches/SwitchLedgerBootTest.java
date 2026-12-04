@@ -116,6 +116,36 @@ class SwitchLedgerBootTest {
     }
 
     @Test
+    void aSettingRowReplacesTheFilesValueInMemoryBelowTheLaunchSettingsAndAResetFallsBackToTheFile() throws Exception {
+        ledger("engine,blas,*,1");
+        Path db = tmp.resolve("data/identity/drishti.db");
+        String ddl;
+        try (InputStream in = SwitchLedgerBootTest.class.getResourceAsStream("/db/schema-sqlite.sql")) {
+            Matcher m = Pattern.compile("CREATE TABLE IF NOT EXISTS drishti_override \\(.*?\\);", Pattern.DOTALL)
+                    .matcher(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            assertThat(m.find()).isTrue();
+            ddl = m.group();
+        }
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
+            s.execute(ddl);
+            for (String r : List.of("server/drishti.history.max-days,45,0", "engines/drishti.var.window,500,0", "console/ui.x,y,0", "server/drishti.reset.me,9,1",
+                    "server/drishti.launch.wins,1,0")) {
+                String[] f = r.split(",");
+                s.execute("INSERT INTO drishti_override (scope, name, document, removed, version, stamp, node, actor, reason, updated_at) VALUES ('setting','"
+                        + f[0] + "','" + f[1] + "'," + f[2] + ",1,1,'n-x','ann','',0)");
+            }
+        }
+        StandardEnvironment env = env(Map.of("drishti.history.max-days", "30", "drishti.reset.me", "5", "drishti.launch.wins", "0"));
+        env.getPropertySources().addFirst(new SimpleCommandLinePropertySource("--drishti.launch.wins=2"));
+        new SwitchLedgerBoot().postProcessEnvironment(env, null);
+        assertThat(env.getProperty("drishti.history.max-days")).as("the row replaces the file's value").isEqualTo("45");
+        assertThat(env.getProperty("drishti.var.window")).as("an engines-area row").isEqualTo("500");
+        assertThat(env.getProperty("ui.x")).as("a console row is the console's, not the server's").isNull();
+        assertThat(env.getProperty("drishti.reset.me")).as("a withdrawn row says nothing: the file's value").isEqualTo("5");
+        assertThat(env.getProperty("drishti.launch.wins")).as("the launch settings stay above the rows").isEqualTo("2");
+    }
+
+    @Test
     void aMissingDatabaseIsAnEmptyLedgerAndIsNotCreated() {
         StandardEnvironment env = env(Map.of());
         new SwitchLedgerBoot().postProcessEnvironment(env, null);

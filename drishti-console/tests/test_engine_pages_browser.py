@@ -65,7 +65,7 @@ def test_why_it_moved_lays_its_parts_across_the_page(stack, browser):
     m = pg.evaluate("""() => { const g = document.querySelector('[data-dx-grid]'), r = g.getBoundingClientRect();
       const wf = document.querySelector('[data-dx-why-waterfall]').getBoundingClientRect(), side = document.querySelector('[data-dx-side]').getBoundingClientRect();
       return { grid: r.width, wf: wf.width, side: side.width, page: document.documentElement.clientWidth }; }""")
-    assert m["grid"] >= 0.6 * m["page"] and m["wf"] >= 0.5 * m["grid"] and m["wf"] > m["side"], m   # the parts use the page, the waterfall widest
+    assert m["grid"] >= 0.6 * m["page"] and m["wf"] >= 0.4 * m["grid"] and m["side"] >= 0.7 * m["wf"], m   # the parts use the page; the contributors' table has as much room as the waterfall (drishti_explain.css)
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     assert pg.evaluate(_ERRORS) == []
     pg.close()

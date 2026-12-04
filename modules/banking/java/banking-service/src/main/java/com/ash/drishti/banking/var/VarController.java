@@ -172,7 +172,55 @@ public class VarController {
         return answer;
     }
 
+    /**
+     * The headline, as the in-tree route answers a date whose inputs are not one run (DRS-5203 VAR_INCONSISTENT_DATE): the engine refuses
+     * the date (ENG-3006, mapped to DRS-5203 by the engine ask), the host answers the newest date before it with the reason as a warning,
+     * and the engine path answers that date too, with the same warning, so both paths give the same figures.
+     */
     private Map<String, Object> headlineAnswer(String scope, String ccy, String window, Double confidence, Double esConfidence, String horizon,
+            String method, Double esq, String set, AsOf asOf, Boolean parametric, boolean matured, String path, Principal p) {
+        return onHostDate(asOf, path, a -> headlineOnce(scope, ccy, window, confidence, esConfidence, horizon, method, esq, set, a, parametric, matured,
+                path, p), true);
+    }
+
+    /**
+     * The ONE date fallback of every engine VaR route (headline, path, history, contributions, what-if, tree): the engine path refuses a date
+     * whose inputs are not one run (DRS-5203), the host answers the newest date before it, and the route is answered again for that date as
+     * the in-tree route answers it. {@code warn}: the answer carries the host's reason in its {@code warnings}, where the in-tree answer
+     * has that field (the headline); the other routes answer the earlier date silently, as in-tree. The same date, an in-tree route or no date
+     * keeps the refusal. A host-scoped refusal inside a route (VarEngineHeadline.hostScoped) takes this same way.
+     */
+    private <T> T onHostDate(AsOf asOf, String route, java.util.function.Function<AsOf, T> answer, boolean warn) {
+        try {
+            return answer.apply(asOf);
+        } catch (DrishtiException e) {
+            LocalDate asked = date(asOf);
+            if (e.errorCode() != ErrorCode.VAR_INCONSISTENT_DATE || asked == null || !enginePath.engine(route)) {
+                throw e;
+            }
+            VarDate held = svc.date(asked);                             // the host's own answer: refuses the date, answers the one before
+            if (held.date().equals(asked)) {
+                throw e;
+            }
+            T out = answer.apply(new AsOf(held.date(), asOf.knownAt(), asOf.live()));
+            if (!warn || !(out instanceof Map<?, ?> m)) {
+                return out;
+            }
+            Map<String, Object> merged = new LinkedHashMap<>();
+            m.forEach((k, v) -> merged.put(String.valueOf(k), v));
+            java.util.LinkedHashSet<Object> warnings = new java.util.LinkedHashSet<>();
+            if (merged.get("warnings") instanceof java.util.Collection<?> c) {
+                warnings.addAll(c);
+            }
+            warnings.addAll(held.warnings());
+            merged.put("warnings", new java.util.ArrayList<>(warnings));
+            @SuppressWarnings("unchecked")
+            T typed = (T) merged;
+            return typed;
+        }
+    }
+
+    private Map<String, Object> headlineOnce(String scope, String ccy, String window, Double confidence, Double esConfidence, String horizon,
             String method, Double esq, String set, AsOf asOf, Boolean parametric, boolean matured, String path, Principal p) {
         if (enginePath.engine(path)) {                                 // R2: the market-risk engine through the host (VarEnginePath)
             if (matured) {                                             // the matured-items switch (i9a V3): the official headline, its own request, and the block
@@ -346,6 +394,10 @@ public class VarController {
             @RequestParam(required = false) Boolean parametric, @RequestParam(defaultValue = "false") boolean matured,
             @RequestParam(name = "path", required = false) String route, @RequestParam(defaultValue = "false") boolean exact,
             @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        return onHostDate(asOf, route, a -> pathOnce(scope, page, size, ccy, confidence, horizon, method, esq, set, a, parametric, matured, route, exact, p), false);
+    }
+
+    private Map<String, Object> pathOnce(String scope, int page, int size, String ccy, Double confidence, String horizon, String method, Double esq, String set, AsOf asOf, Boolean parametric, boolean matured, String route, boolean exact, Principal p) {
         if (enginePath.engine(route)) {                                // R2: the market-risk engine's scope-path (VarEnginePath.path)
             if (matured) {                                             // the matured-items switch (i9a V3): the official path, its own request, and the path with them
                 com.ash.drishti.banking.compute.var.VarLens ml = lens(horizon, method, confidence, esq, set);
@@ -405,6 +457,10 @@ public class VarController {
             @RequestParam(required = false) Double confidence, @RequestParam(required = false) String horizon, @RequestParam(required = false) String method,
             @RequestParam(name = "esConfidence", required = false) Double esq, @RequestParam(required = false) String set, AsOf asOf,
             @RequestParam(name = "path", required = false) String route, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        return onHostDate(asOf, route, a -> historyOnce(scope, ccy, confidence, horizon, method, esq, set, a, route, p), false);
+    }
+
+    private Map<String, Object> historyOnce(String scope, String ccy, Double confidence, String horizon, String method, Double esq, String set, AsOf asOf, String route, Principal p) {
         if (enginePath.engine(route)) {                                // R2: the market-risk engine's scope-backtest (VarEnginePath.history)
             com.ash.drishti.banking.compute.var.VarLens asked = lens(horizon, method, confidence, esq, set);   // i9a V1: replayed through the lens
             com.ash.drishti.banking.compute.var.VarLens l = asked == null ? svc.props().defaultLens() : asked;
@@ -426,6 +482,10 @@ public class VarController {
             @RequestParam(name = "path", required = false) String route, @RequestParam(defaultValue = "false") boolean exact,
             @RequestAttribute(Principal.ATTRIBUTE) Principal p,
             @org.springframework.web.bind.annotation.RequestHeader(value = org.springframework.http.HttpHeaders.ACCEPT, required = false) String accept) {
+        return onHostDate(asOf, route, a -> contributionsOnce(scope, by, scenario, ccy, confidence, horizon, method, esq, set, a, parametric, matrix, route, exact, p, accept), false);
+    }
+
+    private ResponseEntity<Object> contributionsOnce(String scope, String by, String scenario, String ccy, Double confidence, String horizon, String method, Double esq, String set, AsOf asOf, Boolean parametric, boolean matrix, String route, boolean exact, Principal p, String accept) {
         if (enginePath.engine(route)) {                                // R2: the market-risk engine's scope-contributions
             if (matrix && Boolean.FALSE.equals(parametric)) {
                 throw new DrishtiException(ErrorCode.BAD_REQUEST, "matrix=true is parametric: it cannot be asked with parametric=false");
@@ -592,6 +652,10 @@ public class VarController {
     public Map<String, Object> whatIf(@RequestBody Map<String, Object> body, @RequestParam(required = false) String ccy, AsOf asOf,
             @RequestParam(name = "path", required = false) String route, @RequestParam(defaultValue = "false") boolean exact,
             @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        return onHostDate(asOf, route, a -> whatIfOnce(body, ccy, a, route, exact, p), false);
+    }
+
+    private Map<String, Object> whatIfOnce(Map<String, Object> body, String ccy, AsOf asOf, String route, boolean exact, Principal p) {
         entitlements.requireOpen(p, svc.props().kinds().vector());
         Map<String, Object> b = body;
         if (ccy != null && !body.containsKey("ccy")) {
@@ -615,6 +679,10 @@ public class VarController {
             @RequestParam(required = false) Boolean parametric, @RequestParam(defaultValue = "false") boolean matured,
             @RequestParam(required = false) String within, @RequestParam(name = "path", required = false) String route,
             @RequestParam(defaultValue = "false") boolean exact, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        return onHostDate(asOf, route, a -> treeOnce(hierarchy, ccy, confidence, horizon, method, esq, set, a, parametric, matured, within, route, exact, p), false);
+    }
+
+    private Map<String, Object> treeOnce(String hierarchy, String ccy, Double confidence, String horizon, String method, Double esq, String set, AsOf asOf, Boolean parametric, boolean matured, String within, String route, boolean exact, Principal p) {
         if (enginePath.engine(route)) {                                // R2: the market-risk engine's node-var (VarEnginePath.tree)
             com.ash.drishti.banking.compute.var.VarLens tl = lens(horizon, method, confidence, esq, set);   // a lens: node-var-horizon (R2 A2)
             boolean lensed = tl != null && !tl.equals(svc.props().defaultLens());

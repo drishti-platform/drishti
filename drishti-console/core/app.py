@@ -106,7 +106,7 @@ PYODIDE = "/pyodide/"
 EMBED = "/embed/"                           # embedded views for other web applications: off unless embed.enabled (routes/embed_v2_routes.py)
 
 
-PROTECTED = ("/t", "/bi", "/v/", "/go", "/form", "/studio", "/api/", "/admin", "/account", "/w", "/m", "/alerts", "/impact", "/s/", "/compare/", "/export/", "/pin/", "/p/", "/reports", "/build", "/share/", "/inbox", "/render/", "/approvals", "/review/", "/live/")
+PROTECTED = ("/t", "/bi", "/v/", "/go", "/form", "/studio", "/api/", "/admin", "/account", "/w", "/m", "/alerts", "/impact", "/s/", "/compare/", "/export/", "/pin/", "/p/", "/reports", "/build", "/share/", "/inbox", "/render/", "/approvals", "/review/", "/live/", "/genui/")
 EXACT = ("/t", "/s")                        # pages whose path is a prefix of public ones (/s of /static)
 # all a user whose password change is due may reach until it is done (besides public pages): QA 2026-10-01 SEC-06
 WHILE_MUST_CHANGE = ("/account", "/account/password", "/logout")
@@ -241,6 +241,12 @@ class AuthGate(BaseHTTPMiddleware):
                 request.state.pack_switcher = await request.app.state.packs.assigned(request.app.state.backend, request.state.identity)
             except Exception:  # noqa: BLE001 - the switcher is a convenience; never fail a page for it
                 request.state.pack_switcher = []
+            try:                                   # whether the server serves GenUI (kept a minute per server): the menus draw My boards only then
+                from core import genui as _genui
+
+                await _genui.refresh_ask(request)         # (asks GenUI first; Ask only while it is on)
+            except Exception:  # noqa: BLE001 - a convenience; off until the server answers
+                pass
         await _edition_of(request, path)
         need = None if path.startswith(("/static/", PYODIDE, EMBED)) or request.state.identity is None else _edition_gate.needs_data(path)
         if need is not None:                       # here, waiting for data: the page explains itself (200), an API call says why (409)
@@ -362,7 +368,7 @@ def create_app(settings: Settings) -> FastAPI:
     from routes import edition_routes
     from routes import data_out_routes
     from routes import elements_routes, render_routes
-    from routes import explain_routes
+    from routes import explain_routes, genui_routes
     from routes import admin_commands_routes, admin_engines_routes, artifact_routes, changes_routes, live_routes, compute_admin_routes, data_routes, datamap_routes, drafts_routes, functions_routes, history_routes, phone_routes, lake_maint_routes, lake_routes, net_routes
 
     def _warm_help(app) -> None:
@@ -374,14 +380,6 @@ def create_app(settings: Settings) -> FastAPI:
             Library(WEB.parent, WEB.parent / "config" / "help.yaml", app.state.docs_dir, []).warm()
         except Exception:  # noqa: BLE001 - only a head start: a search renders what it needs as before
             pass
-
-    def _lake_schedules(app):
-        from core.lake_maint import maintenance
-        try:
-            m = maintenance(app)
-        except Exception:  # noqa: BLE001 - a console without the lake settings still starts
-            return None
-        return asyncio.create_task(m.loop_forever(app)) if m.lakes.cfg.schedules else None
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -417,15 +415,12 @@ def create_app(settings: Settings) -> FastAPI:
         except Exception:  # noqa: BLE001 - the server is not up yet: the watch learns it later
             pass
         backend_task = asyncio.create_task(app.state.backend_watch.run()) if app.state.backend_watch.enabled else None
-        maint_task = _lake_schedules(app)                    # Admin -> Lakes -> Maintain: the schedules (core/lake_maint.py)
         app.state.help_warm = asyncio.ensure_future(asyncio.to_thread(_warm_help, app))   # kept, so it is not collected; a thread, not cancelled
         from core import channel_relay
 
         await channel_relay.start(app)                      # several workers: live-channel calls reach the worker holding the stream
         yield
         await channel_relay.stop(app)
-        if maint_task is not None:
-            maint_task.cancel()
         if backend_task is not None:
             backend_task.cancel()
         if cluster_task is not None:
@@ -675,9 +670,6 @@ def create_app(settings: Settings) -> FastAPI:
     from core.asof import BusinessDates
 
     app.state.business_dates = BusinessDates()
-    from core.facts import FactsService
-
-    app.state.facts = FactsService(settings)                  # Home's fact of the day (modules/<module>/packs/<pack>/config/facts.yaml)
     app.state.templates = templates
     from starlette.requests import ClientDisconnect
 
@@ -772,6 +764,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(net_routes.router)
     from routes import module_admin_routes
     app.include_router(module_admin_routes.router)     # Admin -> Modules; a module's paths when it is off or unknown (KERNEL_AND_MODULES.md)
+    app.include_router(genui_routes.router)            # the board page and My boards: only while the server's drishti.genui.enabled answers (API_REFERENCE.md section 41)
     app.include_router(explain_routes.router)          # Explain: one for every number, the preview, the drawer and the page (THIN_CONSOLE_DESIGN.md 8.3)
     app.include_router(lake_maint_routes.router)
     app.include_router(form_routes.router)

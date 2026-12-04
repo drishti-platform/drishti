@@ -25,7 +25,10 @@ import com.ash.drishti.compute.env.LockFile;
 import com.ash.drishti.compute.env.Requires;
 import com.ash.drishti.compute.worker.Scratch;
 import com.ash.drishti.compute.worker.Sdk;
-import com.ash.drishti.compute.worker.WorkerProcess;
+import com.ash.engine.Worker;
+import com.ash.engine.WorkerSpec;
+import com.ash.engine.Workers;
+import com.ash.engine.EngineException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -55,13 +58,13 @@ import org.slf4j.LoggerFactory;
 public final class ComputeService implements AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(ComputeService.class);
-    private static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
 
     private final ReentrantLock lifecycle = new ReentrantLock();     // start and close
     private final ComputeSettings settings;
     private final String node;
     private final Path configDir;
     private final Environments environments;
+    private volatile Workers workers;                 // the node's worker seam for the pools: the supervisor's, under the one cap
     private final Approvals approvals;
     private final PeerTransport peers;
     private final Map<String, Pool> pools = new ConcurrentHashMap<>();
@@ -79,12 +82,15 @@ public final class ComputeService implements AutoCloseable {
      * @param configDir the folder pool lock files are relative to ({@code config/compute})
      * @param approvals the approval of requirements
      * @param peers the other nodes serving pools ({@link PeerTransport#NONE} off a cluster)
+     * @param supervisor the node's one worker supervisor, over the interpreter of {@code drishti.python}: it runs the environments' checks as jobs
      */
-    public ComputeService(ComputeSettings settings, String node, Path configDir, Approvals approvals, PeerTransport peers) {
+    public ComputeService(ComputeSettings settings, String node, Path configDir, Approvals approvals, PeerTransport peers,
+            com.ash.engine.host.process.Supervisor supervisor) {
         this.settings = settings;
         this.node = node == null || node.isBlank() ? "local" : node;
         this.configDir = configDir;
-        this.environments = new Environments(settings);
+        this.environments = new Environments(settings, supervisor);
+        this.workers = supervisor.workersFor("compute", settings.root());
         this.approvals = approvals;
         this.peers = peers == null ? PeerTransport.NONE : peers;
         if (approvals != null) {
@@ -94,6 +100,12 @@ public final class ComputeService implements AutoCloseable {
 
     public ComputeSettings settings() {
         return settings;
+    }
+
+    /** The worker seam the pools start their processes through: the node's one supervisor behind the node's one cap (before {@link #start}). */
+    public ComputeService workers(Workers w) {
+        this.workers = w;
+        return this;
     }
 
     public Environments environments() {
@@ -139,7 +151,7 @@ public final class ComputeService implements AutoCloseable {
             }
             sdk = Sdk.install(settings.sdk());
             for (PoolSettings p : allPools()) {
-                pools.put(p.name(), new Pool(p, settings, node, n -> spec(p, n), this::finished));
+                pools.put(p.name(), new Pool(p, settings, node, () -> workerSet(p), this::finished));
                 if (!p.systemEnvironment() && approvals != null) {
                     try {
                         approvals.request("pool:" + p.name(), poolItems(p), "compute.yaml");
@@ -245,9 +257,14 @@ public final class ComputeService implements AutoCloseable {
         }
     }
 
-    private WorkerProcess.Spec spec(PoolSettings p, int n) {
-        String python = settings.interpreter();                          // the one Python (compute.python, else drishti.python); never a venv
-        Path site = null;
+    /**
+     * The pool's worker set on the node's supervisor: checked at the first request (the environment approved, built and verified, its libraries
+     * there), then the supervisor starts, watches and ends the processes. The worker's environment is the supervisor's (nothing inherited but the
+     * system path; no tokens, no credentials; temp files under its own folder); the SDK is on its code path, a locked environment's libraries and
+     * the pool's extra folders reach it as arguments.
+     */
+    private Worker workerSet(PoolSettings p) {
+        List<String> args = new ArrayList<>(List.of("--engines", String.join(",", p.engines())));
         if (!p.systemEnvironment()) {
             Optional<String> why = ready(p);
             if (why.isPresent()) {
@@ -256,45 +273,27 @@ public final class ComputeService implements AutoCloseable {
             environments.verifiedSite(Environments.id(p.locked().version(), lock(p)));   // its record unchanged since the check
             environments.verifyLibraries(p.locked(), lock(p));                         // the interpreter has the lock's libraries (never installed)
         }
+        p.pythonPath().forEach(x -> {
+            args.add("--path");
+            args.add(Path.of(x).toAbsolutePath().toString());
+        });
         PoolSettings.Mode mode = p.mode().resolved();
-        String id = node + "/" + p.name() + "#" + n;
-        List<String> cmd = new ArrayList<>(List.of(python, "-s", "-B", "-m", "drishti_compute.worker", "--engines", String.join(",", p.engines()),
-                "--mode", mode == PoolSettings.Mode.FORK ? "fork" : "warm", "--memory", Long.toString(p.memory()), "--cpu-seconds",
-                Integer.toString(p.cpuSeconds()), "--worker", id, "--isolate", p.isolation()));
-        return new WorkerProcess.Spec(id, cmd, workerEnv(p, site), settings.work(), p.startTimeout(), mode == PoolSettings.Mode.WARM);
-    }
-
-    /** The worker's whole environment: nothing inherited but the system path; no tokens, no credentials; temp files under the data folder.
-     *  {@code site}: a locked environment's library folder, first on the path (null: the interpreter's own libraries). */
-    private Map<String, String> workerEnv(PoolSettings p, Path site) {
-        Map<String, String> env = new LinkedHashMap<>();
-        for (String k : List.of("PATH", "SYSTEMROOT", "WINDIR", "LANG", "LC_ALL")) {
-            String v = System.getenv(k);
-            if (v != null) {
-                env.put(k, v);
-            }
+        String name = "pool-" + p.name();
+        if (name.length() > 40) {
+            name = name.substring(0, 33) + "-" + Integer.toHexString(p.name().hashCode() & 0xfffff);
         }
-        List<String> path = new ArrayList<>();
-        if (site != null) {
-            path.add(site.toString());
+        String sdkRel = settings.root().toAbsolutePath().normalize().relativize(sdk.toAbsolutePath().normalize()).toString().replace('\\', '/');
+        WorkerSpec spec = new WorkerSpec(name, WorkerSpec.Kind.PYTHON, "drishti_compute.worker", args, List.of(sdkRel), p.workersMin(), p.workersMax(),
+                mode == PoolSettings.Mode.FORK ? "fork" : "warm", p.isolation(), p.memory(), p.cpuSeconds(), p.recycleAfter(), p.idleStop(),
+                p.startTimeout(), Math.max(0.01, Math.min(1.0, p.batchShare())));
+        try {
+            return workers.start(spec);
+        } catch (EngineException e) {
+            throw new ComputeException(ComputeException.Code.REFUSED, "compute pool " + p.name() + " cannot start: " + e.getMessage()
+                    + (e.code().equals("ENG-7001") ? "; set drishti.python (or DRISHTI_PYTHON) to a Python 3.10+ interpreter" : ""));
+        } catch (IllegalArgumentException e) {
+            throw new ComputeException(ComputeException.Code.REFUSED, "compute pool " + p.name() + ": " + e.getMessage());
         }
-        path.add(sdk.toString());
-        p.pythonPath().forEach(x -> path.add(Path.of(x).toAbsolutePath().toString()));
-        env.put("PYTHONPATH", String.join(java.io.File.pathSeparator, path));
-        env.put("PYTHONHASHSEED", "0");
-        env.put("PYTHONDONTWRITEBYTECODE", "1");
-        env.put("PYTHONNOUSERSITE", "1");
-        env.put("PYTHONIOENCODING", "utf-8");
-        for (String k : List.of("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "POLARS_MAX_THREADS")) {
-            env.put(k, "1");                                                // the pool, not the library, decides parallelism
-        }
-        env.put("ARROW_DEFAULT_MEMORY_POOL", "system");                     // no allocator threads in a parent that forks
-        com.ash.drishti.api.TempEnv.apply(env, settings.work().resolve("tmp"));
-        env.put("HOME", settings.work().toString());
-        if (WINDOWS) {
-            env.put("USERPROFILE", settings.work().toString());
-        }
-        return env;
     }
 
     // ------------------------------------------------------------------------------------------------------------ requests
@@ -398,7 +397,7 @@ public final class ComputeService implements AutoCloseable {
                 throw new ComputeException(ComputeException.Code.REFUSED, "there is already a compute pool '" + p.name() + "'");
             }
             if (started) {
-                pools.put(p.name(), new Pool(p, settings, node, n -> spec(p, n), this::finished));
+                pools.put(p.name(), new Pool(p, settings, node, () -> workerSet(p), this::finished));
             }
         } finally {
             lifecycle.unlock();

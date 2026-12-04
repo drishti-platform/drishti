@@ -15,6 +15,317 @@
 -->
 # Changelog
 
+## 2.9.11.i9c (2026-12-04)
+
+### Pins of this release
+
+- Drishti Risk 0.2.3, Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Rachana 1.4.2, Lake 0.9.3; Elements 3.5.1 unchanged.
+
+
+- Fix lane 3 (drill 2 non-core reds): the BI theme Studio test makes its theme in its own review-free workspace (the New route picks the first shared workspace, which on the shared lane stack could require review and answer "Proposed for review"); the records grid refits when fonts and the page's height settle (`drishti_records.js`: `document.fonts.ready`, `load`, a ResizeObserver), so the trades and curves search pages no longer vary in height with the draw's timing (the visual snapshots flaked by 1.3 to 1.8%).
+
+- Test bars and fixes for drill 2: SIMM engine p50 ceiling 45 ms (owner 2026-12-04, was 40; quiet 31-38 ms; speed work in i9d); api sweep passes only a 503 carrying DRS-5062 as refused; board designer test picks through a locator; release notes name the Risk 0.2.3 pair.
+### Official VaR readers see the capture's commit at once (i9c/fix2)
+
+- **A lost results connector is started again when its kind is written**: `SourceRegistry.retryNow` (Admin "Retry now", and the official
+  capture's publish through `SourceRegistry.written`) starts a lost connector (running, health DOWN) afresh at once; before, only every third
+  scheduled look restarted it, so a `var-results` connector opened before the capture's first commit stayed DOWN for minutes, the market-risk
+  engine's `var-history` read no official record and the engine route's backtests were empty (drill 2: Home `home_backtest` with no rows,
+  `/var/backtesting` "Window 0 days"). Regression test `SourceRegistryRetryTest.aLostConnectorIsStartedAgainAtOnceWhenItsKindIsWrittenWhateverItsCountOfLooks`.
+
+### VaR engine date fallback on every route, no venv in tests (i9c/parity)
+
+- Every engine VaR route (headline, path, history, contributions, what-if, tree) answers a date whose inputs are not one run (DRS-5203) from the date before, as the in-tree route does: ONE helper (`VarController.onHostDate`) in place of the headline-only fallback; the headline keeps the host's reason in `warnings`, the other routes answer the earlier date as in-tree. A host-scoped refusal inside a route takes the same way. `VarEngineInconsistentDateTest` covers each route and the engine/in-tree parity.
+- `EnvironmentTest` makes no virtual environment: the owner's interpreter is the one he configures (`DRISHTI_PYTHON` or `-Ddrishti.compute.test.python`), the test skips with its reason when none is set; `tools/test_doctor_acceptance.py` and `tools/test_system_python_untouched.py` the same (the configured `DRISHTI_PYTHON` behind a stand-in script, skip with the reason when unset); `tools/test_no_venv.py` has no harness exceptions left.
+
+### VaR engine path: one date for the host's parts (i9c/fix1)
+
+- **The engine path never lists one date's positions against another date's index**: when the host refuses a date's inputs (`DRS-5203`) and answers from the day before, the engine path's parts (positions, trades, terms, contributions by part) are refused with the host's own reason (`DRS-5203`, both dates named) instead of looking the day before's keys up in the engine's index of the date asked (a position matured in between was reported as `DRS-1022` "the engine has no position"). `VarEngineHeadline.hostScoped`; `VarEngineHostDateTest`.
+- **Speed check lake**: `RiskSpeedCheckTest` (and `PreparedDateTest`) keep the shared lake's scenario sets of the date (HS-509 and its stress set); the vargen load replaced the date's whole `scenario-set` and dropped the stress set whose scenario-PV rows the date still held, so the host answered the day before. The check now refuses to compare when the in-tree path answers another date.
+- **Drishti Risk 0.2.3 (owner 2026-12-04): the engine refuses an inconsistent date like the in-tree VaR**: the market-risk engine no longer skips vector rows of another scenario set and answers the date; it refuses it (`ENG-3006`, both sets named). The engine ask maps that refusal to `DRS-5203` and the headline route answers the newest date before it with the host's reason as a warning, as the in-tree route does (`VarEngineInconsistentDateTest`). Pins moved from 0.2.2 to 0.2.3 (root pom, CI `RISK_REF`, drill env, deployment guide).
+- **`ExposureSpeedCheckTest`: the SIMM bar is an absolute ceiling** (owner 2026-12-04): SIMM engine p50 up to 40 ms is accepted (engine 31 to 38 ms against in-tree 11 to 12 ms); speed work is i9d. Every other bar and `figures_differ == 0` are as before.
+
+### GenUI gate fixes (i9c/genuifix)
+
+- **M1, one YAML reader (`GenUiYaml`)**: every GenUI parse of text a person or a model wrote (check, publish, board view, Save, card) reads with aliases off, a nesting and a size limit; a 430-byte alias bomb is `RGK-102` at once instead of a minute of one core.
+- **M2, D7 is an allow-list**: over a table with a figure no contract calls additive only `count`, `count_distinct`, `distinct`, `nmiss`, `min`, `max`, `first`, `last` and `mode` pass (`RGK-114` for `mean`, `sumproduct`, `trimmean`, `quantile`, ... and any `agg:` outside the list); a panel's own `source: { table }` is judged like a `data:` alias.
+- **M3, Ask bounds**: one question in flight per user on a node (atomic; a second answers `refused`), and a shipped default `drishti.ai.policy.features."[genui]".per-user-per-minute: 24`; the guide says the limits and the cost cap are per node and the cap needs model prices.
+- **M4, four eyes for a generated view whatever the setting**: a proposal with evidence `source: genui` is never approved by its author, also with `drishti.governance.four-eyes: false` (security on); the approve button follows.
+- **M5, Save as Sutra proven with the real governance**: a board has no `match:`, which the governance's own check refuses (`RCH-2010`, a 500); the saved Sutra now carries `match: { kind: genui-board }` (the same the check adds). `POST /genui/boards/*/save` is in `token-never` (a person proposes in the console); the token-scope guard runs with GenUI and AI on; the guides say so.
+- **M7, kept boards stay kept**: a version sent without `keep` inherits the board's, a change of `keep` reaches every version, and expiry is judged on the newest version only (an expired board no longer shows an older version as itself).
+- **M9 (console), Ask only on a gesture**: the command bar POSTs the question; a link or `GET /genui/ask?q=` shows the question and an **Ask** button and spends no model call.
+- **M8 (console)**: one person's 401 or 403 is no longer kept as the server's answer for the Ask and GenUI probes.
+- **M10**: the board controller is `delegated` in the row-rule inventory (`/view` carries rows as the reader); API reference says so.
+- **M11**: the Ask probe answers 404 without a usable card and chat model; the refusal text shows no server path (the reason is logged once at start-up).
+- **M12**: a published board's question is flattened and cut at 400 characters (`note` is the fallback); the proposal's audit note is "Generated view", the question stays in the evidence.
+- **L8**: every board route (list, get, view, version, delete, store) needs the `genui:use` scope for a token; a read token gets `404`.
+- **Rachana 1.4.1 is pinned** (the kit's path-segment validation, `RGK-182`, and the https rule, `RGK-183`): pom, CI, product document copies, links, `check_cases.json`; the guide's troubleshooting names the kit's errors.
+
+
+### i9c W3: the compute pools on the node's one supervisor (mk-g4 is 0)
+
+- **Every Python process is the supervisor's.** `WorkerProcess` (the pools' own `ProcessBuilder`, reader threads and JSON-lines protocol) is deleted:
+  a compute pool's workers are a `Worker` set of the node's supervisor (`drishti_compute.worker` on the supervisor's `channel` and `guard`, the
+  request as the call's JSON body, the answer or `DRC-` coded error back). The pool keeps its fair queue (round robin among people, the bounded
+  queue per class, `busy` answers), the scratch folder and the result reading; the supervisor now starts, restarts, idles, recycles and stops the
+  processes and enforces the time budget and cancel. Answers are unchanged (`FoldAnswerKeyTest`, recorded before the move); `mk-g4` baseline 1 to 0.
+  What differs: a progress report a waiting call has not yet been given is replaced by the next (the supervisor hands over the latest), so a
+  caller that counted every report sees the last; a worker has a stable name per pool slot (`<node>/<pool>#<n>`), not per process; Admin's `recycled`
+  is requests over `recycle-after`, an idle worker no longer lists its pid.
+- **One cap on Python worker processes**: `drishti.python-workers-max` (64; 0: none) over every compute pool, every hosted engine (the python
+  engine's pools) and the pivot functions: each set reserves its `workers.max` and gives it back on close; a set that does not fit whole is cut
+  down to what is left, one with nothing left is off in words (`ENG-7001`, naming the setting). Tests: `WorkerCapTest`, `PoolsUnderTheCapTest`.
+- The Python caller map (what each caller sends and expects, its pool, its python-engine kind) is `ENGINES_IN_DRISHTI.md` section 9, with the
+  reason the BI items, module and reactive pools and the pivot functions stay on their own request shape (the engine does not take caller-made
+  frames or engine classes, and its `function` is per group, not per cell).
+### GenUI Ask entry, Keep and Save as Sutra (i9c/gu)
+
+- **The command line takes `ask <question>`** (owner's option B): one row, Enter opens the generated view in place of the page (`/genui/ask`, which asks the server and replaces itself with the board, so Back returns). The row, the page and the routes exist only while the server's `GET /genui/ask` answers (GenUI and the model on); with either off the bar shows no `ask` row, no hint, nothing, and `/go` does not take the words. Outcomes: published and fallback open the board (fallback with a line saying it is a plain table), declined, ask, refused and switched-off carry the server's words as text.
+- **Save as Sutra** on every board's banner: `POST /api/v1/genui/boards/{id}/save` proposes the Sutra through the existing proposals flow, always (D9), with evidence (question, hash, check verdict, tables, fragments); the Sutra needs a doc block (`RGK-173`), must pass the check again, the proposer needs the author right, four eyes decide. The banner (drishti-insight `GeneratedBanner`, bundle rebuilt) gains the primary button and the "Proposed" chip; the console route `POST /api/genui/boards/{id}/save` only passes it on.
+- Java, minimal: `GET /api/v1/genui/ask` (`{available}`, no model run, no event; 404 with a switch off) and the save route, with tests in `GenUiApiShapeTest`. Console: `test_genui_ask.py` (available/absent, each outcome, Keep, Save with evidence, a second user), `test_genui_ask_browser.py` (unrun until the drill); `/genui/` joined the signed-in prefixes.
+
+### GenUI Ask: the server loop (i9c/gk)
+
+- **`POST /api/v1/genui/ask`**: a question becomes a board, the loop in Java on the server (design D5): the model (through `LLMFactory`, feature `genui`, so the AI policy's roles, masks, limits, cost cap and audit apply) uses `describe_data`, `search_fragments`, `get_fragment`, `check_sutra` and `publish_ui` as the signed-in user; at most 8 rounds and 3 checks (`drishti.genui.ask.rounds`, `.checks`), `budget` on every tool result, the plain table when the budget runs out, declines and questions in words, `refused` for policy and cost-cap refusals, `switched-off` without a usable card or model. The route exists only with `drishti.genui.enabled` and `drishti.ai.enabled`. One `genui.ask` audit event per answer (card hash, model, rounds, checks, tokens, cost; no question, no rows).
+- **The prompt card** (Fable's) is a resource `genui/ask_card.md` (`drishti.genui.ask.card` for a site's own); at start-up it is held to a size cap and to the server's own check: every example compiles clean at level 1.3, writes no rows and answers a question; a failing card (also a site's) switches Ask off. `GenUiAskCardTest` pins it, including a fix row for every server code (the card's library row is now `RCH-2048`, the code the compiler gives).
+- **D7 gap closed**: `GenUiRules` reads a fragment's doc `aggregates:` (Rachana 1.4.0) and refuses (`RGK-114`) a fragment that sums or averages (or chooses sum for) a non-additive figure itself; min, max and count pass. The expression rule is now per column (a `group(..., sum(@.EXPOSURE_USD))` is judged by the column it adds up). A filter, sort or group on a masked column in a source expression or a data `where:` is refused (`RCH-9161`).
+
+
+### Rachana 1.4.0 (i9c/rachana140)
+
+- Drishti pins Rachana 1.4.0 (pom, CI, Help copies of the product documents under `docs/products/rachana/v1.4.0`).
+- The server runs language level 1.3 (`DrishtiRachana.LEVEL`; Rachana's own default stays 1.2 until a host raises it). Every Sutra and fragment that
+  uses a fragment (core, finance or Drishti's own) is `rachana: 1.3`, through the generators (`corefrag.at_fragment_level`, `make_sutras.LEVEL`) and by hand
+  where hand-written; no `rachana.lock` is kept in the tree (the bundled libraries core 1.4.0 and finance 1.1.0 come from the Rachana jar). A Sutra at 1.2
+  that uses no fragment still reads. A Sutra at level 1.3 may now use `spans`, `sequence`, `thread` and `board` panels (a sample is in
+  `ViewModelSchemaTest`'s resources).
+- GenUI check cases refreshed to Rachana v1.4.0 (16 cases): the server's source check (`GenUiRules`) keeps the kit's `keeps_rows` / `outer_level`
+  (a `group(...)` source or the inside of a nested filter is not judged). `GenUiCheckCasesTest` no longer rewrites the level of a case.
+
+### Start-up heap (i9c/startheap)
+
+- A server starts holding no column set: a Delta connector no longer reads each promoted table's newest-day columns into the column cache at start (about 58 MB of the full server's live set); the first search or scan of the kind loads them into the same budgeted cache, with the same answers.
+- Demo documents are read on first use of their kind: start-up parses and indexes nothing; `fetch`, `subscribe`, `reverse` and `search` load the asked kind (all kinds for a search of every kind), and only ids that have a document are searchable, as before (`DemoLazyLoadTest`).
+### i9c drill tooling: a resume reruns what changed main code reaches; pre-flight checks
+
+`drill.sh --resume` at a newer commit carries over the journal's passed tests except those the changed main sources reach (every class of a
+changed Java module and its users, the console and tools files `affected.classify` names), so a module whose main code changed and whose tests did
+not is rerun. New `tools/drillkit/drill_readiness.py`: pyarrow, offline BOMs, disk and stale `*-m2`, `DRISHTI_LOCAL_MAVEN_REPO`, cluster ports
+18783-18785, the exec jar and module packages; the drill takes `cluster-ports.lock`. TEST_HARNESS.md 3.10a.
+
+### i9c GenUI P4, lane GL: the model provider for Ask (G5)
+
+- The OpenAI-compatible family is proven end to end as Ask will use it: provider file, registry, gateway with the policy, `LLMFactory`, against a fake server
+  (`AskModelContractTest`: request and key, usage and cost, tool calls, 401/429/500 without key or body in the message, timeout, feature limit and roles,
+  prompt mask, no provider file = no model). Streaming stays off (D15). No new provider family.
+- The daily cost cap now refuses in words: the limit, who, what was spent, and the setting to change.
+- `config/ai/ask_model.yaml.example`: a commented provider file for the Ask model.
+
+### i9c item 3 rest (1): Home facts move to Rachana-EL (F12)
+
+The console's second expression language is gone: the server works the Home facts out with Rachana-EL, as the person, and the console draws the rows.
+
+- **`FactService`** (`drishti-server`, package `facts`) reads a pack's `config/facts.yaml` (`facts: 2`; every expression and text is compiled when the
+  file is read), runs the steps as the person, evaluates `let`, `pick`, `when`, text, why and picture with the one language, and rotates by the
+  date. The packs' three files are rewritten in Rachana-EL (a filter, `first`, `flatten(map(...))`, `&&`, `??`).
+- **`FactFunctions`** (`drishti-rachana`): `pairs`, `common`, `overlap` (Core owns `find`, `first`, `upper`, `ratio`, `flatten`, `map`, `sort`, `take`,
+  `sum`); `JavaNodes` carries plain data to and from the language.
+- **`FactSource`** (kernel API, one extension type, three lines added to `kernel-api-surface.txt`): an engine's module answers the fact's fetches as the
+  person by the API's own methods: `VarFacts` (`/tree`, `/scope`, `/scope/contributions`) and `ExposureFacts` (`/tree`, `/scope`). `search` and `raw` are
+  the kernel's own readers (`HomeFactFetcher`).
+- **`home_fact`** home table (`HomeFacts`: kept six hours per person, date and set of packs; one computation shared; a page waits at most ninety
+  seconds) and `GET /api/v1/homes/facts` for the landing. The pack's console answer no longer carries the facts file.
+- **Console**: `core/fact_view.py` dresses the rows (picture, links) for `GET /api/home/fact`; **deleted** `core/facts.py`, `core/facts_expr.py`,
+  `GET /api/home/facts` and `tests/test_home_facts.py`; `ui.facts.cache_seconds` and `ui.facts.timeout_seconds` are gone (`ui.facts.enabled` stays: it
+  draws or leaves out the tile). The engine-computed fund overlap case left `ConsoleFiguresTest`.
+- Tests: `FactServiceTest` (the seven facts equal the recorded answer key: `facts/recorded/*.json`, recorded from the console's own language),
+  `HomeFactTableTest`, `ElFactFunctionsTest`, `ExposureFactsTest`, `VarApiTest.theHomeFactsSourceAnswersWhatTheApiAnswers`, console `test_home_fact.py`.
+
+### i9c item 11: the i9a gate carry-ins
+
+- `SourceRegistry.written` no longer restarts a connector whose system is switched off (it holds nothing of the kind by design), and a restart that
+  still found no table of the kind is not repeated by the writes that follow for five minutes. Test: `SourceWrittenTest`.
+- A wholly unknown scope on the exposure engine path answers 404 in words even when the ccr engine refuses the resolution ask itself (it was 503
+  `ENGINE_BLOCKED`). Test: `ExposureEngineDateTest`.
+- `Layers` no longer files an empty dated partition as valid when the source cannot name its data version: it is read again, as data may have
+  landed since. Test: `LayersEmptyPartitionTest`.
+- Test harness: the embed run starts WebKit through the WebKit helper and an engine that cannot start fails in a drill with what lifts it; the
+  Flight tests' `importorskip` lines say why; the `bi_reports_cross` and phone-sweep budget causes are written in `TEST_HARNESS.md`.
+- **GenUI check follows the Rachana kit's two new rules (GD2)**: tables and columns inside a `from` source expression (`sort(...)`, a filter) are checked (RGK-112) and a `$.name` no `data:` entry declares is refused (RGK-113); a `map(...)` source is not judged. The 12 shared cases (`genui/check_cases.json`, Rachana commit fe96c265) run through `GenUiCheck` in `GenUiCheckCasesTest`; they are written at level 1.3 and read at the host's level (1.2) until the host raises it.
+
+### sutra design refuses to draft with no pack loaded
+
+`sutra design` ran with no module package in the modules folder (a checkout whose modules were not built: `python tools/drishti.py build modules`) loaded no
+pack at all, so the designer saw none of the packs' graph configuration (the core pack's `^CP-` id-pattern) and drafted every Sutra without the counterparty
+link in the title and F7 and without the `links` panel (generated-Sutra quality 80% against the 90% bar), silently. It now stops with the cause and the fix
+(build the packages, or name the folder: `DRISHTI_MODULES_HOME`). Test: `CliLauncherPacksTest`.
+
+### GenUI: every shipped Sutra carries a doc block (GS)
+
+The 36 Sutras of the example packs (liquidity, climate, operational risk) and the guides' examples that had no `doc:` now have one (summary, description,
+category, tags, use-when, data in words with a committed sample row, see-also), written by `tools/packgen/common/sutradoc.py` from what each Sutra shows;
+the two architecture examples gained their description. New guard `SutraDocBlockGuardTest` (baseline `guards/sutra-doc.baseline`, empty, ceiling 0): every
+shipped `*.sutra.yaml` has a valid doc block. No Sutra changed but its `doc` key.
+
+### GenUI: the board page and My boards in the console (GP)
+
+With `drishti.genui.enabled` on, the console has `/genui/boards` (My boards) and `/genui/boards/{id}`: the board is drawn by the Drishti Elements painter from
+the new `GET /api/v1/genui/boards/{id}/view` (the stored Sutra compiled as the reader: their rows, masks and links), under a banner "Generated; not
+reviewed" (a new drishti-insight component, `GeneratedBanner`) with Show Sutra (read-only), Keep, Delete (after a confirmation) and a Raw data tab (each
+table the Sutra reads, in the records grid as the reader, masks kept). Off, the console has no route, link or menu item; another user's board is the
+console's not-found page. A next version published elsewhere shows without a reload (the page asks the version every 15 seconds). Needs no new
+setting; point `drishti.genui.board-url` at `/genui/boards/{id}` on the console.
+### The five platform engines hosted (P5)
+
+`lib/engines` of a build now holds seven JARs: Drishti Risk's two and the five platform engines of drishti-engines: `capacity`, `indicators`,
+`genomics-workbench`, `query` and `python` (`packaging/dist`, execution `install-platform-engines`: the same copy-to-`.part`-then-move as Risk's, the
+build stops with words when a JAR is missing; `drishti.engines.version`, `drishti.engines.home`). `python` is ONE JAR (`engines-python`: the pool, the
+descriptor and the worker package). Each has its engine file in `config/engines/` (`capacity`, `indicators`, `genomics-workbench`, `query`, `python`), one
+switch, a floor in the engines pool and a kit that proves it against this host (the five kits pass on the released JARs: 9, 8, 16, 94 and 27 cases).
+`query` is shipped and switched off (decision W-2: no third query stack beside the two it will replace); `python` follows `compute.enabled`.
+The seven floors together are 0.246 of the heap and fit the engines pool at 1024m and 1536m without the scaling line (`EngineSlicesTest`).
+The pins are the released tags: drishti-engine `v0.1.3` (every artefact and engine-api 0.1.3: the split ends) and drishti-engines `v0.1.0` (CI `ENGINE_REF`,
+`ENGINES_REF`, `tools/drillkit/dropin.json`). The index repository lists drishti-engines from i9c (COMPATIBILITY Engines column, `platform.yaml`,
+`clone_all.py`, `build_all.py`: install order tools, Rachana, Lake, Engine, Engines, Risk, Drishti). No consumer moves in this lane.
+
+### Table files for the engines: a direct-memory budget (engine API 0.1.3)
+
+An engine's `EngineContext.tableFiles()` is now the host's (`engine-host-arrow`, the official Arrow library; engines never link Arrow): Arrow IPC files in the
+instance's work folder, in and out. Every call reserves `max(16 MB, 65,536 x columns x 64 bytes)` on ONE direct-memory budget the host names,
+`drishti.engine-lib.table-files-mb` (256; 0: no table files, the python engine is then off in words), never on an instance's heap slice: the buffers are children
+of `ArrowMemory`'s one root (busy protection sees them), the budget is a part of the Arrow exchange budget `DRISHTI_ARROW_EXCHANGE_MB`, and it is listed in the
+memory budget's off-heap pools as `engines.tablefiles`. A call the budget cannot hold is `ENG-5002` in words. A 20-column frame holds 80 MB, so the default
+fits two at once. The build's Arrow (`arrow.version`) must be the one the pinned engine API was made with (a guard test and a start-time refusal in words).
+Proof: `TableFilesHostedTest`, `ArrowVersionGuardTest` and `PythonFrameRoundTripTest` (the packaged python engine, a 20-column frame twice at once at -Xmx1024m).
+
+### Engine inputs: open tables and field reads that were never answered
+
+Two host gaps the proof of the hosted engines found. An engine's OPEN input table (the python engine's frames, named by each request) listed no columns, so an
+engine that asks "which of my columns are missing" named every one; it now answers by asking (`OpenColumns`: a column is offered when a bound kind keeps it
+as a column or says nothing of its columns). And the read of a list field's items (`inputs.<name>.field`, the `indicators` engine's `macro-indicator`
+`HISTORY`) gave nothing on a Delta lake connector, which reads documents entity by entity: the whole-kind read answered "cannot", the field read ignored that
+and found no rows (`NOT_FOUND`); it now falls back to the listing and fetch the as-of read always had, and logs why when it still finds nothing. With the world-economy
+data in the lane lake `indicators` answers COMPLETE with 213 economies for GDP, and `YEAR` (text in the contract) is read as an integer by the host's conversion;
+`PlatformEnginesHostedTest` holds one economy's compound growth to the figure worked by hand from its `HISTORY`.
+
+### GenUI: the board store (GD3)
+
+`POST /api/v1/genui/boards`, `PUT /boards/{id}`, `GET /boards`, `GET /boards/{id}` and `DELETE /boards/{id}` keep the Sutra text an agent published
+(never a row): one table `drishti_genui_board` in both identity schema files (no migration), a row per version, so any node of a cluster answers.
+A publish compiles the Sutra again as the caller and refuses one that fails (`422 RGK-171`, with the problems); an ephemeral board expires after
+24 hours (`drishti.genui.board-ttl-hours`), a kept one never; 50 live boards a user (`429`); another user's board is "not found", exactly as an
+unknown one (design D8). Each step (publish, read, list, delete, expire, refused publish, check) is one access-log event with the Sutra hash, the
+table names and the verdict codes, never the text or a row. Scope `genui:use` now allows the board writes. New settings `drishti.genui.board-ttl-hours`,
+`board-cap`, `board-versions`, `board-sweep-minutes`, `board-url`.
+
+### Pivot Python functions on the node's worker supervisor (W3, first caller)
+
+The `pivot-fn` pool no longer starts a process of its own (`ProcessPythonClient` and its `ProcessBuilder` are gone, `mk-g4` baseline 2 to 1):
+`SupervisedPythonClient` asks the node's one `Supervisor.workersFor` for one worker set a function version (a worker serves one function
+version only), at most `workers` processes each and none while idle (60 s). A call carries the function's code (a worker loads it once and keeps it),
+its batch as Arrow IPC bytes and its state as bytes, over the supervisor's channel; a call past `timeout-seconds` is ended by the supervisor
+(DRS-5714 in words) and the next call starts a worker. The worker is `drishti_compute.pivot_fn` booted by the supervisor (its `channel` and `guard`
+on the path first); the process's memory is watched by the supervisor guard's working-set watchdog (an address-space limit stopped numpy's threads).
+`drishti.pivot.functions.python.interpreter` is retired like `compute.python`: a site file that still sets it stops the start naming `drishti.python`.
+Behaviour that changes: the bound on processes is per function version, not one for the pool. The compute pools' own launcher
+(`CC/worker/WorkerProcess`) stays until the python engine is hosted (P5) and the compute callers are moved.
+### Lake maintenance is the server's (carried i9c item 4)
+
+Retention, compaction, checkpoint and vacuum of the lake tables now run on the server and nowhere else. New `server/lakes/maintain`
+(`LakeMaintenanceService`, `LakeMaintenanceController`) and the admin API `/api/v1/admin/lakes/maintenance` (overview, `command`, `runs`, `runs/{id}`,
+`runs/{id}/cancel`, `settings`, `schedules`, `schedules/pause`, `schedules/delete`; administrators only; changes and runs audited). Each call is
+the installation's one tool `tools/lake/maintapi.py` started as a supervised job of the server's own Python, over the one YAML
+(`<data>/lakes/lake-maintenance.yaml`) and the one history; the engine underneath is Drishti Lake's `LakeMaintain`. The schedules tick on the server every
+30 seconds, on the one node that owns them in a cluster (the first live node by name; `PlacementService.ownsSingleton`), and the data-load signal
+of each changed table goes out as the administrator who started the run. A node without the tools folder or a usable Python says
+*Lake maintenance is off* in words (`503 DRS-5062`); new codes `DRS-5060` (conflict), `DRS-5061` (no such run or schedule). **Deleted:** the console's
+`core/lake_maint.py`, its schedule loop, its settings `lakes.roots`, `lakes.data_dir`, `lakes.maintenance_schedules` and the `LakeSettings`
+holder (the console's routes under `/admin/api/lakes/maintain` now pass each call to the server), the two console-boundary guard entries, and
+`drishti.py lake maintain --daemon` (`--once` and `--history` stay: a terminal or cron runs once on the same file; the schedules are the server's).
+**The table page** gains **Commits** (version, time, operation, parameters, metrics, engine; newest 50), **Protocol** (reader and writer versions and features) and
+**Properties**, read by the server through Drishti Lake's table-log API (`TableStore.history`, `protocol`, `properties`: Delta from the log through Delta Kernel,
+Iceberg from its snapshots and format version, the files store, which keeps no such log, answers in words). The lake maintenance browser tests (`test_admin_lake_maintain_browser.py`, rewritten on a stand-in server) are unrun until the drill (no Playwright with the console's dependencies here). Documented in
+[OPERATIONS_GUIDE.md section 16](docs/guides/OPERATIONS_GUIDE.md#16-lake-maintenance-and-scheduling) and [API_REFERENCE.md](docs/guides/API_REFERENCE.md).
+### GenUI: tables and the check of a Sutra, as the caller (GD2)
+
+`GET /api/v1/genui/tables` (`?query&domain&limit`) and `/tables/{name}` describe the tables the caller may use: columns, types, units, the contract's
+words, masked columns flagged (never a value, no sample row), figures of risk tables flagged `additive: false`. A table the caller may not use is
+unknown (`404`, never `403`). `POST /api/v1/genui/check` (a read-post) compiles a posted Sutra as the caller: the Rachana parser, expression
+check and table plan run over the caller's own tables and fragments, so a table or fragment they may not see is "not offered" with only their own
+names in `expected`. New rules (`RGK-1xx`): rows or addresses written by a model are refused (D6) and so is an aggregate of risk figures no contract
+calls additive (D7, applied to all risk tables because the contracts carry no machine-readable mark yet). Settings `drishti.genui.contract-words`
+(D14), `drishti.genui.check-attempts`, `drishti.genui.risk-packs`.
+
+### GenUI: the fragment catalogue (GD1)
+
+New endpoint set for outside agents, `/api/v1/genui`, off by default (`drishti.genui.enabled`, default false; off means the routes do not
+exist). First part: `POST /genui/fragments/search` (words and the shape of the caller's tables, a read-post) and
+`GET /genui/fragments/{library}/{name}`, over a catalogue built once from the Rachana libraries, the UI kit and the pack fragments and
+filtered per request: a fragment of a switched-off, hidden or not-active pack, or of a module that is not on, is absent for the caller and
+answers `404` exactly as an unknown fragment does (never `403`). Ranking runs over what the caller sees only. Errors are `{error:{code,message}}`.
+New scope `genui:use` (defined; the board routes join it later). New classes `GenUiCatalogue`, `GenUiFit`, `GenUiSource`, `GenUiVisibility`,
+`GenUiController`, `GenUiConfiguration` in `com.ash.drishti.server.genui`. See API_REFERENCE section 41.
+
+The ranking and shape-fit cases live in one file, `src/test/resources/genui/ranking_cases.json` (from the Rachana kit's catalogue tests,
+commit 72a01214), and `GenUiRankingCasesTest` runs every case through `GenUiCatalogue`, so the kit's Python ranker and Drishti's cannot drift.
+The Java ranker (`GenUiFit`, the scoring in `GenUiCatalogue`) is to move into Rachana's Java library later, so that one owner holds the rules.
+
+`GET /api/v1/sutras/library` and `GET /api/v1/ui-kit` now apply the same visibility rule (`GenUiVisibility`): a pack fragment of a pack or module
+that is off, hidden or not active for the caller, or whose data kinds the caller's roles may not open, is absent from the listing and from the
+single read (unseen = unknown). The answers keep their shape.
+
+### The BLAS probe child (MK-7)
+
+The server no longer loads the bundled OpenBLAS before it has been proved in a short-lived child `java` run through the node's one worker
+supervisor (`Supervisor.job`): a fault of the native library ends the child, not the server. With no fitting verdict
+(`<native-cache>/probe-verdict.json`, keyed by the library's version and the sha256 of its file, the CPU model, the JVM and the settings) the server starts on
+Java ("the native library is being checked"), probes on the one virtual thread `drishti-blas-probe`, and binds OpenBLAS only after the child
+survived; a crash, time-out (60 s) or wrong answer keeps Java and says so in words (Health DEGRADED). Nodes of one machine probe one at a time.
+New setting `drishti.native.probe` (`child`, default, or `off`). New `BlasProbe` (drishti-compute) and `BlasProbeRunner` (server); the test
+helper formerly named `BlasProbe` is now `BlasMultiplyProbe`.
+### The answers' heap tier capped at 40 MB
+
+`drishti.engine-lib.answers-mb` now means the heap tier of the engines' answer cache and defaults to 40 (was 256): the memory budget's
+`engine.answers` pool and `EngineHost.answersMaximum` (and so M1b's `answerShares`) never lend it past that. An answer of at least
+`answers-spill-kb` is kept in a mapped file (`answers-mapped-mb`) off the heap, so the mapped tier grows while the heap tier holds.
+
+### Heap gate: one cache for VaR answers (i9c/varheap)
+
+- On `var.route` engine `VarService` no longer keeps its `Scoped` answers (vectors, measures) in its own Caffeine cache beside the engine
+  host's answer pool (11 MB of `double[]` and 8 MB of `int[]` kept twice in the heap gate run); a caller that still asks the in-tree route
+  gets the same answer, made again at its next ask. The in-tree route keeps its cache.
+
+### The ask pool and the watchdog (MK-2)
+
+- An engine's ask runs on an ask thread of its own instance (`drishti-engine-<id>-ask-N`; a session opens on `-open-N`), not on the caller's thread. The caller leaves at its deadline with `ENG-5011`; the permit, the session lease and the place in the calls in flight belong to the call (one compare-and-set release, `Running`) and are given back when it ends. A late answer is kept only for the generation that asked it. A full ask pool is `ENG-5001`.
+- One watchdog for the host's engines, ticked every 250 ms on `drishti-engine-watch`: a request that outlives its caller is interrupted, reads DEGRADED "a request did not stop", and `limits.stuck-requests` of them (default 2) or one for 60 s quarantine the engine (`ENG-5026`). The engine card shows `stuckRequests` and `stuckWords`. New: `limits.stuck-requests` in `config/engines/*.yaml`.
+- Pinned to Drishti Engine `0.1.2.1` (engine-api `0.1.2`) and Drishti Risk `0.2.2`, the released tags.
+- Tests: `AskHandOffTest` (5,000 asks with deadlines of 1 to 20 ms from 16 threads: every lease closed once, admission and calls in flight whole again, no ask or open thread after the host closed); `EngineFaultsTest` gains `spin`, `park` and `deadlock` (a stuck ask quarantines the engine, the neighbour answers throughout).
+
+### Answers off the heap (E-A, E-D)
+
+- M1b: the engines' answer shares always add up to the total; an answer the cache refuses as too heavy for its share is demand, and the pool is shared again at once (on the host's watch thread, no thread of its own); a member with room under its last maximum lends the rest of its share.
+- Engine answers of `drishti.engine-lib.answers-spill-kb` (8) or more are written once to a file under `<data>/engines/<id>/answers` and read in place from its mapping (JDK mapper; the garbage collector releases it, nothing calls an unmap); the file goes with its cache entry, the folder is emptied at the host's start and close. New settings: `drishti.engine-lib.answers-spill-kb` (0: never spill) and `drishti.engine-lib.answers-mapped-mb` (1024, disk and page cache, split among the engines like the heap share).
+- The kernel API's `EngineAnswer` tables and the output gate read through `Table.columns()` (buffers and cell reads); a masked column of a spilled table reads null, NaN, 0, false and no list. An answer that ended after its caller left now goes through the spill like the others.
+- Admin -> Caches, `engines.answers`: `mappedBytes`, `mappedEntries` and `spillFailures` an engine, `mappedBytes` and `mappedLimitBytes` in total; the budget lists `engines.answers.mapped` among the off-heap pools.
+- Guard `EngineTablesReadInPlaceGuardTest`: nothing outside the engine library calls `Table.texts`, `integers`, `numbers`, `flags` or `lists`.
+- Tests: `SpilledAnswersTest`, `OutputGateTest`, `HostedAnswerTest`, `EngineAnswerSharesTest`.
+
+### One worker supervisor, and the two job launchers (H0)
+
+- The node has one `Supervisor` (drishti-engine `com.ash.engine.host.process`): the bean `workerSupervisor` over `<data>/engines/workers` with the interpreter `PythonSetting` resolves (`DRISHTI_PYTHON`, then `drishti.python`). The engine host sweeps what a dead run left (`sweep()`) before its engines start; the bean's close ends every worker. Every engine's context carries `ctx.workers()` from it (with no interpreter, `offers()` lacks `python` and the host starts all the same); a switched-off or quarantined generation's workers end with it (`stop(id)`); Admin's engine budget view gains `workersRamBytes` (the workers' allowance: max processes times the memory limit; outside the heap and the slice); `/actuator/health` `engineHost` gains a `workers` row (offers, interpreter, RAM, engines).
+- `PythonSetting.FLOOR` (`3.10`, one constant) and `PythonSetting.refusal(path)`: an interpreter under `Scripts` or `WindowsApps` is refused in words. drishti-api surface: `PythonSetting.FLOOR` and `PythonSetting.refusal(String)` added.
+- Run now of a data feed and the interpreter checks of a locked environment (`Environments`) run as `Supervisor.job` (isolated interpreter, clean environment, a temporary folder under the job's work folder, bounded). `ProcessBuilder` leaves `DataFeeds` and `Environments`: `mk-g4` 4 to 2. Changes you can see: Run now's answer no longer names a `pid` (the console shows it only when present); a feed run is stopped after 6 h and ends with the server's stop; the run gets `--data-dir` (not `DRISHTI_DATA_DIR`) and no proxy variables; an interpreter named other than `python`, `python3` or `python3.N` is refused by the supervisor in words, and an interpreter's `PYTHONPATH` is not read (a check runs isolated: use an interpreter whose own site folders hold the libraries).
+- One interpreter: `compute.python` (compute.yaml) and `drishti.feeds.python` / `DRISHTI_FEEDS_PYTHON` are retired. Compute, environments and feeds use the interpreter of `drishti.python` (`DRISHTI_PYTHON`) through the one shared supervisor (no second supervisor anywhere). A site that still sets either key stops the start, naming the key and "use drishti.python". Engine workers are keyed by engine id and start (`<id>#<n>`) at the supervisor: a late release of an old generation never stops a newer one's workers. With no `drishti.python`, the one resolver (`PythonSetting.interpreter`) gives the PATH's Python (`python3`, `python` on Windows), as compute.yaml documented. The supervisor accepts `python`, `python3` and `python3.N`, with `.exe` and in any case (the engine library's check).
+- `HostedEngine` hands its pure rules (audit parameters, trigger watches, moved inputs, durations) to `EngineRules` (no behaviour change; the file is back under the line cap).
+- Tests: `WorkersSeamWiredTest`, `WorkerSupervisorBeanTest`, `DataFeedsJobTest`, `EnvironmentsJobTest`, `PythonSettingTest` (floor, Scripts, WindowsApps).
+
+### Settings edits are override rows
+
+- An approved change in **Admin → Configuration** is now a row of `drishti_override` (scope `setting`, name `<area>/<key>`), the store the connector edits use, spread with the switches. Neither the server's nor the console's `application.local.yaml` is written any more: a setting resolves as the file's value replaced by the row in memory (below environment variables and `--arguments`), the server through the `switch ledger` property source read at start, the console through the `settings-overrides` of the server's installation answer. *In effect* says `override`.
+- **Reset** and **Earlier values** are proposals, through the same four eyes as any change (`/admin/settings/proposals/overrides/reset|restore` file a proposal of kind `reset` or `restore` with a reason; nothing changes until a second administrator approves it; the direct-apply path is gone); each step is audited. `POST /admin/settings/proposals/{id}/applied` is gone: an approval is applied by the server.
+- `SettingProposals` and `core/config_editor.py` left the operator-files guards' baselines, which are now empty.
+
 ## 2.9.11.i9b (2026-12-02)
 
 ### One Scope per context
@@ -24,21 +335,35 @@
 ### Carried to i9c
 
 - `RiskSpeedCheckTest`: the warm-repeat answer cache still misses on repeated headline asks (I9_SPLIT i9c 3a).
-- Item 3 rest: `facts_expr` onto Rachana-EL, the `javacmd` error base, the entity pages' templates.
+- Item 3 rest: `facts_expr` onto Rachana-EL and the entity pages' templates (the `javacmd` error base is done: `javacmd.ResolveError`, `tools/test_javacmd.py` J-T1/J-T2).
 - Item 4: the server lake maintenance API (`server/lakes/maintain`) replacing the console's lake maintenance.
 - Item 10: the SIMM page relook by the owner.
 - Item 11 (a to f): the listed i9b follow-ups.
 - Heap pressure with every server test in one JVM fork (10 `DRS-9502` in a single-fork banking-service run).
-- Demo documents are loaded lazily.
 
 ### The memory budget no longer holds itself
 
 - A squeeze no longer starts a sleeping thread per collection: the minute's restore is done by the periodic rebalance (or the next reading under the line), at most one squeeze starts a minute, on one short-lived thread (the engines' yield runs inside it; nothing waits on the JVM's Notification Thread). `MemoryBudget` is closeable (listeners removed, engines and pools dropped), and `Signals` removes its collector listener on close, so a closed context's budget and engine host are collectable.
 
+### Module executors (MK-6)
+
+- The kernel API (0.7) gives every module `ModuleExecutors`: named, bounded pools, per-task virtual threads, a scheduler and fork-join pools, stopped when the module stops. Conformance has a fifteenth check, C15: a module that makes a thread itself is refused. Banking, market data and trading systems use the executors; they need kernel API 0.7 or later.
+
+### Memory governor (levels 1 to 4)
+
+- Each further reading over `squeeze-at` climbs a ladder (squeeze; idle sessions closed; new session opens refused for a minute with `ENG-5002`; the heaviest request cancelled), and each minute without one falls a level. The Caches page shows `governor: level, since, last`. An out-of-memory quarantine closes idle sessions once.
+- `drishti.engine-lib.request-alloc-mb` (default 0: none) bounds the megabytes one engine request may allocate on its ask thread: the host's watch tick (the existing `drishti-engine-watch` scheduler, no new thread) cancels a request past it and its caller gets `ENG-5002` with the figure. Level 4 reads the same per-thread counter. The ceiling is one host setting for every engine; a per-engine `limits.request-alloc-mb` waits for the engine library.
+
 ### Derived pages on disk by default
 
 - The `derived` connector's `store` now defaults to `disk` (was `heap`): the grouped pages of the gleif, us-equities, world-economy, counterparty-risk and market-risk packs no longer sit in the heap as `DataNode` trees; each group's totals stay in the heap and its members' rows go to a sorted store under `<data dir>/derived/<connector>`. A connector may still say `store: heap`. Search on `store: disk` reads the group's totals and builds no page. A row decimal is kept as the double it is on disk, so a page is the same on either store. The Caches page shows `nodes` for a connector that holds its pages in the heap.
 - Derived pages a previous run left on disk are served again at start only once their data's version is found current; pages of other data (or of a source that cannot say its version) are rebuilt first, so a restart never answers from old pages for new data.
+
+### The engines' answers: a cold engine is no longer starved
+
+- The answers' total is always split in full among the engines on (the remainder was dropped when every engine was cold), and an answer refused as
+  too heavy for its engine's share counts as demand with an immediate rebalance, so the date index is kept after its first refusal instead of being
+  rebuilt on every request. No setting or budget changes.
 
 ### Lane servers no longer outlive a pytest run
 

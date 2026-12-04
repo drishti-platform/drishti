@@ -16,6 +16,17 @@ rachana: 1.2
 sutra: exposure-profile
 version: 1
 description: An area chart of expected and potential future exposure over tenor, with a limit line.
+doc:
+  summary: "An area chart of expected and potential future exposure over tenor, with a limit line."
+  description: "An area chart of expected and potential future exposure over tenor, with a limit line. The panels are: Exposure profile (USD) (chart)."
+  category: "Exposure"
+  tags: ["exposure", "chart"]
+  use-when: "You have one exposure (its id, or a link from another screen) and want to read it in full: an area chart of expected and potential future exposure over tenor, with a limit line."
+  avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
+  data:
+    in-words: "One exposure record (kind exposure); the page reads NETTING_SET, PROFILE, LIMIT."
+  keywords: ["exposure"]
+  since: "2.9.11"
 match: { kind: exposure }
 title: { pill: "Exposure · ${$.NETTING_SET}", id: $.NETTING_SET }
 panels:

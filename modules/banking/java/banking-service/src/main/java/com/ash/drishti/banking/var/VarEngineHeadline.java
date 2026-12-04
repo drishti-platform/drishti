@@ -943,7 +943,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         if (svc == null || total <= svc.props().maxParts()) {
             return null;
         }
-        VarService.Scoped s = svc.scoped(p, partScope(res), date, currency);
+        VarService.Scoped s = hostScoped(svc, p, partScope(res), date, currency);
         com.ash.drishti.banking.compute.var.VarBook b = s.date().book();
         List<int[]> runs = VarPartTotals.positionRuns(b, s.set());
         if (runs.size() != total) {
@@ -1080,7 +1080,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
         if (res.node() == null && res.trade() >= 0) {                   // a trade has no parts
             return new HostPositions(List.of(), List.of());
         }
-        VarService.Scoped s = svc.scoped(p, partScope(res), date, currency);
+        VarService.Scoped s = hostScoped(svc, p, partScope(res), date, currency);
         if (terms && res.node() == null && new VarSelection(svc).byTerms(p, s)) {   // an expression of two or more terms: its parts are the terms
             return termParts(p, svc, book, res, s, date, currency);
         }
@@ -1122,7 +1122,7 @@ abstract class VarEngineHeadline extends VarEngineAsk {
      * each one's row in the engine's index; empty for a viewer who sees the position in aggregate only.
      */
     HostPositions hostTrades(Principal p, VarService svc, EngineScopeBook book, ScopeResolver.Resolution res, LocalDate date, String currency) {
-        VarService.Scoped s = svc.scoped(p, partScope(res), date, currency);
+        VarService.Scoped s = hostScoped(svc, p, partScope(res), date, currency);
         if (!s.view().seesPositions(s.set())) {
             return new HostPositions(List.of(), List.of());
         }
@@ -1188,6 +1188,22 @@ abstract class VarEngineHeadline extends VarEngineAsk {
             rows.add(ordinals(mine));
         }
         return new HostPositions(parts, rows);
+    }
+
+    /**
+     * The host's scoped data of {@code date} for listing the engine's parts (positions, trades, terms) by the host's keys. The host answers a
+     * date whose inputs it refuses (DRS-5203: vectors of a scenario set beside the date's set, two runs on one date) from the date before,
+     * with a warning; the engine's index is the asked date's. Keys of one date are never looked up in the other's index (a position of the
+     * day before is "not in the engine" though nothing is missing): refused here with the host's own reason (VAR_INCONSISTENT_DATE).
+     */
+    static VarService.Scoped hostScoped(VarService svc, Principal p, String scope, LocalDate date, String currency) {
+        VarService.Scoped s = svc.scoped(p, scope, date, currency);
+        if (date != null && !date.equals(s.date().date())) {
+            throw new DrishtiException(ErrorCode.VAR_INCONSISTENT_DATE, "the parts of " + scope + " on " + date + " are not listed: the host "
+                    + "answers " + date + " from " + s.date().date() + " (" + String.join("; ", s.date().warnings()) + "), the engine "
+                    + ENGINE + " from " + date + ": the date's inputs need fixing first");
+        }
+        return s;
     }
 
     /** The in-tree scope text of a resolution whose parts are positions: a node's id, else its canonical form (an ad-hoc scope). */

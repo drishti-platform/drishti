@@ -17,6 +17,7 @@ package com.ash.drishti.server.nativelib;
 
 import com.ash.drishti.compute.linalg.Blas;
 import com.ash.drishti.server.net.DigestService;
+import com.ash.engine.host.process.Supervisor;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.MultiGauge;
 import io.micrometer.core.instrument.Tags;
@@ -64,7 +65,17 @@ public class NativeLibraries {
     private volatile DigestService digests;
     private Runnable unlisten = () -> { };
 
+    private final BlasProbeRunner prober;
+    private final String probeKey;
+    private final Blas.Settings blasSettings;
+
+    /** No supervisor: the library binds in this process at once (a tool, a test). */
     public NativeLibraries(Environment env, ObjectProvider<MeterRegistry> registry) {
+        this(env, registry, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public NativeLibraries(Environment env, ObjectProvider<MeterRegistry> registry, ObjectProvider<Supervisor> supervisor) {
         String mode = env.getProperty("drishti.native.blas.mode", "auto");
         this.unknownMode = Blas.Mode.known(mode) ? null : mode;
         String dataDir = env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data());
@@ -78,9 +89,17 @@ public class NativeLibraries {
             Blas.switchToJava("switched off in Admin -> Engines" + (by.isBlank() ? "" : " by " + by) + (at.isBlank() ? "" : " at " + at)
                     + " (config/engines/openblas.yaml)");
         }
+        this.blasSettings = settings;
+        String entry = probeEntry(env);                                // refused outside the test profile, whether or not a child runs
+        Supervisor jobs = supervisor == null ? null : supervisor.getIfAvailable();
+        boolean child = jobs != null && settings.mode() == Blas.Mode.AUTO && "child".equalsIgnoreCase(env.getProperty("drishti.native.probe", "child"))
+                && Blas.adminJava() == null && com.ash.drishti.compute.linalg.BlasProbe.supported();
+        this.prober = child ? new BlasProbeRunner(jobs, settings.cacheDir(), entry, Duration.ofSeconds(60),
+                List.of(settings.cacheDir().toString(), String.valueOf(settings.maxCallBytes()), String.valueOf(settings.maxNativeBytes()))) : null;
+        this.probeKey = child ? com.ash.drishti.compute.linalg.BlasProbe.key(settings) : null;
         Blas.Status s;
         try {
-            s = Blas.bind(settings);
+            s = prober == null ? Blas.bind(settings) : bindAfterProbe(settings);
         } catch (RuntimeException | LinkageError e) {                   // Blas never throws; this is the last guard of "never stops the server"
             LOG.warn("BLAS: binding failed unexpectedly, the Java path serves: {}", e.toString());
             s = Blas.status();
@@ -107,6 +126,60 @@ public class NativeLibraries {
                     .register(r);
             gauges();
         }
+    }
+
+    /**
+     * The child's main class: {@link BlasProbeRunner#ENTRY}. {@code drishti.native.probe-entry} is a test-only property (the fault drill's
+     * dying probe): honoured only in the Spring profile {@code test}, and it refuses the start anywhere else, so it can never point a real server's child elsewhere.
+     */
+    static String probeEntry(Environment env) {
+        String entry = env.getProperty("drishti.native.probe-entry", "").strip();
+        if (entry.isEmpty()) {
+            return BlasProbeRunner.ENTRY;
+        }
+        if (!env.acceptsProfiles(org.springframework.core.env.Profiles.of("test"))) {
+            throw new IllegalStateException("Drishti will not start: drishti.native.probe-entry is a test-only setting and is refused outside the test profile. "
+                    + "Fix: remove drishti.native.probe-entry (DRISHTI_NATIVE_PROBE_ENTRY)");
+        }
+        return entry;
+    }
+
+    /** MK-7: Java now; native when the child's verdict (cached or fresh) says the library survived. Returns the status of this moment. */
+    private Blas.Status bindAfterProbe(Blas.Settings settings) {
+        prober.bind(probeKey, new BlasProbeRunner.Linkage() {
+            @Override
+            public void java(String reason) {
+                Blas.javaBecause(settings, reason);
+            }
+
+            @Override
+            public String nativeNow() {
+                return Blas.switchToNative();
+            }
+        }, this::probed);
+        return Blas.status();
+    }
+
+    /** The probe ended on its thread: the log (banner on a failure), the meters and the digest follow the status. */
+    private void probed() {
+        Blas.Status s = Blas.status();
+        say(s);
+        gauges();
+        DigestService d = digests;
+        if (d != null) {
+            d.announce();
+        }
+    }
+
+    /**
+     * An administrator switches OpenBLAS on (OpenBlasEngine): when no verdict fits this library, CPU and JVM, the child proves it first, here
+     * and now; null when native may be bound, else the words.
+     */
+    String proveForSwitchOn() {
+        if (prober == null || prober.fit(probeKey) == BlasProbeRunner.Fit.OK) {
+            return null;
+        }
+        return prober.probe(probeKey);
     }
 
     /** The context closed: its trip listener leaves the process-wide list (it reaches the digests, the net and the whole context). */

@@ -176,6 +176,8 @@ class FakeBackend:
         under test never answers 500 to its own bell (each one logged a long traceback)."""
         tables = self.__dict__.setdefault("live_tables", {})
         bare = path.partition("?")[0]
+        if bare.startswith("/genui/"):                     # GenUI is off as shipped (drishti.genui.enabled): the routes are absent; a test that needs it serves them
+            raise BackendError(404, "DRS-404", "not found")
         name = bare.split("/")[3] if bare.startswith("/rdp/tables/") and len(bare.split("/")) > 3 else ""
         if method == "POST" and bare.endswith("/query") and name in tables:    # a table the stand-in made (live_query, live_kind): a page of it
             page, body = tables[name]["page"], kw.get("json") or {}
@@ -1388,6 +1390,8 @@ def forget_backend_answers(app) -> None:
     st.user_settings._cache.clear()
     st.calc._allowed.clear()
     st.business_dates._cache.clear()
+    st.genui_switch = {}                 # whether the server serves GenUI (core/genui.py)
+    st.genui_ask_switch = {}             # whether Ask is available as well (core/genui.py)
     for name in ("designer_aliases", "designer_migrated"):
         if getattr(st, name, None) is not None:
             getattr(st, name).clear()

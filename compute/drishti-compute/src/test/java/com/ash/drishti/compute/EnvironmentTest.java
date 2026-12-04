@@ -139,34 +139,47 @@ class EnvironmentTest {
                 Files.write(to, z.readAllBytes());
             }
         }
-        Path py = dir.resolve("owners-python");
-        Files.writeString(py, "#!/bin/sh\nPYTHONPATH=\"" + libs + "${PYTHONPATH:+:$PYTHONPATH}\" exec \"" + TestCompute.python() + "\" \"$@\"\n");
+        Files.createDirectories(dir.resolve("owners-bin"));
+        Path py = dir.resolve("owners-bin").resolve("python3");                 // the owner's interpreter as he configured it, seeing his libraries (a script: no environment is made)
+        // the supervisor starts Python isolated (-I: no PYTHONPATH); the script lets the owner's own folder through (-s keeps his user site off)
+        Files.writeString(py, "#!/bin/bash\nargs=()\nfor a in \"$@\"; do\n  [ \"$a\" = -I ] && a=-s\n  args+=(\"$a\")\ndone\n"
+                + "PYTHONPATH='" + libs + "' exec '" + configuredPython() + "' \"${args[@]}\"\n");
         assertThat(py.toFile().setExecutable(true)).isTrue();
         return py.toString();
+    }
+
+    /** The interpreter the owner configures ({@code -Ddrishti.compute.test.python} or {@code DRISHTI_PYTHON}); null when he set none. */
+    private static String configuredPython() {
+        String p = System.getProperty("drishti.compute.test.python");
+        if (p == null || p.isBlank()) {
+            p = System.getenv("DRISHTI_PYTHON");
+        }
+        return p == null || p.isBlank() ? null : p;
     }
 
     private ComputeSettings settingsWith(String python) {
         return TestCompute.settings(dir, """
                 compute:
                   enabled: true
-                  python: "%s"
                   pools:
                     risk:
                       engines: [demo_pkg.engine:DemoEngine]
                       workers: { min: 0, max: 2 }
                       environment: { python: "%s", lock: risk.lock, index: shipped }
-                """.formatted(python, version));
+                """.formatted(version)).withPython(python);
     }
 
     @Test
     void anApprovedEnvironmentIsCheckedNeverInstalledAndRunsTheOwnersOwnLibrary() throws Exception {
         assumeTrue(!TestCompute.WINDOWS, "a POSIX script stands for the owner's interpreter");
+        assumeTrue(configuredPython() != null && TestCompute.python() != null,
+                "no interpreter configured: set DRISHTI_PYTHON (or -Ddrishti.compute.test.python) to a Python 3.10+; no environment is made for it");
         byte[] w = wheel(42);
         ship(w, w);
         String python = ownersPython(w);
         Approvals approvals = new Approvals(new ApprovalStore.Memory(), null, Clock.systemUTC(), 0);
         ComputeSettings s = settingsWith(python);
-        try (ComputeService c = new ComputeService(s, "test", dir, approvals, PeerTransport.NONE).start()) {
+        try (ComputeService c = new ComputeService(s, "test", dir, approvals, PeerTransport.NONE, TestCompute.jobs(s)).start()) {
             ComputeRequest req = ComputeRequest.on("risk", "value", "asha").build();
             assertThatThrownBy(() -> c.run(req)).isInstanceOfSatisfying(ComputeException.class, e -> {
                 assertThat(e.code()).isEqualTo(ComputeException.Code.REFUSED);
@@ -188,7 +201,7 @@ class EnvironmentTest {
             assertThat(String.valueOf(r.rows().get(0).get("file"))).startsWith(dir.resolve("owner-libs").toString());   // the owner's own
             assertThat(c.build("risk", "admin1").reused()).isTrue();
             ReadOnly.delete(dir.resolve("owner-libs").resolve("demo_pkg-1.0.0.dist-info"));       // the owner removed it since
-            try (ComputeService fresh = new ComputeService(s, "test", dir, approvals, PeerTransport.NONE).start()) {
+            try (ComputeService fresh = new ComputeService(s, "test", dir, approvals, PeerTransport.NONE, TestCompute.jobs(s)).start()) {
                 assertThatThrownBy(() -> fresh.run(req)).isInstanceOfSatisfying(ComputeException.class, e -> {
                     assertThat(e.code()).isEqualTo(ComputeException.Code.REFUSED);
                     assertThat(e.getMessage()).contains("lacks demo-pkg==1.0.0 (not installed)").contains("Drishti installs nothing")
@@ -204,7 +217,7 @@ class EnvironmentTest {
         ship(w, w);
         Approvals approvals = new Approvals(new ApprovalStore.Memory(), null, Clock.systemUTC(), 0);
         ComputeSettings s = settings(null);
-        try (ComputeService c = new ComputeService(s, "test", dir, approvals, PeerTransport.NONE).start()) {
+        try (ComputeService c = new ComputeService(s, "test", dir, approvals, PeerTransport.NONE, TestCompute.jobs(s)).start()) {
             approvals.approve(approvals.recent(5).get(0).id(), "admin1", "ok");
             assertThatThrownBy(() -> c.build("risk", "admin1")).isInstanceOfSatisfying(ComputeException.class, e -> {
                 assertThat(e.getMessage()).contains("lacks demo-pkg==1.0.0 (not installed)").contains("Drishti installs nothing")

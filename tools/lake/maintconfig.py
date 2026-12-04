@@ -14,7 +14,7 @@
 
 """The lake-maintenance YAML (one file for ``drishti.py lake maintain --config`` and Admin → Lakes) and the history of runs.
 
-    schedule: {at: "02:30", zone: America/New_York}      # --daemon with no schedules: every table once a day at this time
+    schedule: {zone: America/New_York}                    # the zone the schedules' times and the retention's "today" are read in
     history: data/lakes/maintenance-history.jsonl         # optional; default <data>/lakes/maintenance-history.jsonl
     lakes:
       - root: data/delta
@@ -206,7 +206,7 @@ def history_path(config: dict, data: pathlib.Path | None = None) -> pathlib.Path
 
 
 def state_path(config: dict, data: pathlib.Path | None = None) -> pathlib.Path:
-    """What the schedules last did (lake maintain --daemon and the console share it), beside the history."""
+    """What the schedules last did (the server's lake maintenance keeps it), beside the history."""
     return history_path(config, data).parent / "maintenance-schedule-state.json"
 
 

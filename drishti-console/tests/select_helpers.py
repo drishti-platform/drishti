@@ -87,8 +87,15 @@ def _pick(locator, value=None, label=None, index=None):
     """Opens the Select under locator (or beside the hidden input it names) and clicks the option whose value or label is asked (a
     list: any of them)."""
     want = _want(value, label, index)
-    el = locator.element_handle().evaluate_handle(TARGET).as_element()
-    el.query_selector(".di-select-control").click()
+    for attempt in range(4):        # the widget may redraw between finding it and clicking it: find it again (a held handle goes stale)
+        el = locator.element_handle().evaluate_handle(TARGET).as_element()
+        try:
+            el.query_selector(".di-select-control").click()
+            break
+        except Exception as e:      # noqa: BLE001 - playwright's Error, or the control gone with the old node
+            if attempt == 3 or not ("not attached" in str(e) or "NoneType" in str(e)):
+                raise
+            locator.page.wait_for_timeout(200)
     page = locator.page
     page.wait_for_selector(".di-select-pop [role=listbox]")
     i = el.evaluate(OPTION_AT, want)

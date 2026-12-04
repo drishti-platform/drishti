@@ -43,6 +43,8 @@ import org.springframework.core.env.StandardEnvironment;
  * <ul>
  * <li>it holds {@code drishti.engines.<id>.enabled} for this node's entries, else the entries for every node, so every reader of an
  * engine's switch sees the ledger with no change;</li>
+ * <li>it holds the settings Admin overrode (rows of {@code drishti_override}, scope {@code setting}, areas server and engines): the
+ * file's value replaced in memory, nothing written;</li>
  * <li>it holds {@code drishti.sources.connectors.<name>.enabled} for the connectors the ledger switches, but only for a connector some
  * file or pack defines (its {@code plugin} is set below), so an entry of a connector since removed defines nothing;</li>
  * <li>it sits below the command line, the system properties and the environment variables (a launch setting overrides the ledger,
@@ -73,13 +75,20 @@ public final class SwitchLedgerBoot implements EnvironmentPostProcessor, Ordered
         }
 
         LedgerSource(SwitchSnapshot snapshot, MutablePropertySources sources) {
-            super(SOURCE, Map.copyOf(snapshot.engineSettings()));
+            super(SOURCE, withSettings(snapshot));
             this.snapshot = snapshot;
             this.sources = sources;
             Map<String, Object> c = new TreeMap<>();
             snapshot.entries().stream().filter(e -> SwitchSnapshot.CONNECTOR.equals(e.scope()) && SwitchSnapshot.EVERYONE.equals(e.grantee()) && !e.reset())
                     .forEach(e -> c.put(CONNECTORS + e.name() + ENABLED, e.on().toString()));
             this.connectors = Map.copyOf(c);
+        }
+
+        /** The settings Admin overrode (area server, engines), then the engine switches: a switch of the ledger wins over a setting row. */
+        private static Map<String, Object> withSettings(SwitchSnapshot snapshot) {
+            Map<String, Object> m = new TreeMap<>(snapshot.settingOverrides("server", "engines"));
+            m.putAll(snapshot.engineSettings());
+            return Map.copyOf(m);
         }
 
         @Override

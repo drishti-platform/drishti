@@ -57,11 +57,7 @@ final class VarOfficial implements AutoCloseable {
     private final VarViews views;
     private final VarPublisher publisher;
     /** One capture at a time, off the request and the load threads. */
-    private final ExecutorService runner = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "drishti-var-official");
-        t.setDaemon(true);
-        return t;
-    });
+    private final ExecutorService runner;
     private final ReentrantLock lock = new ReentrantLock();
     /** The backtest's confidences (drishti.regulatory.backtesting.confidences): each other than the official one kept as {@code varAt}. */
     private volatile List<Double> backtestConfidences = List.of(0.975);
@@ -81,7 +77,8 @@ final class VarOfficial implements AutoCloseable {
         this.published = r == null ? kind -> { } : r;
     }
 
-    VarOfficial(VarService svc, VarViews views, VarPublisher publisher) {
+    VarOfficial(VarService svc, VarViews views, VarPublisher publisher, com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
+        this.runner = executors.pool("var-official", 1);
         this.svc = svc;
         this.views = views;
         this.publisher = publisher;

@@ -88,12 +88,13 @@ class PythonRunsTest {
         Files.writeString(config.resolve("locks/python.lock"), lock);
         @SuppressWarnings("unchecked")
         Map<String, Object> doc = new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory()).readValue(yaml, Map.class);
-        ComputeSettings s = ComputeSettings.parse(doc, tmp.resolve("data"), "", UnaryOperator.identity(), "test");
-        return new ComputeService(s, "test", config, new Approvals(new ApprovalStore.Memory(), null, Clock.systemUTC(), 0), PeerTransport.NONE).start();
+        ComputeSettings s = ComputeSettings.parse(doc, tmp.resolve("data"), "", UnaryOperator.identity(), "test").withPython(python());
+        return new ComputeService(s, "test", config, new Approvals(new ApprovalStore.Memory(), null, Clock.systemUTC(), 0), PeerTransport.NONE,
+                new com.ash.engine.host.process.Supervisor(tmp.resolve("jobs"), com.ash.engine.host.process.Supervisor.Os.current(), python())).start();
     }
 
     static String pool(String python, String isolation) {
-        return "compute:\n  enabled: true\n  python: \"" + python + "\"\n  pools:\n    python:\n      engines: [drishti_compute.items:ItemsEngine]\n"
+        return "compute:\n  enabled: true\n  pools:\n    python:\n      engines: [drishti_compute.items:ItemsEngine]\n"
                 + "      workers: { min: 0, max: 2 }\n      mode: fork\n      memory: 8GB\n      cpu-seconds: 60\n      isolation: " + isolation + "\n      timeout: 60s\n";
     }
 

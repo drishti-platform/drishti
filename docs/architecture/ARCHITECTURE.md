@@ -2573,7 +2573,7 @@ no-network, Landlock and refusal tests), `ComputePoolTest` (crash, loop, limits,
 
 ### 29.5 The locked environment and the lock file
 
-A pool's `environment` is either `system` (the site's interpreter, `compute.python`, and the SDK) or a **locked environment**
+A pool's `environment` is either `system` (the site's interpreter, `drishti.python`, and the SDK) or a **locked environment**
 `{ python, lock, index }`.
 
 * **The lock file** pins every package of the environment, transitive ones included, to one version with the sha256 of each of its

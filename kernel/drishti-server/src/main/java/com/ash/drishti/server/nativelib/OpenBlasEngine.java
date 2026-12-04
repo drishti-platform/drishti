@@ -57,7 +57,10 @@ public class OpenBlasEngine implements ComputeEngine {
         if (Blas.adminJava() == null) {
             return;
         }
-        String refused = Blas.switchToNative();
+        String refused = nativeLibraries.proveForSwitchOn();             // MK-7: a child proves the library first when no verdict fits
+        if (refused == null) {
+            refused = Blas.switchToNative();
+        }
         if (refused != null) {
             throw new IllegalStateException(refused);
         }

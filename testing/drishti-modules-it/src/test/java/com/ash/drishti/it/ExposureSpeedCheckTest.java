@@ -254,7 +254,7 @@ class ExposureSpeedCheckTest {
         assertThat(sets).as("netting sets with paths").isNotEmpty();
         assertThat(differ).as("figures that differ between the paths").isEmpty();
         if (Boolean.parseBoolean(System.getProperty("speed.bars", "true"))) {
-            assertThat(missed).as("the D3 bars (owner 2026-11-29; missed: CCR stays in-tree, exposure.route and simm.route are not flipped)").isEmpty();
+            assertThat(missed).as("the D3 bars (owner 2026-11-29; missed: the exposure and SIMM routes are engine by default in config/engines/*.yaml, CCR's other outputs stay in-tree)").isEmpty();
         }
     }
 
@@ -268,10 +268,11 @@ class ExposureSpeedCheckTest {
     static final double BAR_RATIO = Double.parseDouble(System.getProperty("speed.bar.ratio", "2.0"));
 
     /**
-     * The SIMM total p50 the owner accepted on the engine whatever the in-tree time (2026-11-30, i9a: engine 20 ms against in-tree 7 ms at
-     * the 10K lake, "20 ms is ok"; i9b's engine and heap review looks at SIMM speed again). Above it the 2x bar applies as before.
+     * The SIMM total p50 the owner accepted on the engine, as an absolute ceiling whatever the in-tree time (2026-11-30, i9a: 20 ms at the
+     * 10K lake; 2026-12-04, i9c: the engine route's 31 to 38 ms against in-tree 11 to 12 ms). It replaces the 2x bar for SIMM.
+     * owner 2026-12-04: SIMM engine p50 <= 45 ms accepted (quiet 31-38 ms); speed work in i9d
      */
-    static final long SIMM_ACCEPTED_MS = Long.getLong("speed.simm.accepted-ms", 25);
+    static final long SIMM_ACCEPTED_MS = Long.getLong("speed.simm.accepted-ms", 45);
     static final long BAR_SLACK_MS = 5;
 
     /** The bars (plan I9A_ANALYSIS section 4, decision D3) against the numbers the run put in {@code out}; the words of each bar missed. */
@@ -286,9 +287,7 @@ class ExposureSpeedCheckTest {
                     + "refusal " + out.get("simm_first_refusal") + ")");
         } else {
             long simm = num(out, "simm_p50_ms_engine");
-            if (simm > SIMM_ACCEPTED_MS) {                              // owner 2026-11-30: a SIMM total of 20 ms on the engine is accepted
-                ratio(missed, "SIMM total p50", simm, num(out, "simm_p50_ms_in-tree"));
-            }
+            bar(missed, "SIMM total p50 (simm_p50_ms_engine, the accepted ceiling)", simm, SIMM_ACCEPTED_MS);
         }
         return missed;
     }

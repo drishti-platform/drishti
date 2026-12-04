@@ -41,8 +41,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The documents an administrator edits in Admin, kept in the Drishti database ({@code drishti_override}, every earlier text in
- * {@code drishti_override_log}): today the override of a connector (scope {@value #CONNECTOR}), what differs from its template and its site
- * file. The server never writes the operator's files; an edit is a row here, merged in memory over the layers below it.
+ * {@code drishti_override_log}): the override of a connector (scope {@value #CONNECTOR}), what differs from its template and its site
+ * file, and of a setting (scope {@value #SETTING}), what differs from the files' value. The server never writes the operator's files; an edit is a row here, merged in memory over the layers below it.
  *
  * <p>The machinery is the switch ledger's ({@link SwitchLedger}): a hybrid-logical-clock stamp and the node of each change, the newer by
  * (stamp, node) wins, a hash that gossips, a merge that writes the database before the snapshot every read uses moves, then tells the
@@ -52,14 +52,19 @@ public final class OverrideStore {
 
     /** A connector's override: the document is what differs from the connector's template and site file. */
     public static final String CONNECTOR = "connector";
-    private static final java.util.Set<String> SCOPES = java.util.Set.of(CONNECTOR);
+    /**
+     * A setting's override ({@code scope setting}): the name is {@code <area>/<key>} (area {@code server}, {@code engines} or {@code console}),
+     * the document the one-line value, {@code removed} a reset (the file's value is in force again).
+     */
+    public static final String SETTING = "setting";
+    private static final java.util.Set<String> SCOPES = java.util.Set.of(CONNECTOR, SETTING);
     /** How many earlier texts of a document are kept. */
     public static final int DEFAULT_KEEP = 50;
 
     /**
      * One document's newest state.
      *
-     * @param scope {@link #CONNECTOR}
+     * @param scope {@link #CONNECTOR} or {@link #SETTING}
      * @param name the connector's name
      * @param document the text; empty when {@code removed}, except that a deleted connector's says {@code hidden: true}
      * @param removed true when the override is withdrawn (a reset), or the connector is deleted (the document then says it)

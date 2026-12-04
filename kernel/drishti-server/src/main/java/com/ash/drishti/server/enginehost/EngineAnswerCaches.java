@@ -66,10 +66,16 @@ public class EngineAnswerCaches implements CacheReport.Owner, com.ash.drishti.se
             }
 
             @Override
+            public long unmet() {
+                return h.engines().stream().mapToLong(HostedEngine::unmet).sum();
+            }
+
+            @Override
             public void maximum(long bytes) {
                 h.answersMaximum(bytes);                                // split among the engines by their floors (heap review item 8)
             }
         });
+        h.onPressure(budget::rebalance);                                // a refused answer is demand: the pool is shared again at once (M1b)
     }
 
     @Override
@@ -88,11 +94,16 @@ public class EngineAnswerCaches implements CacheReport.Owner, com.ash.drishti.se
             misses += a[3];
             com.ash.engine.host.AnswerCache c = caches.get(e.id());
             each.put(e.id(), c == null ? Map.of("entries", a[0], "bytes", a[1], "hits", a[2], "misses", a[3])
-                    : Map.of("entries", a[0], "bytes", a[1], "hits", a[2], "misses", a[3], "maximum", c.maximum(), "evictions", c.evictions(),
-                            "oversized", c.oversized()));       // oversized: answers larger than its share
+                    : Map.ofEntries(Map.entry("entries", a[0]), Map.entry("bytes", a[1]), Map.entry("hits", a[2]), Map.entry("misses", a[3]),
+                            Map.entry("maximum", c.maximum()), Map.entry("evictions", c.evictions()),
+                            Map.entry("oversized", c.oversized()), Map.entry("unmet", e.unmet()),           // oversized: answers larger than its share
+                            Map.entry("mappedBytes", c.mappedBytes()), Map.entry("mappedEntries", c.mappedEntries()),
+                            Map.entry("spillFailures", h.spillFailures(e.id()))));
         }
         long evictions = caches.values().stream().mapToLong(com.ash.engine.host.AnswerCache::evictions).sum();
         each.put("evictions", evictions);
+        each.put("mappedBytes", h.answersMappedBytes());
+        each.put("mappedLimitBytes", h.answersMappedMaximum());
         each.put("oversized", caches.values().stream().mapToLong(com.ash.engine.host.AnswerCache::oversized).sum());
         long size = caches.values().stream().mapToLong(com.ash.engine.host.AnswerCache::size).sum();
         return List.of(new CacheReport(NAME, "engine", "Engines' answers by stamp and what modules shaped from them, a share an engine (specification 13 rule 6)",

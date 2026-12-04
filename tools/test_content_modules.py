@@ -95,7 +95,7 @@ def test_a_content_module_is_packed_and_passes_the_fourteen_checks(mid, tmp_path
     dmod = pack_module(MODULES / mid, tmp_path)
     r = drishti.run_module_cli(type("A", (), {})(), ["verify", str(dmod), "--conformance", "--with", *shipped_requirements(mid, tmp_path)], capture=True)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "all 14 conformance checks passed" in r.stdout
+    assert "all 15 conformance checks passed" in r.stdout
 
 
 def shipped_requirements(mid: str, tmp: Path) -> list[str]:

@@ -133,6 +133,10 @@ class EngineSlicesTest {
             assertThatThrownBy(() -> faulty.ask(FaultHome.ask("oom"), FaultHome.ANN)).isInstanceOfSatisfying(EngineException.class,
                     e -> assertThat(e.code()).isEqualTo("ENG-5027"));
             assertThat(pool.used()).as("the quarantined engine's 15 MB came back; the neighbour's stay").isEqualTo(2 * MB);
+            long until = System.nanoTime() + 10_000_000_000L;           // the release runs on the quarantined generation's own thread: the bytes first, the leave last
+            while (pool.members().size() > 1 && System.nanoTime() < until) {
+                Thread.sleep(20);
+            }
             assertThat(pool.members()).as("its budget left the pool").hasSize(1);
             assertThat(used(faulty)).isZero();
             neighbour.ask(hold(30 * MB), FaultHome.ANN);                 // the room it held is the neighbour's to borrow
@@ -183,5 +187,39 @@ class EngineSlicesTest {
         } finally {
             host.close();
         }
+    }
+
+    /**
+     * Lane P5: the seven engine files the build ships (Drishti Risk's market-risk and ccr, the five platform engines) name their floors as shares
+     * of the heap; with every one of the seven switched on they fit the engines pool (heap x (squeeze-at 0.85 - cache share 0.35 - in-flight
+     * share 0.25) = a quarter) at 1024m and at 1536m, so the host never writes its scaling line for the shipped files.
+     */
+    @Test
+    void theSevenShippedEngineFilesFitTheEnginesPoolAtOneAndAHalfGigabytesAndAt1024m() throws IOException {
+        String root = System.getProperty("lake.repo.root");       // anchored on lake.repo.root (TestPathsGuardTest), never the working folder
+        if (root == null) {
+            throw new IllegalStateException("lake.repo.root is not set: run the test through Maven (the root pom names it)");
+        }
+        Path folder = Path.of(root).resolve("config/engines").normalize();
+        java.util.regex.Pattern share = java.util.regex.Pattern.compile("(?m)^\\s+memory-share:\\s*([0-9.]+)");
+        java.util.Map<String, Double> shares = new java.util.TreeMap<>();
+        try (java.util.stream.Stream<Path> files = Files.list(folder)) {
+            for (Path f : files.filter(x -> x.getFileName().toString().endsWith(".yaml")).toList()) {
+                java.util.regex.Matcher m = share.matcher(Files.readString(f));
+                if (m.find()) {
+                    shares.put(f.getFileName().toString().replace(".yaml", ""), Double.parseDouble(m.group(1)));
+                }
+            }
+        }
+        assertThat(shares.keySet()).as("every file of the shipped engines that names a floor").containsExactly("capacity", "ccr", "genomics-workbench",
+                "indicators", "market-risk", "python", "query");
+        double sum = shares.values().stream().mapToDouble(Double::doubleValue).sum();
+        for (long heapMb : new long[] {1024, 1536}) {
+            long heap = heapMb * MB;
+            long pool = (long) (heap * (0.85 - 0.35 - 0.25));
+            long floors = shares.values().stream().mapToLong(v -> (long) (heap * v)).sum();
+            assertThat(floors).as("the seven floors at " + heapMb + "m (" + sum + " of the heap) against the engines pool of " + (pool >> 20) + " MB").isLessThanOrEqualTo(pool);
+        }
+        assertThat(shares.get("market-risk") + shares.get("ccr")).as("Risk's two keep their floors").isCloseTo(0.22, org.assertj.core.data.Offset.offset(1e-9));
     }
 }

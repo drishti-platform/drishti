@@ -135,6 +135,74 @@ final class LakeTableFigures {
         return out;
     }
 
+    /** The newest commits a table page lists. */
+    static final int COMMITS_SHOWN = 50;
+
+    /**
+     * The table log of the table at {@code location}, read through Drishti Lake's own store of its format ({@code TableStore.history},
+     * {@code protocol}, {@code properties}; Delta Kernel for Delta, Iceberg's snapshots and format version for Iceberg): {@code history} (newest
+     * {@link #COMMITS_SHOWN}: version, committed, operation, parameters, metrics, engine), {@code protocol} (applicable, reader and writer
+     * versions and features, and the store's words) and {@code properties}. A store without a table log, or a table not on this server's disk,
+     * answers in words ({@code protocol.words}) and an empty list; nothing here reads a data file.
+     */
+    static Map<String, Object> commits(String format, String location) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        List<Map<String, Object>> history = new ArrayList<>();
+        Map<String, Object> protocol = new LinkedHashMap<>();
+        Map<String, String> properties = new java.util.TreeMap<>();
+        out.put("history", history);
+        out.put("protocol", protocol);
+        out.put("properties", properties);
+        String fmt = format == null || format.isBlank() ? "delta" : format;
+        protocol.put("applicable", false);
+        if (location == null || location.contains("://")) {
+            protocol.put("words", "the table is not on this server's local disk: its log is read where it is");
+            return out;
+        }
+        Path folder = Path.of(location).toAbsolutePath().normalize();
+        if (!Files.isDirectory(folder) || folder.getParent() == null || folder.getParent().getParent() == null) {
+            protocol.put("words", "no table at " + folder);
+            return out;
+        }
+        try {
+            com.ash.lake.LakeRuntime runtime = com.ash.drishti.lakehost.DrishtiLake.runtime();
+            com.ash.lake.spi.TableStore store;
+            try {
+                store = com.ash.lake.load.Stores.of(runtime, fmt);
+            } catch (RuntimeException e) {
+                protocol.put("words", "the " + fmt + " store is not one this server reads: no commits, protocol or properties to show");
+                return out;
+            }
+            com.ash.lake.spi.TableRef ref = new com.ash.lake.spi.TableRef(folder.getParent().getParent().toString(),
+                    folder.getParent().getFileName().toString(), folder.getFileName().toString());
+            for (com.ash.lake.spi.TableCommit c : store.history(runtime, ref, COMMITS_SHOWN)) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("version", c.version());
+                m.put("committed", c.committed() == null ? null : c.committed().toString());
+                m.put("operation", c.operation());
+                m.put("parameters", c.parameters());
+                m.put("metrics", c.metrics());
+                m.put("engine", c.engine());
+                history.add(m);
+            }
+            com.ash.lake.spi.TableProtocol p = store.protocol(runtime, ref).orElse(null);
+            if (p != null) {
+                protocol.put("applicable", p.applicable());
+                protocol.put("readerVersion", p.applicable() ? p.readerVersion() : null);
+                protocol.put("writerVersion", p.applicable() ? p.writerVersion() : null);
+                protocol.put("readerFeatures", p.readerFeatures());
+                protocol.put("writerFeatures", p.writerFeatures());
+                protocol.put("words", p.words());
+            } else {
+                protocol.put("words", "the " + fmt + " store keeps no protocol");
+            }
+            properties.putAll(store.properties(runtime, ref));
+        } catch (IOException | RuntimeException e) {
+            protocol.put("words", "the log could not be read: " + String.valueOf(e.getMessage()));
+        }
+        return out;
+    }
+
     /** The newest {@code limit} loads of a table, from the lake root's run summaries ({@code _drishti-lake/runs/*.json}); newest first. */
     static List<Map<String, Object>> loads(Path root, String domain, String kind, int limit) {
         List<Map<String, Object>> out = new ArrayList<>();

@@ -106,6 +106,10 @@ gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/engines/EngineA
 delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/explain/NumberExplainController.java	gate in a called service: prove in the i10 matrix test
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/feeds/DataFeedsController.java	
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/flight/DataOutController.java	
+none	kernel/drishti-server/src/main/java/com/ash/drishti/server/genui/GenUiController.java	no row of data: fragment names and shapes only, filtered per caller by GenUiVisibility (pack and module switches, the caller's kinds)
+none	kernel/drishti-server/src/main/java/com/ash/drishti/server/genui/GenUiDataController.java	no row of data: table names, columns and the contract's words as the caller sees them (GenUiLiveData: entitlement, hidden-for, masks) and the problems of a check; never a value
+delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/genui/GenUiBoardController.java	GET /boards/{id}/view carries table rows and entity lists as the reader: GenUiBoardView builds the ViewModel through ViewPipeline as the reader (Entitlements.viewer, restrict); every other route is the Sutra text, hash and table names of its author only (owner check)
+none	kernel/drishti-server/src/main/java/com/ash/drishti/server/genui/GenUiAskController.java	no row of data: the Ask loop sends the model names and shapes only (GenUiTables, the catalogue) as the caller, checks and stores a board of the caller own (GenUiCheck, GenUiBoards); rows are read by the viewer through the ordinary views
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/home/HomeController.java	
 delegated	kernel/drishti-server/src/main/java/com/ash/drishti/server/kernelapi/OperationController.java	gate in a called service: prove in the i10 matrix test
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/layout/LayoutController.java	
@@ -155,4 +159,5 @@ gated	modules/genomics/java/genomics/src/main/java/org/helixlab/genomics/Genomic
 gated	modules/genomics/java/genomics/src/main/java/org/helixlab/genomics/ShowcaseController.java	
 none	modules/market-data/java/market-data-service/src/main/java/com/ash/drishti/marketdata/MarketLandingController.java	landing page
 none	modules/trading-systems/java/trading-service/src/main/java/com/ash/drishti/trading/TradingLandingController.java	landing page
+none	kernel/drishti-server/src/main/java/com/ash/drishti/server/lakes/maintain/LakeMaintenanceController.java	administrators only; settings, schedules and runs of lake maintenance, no row data
 gated	kernel/drishti-server/src/main/java/com/ash/drishti/server/memlake/LakeTablesController.java	

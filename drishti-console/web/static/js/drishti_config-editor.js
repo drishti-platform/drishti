@@ -63,6 +63,40 @@
     }, function () { err.textContent = 'The console could not be reached. Try again.'; err.hidden = false; });
   });
 
+  root.querySelectorAll('[data-reset]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var tr = b.closest('tr');
+      var reason = (window.prompt('Propose to reset ' + tr.dataset.key + '? The file\'s value is in force again once a second administrator approves. Why?', '') || '').trim();
+      if (!reason) { return; }
+      post(drishti_url('/admin/configuration/overrides/reset'), { area: tr.dataset.area, key: tr.dataset.key, reason: reason }).then(function (r) {
+        if (!r.ok) { say(why(r), true); return; }
+        say('Reset proposed: ' + tr.dataset.key + '. A second administrator approves it.');
+        window.location.reload();
+      }, function () { say('The console could not be reached. Try again.', true); });
+    });
+  });
+  root.querySelectorAll('[data-earlier]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var tr = b.closest('tr');
+      fetch(drishti_url('/admin/api/configuration/overrides/history?area=') + encodeURIComponent(tr.dataset.area) + '&key=' + encodeURIComponent(tr.dataset.key))
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j, status: r.status }; }); }).then(function (r) {
+          if (!r.ok) { say(why(r), true); return; }
+          var h = r.body.history || [];
+          if (!h.length) { say(tr.dataset.key + ' has no earlier override values.'); return; }
+          var lines = h.map(function (e, i) { return (i + 1) + ': ' + (e.reset ? '(reset: the file\'s value)' : e.value) + '  - ' + e.actor + ', ' + e.at; });
+          var n = parseInt(window.prompt('Propose putting which value back? Type its number.\n' + lines.join('\n'), '1') || '', 10);
+          if (!(n >= 1 && n <= h.length)) { return; }
+          var reason = (window.prompt('Why put it back? (the approver reads it)', '') || '').trim();
+          if (!reason) { return; }
+          post(drishti_url('/admin/configuration/overrides/restore'), { area: tr.dataset.area, key: tr.dataset.key, revision: h[n - 1].id, reason: reason }).then(function (r2) {
+            if (!r2.ok) { say(why(r2), true); return; }
+            say('Restore proposed: ' + tr.dataset.key + '. A second administrator approves it.');
+            window.location.reload();
+          });
+        }, function () { say('The console could not be reached. Try again.', true); });
+    });
+  });
+
   root.querySelectorAll('[data-decide]').forEach(function (b) {
     b.addEventListener('click', function () {
       var li = b.closest('[data-proposal]'), verb = b.dataset.decide, comment = '';

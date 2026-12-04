@@ -3,13 +3,14 @@
 # The size of each microkernel guard's baseline (GuardBaselinesNeverGrowTest): it only falls. Lower it when a baseline shrinks.
 mk-g1=1
 mk-g2=10
-mk-g4=4
+mk-g4 = 0
 mk-g5=5
 mk-g6=14
 mk-g7=2
-mk-g8=30
+mk-g8=5
 mk-g9=5
 mk-g10=2
 mk-g11=13
 mk-g12=9
 mk-g13=0
+sutra-doc=0

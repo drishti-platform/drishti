@@ -451,7 +451,7 @@ def test_one_date_open_shows_the_value_and_says_so(browser, smat_console):
     page = _page(ctx, smat_console)
     try:
         page.goto(smat_console + "/smat?id=POS-ONE&days=20", wait_until="load")
-        page.wait_for_function("(" + ROWS_JS + ")().sel >= 0")
+        page.wait_for_function("() => (" + ROWS_JS + ")().sel >= 0")
         page.wait_for_function(chart_ready("[data-sm-chart]"))
         assert chart(page, "[data-sm-chart]")["series"][0]["n"] == N and page.locator("[data-sm-one]").count() == 0   # its scenarios: a full chart
         page.locator("[data-sm-chart-view='dates']").click()

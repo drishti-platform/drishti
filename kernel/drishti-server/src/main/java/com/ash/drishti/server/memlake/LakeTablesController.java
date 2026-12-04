@@ -73,6 +73,9 @@ public class LakeTablesController {
                     } else {
                         m.put("loads", List.of());
                     }
+                    if (m.get("error") == null) {
+                        m.putAll(LakeTableFigures.commits(String.valueOf(m.get("format") == null ? lake.get("format") : m.get("format")), String.valueOf(m.get("location"))));
+                    }
                     return m;
                 }
             }
@@ -96,6 +99,42 @@ public class LakeTablesController {
             }
         }
         return Map.of("runs", out.subList(Math.max(0, out.size() - n), out.size()));
+    }
+
+    /**
+     * The tables of the lake files that sit on this server's disk, as lake maintenance reads them: each row as {@code GET …/tables} gives it
+     * plus {@code table} ({@code <domain>/<folder>}) and {@code root} (the folder above the domain, where the table sits). With {@code figures}
+     * false only the names and places are listed (no table log is read).
+     */
+    public static List<Map<String, Object>> localTables(boolean figures) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> lake : lakes()) {
+            for (Map<String, Object> t : tablesOf(lake)) {
+                Map<String, Object> m = figures ? row(lake, t, false) : placeOnly(lake, t);
+                Object loc = t.get("location");
+                if (loc != null && !String.valueOf(loc).contains("://") && m.get("domain") != null && m.get("folder") != null) {
+                    Path p = Path.of(String.valueOf(loc)).toAbsolutePath().normalize();
+                    m.put("table", m.get("domain") + "/" + m.get("folder"));
+                    m.put("root", p.getParent().getParent().toString());
+                    out.add(m);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static Map<String, Object> placeOnly(Map<String, Object> lake, Map<String, Object> t) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("lake", lake.get("lake"));
+        m.put("name", t.get("name"));
+        m.put("format", t.get("format"));
+        m.put("location", t.get("location"));
+        if (!Boolean.TRUE.equals(lake.get("in-memory")) && t.get("location") != null) {
+            Path loc = Path.of(String.valueOf(t.get("location")));
+            m.put("folder", loc.getFileName() == null ? null : loc.getFileName().toString());
+            m.put("domain", loc.getParent() == null || loc.getParent().getFileName() == null ? null : loc.getParent().getFileName().toString());
+        }
+        return m;
     }
 
     @SuppressWarnings("unchecked")

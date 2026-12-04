@@ -112,6 +112,8 @@
   function.FunctionProvider$Provided public java.util.function.Function<java.util.List<java.lang.Object>, java.lang.Object> com.ash.drishti.kernel.api.function.FunctionProvider$Provided.body()
   health.HealthFigures public abstract java.lang.Object com.ash.drishti.kernel.api.health.HealthFigures.value()
   health.HealthFigures public abstract java.lang.String com.ash.drishti.kernel.api.health.HealthFigures.key()
+  home.FactSource public abstract java.lang.Object com.ash.drishti.kernel.api.home.FactSource.get(com.ash.drishti.kernel.api.security.Principal,java.time.LocalDate,java.lang.String,java.util.Map<java.lang.String, java.lang.String>)
+  home.FactSource public abstract java.lang.String com.ash.drishti.kernel.api.home.FactSource.engine()
   home.HomeData$Change public double com.ash.drishti.kernel.api.home.HomeData$Change.change()
   home.HomeData$Change public final boolean com.ash.drishti.kernel.api.home.HomeData$Change.equals(java.lang.Object)
   home.HomeData$Change public final int com.ash.drishti.kernel.api.home.HomeData$Change.hashCode()
@@ -702,6 +704,10 @@
   services.LivePage public java.util.Map<java.lang.String, java.lang.Object> com.ash.drishti.kernel.api.services.LivePage.set()
   services.LivePage public long com.ash.drishti.kernel.api.services.LivePage.seq()
   services.LiveQueries public abstract com.ash.drishti.kernel.api.services.LivePage com.ash.drishti.kernel.api.services.LiveQueries.query(com.ash.drishti.kernel.api.services.Person,java.lang.String,int)
+  services.ModuleExecutors public abstract java.util.concurrent.ExecutorService com.ash.drishti.kernel.api.services.ModuleExecutors.perTask(java.lang.String)
+  services.ModuleExecutors public abstract java.util.concurrent.ExecutorService com.ash.drishti.kernel.api.services.ModuleExecutors.pool(java.lang.String,int)
+  services.ModuleExecutors public abstract java.util.concurrent.ForkJoinPool com.ash.drishti.kernel.api.services.ModuleExecutors.forkJoin(java.lang.String,int)
+  services.ModuleExecutors public abstract java.util.concurrent.ScheduledExecutorService com.ash.drishti.kernel.api.services.ModuleExecutors.scheduler(java.lang.String)
   services.Operation public abstract java.lang.String com.ash.drishti.kernel.api.services.Operation.rest()
   services.Operation public abstract java.lang.String com.ash.drishti.kernel.api.services.Operation.value()
   services.Operations public abstract <T> T com.ash.drishti.kernel.api.services.Operations.of(java.lang.String,java.lang.Class<T>)
@@ -806,6 +812,7 @@ explain.Explanation
 function.FunctionProvider
 function.FunctionProvider$Provided
 health.HealthFigures
+home.FactSource
 home.HomeData
 home.HomeData$Change
 home.HomeData$Driver
@@ -889,6 +896,7 @@ services.Kernel$Refused
 services.Lenses
 services.LivePage
 services.LiveQueries
+services.ModuleExecutors
 services.Operation
 services.Operations
 services.Person

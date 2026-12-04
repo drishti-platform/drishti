@@ -84,9 +84,12 @@ class RiskSpeedCheckTest {
         if (!Files.exists(vargen.resolve("LOADED"))) {
             run(folder.resolve("vargen.log"), System.getProperty("speed.python", "python3"), PackagedServer.REPO.resolve("tools/bench/vargen.py").toString(),
                     "--out", vargen.toString(), "--positions", Integer.toString(positions), "--portfolios", "300", "--dates", DATE, "--big-baskets", "0",
-                    "--kinds", "pnl-vector,scenario-set,var-limit");
-            Map<String, String> keys = Map.of("pnl-vector", "VECTOR_ID", "scenario-set", "SCENARIO_SET_ID", "var-limit", "LIMIT_ID");
-            for (String kind : List.of("scenario-set", "var-limit", "pnl-vector")) {
+                    "--kinds", "pnl-vector,var-limit");
+            // the date's scenario sets stay the shared lake's (its HS-509 of 509 days, the vectors' length, and its stress set): a load of
+            // scenario-set replaces the whole date and dropped the stress set whose scenario-PV rows the date keeps, a date the host
+            // refuses (DRS-5203) and answers from the day before while the engine answered the date (i9c drill: DRS-1022 on a leaf)
+            Map<String, String> keys = Map.of("pnl-vector", "VECTOR_ID", "var-limit", "LIMIT_ID");
+            for (String kind : List.of("var-limit", "pnl-vector")) {
                 run(folder.resolve("load-" + kind + ".log"), PackagedServer.lakePython(), PackagedServer.REPO.resolve("tools/drishti.py").toString(), "lake",
                         "build", "--from", vargen.resolve(kind).toString(), "--pack", PackagedServer.REPO.resolve("modules/banking/packs/market-risk").toString(),
                         "--connector", "risk-store", "--kind", kind, "--key", keys.get(kind), "--mode", "overwrite-dates", "--lake",
@@ -184,9 +187,15 @@ class RiskSpeedCheckTest {
         out.put("rss_mb_start", rssMb());
         out.put("engine_card_start", card());
         long t0 = System.nanoTime();                                       // the cold open of each path: nothing opened the date before
-        server.get(headline("MGMT~BANK", "in-tree"));
+        JsonNode bank = server.get(headline("MGMT~BANK", "in-tree"));
         out.put("open_in_tree_ms", (System.nanoTime() - t0) / 1_000_000);
         out.put("rss_mb_after_in_tree_open", rssMb());
+        // both paths answer the date asked: a host that refused the date (its inputs) answers the day before, never compared with the
+        // engine's date (figures and parts of two dates)
+        if (!DATE.equals(bank.path("businessDate").asText())) {
+            throw new AssertionError("the in-tree path answers " + bank.path("businessDate").asText() + " for " + DATE + ": "
+                    + bank.path("warnings") + " (the speed lake's inputs of the date)");
+        }
         long[] c0 = answers();
         t0 = System.nanoTime();
         server.get(headline("MGMT~BANK", "engine"));

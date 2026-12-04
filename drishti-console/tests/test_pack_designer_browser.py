@@ -17,6 +17,7 @@ record is read on the server, the combinations are seen with their counts (the r
 changes, the module is finalized (the fourteen checks) and downloaded, with the words that say how to install it. Also the layout at desktop and
 phone width, and the old URL's redirect. Skipped when Playwright, Chromium, the built server jar or a JDK is missing (wb_live.py)."""
 import os
+import re
 import pathlib
 from urllib.parse import urljoin
 
@@ -122,11 +123,11 @@ def test_files_in_combinations_a_live_screen_that_follows_the_yaml_a_module_down
         page.wait_for_function("() => document.querySelector('[data-live-screen]').innerText.includes('Edited by the designer')", timeout=LONG)
         page.wait_for_function("() => document.querySelector('[data-sutras-grid]').innerText.includes('edited')", timeout=LONG)
 
-        # 5 Finalize: the module and its fourteen checks
+        # 5 Finalize: the module and its checks
         page.click("[data-go=finalize]")
         page.click("[data-finalize]")
         page.locator("[data-download]:not([hidden])").wait_for(timeout=LONG * 2)
-        assert "14 of 14 checks passed" in page.locator("[data-sum=finalize]").inner_text()
+        assert re.fullmatch(r"(\d+) of \1 checks passed", page.locator("[data-sum=finalize]").inner_text().strip()), "every finalize check passes"
 
         # 6 Install: a module is a file and a restart: the page offers the download and says how to install it
         page.click("[data-go=deploy]")

@@ -69,14 +69,7 @@ final class OutputGate {
                     for (String kind : b.kinds()) {
                         RowRule rule = viewer.rows(kind);
                         if (!rule.all() && Set.of(path).containsAll(rule.fields())) {
-                            String[] values = t.schema().column(c.name()).carrier() == ColumnSchema.Carrier.TEXT ? t.texts(c.name()) : null;
-                            for (int r = 0; values != null && r < t.rows(); r++) {
-                                String v = values[r];
-                                if (!rule.test(f -> f.equals(path) ? v : null)) {
-                                    throw new EngineException("ENG-4005", Kind.NOT_PERMITTED, d.id() + " answered a row of " + t.schema().name()
-                                            + " outside what the caller may read (" + c.name() + " " + v + "); it is not served");
-                                }
-                            }
+                            checkRows(d.id(), t, c.name(), path, rule);
                         }
                     }
                 }
@@ -84,6 +77,26 @@ final class OutputGate {
             out.add(mask.isEmpty() ? t : new Masked(t, mask));
         }
         return new Answer(answer.status(), out, answer.missing(), answer.stamp(), answer.notes());
+    }
+
+    /**
+     * Every row of the TEXT column {@code column} against the caller's row rule on the input column {@code path}: a row outside it fails the
+     * request ({@code ENG-4005}). Read cell by cell through the table's columns (no array of a spilled table's rows, one lookup for all rows).
+     */
+    static void checkRows(String engine, Table t, String column, String path, RowRule rule) throws EngineException {
+        if (t.schema().column(column).carrier() != ColumnSchema.Carrier.TEXT) {
+            return;
+        }
+        com.ash.engine.Columns cells = t.columns();
+        String[] cell = new String[1];
+        java.util.function.Function<String, Object> field = f -> f.equals(path) ? cell[0] : null;
+        for (int r = 0; r < t.rows(); r++) {
+            cell[0] = cells.text(column, r);
+            if (!rule.test(field)) {
+                throw new EngineException("ENG-4005", Kind.NOT_PERMITTED, engine + " answered a row of " + t.schema().name()
+                        + " outside what the caller may read (" + column + " " + cell[0] + "); it is not served");
+            }
+        }
     }
 
     /** A table with some columns read as null in every row. */
@@ -102,10 +115,17 @@ final class OutputGate {
         return b.toString();
     }
 
-    private record Masked(Table t, Set<String> masked) implements Table {
+    record Masked(Table t, Set<String> masked) implements Table {
 
         @Override public TableSchema schema() { return t.schema(); }
         @Override public int rows() { return t.rows(); }
+        @Override public boolean inPlace() { return t.inPlace(); }
+
+        /** The inner table's columns, each masked column answering null, NaN, 0, false, no list and a null cell. */
+        @Override
+        public com.ash.engine.Columns columns() {
+            return new MaskedColumns(t.columns(), masked, t.rows());
+        }
 
         @Override
         public String[] texts(String c) {
@@ -141,5 +161,36 @@ final class OutputGate {
         public boolean isNull(String c, int row) {
             return masked.contains(c) || t.isNull(c, row);
         }
+    }
+
+    /** The inner {@link com.ash.engine.Columns} with the masked columns read as nothing (a masked number column is NaN, never the value). */
+    private record MaskedColumns(com.ash.engine.Columns in, Set<String> masked, int rows) implements com.ash.engine.Columns {
+
+        @Override public List<String> names() { return in.names(); }
+        @Override public ColumnSchema.Carrier carrier(String c) { return in.carrier(c); }
+        @Override public com.ash.engine.Lease lease() { return in.lease(); }
+
+        @Override
+        public java.nio.DoubleBuffer numbers(String c) {
+            if (!masked.contains(c)) {
+                return in.numbers(c);
+            }
+            double[] a = new double[rows];
+            Arrays.fill(a, Double.NaN);
+            return java.nio.DoubleBuffer.wrap(a).asReadOnlyBuffer();
+        }
+
+        @Override
+        public java.nio.LongBuffer integers(String c) {
+            return masked.contains(c) ? java.nio.LongBuffer.wrap(new long[rows]).asReadOnlyBuffer() : in.integers(c);
+        }
+
+        @Override public String text(String c, int row) { return masked.contains(c) ? null : in.text(c, row); }
+        @Override public boolean flag(String c, int row) { return !masked.contains(c) && in.flag(c, row); }
+        @Override public java.nio.DoubleBuffer list(String c, int row) { return masked.contains(c) ? null : in.list(c, row); }
+        @Override public boolean isNull(String c, int row) { return masked.contains(c) || in.isNull(c, row); }
+        @Override public java.nio.IntBuffer codes(String c) { return masked.contains(c) ? null : in.codes(c); }
+        @Override public List<String> dictionary(String c) { return masked.contains(c) ? null : in.dictionary(c); }
+        @Override public java.nio.ByteBuffer validity(String c) { return masked.contains(c) ? null : in.validity(c); }
     }
 }

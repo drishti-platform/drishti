@@ -1745,12 +1745,12 @@ Links to other help documents with a relative path (`[the build guide](BUILD_GUI
 ### 7.4 Facts for Home
 
 A pack can give the console's Home page **Did you know** facts ([USER_GUIDE.md](USER_GUIDE.md#home-the-fact-of-the-day)): surprising things its data
-says on the business date. They live in `config/facts.yaml` (no `pack.yaml` key: the console reads the file when it is there) and carry no numbers:
-each fact fetches what it needs from the server's APIs as the user, picks the row that makes the point, and says when the point holds. Shipped
+says on the business date. They live in `config/facts.yaml` (no `pack.yaml` key: the server reads the file when it is there) and carry no numbers:
+each fact fetches what it needs from the engines and records as the user, on the server, and the console only draws the result; picks the row that makes the point, and says when the point holds. Shipped
 examples: `modules/banking/packs/market-risk/config/facts.yaml`, `counterparty-risk/config/facts.yaml`, `funds/config/facts.yaml`.
 
 ```yaml
-facts: 1
+facts: 2                                   # 2: expressions are Rachana-EL
 items:
   - id: book-over-limit-desk-within        # letters, digits, hyphens; unique in the file
     domain: Market risk                    # the tile's label
@@ -1759,9 +1759,9 @@ items:
       - { as: tree, var: /tree, params: { hierarchy: LEGAL } }      # GET /api/v1/risk/var/tree?hierarchy=LEGAL&asOf=<date>
       - as: book                                                    # the best row: where filters, order ranks (largest first)
         pick: tree.nodes
-        where: "book.limitStatus == 'breach' and find(tree.nodes, 'id', book.parent).limitStatus != 'breach'"
+        where: "book.limitStatus == 'breach' && first(tree.nodes[?id == $.book.parent]).limitStatus != 'breach'"
         order: book.limitUse
-      - { as: parent, let: "find(tree.nodes, 'id', book.parent)" }  # a value
+      - { as: parent, let: "first(tree.nodes[?id == $.book.parent])" }   # a value
     when: "book.limitStatus == 'breach'"   # what makes it surprising; false: not shown today
     text: "{book.name} is at **{book.limitUse|pct}** of its VaR limit."       # **…** is drawn highlighted
     why: "Its VaR is {book.var|money} against {book.limit|money}; …"
@@ -1782,19 +1782,22 @@ items:
 | `let: <expression>` | a value |
 | `pick: <list>`, `where`, `order` | the first row by `order` (largest first; `desc: false` for smallest) among those `where` keeps; none: the fact is not shown |
 
-**Expressions** are Python's expression syntax cut down to reading data: names bound by earlier steps (and `asOf`), `a.b` and `a['$.X']` (a missing
-key is `None`), `a[0]`, arithmetic, comparisons, `and or not`, `x if c else y`, lists and one-`for` comprehensions, and the functions
-`len sum min max abs round first find pluck flat top ratio overlap common pairs index upper`. `sum` and `overlap(a, b, key, weight)` are computed by
-the server's pivot engine as the user, so they belong in a `let` step, outside a comprehension. `None` is forgiving: missing data hides the fact
-instead of failing. **Templates** fill `{expression}` or `{expression|format}`: `money`, `int`, `num1`, `num2`, `pct`/`pct1`/`pct2` (a ratio),
-`pctv`/`pctv1`/`pctv2` (a value already in percent), `signpct`, `times`; an empty field hides the sentence. **Pictures:** `bars` (2 to 6 bars, each
-`label`, `value`, `format`, `tone`: `base`, `alert` or `muted`), `share` (`value` of `of`) and `line` (`values`, optional `labels` and `mark`).
+**Expressions** are Rachana-EL, the one expression language of the platform, run by the server over one record
+whose fields are the names bound by earlier steps (and `asOf`): `a.b`, `a['$.X']`, `a[0]`, `xs[?id == $.row.parent]` (a filter: inside it a bare
+name is a field of the element, so an earlier step's result is `$.name`), `first`, `flatten`, `map(xs, lambda x: x.f)`, `sort`, `take`, `sum`,
+`ratio`, `upper`, `&&`, `||`, `!`, `a ?? b`, `c ? x : y` and the fact functions `pairs(xs)` (every pair of a list), `common(a, b, key)` (how many
+keys two lists share) and `overlap(a, b, key, weight)` (for each key both lists hold, the smaller weight, added up). Reading is forgiving: a
+missing key, a division by zero and a comparison with nothing give nothing, so missing data hides the fact instead of failing. **Templates** fill
+`{expression}` or `{expression|format}`: `money`, `int`, `num1`, `num2`, `pct`/`pct1`/`pct2` (a ratio), `pctv`/`pctv1`/`pctv2` (a value already in
+percent), `signpct`, `times`; an empty field hides the sentence. **Pictures:** `bars` (2 to 6 bars, each `label`, `value`, `format`, `tone`: `base`,
+`alert` or `muted`), `share` (`value` of `of`) and `line` (`values`, optional `labels` and `mark`).
 
-Check a file before you ship it: from `drishti-console/`,
-`python3 -c "from pathlib import Path; from core.facts import check; print(check(Path('../config/packs')))"` prints each pack's problems;
-`tests/test_home_facts.py` runs the same check on every shipped pack and fails when a sentence carries a figure of its own. A fact with a problem is
-left out and logged. Results are cached per server, user, business date and set of packs for `ui.facts.cache_seconds`; a fact slower than
-`ui.facts.timeout_seconds` is left out.
+The server reads each pack's file when the pack is on for the person, compiles every expression and text when it reads it (a fact with a problem is
+left out and logged), runs the facts as the person, and keeps the result per person, business date and set of packs for six hours as the
+`home_fact` home table (`ID`, `PACK`, `DOMAIN`, `TEXT`, `WHY`, `CAPTION`, `PICTURE_KIND`, `PICTURE` rows, `OPEN`, `WHAT`, `KNOWLEDGE`); `GET /api/v1/homes/facts`
+answers it to the landing, and a Home Sutra may bind it. An engine's module gives the fetches (`var`, `exposure`: the engine's own `/tree`, `/scope`
+and `/scope/contributions` as the person) by a `FactSource`; `search` and `raw` are the kernel's. A fact slower than ninety seconds is left out of that
+answer. `FactServiceTest` holds the shipped facts to their recorded answers, word for word.
 
 ### 7.5 Roles and field masks
 
@@ -3151,7 +3154,7 @@ Preview it against another counterparty (`CP-NORTHPLAINS`): the same layout serv
 
 ## 13. Rachana-EL step by step
 
-Every `bind`, `rows`, `where` and `highlight` is a Rachana-EL expression. The step-by-step build-up (paths, `@` and `#index`, filters and projection, functions, formats and tones, conditions) is [Rachana, Writing Sutras, 13. Rachana-EL, step by step](https://github.com/drishti-platform/drishti-rachana/blob/v1.3.0/docs/WRITING_SUTRAS.md#13-rachana-el-step-by-step), on a small order document. In Drishti the document to try it on is the Murex swap `MX-20000001`: look at it with `curl -s -H "$AUTH" $DRISHTI/entities/trade/MX-20000001/raw | python3 -m json.tool` (its shape is in [section 6.1](#61-the-shape-of-the-document)). Every function is in [FUNCTIONS.md](FUNCTIONS.md) and the [reference](RACHANA_REFERENCE.md#functions).
+Every `bind`, `rows`, `where` and `highlight` is a Rachana-EL expression. The step-by-step build-up (paths, `@` and `#index`, filters and projection, functions, formats and tones, conditions) is [Rachana, Writing Sutras, 13. Rachana-EL, step by step](https://github.com/drishti-platform/drishti-rachana/blob/v1.4.2/docs/WRITING_SUTRAS.md#13-rachana-el-step-by-step), on a small order document. In Drishti the document to try it on is the Murex swap `MX-20000001`: look at it with `curl -s -H "$AUTH" $DRISHTI/entities/trade/MX-20000001/raw | python3 -m json.tool` (its shape is in [section 6.1](#61-the-shape-of-the-document)). Every function is in [FUNCTIONS.md](FUNCTIONS.md) and the [reference](RACHANA_REFERENCE.md#functions).
 
 ## 14. A trade view, built step by step
 
@@ -3370,7 +3373,7 @@ when it is not true the panel is left out, with no empty box. The shipped `endur
 
 ### 14.7 Placing panels: `layout:` and phones
 
-Without `layout:` panels flow (main column, `area: right` column, `span` and `height`); to place them yourself draw the screen as named areas, or group panels in folding sections, and give each heavy panel a phone tier: [Rachana, Writing Sutras, 9. Layout: placing panels](https://github.com/drishti-platform/drishti-rachana/blob/v1.3.0/docs/WRITING_SUTRAS.md#9-layout-placing-panels). `sutra lint` checks it (`DRS-2059`); the Drishti side is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#layout-the-grid-areas-split-tabs-sections) and [section 32](#32-designing-for-phones).
+Without `layout:` panels flow (main column, `area: right` column, `span` and `height`); to place them yourself draw the screen as named areas, or group panels in folding sections, and give each heavy panel a phone tier: [Rachana, Writing Sutras, 9. Layout: placing panels](https://github.com/drishti-platform/drishti-rachana/blob/v1.4.2/docs/WRITING_SUTRAS.md#9-layout-placing-panels). `sutra lint` checks it (`DRS-2059`); the Drishti side is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#layout-the-grid-areas-split-tabs-sections) and [section 32](#32-designing-for-phones).
 
 Put the blocks of 14.2 to 14.6 under one `panels:` and you have a complete trade view. The [reference's annotated example](RACHANA_REFERENCE.md#a-complete-example-annotated)
 is the same layout with every line commented, and `modules/trading-systems/packs/murex/sutras/irs-fixfloat.v1.sutra.yaml` is the one the server uses,
@@ -3787,7 +3790,7 @@ You rarely need to write these by hand: the **Sutra designer** ([section 25](#25
 
 ## 21. Expandable row groups: pivot `by` lists and tree tables
 
-Two opt-in features let rows hold rows: a **pivot** with a `by` list (nested groups with subtotals) and a **tree table** (`children`); `expand` sets how many levels open first. How to write them, with an example of each: [Rachana, Panel kinds, Row groups](https://github.com/drishti-platform/drishti-rachana/blob/v1.3.0/docs/PANEL_KINDS.md#row-groups-pivot-by-lists-and-tree-tables). In Drishti, when each level is a different thing use `levels`
+Two opt-in features let rows hold rows: a **pivot** with a `by` list (nested groups with subtotals) and a **tree table** (`children`); `expand` sets how many levels open first. How to write them, with an example of each: [Rachana, Panel kinds, Row groups](https://github.com/drishti-platform/drishti-rachana/blob/v1.4.2/docs/PANEL_KINDS.md#row-groups-pivot-by-lists-and-tree-tables). In Drishti, when each level is a different thing use `levels`
 ([section 9.6](#96-drill-down-leg--cash-flow--resets), [levels](RACHANA_REFERENCE.md#levels-drill-down-level-by-level)); runnable versions: [pivot-row-groups](examples/README.md#pivot-row-groups) and [tree-table](examples/README.md#tree-table). Do not confuse the **`pivot` panel kind** with the **`pivot:` option** that gives a table a user-driven Pivot.
 
 ## 22. Dates, live data, imperfect data and controls
@@ -3839,7 +3842,7 @@ panels:
     value: MTM
 ```
 
-Declaring controls, reading `ctl.<id>` in `where`, `limit`, `rows` and `title`, the value of each kind and `on-select` (a click on a bar or row sets a control): [Rachana, Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.3.0/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose). A reference to a control the Sutra does not declare is `DRS-2036`; a default that does not fit the kind is `DRS-2039`.
+Declaring controls, reading `ctl.<id>` in `where`, `limit`, `rows` and `title`, the value of each kind and `on-select` (a click on a bar or row sets a control): [Rachana, Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.4.2/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose). A reference to a control the Sutra does not declare is `DRS-2036`; a default that does not fit the kind is `DRS-2039`.
 
 **Try it.** Open `NSET NS-MERIDIAN-RE-NY <GO>`: the table reads *Member trades (343 of 343)* with a net of `+99,704,064`; choose *Asset class Rates* and set
 the slider to 250m, and the title gains `· Rates`. From the command line, with the values in the address:
@@ -4292,7 +4295,7 @@ masked is not offered, and a carried value that is masked makes the hint say *Hi
 
 ### 28.5 The expressions
 
-Rules and hints use a small expression language, the same in the browser and on the server: [Rachana, Writing Sutras, 11. Forms, the rule language](https://github.com/drishti-platform/drishti-rachana/blob/v1.3.0/docs/WRITING_SUTRAS.md#11-forms-letting-people-edit-records). A rule that reads a lookup's carried value is checked in the browser only; the server checks it again when it writes.
+Rules and hints use a small expression language, the same in the browser and on the server: [Rachana, Writing Sutras, 11. Forms, the rule language](https://github.com/drishti-platform/drishti-rachana/blob/v1.4.2/docs/WRITING_SUTRAS.md#11-forms-letting-people-edit-records). A rule that reads a lookup's carried value is checked in the browser only; the server checks it again when it writes.
 
 ### 28.6 Checking a form
 
@@ -5193,7 +5196,7 @@ On a phone a page does not get every panel. Each panel has a **phone tier**, set
 
 ### 32.1 Phone tiers: must, glance, more, desk
 
-The four tiers (`must`, `glance`, `more`, `desk`), the compact options and the kind defaults: [Rachana, Writing Sutras, Phone tiers](https://github.com/drishti-platform/drishti-rachana/blob/v1.3.0/docs/WRITING_SUTRAS.md#phone-tiers).
+The four tiers (`must`, `glance`, `more`, `desk`), the compact options and the kind defaults: [Rachana, Writing Sutras, Phone tiers](https://github.com/drishti-platform/drishti-rachana/blob/v1.4.2/docs/WRITING_SUTRAS.md#phone-tiers).
 
 - A page always has a **must** panel: with none configured, its first panel is must.
 - A **tablet** (640 to 1000 px) keeps the page's layout less the desk panels, which wait under *More on this page*. A **desktop** is unchanged, and *Show

@@ -43,7 +43,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
@@ -86,10 +85,11 @@ final class VarShardRows {
 
     private static final ThreadLocal<Stats> STATS = new ThreadLocal<>();
     private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
-    private final ExecutorService ask = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("drishti-var-shard-", 0).factory());
+    private final ExecutorService ask;
     private final VarShards shards;
 
-    VarShardRows(VarShards shards) {
+    VarShardRows(VarShards shards, com.ash.drishti.kernel.api.services.ModuleExecutors executors) {
+        this.ask = executors.perTask("var-shard");
         this.shards = shards;
     }
 

@@ -88,7 +88,7 @@ def _pick(locator, value=None, label=None, index=None):
     list: any of them)."""
     want = _want(value, label, index)
     el = locator.element_handle().evaluate_handle(TARGET).as_element()
-    el.query_selector(".di-select-control").click()
+    el.locator(".di-select-control").click()
     page = locator.page
     page.wait_for_selector(".di-select-pop [role=listbox]")
     i = el.evaluate(OPTION_AT, want)

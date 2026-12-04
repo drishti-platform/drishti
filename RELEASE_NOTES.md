@@ -13,6 +13,59 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2.9.11.i9c: release notes
+
+*Generated views and platform engines.* Ask turns a question into a board you can keep and save as a Sutra, five platform engines ship beside Drishti Risk,
+every Python process is the node's supervisor's, and a server starts holding no column set.
+
+Pins of this release: Drishti Risk 0.2.3, Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Rachana 1.4.2, Lake 0.9.3. Elements 3.5.1 is unchanged.
+
+## What changes for users
+
+- **Ask.** The command line takes `ask <question>`: the answer opens as a generated board in place of the page. A board can be kept, and **Save as Sutra** proposes it through the proposals flow (four eyes always, with the question, the check verdict, the tables and the fragments as evidence). Ask runs only when you press Enter or **Ask**; a link never spends a model call. It exists only where GenUI and an AI model are switched on.
+- **Home facts are worked out on the server** with Rachana-EL, as you, and the page draws the rows.
+- **Official VaR readers see a capture's commit at once.** A connector that was lost and whose health is back is started again when its kind is written, and Admin's **Retry now** does the same.
+- **VaR on the engine path answers one date.** The host's parts of one date only; a date with vectors of an undeclared scenario set is refused in words (`DRS-5203`), and the engine path falls back to the previous date as the in-tree route does.
+- **Sutras and fragments run at Rachana language level 1.3** (`spans`, `sequence`, `thread` and `board` panels); a level 1.2 Sutra that uses no fragment still reads. The Designer's Describe writes its Sutra at the host's level.
+- **The records grid refits** when fonts and the page's height settle.
+
+## What changes for operators
+
+- **Seven engine JARs in `lib/engines`:** Drishti Risk's `market-risk` and `ccr` (0.2.3) and the five platform engines of Drishti Engines 0.1.0 (`engine-capacity`, `engine-genomics-workbench`, `engine-indicators`, `engine-query`, `engines-python`). Each engine has its own `config/engines/<engine>.yaml` and switch.
+- **One cap on Python worker processes:** `drishti.python-workers-max` (64; 0 means none) covers every compute pool, every hosted engine and the pivot functions; a set that does not fit is cut down, and one with nothing left is off in words (`ENG-7001`).
+- **The engine ask pool and watchdog:** an engine's ask runs on a thread of its own instance and the caller leaves at its deadline (`ENG-5011`); `limits.stuck-requests` (default 2) quarantines an engine with that many stuck requests (`ENG-5026`); a full ask pool is `ENG-5001`.
+- **Start-up is lighter:** no column set is read and no demo document is parsed at start; the first search or scan of a kind loads it into the same budget.
+- **GenUI settings:** `drishti.ai.policy.features."[genui]".per-user-per-minute` is 24 by default; one question in flight per user on a node; the limits and the cost cap are per node; `drishti.genui.ask.card` names a site's own prompt card; a daily cost cap refusal names the limit, who, what was spent and the setting to change. `config/ai/ask_model.yaml.example` is a commented provider file.
+- **Every GenUI board route needs the `genui:use` scope for a token** (a read token gets `404`).
+- **The SIMM engine's p50 ceiling in the speed check is 45 ms.**
+
+## What changes for developers
+
+- **Drishti Engine 0.1.3 (engine API 0.1.3)** and the platform engines of Drishti Engines 0.1.0; the compute pools are `Worker` sets of the node's supervisor and `WorkerProcess` is gone.
+- **`FactSource`** is the kernel API's extension type through which an engine's module answers a fact's fetches as the person; `FactFunctions` (`pairs`, `common`, `overlap`) are Rachana-EL's.
+- **Rachana 1.4.2** (the GenUI fragment ranker takes the kit's stem and stop words, the kit's path-segment validation `RGK-182` and the https rule `RGK-183`).
+- **Tests anchor their paths** on `lake.repo.root` and `lake.module.root`.
+
+## Upgrade steps from i9b
+
+Both operating systems; the same order.
+
+1. **Stop everything:** `python tools/drishti.py stop all` (Windows `py -3.13 tools\drishti.py stop all`); on a production layout, the units.
+2. **Back up the Drishti database.**
+3. **Replace the release:** the server jar `lib/drishti-server-2.9.11.i9c-exec.jar` (remove the i9b jar: one server jar only) and the modules.
+4. **Products:** the Lake wheel 0.9.3 in `lib/wheels` (unchanged; `python tools/lake/lakewheel.py` says `(ok)`); Rachana 1.4.2 and Elements 3.5.1 are in the release.
+5. **Engine JARs:** the seven JARs in `lib/engines`: the Drishti Risk 0.2.3 pair (`drishti-risk-market-0.2.3.jar`, `drishti-risk-ccr-0.2.3.jar`, replaced as a pair; two JARs for one engine block it, `ENG-1006`) and the five platform engines of Drishti Engines 0.1.0 (`engine-capacity-0.1.0.jar`, `engine-genomics-workbench-0.1.0.jar`, `engine-indicators-0.1.0.jar`, `engine-query-0.1.0.jar`, `engines-python-0.1.0.jar`).
+6. **Start:** `python tools/drishti.py start all`.
+7. **Check:** Admin → Health reads `UP`, and Admin → Engines lists the seven engines and their sources.
+
+## Known limits
+
+- `/api/v1/homes/facts`, the fact of the day on the landing page, is slow on a full lake and can reach its 15 s limit; the page draws without it.
+- A lost connector that stays down is started again on every write of its kind, with no pause between.
+- Planned next: engine speed work, and a relook at the SIMM page.
+
+---
+
 # Drishti 2.9.11.i9b: release notes
 
 *The microkernel boundary.* Engines are contained at start and under faults, every switch is one entry of one ledger, the server never writes an operator's file, one Home machinery
@@ -51,7 +104,7 @@ Both operating systems; the same order.
 2. **Back up the Drishti database:** it now holds the switches and the connector edits.
 3. **Replace the release:** the server jar `lib/drishti-server-2.9.11.i9b-exec.jar` (remove the i9a jar: one server jar only) and the modules.
 4. **Products:** the Lake wheel 0.9.3 in `lib/wheels` (`python tools/lake/lakewheel.py` says `(ok)`); Elements 3.5.1 and Rachana 1.3.0 are in the release.
-5. **Engine JARs:** the Drishti Risk 0.2.3 pair (`drishti-risk-market-0.2.3.jar`, `drishti-risk-ccr-0.2.3.jar`) in `lib/engines`, replaced as a pair (two JARs for one engine block it, `ENG-1006`).
+5. **Engine JARs:** the Drishti Risk 0.2.1 pair (`drishti-risk-market-0.2.1.jar`, `drishti-risk-ccr-0.2.1.jar`) in `lib/engines`, replaced as a pair (two JARs for one engine block it, `ENG-1006`).
 6. **Start:** `python tools/drishti.py start all`.
 7. **Check:** Admin → Health reads `UP`, and Admin → Engines lists the engines and their sources. Optional: delete `<data>/connectors/history/` and `<data>/connectors/generated/`.
 

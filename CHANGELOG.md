@@ -15,6 +15,13 @@
 -->
 # Changelog
 
+## 2.9.11.i9d (unreleased)
+
+- CLI commands (`sutra`, `module`, `resolve`, `tables`) remove their own `drishti-<pid>` temp folder when they end, returning or throwing (`DrishtiApplication.runCommand`); test `CommandTempFolderTest`.
+- Home facts run at the same time (one virtual thread each: a day takes as long as the slowest fact, not the sum; cold first ask 3.3 s to 2.4 s, a new date 2.5-3.6 s to 1.6-1.9 s on the shared demo lake, same 7 facts) and an ask waits 8 s for them, not 90 (the rows come with the next ask); test `FactServiceParallelTest`.
+- Delta plugin: a cache purge ends the start's background warm-up first (a warm-up reading during a purge put the old files' data back: `DeltaUnreadableTest#aFailedReindexKeeps...` flake).
+- Drill: a test that fails once and passes on the re-run keeps its first attempt's text under `failures/` (`*-first-attempt.txt` for Python, `*-first-attempt.xml` for Java); test `FirstAttemptTest`.
+
 ## 2.9.11.i9c (unreleased)
 
 ### VaR engine path: one date for the host's parts (i9c/fix1)

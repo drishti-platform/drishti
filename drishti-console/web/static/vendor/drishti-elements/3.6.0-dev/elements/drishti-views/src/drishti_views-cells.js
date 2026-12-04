@@ -137,6 +137,7 @@ export const MESSAGES = Object.freeze({
   linkClosed: 'disconnected',
   ctlBar: 'View controls',
   ctlSide: 'Filters',
+  areaRight: 'Context',
   ctlPanel: 'Controls of this panel',
   ctlAll: '(all)',
   ctlSearch: 'contains…',

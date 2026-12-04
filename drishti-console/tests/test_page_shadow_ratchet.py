@@ -154,3 +154,15 @@ def test_the_hook_records_a_page_of_any_environment_with_the_page_it_drew(tmp_pa
         assert "<h1>Hello world</h1>" in got["html"]
     finally:
         Jinja2Templates.TemplateResponse = original
+
+
+def test_the_zoom_percent_joined_states_and_drill_links_are_normalised_but_real_differences_stay():
+    a11y = {"landmarks": [], "headings": []}
+    j = _page(texts=["6 · 5 · 67%"], states=[["status", "6 nodes · 5 edges drawnlayout layered in 3 msframe 1 ms"]], links=[["?dr.drill=0", "", ""]], a11y=a11y)
+    s = _page(texts=["6 · 5 · 72%", "6 nodes · 5 edges drawn", "layout layered in 9 ms", "frame 2 ms"],
+              states=[["status", "6 nodes · 5 edges drawnlayout layered in 9 msframe 2 ms"]], a11y=a11y)
+    assert C.diff(j, s) == []
+    other = _page(texts=["7 · 5 · 72%", "6 nodes · 4 edges drawn", "layout layered in 9 ms", "frame 2 ms"], a11y=a11y)
+    gaps = C.diff(j, other)
+    assert any(g.startswith("texts:6 · 5") for g in gaps) and any(g.startswith("states:") for g in gaps), gaps
+    assert any(g.startswith("links:/x") for g in C.diff(_page(links=[["/x", "", ""]], a11y=a11y), s))

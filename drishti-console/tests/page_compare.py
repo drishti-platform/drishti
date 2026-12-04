@@ -98,16 +98,26 @@ NORMALISE = {
     "drill-count": "a drill-down row's count of children ('2 ▸'): the console's affordance; the painter opens the row by a click",
     "timings": "a measured duration of a graph's own layout or frame ('layout layered in 2 ms'): it differs on every draw, both sides read it as 'N ms'",
     "named-landmark": "an UNNAMED form or search landmark on the Jinja page is matched by the same role WITH a name on the painted side: a name is better for accessibility, so it is no gap (the comparison of landmarks)",
+    "zoom-percent": "a graph's readout of its size and zoom ('6 · 5 · 67%'): the zoom follows the width of the box the graph is drawn in, so the percentage differs between the two draws; both sides read it as 'N%'",
+    "joined-states": "a status or alert region is a row of inline parts (a graph's '6 nodes · 5 edges drawn', 'layout layered in N ms', 'frame N ms'): the Jinja side reads them joined, the painter's parts are separate text nodes, so words are compared without the spaces between parts",
+    "drill-link": "the address of a drill-down row ('?dr.drill=0'): the console's no-script form of a row that opens its children; the painter opens the row by its twisty button",
     "inactive-words": "an inactive cell: the console adds the words 'not active' for a screen reader, the painter says it with the tone",
 }
 
 
 TIMING = re.compile(r"\d+(?:\.\d+)? ms")
+ZOOM = re.compile(r"\b(\d+ · \d+ · )\d+%")
+DRILL_LINK = re.compile(r"^\?dr\.drill=\d+$")
+
+
+def _words(t: str) -> str:
+    """Words of a status compared without the spaces between its inline parts (NORMALISE "joined-states")."""
+    return re.sub(r"\s+", "", TIMING.sub("N ms", t)).lower()
 
 
 def normalise_text(t: str) -> str | None:
     """A Jinja-side text as compared (None: dropped as chrome)."""
-    t = TIMING.sub("N ms", INACTIVE.sub("", DRILL.sub("", t)))
+    t = ZOOM.sub(r"\1N%", TIMING.sub("N ms", INACTIVE.sub("", DRILL.sub("", t))))
     return None if t in CHROME_TEXTS else t
 
 
@@ -118,7 +128,7 @@ def _key(item) -> str:
 def diff(jinja: dict, shadow: dict) -> list[str]:
     """What the Jinja page shows that the shadow does not: sorted gap ids ``<part>:<what>`` (empty when the shadow shows everything)."""
     gaps: list[str] = []
-    whole = TIMING.sub("N ms", " ".join(shadow["texts"])).lower()
+    whole = ZOOM.sub(r"\1N%", TIMING.sub("N ms", " ".join(shadow["texts"]))).lower()
     if jinja["title"] and jinja["title"].lower() not in whole:
         gaps.append(f"title:{jinja['title'][:80]}")
     elif jinja["title"] and shadow["title"].lower() != jinja["title"].lower():
@@ -129,11 +139,13 @@ def diff(jinja: dict, shadow: dict) -> list[str]:
     for part in ("links", "controls", "actions"):
         have = {tuple(x) for x in shadow[part]}
         for item in dict.fromkeys(tuple(x) for x in jinja[part]):
+            if part == "links" and DRILL_LINK.match(item[0]):      # NORMALISE "drill-link"
+                continue
             if item not in have:
                 gaps.append(f"{part}:{_key(item)[:140]}")
     sh_states = {(r, TIMING.sub("N ms", w)) for r, w in shadow["states"]}
     for role, words in dict.fromkeys((r, TIMING.sub("N ms", w)) for r, w in jinja["states"]):
-        if words.lower() not in whole:
+        if words.lower() not in whole and _words(words) not in _words(" ".join(shadow["texts"])):       # NORMALISE "joined-states"
             gaps.append(f"states:{words[:100]}")
         elif not any(r in ("status", "alert", "live") and words.lower() in w.lower() for r, w in sh_states):
             gaps.append(f"states-role:{role} | {words[:100]}")

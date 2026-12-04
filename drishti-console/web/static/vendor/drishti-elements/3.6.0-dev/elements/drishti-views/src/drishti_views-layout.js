@@ -175,9 +175,9 @@ export class Layout {
 
   area(a) {
     const doc = this.ctx.doc, p = this.plan;
-    const tabbed = p.tabs.indexOf(a.name) >= 0 && a.panels.length > 0;
+    const tabbed = p.tabs.indexOf(a.name) >= 0 && a.panels.length > 0, side = p.mode === 'columns' && a.name === 'right';      // the right column beside the main one: a complementary region named by the words areaRight
     const el = h(doc, 'div', { cls: 'dv-area' + (tabbed ? ' dv-tabbed' : '') + (p.sticky.indexOf(a.name) >= 0 ? ' dv-sticky' : ''),
-      attrs: { 'data-area': a.name, role: p.mode === 'areas' ? 'group' : null, 'aria-label': p.mode === 'areas' ? a.name.replace(/[-_]/g, ' ') : null } });
+      attrs: { 'data-area': a.name, role: p.mode === 'areas' ? 'group' : side ? 'complementary' : null, 'aria-label': p.mode === 'areas' ? a.name.replace(/[-_]/g, ' ') : side ? say(this.ctx.messages, 'areaRight') : null } });
     if (p.mode === 'areas') { el.style.setProperty('grid-area', a.name); }
     if (tabbed) { el.appendChild(this.tablist(a)); }
     el.appendChild(this.cells(a.panels));
@@ -224,8 +224,8 @@ export class Layout {
     const btn = h(doc, 'button', { cls: 'dv-sec-fold', attrs: { type: 'button', 'aria-expanded': s.collapsed ? 'false' : 'true', 'aria-controls': bid } },
       [h(doc, 'span', { cls: 'dv-chev', attrs: { 'aria-hidden': 'true' } }), s.title + ' ', h(doc, 'span', { cls: 'dv-count', text: String(s.panels.length) })]);
     const sec = h(doc, 'section', { cls: 'dv-sec' + (s.collapsed ? ' dv-closed' : ''), attrs: { 'data-section': s.id, 'aria-labelledby': hid } },
-      [h(doc, 'h' + Math.min(6, this.ctx.hl), { cls: 'dv-sec-h', attrs: { id: hid } }, [btn]), body]);
-    s.panels.forEach((id) => { const f = this.frames.get(id); if (f && f.level) { f.level(this.ctx.hl + 1); } });
+      [h(doc, 'h' + Math.min(6, this.ctx.pl ? this.ctx.pl - 1 : this.ctx.hl), { cls: 'dv-sec-h', attrs: { id: hid } }, [btn]), body]);
+    s.panels.forEach((id) => { const f = this.frames.get(id); if (f && f.level) { f.level(this.ctx.pl ? this.ctx.pl : this.ctx.hl + 1); } });
     btn.addEventListener('click', () => {
       const open = btn.getAttribute('aria-expanded') !== 'true';
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');

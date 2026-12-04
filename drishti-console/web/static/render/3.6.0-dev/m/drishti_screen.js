@@ -108,6 +108,7 @@ export class Screen {
       engine: () => assets.echarts(),
       tableTools: o.behaviours === 'console' ? { filters: true, chart: true, tree: true, menus: true } : undefined,    // tree: a table whose rows have children is the tree grid; menus: sort, hide and pin on each column heading
       shadow: false, header: o.header, validate: 'warn', complete: true, keys: !!o.keys, label: o.label || undefined, locale: o.locale, density: o.density,
+      messages: Object.assign({ dataTable: 'Data' }, o.messages),      // the console's words for a chart's data details
       panelLevel: o.panelLevel || undefined,        // the level of every panel title, for a host whose outline is a title h1, groups h2 and panels h3
       headingLevel: o.headingLevel || undefined,      // the level of the view's title (1: a host page whose own title is the h1 hands the page's title the h1, its panels h2)
       panels: Array.isArray(o.panels) ? o.panels : undefined,

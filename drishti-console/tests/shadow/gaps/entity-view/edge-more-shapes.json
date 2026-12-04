@@ -1,12 +1,7 @@
 [
  "a11y-heading:h4 inner bars INR",
- "a11y-landmark:complementary | Context",
  "actions:A 2 | False | ",
  "actions:B 1 | False | ",
- "actions:Data | False | ",
- "links:?dr.drill=0 |  | ",
- "links:?dr.drill=1 |  | ",
- "states:2 nodes · 1 edges drawnlayout force in N msframe N ms",
  "texts:4.5m · 50.0%",
  "texts:No regions available for this country"
 ]

@@ -71,6 +71,30 @@ def _tokens(rec: dict) -> dict:
     return rec
 
 
+def _bi_usage(rec: dict) -> dict:
+    """The words the console's route writes around the usage numbers: the span, the layers, the other actions, how Python runs."""
+    u, run = rec.get("usage"), rec.get("runner")
+    if u:
+        if u.get("from"):
+            rec["span"] = f"{u['from'][:16].replace('T', ' ')} to {u['to'][:16].replace('T', ' ')}"
+        for m in u.get("models") or []:
+            m["layers_text"] = " ".join(f"{k} {v}" for k, v in (m.get("layers") or {}).items())
+        rec["other_text"] = " ".join(f"{o['action']} {o['count']}" for o in u.get("other") or [])
+    if run:
+        pins = ", ".join(f"{k} {v}" for k, v in (run.get("pins") or {}).items()) or ", ".join(run.get("packages") or [])
+        rec["python_text"] = (f"Python runs on the compute pool {run.get('pool', 'python')}: {'yes' if run.get('mayRun') else 'no'}"
+                              + f" · sandbox: {run.get('isolation')} · pinned: {pins} · {run.get('calls')} runs, {run.get('failures')} failed")
+    else:
+        rec["python_text"] = "The server did not say how Python runs."
+    return rec
+
+
+def _scopes(rec: dict) -> dict:
+    for r in rec.get("rows") or []:
+        r["shared_text"] = ", ".join(r.get("shared_with") or [])
+    return rec
+
+
 SYNTAX = ("<mnemonic> <start of an id or a name> lists what it names (MX-2*0: * is any text) · <mnemonic> <field>=<value> lists by value · case never "
           "matters · one match opens at once. <mnemonic> [where] <condition> [order by <field> [desc]] [limit N] · fields by name or path (COUNTERPARTY, "
           "LEGS[0].NOTIONAL) · = != < <= > >= · and or not · contains · startswith · amounts 250k 1.5m 2bn. It follows the date in the top bar.")
@@ -81,6 +105,10 @@ PAGES = {
     "build/home.html": ("build-designer", _count_types),
     "admin/users.html": ("admin", _users),
     "admin/tokens.html": ("admin", _tokens),
+    "bi/usage.html": ("bi", _bi_usage),
+    "bi/runs_admin.html": ("bi", None),
+    "admin/scopes.html": ("banking", _scopes),
+    "terminal/var_reports.html": ("banking", None),
     "terminal/search.html": ("terminal-lists", _search),
     "terminal/form_index.html": ("terminal-lists", None),
 }

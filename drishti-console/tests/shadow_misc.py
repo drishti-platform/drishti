@@ -23,75 +23,11 @@ import shadow_lib as L
 
 # ---- bi ------------------------------------------------------------------------------------------------------------------------------------
 
-def bi_usage(cap: dict) -> dict:
-    """Admin, BI usage: the facts line, the questions by model, the busiest readers, other actions, how Python runs and the engine's counters; drawn by the server, no script."""
-    c = cap["context"]
-    u, run, eng = c.get("usage"), c.get("runner"), c.get("engine")
-    intro = ("What BI is asked, by whom, and how it is answered: from the audit log (every model query, report visual and SQL statement), the engine's counters and the "
-             "server's Python runtime. Use it to find the models that need a rollup (many questions, few from the cache), the busiest readers, and whether Python runs.")
-    panels = [L.markdown("intro", "", intro), L.links("settings", "", [("BI settings", "BI settings", L.route("/admin/bi"))])]
-    if u:
-        span = f" ({u['from'][:16].replace('T', ' ')} to {u['to'][:16].replace('T', ' ')})" if u.get("from") else ""
-        panels.append(L.markdown("facts", "", f"{u['total']} questions and {u['sql']} SQL statements in the last {u['events']} audit events{span}; {u['hitRate']} % answered from the cache."))
-        models = [[m["model"], str(m["questions"]), str(m["sql"]), f"{m['hitRate']} %", str(m["avgRows"]), " ".join(f"{k} {v}" for k, v in (m.get("layers") or {}).items()), str(m["readers"])]
-                  for m in u.get("models") or []]
-        panels.append(L.table("models", "By model", ["Model or dataset", "Questions", "SQL", "From the cache", "Rows on average", "Layers", "Readers"], models) if models
-                      else L.markdown("models", "By model", "No BI question in these events yet."))
-        readers = [[r["reader"], str(r["questions"])] for r in u.get("readers") or []]
-        panels.append(L.table("readers", "Busiest readers", ["Reader", "Questions"], readers) if readers else L.markdown("readers", "Busiest readers", "None."))
-        if u.get("other"):
-            panels.append(L.markdown("other", "Other BI actions", " ".join(f"{o['action']} {o['count']}" for o in u["other"])))
-    else:
-        panels.append(L.alert("none", "unavailable", f"The questions are not shown: {c.get('why') or 'the audit log could not be read'}.", tone="warn"))
-    if run:
-        pins = ", ".join(f"{k} {v}" for k, v in (run.get("pins") or {}).items())
-        words = (f"Python runs on the compute pool {run.get('pool', '')}: {'yes' if run.get('runs') else 'no'}" + (f" ({run['why']})" if run.get("why") else "")
-                 + f" · sandbox: {run.get('isolation')} · pinned: {pins} · {run.get('calls')} runs, {run.get('failures')} failed")
-    else:
-        words = "The server did not say how Python runs."
-    panels.append(L.markdown("python", "Python on the server", words))
-    if eng:
-        panels.append(L.host_kind("engine", "json-tree", {"value": eng}, f"The engine {eng.get('engine', '')} · live tables, transforms, limits and connector pools"))
-    return L.vm("BI usage", panels, L.page("BI usage", section="admin"), requires="admin")
-
-
-def bi_runs_admin(cap: dict) -> dict:
-    """Admin, BI runs: a skeleton its page script fills; the shadow mounts the runs list host kind."""
-    return L.vm("BI runs", [L.host_kind("runs", "bi-runs-admin", {}, "BI runs", alt="Every BI run: who, what, how long, and whether it was cached.")],
-                L.page("BI runs", section="admin"), requires="admin")
-
 
 # ---- build and designer ----------------------------------------------------------------------------------------------------------------------
 
 
 # ---- banking -----------------------------------------------------------------------------------------------------------------------------------
-
-def var_reports(cap: dict) -> dict:
-    """VaR regulatory reports, review and sign-off: the pack, the report as it is filed, the narrative, the sign-off, the checks, the lineage of the selected cell."""
-    c = cap["context"]
-    panels = [L.links("help", "VAR REPORT", [("Help", "Help", L.route("/help/context/var-reports"))]),
-              L.host_kind("pack", "var-report-pack", {"period": c.get("period"), "report": c.get("report")}, "Pilot pack", alt="The pilot pack's reports and their status."),
-              L.host_kind("sheet", "var-report-sheet", {"report": c.get("report")}, "as it will be filed; click a cell for its lineage", alt="The report's cells; each cell opens its lineage."),
-              L.form_panel("narrative", "Narrative facts pre-filled; the text is the maker's", [L.field("narrative", "Narrative", "textarea")], submit="Save the narrative"),
-              L.group("signoff", "Sign-off maker, checker, then the approver the definition names; a changed run needs a new sign-off", [("", [
-                  L.links("approvals", "", [("Sign in Approvals", "Sign in Approvals", L.route("/approvals", kind="var-report"))]),
-                  L.markdown("release", "", "Files are released after the last approval; a draft before it is marked so. Submission stays with the bank's reporting team.")])]),
-              L.host_kind("checks", "var-report-checks", {"report": c.get("report")}, "Checks", alt="The report's checks and their results."),
-              L.host_kind("lineage", "lineage-of-cell", {}, "Lineage of the selected cell every cell drills here", alt="Where the selected cell's number comes from.")]
-    return L.vm("Reports · review and sign-off", panels, L.page("Reports · review and sign-off", section="risk"), module="banking")
-
-
-def scopes(cap: dict) -> dict:
-    """Admin, saved VaR baskets (Ad-hoc scopes): a filter and a table of baskets with a delete (and the reason the owner is told)."""
-    c = cap["context"]
-    words = ("The VaR baskets people saved from Construct your basket: named mixes of portfolios, trades, positions, counterparties and rules. Each is private to its owner, shared "
-             "read-only with the people or roles named. You may delete any of them: the people it was shared with lose it too, the owner gets a notice in their inbox (with your reason, "
-             "when you give one) and the deletion is in the audit log as var-basket-delete.")
-    rows = [[r.get("owner"), r.get("name"), r.get("scope"), ", ".join(r.get("shared_with") or []), r.get("created"), r.get("updated"), str(r.get("size", ""))] for r in c.get("rows") or []]
-    table = (L.table("baskets", "", ["Owner", "Name", "Scope", "Shared with", "Created", "Updated", "Size"], rows, row_actions=[L.action("delete", "Delete", confirm="Delete this basket?")])
-             if rows else L.markdown("baskets", "", "Nobody has saved a basket yet."))
-    return L.vm("Ad-hoc scopes", [L.markdown("what", "", words), table], L.page("Ad-hoc scopes", section="admin"),
-                controls=[L.control("owner", "Owner", "text", c.get("owner") or "")], module="banking", requires="admin")
 
 
 # ---- auth and embed ----------------------------------------------------------------------------------------------------------------------------
@@ -153,8 +89,8 @@ def genui_boards(cap: dict) -> dict:
 
 
 SHADOWS = {
-    "bi": {"bi/usage.html": bi_usage, "bi/runs_admin.html": bi_runs_admin},
-    "banking": {"terminal/var_reports.html": var_reports, "admin/scopes.html": scopes},
+    "bi": {},
+    "banking": {},
     "auth-embed": {"auth/login.html": login, "embed/sign_in.html": embed_sign_in},
     "genui": {"genui/ask.html": genui_ask, "genui/boards.html": genui_boards},
 }

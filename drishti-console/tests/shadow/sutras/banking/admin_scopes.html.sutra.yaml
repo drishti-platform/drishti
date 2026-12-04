@@ -1,0 +1,32 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: admin-scopes
+version: 1
+libraries: [core@1]
+title: { id: "'Ad-hoc scopes'" }
+page:
+  title: "Ad-hoc scopes"
+  section: admin.scopes
+  breadcrumb: [ { label: Admin, link: { route: admin } }, { label: Ad-hoc scopes } ]
+controls:
+  - { id: owner, kind: search, label: Owner, placement: strip }
+panels:
+  - id: what
+    kind: prose
+    title: ""
+    text: "The VaR baskets people saved from Construct your basket: named mixes of portfolios, trades, positions, counterparties and rules. Each is private to its owner, shared read-only with the people or roles named. You may delete any of them: the people it was shared with lose it too, the owner gets a notice in their inbox (with your reason, when you give one), and captures taken of it are kept and still open. Every delete is in the [audit log](route:admin.audit) as var-basket-delete."
+  - id: baskets
+    kind: table
+    title: ""
+    rows: "$.rows"
+    empty: "Nobody has saved a basket yet."
+    columns:
+      - { label: Owner, bind: "@.owner" }
+      - { label: Name, bind: "@.name" }
+      - { label: Scope, bind: "@.scope" }
+      - { label: Shared with, bind: "@.shared_text" }
+      - { label: Created, bind: "@.created" }
+      - { label: Updated, bind: "@.updated" }
+      - { label: Size, bind: "@.size" }
+    row-actions:
+      - { id: delete, label: Delete, tone: bad, confirm: "Delete this basket?", do: [ { host: scopes.delete, with: { id: "@.id" } } ] }

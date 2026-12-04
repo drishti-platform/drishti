@@ -2,14 +2,6 @@
  {
   "family": "bi",
   "page": "bi_runs_admin.html",
-  "gap": "texts:Accept",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
   "gap": "texts:Accept or dismiss",
   "date": "2026-12-04",
   "by": "owner",
@@ -18,31 +10,7 @@
  {
   "family": "bi",
   "page": "bi_runs_admin.html",
-  "gap": "texts:BI usage",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
   "gap": "texts:Cancel",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Dismiss",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Every BI question goes through one bounded pipeline. Long ones run in the background with their own ",
   "date": "2026-12-04",
   "by": "owner",
   "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
@@ -66,38 +34,6 @@
  {
   "family": "bi",
   "page": "bi_runs_admin.html",
-  "gap": "texts:Heavy questions asked often enough that a rollup would make them instant (counted per model, grain a",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:How suggestions work",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Model",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Node",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
   "gap": "texts:Phase",
   "date": "2026-12-04",
   "by": "owner",
@@ -106,39 +42,7 @@
  {
   "family": "bi",
   "page": "bi_runs_admin.html",
-  "gap": "texts:Question",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Repeated heavy questions",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Running",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
   "gap": "texts:Runs (7 days)",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Runs executing now",
   "date": "2026-12-04",
   "by": "owner",
   "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
@@ -155,46 +59,6 @@
   "family": "bi",
   "page": "bi_runs_admin.html",
   "gap": "texts:Typical time",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Who",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:adds the drafted rollup to the model's draft, to be reviewed and published like any change;",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:all",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:stops suggesting it. The model designer shows a notice while a model has open suggestions.",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:·",
   "date": "2026-12-04",
   "by": "owner",
   "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."

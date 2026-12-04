@@ -1,0 +1,46 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: bi-runs
+version: 1
+libraries: [core@1]
+title: { id: "'BI runs'" }
+page:
+  title: "BI runs"
+  section: admin.bi
+  breadcrumb: [ { label: Admin, link: { route: admin } }, { label: BI runs } ]
+panels:
+  - id: intro
+    kind: prose
+    title: ""
+    text: "Every BI question goes through one bounded pipeline. Long ones run in the background with their own slots, memory and threads, so they never slow the people reading dashboards. This page shows the gate, the queue, the result store and how honest the estimates were. It shows state, sizes and nodes, never a value.\n\n[BI settings](route:admin.bi) · [BI usage](route:admin.bi.usage)"
+  - id: running
+    kind: table
+    title: "Running"
+    rows: "$.running"
+    empty: "Runs executing now"
+    columns:
+      - { label: Run, bind: "@.id" }
+      - { label: Who, bind: "@.who" }
+      - { label: Question, bind: "@.question" }
+      - { label: Node, bind: "@.node" }
+      - { label: Phase, bind: "@.phase" }
+      - { label: For, bind: "@.for" }
+    row-actions:
+      - { id: cancel, label: Cancel, tone: bad, do: [ { host: bi.runs.cancel, with: { run: "@.id" } } ] }
+  - id: repeated
+    kind: prose
+    title: "Repeated heavy questions"
+    text: "Heavy questions asked often enough that a rollup would make them instant (counted per model, grain and the shape of the filters, never a value). **Accept** adds the drafted rollup to the model's draft, to be reviewed and published like any change; **Dismiss** stops suggesting it. The model designer shows a notice while a model has open suggestions. How suggestions work"
+  - id: suggestions
+    kind: table
+    title: "Repeated heavy questions"
+    rows: "$.suggestions"
+    columns:
+      - { label: Model, bind: "@.model" }
+      - { label: Grain and filters, bind: "@.grain" }
+      - { label: Runs (7 days), bind: "@.runs" }
+      - { label: Typical time, bind: "@.typical" }
+      - { label: Status, bind: "@.status" }
+    row-actions:
+      - { id: accept, label: Accept, do: [ { host: bi.suggestions.accept, with: { id: "@.id" } } ] }
+      - { id: dismiss, label: Dismiss, do: [ { host: bi.suggestions.dismiss, with: { id: "@.id" } } ] }

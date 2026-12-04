@@ -3677,7 +3677,7 @@ You write **no code** for any of the three if you follow section 7, but you must
 should cover them.
 
 **Masks** (field masks by role: [API_REFERENCE.md](INTEGRATION_GUIDE.md#field-masks)). The pipeline replaces masked values in the
-document *before* binding (`ViewPipeline.seen(doc, redact)`); a masked value is a `DataNode` flagged masked whose
+document *before* binding (Core's `ViewBuilder` masks the document and every linked one with the reader's `ViewerContext`); a masked value is a `DataNode` flagged masked whose
 text is `DataNode.MASK` (`•••`). `Binder.cell` turns it into a `Cell` with the mask as its text and **no tone and no
 link**, so the figure's colour cannot leak the sign. Your obligations:
 
@@ -3690,8 +3690,8 @@ The test: `MetricPanelTest.aMaskedFigureShowsTheMaskAndNoTone` previews with the
 `pipeline.preview(sutra, doc, redact, mayOpen)` and a redactor that masks `mtm`.
 
 **`source`.** Every kind with `readsData()` accepts `source: "link('USD-SOFR', 'curve')"`: the panel reads its
-expressions from a *linked entity's* document, fetched with the view's business date and masks. `ViewPipeline` collects
-the sources before binding; `Binder.sourced(p, c)` swaps the context. Nothing to write: your `eval(expr, c.eval())`
+expressions from a *linked entity's* document, fetched with the view's business date and masks. `ViewPipeline` fetches the sources the document names within the link
+budget (late ones are pending) and Core's `ViewBuilder` fetches any other before binding; `Binder.sourced(p, c)` swaps the context. Nothing to write: your `eval(expr, c.eval())`
 already reads the swapped context. (`line` names its source in its own data and is the one exception.)
 
 **No access.** When the user's roles do not allow the *source's kind*, the entity is never fetched: `sourced` throws

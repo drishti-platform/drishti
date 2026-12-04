@@ -965,9 +965,12 @@ and its live push.
 5. **Link.** `ReferenceCatalog.discover` finds fields that reference other entities (from the packs' `graph.fields` and
    `graph.id-patterns`: `COUNTERPARTY` → `counterparty`, `PORTFOLIO` → `book`, …), and line charts may name a `source` entity. All are
    fetched in parallel by `SourceRouter.fetchAll` within `drishti.graph.link-budget` (40ms); late ones show as pending.
-6. **Bind.** Each panel is bound by `Binder.bind(panel, BindContext)` in parallel on `drishtiBindPool`. Expressions are compiled once by
-   `ElCompiler` (Rachana-EL) and values formatted by `Formats` and toned by `Tones`. The strip, title and F-keys are bound the same way.
-7. **Return** a `ViewModel(ref, mnemonic, title, strip, panels, keys, provenance, timings)`. `provenance` carries the layout label, the
+6. **Bind.** One call of Rachana Core's `ViewBuilder.build(Request)`: the controls, the panels (each by `Binder.bind`, in parallel on
+   `drishtiBindPool` through `BindRunner.on`), the strip, title, F-keys, grid and phone, as every Rachana host builds them. The host hands it
+   its own `ScreenWire` (augmenters, table rows), the entities fetched in step 5 as stored (`Request.withLinked`; Core masks them for the
+   reader) and the business date in the request's `AsOf`. Expressions are compiled once by `ElCompiler` (Rachana-EL) and values formatted
+   by `Formats` and toned by `Tones`.
+7. **Return** Core's `ViewModel` with what only the host knows stamped on it: `ref`, `mnemonic`, `provenance`, `timings`, a linked source's own provenance on its panel, and Drishti's error codes at the edge (`DrishtiBinder.edge`). `provenance` carries the layout label, the
    fingerprint, source, generation, `live` and business date; `timings` has `fetch`, `layout`, `links`, `bind` and `total` in
    milliseconds. On the demo lakes, `GET /api/v1/views/trade/MX-20000001` with `X-Drishti-As-Of: 2026-10-15` answered
    `"layout": "Sutra irs-fixfloat v1 + inference"` and `timings` `{"fetch": 2.95, "layout": 0.57, "links": 5.57, "bind": 3.01,

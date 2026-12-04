@@ -137,7 +137,8 @@ immutable inputs, so they are safe to run concurrently and their results cache w
  ⑤ Layout     LayoutMerger: cache[(Sutra version, kind, fingerprint)] else Sutra ⊕ inference   cold ms, warm µs
  ⑥ Links      ReferenceCatalog.discover + chart sources → SourceRouter.fetchAll            I/O in parallel,
                                                                                           drishti.graph.link-budget (40ms)
- ⑦ Bind       Binder: every panel bound in parallel on the bind pool; strip and title     ~ms
+ ⑦ Bind       Rachana Core's ViewBuilder: controls, panels (in parallel on the bind pool),    ~ms
+              strip, title, keys, grid, phone; then the host stamps ref, provenance, timings
         │
    ViewModel {ref, mnemonic, title, strip, panels, keys, provenance, timings}
         └─► REST response  /  the first `view` event of a live stream
@@ -158,6 +159,11 @@ Notes on each stage, checked against the code:
 - **Links before binding.** Linked entities (counterparty, netting set, the curve behind a chart) are fetched in
   parallel within `link-budget`. Those that miss it are marked `pending` in the `Linked entities` panel; a later
   rebuild (the next tick, or a reload) fills them in.
+- **Compile and bind are Core's.** Stages ① to ⑥ and what follows ⑦ are the host's (the lakes, augmenters, row rules,
+  caches, profile links, provenance, live). Stage ⑦ is one call of Rachana Core's `ViewBuilder.build` with the host's
+  `ScreenWire` (its augmenters and table rows), the linked entities as stored (`Request.withLinked`: Core masks them for the
+  reader), the business date in the request's `AsOf` and `BindRunner.on(bindPool)`. So a Drishti view carries whatever the
+  language and the ViewModel contract add (state, datasets, lazy panels, mask reasons, notices) with no copy to keep in step.
 - **Failures stay local.** An expression that fails in the strip shows a dash; a failing panel binding shows an
   inline error for that panel only. The view still renders.
 - **Timings.** Each ViewModel reports how long it took, per stage, in milliseconds

@@ -26,15 +26,14 @@ import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.common.Fingerprint;
 import com.ash.drishti.common.ShapeFingerprinter;
 import com.ash.rachana.bind.BindContext;
+import com.ash.rachana.bind.BindRunner;
 import com.ash.rachana.bind.Binder;
-import com.ash.rachana.control.ControlResolver;
+import com.ash.rachana.bind.ViewBuilder;
 import com.ash.rachana.control.ControlValues;
 import com.ash.drishti.engine.command.Mnemonics;
 import com.ash.rachana.bind.SourceFailures;
 import com.ash.drishti.engine.source.SourceRouter;
 import com.ash.rachana.view.ViewModel;
-import com.ash.rachana.view.ViewModel.Cell;
-import com.ash.rachana.view.ViewModel.KeyView;
 import com.ash.rachana.view.ViewModel.PanelView;
 import com.ash.rachana.wire.ScreenWire;
 import com.ash.drishti.graph.GraphProperties;
@@ -48,24 +47,18 @@ import com.ash.drishti.rachana.LiveCompiler;
 import com.ash.drishti.rachana.SutraMatcher;
 import com.ash.drishti.rachana.SutraRegistry;
 import com.ash.rachana.el.EvalContext;
-import com.ash.rachana.el.Link;
-import com.ash.rachana.el.Values;
 import com.ash.rachana.format.Formats;
 import com.ash.rachana.model.Panel;
-import com.ash.rachana.model.StripItem;
 import com.ash.rachana.model.Sutra;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Predicate;
@@ -76,11 +69,17 @@ import java.util.function.UnaryOperator;
  * link → bind. Layouts are cached per (Sutra version, kind, shape), so the cold cost of inference is
  * paid once per shape; linked entities are fetched in parallel within a budget; panels bind in parallel.
  *
+ * <p>This class keeps the host's concerns only: the lake fetch with the business date, the augmenters, row rules, Sutra
+ * matching and layout inference, the layout and fingerprint caches, the profile's links within the budget, provenance,
+ * freshness, live and timings, and live rebuilds. Compile and bind are Rachana Core's {@link ViewBuilder} (one request per
+ * view, screen or title; panels bound on the bind pool through {@link BindRunner}): there is no second copy of the binding loop.
+ *
  * <p>Field masks: every method that serves a caller takes the caller's redaction ({@code redact}, from the server's
  * entitlements). The Sutra and the layout are chosen from the document as stored (its shape, not its values); every
  * value is bound from the document and the linked documents as the caller may see them, so a masked field reads
  * {@link DataNode#MASK} wherever the view shows it or a value derived from it (strip, title, tables and their totals,
- * keys, links, panel records, live patches). The overloads without {@code redact} mask nothing.
+ * keys, links, panel records, live patches): Core masks the document and the linked ones with the caller's {@link ViewerContext}.
+ * The overloads without {@code redact} mask nothing.
  * Thread-safe.
  */
 public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
@@ -123,7 +122,7 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
     private final GraphProperties graph;
     /** The compiler now ({@link LiveCompiler}): a module's functions while it runs, never after it stops. */
     private final LiveCompiler el;
-    /** What is built on the compiler (the binder, the controls, the maps, the screen's wiring), built again when the instance changes. */
+    /** What is built on the compiler (the binder, the screen's wiring, Core's view builder), built again when the instance changes. */
     private final java.util.function.Supplier<Bound> bound;
     /** The table layer's reads, set once at start and handed to every wiring built. */
     private volatile com.ash.rachana.wire.TableRows tableRows;
@@ -167,8 +166,9 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
             if (rows != null) {
                 wire.tables(rows);
             }
-            return new Bound(binder, new ControlResolver(c, days, tables, graph.linkBudget()),
-                    new com.ash.rachana.bind.MapSupport(tables, c, formats, binder.limits()), wire);
+            // compile and bind are Core's (Rachana ViewBuilder), over this host's wiring, with the panels bound on the bind pool
+            return new Bound(binder, wire, new ViewBuilder(c, formats, binder, tables, days, graph.linkBudget(), wire)
+                    .withBinds(BindRunner.on(bindPool)));
         });
         this.layouts = Caffeine.newBuilder().maximumSize(props.layoutCacheSize()).recordStats().build();
         this.fingerprints = Caffeine.newBuilder().maximumSize(props.fingerprintCacheSize()).build();
@@ -181,8 +181,8 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
         wire().tables(rows);
     }
 
-    /** What is built on one compiler: the binder, the controls, the maps and the screen's wiring. */
-    private record Bound(Binder binder, ControlResolver controls, com.ash.rachana.bind.MapSupport maps, ScreenWire wire) {}
+    /** What is built on one compiler: the binder, the screen's wiring and Core's view builder over both. */
+    private record Bound(Binder binder, ScreenWire wire, ViewBuilder views) {}
 
     private Binder binder() {
         return bound.get().binder();
@@ -363,10 +363,8 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
         Predicate<String> mayOpen = who.mayOpen();
         EntityDocument doc = fetch(ref, asOf);
         Optional<Sutra> sutra = matcher.match(ref.kind(), doc.data());
-        Fingerprint fp = fingerprints.get(new GenKey(ref, doc.provenance().generation(), doc.provenance().businessDate(), router.partition()),
-                k -> fingerprinter.fingerprint(doc.data()));
-        EffectiveLayout layout = layouts.get(new LayoutKey(sutra.<Object>map(SutraIdentity::new).orElse("-"), ref.kind(), fp, merger.sectionIds(ref.kind())),
-                k -> merger.merge(sutra, doc.data(), ref.kind()));
+        Fingerprint fp = fingerprint(doc);
+        EffectiveLayout layout = layout(doc, sutra, fp);
         Panel panel = layout.sutra().panels().stream().filter(p -> p.id().equals(panelId) && p.pivot().isPresent()).findFirst()
                 .orElseThrow(() -> new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the view of " + ref.id() + " has no panel '" + panelId
                         + "' that offers a pivot"));
@@ -410,35 +408,27 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
         return wire().submit(screen(ref, asOf, who, values, chosen, List.of()), panel, trigger, sent == null ? Map.of() : sent);
     }
 
-    /** {@code chosen}: a Sutra of the kind the reader asked for by name ({@code ?sutra=}), else the matched one. */
+    /**
+     * {@code chosen}: a Sutra of the kind the reader asked for by name ({@code ?sutra=}), else the matched one. The screen is Core's
+     * ({@code ViewBuilder.screen}), with the events fired so far checked against its wiring.
+     */
     private ScreenWire.Screen screen(EntityRef ref, AsOf asOf, ViewerContext who, ControlValues values,
             Optional<Sutra> chosen, List<ScreenWire.Selection> fired) {
-        UnaryOperator<DataNode> redact = who.redact();
-        Predicate<String> mayOpen = who.mayOpen();
         EntityDocument doc = fetch(ref, asOf);
         Optional<Sutra> sutra = chosen.isPresent() ? chosen : matcher.match(ref.kind(), doc.data());
-        Fingerprint fp = fingerprints.get(new GenKey(ref, doc.provenance().generation(), doc.provenance().businessDate(), router.partition()),
-                k -> fingerprinter.fingerprint(doc.data()));
-        EffectiveLayout layout = layouts.get(new LayoutKey(sutra.<Object>map(SutraIdentity::new).orElse("-"), ref.kind(), fp, merger.sectionIds(ref.kind())),
-                k -> merger.merge(sutra, doc.data(), ref.kind()));
-        EntityDocument seen = seen(doc, redact);
-        ControlResolver.Resolved resolved = bound.get().controls().resolve(layout.sutra(), EvalContext.of(seen.data(), formats), values, Hosted.asOf(asOf), mayOpen);
-        java.time.LocalDate today = doc.provenance() != null && doc.provenance().businessDate() != null ? doc.provenance().businessDate()
-                : asOf.businessDate() != null ? asOf.businessDate() : dates.current();
-        EvalContext eval = resolved.apply(EvalContext.of(seen.data(), formats)).withToday(today);
-        var nodes = com.ash.rachana.SutraWiring.nodes(layout.sutra());
+        Fingerprint fp = fingerprint(doc);
+        EffectiveLayout layout = layout(doc, sutra, fp);
+        EntityDocument seen = seen(doc, who.redact());
+        ScreenWire.Screen s = bound.get().views().screen(request(doc, seen, fp, layout, asOf, who, values, List.of()));
         Map<String, Map<String, ScreenWire.Selection>> byPanel = new LinkedHashMap<>();
         for (ScreenWire.Selection f : fired) {
-            var n = nodes.get(f.panel());
+            var n = s.nodes().get(f.panel());
             if (n == null || n.panel().wiring().emit(f.event()).isEmpty()) {
                 throw new DrishtiException(ErrorCode.BAD_REQUEST, "this screen has no panel '" + f.panel() + "' emitting '" + f.event() + "'");
             }
             byPanel.computeIfAbsent(f.panel(), k -> new LinkedHashMap<>()).put(f.event(), f);
         }
-        BindContext ctx = new BindContext(Hosted.entity(seen), layout(layout), eval, Map.of(), Set.of(), Set.of(), null,
-                new DrishtiBinder.Host(seen, fp, List.of()));
-        return new ScreenWire.Screen(layout.sutra(), nodes, ctx, eval.withRoot(doc.data()),
-                Hosted.asOf(asOf.businessDate() == null ? dates.resolve(asOf) : asOf), who, byPanel, null);
+        return new ScreenWire.Screen(s.sutra(), s.nodes(), s.ctx(), s.rawEval(), s.asOf(), s.viewer(), byPanel, s.cache());
     }
 
     /** Builds a view from a document already in hand (live updates re-enter here; live is always current). */
@@ -467,13 +457,13 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
      * to the document with the caller's field masks. The type-ahead describes entities with it for callers with masks.
      */
     public ViewModel.TitleView title(EntityDocument doc, UnaryOperator<DataNode> redact) {
-        EntityRef ref = doc.ref();
-        Optional<Sutra> sutra = matcher.match(ref.kind(), doc.data());
-        Fingerprint fp = fingerprints.get(new GenKey(ref, doc.provenance().generation(), doc.provenance().businessDate(), router.partition()),
-                k -> fingerprinter.fingerprint(doc.data()));
-        EffectiveLayout layout = layouts.get(new LayoutKey(sutra.<Object>map(SutraIdentity::new).orElse("-"), ref.kind(), fp, merger.sectionIds(ref.kind())),
-                k -> merger.merge(sutra, doc.data(), ref.kind()));
-        return title(layout.sutra(), EvalContext.of(redact.apply(doc.data()), formats), ref);
+        Optional<Sutra> sutra = matcher.match(doc.ref().kind(), doc.data());
+        Sutra s = layout(doc, sutra, fingerprint(doc)).sutra();
+        Sutra titleOnly = new Sutra(s.name(), s.version(), s.domain(), s.match(), s.title(), List.of(), List.of(), Map.of(), s.location(), s.description(),
+                List.of(), null, null, s.extensions());     // Core binds the title alone: no panel, strip, key or control is read
+        ViewerContext who = ViewerContext.of(redact, ANY);
+        return bound.get().views().build(new ViewBuilder.Request(Hosted.entity(doc), titleOnly, null, Hosted.asOf(read(AsOf.LATEST)), who,
+                ControlValues.NONE, null)).title();
     }
 
     /** The document as the caller may see it (the same object when nothing is masked). */
@@ -489,37 +479,34 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
 
     private Built assemble(EntityDocument doc, long t0, long tFetched, Optional<Sutra> sutra, boolean cached, AsOf asOf,
             ViewerContext who, ControlValues values) {
-        UnaryOperator<DataNode> redact = who.redact();
         Predicate<String> mayOpen = who.mayOpen();
         EntityRef ref = doc.ref();
         boolean current = dates.isCurrent(asOf);
-        Fingerprint fp = fingerprints.get(new GenKey(ref, doc.provenance().generation(), doc.provenance().businessDate(), router.partition()),
-                k -> fingerprinter.fingerprint(doc.data()));
-        EffectiveLayout layout = cached
-                ? layouts.get(new LayoutKey(sutra.<Object>map(SutraIdentity::new).orElse("-"), ref.kind(), fp, merger.sectionIds(ref.kind())), k -> merger.merge(sutra, doc.data(), ref.kind()))
-                : merger.merge(sutra, doc.data(), ref.kind());
+        Fingerprint fp = fingerprint(doc);
+        EffectiveLayout layout = cached ? layout(doc, sutra, fp) : merger.merge(sutra, doc.data(), ref.kind());
         long tLayout = System.nanoTime();
 
-        EntityDocument seen = seen(doc, redact);                      // values: as the caller may see them
-        ControlResolver.Resolved resolved = bound.get().controls().resolve(layout.sutra(), EvalContext.of(seen.data(), formats), values, Hosted.asOf(asOf), mayOpen);
-        java.time.LocalDate today = doc.provenance() != null && doc.provenance().businessDate() != null ? doc.provenance().businessDate()
-                : asOf.businessDate() != null ? asOf.businessDate() : dates.current();
-        EvalContext eval = resolved.apply(EvalContext.of(seen.data(), formats)).withToday(today);   // ctl.<id>: the controls' values; today(): the date
+        // the linked entities, fetched here within the link budget (what is late is pending, a kind the reader may not open is refused):
+        // the profile's links, and the panels' sources the document itself names; Core fetches any other source a panel names
+        EntityDocument seen = seen(doc, who.redact());
         List<LinkRef> links = catalog.discover(seen.data(), ref);
         Set<EntityRef> wanted = new LinkedHashSet<>();
-        Set<EntityRef> denied = new HashSet<>();
+        Set<EntityRef> denied = new LinkedHashSet<>();
         links.forEach(l -> {
             if (mayOpen.test(l.target().kind())) {
                 wanted.add(l.target());
             }
         });
+        Map<String, com.ash.rachana.bind.EntityRef> sources = new LinkedHashMap<>();
+        EvalContext named = EvalContext.of(seen.data(), formats).withToday(today(doc, asOf));
         for (Panel p : layout.sutra().panels()) {
             if (p.kind().readsData() && values.builds(p.id())) {
-                binder().chartSource(p, eval).map(Hosted::ref).ifPresent(src -> {
+                source(p, named).ifPresent(src -> {
+                    sources.put(p.id(), src);
                     if (mayOpen.test(src.kind())) {
-                        wanted.add(src);
+                        wanted.add(Hosted.ref(src));
                     } else {
-                        denied.add(src);          // never fetched: the panel says "no access" and holds none of its values
+                        denied.add(Hosted.ref(src));     // never fetched: the panel says "no access" and holds none of its values
                     }
                 });
             }
@@ -527,45 +514,27 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
         denied.removeAll(wanted);
         Set<EntityRef> missing = java.util.concurrent.ConcurrentHashMap.newKeySet();
         Map<EntityRef, EntityDocument> fetched = wanted.isEmpty() ? Map.of()
-                : router.fetchAll(wanted, graph.linkBudget(), asOf.businessDate() == null ? dates.resolve(asOf) : asOf, new SourceFailures(), missing);
+                : router.fetchAll(wanted, graph.linkBudget(), read(asOf), new SourceFailures(), missing);
         Map<com.ash.rachana.bind.EntityRef, com.ash.rachana.bind.Entity> linked = new LinkedHashMap<>();
-        fetched.forEach((r, d) -> linked.put(Hosted.ref(r), Hosted.entity(seen(d, redact))));
-        Set<com.ash.rachana.bind.EntityRef> pending = new HashSet<>();
+        fetched.forEach((r, d) -> linked.put(Hosted.ref(r), Hosted.entity(d)));     // as stored: Core masks them for the reader
+        Set<com.ash.rachana.bind.EntityRef> pending = new LinkedHashSet<>();
         for (EntityRef r : wanted) {
             if (!fetched.containsKey(r) && !missing.contains(r)) {     // held by no source: not waiting, simply not found
                 pending.add(Hosted.ref(r));
             }
         }
-        Set<com.ash.rachana.bind.EntityRef> refused = new HashSet<>();
+        Set<com.ash.rachana.bind.EntityRef> refused = new LinkedHashSet<>();
         denied.forEach(r -> refused.add(Hosted.ref(r)));
         long tLinks = System.nanoTime();
 
-        Map<String, com.ash.rachana.bind.MapSupport.Lookup> maps = bound.get().maps().resolve(layout.sutra().panels(), values::builds,
-                Hosted.asOf(asOf.businessDate() == null ? dates.resolve(asOf) : asOf), who);   // what a map's link and shade read across a kind
-        BindContext ctx = new BindContext(Hosted.entity(seen), layout(layout), eval, linked, pending, refused, maps, new DrishtiBinder.Host(seen, fp, links));
-        ScreenWire.Screen screen = new ScreenWire.Screen(layout.sutra(), com.ash.rachana.SutraWiring.nodes(layout.sutra()), ctx,
-                eval.withRoot(doc.data()), Hosted.asOf(asOf.businessDate() == null ? dates.resolve(asOf) : asOf), who, Map.of(), null);
-        List<CompletableFuture<PanelView>> futures = new ArrayList<>();
-        for (Panel p : layout.sutra().panels()) {
-            boolean wired = ScreenWire.wired(p);            // Sutra Next: its own source, events, children (RACHANA_REFERENCE.md 6 to 8)
-            if (values.builds(p.id()) && (wired ? wire().shown(screen, p) : binder().shown(p, eval))) {   // a control changed: only the panels that read it; when: false leaves it out
-                futures.add(CompletableFuture.supplyAsync(() -> wired ? wire().bind(screen, p)
-                        : linkedSource(p, ctx, wire().formed(screen, p, ScreenWire.refreshed(p, binder().bind(p, ctx)))), bindPool));
-            }
+        ViewModel core = bound.get().views().build(request(doc, seen, fp, layout, asOf, who, values, links).withLinked(linked, pending, refused));
+        Map<String, Panel> byId = new LinkedHashMap<>();
+        layout.sutra().panels().forEach(p -> byId.putIfAbsent(p.id(), p));
+        List<PanelView> panels = new ArrayList<>(core.panels().size());
+        for (PanelView v : core.panels()) {
+            Panel p = v == null ? null : byId.get(v.id());
+            panels.add(DrishtiBinder.edge(p == null || ScreenWire.wired(p) ? v : linkedSource(p, sources.get(p.id()), linked, v)));
         }
-        List<PanelView> panels = futures.stream().map(CompletableFuture::join).map(DrishtiBinder::edge).toList();
-        Sutra s = layout.sutra();
-        List<Cell> strip = new ArrayList<>();
-        for (StripItem i : s.strip()) {
-            Object v;
-            try {
-                v = el.compile(i.bind()).eval(eval);
-            } catch (RuntimeException | StackOverflowError e) {
-                v = null;   // a field the document lacks, or of the wrong type, shows as a dash
-            }
-            strip.add(binder().cell(i.label(), v, i.fmt(), i.tone(), i.emphasis(), binder().pathOf(i.bind())));
-        }
-        ViewModel.TitleView title = title(s, eval, ref);
         long tBind = System.nanoTime();
 
         Map<String, Double> timings = new LinkedHashMap<>();
@@ -576,67 +545,92 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
         timings.put("total", ms(tBind - t0));
         var pv = doc.provenance();
         var fresh = router.freshness(ref.kind(), pv.source());
+        Sutra s = layout.sutra();
         // what the caller's masks hid: counted on the built view, only when a mask changed the document at all
         com.ash.rachana.view.MaskCount.Result hidden = seen == doc ? new com.ash.rachana.view.MaskCount.Result(0, List.of())
-                : com.ash.rachana.view.MaskCount.of(title, strip, panels);
-        ViewModel view = new ViewModel(new ViewModel.Ref(ref.kind(), ref.id()), mnemonics.codeFor(ref.kind()), title, strip, panels,
-                keys(s, panels, eval), new ViewModel.Provenance(layout.label(), fp.shortForm(), pv.source(), pv.generation(),
-                        pv.fetchedAt().toString(), (pv.live() || router.pushes(ref)) && current,   // a ticks-only stream makes a stored entity live
-                        pv.businessDate() == null ? null : pv.businessDate().toString(),
-                        fresh.lastUpdate() == null ? null : fresh.lastUpdate().toString(),
-                        fresh.staleAfter() == null ? null : fresh.staleAfter().toString(), fresh.stale() && current,
-                        s.version() > 0 ? s.name() : null, hidden.count(), hidden.panels()), timings).withControls(resolved.views(), selects(s))
-                .withLayout(com.ash.rachana.view.ScreenGrid.of(layout.sutra()))
-                .withPhone(com.ash.rachana.view.PhoneView.of(s, s.phone() == null || s.phone().summary() == null ? null
-                        : soft(() -> el.template(s.phone().summary()).render(eval))));   // docs/guides/BUILD_GUIDE.md 5: tiers, order, summary line
+                : com.ash.rachana.view.MaskCount.of(core.title(), core.strip(), panels);
+        ViewModel.Provenance provenance = new ViewModel.Provenance(layout.label(), fp.shortForm(), pv.source(), pv.generation(),
+                pv.fetchedAt().toString(), (pv.live() || router.pushes(ref)) && current,   // a ticks-only stream makes a stored entity live
+                pv.businessDate() == null ? null : pv.businessDate().toString(),
+                fresh.lastUpdate() == null ? null : fresh.lastUpdate().toString(),
+                fresh.staleAfter() == null ? null : fresh.staleAfter().toString(), fresh.stale() && current,
+                s.version() > 0 ? s.name() : null, hidden.count(), hidden.panels());
         if (doc.data().get("partial").asBoolean()) {               // some of what makes the document did not answer: the page says so
             List<String> what = new ArrayList<>();
             DataNode m = doc.data().get("missing");
             for (int i = 0; i < m.size(); i++) {
                 what.add(m.get(i).asText());
             }
-            view = view.withProvenance(view.provenance().withPartial(what));
+            provenance = provenance.withPartial(what);
         }
+        ViewModel view = new ViewModel(new ViewModel.Ref(ref.kind(), ref.id()), mnemonics.codeFor(ref.kind()), core.title(), core.strip(), panels,
+                core.keys(), provenance, timings, core.controls(), core.selects(), core.layout(), core.contract(), core.phone(), core.datasets(),
+                core.state(), core.maskReasons(), core.asOf(), core.historical(), core.args(), core.page(), core.overlays(), core.pageState());
         return new Built(view, doc, seen, sutra, layout, current,
                 new LinkCounts(linked.size(), pending.size(), refused.size(), graph.linkBudget().toMillis()));
+    }
+
+    /**
+     * The one request every view, screen and title of this pipeline hands Core's {@code ViewBuilder}: the document as stored (Core masks it
+     * with the reader's {@link ViewerContext}), the Sutra of the layout, the business date read, the reader, the control values and the
+     * host's object (the document as the reader sees it, its shape and its profile links).
+     */
+    private ViewBuilder.Request request(EntityDocument doc, EntityDocument seen, Fingerprint fp, EffectiveLayout layout, AsOf asOf, ViewerContext who,
+            ControlValues values, List<LinkRef> links) {
+        AsOf read = read(asOf);
+        return new ViewBuilder.Request(Hosted.entity(doc), layout.sutra(), layout(layout),
+                Hosted.asOf(new AsOf(today(doc, asOf), read.knownAt(), read.live())), who, values, new DrishtiBinder.Host(seen, fp, links));
+    }
+
+    /** The business date read: the one asked, or the current one. */
+    private AsOf read(AsOf asOf) {
+        return asOf.businessDate() == null ? dates.resolve(asOf) : asOf;
+    }
+
+    /** A view's {@code today()}: the business date of the document, else the one asked, else the current one. */
+    private java.time.LocalDate today(EntityDocument doc, AsOf asOf) {
+        return doc.provenance() != null && doc.provenance().businessDate() != null ? doc.provenance().businessDate()
+                : asOf.businessDate() != null ? asOf.businessDate() : dates.current();
+    }
+
+    /** The entity a panel's {@code source} names from the document alone; empty when it names none or needs more (a control, a state). */
+    private Optional<com.ash.rachana.bind.EntityRef> source(Panel p, EvalContext eval) {
+        try {
+            return binder().chartSource(p, eval);
+        } catch (RuntimeException | StackOverflowError e) {
+            return Optional.empty();
+        }
+    }
+
+    /** A document's shape, cached per generation, business date and partition. */
+    private Fingerprint fingerprint(EntityDocument doc) {
+        return fingerprints.get(new GenKey(doc.ref(), doc.provenance().generation(), doc.provenance().businessDate(), router.partition()),
+                k -> fingerprinter.fingerprint(doc.data()));
+    }
+
+    /** The effective layout of a document of shape {@code fp} with {@code sutra} (or inferred), cached per Sutra identity, kind and shape. */
+    private EffectiveLayout layout(EntityDocument doc, Optional<Sutra> sutra, Fingerprint fp) {
+        String kind = doc.ref().kind();
+        return layouts.get(new LayoutKey(sutra.<Object>map(SutraIdentity::new).orElse("-"), kind, fp, merger.sectionIds(kind)),
+                k -> merger.merge(sutra, doc.data(), kind));
     }
 
     /**
      * A panel that reads a linked entity ({@code source: "link($.QUOTE_ID, 'quote')"}) with that entity's own provenance (RACHANA_REFERENCE.md
      * 9): the connector that answered it, when, and how fresh that connector is; the panel as it was when it names none.
      */
-    private PanelView linkedSource(Panel p, BindContext ctx, PanelView v) {
-        if (v == null || v.denied() != null || !(p.options().get("source") instanceof String)) {
+    private PanelView linkedSource(Panel p, com.ash.rachana.bind.EntityRef ref,
+            Map<com.ash.rachana.bind.EntityRef, com.ash.rachana.bind.Entity> linked, PanelView v) {
+        if (v == null || v.denied() != null || ref == null || !(p.options().get("source") instanceof String)) {
             return v;
         }
-        Optional<com.ash.rachana.bind.EntityRef> ref;
-        try {
-            ref = binder().chartSource(p, ctx.eval());
-        } catch (RuntimeException | StackOverflowError e) {
-            return v;
-        }
-        if (ref.isEmpty()) {
-            return v;
-        }
-        com.ash.rachana.bind.Entity d = ctx.linked().get(ref.get());
-        return v.withProvenance(ScreenWire.provenance(tables, ref.get().kind(), d == null ? null : d.origin()));
+        com.ash.rachana.bind.Entity d = linked.get(ref);
+        return v.withProvenance(ScreenWire.provenance(tables, ref.kind(), d == null ? null : d.origin()));
     }
 
     /** An effective layout as the binder reads it (its label, whether inferred, why inference added what it did). */
     private static com.ash.rachana.bind.Layout layout(EffectiveLayout l) {
         return new com.ash.rachana.bind.Layout(l.label(), l.inferred(), l.explanations());
-    }
-
-    /** The panels of {@code s} whose rows or bars set a control when clicked. */
-    private static List<ViewModel.SelectView> selects(Sutra s) {
-        List<ViewModel.SelectView> out = new ArrayList<>();
-        for (Panel p : s.panels()) {
-            if (p.options().get(Panel.ON_SELECT) instanceof Map<?, ?> m && m.get("by") instanceof String by) {
-                List<String> filter = m.get("filter") instanceof List<?> l ? l.stream().map(String::valueOf).toList() : List.of();
-                out.add(new ViewModel.SelectView(p.id(), by, filter));
-            }
-        }
-        return out;
     }
 
     /** What adds to a document as its page shows it (the VaR engine's figures on a position, a portfolio, a desk): none by default. */
@@ -689,77 +683,6 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
             }
             throw new DrishtiException(ErrorCode.VIEW_FAILED, "fetching " + ref, e.getCause());
         }
-    }
-
-    private ViewModel.TitleView title(Sutra s, EvalContext eval, EntityRef ref) {
-        var t = s.title();
-        String id = soft(() -> Values.text(el.compile(t.id()).eval(eval)));
-        Cell with = null;
-        if (t.with() != null) {
-            Object w = soft(() -> Values.simplify(el.compile(t.with()).eval(eval)));
-            with = w == null ? null : binder().cell(null, w, null, null, false, null);
-        }
-        String pill = t.pill() == null ? null : soft(() -> el.template(t.pill()).render(eval));
-        return new ViewModel.TitleView(pill, id == null || id.isBlank() ? ref.id() : id, with);
-    }
-
-    /** Title parts are best effort: an imperfect document gets a plainer title, never a failed view. */
-    private static <T> T soft(java.util.function.Supplier<T> f) {
-        try {
-            return f.get();
-        } catch (RuntimeException | StackOverflowError e) {
-            return null;
-        }
-    }
-
-    private List<KeyView> keys(Sutra s, List<PanelView> panels, EvalContext eval) {
-        List<KeyView> keys = new ArrayList<>();
-        for (PanelView p : panels) {
-            if (p.key() != null) {
-                keys.add(new KeyView(p.key(), shortTitle(p.title()), "panel", p.id(), null));
-            }
-        }
-        s.keys().forEach((key, action) -> {
-            switch (action) {
-                case "raw" -> keys.add(new KeyView(key, "Raw JSON", "raw", null, null));
-                case "impact" -> keys.add(new KeyView(key, "Impact", "impact", null, null));
-                default -> {
-                    if (action.startsWith("link(")) {
-                        Object v = Values.simplify(el.compile(action).eval(eval));
-                        if (v instanceof Link l) {
-                            var lv = binder().linkView(l);
-                            if (lv != null) {
-                                keys.add(new KeyView(key, humanize(lv.kind()), "link", null, lv));
-                            }
-                        }
-                    } else {
-                        keys.add(new KeyView(key, action, "panel", action, null));
-                    }
-                }
-            }
-        });
-        keys.sort(Comparator.comparingInt(k -> Integer.parseInt(k.key().substring(1))));
-        return keys;
-    }
-
-    private static String shortTitle(String t) {
-        if (t == null) {
-            return "";
-        }
-        String s = t;
-        for (String cut : new String[] {" · ", " ("}) {
-            int i = s.indexOf(cut);
-            if (i > 0) {
-                s = s.substring(0, i);
-            }
-        }
-        String[] words = s.split(" ");
-        return words.length > 2 ? words[0] + " " + words[1] : s;
-    }
-
-    private static String humanize(String kind) {
-        String s = kind.replace('-', ' ');
-        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
     private static double ms(long nanos) {

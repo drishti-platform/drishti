@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import javax.sql.DataSource;
 import org.slf4j.Logger;
@@ -40,8 +41,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The identity database: SQLite (default, a single file) or PostgreSQL, chosen by {@code drishti.identity.database-url}.
- * Its schema is {@code db/schema-sqlite.sql} or {@code db/schema-postgres.sql}, applied at start-up; both are idempotent,
- * so there are no migrations; Hibernate never changes the schema (on PostgreSQL it checks that the entities match it). Users, roles, preferences
+ * Its schema is {@code db/schema-sqlite.sql} or {@code db/schema-postgres.sql}, each complete, so there are no migrations. At start-up the
+ * database is compared with the file ({@link #applySchema}): verify-only (the production default) changes nothing and refuses a difference
+ * with the statements that fix it; otherwise the file is applied first. Hibernate never changes the schema (on PostgreSQL it checks that the
+ * entities match it). Users, roles, preferences
  * and the audit trail are reached only through the JPA entities and Spring Data repositories in
  * {@code com.ash.drishti.identity.db}.
  */
@@ -82,7 +85,7 @@ public class IdentityDatabase {
         // Start even when PostgreSQL is not up yet (the pool connects on first use); the schema step below then waits.
         c.setInitializationFailTimeout(-1);
         HikariDataSource ds = new HikariDataSource(c);
-        applySchema(ds, props);
+        applySchema(ds, props, env.getProperty(VERIFY_ONLY, Boolean.class, false));
         return ds;
     }
 
@@ -124,21 +127,31 @@ public class IdentityDatabase {
         }
     }
 
-    static void applySchema(DataSource ds, IdentityProperties props) {
-        String schema = props.sqlite() ? "db/schema-sqlite.sql" : "db/schema-postgres.sql";
-        ResourceDatabasePopulator populator = new ResourceDatabasePopulator(new ClassPathResource(schema));
+    /** The setting that keeps the server from changing the identity schema: it only compares it with the file and refuses on a difference. */
+    public static final String VERIFY_ONLY = "drishti.identity.schema-verify-only";
+
+    /**
+     * The start check of the identity schema (docs/admin/PRODUCTION_STANDARD.md, rule U1). Verify-only ({@link #VERIFY_ONLY}, the production
+     * default): the database is compared with the release's file and nothing is changed; any difference refuses the start, naming each with
+     * the statements that fix it. Otherwise the file is run (each statement {@code IF NOT EXISTS}), a column the database still lacks is
+     * added, and what is left (a column of another type or NOT NULL, PostgreSQL only) is a warning with the same list; Hibernate's check of
+     * the entities still refuses a type they cannot read.
+     */
+    static void applySchema(DataSource ds, IdentityProperties props, boolean verifyOnly) {
+        boolean postgres = !props.sqlite();
+        String file = IdentitySchema.file(postgres);
+        IdentitySchema want = IdentitySchema.of(postgres);
+        ResourceDatabasePopulator populator = new ResourceDatabasePopulator(new ClassPathResource(file));
         populator.setSqlScriptEncoding("UTF-8");
         long backoff = 1_000;
+        List<SchemaDiff.Difference> diffs;
         for (int attempt = 1; ; attempt++) {
             try {
-                populator.execute(ds);
-                if (props.sqlite()) {
-                    ensureHoldRange(ds);
-                    ensureTokenScopes(ds);
-                    ensureShareViewState(ds);
+                if (!verifyOnly) {
+                    populator.execute(ds);
                 }
-                LOG.info("identity database ready: {} ({})", redact(props.databaseUrl()), schema);
-                return;
+                diffs = differences(ds, want, postgres);
+                break;
             } catch (RuntimeException e) {
                 if (attempt >= 30) {
                     throw e;
@@ -153,58 +166,43 @@ public class IdentityDatabase {
                 backoff = Math.min(backoff * 2, 10_000);
             }
         }
+        if (!verifyOnly && diffs.stream().anyMatch(SchemaDiff.Difference::additive)) {
+            // SQLite has no "ADD COLUMN IF NOT EXISTS": a table made by an earlier release gets the columns the file has added since
+            run(ds, diffs.stream().filter(SchemaDiff.Difference::additive).toList());
+            diffs = differences(ds, want, postgres);
+        }
+        if (!diffs.isEmpty() && verifyOnly) {
+            throw new IllegalStateException(SchemaDiff.refusal(redact(props.databaseUrl()), file, diffs, true));
+        }
+        if (!diffs.isEmpty()) {
+            LOG.warn("{}", SchemaDiff.refusal(redact(props.databaseUrl()), file, diffs, false));
+        }
+        LOG.info("identity database ready: {} ({}{})", redact(props.databaseUrl()), file, verifyOnly ? ", verified only" : "");
     }
 
-    /** SQLite cannot add a column "if not exists": a hold table made before the date range existed gets its two columns here. */
-    private static void ensureHoldRange(DataSource ds) {
-        try (java.sql.Connection c = ds.getConnection(); java.sql.Statement st = c.createStatement()) {
-            java.util.Set<String> have = new java.util.HashSet<>();
-            try (java.sql.ResultSet r = st.executeQuery("PRAGMA table_info(drishti_collab_hold)")) {
-                while (r.next()) {
-                    have.add(r.getString("name"));
-                }
+    private static List<SchemaDiff.Difference> differences(DataSource ds, IdentitySchema want, boolean postgres) {
+        try (java.sql.Connection c = ds.getConnection()) {
+            IdentitySchema have = IdentitySchema.read(c, postgres);
+            List<String> extra = SchemaDiff.extras(want, have);
+            if (!extra.isEmpty()) {
+                LOG.info("identity database holds what this release's schema does not name (left alone): {}", String.join(", ", extra));
             }
-            for (String col : new String[] {"date_from", "date_to"}) {
-                if (!have.contains(col)) {
-                    st.execute("ALTER TABLE drishti_collab_hold ADD COLUMN " + col + " TIMESTAMP");
-                }
-            }
+            return SchemaDiff.between(want, have);
         } catch (java.sql.SQLException e) {
-            throw new IllegalStateException("could not update drishti_collab_hold", e);
+            throw new IllegalStateException("could not read the identity database's catalogue: " + e.getMessage(), e);
         }
     }
 
-    /** A share table made before view state was sent with a share gets its column here (SQLite has no "add column if not exists"). */
-    private static void ensureShareViewState(DataSource ds) {
+    private static void run(DataSource ds, List<SchemaDiff.Difference> diffs) {
         try (java.sql.Connection c = ds.getConnection(); java.sql.Statement st = c.createStatement()) {
-            boolean have = false;
-            try (java.sql.ResultSet r = st.executeQuery("PRAGMA table_info(drishti_share)")) {
-                while (r.next()) {
-                    have |= "view_state".equals(r.getString("name"));
+            for (SchemaDiff.Difference d : diffs) {
+                for (String sql : SchemaDiff.split(d.statement())) {
+                    st.execute(sql);
                 }
-            }
-            if (!have) {
-                st.execute("ALTER TABLE drishti_share ADD COLUMN view_state TEXT");
+                LOG.info("identity database: {}, added", d.what());
             }
         } catch (java.sql.SQLException e) {
-            throw new IllegalStateException("could not update drishti_share", e);
-        }
-    }
-
-    /** A token table made before scopes existed gets its column here (SQLite has no "add column if not exists"). */
-    private static void ensureTokenScopes(DataSource ds) {
-        try (java.sql.Connection c = ds.getConnection(); java.sql.Statement st = c.createStatement()) {
-            boolean have = false;
-            try (java.sql.ResultSet r = st.executeQuery("PRAGMA table_info(drishti_api_token)")) {
-                while (r.next()) {
-                    have |= "scopes".equals(r.getString("name"));
-                }
-            }
-            if (!have) {
-                st.execute("ALTER TABLE drishti_api_token ADD COLUMN scopes TEXT");
-            }
-        } catch (java.sql.SQLException e) {
-            throw new IllegalStateException("could not update drishti_api_token", e);
+            throw new IllegalStateException("could not update the identity database: " + e.getMessage(), e);
         }
     }
 

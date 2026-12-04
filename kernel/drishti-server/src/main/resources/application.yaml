@@ -1089,10 +1089,12 @@ drishti:
     # Users, roles defined in Admin → Roles, saved workspaces/monitors/settings and the audit trail live in one database
     # (JPA). SQLite by default: a single file, nothing to install. For PostgreSQL:
     #   DRISHTI_IDENTITY_DB_URL=jdbc:postgresql://db:5432/drishti DRISHTI_IDENTITY_DB_USER=drishti DRISHTI_IDENTITY_DB_PASSWORD=...
-    # The schema (drishti-identity: db/schema-sqlite.sql, db/schema-postgres.sql) is applied at start; no migrations.
+    # The schema is two complete files (drishti-identity: db/schema-sqlite.sql, db/schema-postgres.sql); no migrations.
     database-url: ${db.identity.url:${DRISHTI_IDENTITY_DB_URL:jdbc:sqlite:${drishti.data.dir}/identity/drishti.db}}
     database-user: ${db.identity.user:${DRISHTI_IDENTITY_DB_USER:}}  # the identity database's user (PostgreSQL)
     database-password: ${db.identity.password:${DRISHTI_IDENTITY_DB_PASSWORD:}}  # its password, from the environment
+    # true: the start only compares the identity database with this release's schema file and changes nothing; any difference refuses the start, naming each with the statements for the database administrator. false: the start applies the file and adds missing columns. Production: true, and false is refused.
+    schema-verify-only: ${DRISHTI_IDENTITY_SCHEMA_VERIFY_ONLY:${drishti.defaults.secure:false}}
     # database-pool-size:           # unset: drishti.db.pool.size (20) on PostgreSQL; SQLite (embedded, one writer) keeps 8
     refresh-seconds: 15              # servers sharing one database see each other's role and pack changes this soon
     # The files of the file user store and the file audit log (FileUserStore, FileAuditLog); the server keeps users in the identity database and the audit trail in the content store.

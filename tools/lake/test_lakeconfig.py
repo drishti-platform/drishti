@@ -148,3 +148,15 @@ def test_a_refused_build_with_a_lake_root_keeps_its_summary_there(tmp_path, monk
     assert code == build.EXIT_FAILED and "the lake reader said" in summary["error"]
     assert _files(cwd) == []
     assert (tmp_path / "scratch" / build.STATE / "last-run.json").is_file()
+
+
+def test_lake_check_runs_against_a_tiny_lake(tmp_path, monkeypatch, capsys):
+    """``lake check`` runs Lake's LakeCheck (its own entry, not LakesCli): a tiny lake with no table yet is checked with no error (exit 0)."""
+    monkeypatch.setenv("DRISHTI_DATA_DIR", str(tmp_path / "data"))
+    conns = tmp_path / "connectors"
+    conns.mkdir()
+    a = argparse.Namespace(dir=str(_folder(tmp_path)), connectors_dir=str(conns), json=False)
+    assert lakeconfig.cmd_check(a) == 0
+    said = capsys.readouterr().out                    # the tiny lake plus the shipped ones, no table on disk yet: notes only
+    assert "main/trading.trade_endur: no table yet" in said or "no table yet" in said
+    assert said.rstrip().endswith(", 0 errors")

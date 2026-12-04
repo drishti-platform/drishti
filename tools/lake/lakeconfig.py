@@ -58,7 +58,7 @@ def _version_key(v: str) -> tuple:
     return tuple(int(x) if x.isdigit() else -1 for x in v.replace("-", ".").split("."))
 
 
-def command(jar: str | None = None, java: str | None = None) -> list[str]:
+def command(jar: str | None = None, java: str | None = None, sub: str = "lakes") -> list[str]:
     if str(pathlib.Path(__file__).resolve().parents[1]) not in sys.path:
         sys.path.append(str(pathlib.Path(__file__).resolve().parents[1]))
     from javacmd import java_cmd as _java_cmd         # every java we start names its temp folder (tools/javacmd.py)
@@ -74,22 +74,24 @@ def command(jar: str | None = None, java: str | None = None) -> list[str]:
     folders = [f"-Ddrishti.data.dir={d}", f"-Dlake.data.dir={d}"]
     cp = os.environ.get("LAKE_CLASSPATH")
     if cp and not jar:
-        return java_cmd(java_bin, [*folders, "-cp", cp, MAIN, "lakes"])
+        return java_cmd(java_bin, [*folders, "-cp", cp, MAIN, sub])
     j = javacmd.server_jar(jar, required=False)
     if j:
-        return java_cmd(java_bin, [*folders, f"-Dloader.main={MAIN}", "-jar", str(j), "lakes"])
+        return java_cmd(java_bin, [*folders, f"-Dloader.main={MAIN}", "-jar", str(j), sub])
     raise LakeConfigError("cannot read the lake files: no server exec jar in <home>/lib (python tools/drishti.py build jar) or LAKE_CLASSPATH names Drishti Lake's jars (lake-config and its dependencies)")
 
 
-def run(args: list[str], folder: pathlib.Path | None = None, jar: str | None = None, java: str | None = None) -> dict:
-    """One LakesCli command; its JSON. A refusal raises LakeConfigError with the reader's message."""
-    argv = command(jar, java) + list(args) + ["--dir", str((folder or lakes_dir()).resolve())]
+def run(args: list[str], folder: pathlib.Path | None = None, jar: str | None = None, java: str | None = None, sub: str = "lakes",
+        ok: tuple = (0,)) -> dict:
+    """One LakesCli command (``sub`` ``lakes``) or one other command of the lake host (``check``: Lake 0.9.3's ``LakeCheck``); its JSON. A refusal
+    raises LakeConfigError with the reader's message. ``ok`` are the exit codes whose JSON is an answer (``check`` exits 1 with its findings)."""
+    argv = command(jar, java, sub) + list(args) + ["--dir", str((folder or lakes_dir()).resolve())]
     proc = subprocess.run(argv, capture_output=True, text=True)
     try:
         out = json.loads(proc.stdout or "{}")
     except json.JSONDecodeError:
         raise LakeConfigError(f"the lake reader said: {(proc.stdout or proc.stderr).strip()[:400]}")
-    if proc.returncode != 0 or "error" in out:
+    if proc.returncode not in ok or "error" in out:
         raise LakeConfigError(out.get("error") or proc.stderr.strip()[:400])
     return out
 
@@ -280,9 +282,9 @@ def cmd_show(a) -> int:
 
 def cmd_check(a) -> int:
     """docs/architecture/DATA_ARCHITECTURE.md section 6: every connector names a known lake; every table on a local disk matches its lake file. Exit 1 on an error."""
-    args = ["check", "--connectors", str(_connectors_dir(a).resolve())]
+    args = ["--connectors", str(_connectors_dir(a).resolve())]
     try:
-        out = run(args, pathlib.Path(a.dir) if a.dir else None)
+        out = run(args, pathlib.Path(a.dir) if a.dir else None, sub="check", ok=(0, 1))     # Lake 0.9.3: LakeCheck, its own entry (exit 1 = an error found)
     except LakeConfigError as e:
         print(f"lake check: {e}", file=sys.stderr)
         return 1

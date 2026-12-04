@@ -74,13 +74,18 @@ final class GenUiLiveData implements GenUiData {
             }
             Object title = t.about().get("title");
             Object tags = t.about().get("tags");
-            boolean isRisk = risk.contains(packOfKind.get(v.kind())) || tags instanceof List<?> l && l.stream().anyMatch(x -> "risk".equalsIgnoreCase(String.valueOf(x)));
+            boolean isRisk = inRiskPack(risk, packOfKind.get(v.kind())) || tags instanceof List<?> l && l.stream().anyMatch(x -> "risk".equalsIgnoreCase(String.valueOf(x)));
             Object description = t.about().get("description");
             out.add(new Table(t.name(), title == null ? t.name() : String.valueOf(title),
                     t.says() != null ? t.says() : description == null ? null : String.valueOf(description), t.keys().isEmpty() ? null : String.join(", ", t.keys()),
                     t.materialize().live(), true, t.domain(), isRisk, cols));
         }
         return out;
+    }
+
+    /** Whether a table's pack is a risk pack; a kind with no dataset has no pack, so it is not (a null is never asked of the immutable set). */
+    static boolean inRiskPack(Set<String> risk, String pack) {
+        return pack != null && risk.contains(pack);
     }
 
     private static String words(ColumnDef c) {

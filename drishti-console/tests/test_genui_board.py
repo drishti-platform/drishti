@@ -181,3 +181,20 @@ def test_the_banner_is_one_elements_component_and_nothing_here_draws_a_view():
     for t in ("board.html", "boards.html"):
         text = (root / "templates/genui" / t).read_text(encoding="utf-8")
         assert "<script>" not in text and "onclick=" not in text and "style=" not in text          # strict CSP: no inline script or style
+
+
+def test_a_server_error_on_the_probe_does_not_switch_genui_off(client, backend, monkeypatch):
+    """The server answered GET /genui/tables with a 500 (i9c QA: a table with no dataset): the routes exist, so the menu keeps My boards and the
+    list opens; a 404 alone means off, and a 503 (unreachable) before any answer is no fact."""
+    serve(backend, monkeypatch, [])
+    inner = backend._send
+
+    async def broken(method, path, ident=None, **kw):
+        if path == "/genui/tables":
+            raise BackendError(500, "DRS-5003", "/genui/tables: 500")
+        return await inner(method, path, ident, **kw)
+    monkeypatch.setattr(backend, "_send", broken, raising=False)
+    client.app.state.genui_switch = {}
+    assert 'href="/genui/boards"' in client.get("/reports").text
+    assert client.get("/genui/boards").status_code == 200
+    assert all(v[1] for v in client.app.state.genui_switch.values())     # kept as on for a TTL, then asked again

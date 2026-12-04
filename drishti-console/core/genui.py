@@ -18,9 +18,12 @@ the server nothing and writes no access-log line (``GET /genui/tables?limit=1``)
 answer is kept per server for a short time (the switch changes with a restart), never per person. Off: no board route, link or menu item here."""
 from __future__ import annotations
 
+import logging
 import time
 
 from core.backend import BackendError
+
+log = logging.getLogger(__name__)
 
 #: seconds an answer about a server is kept (a switch moves only when the server restarts)
 TTL = 60.0
@@ -58,8 +61,12 @@ async def refresh(request) -> bool:
         elif e.status in (401, 403):
             return True                                 # the route exists; this person may not use it, which the page itself says. Not kept: it is a fact about this
                                                         # person's session, not about the server (nothing per person lives in this shared slot)
+        elif e.status in (500, 502):
+            log.warning("GenUI probe: the server answered GET /genui/tables with %s %s: the routes exist, so GenUI stays on and its pages show the "
+                        "server's error (see the server log)", e.status, e.code)
+            on = True                                   # a server error is not "off": the routes exist (only a 404 says absent); re-asked after TTL
         else:
-            return bool(held and held[1])               # unreachable or failing: no new fact
+            return bool(held and held[1])               # unreachable (503, 504): no new fact
     slot[key] = (time.monotonic(), on)
     return on
 

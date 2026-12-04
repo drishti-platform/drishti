@@ -80,7 +80,7 @@ curl -s -o /dev/null -w '%{http_code}\n' $B/genui/tables -H "Authorization: Bear
 curl -s $B/genui/ask -H "Authorization: Bearer $TOKEN"                                         # {"available":true,"max_question":400} when Ask is here
 ```
 
-In the console, the Views menu now offers **My boards**. The other GenUI settings (board lifetime, cap, versions, risk packs, the card, rounds and
+In the console, the Views menu now offers **My boards**. If the server answers `/genui/tables` with a server error (500) the console keeps GenUI on and logs a warning; the cause is in the server log, never "GenUI is off" (only a 404 means off). The other GenUI settings (board lifetime, cap, versions, risk packs, the card, rounds and
 checks) are listed with their meaning in [CONFIGURATION.md](../admin/CONFIGURATION.md); [section 9](#9-administration-audit-limits-cost-cap-the-card)
 says when to change them.
 

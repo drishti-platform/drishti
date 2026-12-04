@@ -48,6 +48,8 @@ class AskHandOffTest {
     static final long SEED = 20261202L;
     static final int ASKS = 5_000;
     static final int THREADS = 16;
+    /** How long past its deadline a caller may take to say so: scheduling slack of a loaded machine (a drill ran at load 60 and saw 150 ms); a caller that waits for the engine instead takes seconds. */
+    static final int LEAVE_SLACK_MS = 1_000;
 
     @Test
     void aDeadlineRaceNeverLeaksOrDoubleReleasesAndAShutdownEndsTheThreads(@TempDir Path root) throws Exception {
@@ -94,8 +96,8 @@ class AskHandOffTest {
                             if (sleep >= deadline + 40 && !outcome.equals("ENG-5011") && !outcome.equals("ENG-5001")) {
                                 late.add("ask " + i + " slept " + sleep + " ms with a deadline of " + deadline + " ms and ended " + outcome + " after " + took + " ms");
                             }
-                            if (outcome.equals("ENG-5011") && took > deadline + 100) {
-                                late.add("ask " + i + " said ENG-5011 after " + took + " ms, deadline " + deadline + " ms (+100 allowed)");
+                            if (outcome.equals("ENG-5011") && took > deadline + LEAVE_SLACK_MS) {
+                                late.add("ask " + i + " said ENG-5011 after " + took + " ms, deadline " + deadline + " ms (+" + LEAVE_SLACK_MS + " allowed)");
                             }
                         }
                     } finally {

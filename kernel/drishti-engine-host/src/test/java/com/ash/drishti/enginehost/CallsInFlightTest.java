@@ -213,7 +213,8 @@ class CallsInFlightTest {
             assertThat(gt.pinnedCalls()).isEqualTo(1);
 
             generation.exit(call);
-            await(() -> gt.pinnedCalls() == 0);
+            // the last call ending is seen at once; the pinned generation's own thread lets go a moment after: wait for the release itself
+            await(() -> gt.pinnedCalls() == 0 && gt.pinnedBytes() == 0 && gt.health().reasons().stream().noneMatch(r -> r.contains("pinned")));
             assertThat(gt.pinnedBytes()).isZero();
             assertThat(gt.health().reasons()).noneSatisfy(r -> assertThat(r).contains("pinned"));
         }

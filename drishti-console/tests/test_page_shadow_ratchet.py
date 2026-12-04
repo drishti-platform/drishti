@@ -59,7 +59,48 @@ def test_the_drill_is_refused_while_a_gap_is_open():
 
 def test_captures_are_one_per_template_and_name_a_classified_template():
     for name in CAP.captured():
-        assert f"web/{name}" in F.OF or f"banking/{name}" in F.OF, f"a capture of a template with no family: {name}"
+        assert F.family_of_capture(name), f"a capture of a template with no family: {name}"
+
+
+def test_the_committed_captures_stay_small_and_hold_one_or_two_pages_of_a_family():
+    """The committed set is a few representative pages (the full recording stays local): under 3 MB, and each page of a shadowed family has its shadow."""
+    import page_capture_pack as P
+    files = list(CAP.FIXTURES.glob("*.json.gz"))
+    assert sum(f.stat().st_size for f in files) < P.BUDGET_BYTES, "the committed captures exceed their budget: keep one or two pages a family"
+    assert not list(CAP.FIXTURES.glob("*.json")), "committed captures are gzipped (*.json.gz)"
+    have = CAP.captured()
+    per_family: dict[str, int] = {}
+    for name in have:
+        fam = F.family_of_capture(name)
+        per_family[fam] = per_family.get(fam, 0) + 1
+    assert all(n <= 3 for n in per_family.values()), per_family     # two representatives, and a chrome page that may belong to the family too
+    assert set(have) == {t for ts in P.COMMITTED.values() for t in ts if t in have} | set(P.SHELL_PAGES) & set(have), "the committed set is the packer's set"
+    shadows = S.page_shadows()
+    for fam, names in P.COMMITTED.items():
+        for name in names:
+            if name in have:
+                assert name in shadows.get(fam, {}), f"{name}: a committed capture of the {fam} family with no shadow"
+    for name in P.SHELL_PAGES:
+        assert name not in have or name in shadows.get("shell", {}), f"{name}: a committed capture of the chrome with no shell shadow"
+
+
+def test_every_shadow_names_a_template_of_its_family_and_every_gap_file_a_committed_page():
+    for fam, pages in S.page_shadows().items():
+        for name in pages:
+            assert F.family_of_capture(name) == fam or fam == "shell", f"{name} is shadowed under {fam}"
+    have = {C._file(fam, name).name for fam, name in S.family_pages()}
+    for f in C.GAPS.glob("*/*.json"):
+        if f.parent.name != "entity-view":
+            assert f.name in have, f"{f}: a gap file of a page with no committed capture (or no shadow)"
+
+
+def test_every_shadow_builds_a_viewmodel_from_its_capture():
+    """Pure Python (no browser): each committed capture's shadow is a ViewModel of the contract's shape."""
+    caps = CAP.captured()
+    for fam, name in S.family_pages():
+        vm = S.SHADOWS[fam](caps[name])
+        assert {"ref", "title", "strip", "panels", "contract"} <= set(vm), (fam, name)
+        assert all({"id", "kind", "data"} <= set(p) for p in vm["panels"]), (fam, name)
 
 
 def _page(**kw):
@@ -94,3 +135,22 @@ def test_a_state_in_the_text_but_not_in_a_status_region_is_a_role_gap():
 def test_safe_drops_the_request_and_callables_and_depth():
     v = CAP.safe({"request": 1, "a": {"b": [1, 2, {"c": lambda: 1}]}, "s": {3, 1}})
     assert v == {"a": {"b": [1, 2, {}]}, "s": [1, 3]}
+
+
+def test_the_hook_records_a_page_of_any_environment_with_the_page_it_drew(tmp_path):
+    """The hook wraps the class every environment is made from, so a page drawn by an environment of its own (a module part's) is recorded with its HTML."""
+    from starlette.requests import Request
+    from starlette.templating import Jinja2Templates
+    (tmp_path / "t").mkdir()
+    (tmp_path / "t" / "hello.html").write_text("<h1>Hello {{ who }}</h1>", encoding="utf-8")
+    original = Jinja2Templates.TemplateResponse
+    try:
+        rec = CAP.Recorder(tmp_path / "out")
+        rec.install()
+        other = Jinja2Templates(directory=str(tmp_path / "t"))           # an environment the console's app does not own
+        other.TemplateResponse(Request({"type": "http", "method": "GET", "path": "/", "headers": [], "query_string": b""}), "hello.html", {"who": "world", "secret_fn": lambda: 1})
+        got = json.loads((tmp_path / "out" / "hello.html.json").read_text(encoding="utf-8"))
+        assert got["template"] == "hello.html" and got["context"]["who"] == "world" and "secret_fn" not in got["context"]
+        assert "<h1>Hello world</h1>" in got["html"]
+    finally:
+        Jinja2Templates.TemplateResponse = original

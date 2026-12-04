@@ -125,6 +125,11 @@ _SCRIPT = re.compile(r"<script[^>]*\ssrc=\"[^\"]*?([A-Za-z0-9_.-]+\.js)")
 CHROME_SCRIPTS = {"drishti_command.js", "drishti_view.js", "drishti_theme-init.js", "drishti_settled.js"}
 
 
+def family_of_capture(name: str) -> str | None:
+    """The family of a capture's template name (``terminal/search.html``: a console template, else the banking plug-in's)."""
+    return OF.get(f"web/{name}") or OF.get(f"banking/{name}")
+
+
 def path_of(template: str) -> Path:
     root, _, rel = template.partition("/")
     return {"web": TEMPLATES, "banking": BANKING, "mail": MAILS}[root] / rel

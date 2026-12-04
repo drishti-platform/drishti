@@ -33,6 +33,9 @@ BUDGET_S = float(os.environ.get("DRISHTI_PAGEWALK_BUDGET", "10"))  # a page slow
 PARAMETERISED = ["/var?scope=BANK", "/var?scope=DESK:DESK-RATES", "/go?q=" + quote_plus("VAR DESK DESK-RATES <GO>")]
 #: addresses never opened: they leave the session or the lens, or are downloads
 SKIP_PREFIX = ("/logout", "/lens/leave", "/auth/", "/login", "/static/", "/api/")
+#: pages served only while GenUI is on (drishti.genui.enabled, off by default): a menu item with ``requires: [genui]`` is drawn only then,
+#: so the walk of a console whose server has GenUI off skips them as the menus do
+GENUI_PAGES = ("/genui/",)
 #: in-context pages opened with what the page they open from gives them; None: only reached inside a lens (the lens walk opens it there)
 IN_CONTEXT = {"/w/new": "/w/new?name=page-walk"}
 #: pages allowed over the budget, each with its reason (a page leaves the list when it is made fast)
@@ -59,10 +62,12 @@ def sitemap_addresses() -> list[str]:
     for m in spec["menus"]:
         for c in m.get("columns") or []:
             for it in c.get("items") or []:
+                if "genui" in (it.get("requires") or []):
+                    continue
                 href = it.get("href") or (go(str(it["cmd"])) if it.get("cmd") else "")
                 if href:
                     out.append(str(href))
-    out += [IN_CONTEXT.get(str(p), str(p)) for p in (spec.get("in-context") or {}) if IN_CONTEXT.get(str(p), str(p))]
+    out += [IN_CONTEXT.get(str(p), str(p)) for p in (spec.get("in-context") or {}) if IN_CONTEXT.get(str(p), str(p)) and not str(p).startswith(GENUI_PAGES)]
     out += [f"/help/section/{s['id']}" for s in spec.get("help-sections") or []]
     out += PARAMETERISED
     return dedupe(out)

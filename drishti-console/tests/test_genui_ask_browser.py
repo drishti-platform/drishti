@@ -154,7 +154,7 @@ def test_ask_opens_the_view_in_place_with_the_banner_show_sutra_raw_data_keep_an
     pg.wait_for_url(f"**/genui/boards/{BOARD}", timeout=20000)                       # the page replaced itself with the board
     pg.wait_for_selector("[data-genui-ready='true'] .dv-view", timeout=15000)
     banner = pg.locator("[data-generated-banner]")
-    assert "Generated; not reviewed" in banner.inner_text()
+    assert "Generated; not reviewed" in banner.text_content()          # the DOM text: CSS draws it in capitals
     for action in ("show", "keep", "save", "delete"):
         assert pg.locator(f"[data-generated-action='{action}']").count() == 1, action
     pg.click("[data-generated-action='show']")

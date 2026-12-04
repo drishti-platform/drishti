@@ -28,7 +28,7 @@ import pytest
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 pytest.importorskip("uvicorn")
-from playwright.sync_api import sync_playwright  # noqa: E402
+from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import testenv  # noqa: E402
 from conftest import CONSOLE, FIXTURES, FakeBackend  # noqa: E402
@@ -139,7 +139,8 @@ def test_the_board_is_painted_with_the_banner_above_and_no_policy_violation(brow
     pg = opened(browser, site, f"/genui/boards/{BOARD}")
     ready(pg)
     banner = pg.locator("[data-generated-banner]")
-    assert "Generated; not reviewed" in banner.inner_text() and "VaR by desk vs limit" in banner.inner_text() and "expires in 23 h" in banner.inner_text()
+    text = banner.text_content()                                          # the DOM text: CSS draws the label in capitals
+    assert "Generated; not reviewed" in text and "VaR by desk vs limit" in text and "expires in 23 h" in text
     assert pg.locator("[data-genui-view] .dv-btn").count() >= 0 and pg.locator("[data-genui-view] .dv-view").count() == 1
     assert pg.evaluate("window.__csp") == [] and pg.errors == []
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
@@ -153,7 +154,7 @@ def test_the_next_version_shows_without_a_reload(browser, site):
     ready(pg)
     assert "version 1" in pg.locator("[data-genui-view]").inner_text()
     server.version = 2                                                   # an agent publishes the next version of the board
-    pg.wait_for_function("document.querySelector('[data-genui-view]').innerText.includes('version 2')", timeout=15000)
+    expect(pg.locator("[data-genui-view]")).to_contain_text("version 2", timeout=15000)   # auto-waits; the page's CSP forbids string eval
     pg.close()
 
 
@@ -164,8 +165,8 @@ def test_show_sutra_opens_the_generated_sutra_read_only(browser, site):
     ready(pg)
     assert pg.locator("[data-genui-sutra]").is_hidden()
     pg.click("[data-generated-action='show']")
-    pg.wait_for_selector("[data-genui-sutra]:not([hidden]) [data-genui-sutra-text] .CodeMirror, [data-genui-sutra]:not([hidden]) textarea")
-    assert "desk-var" in pg.locator("[data-genui-sutra]").inner_text() or "desk-var" in pg.locator("[data-genui-sutra] textarea").input_value()
+    pg.wait_for_selector("[data-genui-sutra]:not([hidden]) [data-genui-sutra-text] .CodeMirror", timeout=15000)   # CodeMirror is mounted (its text area is empty)
+    expect(pg.locator("[data-genui-sutra] .CodeMirror-code")).to_contain_text("desk-var", timeout=10000)
     assert pg.locator("[data-generated-action='show']").get_attribute("aria-expanded") == "true"
     assert pg.evaluate("window.__csp") == []
     pg.close()
@@ -190,7 +191,7 @@ def test_keep_removes_the_expiry_and_delete_asks_first_then_leaves(browser, site
     pg = opened(browser, site, f"/genui/boards/{BOARD}")
     ready(pg)
     pg.click("[data-generated-action='keep']")
-    pg.wait_for_function("document.querySelector('[data-generated-banner]').innerText.includes('Kept')", timeout=10000)
+    expect(pg.locator("[data-generated-banner]")).to_contain_text("Kept", timeout=10000)
     assert server.kept and pg.locator("[data-generated-action='keep']").count() == 0
     pg.click("[data-generated-action='delete']")
     pg.wait_for_selector("button[data-act='guarded'][data-action='delete']")

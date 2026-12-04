@@ -93,13 +93,17 @@ INACTIVE = re.compile(r" not active$")
 NORMALISE = {
     "console-chrome": "a one-character text of the console's own affordances (its help '?'), and the dash of an empty cell: the painter prints a dash itself",
     "drill-count": "a drill-down row's count of children ('2 ▸'): the console's affordance; the painter opens the row by a click",
+    "timings": "a measured duration of a graph's own layout or frame ('layout layered in 2 ms'): it differs on every draw, both sides read it as 'N ms'",
     "inactive-words": "an inactive cell: the console adds the words 'not active' for a screen reader, the painter says it with the tone",
 }
 
 
+TIMING = re.compile(r"\d+(?:\.\d+)? ms")
+
+
 def normalise_text(t: str) -> str | None:
     """A Jinja-side text as compared (None: dropped as chrome)."""
-    t = INACTIVE.sub("", DRILL.sub("", t))
+    t = TIMING.sub("N ms", INACTIVE.sub("", DRILL.sub("", t)))
     return None if t in CHROME_TEXTS else t
 
 
@@ -110,7 +114,7 @@ def _key(item) -> str:
 def diff(jinja: dict, shadow: dict) -> list[str]:
     """What the Jinja page shows that the shadow does not: sorted gap ids ``<part>:<what>`` (empty when the shadow shows everything)."""
     gaps: list[str] = []
-    whole = " ".join(shadow["texts"]).lower()
+    whole = TIMING.sub("N ms", " ".join(shadow["texts"])).lower()
     if jinja["title"] and jinja["title"].lower() not in whole:
         gaps.append(f"title:{jinja['title'][:80]}")
     elif jinja["title"] and shadow["title"].lower() != jinja["title"].lower():
@@ -123,8 +127,8 @@ def diff(jinja: dict, shadow: dict) -> list[str]:
         for item in dict.fromkeys(tuple(x) for x in jinja[part]):
             if item not in have:
                 gaps.append(f"{part}:{_key(item)[:140]}")
-    sh_states = {tuple(x) for x in shadow["states"]}
-    for role, words in dict.fromkeys(tuple(x) for x in jinja["states"]):
+    sh_states = {(r, TIMING.sub("N ms", w)) for r, w in shadow["states"]}
+    for role, words in dict.fromkeys((r, TIMING.sub("N ms", w)) for r, w in jinja["states"]):
         if words.lower() not in whole:
             gaps.append(f"states:{words[:100]}")
         elif not any(r in ("status", "alert", "live") and words.lower() in w.lower() for r, w in sh_states):

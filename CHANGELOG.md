@@ -31,7 +31,7 @@
 
 - `GET /api/v1/genui/tables` answered 500 on the demo lake: a table whose kind has no dataset has no pack, and the risk-pack set (immutable) was asked about `null`. Such a table is now simply not a risk table (`GenUiLiveData.inRiskPack`; test `GenUiLiveDataRiskPackTest`).
 - The console took that 500 for "GenUI off", so with `DRISHTI_GENUI_ENABLED=true` there was no My boards and `/genui/boards` was 404. Only a 404 from the probe means off now; a 500 or 502 keeps GenUI on, logs a warning (`core.genui`) and lets the pages show the server's error; an unreachable server (503, 504) still keeps what was known (test `test_a_server_error_on_the_probe_does_not_switch_genui_off`).
-- `drishti.py lake check` failed with "unknown command check": Lake 0.9.3 moved the check from `LakesCli` to `LakeCheck`. `tools/lake/lakeconfig.py` now runs `DrishtiLakeCli check` and reads its exit 1 (an error found) as an answer (test `test_lake_check_runs_against_a_tiny_lake`).
+- `drishti.py lake check` failed with "unknown command check": Lake 0.9.3 moved the check from `LakesCli` to `LakeCheck`. `tools/lake/lakeconfig.py` now runs `DrishtiLakeCli check` and reads its exit 1 (an error found) as an answer, and finds the JSON after the Delta kernel's log lines on the same stream (tests `test_lake_check_runs_against_a_tiny_lake`, `test_the_answer_is_the_json_after_log_lines_on_the_same_stream`).
 - The engine files `exposure`, `frtb-sa`, `mr-cube`, `sensitivities`, `simm` and `var` in `config/engines` are not retired: they carry the banking module's settings and the `route:` switches (in-tree is the rollback), so they stay.
 
 ### Official VaR readers see the capture's commit at once (i9c/fix2)

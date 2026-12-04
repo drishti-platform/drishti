@@ -81,6 +81,16 @@ def command(jar: str | None = None, java: str | None = None, sub: str = "lakes")
     raise LakeConfigError("cannot read the lake files: no server exec jar in <home>/lib (python tools/drishti.py build jar) or LAKE_CLASSPATH names Drishti Lake's jars (lake-config and its dependencies)")
 
 
+def _answer(stdout: str | None) -> str:
+    """The JSON the command printed: the whole output, or, when the Delta kernel logged to the same stream before it (``check`` reads tables),
+    the last object that starts a line."""
+    text = (stdout or "").strip() or "{}"
+    if text.startswith("{"):
+        return text
+    at = text.rfind("\n{")
+    return text[at + 1:] if at >= 0 else text
+
+
 def run(args: list[str], folder: pathlib.Path | None = None, jar: str | None = None, java: str | None = None, sub: str = "lakes",
         ok: tuple = (0,)) -> dict:
     """One LakesCli command (``sub`` ``lakes``) or one other command of the lake host (``check``: Lake 0.9.3's ``LakeCheck``); its JSON. A refusal
@@ -88,7 +98,7 @@ def run(args: list[str], folder: pathlib.Path | None = None, jar: str | None = N
     argv = command(jar, java, sub) + list(args) + ["--dir", str((folder or lakes_dir()).resolve())]
     proc = subprocess.run(argv, capture_output=True, text=True)
     try:
-        out = json.loads(proc.stdout or "{}")
+        out = json.loads(_answer(proc.stdout))
     except json.JSONDecodeError:
         raise LakeConfigError(f"the lake reader said: {(proc.stdout or proc.stderr).strip()[:400]}")
     if proc.returncode not in ok or "error" in out:

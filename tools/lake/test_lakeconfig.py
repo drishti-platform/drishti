@@ -18,6 +18,7 @@ no Java reader can be found (no exec jar, no compiled drishti-lakeio). Every fil
 from __future__ import annotations
 
 import argparse
+import json
 import pathlib
 import sys
 
@@ -160,3 +161,8 @@ def test_lake_check_runs_against_a_tiny_lake(tmp_path, monkeypatch, capsys):
     said = capsys.readouterr().out                    # the tiny lake plus the shipped ones, no table on disk yet: notes only
     assert "main/trading.trade_endur: no table yet" in said or "no table yet" in said
     assert said.rstrip().endswith(", 0 errors")
+
+
+def test_the_answer_is_the_json_after_log_lines_on_the_same_stream():
+    assert json.loads(lakeconfig._answer("14:36:12 [main] INFO io.delta.kernel -- Loading\n{\n  \"errors\": 0\n}\n")) == {"errors": 0}
+    assert lakeconfig._answer("") == "{}" and lakeconfig._answer('{"a": 1}') == '{"a": 1}'

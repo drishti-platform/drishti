@@ -17,12 +17,13 @@ all twelve Homes (risk manager, trader, operations, risk officer, credit officer
 administrator, genomicist), each drawn dense by the Drishti Elements painter, and the density guard in both
 directions at 1366x768 and 1920x1080: at least the Home's minimum of panels and figures above the fold (not sparse), no panel taller than the
 fold with fewer than ten figures and nothing scrolling sideways (not cluttered into overflow), every KPI tile with a change or a note. Signed in,
-``/`` opens the Home; a row opens its command; a layout can be picked. Pictures go to $DRISHTI_HOME_SHOTS (default the test's tmp folder).
+``/`` opens the Home; a row opens its command; a layout can be picked. Pictures go to $DRISHTI_HOME_SHOTS (default a temporary folder of the run; set it to snapshots/homes to record the committed ones).
 
 The worker's desk user is an administrator: it is offered every Home and picks one as its own start Home (its own setting; another worker's
 user is another person)."""
 import json
 import os
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -67,10 +68,17 @@ MEASURE = """() => {
 }"""
 
 
+_SHOTS: list[Path] = []
+
+
 def shots() -> Path:
-    p = Path(os.environ.get("DRISHTI_HOME_SHOTS") or (Path(__file__).resolve().parent / "snapshots" / "homes"))
-    p.mkdir(parents=True, exist_ok=True)
-    return p
+    """Where the pictures go: $DRISHTI_HOME_SHOTS when it is set (name snapshots/homes there to record the committed ones), else a folder of
+    the run's own temporary space: a normal run never rewrites the committed goldens."""
+    if not _SHOTS:
+        named = os.environ.get("DRISHTI_HOME_SHOTS")
+        _SHOTS.append(Path(named) if named else Path(tempfile.mkdtemp(prefix="drishti-home-shots-")))
+    _SHOTS[0].mkdir(parents=True, exist_ok=True)
+    return _SHOTS[0]
 
 
 def open_home(browser, base, home, size, theme="dark"):  # noqa: F811

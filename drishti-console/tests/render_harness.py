@@ -282,8 +282,12 @@ async () => {
   // click on the mark (the chart's own link event); those are compared as the chart's series, not as links
   const inChart = (a) => { const p = a.closest(painted ? '[data-panel]' : '.pnl'); return !!(p && p.querySelector(painted ? '.dv-chart' : '.chart, .xchart, .graph, [data-graph]')); };
   const links = [...view.querySelectorAll('a[href]')].filter((a) => vis(a) && !inChart(a)).map((a) => a.getAttribute('href')).filter((h) => /^\\/v\\//.test(h));
+  // per panel: the words of its body (its states and affordances), and the outside addresses opened in a new tab (parity gaps, RENDERER_PARITY_GAPS.md)
+  const bodies = {};
+  view.querySelectorAll(painted ? '[data-panel]' : '.pnl').forEach((p) => { const b = p.querySelector(painted ? '.dv-panel-b' : '.pnl-b'); bodies[p.getAttribute('data-panel')] = norm(b ? b.textContent : ''); });
+  const external = [...view.querySelectorAll('a[target="_blank"]')].filter(vis).map((a) => a.getAttribute('href'));
   const se = document.scrollingElement;
-  return { painted, text: norm(view.textContent), cells, links, charts, overflow: se.scrollWidth - window.innerWidth, csp: window.__csp || [] };
+  return { painted, text: norm(view.textContent), cells, links, charts, bodies, external, overflow: se.scrollWidth - window.innerWidth, csp: window.__csp || [] };
 }
 """
 

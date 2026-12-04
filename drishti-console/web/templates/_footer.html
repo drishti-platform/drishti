@@ -15,10 +15,11 @@
 #}
 <footer class="site-footer">
   <div class="inner">
-    {% if TAGLINE %}<p class="sf-tag">{{ TAGLINE }}</p>{% endif %}
-    <p class="sf-links">{% set sv = server_about() %}<span class="sf-name">{{ PRODUCT }}</span>{% if sv.version %} <span class="mono" data-server-version>{{ sv.version }}</span>{% endif %}
-      {% for link in footer_links(request) %}<a href="{{ link.href | u }}"><i class="bi bi-{{ link.icon }}" aria-hidden="true"></i> {{ link.label }}</a>
+    {% set SH = shell_model() %}{% set F = SH.footer %}{# the shell model (core/shell_model.py) #}
+    {% if F.tagline %}<p class="sf-tag">{{ F.tagline }}</p>{% endif %}
+    <p class="sf-links"><span class="sf-name">{{ F.name }}</span>{% if F.version %} <span class="mono" data-server-version>{{ F.version }}</span>{% endif %}
+      {% for link in F.links %}<a href="{{ link.href | u }}"><i class="bi bi-{{ link.icon }}" aria-hidden="true"></i> {{ link.label }}</a>
       {% endfor %}<button type="button" class="sf-keys" data-keys-open title="The keys of this screen">Keys <kbd>?</kbd></button></p>
-    <p class="sf-fine">{{ COPYRIGHT }}{% if sv.notice or NOTICE %} · {{ sv.notice or NOTICE }}{% endif %}</p>
+    <p class="sf-fine">{{ F.fine }}{% if F.notice %} · {{ F.notice }}{% endif %}</p>
   </div>
 </footer>

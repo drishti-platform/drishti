@@ -563,6 +563,9 @@ def create_app(settings: Settings) -> FastAPI:
     templates.env.globals["admin_tabs"] = _menus.admin_tabs        # the Admin pages' tab strip: the sitemap's admin menu
     templates.env.globals["bi_rail"] = _menus.bi_rail              # the BI rail: the sitemap's bi menu
     templates.env.globals["command_placeholder"] = _menus.placeholder
+    from core import shell_model as _shell_model
+
+    templates.env.globals["shell_model"] = pass_context(lambda ctx: _shell_model.of_context(ctx))   # the chrome's one model (core/shell_model.py)
     templates.env.globals["lens_links"] = _menus.lens_links
     from core import engines as _engines_state
     templates.env.globals["engine_available"] = _engines_state.engine_available   # an engine running here or on a peer (Admin -> Data out: flight)

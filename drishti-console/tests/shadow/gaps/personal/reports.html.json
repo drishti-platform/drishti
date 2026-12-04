@@ -1,0 +1,16 @@
+[
+ "a11y-heading:h1 Reports and subscriptions",
+ "a11y-landmark:form | ",
+ "a11y-landmark:navigation | Reports",
+ "controls:input:text | Name | True | False | False | ",
+ "controls:input:text | Search | True | False | False | ",
+ "controls:input:text | When | True | False | False | business-days 18:30",
+ "links:#subscriptions |  | ",
+ "links:/alerts#measure |  | ",
+ "links:/alerts/all |  | ",
+ "links:/bi/catalogue?kind=report |  | ",
+ "links:/reports/all |  | ",
+ "texts:All alerts",
+ "texts:All subscriptions",
+ "texts:Everyone's subscriptions"
+]

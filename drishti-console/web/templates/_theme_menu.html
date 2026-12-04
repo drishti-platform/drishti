@@ -18,15 +18,7 @@
     <i class="bi bi-palette" aria-hidden="true"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item" type="button" data-theme-choice="terminal"><span class="swatch swatch-terminal"></span>Terminal</button></li>
-    <li><button class="dropdown-item" type="button" data-theme-choice="light"><span class="swatch swatch-light"></span>Parchment</button></li>
-    <li><button class="dropdown-item" type="button" data-theme-choice="blue"><span class="swatch swatch-blue"></span>Blue</button></li>
-    <li><button class="dropdown-item" type="button" data-theme-choice="wallstreet"><span class="swatch swatch-wallstreet"></span>Wall Street</button></li>
-    <li><button class="dropdown-item" type="button" data-theme-choice="green"><span class="swatch swatch-green"></span>Green</button></li>
-    <li><button class="dropdown-item" type="button" data-theme-choice="crimson"><span class="swatch swatch-crimson"></span>Crimson</button></li>
-    <li><button class="dropdown-item" type="button" data-theme-choice="crimson-dark"><span class="swatch swatch-crimson-dark"></span>Crimson dark</button></li>
-    <li><button class="dropdown-item" type="button" data-theme-choice="terminal-green"><span class="swatch swatch-terminal-green"></span>Green Terminal</button></li>
-    <li><button class="dropdown-item" type="button" data-theme-choice="terminal-crimson"><span class="swatch swatch-terminal-crimson"></span>Crimson Terminal</button></li>
-    <li><button class="dropdown-item" type="button" data-theme-choice="terminal-blue"><span class="swatch swatch-terminal-blue"></span>Blue Terminal</button></li>
+    {% for t in shell_model().themes %}<li><button class="dropdown-item" type="button" data-theme-choice="{{ t.id }}"><span class="swatch swatch-{{ t.id }}"></span>{{ t.label }}</button></li>
+    {% endfor %}
   </ul>
 </div>

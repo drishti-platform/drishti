@@ -33,6 +33,26 @@
 - i9d GenUI carry-in (from 738cb10c82, GenUI part only): GenUI's column-name fit takes its banking words (pnl, exposure, var, notional, cpty ...) from the banking module's `DomainVocabulary` (`columnSynonyms`, `columnAbbreviations`), not from the kernel. GenUI guide section 8 says what a token reads without `genui:use` and what the scope adds.
 - GenUI check: RGK-113 no longer reads a `$.word` inside a quoted literal (prose) as a data reference, as the Rachana kit's checker (1.4.2 follow-up); a real `$.nope` is still refused. Two shared cases in `check_cases.json`.
 
+### Renderer parity, shadow harness and shell model (i9d/renderer, i9d/shell-model)
+
+- Shell model (lane D2): one server-side builder, `drishti-console/core/shell_model.py`, for everything the page chrome draws: the brand (from
+  configuration only), the person and their powers, the top bar's menus (each item decided for the reader and marked current), the section
+  tabs (Admin) and the BI rail, the footer, the public navigation, servers, packs, the business date, notices, the phone chrome data and the chrome
+  mode (full, bare, embed, print). `routes.common.render` builds it once per request (`shell` in the template context); the chrome templates
+  (`base`, `terminal/_topbar`, `_nav_public`, `_footer`, `_theme_menu`, `admin/_nav`, `bi/shell`, `landing`) read it through `shell_model()` and
+  draw exactly as before. The harness capture writes it as `shell`. Tests: `tests/test_shell_model.py`.
+- Shadow-render harness (lane D1, test-only; no template or route changed): every Jinja template is classified into the thirteen page families
+  (`tests/page_families.py`; a coverage ratchet fails an unclassified template; measured: 193 files, 126 pages of which 38 are skeletons that
+  page scripts fill and 88 are server-drawn, 49 partials, 7 macro files, 3 layouts, 8 mails). The harness captures each page's context
+  (`tests/page_capture.py`, installed by the lane console when `DRISHTI_TEST_PAGE_CAPTURE_DIR` is set), expresses it as a shadow
+  (`tests/page_shadow.py`), draws it through the client renderer and compares title, texts, links, form controls, actions, states and the
+  accessibility outline with the Jinja page (`tests/page_compare.py`, `tests/test_page_shadow_browser.py`); gap sets are exact per page
+  (`tests/shadow/gaps/`), owner-accepted gaps are listed with a date and reason (`tests/shadow/accepted.json`). First family: the entity view.
+- Renderer parity: the gaps between the console's panel macros and the client painter are measured and written down
+  (`docs/plans/RENDERER_PARITY_GAPS.md`, 27 rows); the parity read takes each panel's body words and outside links, and four gaps
+  (denied reasons, compute progress, failed-computation words, external links) are tracked by an exact test. The painter itself is Drishti
+  Elements' and is changed in its own repository.
+
 ## 2.9.11.i9c (2026-12-04)
 
 ### Pins of this release

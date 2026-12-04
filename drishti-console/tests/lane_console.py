@@ -42,7 +42,10 @@ def main(backend: str, port: int, auth: bool, token_secret: str) -> None:
 
     from core.app import create_app
 
-    uvicorn.run(create_app(console_settings(backend, auth, token_secret)), host="127.0.0.1", port=port, log_level="warning", timeout_graceful_shutdown=2)
+    app = create_app(console_settings(backend, auth, token_secret))
+    from page_capture import install_from_env
+    install_from_env(app)   # the shadow-render harness's capture (DRISHTI_TEST_PAGE_CAPTURE_DIR); nothing when the variable is not set
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning", timeout_graceful_shutdown=2)
 
 
 if __name__ == "__main__":

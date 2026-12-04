@@ -207,3 +207,34 @@ def test_every_pack_sutra_on_its_sample_is_the_same(browsers, render_site, pack_
     vm = pack_views["views"].get(sutra)
     assert vm is not None, f"not bound by the server's preview: {[s for s in pack_views['skipped'] if s.startswith(sutra)]}"   # a refusal is a failure, never a skip
     assert_same(browsers, render_site, sutra, vm)
+
+
+# ---- the gaps the content comparison above cannot see (docs/plans/RENDERER_PARITY_GAPS.md) -----------------------------------------
+# missing() compares texts, links and chart series; these probes compare what a panel SAYS about its state and what a cell can DO. Each
+# probe is a thing the console's macros draw that the painter (Drishti Elements) does not yet; KNOWN_GAPS names them. The test is exact: a
+# gap that closes (the probe now agrees) fails the test until it is removed from KNOWN_GAPS, so the list is always the real gap list.
+PROBES = {
+    "denied-why": ("states", lambda c, l: "pick a row" in c["bodies"].get("den2", "").lower() and "pick a row" not in l["bodies"].get("den2", "").lower()),
+    "compute-progress": ("states", lambda c, l: "63%" in c["bodies"].get("cmp1", "") and "63%" not in l["bodies"].get("cmp1", "")),
+    "compute-connector": ("states", lambda c, l: "var-engine" in c["bodies"].get("cmp4", "") and "var-engine" not in l["bodies"].get("cmp4", "")),
+    "external-link": ("links-and-tones", lambda c, l: bool(c["external"]) and not l["external"]),
+}
+KNOWN_GAPS = {"denied-why", "compute-progress", "compute-connector", "external-link"}
+
+
+async def _both(browsers, site, name, vm, width=1280):
+    key = re.sub(r"[^A-Za-z0-9_.-]", "_", name)
+    site.add_vm(key, vm)
+    site.add_console(f"{key}--1", H.console_html(vm, "", True))
+    return await asyncio.gather(
+        draw(browsers, site, f"{H.ORIGIN}/render-test/console/{key}--1.html", width, False),
+        draw(browsers, site, f"{H.ORIGIN}/render-test/library.html?case={key}&design=1&theme=inherit&o={{}}", width, True))
+
+
+@pytest.mark.parametrize("case", sorted({c for c, _ in PROBES.values()}))
+def test_the_known_parity_gaps_are_exactly_the_open_ones(browsers, render_site, case):
+    c, l = browsers.run(_both(browsers, render_site, "gap-" + case, EDGES[case]))
+    open_gaps = {n for n, (k, probe) in PROBES.items() if k == case and probe(c, l)}
+    expected = {n for n in KNOWN_GAPS if PROBES[n][0] == case}
+    assert open_gaps == expected, (f"open gaps of {case}: {sorted(open_gaps)}; listed: {sorted(expected)}. A gap that closed leaves KNOWN_GAPS; "
+                                   f"a new one is written in docs/plans/RENDERER_PARITY_GAPS.md first")

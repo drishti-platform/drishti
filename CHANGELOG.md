@@ -15,6 +15,17 @@
 -->
 # Changelog
 
+## 2.9.11.i9d (unreleased)
+
+- **R9, the identity schema is verified, not changed, under production (rule U1)**: `IdentitySchema` reads the release's schema file
+  (`db/schema-sqlite.sql`, `db/schema-postgres.sql`) and the live database's catalogue, `SchemaDiff` compares them, and the start refuses any
+  difference, naming each with the statement the database administrator runs. `drishti.identity.schema-verify-only`
+  (`DRISHTI_IDENTITY_SCHEMA_VERIFY_ONLY`) is on under production and `false` is refused (`IdentitySchemaRule`); elsewhere the start still applies the
+  file and adds a column an earlier release lacks, and warns of a column of another type or NOT NULL (PostgreSQL). The SQLite file names the
+  share view-state column `drishti_share.view_state`. The previous release's two schema files are kept under the identity module's test resources
+  (`db/previous-release`, v2.9.11.i_9b) so that a change to the schema is held against what a bank's database holds today. Tests: `SchemaDiffTest`,
+  `PostgresSchemaDiffTest` (Testcontainers), `IdentitySchemaRuleTest`, `ProductionProfileStartTest`.
+
 ## 2.9.11.i9c (unreleased)
 
 

@@ -1,19 +1,5 @@
 [
- "a11y-heading:h1 DEMO-BOND-1",
- "actions:Column menu: MTM (USD) | False | ",
- "actions:Column menu: Name | False | ",
- "actions:Column menu: Trades | False | ",
  "actions:Data | False | ",
- "actions:Org chart | False | ",
- "actions:Tree grid | False | ",
- "links:/admin/connectors/studio%20sample%20JSON |  | ",
- "links:/studio?sutra=all-panels-showcase%401&kind=trade&id=SAMPLE |  | ",
  "states:6 nodes · 5 edges drawnlayout layered in N msframe N ms",
- "texts:6 · 5 · 67%",
- "texts:Org chart",
- "texts:Total · +209,782",
- "texts:Tree grid",
- "texts:◆",
- "texts:☰",
- "title-place:DEMO-BOND-1"
+ "texts:6 · 5 · 67%"
 ]

@@ -28,6 +28,7 @@ review; the drill is refused while ``page_compare.open_gaps()`` holds a gap the 
 import asyncio
 import os
 import re
+from urllib.parse import quote
 
 import pytest
 
@@ -42,6 +43,8 @@ pytestmark = [pytest.mark.browser, pytest.mark.spread]
 FAMILY = "entity-view"
 WIDTH = 1280
 PAGES = S.entity_pages()
+#: what the console's screen is given where it draws an entity page: its table tools (behaviours), the connector links of an administrator, the page title as the h1
+HOST_OPTIONS = quote('{"behaviours":"console","adminOn":true,"headingLevel":1,"panelLevel":3}')
 
 
 async def _draw(browsers, url: str, library: bool) -> dict:
@@ -68,7 +71,7 @@ def measure(browsers, site, name: str, vm: dict) -> tuple[list[str], list[str]]:
 
     async def both():
         return await asyncio.gather(_draw(browsers, f"{H.ORIGIN}/render-test/console/shadow-{key}.html", False),
-                                    _draw(browsers, f"{H.ORIGIN}/render-test/shadowlib.html?case={key}&design=1&theme=inherit&o={{}}", True))
+                                    _draw(browsers, f"{H.ORIGIN}/render-test/shadowlib.html?case={key}&design=1&theme=inherit&o={HOST_OPTIONS}", True))
     jinja, shadow = browsers.run(both())
     problems = []
     if shadow["overflow"] > 1:

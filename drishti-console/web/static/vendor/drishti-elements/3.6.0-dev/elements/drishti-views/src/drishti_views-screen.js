@@ -52,19 +52,19 @@ export class Screen {
     this.strip.hidden = !this.cells.length;
   }
 
+  /** The title line: a box of the pill, the id (the page's heading: its name is the entity's id, not the line's words) and the counterparty ("with"). */
   titleLine(vm) {
     const doc = this.ctx.doc, t = vm.title && typeof vm.title === 'object' ? vm.title : {};
-    const parts = [];
-    if (str(t.pill)) { parts.push(h(doc, 'span', { cls: 'dv-pill', text: t.pill })); }
-    if (str(t.id)) { parts.push(h(doc, 'span', { cls: 'dv-id', text: t.id })); }
-    const out = h(doc, 'h' + this.ctx.hb, { cls: 'dv-title', attrs: { id: this.ctx.uid('title') } }, parts);
+    const out = h(doc, 'div', { cls: 'dv-title', attrs: { id: this.ctx.uid('title') } });
+    const heading = (text) => h(doc, 'h' + this.ctx.hb, { cls: 'dv-id', text: text });
+    if (str(t.pill)) { out.appendChild(h(doc, 'span', { cls: 'dv-pill', text: t.pill })); }
+    out.appendChild(heading(str(t.id) || this.ctx.label));
     if (t.with && typeof t.with === 'object') {
       const w = drawCell(this.ctx, t.with);
       w.classList.add('dv-with');
       out.appendChild(h(doc, 'span', { cls: 'dv-with-label', text: str(t.with.label) || say(this.ctx.messages, 'withWord') }));      // the word between the two names: the producer's, else "with"
       out.appendChild(w);
     }
-    if (!parts.length) { out.appendChild(h(doc, 'span', { cls: 'dv-id', text: this.ctx.label })); }
     return out;
   }
 

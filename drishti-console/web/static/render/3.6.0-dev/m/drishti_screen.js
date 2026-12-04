@@ -106,8 +106,10 @@ export class Screen {
     return {
       sheets: o.shadow ? (this.sheet ? [this.sheet] : []) : undefined,
       engine: () => assets.echarts(),
-      tableTools: o.behaviours === 'console' ? { filters: true, chart: true, tree: true } : undefined,    // tree: a table whose rows have children is the tree grid
+      tableTools: o.behaviours === 'console' ? { filters: true, chart: true, tree: true, menus: true } : undefined,    // tree: a table whose rows have children is the tree grid; menus: sort, hide and pin on each column heading
       shadow: false, header: o.header, validate: 'warn', complete: true, keys: !!o.keys, label: o.label || undefined, locale: o.locale, density: o.density,
+      panelLevel: o.panelLevel || undefined,        // the level of every panel title, for a host whose outline is a title h1, groups h2 and panels h3
+      headingLevel: o.headingLevel || undefined,      // the level of the view's title (1: a host page whose own title is the h1 hands the page's title the h1, its panels h2)
       panels: Array.isArray(o.panels) ? o.panels : undefined,
       controls: o.controls === false ? false : (o.controls || undefined),      // false: a host that draws its own controls; else the painter draws them, with the values the reader had set
       host: typeof o.panelsUrl === 'function' ? { bind: (req) => this.bind(req) } : undefined,

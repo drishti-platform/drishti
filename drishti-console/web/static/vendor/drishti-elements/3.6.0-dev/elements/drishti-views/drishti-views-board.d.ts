@@ -171,6 +171,7 @@ export interface PaintOptions {
   links?: { href: ((a0: Record<string, any>) => string | null); resolveView: ((a0: Record<string, any>) => any); pivot: ((a0: string) => string | null) | null; help: ((a0: Record<string, any>) => string | null) | null; sutra: ((a0: string, a1: string, a2: Record<string, any> | null) => string | null) | null };
   fetch?: ((a0: string, a1: Record<string, any>) => Promise<Response>);
   headingLevel?: number;
+  panelLevel?: number;
   label?: string;
   locale?: string;
   libraries?: Record<string, Record<string, any>>;

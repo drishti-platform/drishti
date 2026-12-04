@@ -33,6 +33,7 @@
 .dv-title { margin: 0; font-size: var(--d-fs-16); font-weight: 600; display: flex; align-items: baseline; gap: var(--d-sp-8); flex-wrap: wrap; min-width: 0; }
 .dv-pill { padding: var(--d-sp-1) var(--d-sp-8); border-radius: var(--d-radius-pill); background: var(--d-accent-tint); color: var(--d-accent); font-size: var(--d-fs-12); font-weight: 600; }
 .dv-id { overflow-wrap: anywhere; }
+.dv-title > .dv-id { margin: 0; font: inherit; }
 .dv-with-label { color: var(--d-muted); font-size: var(--d-fs-12); font-weight: 400; }
 .dv-with { font-weight: 400; font-size: var(--d-fs-13); }
 .dv-back { border: 1px solid var(--d-border); background: var(--d-surface); color: var(--d-link); border-radius: var(--d-radius-pill); padding: var(--d-sp-1) var(--d-sp-10); font: inherit; cursor: pointer; }

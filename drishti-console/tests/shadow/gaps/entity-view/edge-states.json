@@ -1,14 +1,4 @@
 [
- "a11y-heading:h1 DEMO-BOND-1",
  "a11y-landmark:complementary | Context",
- "actions:Data | False | ",
- "texts:2026-09-03",
- "texts:2026-09-05",
- "texts:2026-09-07",
- "texts:2026-09-09",
- "texts:2026-09-13",
- "texts:2026-09-15",
- "texts:2026-09-17",
- "texts:2026-09-19",
- "title-place:DEMO-BOND-1"
+ "actions:Data | False | "
 ]

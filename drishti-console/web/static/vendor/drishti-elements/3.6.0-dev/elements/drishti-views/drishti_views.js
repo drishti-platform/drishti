@@ -460,14 +460,14 @@
       return w.length >= 3 && w[0] === 'Sutra' && /^v\d+$/.test(w[2]) ? w : null;
     }
     function sutraCell(ctx, c, panel) {
-      const w = sutraWords(c), href = w ? ctx.sutraHref(w[1], w[2].slice(1), panel.ref || null) : null;
+      const w = sutraWords(c), href = w ? ctx.sutraHref(w[1], w[2].slice(1), panel.ref || ctx.viewRef()) : null;
       if (!w || !href) { return null; }
       const a = h(ctx.doc, 'a', { cls: 'dv-link dv-sutra', text: w[1] + ' ' + w[2], attrs: { href: href, title: say(ctx.messages, 'openSutra') } });
       a.addEventListener('click', () => ctx.emit('sutra', { name: w[1], version: w[2].slice(1) }));
       return h(ctx.doc, 'span', { cls: 'dv-cell' }, ['Sutra ', a, w.length > 3 ? ' ' + w.slice(3).join(' ') : '']);
     }
     function sourceCell(ctx, c, panel) {
-      const w = c && c.label === 'Source' && typeof c.text === 'string' ? /^(.+?)(, gen \d+)?$/.exec(c.text) : null, href = w ? ctx.connectorHref(w[1], panel.ref || null) : null;
+      const w = c && c.label === 'Source' && typeof c.text === 'string' ? /^(.+?)(, gen \d+)?$/.exec(c.text) : null, href = w ? ctx.connectorHref(w[1], panel.ref || ctx.viewRef()) : null;
       return href ? h(ctx.doc, 'span', { cls: 'dv-cell' }, [h(ctx.doc, 'a', { cls: 'dv-link dv-connector', text: w[1], attrs: { href: href, title: say(ctx.messages, 'openConnector') } }), w[2] || '']) : null;
     }
     function fieldsKind(chips, prov) {
@@ -1878,17 +1878,16 @@
       }
       titleLine(vm) {
         const doc = this.ctx.doc, t = vm.title && typeof vm.title === 'object' ? vm.title : {};
-        const parts = [];
-        if (str(t.pill)) { parts.push(h(doc, 'span', { cls: 'dv-pill', text: t.pill })); }
-        if (str(t.id)) { parts.push(h(doc, 'span', { cls: 'dv-id', text: t.id })); }
-        const out = h(doc, 'h' + this.ctx.hb, { cls: 'dv-title', attrs: { id: this.ctx.uid('title') } }, parts);
+        const out = h(doc, 'div', { cls: 'dv-title', attrs: { id: this.ctx.uid('title') } });
+        const heading = (text) => h(doc, 'h' + this.ctx.hb, { cls: 'dv-id', text: text });
+        if (str(t.pill)) { out.appendChild(h(doc, 'span', { cls: 'dv-pill', text: t.pill })); }
+        out.appendChild(heading(str(t.id) || this.ctx.label));
         if (t.with && typeof t.with === 'object') {
           const w = drawCell(this.ctx, t.with);
           w.classList.add('dv-with');
           out.appendChild(h(doc, 'span', { cls: 'dv-with-label', text: str(t.with.label) || say(this.ctx.messages, 'withWord') }));      // the word between the two names: the producer's, else "with"
           out.appendChild(w);
         }
-        if (!parts.length) { out.appendChild(h(doc, 'span', { cls: 'dv-id', text: this.ctx.label })); }
         return out;
       }
       figure(c, i) {
@@ -2718,11 +2717,12 @@
         let timeFmt = null;
         return {
           doc: doc, messages: messages, label: o.label || '',
-          hb: Math.max(1, Math.min(5, Math.floor(o.headingLevel) || 2)), hl: Math.max(1, Math.min(5, Math.floor(o.headingLevel) || 2)) + 1,      // heading levels: the view's title, then its panels (options.headingLevel: the host's starting level, default 2)
+          hb: Math.max(1, Math.min(5, Math.floor(o.headingLevel) || 2)), hl: o.panelLevel ? Math.max(2, Math.min(6, Math.floor(o.panelLevel) || 3)) : Math.max(1, Math.min(5, Math.floor(o.headingLevel) || 2)) + 1, pl: o.panelLevel ? Math.max(2, Math.min(6, Math.floor(o.panelLevel) || 3)) : 0,      // heading levels: the view's title, then its panels (options.headingLevel: the host's starting level, default 2)
           uid: (s) => self.prefix + String(s).replace(/[^A-Za-z0-9_-]/g, '_'),
           hrefOf: (link) => (o.links && typeof o.links.href === 'function' ? safeHref(o.links.href(link)) : null),
           pivotHref: (source) => (o.links && typeof o.links.pivot === 'function' ? safeHref(o.links.pivot(source)) : null),                // host hook: where a table's rows open as a pivot
           helpHref: (p) => (o.links && typeof o.links.help === 'function' ? safeHref(o.links.help(p)) : null),       // host hook: the help page of a panel's kind
+          viewRef: () => (self.vm && self.vm.ref && typeof self.vm.ref === 'object' ? self.vm.ref : null),         // the record the view is of: the ref a host hook answers with when the panel names none
           sutraHref: (name, version, ref) => (o.links && typeof o.links.sutra === 'function' ? safeHref(o.links.sutra(name, version, ref)) : null),   // host hook: where a Sutra opens
           connectorHref: (name, ref) => (o.links && typeof o.links.connector === 'function' ? safeHref(o.links.connector(name, ref)) : null),     // host hook: where a connector (a provenance Source) opens
           drillAt: (id) => (typeof o.drillAt === 'function' ? o.drillAt(id) : ''),                                                          // host hook: the address of the drill level to open first ("1.6")

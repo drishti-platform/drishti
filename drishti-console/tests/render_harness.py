@@ -423,6 +423,7 @@ async () => {
   if (!scope || !scope.querySelector('.dv-view')) { return 0; }
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   let clicks = 0;
+  scope.querySelectorAll('details.dv-data:not([open])').forEach((d) => { d.open = true; clicks++; });          // a chart's data table (its text alternative), opened as the console's Data details are
   for (let round = 0; round < 200; round++) {
     const todo = [...scope.querySelectorAll('.dv-more-btn:not([hidden]), .dv-twisty[aria-expanded="false"]')];
     if (!todo.length) { break; }

@@ -46,7 +46,7 @@ DEMO = ("demo.html", "demo.js", "demo.css")      # the playground: served with t
 # Drishti Elements' sheets the painter draws with, in the order of their libraries (the tokens with every theme first), and the console's
 # About sheet (the host's About this page): all of them adopted by the screen's shadow root, so a host page loads no stylesheet
 SHEETS = ("css/drishti_tokens.css", "css/drishti_resize.css", "css/drishti_chips.css", "css/drishti_states.css", "elements/drishti-inputs/drishti_inputs.css",
-          "elements/drishti-chart/drishti_chart.css", "elements/drishti-graph/drishti_graph.css", "elements/drishti-tree/drishti_tree.css",
+          "elements/drishti-chart/drishti_chart.css", "elements/drishti-graph/drishti_graph.css", "elements/drishti-grid/drishti_grid.css", "elements/drishti-tree/drishti_tree.css",
           "elements/drishti-views/drishti_views.css", "css/drishti_about.css")
 ICON_SOURCES = tuple(f"static/render/{VERSION}/m/drishti_{m}.js" for m in ("screen", "about", "signin"))
 

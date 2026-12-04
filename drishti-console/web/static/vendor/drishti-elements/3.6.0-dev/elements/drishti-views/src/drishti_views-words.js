@@ -36,7 +36,7 @@ function sutraWords(c) {
 
 /** The Sutra of a provenance field drawn as a link when the host answers an address (options.links.sutra), else null (the text is drawn). */
 function sutraCell(ctx, c, panel) {
-  const w = sutraWords(c), href = w ? ctx.sutraHref(w[1], w[2].slice(1), panel.ref || null) : null;
+  const w = sutraWords(c), href = w ? ctx.sutraHref(w[1], w[2].slice(1), panel.ref || ctx.viewRef()) : null;
   if (!w || !href) { return null; }
   const a = h(ctx.doc, 'a', { cls: 'dv-link dv-sutra', text: w[1] + ' ' + w[2], attrs: { href: href, title: say(ctx.messages, 'openSutra') } });
   a.addEventListener('click', () => ctx.emit('sutra', { name: w[1], version: w[2].slice(1) }));
@@ -45,7 +45,7 @@ function sutraCell(ctx, c, panel) {
 
 /** The connector of a provenance Source field ("<name>[, gen N]") drawn as a link when the host answers an address (options.links.connector), else null. */
 function sourceCell(ctx, c, panel) {
-  const w = c && c.label === 'Source' && typeof c.text === 'string' ? /^(.+?)(, gen \d+)?$/.exec(c.text) : null, href = w ? ctx.connectorHref(w[1], panel.ref || null) : null;
+  const w = c && c.label === 'Source' && typeof c.text === 'string' ? /^(.+?)(, gen \d+)?$/.exec(c.text) : null, href = w ? ctx.connectorHref(w[1], panel.ref || ctx.viewRef()) : null;
   return href ? h(ctx.doc, 'span', { cls: 'dv-cell' }, [h(ctx.doc, 'a', { cls: 'dv-link dv-connector', text: w[1], attrs: { href: href, title: say(ctx.messages, 'openConnector') } }), w[2] || '']) : null;
 }
 

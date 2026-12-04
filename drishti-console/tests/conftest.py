@@ -164,8 +164,22 @@ def live_page(answer: dict, live_kinds=()) -> dict:
             "page": {"columns": [{"name": n} for n in names], "values": values, "total": len(values)}, "search": search}
 
 
+def _test_kinds():
+    """The kinds the stand-in's published link map offers: those the tests name (a "kind": "x" or a /v/x/ address in a test file) and the common ones, so a page the
+    tests render draws the links it always drew (a kind the map does not name is text, by design)."""
+    import re
+    text = "".join(f.read_text(encoding="utf-8", errors="replace") for f in Path(__file__).parent.glob("test_*.py"))
+    named = {a or b for a, b in re.findall(r"""["']kind["']\s*[:=]\s*["']([a-z][a-z0-9-]+)["']|/v/([a-z][a-z0-9-]+)/""", text)}
+    return tuple(sorted(named | {"trade", "position", "counterparty", "book", "netting-set", "legal-entity", "fund", "instrument", "security", "desk", "trader",
+                                 "fx-vol-surface", "counterparty-group", "gene"}))
+
+
 class FakeBackend:
     """Stands in for the Drishti server."""
+
+    #: kinds besides the fixtures' that the stand-in's link map offers (pages draw a link only for a kind the map names)
+    link_template = "{base}/v/{kind}/{id}"     # the site's drishti.links.entity, as the stand-in publishes it (a test changes it)
+    link_kinds = _test_kinds()
 
     def __init__(self):
         self.calls = []
@@ -178,6 +192,10 @@ class FakeBackend:
         bare = path.partition("?")[0]
         if bare.startswith("/genui/"):                     # GenUI is off as shipped (drishti.genui.enabled): the routes are absent; a test that needs it serves them
             raise BackendError(404, "DRS-404", "not found")
+        if method == "GET" and bare == "/rdp/links":        # the published link map (core/links.py): every kind the fixtures hold, at the default template
+            kinds = {k: {"address": self.link_template.replace("{kind}", k), "title": k} for k in sorted({f.name.split("_")[1] for f in FIXTURES.glob("view_*_*.json")} | set(self.link_kinds))}
+            doc = {"links": 1, "version": "stand-in", "base": "http://10.0.0.1:17480", "signIn": {"how": "page"}, "kinds": kinds}
+            return (200, doc, {"etag": '"stand-in"'}) if kw.get("with_status") else doc
         name = bare.split("/")[3] if bare.startswith("/rdp/tables/") and len(bare.split("/")) > 3 else ""
         if method == "POST" and bare.endswith("/query") and name in tables:    # a table the stand-in made (live_query, live_kind): a page of it
             page, body = tables[name]["page"], kw.get("json") or {}
@@ -1395,6 +1413,15 @@ def forget_backend_answers(app) -> None:
     for name in ("designer_aliases", "designer_migrated"):
         if getattr(st, name, None) is not None:
             getattr(st, name).clear()
+
+
+@pytest.fixture(autouse=True)
+def _published_link_map():
+    """A template or macro rendered straight (no request, so no middleware that asks the server) draws the links of the stand-in's published map (core/links.py)."""
+    from core import links
+    links._current.set({k: "{base}/v/%s/{id}" % k for k in FakeBackend.link_kinds})
+    yield
+    links._current.set(None)
 
 
 @pytest.fixture(scope="session")

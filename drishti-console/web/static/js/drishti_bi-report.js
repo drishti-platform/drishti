@@ -128,7 +128,7 @@
     const targets = throughTargets(spec, sel);
     targets.forEach((t) => out.push(mk('bi-through', 'box-arrow-up-right', 'Drill through to ' + t.title, () => { drillThrough(t, current() || sel); }, { 'data-act': 'drill-through', 'data-page': t.id })));
     const key = terminalTarget(spec, sel);
-    if (key) { out.push(mk('bi-toterm', 'terminal', 'Open ' + key.value + ' in the terminal', () => { window.location.href = drishti_url('/v/' + encodeURIComponent(key.kind) + '/' + encodeURIComponent(String(key.value))); }, { 'data-act': 'open-terminal' })); }
+    if (key) { out.push(mk('bi-toterm', 'terminal', 'Open ' + key.value + ' in the terminal', () => { window.location.href = window.Drishti.entityHref(key.kind, String(key.value)) || window.Drishti.pagePath(key.kind, String(key.value)); }, { 'data-act': 'open-terminal' })); }
     out.push(mk('bi-rows', 'list-ul', state.rows[spec.id] ? 'Back to the visual' : 'Show the rows behind this visual', () => toggleRows(spec, current()), { 'data-act': 'rows', 'aria-pressed': state.rows[spec.id] ? 'true' : 'false' }));
     out.push(mk('bi-astable', 'table', state.asTable[spec.id] ? 'Show as a chart' : 'Show as a table', () => { state.asTable[spec.id] = !state.asTable[spec.id]; redraw(spec.id); }, { 'data-act': 'as-table', 'aria-pressed': state.asTable[spec.id] ? 'true' : 'false' }));
     if (chartable(spec)) { out.push(mk('bi-chart', 'bar-chart-line', 'Chart this table (K)', (ev) => chartOf(spec, ev.currentTarget), { 'data-act': 'chart', 'aria-keyshortcuts': 'K' })); }

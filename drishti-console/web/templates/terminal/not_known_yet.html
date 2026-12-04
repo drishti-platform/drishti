@@ -22,7 +22,7 @@
   <h1 class="mono">{{ id }}</h1>
   <p role="status">No source held this {{ kind }} as known at <b class="mono">{{ known_time }}</b> ({{ zone }}) on <b class="mono">{{ day }}</b>: the data was not yet loaded then.
     It is in the data for {{ day }}; choose a later "known at" time, or clear it, to see it.</p>
-  <p><a href="{{ BASE }}/asof?d={{ day | urlencode }}&amp;next={{ ('/v/' ~ kind ~ '/' ~ id) | urlencode }}">Show it as the data stands for {{ day }}</a> · <a href="{{ BASE }}/t">Back to the terminal</a></p>
+  <p><a href="{{ BASE }}/asof?d={{ day | urlencode }}&amp;next={{ page_path(kind, id, false) | urlencode }}">Show it as the data stands for {{ day }}</a> · <a href="{{ BASE }}/t">Back to the terminal</a></p>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_view.js?v={{ ASSET_V }}"></script>{% endblock %}

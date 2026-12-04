@@ -78,7 +78,7 @@
 <details class="about-layer" data-layer="next" id="about-l5"{% if open_ %} open{% endif %}>
   <summary><h3>Where next</h3></summary>
   <ul class="about-list">
-    {% for k in (n.get('keys') or []) %}{% if k.link %}<li><kbd>{{ k.key }}</kbd> <a href="{{ BASE }}/v/{{ k.link.kind | urlencode }}/{{ k.link.id | urlencode }}">{{ k.label }}</a>{% if k.link.id and k.link.id | lower != (k.label or '') | lower %} <span class="about-note mono">{{ k.link.id }}</span>{% endif %}</li>
+    {% for k in (n.get('keys') or []) %}{% if k.link %}<li><kbd>{{ k.key }}</kbd> {% set _to = entity_href(k.link.kind, k.link.id) %}{% if _to %}<a href="{{ _to }}">{{ k.label }}</a>{% else %}{{ k.label }}{% endif %}{% if k.link.id and k.link.id | lower != (k.label or '') | lower %} <span class="about-note mono">{{ k.link.id }}</span>{% endif %}</li>
       {% elif k.action == 'denied' %}<li><kbd>{{ k.key }}</kbd> {{ k.label }} <span class="about-note">(no access)</span></li>
       {% elif k.action == 'impact' %}<li><kbd>{{ k.key }}</kbd> <a href="{{ BASE }}/impact/{{ ex.ref.kind | urlencode }}/{{ ex.ref.id | urlencode }}">{{ k.label }}</a></li>{% endif %}{% endfor %}
     {% for pk in n.panelKinds or [] %}<li>The <a href="{{ BASE }}/help/panels#{{ pk }}">{{ pk }} panel</a>: what it shows and how to read it</li>{% endfor %}

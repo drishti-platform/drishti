@@ -15,7 +15,7 @@
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* Sutra Next events and children (RACHANA_REFERENCE.md 7, 8). A panel that emits (data-wire on its section) has rows or bars with data-ev:
-   a click (or Enter / Space) posts {panel, event, row, selections} to /v/<kind>/<id>/events; the server evaluates the payload as the
+   a click (or Enter / Space) posts {panel, event, row, selections} to the entity page's events route; the server evaluates the payload as the
    reader and answers with a token for the selection, the panels that read it (swapped in place, nothing else moves) and the panel's
    children as ready HTML, opened where the Sutra places them: under the row (expand-row), beside the panel (detail-right), under it
    (detail-below) or as tabs. A new pick replaces them; a selection the click made stale closes its children. The page holds only the
@@ -25,7 +25,7 @@
   'use strict';
   var view = document.querySelector('[data-view]');
   if (!view || !(view.querySelector('section.pnl[data-wire]') || view.hasAttribute('data-customizing'))) { return; }   // Customize may wire a panel later
-  var base = drishti_url('/v/') + encodeURIComponent(view.dataset.kind) + '/' + view.dataset.id.split('/').map(encodeURIComponent).join('/');
+  var base = window.Drishti.pagePath(view.dataset.kind, view.dataset.id);
   var held = {};                                     // panel id -> { event: token }
   var picks = {};                                    // panel id -> the last click { event, row }: a refresh replays it (drishti_refresh.js)
   var live = document.createElement('p');

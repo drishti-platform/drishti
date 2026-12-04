@@ -60,7 +60,7 @@
     {% if pin == 'retry' %}You are seeing the latest data for <b class="mono">{{ asof }}</b>: this source keeps no earlier versions, so the exact time it was {{ 'read for the history' if from_history else 'shared' }} cannot be shown.
     {% elif pin == 'changed' %}You are seeing <b class="mono">{{ asof }}</b> live; the data has changed since {{ 'the history read that day' if from_history else 'it was shared' }} (generation {{ pin_gen }} &rarr; {{ vm.provenance.generation }}).
     {% else %}You are seeing <b class="mono">{{ asof }}</b>{% if known_text %} as known at <b class="mono">{{ known_text }} {{ ((business_date or {}).zone or CLOCK_TZ).split('/') | last | replace('_', ' ') }}</b>{% endif %}, {{ 'as it was, from its history' if from_history else 'as it was shared' }}.{% endif %}
-    {% if from_history %}<a href="{{ BASE }}/v/{{ vm.ref.kind }}/{{ vm.ref.id | urlencode }}/history" data-pin-history>Back to the history</a>{% endif %}
+    {% if from_history %}<a href="{{ page_path(vm.ref.kind, vm.ref.id) }}/history" data-pin-history>Back to the history</a>{% endif %}
     <a href="{{ BASE }}/asof?d=live&amp;next={{ request.url.path | urlencode }}">Go live</a>
     {% if pin == 'changed' and known_text %}<a href="{{ BASE }}/compare/{{ vm.ref.kind }}/{{ vm.ref.id }}?fromKnownAt={{ known_text | replace(' ', 'T') | urlencode }}">What changed</a>{% endif %}</p>
   {% endif %}
@@ -113,7 +113,7 @@
   </div>{% endif %}{% if phone %}{% include "terminal/_phone.html" %}{% endif %}{% endif %}
 </div>
 {% if not embed %}{% include "terminal/_share.html" %}{% endif %}
-<aside class="about side" id="aboutDrawer" role="dialog" aria-modal="false" aria-labelledby="aboutTitle" hidden data-tab="about" data-about-url="{{ BASE }}/v/{{ vm.ref.kind | urlencode }}/{{ vm.ref.id | urlencode }}/about"{% if ABOUT_PREFETCH %} data-about-prefetch{% endif %}>
+<aside class="about side" id="aboutDrawer" role="dialog" aria-modal="false" aria-labelledby="aboutTitle" hidden data-tab="about" data-about-url="{{ page_path(vm.ref.kind, vm.ref.id) }}/about"{% if ABOUT_PREFETCH %} data-about-prefetch{% endif %}>
   <div class="about-grip" aria-hidden="true"></div>
   <header><h2 id="aboutTitle" tabindex="-1">About this page</h2><button type="button" class="raw-x" data-about-close aria-label="Close the side drawer">×</button></header>
   <div class="side-tabs" role="tablist" aria-label="Side drawer">
@@ -134,7 +134,7 @@
 {% block footer %}{% if not embed %}
 <footer class="fkeys" aria-label="Function keys">
   <nav>{% for k in vm['keys'] %}{% set full = ((vm.panels | selectattr('id', 'equalto', k.panel) | map(attribute='title') | first) if k.panel else '') or k.label %}<button type="button" class="fk" data-fkey="{{ k.key }}" data-action="{{ k.action }}" aria-label="{{ k.key }} {{ full }}"{% if not (k.action == 'denied' or (k.panel and k.panel in (hidden_ids or []))) %} title="{{ full }}"{% endif %}{% if k.action == 'denied' %} disabled title="{{ full }}: you do not have access"{% elif k.panel and k.panel in (hidden_ids or []) %} disabled title="{{ full }}: hidden in your layout; show it again in layout mode (Alt+L)"{% endif %}
-      {% if k.panel %}data-target="{{ k.panel }}"{% endif %}{% if k.link %}data-href="{{ BASE }}/v/{{ k.link.kind }}/{{ k.link.id }}"{% endif %}>
+      {% if k.panel %}data-target="{{ k.panel }}"{% endif %}{% if k.link %}data-href="{{ entity_href(k.link.kind, k.link.id) or (BASE ~ '#') }}"{% endif %}>
       <b>{{ k.key }}</b> <span class="fk-t">{{ full }}</span></button>{% endfor %}
     <button type="button" class="fk" data-fkey="Alt+ArrowLeft" data-action="back"><b>Alt+←</b> Back</button>
     {% if calc and calc.offered %}<button type="button" class="fk" data-calc-open{% if not calc.allowed %} disabled title="You do not have access: Calc needs a role with calc (ask an administrator)"{% else %} title="Calc: Python on this view (Alt+C)"{% endif %}><b>Alt+C</b> Calc</button>{% endif %}

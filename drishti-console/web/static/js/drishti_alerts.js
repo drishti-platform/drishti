@@ -46,7 +46,7 @@
       return;
     }
     kinds.forEach(function (k) {
-      document.querySelectorAll('a[href^="/v/' + k + '/"]').forEach(function (a) {
+      document.querySelectorAll('a[href^="' + window.Drishti.pagePrefix() + k + '/"]').forEach(function (a) {
         var s = document.createElement('span');
         s.className = 'lnk-off'; s.textContent = a.textContent; s.title = 'Not active: an administrator turned this command off';
         a.replaceWith(s);
@@ -62,7 +62,7 @@
     var page = document.querySelector('[data-view][data-kind]');
     var here = page && ((page.getAttribute('data-kind') === d.kind && page.getAttribute('data-id') === d.entity)
       || (page.getAttribute('data-kind') === d.pageKind && page.getAttribute('data-id') === d.pageId));
-    var href = drishti_url('/v/') + encodeURIComponent(d.kind) + '/' + encodeURIComponent(d.entity);
+    var href = window.Drishti.entityHref(d.kind, d.entity) || window.Drishti.pagePath(d.kind, d.entity);
     if (d.mine && ['applied', 'refused', 'conflicted', 'rejected', 'approved', 'confirmed', 'refused-at-source'].indexOf(d.type) >= 0) {
       var what = { applied: 'was applied', refused: 'was refused', conflicted: 'is conflicted: the record moved', rejected: 'was rejected',
         approved: 'was approved', confirmed: 'was confirmed by the source', 'refused-at-source': 'was refused by the source' }[d.type];
@@ -100,7 +100,7 @@
     count++; show();
     var alertPath = (n.type === 'alert' || n.type === 'notice') && typeof n.id === 'string' && n.id.charAt(0) === '/' && n.id.charAt(1) !== '/' ? n.id : '';       // an alert on a number: the path it opens
     var run = n.type === 'bi-run' ? String(n.entityId || n.id || '') : '';                 // a BI run finished (ARCHITECTURE.md §28 3.5): it opens where its result is drawn
-    var href = run ? drishti_url('/bi/run/') + encodeURIComponent(run) : alertPath ? alertPath : n.shareId ? drishti_url('/share/') + encodeURIComponent(n.shareId) : (n.access && n.kind && n.id ? drishti_url('/v/') + encodeURIComponent(n.kind) + '/' + encodeURIComponent(n.id) : drishti_url('/inbox'));
+    var href = run ? drishti_url('/bi/run/') + encodeURIComponent(run) : alertPath ? alertPath : n.shareId ? drishti_url('/share/') + encodeURIComponent(n.shareId) : (n.access && n.kind && n.id && window.Drishti.entityHref(n.kind, n.id) ? window.Drishti.entityHref(n.kind, n.id) : drishti_url('/inbox'));
     var label = run ? (/^Run\b/.test(n.title || '') ? '' : 'Run') : n.type || 'notice';       // "Run finished: …" needs no second "Run"
     toast('toast-a sev-info notice', href, (label ? '<b>' + esc(label) + '</b> ' : '') + esc(n.title) + (n.excerpt ? ' <span class="toast-x">\u201c' + esc(n.excerpt) + '\u201d</span>' : ''));
     if (window.Notification && Notification.permission === 'granted') {

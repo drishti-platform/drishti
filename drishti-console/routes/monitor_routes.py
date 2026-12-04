@@ -23,6 +23,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 
 from core.csrf import json_body
 from core.backend import BackendError, drs_message
+from core import links as _links
 from routes.alert_routes import decorate
 from routes.common import ident, packs, render
 
@@ -47,12 +48,16 @@ def grid_rows(rows: list[dict]) -> tuple[list[dict], list[dict]]:
     so the stream's patches (cell index, new text) reach the right cell."""
     fields: dict[str, str] = {}                       # a figure's label -> its field
     tones: set[str] = set()                           # the fields some cell gave a tone (the grid colours them: toneField)
+    entity_linked = False
     links: set[str] = set()                           # the fields some cell links to a record (the grid draws a link: hrefField)
     table = []
     for r in rows:
         ref = r.get("ref") or {}
         row = {"KEY": f"{ref.get('kind')}/{ref.get('id')}", "ID": ref.get("id"), "KIND": ref.get("kind"), "ENTITY": ref.get("id"),
                "_cells": {}}
+        if _links.href(str(ref.get("kind")), str(ref.get("id"))):
+            row["ENTITY_LINK"] = _links.href(str(ref.get("kind")), str(ref.get("id")))
+            entity_linked = True
         if (r.get("title") or {}).get("pill"):
             row["PILL"] = r["title"]["pill"]
         if r.get("error"):
@@ -67,10 +72,12 @@ def grid_rows(rows: list[dict]) -> tuple[list[dict], list[dict]]:
                 row[field + "_TONE"] = str(c["tone"])
                 tones.add(field)
             if c.get("link"):
-                row[field + "_LINK"] = f"/v/{quote(str(c['link'].get('kind')), safe='')}/{quote(str(c['link'].get('id')), safe='')}"
-                links.add(field)
+                to = _links.href(str(c["link"].get("kind")), str(c["link"].get("id")))     # the server's published map: no link for a kind with no entry
+                if to:
+                    row[field + "_LINK"] = to
+                    links.add(field)
         table.append(row)
-    columns = [{"field": "ENTITY", "label": "Entity", "type": "id"}, {"field": "KIND", "label": "Kind", "type": "text"}]
+    columns = [{"field": "ENTITY", "label": "Entity", "type": "id", **({"hrefField": "ENTITY_LINK"} if entity_linked else {})}, {"field": "KIND", "label": "Kind", "type": "text"}]
     if any("PILL" in r for r in table):
         columns.append({"field": "PILL", "label": "State", "type": "text"})
     columns += [{"field": f, "label": label, "type": "text", **({"toneField": f + "_TONE"} if f in tones else {}),

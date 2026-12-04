@@ -17,6 +17,14 @@
 
 ## 2.9.11.i9d (unreleased)
 
+### Entity links: a trade id on a generated screen opens its page (lane L-drishti)
+
+- **One setting, no address in code.** `drishti.links.entity` (a template of `{base}`, `{kind}` and `{id}` only; default `{base}/v/{kind}/{id}`) over `drishti.links.base` (the console's public address, a real address: `localhost`, `127.0.0.1` and `0.0.0.0` are refused at start and by a pack reload; empty: this machine's primary IPv4 address on `drishti.links.console-port`).
+- **`GET /api/v1/rdp/links`** (Data Protocol 4.1, named in the base document): the reader's link map, only the kinds the reader may open, with an `ETag`, `Cache-Control: private, max-age=300` and `304`. A changed setting is a new version.
+- **Column `ref`.** A table schema (`/api/v1/rdp/tables/{name}`, `/api/v1/genui/tables`) carries `ref: {kind}` on the columns `drishti.graph.fields` names, for a kind the reader may open; none otherwise.
+- **The console holds no entity address.** The two patterns of `drishti_app.js` (`linkHref`, `ROUTES.entity`) are gone: pages, charts, alerts, the workspace, the designer, the BI grids and the templates turn `{kind, id}` into an address through the person's published map (`core/links.py`, `Drishti.entityHref`, the `entity_href` template function); a kind with no entry is text. The console's own page route (the base of a page's events, panels, forms, history and embeds) comes from the console's server through the `drishti-page` meta. A guard test fails on a `/v/` literal in console scripts and templates.
+- A person arriving from another application signs in on Drishti's own page and returns to the record; no token is ever in an address.
+
 ### View equivalence made order-independent
 
 - The view equivalence check treats `provenance.generation` and derived "gen N" text as volatile (they count data loads the node has seen, which depends on the order tests ran in one JVM), so the check passes whatever ran before it.

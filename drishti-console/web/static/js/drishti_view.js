@@ -146,7 +146,7 @@
   // ---- embedded in a workspace pane: entity links become selections the workspace routes ------------
   if (view && view.hasAttribute('data-embed') && window.parent !== window) {
     document.addEventListener('click', function (e) {
-      var a = e.target.closest('a[href^="/v/"]');
+      var a = e.target.closest('a[href^="' + window.Drishti.pagePrefix() + '"]');
       if (!a) { return; }
       var parts = a.getAttribute('href').split('?')[0].split('/');
       e.preventDefault();

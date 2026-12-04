@@ -1,0 +1,165 @@
+{
+  "$comment": "Copyright (c) 2026 Ashutosh Sinha. Specification licence: ../../../LICENSE-SPEC.md. Normative with PROTOCOL.md; where they disagree, that is a defect in one of them.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ajsinha.github.io/drishti-rachana/spec/1/data-protocol/schema.json",
+  "title": "Rachana Data Protocol v1: table schema",
+  "description": "The schema document of one table (GET {base}/tables/{name}). PROTOCOL.md section 2. $defs also holds the base document and the table catalogue (section 4). Unknown fields are ignored by readers (section 14).",
+  "type": "object",
+  "required": ["name", "columns"],
+  "properties": {
+    "name": { "$ref": "#/$defs/tableName" },
+    "title": { "type": "string" },
+    "key": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" }, "description": "Column names, in key order." },
+    "columns": { "type": "array", "minItems": 1, "maxItems": 2000, "items": { "$ref": "#/$defs/column" } },
+    "rows": { "type": "integer", "minimum": 0, "description": "Row count when cheap." },
+    "can": { "$ref": "#/$defs/can" },
+    "version": { "$ref": "#/$defs/version" },
+    "limits": { "$ref": "#/$defs/limits" },
+    "append": { "$ref": "#/$defs/append" },
+    "rowVersion": { "type": "string", "description": "A live table (section 16): the column holding each row's record version." },
+    "changedBy": { "type": "string", "description": "A live table: the column naming who made a row's last change." },
+    "changedAt": { "type": "string", "description": "A live table: the column holding when a row last changed." },
+    "live": { "$ref": "#/$defs/live" },
+    "capped": { "type": "boolean", "description": "A live table read whole stopped at its row cap: not every row is held." },
+    "narrow": { "type": "object", "required": ["anyOf"], "properties": { "anyOf": { "type": "array", "minItems": 1, "items": { "type": "string" } } },
+      "description": "A list must filter on one of these columns (can: narrow); a bare list is rdp.query.narrow." },
+    "view": { "$ref": "#/$defs/view" },
+    "write": { "$ref": "#/$defs/write" },
+    "graph": { "$ref": "#/$defs/graph" }
+  },
+  "$defs": {
+    "tableName": { "type": "string", "pattern": "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$", "maxLength": 128 },
+    "columnType": { "enum": ["string", "integer", "decimal", "number", "boolean", "date", "timestamp", "time", "list", "object"] },
+    "column": {
+      "type": "object",
+      "required": ["name", "type"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "type": { "$ref": "#/$defs/columnType" },
+        "nullable": { "type": "boolean", "default": true },
+        "label": { "type": "string" },
+        "fmt": { "type": "string", "description": "A Rachana format name." },
+        "unit": { "type": "string" },
+        "scale": { "type": "integer", "minimum": 0, "maximum": 38, "description": "Digits after the point; decimal only." },
+        "grain": { "enum": ["day", "month", "quarter", "year"], "description": "date only." },
+        "items": { "$ref": "#/$defs/columnType", "description": "Element type; list only." },
+        "hint": { "type": "string" },
+        "masked": { "type": "boolean", "description": "The whole column is masked for this reader." },
+        "maskReason": { "$ref": "#/$defs/reasonWord", "description": "With masked: the reason of every cell of the column (section 3.2)." },
+        "heavy": { "type": "boolean", "description": "A live table (section 16): never in a list page or a patch; read by fetching one row by key." },
+        "ref": { "$ref": "#/$defs/ref" }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "list" } }, "required": ["type"] }, "then": { "required": ["items"] } }
+      ]
+    },
+    "ref": {
+      "description": "PROTOCOL.md 4.1: the values of this column name records of this kind; id names the sibling column that holds the id when this column is the label. Optional; a reader that does not know it ignores it.",
+      "type": "object", "required": ["kind"],
+      "properties": {
+        "kind": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,64}$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 255 }
+      }
+    },
+    "graph": {
+      "description": "PROTOCOL.md 6.5: this table is one half of a graph (<name>.nodes with key [id], <name>.edges with key [id] and the columns source and target). Optional; a reader that does not know it ignores it.",
+      "type": "object", "required": ["role", "pair"],
+      "properties": {
+        "role": { "enum": ["nodes", "edges"] }, "pair": { "$ref": "#/$defs/tableName" },
+        "source": { "type": "string", "default": "source" }, "target": { "type": "string", "default": "target" },
+        "weight": { "type": "string", "description": "A numeric column a reader may sample by." }
+      }
+    },
+    "can": {
+      "type": "array", "uniqueItems": true,
+      "items": { "enum": ["page", "offset", "sort", "filter", "group", "count", "snapshot", "arrow", "arrow.lz4", "changes", "changes.filter", "replay",
+                         "changes.window", "write", "narrow", "asof", "sample", "around", "distinct"] }
+    },
+    "version": {
+      "description": "A position in this reader's numbering of the table's stream (section 9.1); at: the host's own text for the point of its history an answer read (section 6.4), which the reader may send back as asOf.",
+      "type": "object", "required": ["epoch", "seq"],
+      "properties": { "epoch": { "type": "string", "minLength": 1, "maxLength": 64 }, "seq": { "type": "integer", "minimum": 0 },
+                      "at": { "type": "string", "minLength": 1, "maxLength": 256 } }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "pageRows": { "type": "integer", "minimum": 1 },
+        "arrowBatchRows": { "type": "integer", "minimum": 1 },
+        "wholeTableRows": { "type": "integer", "minimum": 1 },
+        "wholeTableBytes": { "type": "integer", "minimum": 1 },
+        "queryBytes": { "type": "integer", "minimum": 1 },
+        "filterDepth": { "type": "integer", "minimum": 1 },
+        "inList": { "type": "integer", "minimum": 1 },
+        "columns": { "type": "integer", "minimum": 1 },
+        "cellBytes": { "type": "integer", "minimum": 1 },
+        "queryMs": { "type": "integer", "minimum": 1 },
+        "patchRows": { "type": "integer", "minimum": 1 },
+        "patchBytes": { "type": "integer", "minimum": 1 },
+        "subscriptions": { "type": "integer", "minimum": 1 },
+        "messageBytes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "live": {
+      "description": "A live table's stream (section 16): up, or paused (its broker is absent: the snapshot is served).",
+      "type": "object", "required": ["state"], "properties": { "state": { "enum": ["up", "paused"] }, "reason": { "type": "string" } }
+    },
+    "view": {
+      "description": "A live table's own presentation (section 16): its order, grouping, subtotals and column widths.",
+      "type": "object",
+      "properties": {
+        "sort": { "type": "array", "items": { "type": "object", "required": ["col"], "properties": { "col": { "type": "string" }, "dir": { "enum": ["asc", "desc"] } } } },
+        "groupBy": { "type": "array", "items": { "type": "string" } },
+        "subtotals": { "type": "array", "items": { "type": "string" } },
+        "widths": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } }
+      }
+    },
+    "write": {
+      "description": "For a reader who may edit a live table (section 16, can: write): the columns they may set, each with its form field rules, and whether a reason is asked.",
+      "type": "object", "required": ["columns"],
+      "properties": {
+        "columns": { "type": "object", "additionalProperties": { "type": "object" } },
+        "reason": { "enum": ["none", "optional", "required"] }
+      }
+    },
+    "append": { "type": "object", "required": ["window"], "properties": { "window": { "type": "integer", "minimum": 1 } } },
+    "maskedValue": {
+      "description": "A value the reader may not see (section 3.2), with the host's reason when it gives one.",
+      "type": "object", "required": ["$masked"], "properties": { "$masked": { "const": true }, "reason": { "$ref": "#/$defs/reasonWord" } }, "additionalProperties": false
+    },
+    "reasonWord": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$", "description": "A mask reason or a notice id: one word the host chooses (section 3.2, 11)." },
+    "maskReasons": {
+      "description": "The host's mask reasons (section 3.2): each word with the words people read. The protocol names none.",
+      "type": "object", "propertyNames": { "$ref": "#/$defs/reasonWord" }, "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "notice": {
+      "description": "A fact about the reader's scope an answer is subject to (section 11): derived from the reader's rights and the request, never from rows.",
+      "type": "object", "required": ["id", "text"],
+      "properties": { "id": { "$ref": "#/$defs/reasonWord" }, "text": { "type": "string", "minLength": 1 }, "tone": { "enum": ["muted", "ok", "warn", "bad"], "default": "muted" } }
+    },
+    "tableSummary": {
+      "type": "object", "required": ["name"],
+      "properties": {
+        "name": { "$ref": "#/$defs/tableName" }, "title": { "type": "string" },
+        "key": { "type": "array", "items": { "type": "string" } },
+        "rows": { "type": "integer", "minimum": 0 }, "can": { "$ref": "#/$defs/can" }
+      }
+    },
+    "catalogue": {
+      "description": "GET {base}/tables.",
+      "type": "object", "required": ["tables"],
+      "properties": { "tables": { "type": "array", "items": { "$ref": "#/$defs/tableSummary" } } }
+    },
+    "base": {
+      "description": "GET {base}.",
+      "type": "object", "required": ["protocol", "v", "tables"],
+      "properties": {
+        "protocol": { "const": "rdp" }, "v": { "const": 1 },
+        "tables": { "type": "string" }, "changes": { "type": "string" },
+        "links": { "type": "string" },
+        "limits": { "$ref": "#/$defs/limits" },
+        "maskReasons": { "$ref": "#/$defs/maskReasons" }
+      }
+    }
+  }
+}

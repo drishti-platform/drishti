@@ -58,7 +58,7 @@
   /* the preview, drawn again in place: the new page's grid swapped into the frame (its scripts set it up), else a reload */
   function redraw() {
     var w = frame.contentWindow, d = frame.contentDocument;
-    var url = drishti_url('/v/') + encodeURIComponent(kind) + '/' + encodeURIComponent(id) + '?design=' + encodeURIComponent(draft) + '&embed=1';
+    var url = window.Drishti.pagePath(kind, id) + '?design=' + encodeURIComponent(draft) + '&embed=1';
     return fetch(drishti_url(url), { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'text/html' } }).then(function (r) { return r.text(); }).then(function (html) {
       var fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-view] .vgrid'), old = d && d.querySelector('[data-view] .vgrid');
       var needsGrid = fresh && fresh.hasAttribute('data-sgrid') && !(w && (w.Drishti || {}).screenGrid);
@@ -225,11 +225,11 @@
   var yamlBtn = root.querySelector('[data-ol-yaml]');
   yamlBtn.addEventListener('click', function () { sutra.hidden = !sutra.hidden; yamlBtn.setAttribute('aria-expanded', String(!sutra.hidden)); yamlBtn.textContent = sutra.hidden ? 'Show the Sutra' : 'Hide the Sutra'; });
   root.querySelector('[data-ol-cancel]').addEventListener('click', function () {
-    api('POST', drishti_url('/designer/cancel/') + encodeURIComponent(draft)).finally(function () { location.href = drishti_url('/v/' + encodeURIComponent(kind) + '/' + encodeURIComponent(id)); });
+    api('POST', drishti_url('/designer/cancel/') + encodeURIComponent(draft)).finally(function () { location.href = window.Drishti.entityHref(kind, id) || window.Drishti.pagePath(kind, id); });
   });
   root.querySelector('[data-ol-done]').addEventListener('click', function () {
     say('Keeping your page…', true);
-    api('POST', drishti_url('/designer/done/') + encodeURIComponent(draft), { kind: kind }).then(function () { location.href = drishti_url('/v/' + encodeURIComponent(kind) + '/' + encodeURIComponent(id)); })
+    api('POST', drishti_url('/designer/done/') + encodeURIComponent(draft), { kind: kind }).then(function () { location.href = window.Drishti.entityHref(kind, id) || window.Drishti.pagePath(kind, id); })
       .catch(function (e) { say(e.message); });
   });
   load().catch(function (e) { say(e.message); });

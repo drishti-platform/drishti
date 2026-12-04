@@ -31,6 +31,8 @@
   <meta name="drishti-live" content="{{ LIVE_WHO }}">
   <meta name="drishti-me" content="{{ STORE_WHO }}">
   <meta name="drishti-base" content="{{ BASE }}">{# the console's URL sub-path behind a proxy (server.base_path; blank: /): drishti_url() in drishti-core prefixes every root-absolute URL with it #}
+  <meta name="drishti-page" content="{{ page_route }}">{# the console's own entity page route (the base of a page's sub-resources): not a published address #}
+  <meta name="drishti-links" content="{{ links_meta() }}">{# where a record of a kind opens, from the server's published link map for this person (core/links.py): Drishti.entityHref reads it; no entity address is written in any page #}
   <meta name="drishti-modules" content="{{ page_modules(request) | join(' ') if request is defined else '' }}">{# the domain modules this person's page may load libraries of (the Elements loader, core/modules.py) #}
   <title>{% block title %}{{ PRODUCT }}{% endblock %}</title>
   {% if SH.brand.favicon %}<link rel="icon" href="{{ SH.brand.favicon | u }}">{% else %}<link rel="icon" href="{{ BASE }}/favicon.ico" sizes="16x16 32x32 48x48">

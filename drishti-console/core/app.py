@@ -247,6 +247,12 @@ class AuthGate(BaseHTTPMiddleware):
                 await _genui.refresh_ask(request)         # (asks GenUI first; Ask only while it is on)
             except Exception:  # noqa: BLE001 - a convenience; off until the server answers
                 pass
+            try:                                   # where a record of a kind opens: the server's published link map for this person (core/links.py)
+                from core import links as _links
+
+                await _links.refresh(request)
+            except Exception:  # noqa: BLE001 - a convenience; no map means text where a link would be
+                pass
         await _edition_of(request, path)
         need = None if path.startswith(("/static/", PYODIDE, EMBED)) or request.state.identity is None else _edition_gate.needs_data(path)
         if need is not None:                       # here, waiting for data: the page explains itself (200), an API call says why (409)
@@ -439,6 +445,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.backend = None
     from core import modules as _plugin_dirs
     # the core's templates, then each module's (plugins/<module>/templates): a module's page keeps its name (terminal/var.html)
+    from core import links as _links_mod
     templates = Jinja2Templates(directory=[str(WEB / "templates")] + [str(d) for d in _plugin_dirs.template_dirs()])
     templates.env.globals.update(
         drs_message=drs_message,
@@ -447,6 +454,10 @@ def create_app(settings: Settings) -> FastAPI:
         view_advice=lambda request, code, kind="", id_="": (_hidden_hint(getattr(request.state, "edition", None), kind)
                                                              if code == "DRS-4023" and kind not in _PAGE_KINDS
                                                              else drs_advice(settings.get("ui.error_advice"), code, kind, id_)),
+        entity_href=lambda kind, id_: _links_mod.href(kind, id_, str(templates.env.globals.get("BASE", "") or "")),   # the published map, never a pattern here (core/links.py)
+        links_meta=_links_mod.meta,
+        page_route=_links_mod.ENTITY_PAGE,
+        page_path=lambda kind, id_, base=True: _links_mod.page_path(kind, id_, str(templates.env.globals.get("BASE", "") or "") if base else ""),   # the console's own page route
         ASSET_V=f"{ASSET_VERSION}-{asset_fingerprint()}",
         ELEMENTS_DIR=_elements_pin.URL,      # the pinned Drishti Elements (static/vendor/drishti-elements/<version>): a page loads its libraries from here
         PRODUCT=settings.get("ui.product", ""),

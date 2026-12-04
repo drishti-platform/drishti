@@ -160,6 +160,14 @@ public final class GenUiTables {
             if (words && c.words() != null && !c.masked()) {
                 cm.put("in-words", c.words());
             }
+            if (c.ref() != null && !c.masked()) {
+                Map<String, Object> ref = new LinkedHashMap<>();
+                ref.put("kind", c.ref().kind());
+                if (c.ref().id() != null) {
+                    ref.put("id", c.ref().id());
+                }
+                cm.put("ref", ref);
+            }
             cols.add(cm);
         }
         m.put("columns", cols);

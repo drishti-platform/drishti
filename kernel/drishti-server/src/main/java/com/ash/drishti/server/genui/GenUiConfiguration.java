@@ -47,9 +47,9 @@ public class GenUiConfiguration {
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     GenUiData genUiData(TablesService tables, DataViewService data, Entitlements entitlements,
-            @Value("${drishti.genui.risk-packs:market-risk,counterparty-risk}") List<String> riskPacks) {
+            @Value("${drishti.genui.risk-packs:market-risk,counterparty-risk}") List<String> riskPacks, com.ash.drishti.server.links.EntityLinks links) {
         Set<String> packs = Set.copyOf(riskPacks.stream().map(String::strip).filter(x -> !x.isEmpty()).toList());
-        return new GenUiLiveData(tables, data, entitlements, () -> packs);
+        return new GenUiLiveData(tables, data, entitlements, () -> packs, links);
     }
 
     @Bean

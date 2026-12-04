@@ -90,7 +90,7 @@
   function base() {
     var page = document.querySelector('[data-phone-page]');
     var v = document.querySelector('[data-view]');
-    var b = page ? page.getAttribute('data-phone-base') : (v ? drishti_url('/v/') + encodeURIComponent(v.dataset.kind) + '/' + encodeURIComponent(v.dataset.id) : '');
+    var b = page ? page.getAttribute('data-phone-base') : (v ? window.Drishti.pagePath(v.dataset.kind, v.dataset.id) : '');
     var q = page ? page.getAttribute('data-phone-query') : location.search.replace(/^\?/, '');
     return { path: b, query: q };
   }

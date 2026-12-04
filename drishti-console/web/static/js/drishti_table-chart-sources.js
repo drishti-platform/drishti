@@ -84,7 +84,7 @@
           for (var i = 0; i < n; i++) {
             var c = r.cells[i];
             out[i] = c ? cellValue(c.textContent) : null;
-            if (c && c.querySelector('a[href^="/v/"]')) { ids[i]++; }
+            if (c && c.querySelector('a[href^="' + window.Drishti.pagePrefix() + '"]')) { ids[i]++; }
           }
           return out;
         });

@@ -19,7 +19,7 @@
 {% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
 {% block content %}
 <div class="adm compare">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ BASE }}/v/{{ kind }}/{{ id | urlencode }}">← {{ id }}</a></nav>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ entity_href(kind, id) or (BASE ~ '#') }}">← {{ id }}</a></nav>
   <h1>What changed in <span class="mono">{{ id }}</span></h1>
   <p class="text-muted-d">Every field of the document compared between two business dates. Add a <b>known at</b> time to the earlier side
     to see what was restated since: the same date, as it was known then and as it is known now.</p>

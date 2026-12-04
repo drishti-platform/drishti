@@ -120,7 +120,7 @@
   });
 
   // ---- the side panel: what each change blocks, the reason, apply ---------------------------------------------------------
-  var BLOCKS = ['Typed command <span class="mono">{code} …</span>', 'Its pages by link or URL <span class="mono">/v/{kind}/…</span>',
+  var BLOCKS = ['Typed command <span class="mono">{code} …</span>', 'Its pages by link or by the address the administrator published',
     'Its API, CLI and exports', 'Search and type-ahead suggestions', 'Links and panels about it on other pages'];
   var impacts = {};
   function title(n) {

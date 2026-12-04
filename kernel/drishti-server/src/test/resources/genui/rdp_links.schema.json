@@ -1,0 +1,29 @@
+{
+  "$comment": "Copyright (c) 2026 Ashutosh Sinha. Specification licence: ../../../LICENSE-SPEC.md. Normative with PROTOCOL.md 4.1; where they disagree, that is a defect in one of them.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ajsinha.github.io/drishti-rachana/spec/1/data-protocol/links.json",
+  "title": "Rachana Data Protocol v1: the link map",
+  "description": "The answer of GET {base}/links (PROTOCOL.md 4.1): where a record of a kind opens, for this caller. Unknown fields are ignored by readers (section 14).",
+  "type": "object",
+  "required": ["links", "version", "base", "kinds"],
+  "properties": {
+    "links": { "const": 1 },
+    "version": { "type": "string", "minLength": 1, "maxLength": 128, "description": "A hash of the content; also the ETag." },
+    "base": { "type": "string", "pattern": "^https?://[^\\s?#]*[^\\s?#/]$", "description": "Origin and path prefix of every address; no trailing slash." },
+    "signIn": {
+      "type": "object", "required": ["how"],
+      "properties": { "how": { "enum": ["page", "embed"], "description": "page: the reader only navigates; embed is reserved." } }
+    },
+    "kinds": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Za-z0-9_.-]{1,64}$" },
+      "additionalProperties": {
+        "type": "object", "required": ["address"],
+        "properties": {
+          "address": { "type": "string", "minLength": 1, "maxLength": 2048, "pattern": "^\\{base\\}", "description": "A template: only {base}, {id} and {kind}; it begins with {base}." },
+          "title": { "type": "string" }
+        }
+      }
+    }
+  }
+}

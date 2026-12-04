@@ -40,7 +40,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   function cellHtml(c) {
-    return c.link ? '<a class="lnk" href="/v/' + encodeURIComponent(c.link.kind) + '/' + encodeURIComponent(c.link.id) + '">' + esc(c.text) + '</a>' : esc(c.text);
+    return c.link ? '<a class="lnk" href="' + esc(window.Drishti.entityHref(c.link.kind, c.link.id) || '#') + '">' + esc(c.text) + '</a>' : esc(c.text);
   }
 
   function applyStrip(p) {

@@ -38,6 +38,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -75,15 +76,67 @@ public class LiveTablesController {
     private final com.ash.drishti.engine.source.SourceRouter router;
     private final ReadFailures failures;
 
+    private final com.ash.drishti.server.links.EntityLinks links;
+
     public LiveTablesController(LiveTables tables, FormResults forms, com.ash.drishti.engine.command.Mnemonics mnemonics,
             com.ash.drishti.engine.source.SourceRouter router, KindBindings bindings, ObjectMapper json) {
+        this(tables, forms, mnemonics, router, bindings, json, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public LiveTablesController(LiveTables tables, FormResults forms, com.ash.drishti.engine.command.Mnemonics mnemonics,
+            com.ash.drishti.engine.source.SourceRouter router, KindBindings bindings, ObjectMapper json, com.ash.drishti.server.links.EntityLinks links) {
+        this.links = links;
         this.router = router;
         this.failures = bindings.failures();
         this.tables = tables;
         this.forms = forms;
         this.mnemonics = mnemonics;
         this.host = new ProtocolHost(BASE, tables);
+        if (links != null) {
+            this.host.links(who -> {
+                if (!links.ready()) {
+                    throw ProtocolError.of("rdp.table.unknown", 404, "this host publishes no links: drishti.links.base names no real address");
+                }
+                return links.map(who);
+            });
+        }
         this.json = json;
+    }
+
+    /**
+     * The link map (PROTOCOL 4.1, {@code GET {base}/links}): where a record of a kind opens, for THIS reader (the kinds the reader may open,
+     * from {@code drishti.links.entity} over {@code drishti.links.base}). Its hash is the ETag; {@code private, max-age=300}; {@code 304} for a
+     * matching {@code If-None-Match}. Never in a shared cache: the map differs per reader.
+     */
+    @GetMapping(path = "/links", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Object> linkMap(@RequestHeader(value = "If-None-Match", required = false) String have,
+            @RequestAttribute(Principal.ATTRIBUTE) Principal principal) {
+        Map<String, Object> doc = host.linkMap(principal);
+        String tag = "\"" + doc.get("version") + "\"";
+        boolean same = have != null && (have.trim().equals("*") || java.util.Arrays.stream(have.split(",")).anyMatch(t -> t.trim().equals(tag)));
+        ResponseEntity.BodyBuilder b = ResponseEntity.status(same ? 304 : 200).eTag(tag).header("Cache-Control", "private, max-age=300");
+        return same ? b.build() : b.body(doc);
+    }
+
+    /** Adds {@code ref: {kind, id?}} to the id columns of a table's schema that name a kind this reader may open; none for any other (never an unopenable kind). */
+    @SuppressWarnings("unchecked")
+    private void refs(Map<String, Object> doc, com.ash.rachana.table.LiveTableSpec spec, Principal who) {
+        if (links == null || !links.ready() || !(doc.get("columns") instanceof List<?> cols)) {
+            return;
+        }
+        String kind = DrishtiAuthoriser.kind(spec);
+        List<Object> out = new java.util.ArrayList<>();
+        for (Object c : cols) {
+            if (c instanceof Map<?, ?> m && m.get("name") instanceof String name && !Boolean.TRUE.equals(m.get("masked"))) {
+                Map<String, Object> col = new LinkedHashMap<>((Map<String, Object>) m);
+                links.refOf(who, name, kind).ifPresent(r -> col.put("ref", r.id() == null ? Map.of("kind", r.kind()) : Map.of("kind", r.kind(), "id", r.id())));
+                out.add(col);
+            } else {
+                out.add(c);
+            }
+        }
+        doc.put("columns", out);
     }
 
     /**
@@ -237,6 +290,7 @@ public class LiveTablesController {
             if (spec != null) {
                 Map<String, Object> doc = new LinkedHashMap<>();
                 m.forEach((k, v) -> doc.put(String.valueOf(k), v));
+                refs(doc, spec, principal);
                 doc.put("profile", spec.profile());
                 doc.put("tray", spec.tray() && spec.edit() != null);
                 java.util.Set<String> off = router.excluded(DrishtiAuthoriser.kind(spec));

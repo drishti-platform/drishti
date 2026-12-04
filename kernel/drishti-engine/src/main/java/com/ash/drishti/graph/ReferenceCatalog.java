@@ -97,6 +97,15 @@ public final class ReferenceCatalog implements com.ash.drishti.common.LiveSettin
         return known ? Optional.of(kind) : Optional.empty();
     }
 
+    /** Every kind the catalogue names (by a configured field or an id pattern), sorted: the kinds a link can be made for. */
+    public java.util.SortedSet<String> kinds() {
+        State s = state;
+        java.util.SortedSet<String> out = new java.util.TreeSet<>();
+        s.fields().values().forEach(r -> out.add(r.kind()));
+        s.patterns().forEach(c -> out.add(c.kind));
+        return out;
+    }
+
     /** The configured fields that name entities of {@code kind} ({@code counterparty} for counterparties), sorted. */
     public List<String> fieldsNaming(String kind) {
         return state.fields().entrySet().stream().filter(e -> kind.equals(e.getValue().kind())).map(Map.Entry::getKey).sorted().toList();

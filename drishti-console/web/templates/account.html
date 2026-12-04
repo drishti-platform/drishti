@@ -40,7 +40,7 @@
       <drishti-select id="sTheme" name="theme" label="Theme"><option value="">This browser's choice</option>
         {% for t in ['terminal', 'light', 'wallstreet', 'blue', 'green', 'crimson', 'crimson-dark', 'terminal-green', 'terminal-crimson', 'terminal-blue'] %}<option value="{{ t }}"{% if settings.theme == t %} selected{% endif %}>{{ t | replace('-', ' ') | capitalize }}</option>{% endfor %}</drishti-select>
       <label for="sLanding">After signing in, open</label>
-      <input id="sLanding" name="landing" class="mono" value="{{ settings.landing or '/t' }}" placeholder="/t, /w/Rates, /m/Watchlist or /v/trade/MX-20000001">
+      <input id="sLanding" name="landing" class="mono" value="{{ settings.landing or '/t' }}" placeholder="/t, /w/Rates, /m/Watchlist or the address of a page">
       <label for="sZone">Clock time zone</label>
       <drishti-select id="sZone" name="clockZone" label="Clock time zone"><option value="">Default ({{ CLOCK_LABEL }})</option>
         {% for z in zones %}<option value="{{ z }}"{% if settings.clockZone == z %} selected{% endif %}>{{ z | replace('_', ' ') }}</option>{% endfor %}</drishti-select>

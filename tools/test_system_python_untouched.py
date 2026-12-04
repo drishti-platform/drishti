@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import ast
 import re
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -164,12 +165,19 @@ def test_setup_on_an_externally_managed_python_is_one_fail_and_runs_no_pip(tmp_p
 
 @pytest.mark.skipif(sys.platform.startswith("win"), reason="a POSIX stand-in interpreter")
 def test_setup_on_a_python_lacking_libraries_prints_the_command_and_leaves_its_site_packages_byte_identical(tmp_path, monkeypatch, capsys):
-    """A real Python of the test's own (a virtual environment the TEST makes, outside any checkout), lacking a library: setup prints one
-    [FAIL] line and the pasteable command, runs no pip, and that Python's site-packages is byte-identical afterwards."""
-    venv = tmp_path / "owners py"
-    subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(venv)], check=True, capture_output=True)
-    py = venv / "bin" / "python"
-    site = next((venv / "lib").glob("python3*/site-packages"))
+    """The owner's configured Python (DRISHTI_PYTHON), lacking a library: setup prints one [FAIL] line and the pasteable command, runs no
+    pip, and the folder holding that Python's libraries is byte-identical afterwards. No environment is made."""
+    real = os.environ.get("DRISHTI_PYTHON")
+    if not real:
+        pytest.skip("no interpreter configured: set DRISHTI_PYTHON to the owner's Python 3.10+ (no environment is made for it)")
+    site = tmp_path / "owners-site"                                    # his libraries' folder, seen through PYTHONPATH
+    site.mkdir()
+    (site / "owned.py").write_text("OWNED = 1\n", encoding="utf-8")
+    bin_dir = tmp_path / "owners py"
+    bin_dir.mkdir()
+    py = bin_dir / "python3"
+    py.write_text(f"#!/bin/sh\nPYTHONPATH='{site}' exec '{real}' \"$@\"\n", encoding="utf-8")
+    py.chmod(0o755)
     before = mo.snapshot(site)
     monkeypatch.setattr(pylibs, "externally_managed", lambda *a, **k: False)
     rc, out, seen = libs_setup(tmp_path, monkeypatch, capsys, py)

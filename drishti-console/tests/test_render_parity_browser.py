@@ -219,7 +219,7 @@ PROBES = {
     "compute-connector": ("states", lambda c, l: "var-engine" in c["bodies"].get("cmp4", "") and "var-engine" not in l["bodies"].get("cmp4", "")),
     "external-link": ("links-and-tones", lambda c, l: bool(c["external"]) and not l["external"]),
 }
-KNOWN_GAPS = {"denied-why", "compute-progress", "compute-connector", "external-link"}
+KNOWN_GAPS = {"compute-progress", "compute-connector"}   # denied-why and external-link closed with Elements 3.6.0-dev (i9d)
 
 
 async def _both(browsers, site, name, vm, width=1280):

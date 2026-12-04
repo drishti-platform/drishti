@@ -1,10 +1,4 @@
 [
  "a11y-heading:h1 Page not found",
- "links:/t |  | ",
- "states:The console has no page at /no-such-page-d3.",
- "texts:.",
- "texts:/no-such-page-d3",
- "texts:Back to the terminal",
- "texts:Check the address, or type part of an identifier in the command line to see what exists.",
- "texts:The console has no page at"
+ "links:/t |  | "
 ]

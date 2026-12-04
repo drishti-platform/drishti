@@ -58,6 +58,10 @@ common panel kind, L = rare or console chrome.
 | 26 | panel (refresh, wire, form, prov hooks) | none | `data-refresh`, `data-wire`, `data-form`, `data-prov` are console script hooks; the painter's live path does this by streams | none: console chrome, kept INTENTIONAL | - | - |
 | 27 | panel chrome (help, download, key codes) | P panels.js:60 | help and download menus are console chrome (INTENTIONAL "console-chrome"); code and key are drawn | none | - | - |
 
+Measured again against Elements 3.6.0-dev (the i9d dev pin, docs/plans/I9D_DEV_PINS.md): rows 1 (denied words, the `denied-why` probe) and 5
+(external links, the `external-link` probe) are closed; the other probes are open as listed. A new difference: the pack Sutra
+`examples/pivot-row-groups` at 390 px draws none of its pivot cells in the painter (the console's page has them): for the Elements lane.
+
 Counts: 27 rows; 24 painter gaps (7 compute and denied states and cells words: rows 1-7; 3 hooks and navigation: 8-13; 8 chart parts: 14-21; 3 kind
 details: 22-24; 1 unverified: 25), 2 intentional (26, 27); 4 gaps measured by tests (1, 2, 3, 5); 3 are accessibility only (7, 16, 20).
 

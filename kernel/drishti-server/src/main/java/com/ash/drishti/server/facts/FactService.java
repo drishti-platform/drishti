@@ -75,18 +75,32 @@ public final class FactService {
         return out;
     }
 
-    /** The facts that hold on {@code day} for the person the fetcher reads as, the day's fact first. */
+    /**
+     * The facts that hold on {@code day} for the person the fetcher reads as, the day's fact first. The facts are independent, so they run
+     * at the same time (one virtual thread each): the day's answer takes as long as the slowest fact, not the sum (the first ask of a date
+     * waits for the engines to open it, once, and every fact that needs an engine waits on the same opening).
+     */
     public List<Map<String, Object>> today(List<PackFacts> packs, FactFetcher fetcher, LocalDate day) {
+        List<Fact> facts = eligible(packs);
+        List<java.util.concurrent.CompletableFuture<Optional<Map<String, Object>>>> runs = new ArrayList<>();
+        for (Fact f : facts) {
+            runs.add(java.util.concurrent.CompletableFuture.supplyAsync(() -> run(f, fetcher, day),
+                    r -> Thread.ofVirtual().name("drishti-fact").start(r)));
+        }
         List<Map<String, Object>> found = new ArrayList<>();
-        for (Fact f : eligible(packs)) {
-            try {
-                Optional<Map<String, Object>> r = FactRunner.compute(f, fetcher, day.toString());
-                r.ifPresent(found::add);
-            } catch (RuntimeException e) {
-                LOG.info("fact {}/{} not computed: {}", f.pack(), f.id(), e.toString());       // one fact failing never hides the others
-            }
+        for (java.util.concurrent.CompletableFuture<Optional<Map<String, Object>>> r : runs) {
+            r.join().ifPresent(found::add);
         }
         return rotate(found, day);
+    }
+
+    private Optional<Map<String, Object>> run(Fact f, FactFetcher fetcher, LocalDate day) {
+        try {
+            return FactRunner.compute(f, fetcher, day.toString());
+        } catch (RuntimeException e) {
+            LOG.info("fact {}/{} not computed: {}", f.pack(), f.id(), e.toString());       // one fact failing never hides the others
+            return Optional.empty();
+        }
     }
 
     /** The facts in a stable order (pack, id), turned so the day's fact is first: deterministic by the date. */

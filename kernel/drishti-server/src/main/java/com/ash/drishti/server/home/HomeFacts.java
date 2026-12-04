@@ -63,8 +63,8 @@ public final class HomeFacts implements HomeTable {
     private final ObjectMapper json;
     /** How long the facts of one person, date and set of packs are kept: a business date's data rarely changes during the day. */
     public static final long CACHE_SECONDS = 21600;
-    /** The longest one ask waits for the computation. */
-    public static final long TIMEOUT_SECONDS = 90;
+    /** The longest one ask waits for the computation (a Home page never waits long for a tile: the rows come with the next ask). */
+    public static final long TIMEOUT_SECONDS = 8;
 
     private final long ttlMillis;
     private final long timeoutMillis;

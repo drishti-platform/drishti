@@ -34,10 +34,31 @@ def _count_types(rec: dict) -> dict:
     return rec
 
 
+def _search(rec: dict) -> dict:
+    """The results of a search as flat rows (the host's table): the cells' texts by position, the entity each row opens; the page's heading and its status line."""
+    import json
+    data = json.loads(rec["data"]) if isinstance(rec.get("data"), str) else rec.get("data") or {}
+    rows = json.loads(rec["rows"]) if isinstance(rec.get("rows"), str) else rec.get("rows") or []
+    rec["results"] = [{"kind": r["ref"]["kind"], "id": r["ref"]["id"], **{f"c{i}": c[0] for i, c in enumerate(r["cells"])}} for r in rows]
+    kind = data.get("kind") or "x"
+    q = rec.get("q") or ""
+    picking = bool(q) and " where " not in f" {q.lower()} "
+    rec["heading"] = f"Pick {'an' if kind[0] in 'aeiou' else 'a'} {kind.replace('-', ' ')}" if picking and data else "Search by value"
+    rec["status"] = f"{data.get('elapsedMs', 0)} ms" + (" Live" if (data.get("live") or {}).get("live") else "")
+    rec["syntax"] = SYNTAX
+    return rec
+
+
+SYNTAX = ("<mnemonic> <start of an id or a name> lists what it names (MX-2*0: * is any text) · <mnemonic> <field>=<value> lists by value · case never "
+          "matters · one match opens at once. <mnemonic> [where] <condition> [order by <field> [desc]] [limit N] · fields by name or path (COUNTERPARTY, "
+          "LEGS[0].NOTIONAL) · = != < <= > >= · and or not · contains · startswith · amounts 250k 1.5m 2bn. It follows the date in the top bar.")
+
 #: {template: (family, bind(record) -> record | None)}
 PAGES = {
     "build/new.html": ("build-designer", None),
     "build/home.html": ("build-designer", _count_types),
+    "terminal/search.html": ("terminal-lists", _search),
+    "terminal/form_index.html": ("terminal-lists", None),
 }
 
 

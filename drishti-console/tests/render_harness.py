@@ -127,11 +127,11 @@ CHIPS_JS = "(function () { var C = window.Drishti && window.Drishti.elements && 
 ROUTES = {
     "entity": "/v/{kind}/{id}", "board": "/genui/boards/{id}", "boards": "/genui/boards", "ask": "/genui/ask", "search": "/search", "home": "/home",
     "help": "/help/{page}", "command": "/go",
-    "build": "/build", "build.new": "/build/new",
+    "build": "/build", "build.new": "/build/new", "form": "/form/{pack}", "reports": "/reports", "export.csv": "/export/search.csv", "export.jsonl": "/export/search.jsonl",
 }
 ROUTES_JS = ("const ROUTES = %s;\n"
              "const routeHref = (ref) => { const path = ROUTES[ref && ref.route]; if (!path) { return null; } const a = Object.assign({}, ref.args || {}); const q = new URLSearchParams();\n"
-             "  let at = path.replace(/\\{(\\w+)\\}/g, (m, k) => { const v = a[k]; delete a[k]; return v == null ? '' : encodeURIComponent(v); });\n"
+             "  let at = path.replace(/\\{(\\w+)\\}/g, (m, k) => { const v = a[k]; delete a[k]; return v == null ? '' : encodeURIComponent(v).replace(/%%2F/g, '/'); });\n"
              "  Object.keys(a).forEach((k) => q.set(k, a[k])); const s = q.toString(); return at + (s ? '?' + s : ''); };\n")
 
 

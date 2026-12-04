@@ -7,11 +7,7 @@
  "actions:Search | False | ",
  "controls:input:date | Compare with | False | False | False | ",
  "controls:input:text | In words | False | False | False | ",
+ "controls:input:text | Monitor name | False | False | False | BOOK search",
  "controls:input:text | Search | False | False | False | BOOK",
- "links:/export/search.csv?q=BOOK |  | ",
- "links:/export/search.jsonl?q=BOOK |  | ",
- "links:/reports?q=BOOK |  | ",
- "texts:*",
- "texts:MX-2*0",
  "texts:Make the search"
 ]

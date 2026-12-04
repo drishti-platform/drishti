@@ -1,0 +1,50 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: search-by-value
+version: 1
+libraries: [core@1]
+title: { id: "$.heading" }
+page:
+  title: "${$.heading}"
+  section: search
+  breadcrumb: [ { label: Search } ]
+controls:
+  - { id: q, kind: search, label: Search, placement: strip }
+  - { id: vs, kind: date, label: Compare with, placement: strip }
+  - { id: words, kind: search, label: In words, placement: strip }
+panels:
+  - id: schedule
+    kind: prose
+    title: ""
+    when: "$.q"
+    text: "[Schedule…](route:reports?q=${$.q})"
+  - id: syntax
+    kind: prose
+    title: ""
+    text: "${$.syntax}"
+  - id: found
+    kind: prose
+    title: ""
+    when: "count($.results) > 0"
+    text: "${$.status}\n\n[CSV](route:export.csv?q=${$.q}) · [JSONL](route:export.jsonl?q=${$.q})"
+  - id: results
+    kind: table
+    title: ""
+    when: "count($.results) > 0"
+    rows: "$.results"
+    columns:
+      - { label: Id, bind: "@.c0", link: { route: entity, args: { kind: "@.kind", id: "@.id" } } }
+      - { label: Name, bind: "@.c1" }
+      - { label: Desk name, bind: "@.c2" }
+      - { label: Trade count, bind: "@.c3" }
+      - { label: MTM (USD), bind: "@.c4" }
+      - { label: DV01, bind: "@.c5" }
+  - use: core/entry-form@1
+    as: watch
+    with:
+      title: Watch
+      submit-label: Watch as a monitor
+      fields:
+        - { id: name, label: Monitor name, required: true }
+    on:
+      submit: [ { host: search.watch, with: { name: event.values.name, q: "$.q" } } ]

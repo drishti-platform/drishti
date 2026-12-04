@@ -38,7 +38,8 @@ class SutraDocBlockGuardTest {
             "keywords", "params", "see-also", "since", "summary", "tags", "use-when", "uses", "aggregates", "panel-id");
 
     static boolean shipped(String rel) {
-        return !rel.contains("/src/test/") && !rel.startsWith("testing/") && !rel.startsWith("tools/testdata/");
+        // a Sutra under a test folder is a test fixture, not a shipped Sutra: /src/test/ (Maven modules), /tests/ (the console's pytest shadow Sutras), testing/ and tools/testdata/
+        return !rel.contains("/src/test/") && !rel.contains("/tests/") && !rel.startsWith("testing/") && !rel.startsWith("tools/testdata/");
     }
 
     /** What is wrong with a Sutra's doc block, or null when it is valid. */

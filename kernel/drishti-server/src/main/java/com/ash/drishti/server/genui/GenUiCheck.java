@@ -58,28 +58,56 @@ public final class GenUiCheck {
     private final Supplier<SutraExpressions> expressions;
     private final int maxAttempts;
     /** Per node, per caller: a bounded map of Sutra name to count (the oldest name goes first); one caller's names never evict another's counts until 5000 callers are tracked. */
-    private final Map<String, Map<String, Integer>> attempts = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Map<String, Integer>> e) {
-            return size() > TRACKED_USERS;
+    private final Lru<String, Lru<String, Integer>> attempts = new Lru<>(TRACKED_USERS);
+
+    /** An access-ordered map that drops its eldest entry past a bound; composed over a LinkedHashMap (not a subclass of it, so it is not Serializable). Callers synchronise on the owner. */
+    private static final class Lru<K, V> {
+        private final int bound;
+        private final java.util.LinkedHashMap<K, V> map = new java.util.LinkedHashMap<>(16, 0.75f, true);
+
+        Lru(int bound) {
+            this.bound = bound;
         }
-    });
+
+        V get(K key) {
+            return map.get(key);
+        }
+
+        V computeIfAbsent(K key, java.util.function.Function<K, V> make) {
+            V v = map.computeIfAbsent(key, make);
+            trim();
+            return v;
+        }
+
+        int merge(K key, int one) {
+            Object old = map.get(key);
+            @SuppressWarnings("unchecked") V next = (V) Integer.valueOf((old == null ? 0 : (Integer) old) + one);
+            map.put(key, next);
+            trim();
+            return (Integer) next;
+        }
+
+        void remove(K key) {
+            map.remove(key);
+        }
+
+        private void trim() {
+            while (map.size() > bound) {
+                map.remove(map.keySet().iterator().next());
+            }
+        }
+    }
 
     private int count(String user, String name) {
         synchronized (attempts) {
-            Map<String, Integer> mine = attempts.computeIfAbsent(user, u -> new java.util.LinkedHashMap<>() {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, Integer> e) {
-                    return size() > NAMES_PER_USER;
-                }
-            });
-            return mine.merge(name, 1, Integer::sum);
+            Lru<String, Integer> mine = attempts.computeIfAbsent(user, u -> new Lru<>(NAMES_PER_USER));
+            return mine.merge(name, 1);
         }
     }
 
     private void clear(String user, String name) {
         synchronized (attempts) {
-            Map<String, Integer> mine = attempts.get(user);
+            Lru<String, Integer> mine = attempts.get(user);
             if (mine != null) {
                 mine.remove(name);
             }

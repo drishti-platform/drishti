@@ -27,6 +27,9 @@ with no generated code to trust. The same parts work outside Drishti: Rachana an
 ([IN_YOUR_APP](https://github.com/drishti-platform/drishti-rachana/blob/v1.4.2/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application); the GenUI kit ships with Rachana),
 Lake as a Delta and Iceberg library in Java or Python, Tools as shared Java utilities.
 
+**Ask.** Type a question on the command line (`ask <question>`) and the answer opens as a generated board that you can keep and save as a Sutra
+through the four-eyes proposals flow. It runs only where GenUI and an AI model are switched on, and only when you press Enter.
+
 Everything specific to a field comes as a **module**: its data shapes, measures, screens and rules. Banking risk, trading systems, reference data,
 external data, news and events, market data and genomics are modules today; a new field is a new module, not a new product. Each person lands on their role's **Home** after
 signing in: the key figures, the panels and the items that need them, from one template for twelve roles; they can pick a layout, pin, hide, reorder, snooze
@@ -52,7 +55,7 @@ It is built from four parts:
 |---|---|
 | **Kernel** | the server (Java 21, Spring Boot), domain-free: connectors and lakes, Rachana (screens written as short YAML Sutras in one grammar), the pivot and BI engines, Explain, the cluster, audit; it keeps every other part running ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)) |
 | **Console** | the web tier (Python, FastAPI) in front of one kernel or a cluster; it draws what the server decides |
-| **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel; each has a memory slice of one engines pool ([MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md)) |
+| **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel; each has its own switch (`config/engines/<engine>.yaml`) and a memory slice of one engines pool ([MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md)). Seven ship in `lib/engines`: Drishti Risk's market-risk and CCR, and five platform engines (capacity, genomics workbench, indicators, query, Python) |
 | **Modules** | signed `.dmod` packages that bring an industry (banking, trading systems, reference, external and news data, market data, genomics); a module declares the data it needs and never brings connectors or credentials |
 
 One build makes several products, the **distributions**: Drishti Risk, Drishti Finance, Drishti Genomics (a sample) and Drishti All.
@@ -68,6 +71,21 @@ PIVOT <GO>                                     →  any table or measure as a pi
 WDI WDI-CAN <GO>                               →  a country's development indicators, with the world map by GDP per head
 ```
 
+## Version and pins
+
+This is **v2.9.11.i_9c**. The products it is built from, with the versions that go together (the pins are in `pom.xml`; the history is in
+[RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
+
+| Product | Version |
+|---|---|
+| Rachana (the Sutra language) | 1.4.2 |
+| Drishti Elements (JavaScript libraries) | 3.5.1 |
+| Drishti Lake | 0.9.3 |
+| Drishti Tools | 1.1.0 |
+| Drishti Engine (engine API and kit) | 0.1.3 |
+| Drishti Risk (market-risk and CCR engines) | 0.2.3 |
+| Drishti Engines (the five platform engines) | 0.1.0 |
+
 ## What is in this repository
 
 | Folder | What it holds |
@@ -82,13 +100,13 @@ WDI WDI-CAN <GO>                               →  a country's development indi
 | `lake/`, `net/`, `drishti-sdk/`, `packaging/`, `testing/`, `examples/` | the lake layer, Drishti\*net (the cluster), the Module SDK, packaging, test kits and sample clients |
 | `docs/` | guides, tutorials, architecture ([index](docs/README.md)) |
 | `deploy/` | the stack and AWS deployment |
-| `lib/` | the server jar and the pinned Lake wheel |
+| `lib/` | the server jar, the engine JARs (`lib/engines`) and the pinned Lake wheel |
 | `run-configs/` | the IntelliJ launchers (the PyCharm ones are in `drishti-console/run-configs/`) |
 | `data/` | committed test data |
 
 Counts from the file system are in [By the numbers](#by-the-numbers). Drishti is built on products that live in their own repositories
-under [github.com/drishti-platform](https://github.com/drishti-platform): drishti-tools, drishti-rachana (the language), drishti-lake and
-drishti-elements (the JavaScript libraries). The versions that go together are stated in the index repository's COMPATIBILITY.md.
+under [github.com/drishti-platform](https://github.com/drishti-platform): drishti-tools, drishti-rachana (the language), drishti-lake,
+drishti-elements (the JavaScript libraries), drishti-engine, drishti-engines and drishti-risk. The versions that go together are stated in the index repository's COMPATIBILITY.md.
 
 ## Requirements
 
@@ -163,22 +181,22 @@ The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA
 
 <!-- code-volume:begin -->
 
-*Measured 2026-12-01 from the files the repository tracks (`python3 tools/docs/code_volume.py`; sample data and vendored libraries not counted).*
+*Measured 2026-12-04 from the files the repository tracks (`python3 tools/docs/code_volume.py`; sample data and vendored libraries not counted).*
 
 | Language | Lines | Files |
 |---|---|---|
-| Java, product | 433k | 2,161 |
-| Java, tests | 188k | 1,176 |
-| Python, product (console, tools, loaders, feeds) | 164k | 825 |
-| Python, tests | 122k | 751 |
-| JavaScript, product (console and its own Elements libraries) | 56k | 262 |
+| Java, product | 443k | 2,216 |
+| Java, tests | 199k | 1,240 |
+| Python, product (console, tools, loaders, feeds) | 164k | 828 |
+| Python, tests | 124k | 760 |
+| JavaScript, product (console and its own Elements libraries) | 57k | 265 |
 | JavaScript, tests | 1.0k | 7 |
-| CSS | 10k | 97 |
-| HTML (templates and pages) | 42k | 375 |
-| YAML: configuration, Sutras, data contracts | 139k | 1,809 |
-| Markdown: guides, tutorials, design | 230k | 282 |
+| CSS | 10k | 98 |
+| HTML (templates and pages) | 42k | 378 |
+| YAML: configuration, Sutras, data contracts | 140k | 1,817 |
+| Markdown: guides, tutorials, design | 231k | 284 |
 
-About **705k lines of product code** and **312k lines of tests** (44% of the product code), with **230k lines of documentation**.
+About **717k lines of product code** and **324k lines of tests** (45% of the product code), with **231k lines of documentation**.
 
 | What | Count |
 |---|---|
@@ -186,16 +204,16 @@ About **705k lines of product code** and **312k lines of tests** (44% of the pro
 | Modules (`.dmod`) | 7: banking, external-data, genomics, market-data, news-and-events, reference-data, trading-systems |
 | Lenses | 12: world, markets, publicsector, research, cio, oversight, risk, trading, market, cro, mr-cube, ccr-cube |
 | Functions a module declares | 142 (44 banking, 37 external-data, 6 genomics, 23 market-data, 10 news-and-events, 17 reference-data, 5 trading-systems); every other command word is the kernel's |
-| Console routes | 646 |
-| Server REST handlers | 860 |
-| Drishti's own Elements libraries (Drishti Elements itself: vendored) | 2 libraries, 18 ES modules |
+| Console routes | 659 |
+| Server REST handlers | 887 |
+| Drishti's own Elements libraries (Drishti Elements itself: vendored) | 2 libraries, 19 ES modules |
 | Domain packs | 25: banking 2, external-data 7, genomics 3, market-data 1, news-and-events 3, reference-data 2, trading-systems 7 |
 | Sutras in the shipped packs | 270 |
 | Connectors | 13 plugins (a driver or native library each) and 9 built-in types |
 | Feeds | 15 |
 | Lake files | 10 |
-| Test files | 1,759: Java 1075, console 300, browser 185, tools 192, JavaScript 7 |
-| Documents under docs/ | 186 (23 guides, 21 tutorials) |
+| Test files | 1,828: Java 1135, console 302, browser 187, tools 197, JavaScript 7 |
+| Documents under docs/ | 187 (24 guides, 21 tutorials) |
 
 <!-- code-volume:end -->
 

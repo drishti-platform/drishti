@@ -140,7 +140,8 @@ def test_why_it_moved_layout_a_with_the_compare_date(stack, browser):
     assert order == sorted(order)
     wf = pg.locator("[data-dx-waterfall]").bounding_box()
     side = pg.locator("[data-dx-side]").bounding_box()
-    assert wf["width"] > 1.2 * side["width"] and abs(wf["y"] - side["y"]) < 40          # the waterfall first and wide, the contributors on its right
+    # the waterfall first, the contributors on its right with the room their table needs (drishti_explain.css: columns 1fr and 1.25fr)
+    assert wf["width"] >= 0.7 * side["width"] and wf["x"] < side["x"] and abs(wf["y"] - side["y"]) < 40
     assert pg.locator("[data-dx-side] h2").inner_text().startswith("Biggest contributors · ")
     assert pg.locator("[data-dx-words]").inner_text().strip()
     assert pg.evaluate("[...document.querySelectorAll('.dx-folds > details')].map((d) => [d.dataset.dxPart, d.open])")[:2] == [["formula", False], ["inputs", False]]

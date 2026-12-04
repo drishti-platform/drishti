@@ -14,6 +14,8 @@
 
 """UX-03: every option of every panel kind in the Rachana schema has an editor in the inspector that works: numbers take numbers,
 fixed sets are selects, and markers, the table's pivot object and the pivot's `by` list are structured. Fixtures: test_workbench_browser.py's."""
+from pathlib import Path
+
 import yaml
 
 from test_workbench_browser import browser, open_design, page, settle, state, type_formula, wait  # noqa: F401 - fixtures and helpers
@@ -21,6 +23,8 @@ from wb_live import EXAMPLES, live_console, showcase_json, showcase_sutra  # noq
 
 #: the kinds of the Level 1.2 grammar are not in the showcase (its twenty-two, test_examples.py): the level-1-2-panels example holds them
 LEVEL_1_2 = "level-1-2-panels"
+#: and the four of Level 1.3 (spans, sequence, thread, board) are in the server's own example of that level
+LEVEL_1_3 = EXAMPLES.parents[2] / "kernel" / "drishti-server" / "src" / "test" / "resources" / "viewmodel" / "level-1-3-panels"
 
 NAMES = r"""() => {
   const box = document.querySelector('[data-inspector]'), out = new Set(), unnamed = [];
@@ -36,7 +40,9 @@ NAMES = r"""() => {
 
 def kinds_of(page, base):
     schema = page.request.get(base + "/studio/schema").json()
-    return {a["if"]["properties"]["kind"]["const"]: a["then"] for a in schema["$defs"]["panel"]["allOf"]}
+    # the entries that say what a kind of panel takes; the schema's other conditions (one that does not name a kind) are not a kind's options
+    return {a["if"]["properties"]["kind"]["const"]: a["then"] for a in schema["$defs"]["panel"]["allOf"]
+            if "const" in ((a.get("if") or {}).get("properties") or {}).get("kind", {})}
 
 
 def pick(page, panel):
@@ -50,8 +56,10 @@ def option_value(page, panel, option):
 
 def test_every_option_of_every_kind_in_the_schema_has_a_labelled_editor(live_console, page):
     level = (EXAMPLES / f"{LEVEL_1_2}.sutra.yaml").read_text()
+    level13 = Path(f"{LEVEL_1_3}.sutra.yaml").read_text()
     designs = [("every option", showcase_sutra(), {"showcase.json": showcase_json()}, "trade"),
-               ("every option, level 1.2", level, {f"{LEVEL_1_2}.json": (EXAMPLES / f"{LEVEL_1_2}.json").read_text()}, yaml.safe_load(level)["match"]["kind"])]
+               ("every option, level 1.2", level, {f"{LEVEL_1_2}.json": (EXAMPLES / f"{LEVEL_1_2}.json").read_text()}, yaml.safe_load(level)["match"]["kind"]),
+               ("every option, level 1.3", level13, {"level-1-3-panels.json": Path(f"{LEVEL_1_3}.json").read_text()}, yaml.safe_load(level13)["match"]["kind"])]
     kinds, seen, missing = None, set(), []
     for name, sutra, files, kind_of in designs:
         open_design(page, live_console, name, sutra=sutra, files=files, kind=kind_of)
@@ -67,7 +75,7 @@ def test_every_option_of_every_kind_in_the_schema_has_a_labelled_editor(live_con
             assert not got["yamlOnly"], f"{kind}: an option is left to the YAML tab"
             assert not got["unnamed"], f"{kind}: controls without a name {got['unnamed']}"
             missing += [f"{kind}.{o}" for o in then["x-rachana-options"] if o not in ("id", "kind") and o not in got["names"]]
-    assert seen == set(kinds) and len(kinds) == 29, sorted(set(kinds) ^ seen)      # the showcase's 22 and the Level 1.2 grammar's 7
+    assert seen == set(kinds) and len(kinds) == 33, sorted(set(kinds) ^ seen)      # the showcase's 22, the Level 1.2 grammar's 7 and the Level 1.3 grammar's 4
     assert not missing, missing
 
 

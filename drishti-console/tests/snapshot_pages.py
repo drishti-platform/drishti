@@ -78,7 +78,8 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
     # steady: the page is drawn again until this is true (a required need is momentarily unbound while an engine or connector blinks under load)
     "admin-bindings": ("/admin/bindings", {"steady": "!document.querySelector('[data-bindings-banner]')"}),
     "admin-cluster-modules": ("/admin/net?tab=modules", {}),
-    "admin-modules": ("/admin/modules", {}),
+    # the summary line names the kernel's version (a release changes it): covered
+    "admin-modules": ("/admin/modules", {"mask": ["[data-modules-sum]"]}),
     "admin-white-label": ("/admin/white-label", {}),
     "help": ("/help", {}),
     "elements-gallery": ("/elements?mode=docs", {}),

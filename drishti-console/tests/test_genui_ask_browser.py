@@ -163,7 +163,8 @@ def test_ask_opens_the_view_in_place_with_the_banner_show_sutra_raw_data_keep_an
     pg.wait_for_selector("[data-genui-raw-table='var_by_desk'] [data-records-ready='true']", timeout=15000)
     assert "***" in pg.locator("[data-genui-raw-table='var_by_desk']").inner_text(), "the masked column stays masked"
     pg.click("[data-generated-action='keep']")
-    pg.wait_for_function("document.querySelector('[data-generated-banner]').innerText.includes('Kept')", timeout=10000)
+    from playwright.sync_api import expect
+    expect(pg.locator("[data-generated-banner]")).to_contain_text("Kept", timeout=10000)   # auto-waiting: a string predicate is evaluated, which the CSP refuses
     assert server.kept
     pg.click("[data-generated-action='save']")
     pg.wait_for_selector("button[data-act='guarded'][data-action='save']")

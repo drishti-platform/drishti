@@ -139,19 +139,22 @@ class EnvironmentTest {
                 Files.write(to, z.readAllBytes());
             }
         }
-        Path venv = dir.resolve("owners-venv");                 // the owner's own interpreter: a virtual environment whose site folder lists his libraries
-        run(TestCompute.python(), "-m", "venv", "--without-pip", venv.toString());
-        Path py = venv.resolve("bin/python");
-        String site = run(py.toString(), "-c", "import site;print(site.getsitepackages()[0])").strip();
-        Files.writeString(Path.of(site).resolve("owner-libs.pth"), libs + "\n");
+        Files.createDirectories(dir.resolve("owners-bin"));
+        Path py = dir.resolve("owners-bin").resolve("python3");                 // the owner's interpreter as he configured it, seeing his libraries (a script: no environment is made)
+        // the supervisor starts Python isolated (-I: no PYTHONPATH); the script lets the owner's own folder through (-s keeps his user site off)
+        Files.writeString(py, "#!/bin/bash\nargs=()\nfor a in \"$@\"; do\n  [ \"$a\" = -I ] && a=-s\n  args+=(\"$a\")\ndone\n"
+                + "PYTHONPATH='" + libs + "' exec '" + configuredPython() + "' \"${args[@]}\"\n");
+        assertThat(py.toFile().setExecutable(true)).isTrue();
         return py.toString();
     }
 
-    private static String run(String... command) throws Exception {
-        Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
-        String out = new String(p.getInputStream().readAllBytes());
-        assertThat(p.waitFor(60, TimeUnit.SECONDS) && p.exitValue() == 0).as(String.join(" ", command) + ": " + out).isTrue();
-        return out;
+    /** The interpreter the owner configures ({@code -Ddrishti.compute.test.python} or {@code DRISHTI_PYTHON}); null when he set none. */
+    private static String configuredPython() {
+        String p = System.getProperty("drishti.compute.test.python");
+        if (p == null || p.isBlank()) {
+            p = System.getenv("DRISHTI_PYTHON");
+        }
+        return p == null || p.isBlank() ? null : p;
     }
 
     private ComputeSettings settingsWith(String python) {
@@ -169,6 +172,8 @@ class EnvironmentTest {
     @Test
     void anApprovedEnvironmentIsCheckedNeverInstalledAndRunsTheOwnersOwnLibrary() throws Exception {
         assumeTrue(!TestCompute.WINDOWS, "a POSIX script stands for the owner's interpreter");
+        assumeTrue(configuredPython() != null && TestCompute.python() != null,
+                "no interpreter configured: set DRISHTI_PYTHON (or -Ddrishti.compute.test.python) to a Python 3.10+; no environment is made for it");
         byte[] w = wheel(42);
         ship(w, w);
         String python = ownersPython(w);

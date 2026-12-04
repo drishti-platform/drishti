@@ -127,7 +127,7 @@ CHIPS_JS = "(function () { var C = window.Drishti && window.Drishti.elements && 
 ROUTES = {
     "entity": "/v/{kind}/{id}", "board": "/genui/boards/{id}", "boards": "/genui/boards", "ask": "/genui/ask", "search": "/search", "home": "/home",
     "help": "/help/{page}", "command": "/go",
-    "build": "/build", "build.new": "/build/new", "form": "/form/{pack}", "reports": "/reports", "export.csv": "/export/search.csv", "export.jsonl": "/export/search.jsonl",
+    "build": "/build", "build.new": "/build/new", "form": "/form/{pack}", "admin": "/admin", "admin.audit": "/admin/audit", "account": "/account", "reports": "/reports", "export.csv": "/export/search.csv", "export.jsonl": "/export/search.jsonl",
 }
 ROUTES_JS = ("const ROUTES = %s;\n"
              "const routeHref = (ref) => { const path = ROUTES[ref && ref.route]; if (!path) { return null; } const a = Object.assign({}, ref.args || {}); const q = new URLSearchParams();\n"
@@ -160,7 +160,7 @@ const q = new URLSearchParams(location.search);
 const vm = await (await fetch('/render-test/vm/' + q.get('case') + '.json')).json();
 const V = await E.core.load('drishti-views');
 const paintInto = async (host) => {
-  const handle = V.paint(host, vm, { validate: 'warn', complete: true, links: { href: () => null, route: routeHref } });
+  const handle = V.paint(host, vm, { shadow: false, validate: 'warn', complete: true, links: { href: () => null, route: routeHref } });
   await handle.ready;
   window.__handle = handle;
 };
@@ -171,7 +171,8 @@ const part = await E.core.loadPart('drishti-views', 'shell');
 const body = document.createElement('div');
 body.id = 'host';
 const routes = { home: '/', approvals: '/approvals', bell: '/inbox', enter: '/t', signIn: '/login', command: '/go?q={q}' };
-window.__shell = new part.Shell(document.getElementById('shellhost'), { model: vm.shellModel, page: vm.shellPage || null, routes: routes, fromParam: 'from', mainId: 'main', main: body });
+window.__shell = new part.Shell(document.getElementById('shellhost'), { model: vm.shellModel, page: vm.shellPage || null, routes: routes, fromParam: 'from', mainId: 'main' });
+window.__shell.main.appendChild(body);
 await paintInto(body);
 window.__rendered = true;
 """

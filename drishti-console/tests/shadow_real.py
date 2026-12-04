@@ -49,6 +49,28 @@ def _search(rec: dict) -> dict:
     return rec
 
 
+def _users(rec: dict) -> dict:
+    """The people as the page words them: status, roles, packs, last sign-in (what the console's route computes for its table)."""
+    for u in rec.get("users") or []:
+        status = "disabled" if not u.get("enabled") else "locked" if u.get("locked") else "active"
+        u["status_text"] = status + (" must change password" if u.get("mustChangePassword") else "")
+        u["roles_text"] = " ".join(sorted(u.get("roles") or []))
+        u["packs_text"] = ", ".join(sorted(u["packs"])) if u.get("packs") is not None else "default packs"
+        u["last_text"] = (u.get("lastLoginAt") or "—")[:16].replace("T", " ")
+    return rec
+
+
+def _tokens(rec: dict) -> dict:
+    for t in rec.get("tokens") or []:
+        writes = [s for s in t.get("scopes") or [] if s != "read"]
+        t["status_text"] = "active" if t.get("active") else "revoked" if t.get("revokedAt") else "expired"
+        t["scopes_text"] = ", ".join(writes) if writes else "read only"
+        t["created_text"] = (t.get("createdAt") or "")[:10]
+        t["expires_text"] = (t.get("expiresAt") or "")[:10] or "never"
+        t["used_text"] = t.get("lastUsedAt") or "—"
+    return rec
+
+
 SYNTAX = ("<mnemonic> <start of an id or a name> lists what it names (MX-2*0: * is any text) · <mnemonic> <field>=<value> lists by value · case never "
           "matters · one match opens at once. <mnemonic> [where] <condition> [order by <field> [desc]] [limit N] · fields by name or path (COUNTERPARTY, "
           "LEGS[0].NOTIONAL) · = != < <= > >= · and or not · contains · startswith · amounts 250k 1.5m 2bn. It follows the date in the top bar.")
@@ -57,6 +79,8 @@ SYNTAX = ("<mnemonic> <start of an id or a name> lists what it names (MX-2*0: * 
 PAGES = {
     "build/new.html": ("build-designer", None),
     "build/home.html": ("build-designer", _count_types),
+    "admin/users.html": ("admin", _users),
+    "admin/tokens.html": ("admin", _tokens),
     "terminal/search.html": ("terminal-lists", _search),
     "terminal/form_index.html": ("terminal-lists", None),
 }

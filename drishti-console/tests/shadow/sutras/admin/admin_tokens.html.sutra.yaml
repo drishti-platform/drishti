@@ -1,0 +1,32 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: admin-tokens
+version: 1
+libraries: [core@1]
+title: { id: "'API tokens'" }
+page:
+  title: "API tokens"
+  section: admin.tokens
+  breadcrumb: [ { label: Admin, link: { route: admin } }, { label: API tokens } ]
+panels:
+  - id: what
+    kind: prose
+    title: ""
+    text: "Tokens people made on My account for scripts, notebooks and spreadsheets. Each acts as its owner (their roles and packs at the time): a read token only reads, and a token with write scopes (bi:write, design:write …) may also change what those scopes name, and nothing else. A disabled user's tokens stop at once. Secrets are never stored, only their hashes. Every creation and revocation is in the [audit log](route:admin.audit)."
+  - use: core/record-list@1
+    as: tokens
+    with:
+      title: ""
+      search: false
+      rows: "$.tokens"
+      columns:
+        - { label: Owner, bind: "@.user" }
+        - { label: Name, bind: "@.name" }
+        - { label: Id, bind: "@.id" }
+        - { label: Scopes, bind: "@.scopes_text" }
+        - { label: Created, bind: "@.created_text" }
+        - { label: Expires, bind: "@.expires_text" }
+        - { label: Last used, bind: "@.used_text" }
+        - { label: Status, bind: "@.status_text" }
+      actions:
+        - { id: revoke, label: Revoke, tone: bad, do: [ { host: tokens.revoke, with: { id: "@.id" } } ] }

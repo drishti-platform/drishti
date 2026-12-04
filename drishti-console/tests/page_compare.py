@@ -46,7 +46,10 @@ async (scopeSel) => {
   const host = document.querySelector('#host');
   const scope = host ? (host.shadowRoot || host) : null;
   const painted = !!(scope && scope.querySelector('.dv-view'));
-  const root = painted ? scope.querySelector('.dv-view') : document.querySelector(scopeSel || 'body > .view') || document.body;
+  // a page drawn inside the Elements Shell (a real shadow with section tabs or a rail): the Jinja page draws its section tabs and breadcrumb INSIDE main#main, the Shell
+  // draws them in its column beside main, so the shadow side is read from the Shell's column (tabs, breadcrumb and main); the chrome around it (top bar, footer) is not read
+  const col = painted ? document.querySelector('.dsh-col') : null;
+  const root = painted ? (col || scope.querySelector('.dv-view')) : document.querySelector(scopeSel || 'body > .view') || document.body;
   const vis = (el) => el.checkVisibility ? el.checkVisibility() : !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
   const norm = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
   const attr = (el, n) => el.getAttribute(n);

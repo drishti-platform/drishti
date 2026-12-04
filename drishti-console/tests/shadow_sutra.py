@@ -100,6 +100,24 @@ def host_wrap(vm: dict, capture: dict, page: str) -> dict:
     vm.setdefault("provenance", {"layout": "shadow", "fingerprint": "", "source": "capture", "generation": 0, "live": False, "stale": False, "sutra": page})
     vm.setdefault("contract", CONTRACT)
     vm["shadowReal"] = True
-    vm["shellModel"] = capture.get("shell") or {}
+    vm["shellModel"] = shell_model(capture, vm)
     vm["shellPage"] = vm.get("page") or {}
     return vm
+
+
+#: the captured page whose shell model holds a section's tabs and rail: the host builds the model once per request, and the same section gives the same tabs
+SECTION_DONORS = {"admin": "admin/users.html", "bi": "bi/workspace.html"}
+
+
+def shell_model(capture: dict, vm: dict) -> dict:
+    """The chrome's model of the request: the capture's own; a page of the Admin or BI section whose capture was slimmed to no tabs takes the section's model
+    from its donor capture (the same chrome the host builds for any page of that section; ``page.section`` names the current tab)."""
+    model = capture.get("shell") or {}
+    if model.get("section_tabs") or model.get("rail"):
+        return model
+    section = str((vm.get("page") or {}).get("section") or "").split(".")[0]
+    donor = SECTION_DONORS.get(section)
+    if donor:
+        import page_capture
+        return (page_capture.captured().get(donor) or {}).get("shell") or model
+    return model

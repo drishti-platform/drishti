@@ -30,13 +30,17 @@ import page_compare as C
 
 DATE = "2026-12-04"
 REASONS = {
-    "per-panel help link": "Console panel chrome, left out when a view is embedded (macro: not embed); RENDERER_PARITY_GAPS row 27 marks it INTENTIONAL.",
     "designer intake: example cards": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra.",
     "designer intake: the five ways": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work.",
     "BI runs live tables": "Script-filled, host-drawn live tables and their live marker (tool surface).",
     "live marker": "Script-filled, host-drawn live tables and their live marker (tool surface).",
     "engine details toggle": "A disclosure of the engine's counters drawn by the host (tool surface).",
 }
+
+
+#: the per-panel "?" help link of the entity pages is NOT accepted (owner 2026-12-04): the Elements painter gets ``options.links.help(panel)`` and the entity harness
+#: passes it (``/help/panels#<kind>``) when it is re-vendored; those gaps close then
+NOT_ACCEPTED = ("per-panel help link",)
 
 
 def reason_of(group: str) -> str:
@@ -50,7 +54,7 @@ def build() -> list[dict]:
     out = []
     for fam, page, gap in G.load():
         _cause, closer, group = G.tag(fam, page, gap)
-        if closer == G.ACCEPT:
+        if closer == G.ACCEPT and not group.startswith(NOT_ACCEPTED):
             stem = next(f.stem for f in (C.GAPS / fam).glob("*.json") if G.re.sub(r"\.html\.json$|\.json$", "", f.name) == page)   # the gap file's own name
             out.append({"family": fam, "page": stem, "gap": gap, "date": DATE, "by": "owner", "reason": reason_of(group)})
     return out

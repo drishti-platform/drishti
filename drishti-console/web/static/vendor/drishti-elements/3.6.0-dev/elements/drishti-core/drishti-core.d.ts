@@ -925,6 +925,8 @@ export declare function placeUnder(el: HTMLElement, anchor: Element, o?: { gap: 
 export declare function attrAllowed(name: string): boolean;
 /** The address itself when it is safe in an href (control characters and spaces around it ignored), else null. */
 export declare function safeUrl(u: any): string | null;
+/** The anchor attributes an address needs: an address on another origin than the page opens in a new tab and carries no opener (target=_blank, rel="noopener noreferrer"); an address of this origin (or a relative one) gets none, so it stays in the same tab. */
+export declare function foreignAttrs(doc: Document, href: any): Record<string, string>;
 /** A number from typed or pasted text: 1,250,000.5; −1.5; (2,000); 1.25m, 300k, 2bn; 12.5%; in a locale whose marks differ (de-DE: 1.250.000,5). Null when it does not read. */
 export declare function parseNumberText(text: string, locale?: string): number | null;
 /** A number as an editor shows it for changing: no grouping, every digit, the locale's decimal mark and the true minus. */

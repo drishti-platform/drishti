@@ -254,6 +254,7 @@ export interface LiveSetOptions {
   channel: { subscribe: ((a0: Record<string, any>) => (() => void)) };
   layout?: ('wells' | 'panel' | 'terminal');
   navigate?: ((a0: string) => void);
+  hrefOf?: ((a0: { kind: string; id: string }) => string | null);
   copy?: ((a0: string) => Promise<void>);
   snapshotRows?: number;
   onChart?: ((a0: { title: string; columns: Record<string, any>[]; rows: Record<string, any>[] }) => void);
@@ -961,7 +962,7 @@ export declare function isPending(change: { state: string }): boolean;
 export declare function itemsText(change: { items: { path: string; from: any; to: any }[] }): string;
 /** The record panel. */
 export declare class RecordPanel {
-  constructor(host: HTMLElement, o: { spec: Record<string, any>; api: Record<string, any>; row: Record<string, any>; onSaved: ((a0: Record<string, any>) => void); onClose: (() => void); copy: ((a0: string) => Promise<void>) });
+  constructor(host: HTMLElement, o: { spec: Record<string, any>; api: Record<string, any>; row: Record<string, any>; onSaved: ((a0: Record<string, any>) => void); onClose: (() => void); hrefOf: ((a0: { kind: string; id: string }) => string | null); copy: ((a0: string) => Promise<void>) });
   /** Draws the panel's frame and the tab shown. */
   draw(): void;
   /** Sends the edit on the version the panel opened; the server's answer (applied, queued, waiting for approval) or its refusal (a newer version, no rights) is said in words. */

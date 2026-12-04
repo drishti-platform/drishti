@@ -187,6 +187,7 @@
     } else {
       opts.rows = o.rows || [];
     }
+    opts.hrefOf = function (l) { return l && l.kind && l.id != null ? window.Drishti.entityHref(l.kind, l.id) : null; };    // the record panel's Open link: the published map's, null for a kind it does not name
     var live = new grid.LiveSetGrid(host, opts);
     host.setAttribute('data-records-mode', o.set ? 'engine' : 'static');
     live.start().then(function () {

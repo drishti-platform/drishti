@@ -181,7 +181,10 @@ def resolve(spec: str, have: list[str]) -> str | None:
     if spec in have:
         return spec
     found = [v for v in have if v.startswith(spec + ".")]
-    return max(found, key=lambda v: tuple(int(x) for x in v.split("."))) if found else None
+    def key(v: str) -> tuple:
+        core, _, pre = v.partition("-")   # 3.6.0-dev: a pre-release sorts before its release
+        return tuple(int(x) for x in core.split(".")), pre == "", pre
+    return max(found, key=key) if found else None
 
 
 @router.get("/render/{version}/{rest:path}")

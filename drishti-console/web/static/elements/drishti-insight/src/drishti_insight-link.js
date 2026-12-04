@@ -18,6 +18,16 @@
    it is focused) opens the drawer in place instead, through the Explain's own click handler (data-explain-trigger). */
 import { url as drishtiUrl } from '../../../vendor/drishti-elements/3.6.0-dev/elements/drishti-core/src/drishti_index.js';
 
+/**
+ * Where a record of a kind opens: the host's link hook (window.Drishti.entityHref, the published map), never an address of ours.
+ * @param {{kind: string, id: string}} link
+ * @returns {?string} the address, or null when the map does not name the kind
+ */
+export function entityHref(link) {
+  const D = typeof window !== 'undefined' ? window.Drishti : null;
+  return D && typeof D.entityHref === 'function' && link && link.kind && link.id != null ? D.entityHref(link.kind, link.id) : null;
+}
+
 const TITLE = 'Explain: the formula with its values, the inputs and lineage, why it moved, the workbook (E)';
 
 /**
@@ -87,7 +97,7 @@ export function drawNote(doc, host, n) {
       var tr = h("tr");
       r.cells.forEach(function (c, i) {
         var td = h("td", "mono");
-        if (i === 0 && r.href) { var a = h("a", null, c); a.href = drishtiUrl(r.href); td.appendChild(a); } else td.textContent = c;
+        if (i === 0 && r.href) { var a = h("a", null, c); a.href = r.resolved ? r.href : drishtiUrl(r.href); td.appendChild(a); } else td.textContent = c;
         tr.appendChild(td);
       });
       tb.appendChild(tr);
@@ -102,7 +112,7 @@ export function drawNote(doc, host, n) {
       fetch(drishtiUrl(list.moreHref + "&page=" + page)).then(function (r) { return r.json(); }).then(function (b) {
         add((b.rows || []).map(function (r) {
           return { cells: [r.position, (r.trades || []).map(function (x) { return x.trade + " (" + x.maturity + ")"; }).join(", ")],
-            href: drishtiUrl("/v/position/" + encodeURIComponent(r.position) + "?asOf=" + encodeURIComponent(b.businessDate)) };
+            href: entityHref({ kind: 'position', id: r.position }), resolved: true };
         }));
         more.hidden = !b.more;
       });

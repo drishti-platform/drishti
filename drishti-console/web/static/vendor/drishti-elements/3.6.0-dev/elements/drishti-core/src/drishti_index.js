@@ -57,7 +57,7 @@ export { AGG_FUNCS, aggFunc, registerAggFunc, unregisterAggFunc, aggregate, isMa
 export { registerMaskReasons, maskReasons, clearMaskReasons, restrictedValue, maskReason, maskWords, maskLabel, maskText, maskChip, NOTICE_TONES,
   normalizeNotices, noticeLine, NoticeSlot, noticeSlot } from './drishti_restricted.js';
 export { isObject, clamp, pad, copyText, fetcher, now } from './drishti_util.js';
-export { h, buttonEl, escapeHtml, placeAt, placeUnder, attrAllowed, safeUrl } from './drishti_dom.js';
+export { h, buttonEl, escapeHtml, placeAt, placeUnder, attrAllowed, safeUrl, foreignAttrs } from './drishti_dom.js';
 export { parseNumberText, numberEditText } from './drishti_parse.js';
 export { toCsv, download } from './drishti_files.js';
 export { sparkline, renderExplain } from './drishti_explain.js';

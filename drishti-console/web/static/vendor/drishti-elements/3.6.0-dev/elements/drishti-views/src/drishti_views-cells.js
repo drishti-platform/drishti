@@ -18,7 +18,7 @@
    address the host resolves or as a button that asks the host. A Cell the reader may not see (contract 1.3: Cell.masked, with the host's
    reason when it gave one) is drishti-core's one mask chip, its words from the view's maskReasons; a Cell without masked is drawn as
    contract 1.2 drew it. Every string goes in as text: no innerHTML anywhere in the painter. */
-import { h, safeUrl, isMasked, maskChip, maskLabel } from '../../drishti-core/src/drishti_index.js';
+import { h, safeUrl, foreignAttrs, isMasked, maskChip, maskLabel } from '../../drishti-core/src/drishti_index.js';
 
 /** The words of the painters that load later (the makers part adds them when it loads); a host's own messages still win. */
 export const LAZY_MESSAGES = {};
@@ -188,7 +188,7 @@ export function linkTo(ctx, link, content, label) {
   const doc = ctx.doc, href = ctx.hrefOf(link);
   const attrs = { 'aria-label': label || null };
   if (href) {
-    const a = h(doc, 'a', { cls: 'dv-link', attrs: Object.assign({ href: href }, attrs) }, [content]);
+    const a = h(doc, 'a', { cls: 'dv-link', attrs: Object.assign({ href: href }, foreignAttrs(doc, href), attrs) }, [content]);
     a.addEventListener('click', (e) => { if (!ctx.open(link, { follow: false })) { e.preventDefault(); } });
     return a;
   }

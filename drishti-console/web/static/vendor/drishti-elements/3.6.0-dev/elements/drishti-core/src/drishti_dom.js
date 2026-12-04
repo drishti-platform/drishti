@@ -55,6 +55,21 @@ export function safeUrl(u) {
 }
 
 /**
+ * The anchor attributes an address needs: an address on another origin than the page opens in a new tab and carries no opener
+ * (target=_blank, rel="noopener noreferrer"); an address of this origin (or a relative one) gets none, so it stays in the same tab.
+ * @param {Document} doc
+ * @param {*} href
+ * @returns {Object<string, string>}
+ */
+export function foreignAttrs(doc, href) {
+  try {
+    const here = doc.defaultView.location, u = new URL(String(href), here.href);
+    if (/^https?:$/.test(u.protocol) && u.origin !== here.origin) { return { target: '_blank', rel: 'noopener noreferrer' }; }
+  } catch (e) { /* not an address: no attributes */ }
+  return {};
+}
+
+/**
  * Makes an element: classes, text, attributes, data, CSSOM styles (never a style attribute), listeners and children.
  * @param {Document} doc
  * @param {string} tag

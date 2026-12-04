@@ -22,11 +22,11 @@ from pathlib import Path
 from core import links
 
 WEB = Path(__file__).resolve().parent.parent / "web"
-SKIP = ("static/vendor", "static/render", "static/elements", "static/img", "static/calc")
+SKIP = ("static/vendor", "static/img", "static/calc")
 
 
 def _files():
-    for root, exts in ((WEB / "static" / "js", (".js",)), (WEB / "templates", (".html",))):
+    for root, exts in ((WEB / "static" / "js", (".js",)), (WEB / "static" / "render", (".js",)), (WEB / "static" / "elements", (".js",)), (WEB / "templates", (".html",))):
         for f in sorted(root.rglob("*")):
             rel = f.relative_to(WEB).as_posix()
             if f.suffix in exts and not rel.startswith(SKIP):

@@ -189,7 +189,7 @@ class ViewEquivalenceTest {
     void theViewsAreTheBaselinesExceptWhatIsAccepted() throws Exception {
         JsonNode run = capture();
         ViewEquivalenceDiff.write(Path.of(TestRun.root().toString(), "view-equivalence", "current.json.gz"), run);
-        Path keep = Path.of("target", "view-equivalence", "current.json.gz");
+        Path keep = Path.of(System.getProperty("lake.module.root"), "target", "view-equivalence", "current.json.gz");
         ViewEquivalenceDiff.write(keep, run);
         String record = System.getProperty("drishti.equivalence.record", System.getenv("DRISHTI_EQUIVALENCE_RECORD"));
         if (record != null && !record.isBlank()) {

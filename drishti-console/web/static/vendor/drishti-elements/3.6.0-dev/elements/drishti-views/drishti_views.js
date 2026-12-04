@@ -48,7 +48,7 @@
   })();
   /* ---- src/drishti_views-cells.js ---- */
   __m["src/drishti_views-cells.js"] = (function () {
-    var h = __lib("drishti-core").h, safeUrl = __lib("drishti-core").safeUrl, isMasked = __lib("drishti-core").isMasked, maskChip = __lib("drishti-core").maskChip, maskLabel = __lib("drishti-core").maskLabel;
+    var h = __lib("drishti-core").h, safeUrl = __lib("drishti-core").safeUrl, foreignAttrs = __lib("drishti-core").foreignAttrs, isMasked = __lib("drishti-core").isMasked, maskChip = __lib("drishti-core").maskChip, maskLabel = __lib("drishti-core").maskLabel;
     const LAZY_MESSAGES = {};
     const MESSAGES = Object.freeze({
       noData: 'No data available',
@@ -186,7 +186,7 @@
       const doc = ctx.doc, href = ctx.hrefOf(link);
       const attrs = { 'aria-label': label || null };
       if (href) {
-        const a = h(doc, 'a', { cls: 'dv-link', attrs: Object.assign({ href: href }, attrs) }, [content]);
+        const a = h(doc, 'a', { cls: 'dv-link', attrs: Object.assign({ href: href }, foreignAttrs(doc, href), attrs) }, [content]);
         a.addEventListener('click', (e) => { if (!ctx.open(link, { follow: false })) { e.preventDefault(); } });
         return a;
       }

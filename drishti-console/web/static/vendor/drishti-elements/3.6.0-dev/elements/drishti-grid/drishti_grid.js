@@ -7462,7 +7462,7 @@
   })();
   /* ---- src/drishti_live-panel.js ---- */
   __m["src/drishti_live-panel.js"] = (function () {
-    var h = __lib("drishti-core").h, MASK = __lib("drishti-core").MASK, drishtiUrl = __lib("drishti-core").url;
+    var h = __lib("drishti-core").h, MASK = __lib("drishti-core").MASK, drishtiUrl = __lib("drishti-core").url, foreignAttrs = __lib("drishti-core").foreignAttrs;
     var Form = __lib("drishti-inputs").Form;
     var nestedText = __m["src/drishti_columns.js"].nestedText;
     var ROW_KEY = __m["src/drishti_live-model.js"].ROW_KEY, ROW_VERSION = __m["src/drishti_live-model.js"].ROW_VERSION, editItems = __m["src/drishti_live-model.js"].editItems, editSchema = __m["src/drishti_live-model.js"].editSchema, linkFor = __m["src/drishti_live-model.js"].linkFor, maskedPaths = __m["src/drishti_live-model.js"].maskedPaths, changedFields = __m["src/drishti_live-model.js"].changedFields;
@@ -7517,10 +7517,9 @@
       links() {
         const d = this.doc;
         const links = (this.spec.links || []).map((l) => linkFor(l, this.row));
-        if (this.spec.kind && !this.spec.static && !links.some((l) => l.label === 'Open')) {   // every record of a kind has its page
-          links.unshift({ label: 'Open', href: drishtiUrl('/v/' + encodeURIComponent(this.spec.kind) + '/' + encodeURIComponent(this.id)) });
-        }
-        return h(d, 'div', { cls: 'dg-live-links' }, links.map((x) => h(d, 'a', { cls: 'dg-live-link', text: x.label, attrs: { href: drishtiUrl(x.href) }, data: { link: x.label } })).concat(
+        const open = this.spec.kind && !this.spec.static && !links.some((l) => l.label === 'Open') && typeof this.o.hrefOf === 'function' ? this.o.hrefOf({ kind: this.spec.kind, id: this.id }) : null;
+        if (typeof open === 'string' && open) { links.unshift({ label: 'Open', href: open }); }      // the host's link hook decides where a record of a kind opens; none, no link: the library holds no address
+        return h(d, 'div', { cls: 'dg-live-links' }, links.map((x) => h(d, 'a', { cls: 'dg-live-link', text: x.label, attrs: Object.assign({ href: drishtiUrl(x.href) }, foreignAttrs(d, drishtiUrl(x.href))), data: { link: x.label } })).concat(
           (this.o.actions || []).map((a) => h(d, 'button', { cls: 'dg-live-link', text: a.label, attrs: { type: 'button' }, data: { action: a.label }, on: { click: () => a.run(this.row) } }))));
       }
       drawRecord() {
@@ -7846,7 +7845,7 @@
         this.panelHost.hidden = false;
         this.host.setAttribute('data-panel', 'open');
         this.panel = new RecordPanel(this.panelHost, { spec: this.spec, api: this.api, row: row, copy: this.o.copy || ((t) => navigator.clipboard.writeText(t)),
-          actions: this.o.rowActions, onSaved: () => this.loadTray(), onClose: () => this.close() });
+          actions: this.o.rowActions, hrefOf: this.o.hrefOf, onSaved: () => this.loadTray(), onClose: () => this.close() });
       }
       close() {
         if (this.panel) { this.panel.destroy(); this.panel = null; }

@@ -42,6 +42,7 @@ const WINDOW_DELAY_MS = 200;
  * @property {{subscribe: function(Object): function(): void}} channel handlers hello, rows, resync, gone, error
  * @property {('wells'|'panel'|'terminal')} [layout='wells']
  * @property {function(string): void} [navigate] where Pivot › goes (default: the page's address is set)
+ * @property {function({kind: string, id: string}): ?string} [hrefOf] the host's link hook: where a record of the declaration's kind opens (none: the record panel has no Open link)
  * @property {function(string): Promise<void>} [copy] the clipboard (default: navigator.clipboard)
  * @property {number} [snapshotRows=5000] the most rows held; a larger set is windowed
  * @property {function({title: string, columns: Object[], rows: Object[]}): void} [onChart] when given, a Chart button hands the rows held (as the columns draw them) to it
@@ -315,7 +316,7 @@ export class LiveSetGrid {
     this.panelHost.hidden = false;
     this.host.setAttribute('data-panel', 'open');
     this.panel = new RecordPanel(this.panelHost, { spec: this.spec, api: this.api, row: row, copy: this.o.copy || ((t) => navigator.clipboard.writeText(t)),
-      actions: this.o.rowActions, onSaved: () => this.loadTray(), onClose: () => this.close() });
+      actions: this.o.rowActions, hrefOf: this.o.hrefOf, onSaved: () => this.loadTray(), onClose: () => this.close() });
   }
 
   /**

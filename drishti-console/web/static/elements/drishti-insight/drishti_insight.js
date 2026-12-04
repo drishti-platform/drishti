@@ -224,6 +224,10 @@
   /* ---- src/drishti_insight-link.js ---- */
   __m["src/drishti_insight-link.js"] = (function () {
     var drishtiUrl = __lib("drishti-core").url;
+    function entityHref(link) {
+      const D = typeof window !== 'undefined' ? window.Drishti : null;
+      return D && typeof D.entityHref === 'function' && link && link.kind && link.id != null ? D.entityHref(link.kind, link.id) : null;
+    }
     const TITLE = 'Explain: the formula with its values, the inputs and lineage, why it moved, the workbook (E)';
     function explainLink(doc, req, o, pageUrl) {
       o = o || {};
@@ -269,7 +273,7 @@
           var tr = h("tr");
           r.cells.forEach(function (c, i) {
             var td = h("td", "mono");
-            if (i === 0 && r.href) { var a = h("a", null, c); a.href = drishtiUrl(r.href); td.appendChild(a); } else td.textContent = c;
+            if (i === 0 && r.href) { var a = h("a", null, c); a.href = r.resolved ? r.href : drishtiUrl(r.href); td.appendChild(a); } else td.textContent = c;
             tr.appendChild(td);
           });
           tb.appendChild(tr);
@@ -284,7 +288,7 @@
           fetch(drishtiUrl(list.moreHref + "&page=" + page)).then(function (r) { return r.json(); }).then(function (b) {
             add((b.rows || []).map(function (r) {
               return { cells: [r.position, (r.trades || []).map(function (x) { return x.trade + " (" + x.maturity + ")"; }).join(", ")],
-                href: drishtiUrl("/v/position/" + encodeURIComponent(r.position) + "?asOf=" + encodeURIComponent(b.businessDate)) };
+                href: entityHref({ kind: 'position', id: r.position }), resolved: true };
             }));
             more.hidden = !b.more;
           });
@@ -293,7 +297,7 @@
       }
       host.appendChild(det);
     }
-    return { "explainLink": explainLink, "upgradeLinks": upgradeLinks, "drawNote": drawNote };
+    return { "entityHref": entityHref, "explainLink": explainLink, "upgradeLinks": upgradeLinks, "drawNote": drawNote };
   })();
   /* ---- src/drishti_insight-busy.js ---- */
   __m["src/drishti_insight-busy.js"] = (function () {
@@ -788,6 +792,7 @@
   })();
   /* ---- src/drishti_insight-search.js ---- */
   __m["src/drishti_insight-search.js"] = (function () {
+    var entityHref = __m["src/drishti_insight-link.js"].entityHref;
     var drishtiUrl = __lib("drishti-core").url;
     function installSearch(win) {
       const window = win, document = win.document;
@@ -807,7 +812,7 @@
       }
       function hrefOf(s) {
         if (s.href) { return s.href; }
-        if (s.id && s.kind && s.type !== 'range') { return drishtiUrl('/v/') + encodeURIComponent(s.kind) + '/' + encodeURIComponent(s.id); }
+        if (s.id && s.kind && s.type !== 'range') { return entityHref({ kind: s.kind, id: s.id }) || ''; }
         return '';
       }
       function searchBox(input, opts) {

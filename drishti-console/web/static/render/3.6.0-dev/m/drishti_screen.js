@@ -29,7 +29,7 @@ import { url as drishtiUrl, basePath } from '../../../vendor/drishti-elements/3.
 import { h, icon, str } from './drishti_dom.js';
 import * as assets from './drishti_assets.js';
 import { problem, fetchView, openStream, personFetch } from './drishti_net.js';
-import { aboutSheet } from './drishti_about.js';
+import { aboutSheet, entityHref } from './drishti_about.js';
 import { signInFor, gate } from './drishti_signin.js';
 
 const NAV = ['in-place', 'host', 'new-window', 'follow'];
@@ -40,8 +40,6 @@ const EMBED = '/embed/v2';
 const enc = (x) => encodeURIComponent(String(x));
 const idPath = (id) => String(id).split('/').map(enc).join('/');
 
-/** The console's address of an entity (the same as the console's own links), under the screen's server. */
-function entityHref(o, link) { return (o.server || basePath()) + '/v/' + enc(link.kind) + '/' + idPath(link.id); }
 
 export class Screen {
   constructor(container, options) {
@@ -114,7 +112,7 @@ export class Screen {
       controls: o.controls === false ? false : (o.controls || undefined),      // false: a host that draws its own controls; else the painter draws them, with the values the reader had set
       host: typeof o.panelsUrl === 'function' ? { bind: (req) => this.bind(req) } : undefined,
       links: {
-        href: (link) => (link && link.kind && link.id ? drishtiUrl(entityHref(o, link)) : null),
+        href: (link) => (link && link.kind && link.id ? entityHref(o, link) : null),
         sutra: (name, version, ref) => this.sutraHref(name, version, ref),
         connector: (name) => this.connectorHref(name)
       },
@@ -279,8 +277,8 @@ export class Screen {
     const detail = Object.assign({ kind: link.kind, id: link.id, href, target: 'entity', navigation: this.o.navigation }, info || {});
     if (!this.emit('navigate', detail)) { return false; }
     if (this.o.navigation === 'host') { return false; }
-    if (this.o.navigation === 'new-window') { window.open(drishtiUrl(href), '_blank', 'noopener'); return true; }
-    if (this.o.navigation === 'follow') { window.location.assign(drishtiUrl(href)); return true; }
+    if (this.o.navigation === 'new-window' && href) { window.open(href, '_blank', 'noopener'); return true; }
+    if (this.o.navigation === 'follow' && href) { window.location.assign(href); return true; }
     this.unsubscribe();
     this.load({ kind: link.kind, id: link.id }, true);
     return true;

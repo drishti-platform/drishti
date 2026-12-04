@@ -20,6 +20,7 @@
 
      var box = Drishti.searchBox(input, { where: 'all', list: ul, grouped: true, row: fn(item, q) -> html, keys: fn(e, box) -> handled,
                                           go: fn(item, i, box), enter: fn(box) })                                            */
+import { entityHref } from './drishti_insight-link.js';
 import { url as drishtiUrl } from '../../../vendor/drishti-elements/3.6.0-dev/elements/drishti-core/src/drishti_index.js';
 /**
  * Installs the one search box in a page (once): Drishti.searchBox, Drishti.find (Alt+K) and the top bar's search button.
@@ -45,7 +46,7 @@ export function installSearch(win) {
   }
   function hrefOf(s) {
     if (s.href) { return s.href; }
-    if (s.id && s.kind && s.type !== 'range') { return drishtiUrl('/v/') + encodeURIComponent(s.kind) + '/' + encodeURIComponent(s.id); }
+    if (s.id && s.kind && s.type !== 'range') { return entityHref({ kind: s.kind, id: s.id }) || ''; }
     return '';
   }
 

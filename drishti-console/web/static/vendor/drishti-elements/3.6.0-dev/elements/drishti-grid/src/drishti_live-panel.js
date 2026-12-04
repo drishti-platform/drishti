@@ -19,7 +19,7 @@
    when, why and where each stands. Raw JSON: the full stored record of the row (GET .../rows/{entity}, not only the grid's columns),
    collapsible, with a Copy button, the version shown, a note when it changed since the panel opened it, and masked fields drawn as masked
    and never copied as a value. The panel decides nothing: the server refuses an edit made on an older version (409) and says who changed it. */
-import { h, MASK, url as drishtiUrl } from '../../drishti-core/src/drishti_index.js';
+import { h, MASK, url as drishtiUrl, foreignAttrs } from '../../drishti-core/src/drishti_index.js';
 import { Form } from '../../drishti-inputs/src/drishti_index.js';
 import { nestedText } from './drishti_columns.js';
 import { ROW_KEY, ROW_VERSION, editItems, editSchema, linkFor, maskedPaths, changedFields } from './drishti_live-model.js';
@@ -63,7 +63,7 @@ function show(v) { return v === null || v === undefined || v === '' ? '—' : ty
 export class RecordPanel {
   /**
    * @param {HTMLElement} host
-   * @param {{spec: Object, api: Object, row: Object, onSaved: function(Object): void, onClose: function(): void, copy: function(string): Promise<void>}} o
+   * @param {{spec: Object, api: Object, row: Object, onSaved: function(Object): void, onClose: function(): void, hrefOf: function({kind: string, id: string}): ?string, copy: function(string): Promise<void>}} o
    */
   constructor(host, o) {
     this.host = host;
@@ -112,10 +112,9 @@ export class RecordPanel {
   links() {
     const d = this.doc;
     const links = (this.spec.links || []).map((l) => linkFor(l, this.row));
-    if (this.spec.kind && !this.spec.static && !links.some((l) => l.label === 'Open')) {   // every record of a kind has its page
-      links.unshift({ label: 'Open', href: drishtiUrl('/v/' + encodeURIComponent(this.spec.kind) + '/' + encodeURIComponent(this.id)) });
-    }
-    return h(d, 'div', { cls: 'dg-live-links' }, links.map((x) => h(d, 'a', { cls: 'dg-live-link', text: x.label, attrs: { href: drishtiUrl(x.href) }, data: { link: x.label } })).concat(
+    const open = this.spec.kind && !this.spec.static && !links.some((l) => l.label === 'Open') && typeof this.o.hrefOf === 'function' ? this.o.hrefOf({ kind: this.spec.kind, id: this.id }) : null;
+    if (typeof open === 'string' && open) { links.unshift({ label: 'Open', href: open }); }      // the host's link hook decides where a record of a kind opens; none, no link: the library holds no address
+    return h(d, 'div', { cls: 'dg-live-links' }, links.map((x) => h(d, 'a', { cls: 'dg-live-link', text: x.label, attrs: Object.assign({ href: drishtiUrl(x.href) }, foreignAttrs(d, drishtiUrl(x.href))), data: { link: x.label } })).concat(
       (this.o.actions || []).map((a) => h(d, 'button', { cls: 'dg-live-link', text: a.label, attrs: { type: 'button' }, data: { action: a.label }, on: { click: () => a.run(this.row) } }))));
   }
 

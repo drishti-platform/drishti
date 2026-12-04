@@ -51,6 +51,12 @@
 - **The console holds no entity address.** The two patterns of `drishti_app.js` (`linkHref`, `ROUTES.entity`) are gone: pages, charts, alerts, the workspace, the designer, the BI grids and the templates turn `{kind, id}` into an address through the person's published map (`core/links.py`, `Drishti.entityHref`, the `entity_href` template function); a kind with no entry is text. The console's own page route (the base of a page's events, panels, forms, history and embeds) comes from the console's server through the `drishti-page` meta. A guard test fails on a `/v/` literal in console scripts and templates.
 - A person arriving from another application signs in on Drishti's own page and returns to the record; no token is ever in an address.
 
+### Consolidation of i9d/develop (links, Elements 44d5783, Rachana pin)
+
+- The last entity addresses of the console are gone: the renderer (`drishti_screen.js`, `drishti_about.js`) and drishti-insight (`drishti_insight-link.js`, the search box) open a record through the published link map (`Drishti.entityHref`, or the host's `entityHref` option), and a kind the map does not name is plain text. The About route comes from the page-route meta. The record panels of every table get `hrefOf` from the same map. `test_entity_links.py` now also guards `static/render` and `static/elements`.
+- Elements re-vendored at `i9d/elements-parity` 44d5783 (links to another origin open in a new tab, the live record panel's Open link from `hrefOf`, the Elements guard); Rachana pinned at `i9d/domain-libs` 1de8bd0e (docs/plans/I9D_DEV_PINS.md).
+- Fixed: `embed_v2_routes.resolve` read "3.6.0-dev" as integers; a pre-release suffix is accepted and sorts before its release. `ViewEquivalenceTest` keeps its copy under `lake.module.root`, not the working folder.
+
 ### View equivalence made order-independent
 
 - The view equivalence check treats `provenance.generation` and derived "gen N" text as volatile (they count data loads the node has seen, which depends on the order tests ran in one JVM), so the check passes whatever ran before it.

@@ -103,11 +103,19 @@ function layout(R, ex) {
   return layer('layout', 4, false, 'Why the page looks like this', h('ul', { class: 'about-list' }, items));
 }
 
+/** Where an entity opens: the host's `entityHref(link)` option, else the console's published-map resolver (Drishti.entityHref); null when neither names the kind. No address is built here. */
+export function entityHref(o, link) {
+  if (!link || !link.kind || link.id == null) { return null; }
+  if (typeof o.entityHref === 'function') { return o.entityHref(link) || null; }
+  const D = typeof window !== 'undefined' ? window.Drishti : null;
+  return D && typeof D.entityHref === 'function' ? D.entityHref(link.kind, link.id) : null;
+}
+
 function next(R, ex) {
   const n = ex.next || {}, ref = ex.ref || {}, items = [];
   (n.keys || []).forEach((k) => {
     if (k.link) {
-      items.push(h('li', null, h('kbd', null, str(k.key)), ' ', h('a', { href: drishtiUrl((R.server || basePath()) + '/v/' + pyQuote(k.link.kind) + '/' + pyQuote(k.link.id)),
+      items.push(h('li', null, h('kbd', null, str(k.key)), ' ', h('a', { href: entityHref(R, k.link) || '#',
         'data-r-link': 'entity', 'data-r-kind': k.link.kind, 'data-r-id': k.link.id }, str(k.label)),
       k.link.id && String(k.link.id).toLowerCase() !== String(k.label || '').toLowerCase() ? [' ', h('span', { class: 'about-note mono' }, str(k.link.id))] : null));
     } else if (k.action === 'denied') { items.push(h('li', null, h('kbd', null, str(k.key)), ' ' + str(k.label) + ' ', h('span', { class: 'about-note' }, '(no access)'))); }
@@ -121,7 +129,7 @@ function next(R, ex) {
 }
 
 /**
- * The body of About this page from the explanation: {explain, index} (GET /v/{kind}/{id}/about?format=json, or the embed API's), or
+ * The body of About this page from the explanation: {explain, index} (the page's about route as JSON, or the embed API's), or
  * {error: {code, detail}}. The card carries its generation and the index the panel hints read, as the console's own body does.
  */
 export function aboutBody(R, got) {
@@ -140,8 +148,9 @@ export function aboutBody(R, got) {
 /** Where the explanation is read: options.aboutUrl(ref), else the console's own route as JSON. */
 function aboutUrl(o, ref, generation) {
   if (typeof o.aboutUrl === 'function') { return o.aboutUrl(ref, generation); }
-  const enc = (s) => encodeURIComponent(String(s));
-  return (o.server || basePath()) + '/v/' + enc(ref.kind) + '/' + String(ref.id).split('/').map(enc).join('/') + '/about?format=json' + (generation ? '&generation=' + generation : '');
+  const D = typeof window !== 'undefined' ? window.Drishti : null;
+  const page = D && typeof D.pagePath === 'function' ? D.pagePath(ref.kind, ref.id) : '';   // the console's own page route, as its server says (drishti-page meta)
+  return page + '/about?format=json' + (generation ? '&generation=' + generation : '');
 }
 
 /**

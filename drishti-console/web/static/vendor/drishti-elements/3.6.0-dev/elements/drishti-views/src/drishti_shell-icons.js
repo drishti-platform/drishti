@@ -13,10 +13,11 @@
  *
  * See the LICENSE file in the root of this repository.
  */
-/* The shell's icons. A shell model names its icons in the host's icon font (a name such as "person-circle"); a host that loads that font passes its class prefix
-   (options.icon, "bi bi-" for example) and every glyph is the font's. Without one the shell draws the pages part's icon set (the closed set of the Sutra language)
-   by the nearest name: the name itself, then a near name from the table below, then the name less a common suffix; a name with none draws nothing (the label
-   stays the control's name). Every icon is aria-hidden. */
+/* The shell's icons. A shell model names its icons by Rachana's names (limit, breach) or by Bootstrap Icons ids (a name such as "person-circle"): the shell
+   draws them through the icons part (the one icon library: drishti-views:icons, loaded the first time the shell has an icon). A name the part does not have
+   draws by the nearest name: a near name from the table below, then the name less a common suffix; a name with none draws nothing (the label stays the control's
+   name). Every icon is aria-hidden. A host that still loads an icon font passes its class prefix (options.icon, "bi bi-" for example) and every glyph is the
+   font's instead; a function draws what it returns. */
 import { h } from '../../drishti-core/src/drishti_index.js';
 
 /** Near names: an icon-font name to a name of the set. */
@@ -52,12 +53,12 @@ export function nearIcon(name, names) {
 }
 
 /**
- * An icon of the shell model, aria-hidden, before a control's words: the host's font when it names a prefix, else a slot the pages part fills.
+ * An icon of the shell model, aria-hidden, before a control's words: the host's font or function when it has one, else a slot the icons part fills.
  * @param {Object} sh the shell (doc, o.icon, icons())
  * @param {string} name
  * @returns {?HTMLElement}
  */
-export function iconEl(sh, name) {
+export function slotIcon(sh, name) {
   if (!name) { return null; }
   const pick = sh.o.icon, doc = sh.doc;
   if (typeof pick === 'function') {
@@ -73,14 +74,14 @@ export function iconEl(sh, name) {
 }
 
 /**
- * Fills every empty icon slot under a root from the pages part's set (loaded once, by the caller's library hook).
+ * Fills every empty icon slot under a root from the icons part (loaded once, by the caller's library hook): the name itself, else the nearest name.
  * @param {Element} root
- * @param {Object} P the pages part (icon, ICON_NAMES)
+ * @param {Object} I the icons part (icon, hasIcon, ICON_NAMES)
  * @returns {void}
  */
-export function fillIcons(root, P) {
+export function fillIcons(root, I) {
   root.querySelectorAll('.dsh-ic[data-icon]:empty').forEach((slot) => {
-    const n = nearIcon(slot.getAttribute('data-icon'), P.ICON_NAMES);
-    if (!n || !P.icon(slot, n)) { slot.remove(); }
+    const want = slot.getAttribute('data-icon'), n = I.hasIcon(want) ? want : nearIcon(want, I.ICON_NAMES);
+    if (!n || !I.icon(slot, n)) { slot.remove(); }
   });
 }

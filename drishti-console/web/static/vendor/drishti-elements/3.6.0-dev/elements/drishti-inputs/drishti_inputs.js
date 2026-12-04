@@ -3306,7 +3306,7 @@
       const msg = form.el('div', { cls: 'di-msg', attrs: { id: id + '-msg', 'aria-live': 'polite' } });
       const help = fs.description ? form.el('div', { cls: 'di-help', text: fs.description, attrs: { id: id + '-help' } }) : null;
       const described = [help ? id + '-help' : null, id + '-msg'].filter(Boolean).join(' ');
-      const label = (forId) => form.el(forId ? 'label' : 'span', { cls: 'di-label', attrs: forId ? { for: forId, id: id + '-label' } : { id: id + '-label' } }, [f.label, f.required ? form.el('span', { cls: 'di-req', text: ' *', attrs: { 'aria-hidden': 'true' } }) : null]);
+      const label = (forId) => form.el(forId ? 'label' : 'span', { cls: 'di-label' + (f.required ? ' di-label-req' : ''), attrs: forId ? { for: forId, id: id + '-label' } : { id: id + '-label' } }, [f.label]);
       const v = getPath(form.values, f.path), widget = fs.widget || defaultWidget(fs);
       const set = (val) => form.change(f.path, val);
       const touch = () => { form.touched.add(f.path); form.refresh(); };

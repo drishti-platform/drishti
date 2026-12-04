@@ -240,11 +240,23 @@ export const MANIFEST = Object.freeze({
           "file": "drishti-views/drishti_views-makers.js",
           "css": []
         },
+        "dense": {
+          "file": "drishti-views/drishti_views-dense.js",
+          "css": []
+        },
+        "tabletools": {
+          "file": "drishti-views/drishti_views-tabletools.js",
+          "css": []
+        },
         "pages": {
           "file": "drishti-views/drishti_views-pages.js",
           "css": [
             "elements/drishti-views/drishti_views-pages.css"
           ]
+        },
+        "icons": {
+          "file": "drishti-views/drishti_views-icons.js",
+          "css": []
         },
         "overlays": {
           "file": "drishti-views/drishti_views-overlays.js",

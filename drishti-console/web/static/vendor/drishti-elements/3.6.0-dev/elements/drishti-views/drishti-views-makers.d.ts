@@ -160,7 +160,7 @@ export interface PaintOptions {
   shadow?: boolean;
   sheets?: any[];
   engine?: (() => Promise<Record<string, any>>);
-  tableTools?: { filters: boolean; chart: boolean };
+  tableTools?: { filters: boolean; chart: boolean; tree: boolean; menus: boolean };
   density?: ('comfortable' | 'compact' | 'terminal');
   messages?: Record<string, string>;
   header?: ('full' | 'strip' | 'none');

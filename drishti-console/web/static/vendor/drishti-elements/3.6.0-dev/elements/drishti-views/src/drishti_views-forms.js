@@ -29,7 +29,7 @@ const list = (x) => (Array.isArray(x) ? x : []);
 const EXTRA_TYPES = Object.freeze(['password', 'checklist', 'radio', 'file', 'code', 'hidden']);
 
 /** The drishti-inputs field type of a form field's type. */
-const TYPES = Object.freeze({ number: 'number', integer: 'integer', money: 'money', boolean: 'boolean', date: 'date', time: 'time', datetime: 'datetime' });
+const TYPES = Object.freeze({ number: 'number', integer: 'integer', money: 'money', boolean: 'boolean', bool: 'boolean', date: 'date', time: 'time', datetime: 'datetime' });
 
 /**
  * The object schema drishti-inputs' Form draws for a form panel's fields.

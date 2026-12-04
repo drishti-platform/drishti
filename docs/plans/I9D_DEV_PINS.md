@@ -24,8 +24,8 @@ i9d tag each pin is replaced by the product's release (version, tag, docs folder
 
 | Product | Pinned as | Source | What it holds |
 |---|---|---|---|
-| Rachana | `1.5.0-i9d-SNAPSHOT` (`drishti.rachana.version` in the root `pom.xml`) | drishti-rachana, branch `i9d/domain-libs`, commit `1850faa2` | language 1.4 complete with level mixing, ViewModel contract 1.5, core library 1.5.0, the domain libraries, the `ViewBuilder` host seams (host `ScreenWire`, `Request.withLinked`, `withBinds`/`BindRunner`) |
-| Drishti Elements | `3.6.0-dev` (`drishti.elements.version`; `drishti-console/web/static/vendor/drishti-elements/3.6.0-dev/`) | drishti-elements, branch `i9d/elements-parity`, commit `be0bbdc` | the painter of contract 1.5 (page, overlays, form answers, route links), the shell view, parity fixes |
+| Rachana | `1.5.0-i9d-SNAPSHOT` (`drishti.rachana.version` in the root `pom.xml`) | drishti-rachana, branch `i9d/domain-libs`, commit `d190fcb8` | language 1.4 complete with level mixing (reference links, cell route links, anchors, `string`/`join`, host-kind placement), ViewModel contract 1.5, core library 1.5.0, the domain libraries, the `ViewBuilder` host seams (host `ScreenWire`, `Request.withLinked`, `withBinds`/`BindRunner`), the GenUI kit 0.3.0 (`describe_links`, RGK-135) |
+| Drishti Elements | `3.6.0-dev` (`drishti.elements.version`; `drishti-console/web/static/vendor/drishti-elements/3.6.0-dev/`) | drishti-elements, branch `i9d/elements-parity`, commit `d3be1a3` | the painter of contract 1.5 (page, overlays, form answers, route links), the Shell, the icon library, the tree tools (`tableTools.tree`), parity fixes P1 to P7 |
 
 ## How the Rachana jars were made
 
@@ -37,10 +37,10 @@ The poms of a clean clone of `1850faa2` (first built at `69adbb5d`, rebuilt at `
 
 - Product documents: `tools/docs/product_docs.yaml` pins tags `v1.5.0-i9d-SNAPSHOT` and `v3.6.0-dev` (no such tags exist); the copies under
   `docs/products/rachana/v1.5.0-i9d-SNAPSHOT/` and `docs/products/elements/v3.6.0-dev/` were read with
-  `tools/docs/product_docs.py --ref rachana=50b88a87 --ref elements=0391ecd`; Help, the docs corpus and the guides link those folders.
+  `tools/docs/product_docs.py --ref rachana=50b88a87 --ref elements=0391ecd` (the documents are not re-read for these pins; the next docs wave does); Help, the docs corpus and the guides link those folders.
 - GenUI shared cases (`kernel/drishti-server/src/test/resources/genui/check_cases.json`, `ranking_cases.json`, `drishti_shapes.json`): the
   kit's files at `50b88a87` are the same as at v1.4.2 (compared), so nothing was copied; their source note names this pin.
-- Elements: the tree `tools/elements/cli.py dist` built in a fresh clone of `be0bbdc` (VENDOR.md's procedure), Drishti's own libraries
+- Elements: the tree `tools/elements/cli.py dist` built in a fresh clone of `d3be1a3` (VENDOR.md's procedure), Drishti's own libraries
   (drishti-insight, drishti-risk) and the render folder (`render/3.6.0-dev/`) rebuilt against it; the module ranges say `>=3.6 <4`.
 
 ## Not moved by a dev pin
@@ -49,5 +49,5 @@ The poms of a clean clone of `1850faa2` (first built at `69adbb5d`, rebuilt at `
   moves with the release tag.
 - The installed `.dmod` files of a lane are build products: rebuild them (`python tools/drishti.py build modules`) after the module ranges
   changed.
-- The host's language level stays 1.3 (`DrishtiRachana.LEVEL`): a Rachana release alone does not raise a host. The level 1.4 hooks are ready
-  for when the owner raises it (CHANGELOG, i9d host wiring).
+- The host's language level is its own decision, not a pin's: it is 1.4 since lane H2 (`DrishtiRachana.LEVEL`); the packs' Sutras keep their declared 1.2
+  and 1.3 and the pack generators stay at 1.3. A host at 1.4 does not start against Rachana v1.4.2, which is why CI waits for the Rachana 1.5.0 tag.

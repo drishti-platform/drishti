@@ -61,7 +61,7 @@ export class Screen {
     if (t.with && typeof t.with === 'object') {
       const w = drawCell(this.ctx, t.with);
       w.classList.add('dv-with');
-      if (str(t.with.label)) { out.appendChild(h(doc, 'span', { cls: 'dv-with-label', text: t.with.label })); }
+      out.appendChild(h(doc, 'span', { cls: 'dv-with-label', text: str(t.with.label) || say(this.ctx.messages, 'withWord') }));      // the word between the two names: the producer's, else "with"
       out.appendChild(w);
     }
     if (!parts.length) { out.appendChild(h(doc, 'span', { cls: 'dv-id', text: this.ctx.label })); }

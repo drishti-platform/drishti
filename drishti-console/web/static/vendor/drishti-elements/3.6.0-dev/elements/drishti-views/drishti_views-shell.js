@@ -268,7 +268,7 @@
       }
       return '';
     }
-    function iconEl(sh, name) {
+    function slotIcon(sh, name) {
       if (!name) { return null; }
       const pick = sh.o.icon, doc = sh.doc;
       if (typeof pick === 'function') {
@@ -282,13 +282,13 @@
       sh.icons();
       return slot;
     }
-    function fillIcons(root, P) {
+    function fillIcons(root, I) {
       root.querySelectorAll('.dsh-ic[data-icon]:empty').forEach((slot) => {
-        const n = nearIcon(slot.getAttribute('data-icon'), P.ICON_NAMES);
-        if (!n || !P.icon(slot, n)) { slot.remove(); }
+        const want = slot.getAttribute('data-icon'), n = I.hasIcon(want) ? want : nearIcon(want, I.ICON_NAMES);
+        if (!n || !I.icon(slot, n)) { slot.remove(); }
       });
     }
-    return { "NEAR": NEAR, "nearIcon": nearIcon, "iconEl": iconEl, "fillIcons": fillIcons };
+    return { "NEAR": NEAR, "nearIcon": nearIcon, "slotIcon": slotIcon, "fillIcons": fillIcons };
   })();
   /* ---- src/drishti_shell-parts.js ---- */
   __m["src/drishti_shell-parts.js"] = (function () {
@@ -343,7 +343,7 @@
       const kids = items.map((t, i) => sh.link(t.href, rail ? 'dsh-rlink' : 'dsh-tab', [sh.icon(t.icon), h(doc, 'span', { text: t.label })],
         { title: t.desc || null, 'aria-current': i === at ? 'page' : null, 'data-tab': t.id || null }));
       if (rail) { kids.push(sh.btn('dsh-rlink dsh-rkeys', [sh.icon('keyboard'), h(doc, 'span', {}, [sh.say('shKeys') + ' ', h(doc, 'kbd', { text: '?' })])], { 'aria-label': sh.say('shRailKeys'), 'data-sh-tool': 'keys' }, () => sh.emit('keys', {}))); }
-      return h(doc, 'nav', { cls: rail ? 'dsh-rail' : 'dsh-tabs', attrs: { 'aria-label': sh.say(rail ? 'shRail' : 'shSections') } }, kids);
+      return h(doc, 'nav', { cls: rail ? 'dsh-rail' : 'dsh-tabs', attrs: { 'aria-label': (typeof sh.m.section_label === 'string' && sh.m.section_label) || sh.say(rail ? 'shRail' : 'shSections') } }, kids);
     }
     function headTool(sh, a) {
       const doc = sh.doc, no = typeof a.disabled === 'string' && a.disabled ? a.disabled : (a.requires && typeof sh.o.allowed === 'function' && !sh.o.allowed(a.requires) ? ' ' : '');
@@ -397,7 +397,7 @@
     var h = __lib("drishti-core").h, buttonEl = __lib("drishti-core").buttonEl, safeUrl = __lib("drishti-core").safeUrl, url = __lib("drishti-core").url, setTheme = __lib("drishti-core").setTheme, themes = __lib("drishti-core").themes, THEME_STORAGE_KEY = __lib("drishti-core").THEME_STORAGE_KEY, openDialog = __lib("drishti-core").openDialog, closeDialog = __lib("drishti-core").closeDialog, loadPart = __lib("drishti-core").loadPart;
     var say = __lib("drishti-views").say;
     var Menus = __m["src/drishti_shell-menus.js"].Menus;
-    var iconEl = __m["src/drishti_shell-icons.js"].iconEl, fillIcons = __m["src/drishti_shell-icons.js"].fillIcons;
+    var slotIcon = __m["src/drishti_shell-icons.js"].slotIcon, fillIcons = __m["src/drishti_shell-icons.js"].fillIcons;
     var topBar = __m["src/drishti_shell-bar.js"].topBar, publicBar = __m["src/drishti_shell-bar.js"].publicBar;
     var notices = __m["src/drishti_shell-parts.js"].notices, strip = __m["src/drishti_shell-parts.js"].strip, head = __m["src/drishti_shell-parts.js"].head, footer = __m["src/drishti_shell-parts.js"].footer, printHead = __m["src/drishti_shell-parts.js"].printHead;
     const SHELL_MODES = Object.freeze(['full', 'bare', 'embed', 'print']);
@@ -450,7 +450,7 @@
       }
       btn(cls, kids, attrs, click) { return buttonEl(this.doc, { cls: cls, attrs: attrs || {}, on: click ? { click: click } : null }, kids); }
       icon(name, sutra) {
-        if (!sutra) { return iconEl(this, name); }
+        if (!sutra) { return slotIcon(this, name); }
         if (!name) { return null; }
         const slot = h(this.doc, 'span', { cls: 'dsh-ic', attrs: { 'aria-hidden': 'true', 'data-icon': String(name) } });
         this.icons();
@@ -458,7 +458,7 @@
       }
       icons() {
         if (this.iconsAsked) { return; }
-        this.iconsAsked = Promise.resolve().then(() => loadPart('drishti-views', 'pages')).then((P) => { this.iconsAsked = null; if (!this.gone) { fillIcons(this.root, P); } }, () => { this.iconsAsked = null; });
+        this.iconsAsked = Promise.resolve().then(() => loadPart('drishti-views', 'icons')).then((I) => { this.iconsAsked = null; if (!this.gone) { fillIcons(this.root, I); } }, () => { this.iconsAsked = null; });
       }
       fill(cmd) {
         const input = this.part('command');

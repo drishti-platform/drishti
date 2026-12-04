@@ -46,7 +46,7 @@ function entityHref(o, link) { return (o.server || basePath()) + '/v/' + enc(lin
 export class Screen {
   constructor(container, options) {
     if (!container || container.nodeType !== 1) { throw problem('DRS-9101', 'render(container, …): the container must be an element', 'Pass a DOM element, e.g. document.getElementById("risk").'); }
-    const o = Object.assign({ shadow: true, navigation: 'in-place', designOn: false, keys: false, header: 'full', live: true, theme: 'inherit', server: '',
+    const o = Object.assign({ shadow: true, navigation: 'in-place', designOn: false, adminOn: false, keys: false, header: 'full', live: true, theme: 'inherit', server: '',
       behaviours: 'library', about: false }, options || {});
     if (!NAV.includes(o.navigation)) { throw problem('DRS-9102', 'navigation must be one of ' + NAV.join(', ') + ', not ' + o.navigation, 'Leave it out for in-place, the default.'); }
     if (!BEHAVIOURS.includes(o.behaviours)) { throw problem('DRS-9106', 'behaviours must be one of ' + BEHAVIOURS.join(', ') + ', not ' + o.behaviours, "Leave it out for the library's own, the default."); }
@@ -108,16 +108,32 @@ export class Screen {
     return {
       sheets: o.shadow ? (this.sheet ? [this.sheet] : []) : undefined,
       engine: () => assets.echarts(),
-      tableTools: o.behaviours === 'console' ? { filters: true, chart: true } : undefined,
+      tableTools: o.behaviours === 'console' ? { filters: true, chart: true, tree: true } : undefined,    // tree: a table whose rows have children is the tree grid
       shadow: false, header: o.header, validate: 'warn', complete: true, keys: !!o.keys, label: o.label || undefined, locale: o.locale, density: o.density,
       panels: Array.isArray(o.panels) ? o.panels : undefined,
       controls: o.controls === false ? false : (o.controls || undefined),      // false: a host that draws its own controls; else the painter draws them, with the values the reader had set
       host: typeof o.panelsUrl === 'function' ? { bind: (req) => this.bind(req) } : undefined,
-      links: { href: (link) => (link && link.kind && link.id ? drishtiUrl(entityHref(o, link)) : null) },
+      links: {
+        href: (link) => (link && link.kind && link.id ? drishtiUrl(entityHref(o, link)) : null),
+        sutra: (name, version, ref) => this.sutraHref(name, version, ref),
+        connector: (name) => this.connectorHref(name)
+      },
       fetch: personFetch(o),
       libraries: { 'drishti-chart': ChartLib, 'drishti-graph': GraphLib, 'drishti-events': EventsLib, 'drishti-data': DataLib, 'drishti-inputs': InputsLib, 'drishti-chart:geo': GeoPart },
       gl: () => assets.echartsGl()
     };
+  }
+
+  /** Where a Sutra named in a view's provenance opens (the painter's links.sutra hook): the designer, with the record as its sample; only where the host turned design on. */
+  sutraHref(name, version, ref) {
+    if (!this.o.designOn || !name) { return null; }
+    const rec = ref && ref.kind && ref.id ? '&kind=' + enc(ref.kind) + '&id=' + idPath(ref.id) : '';
+    return drishtiUrl((this.o.server || basePath()) + '/studio?sutra=' + enc(version ? name + '@' + version : name) + rec);
+  }
+
+  /** Where a connector named in a view's provenance opens (links.connector): its Admin page; only where the host turned admin on (the page answers administrators). */
+  connectorHref(name) {
+    return this.o.adminOn && name ? drishtiUrl((this.o.server || basePath()) + '/admin/connectors/' + enc(name)) : null;
   }
 
   async paint(vm) {

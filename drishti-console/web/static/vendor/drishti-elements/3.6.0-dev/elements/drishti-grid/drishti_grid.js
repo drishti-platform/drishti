@@ -569,6 +569,10 @@
         if (n.row >= 0) { throw new Error('tree data: two rows have the path ' + p.join(' / ')); }
         n.row = r;
       }
+      const at = new Map();                                    // siblings go in the sort order of their own rows (a node with a row is placed by it, not by its first descendant); a node with none by its first row under it
+      for (let i = 0; i < order.length; i++) { at.set(order[i], i); }
+      const rank = (n) => { let r = n.row >= 0 ? at.get(n.row) : Infinity; n.children.forEach((c) => { const x = rank(c); if (n.row < 0 && x < r) { r = x; } }); n.children.sort((x, y) => x.rank - y.rank); n.rank = r; return r; };
+      rank(root);
       const keep = (n) => { let k = n.row >= 0 && (!test || test(model.rows[n.row])); n.children.forEach((c) => { if (keep(c)) { k = true; } }); n.keep = k; return k; };
       root.children.forEach(keep);
       const prune = (n) => { n.children = n.children.filter((c) => c.keep); n.children.forEach(prune); };
@@ -5308,19 +5312,21 @@
         this.o = o || {};
         this.el = null;
         this.before = null;
-        this.onDown = (e) => { if (this.el && !this.el.contains(e.target)) { this.close(); } };
+        this.onDown = (e) => { if (this.el && !(e.composedPath ? e.composedPath() : [e.target]).includes(this.el)) { this.close(); } };
       }
       isOpen() { return !!this.el; }
       open(items, at) {
         this.close();
-        this.before = this.doc.activeElement;
+        const sr = at.anchor && at.anchor.getRootNode ? at.anchor.getRootNode() : null;     // a grid in a shadow root (the painter's): the menu goes into it, where its sheets are
+        this.shadow = sr && sr.nodeType === 11 && sr.host ? sr : null;
+        this.before = this.focused();
         this.at = at;
         this.items = items;
         const el = this.el = h(this.doc, 'div', { cls: this.o.className || 'dg-menu', attrs: { role: 'menu', id: 'dg-menu-' + (++menuSeq), 'aria-label': at.label || 'Menu', tabindex: '-1' } });
         if (at.theme) { ['data-density', 'data-layout'].forEach((a) => { if (at.theme.getAttribute(a)) { el.setAttribute(a, at.theme.getAttribute(a)); } }); }
         el.addEventListener('keydown', (e) => this.key(e));
         this.fill();
-        this.doc.body.appendChild(el);
+        (this.shadow || this.doc.body).appendChild(el);
         const r = at.anchor ? at.anchor.getBoundingClientRect() : null;
         placeAt(el, r ? r.left : at.x, r ? r.bottom + 4 : at.y);
         this.doc.addEventListener('mousedown', this.onDown, true);
@@ -5328,6 +5334,7 @@
         (first || el).focus();
         return el;
       }
+      focused() { return (this.shadow || this.doc).activeElement; }
       fill() {
         const el = this.el, doc = this.doc, list = typeof this.items === 'function' ? this.items() : this.items;
         el.textContent = '';
@@ -5353,7 +5360,7 @@
             it.disabled && it.why && it.showWhy ? h(doc, 'span', { cls: 'dg-menu-why', text: it.why }) : null,
             it.key ? h(doc, 'span', { cls: 'dg-menu-key', text: it.key }) : null]);
           item.addEventListener('click', (e) => { e.stopPropagation(); this.run(it); });
-          item.addEventListener('mousemove', () => { if (this.doc.activeElement !== item) { item.focus(); } });
+          item.addEventListener('mousemove', () => { if (this.focused() !== item) { item.focus(); } });
           el.appendChild(item);
         });
       }
@@ -5365,14 +5372,14 @@
         if (!keep) { this.close(); }
         at.run(it.id, value);
         if (keep && this.el) {
-          const idx = this.enabled().indexOf(this.doc.activeElement);
+          const idx = this.enabled().indexOf(this.focused());
           this.fill();
           const list = this.enabled();
           (list[Math.max(0, idx)] || this.el).focus();
         }
       }
       key(e) {
-        const list = this.enabled(), i = list.indexOf(this.doc.activeElement);
+        const list = this.enabled(), i = list.indexOf(this.focused());
         if (e.target && e.target.tagName === 'INPUT' && e.key !== 'Escape' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') { return; }
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           e.preventDefault();
@@ -5382,7 +5389,7 @@
         else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); this.close(true); }
         else if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          const cur = this.doc.activeElement;
+          const cur = this.focused();
           if (cur && cur.classList.contains('dg-menu-item')) { cur.click(); }
         }
       }

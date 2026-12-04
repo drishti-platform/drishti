@@ -160,7 +160,7 @@ export interface PaintOptions {
   shadow?: boolean;
   sheets?: any[];
   engine?: (() => Promise<Record<string, any>>);
-  tableTools?: { filters: boolean; chart: boolean };
+  tableTools?: { filters: boolean; chart: boolean; tree: boolean; menus: boolean };
   density?: ('comfortable' | 'compact' | 'terminal');
   messages?: Record<string, string>;
   header?: ('full' | 'strip' | 'none');
@@ -198,8 +198,6 @@ export interface ValidateOptions {
 }
 /** The part's name. */
 export declare const PAGES_PART: string;
-/** The icon names the part draws: Rachana's closed set. */
-export declare const ICON_NAMES: any;
 /** The kinds the part draws. */
 export declare const PAGE_KINDS: any;
 /** Draws one panel of a page kind into its body. */

@@ -15,7 +15,7 @@
  */
 /* A view's controls (ViewModel.controls): dropdowns, cascading lists and top-n, multi-selects, toggles and segmented choices, dates and date
    ranges, number ranges, sliders and search, each drawn by drishti-inputs' own component (Select, MultiSelect, Switch, ButtonGroup,
-   DatePicker, DateRangePicker, WhatIf; a search or a number is the library's field) in the bar under the title line, a side bar or a panel's
+   DateRangePicker, WhatIf (a date, a search and a number are the native or library field); a search or a number is the library's field) in the bar under the title line, a side bar or a panel's
    header (placement strip, side or header). Each control is a [data-ctl=<id>] holder with its label, drawn in the first paint with its
    height kept, so nothing moves when drishti-inputs arrives and fills it. A reader's pick goes to the handle's change(): the control's change
    effects, the host's bind with every ctl.<id> value the reader set (the panels the control reads drawn again), and the control-change
@@ -176,7 +176,7 @@ export class Controls {
     const id = this.ctx.uid('ctl-' + d.id), kind = CONTROL_KINDS.indexOf(d.kind) >= 0 ? d.kind : 'search';
     const label = h(this.doc, 'span', { cls: 'dv-ctl-l', text: typeof d.label === 'string' && d.label ? d.label : d.id, attrs: { id: id + '-l' } });
     const slot = h(this.doc, 'span', { cls: 'dv-ctl-w' });
-    const wrap = h(this.doc, 'div', { cls: 'dv-ctl dv-ctl-' + kind, attrs: { 'data-ctl': d.id, 'data-kind': kind, role: 'group', 'aria-labelledby': id + '-l' } }, [label, slot]);
+    const wrap = h(this.doc, 'div', { cls: 'dv-ctl dv-ctl-' + kind, attrs: { 'data-ctl': d.id, 'data-kind': kind, role: kind === 'search' ? 'search' : 'group', 'aria-labelledby': id + '-l' } }, [label, slot]);
     (kind === 'slider' && rng(d)) && wrap.classList.add('dv-ctl-own-label');
     const u = { wrap: wrap, slot: slot, id: id, kind: kind, set: () => {}, focus: () => {}, destroy: () => {}, sig: sigOf(d) };
     this.ui.set(d.id, u);
@@ -223,12 +223,11 @@ export class Controls {
       set = () => comp.setValue(cur() || null);
       u.slot.appendChild(el);
     } else if (kind === 'date') {
-      const el = host();
-      comp = new I.DatePicker(el, { value: cur() || null, businessOnly: false, label: label });
-      comp.on('change', (e) => put(e.value || ''));
-      focusEl = comp.input;
-      set = () => comp.setValue(cur() || null);
-      u.slot.appendChild(el);
+      const q = h(doc, 'input', { cls: 'di-field dv-ctl-day', attrs: { type: 'date', id: u.id, 'aria-labelledby': u.id + '-l', min: d.min != null ? String(d.min) : null, max: d.max != null ? String(d.max) : null } });
+      q.addEventListener('change', () => put(q.value, 0));
+      focusEl = q;
+      set = () => { if (rootActive(q) !== q) { q.value = cur(); } };
+      u.slot.appendChild(q);
     } else if (kind === 'date-range') {
       const el = host();
       const presets = opts.map((o) => { const p = o.value.split('..'); return { id: o.value, label: o.label, from: p[0], to: p[1] }; }).filter((p) => p.from && p.to);

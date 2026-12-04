@@ -88,6 +88,7 @@
 .dv-panel[hidden] { display: none; }
 .dv-panel:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
 .dv-panel-h { display: flex; align-items: center; gap: var(--d-sp-6); padding: var(--d-sp-6) var(--dv-pad); border-bottom: 1px solid var(--d-border); min-width: 0; }
+.dv-sep { color: var(--d-faint); }
 .dv-panel-title { margin: 0; font-size: var(--d-fs-13); font-weight: 600; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dv-panel-tags { display: flex; gap: var(--d-sp-4); align-items: center; flex: none; }
 .dv-panel-acts { display: flex; gap: var(--d-sp-4); align-items: center; flex: none; }
@@ -138,13 +139,13 @@
 .dv-ctl-num { width: 6.5rem; }
 /* the holder keeps the size of the component that fills it (drishti-inputs may arrive after the first paint, as it does on a loaded machine), so the bar wraps the same way and nothing below moves */
 .dv-ctl-toggle { min-width: 9rem; }
-.dv-ctl-date { min-width: 19.5rem; }
-.dv-ctl-date .dv-ctl-w { min-height: 2.6rem; }
+.dv-ctl-date { min-width: 11rem; }
 .dv-ctl-number-range { min-width: 17.5rem; }
 .dv-ctl-number-range .dv-ctl-w { min-height: 3.3rem; }
 .dv-ctl-slider { min-width: 21.5rem; }
 .dv-ctl-slider.dv-ctl-own-label .dv-ctl-w { min-height: 7rem; }
 .dv-ctl-search { min-width: 17rem; }
+.dv-ctl-day { width: 10.5rem; }
 .dv-ctl-head .dv-ctl-w { min-height: 2.5rem; }
 .dv-ctl-dash { color: var(--d-faint); }
 .dv-ctl-note { color: var(--d-faint); font-size: var(--d-fs-11); }
@@ -235,6 +236,15 @@ th[aria-sort="ascending"] .dv-sort::after { content: " ▲"; } th[aria-sort="des
 .dv-cf-all { border-bottom: 1px solid var(--d-border); }
 .dv-cf-note { margin: 0; color: var(--d-bad); font-size: var(--d-fs-12); }
 .dv-cf-foot { display: flex; gap: var(--d-sp-6); justify-content: flex-end; }
+.dv-hmenu { border: 0; background: none; padding: 0 0 0 var(--d-sp-2); font: inherit; color: var(--d-faint); cursor: pointer; }
+.dv-hm { position: absolute; z-index: 20; top: 2.4em; left: var(--dv-cf-left, 0); min-width: 11rem; display: flex; flex-direction: column; padding: var(--d-sp-2); background: var(--d-surface); color: var(--d-ink); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); }
+.dv-hm-item { border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: var(--d-sp-6) var(--d-sp-8); cursor: pointer; border-radius: var(--d-radius-4); }
+.dv-hm-item:hover, .dv-hm-item:focus-visible { background: color-mix(in srgb, var(--d-accent) 14%, transparent); outline: none; }
+.dv-hm-item[aria-checked="true"] { font-weight: 600; }
+.dv-hm-item[aria-checked="true"]::before { content: "\2713 "; }
+.dv-tbl th.dv-pin, .dv-tbl td.dv-pin { position: sticky; z-index: 1; background: var(--d-surface); }
+.dv-tree-table { min-width: 0; }
+.dv-hmenu:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
 .dv-tool-btn:focus-visible, .dv-funnel:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
 .dv-more-btn { margin-top: var(--d-sp-6); border: 1px solid var(--d-border); background: var(--d-surface); color: var(--d-link); border-radius: var(--d-radius-pill); font: inherit; padding: var(--d-sp-1) var(--d-sp-10); cursor: pointer; }
 .dv-more-btn[hidden] { display: none; }

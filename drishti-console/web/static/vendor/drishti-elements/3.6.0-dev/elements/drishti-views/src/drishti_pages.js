@@ -13,22 +13,19 @@
  *
  * See the LICENSE file in the root of this repository.
  */
-/* drishti-views's pages part: the painters of contract 1.5's documents and states (group, prose, image, alert), the whole-page state, the icon set and the actions
-   of a table's rows. Loaded beside the bundle by loadPart('drishti-views', 'pages') the first time a view has one of them or an icon; a page of contract 1.4
+/* drishti-views's pages part: the painters of contract 1.5's documents and states (group, prose, image, alert), the whole-page state and the actions
+   of a table's rows. Loaded beside the bundle by loadPart('drishti-views', 'pages') the first time a view has one of them; a page of contract 1.4
    never loads it. */
 import { PAGES_WORDS } from './drishti_pages-words.js';
-import { icon, ICONS } from './drishti_pages-icons.js';
+import { icon } from './drishti_pages-icons.js';
 import { alertKind, alertEl } from './drishti_pages-alert.js';
 import { groupKind } from './drishti_pages-group.js';
 import { proseKind, imageKind } from './drishti_pages-prose.js';
 import { rowActions } from './drishti_pages-rows.js';
-export { PAGES_WORDS, icon, ICONS, alertEl, rowActions };
+export { PAGES_WORDS, icon, alertEl, rowActions };
 
 /** The part's name. */
 export const PAGES_PART = 'pages';
-
-/** The icon names the part draws: Rachana's closed set. */
-export const ICON_NAMES = Object.freeze(Object.keys(ICONS));
 
 const PAINTERS = Object.freeze({ group: groupKind, prose: proseKind, image: imageKind, alert: alertKind });
 

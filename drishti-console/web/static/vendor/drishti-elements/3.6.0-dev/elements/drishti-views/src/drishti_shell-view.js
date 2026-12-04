@@ -21,7 +21,7 @@
 import { h, buttonEl, safeUrl, url, setTheme, themes, THEME_STORAGE_KEY, openDialog, closeDialog, loadPart } from '../../drishti-core/src/drishti_index.js';
 import { say } from './drishti_index.js';
 import { Menus } from './drishti_shell-menus.js';
-import { iconEl, fillIcons } from './drishti_shell-icons.js';
+import { slotIcon, fillIcons } from './drishti_shell-icons.js';
 import { topBar, publicBar } from './drishti_shell-bar.js';
 import { notices, strip, head, footer, printHead } from './drishti_shell-parts.js';
 
@@ -36,7 +36,8 @@ let seq = 0;
 
 /**
  * @typedef {Object} PageShellOptions
- * @property {Object} model the shell model the host's server built for this request: mode, path, brand, user, menus, section_tabs, rail, footer, public_nav,
+ * @property {Object} model the shell model the host's server built for this request: mode, path, brand, user, menus, section_tabs, rail, section_label (the name of
+ *   the tabs or the rail, as the host's own pages name them: "Administration"; default: Sections, Section), footer, public_nav,
  *   servers, packs, business_date, notices, themes and phone (the same JSON the host's own templates draw)
  * @property {Object} [page] what the page asks of its chrome: ViewModel.page ({title, breadcrumb, section, notices, tools, chrome})
  * @property {string} [mode] the mode the request decided (full, bare, embed, print); wins over the page's ask and the model's
@@ -44,8 +45,8 @@ let seq = 0;
  *   ({q}), asof ({date}, {known}, {path}), live and pause ({current}, {path}), approvals, bell, server ({id}), servers, signIn, signInHelp, enter; a tool with
  *   none is a button that raises its event
  * @property {string} [fromParam] the query word that carries the page's address on the home link of someone signed in (none: no address)
- * @property {(string|function(Document, string): ?Node)} [icon] the model's icon names: a class prefix of the host's icon font ('bi bi-'), or a function;
- *   default: the pages part's icon set by the nearest name
+ * @property {(string|function(Document, string): ?Node)} [icon] the model's icon names: a class prefix of the host's icon font ('bi bi-', kept as a fallback), or a function;
+ *   default: the icons part (Bootstrap Icons drawn as SVG), by the name or the nearest name
  * @property {function(Document): Node} [mark] the host's brand mark, drawn before the name when the model has no logo
  * @property {{route: function(Object): ?string}} [links] a breadcrumb's RouteRef as an address (as the painter's links.route)
  * @property {function(string): boolean} [allowed] answers a head tool's requires
@@ -129,19 +130,19 @@ export class Shell {
   /** @private A button of the chrome. */
   btn(cls, kids, attrs, click) { return buttonEl(this.doc, { cls: cls, attrs: attrs || {}, on: click ? { click: click } : null }, kids); }
 
-  /** @private An icon: the model's names in the host's font (or the nearest of the set); sutra true: a name of the Sutra icon set, always the set's. */
+  /** @private An icon: the model's names, drawn by the icons part (or the host's font when options.icon names one); sutra true: a name of the Sutra icon set, always the set's. */
   icon(name, sutra) {
-    if (!sutra) { return iconEl(this, name); }
+    if (!sutra) { return slotIcon(this, name); }
     if (!name) { return null; }
     const slot = h(this.doc, 'span', { cls: 'dsh-ic', attrs: { 'aria-hidden': 'true', 'data-icon': String(name) } });
     this.icons();
     return slot;
   }
 
-  /** @private Fills the icon slots once the pages part (the icon set) is in the page. */
+  /** @private Fills the icon slots once the icons part (the one icon library) is in the page. */
   icons() {
     if (this.iconsAsked) { return; }
-    this.iconsAsked = Promise.resolve().then(() => loadPart('drishti-views', 'pages')).then((P) => { this.iconsAsked = null; if (!this.gone) { fillIcons(this.root, P); } }, () => { this.iconsAsked = null; });
+    this.iconsAsked = Promise.resolve().then(() => loadPart('drishti-views', 'icons')).then((I) => { this.iconsAsked = null; if (!this.gone) { fillIcons(this.root, I); } }, () => { this.iconsAsked = null; });
   }
 
   /** @private Puts a command in the command line to finish (a menu item that fills); false when there is no command line or a listener took it. */

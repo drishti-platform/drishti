@@ -34,7 +34,7 @@ export class Menu {
     this.o = o || {};
     this.el = null;
     this.before = null;
-    this.onDown = (e) => { if (this.el && !this.el.contains(e.target)) { this.close(); } };
+    this.onDown = (e) => { if (this.el && !(e.composedPath ? e.composedPath() : [e.target]).includes(this.el)) { this.close(); } };
   }
 
   /**
@@ -52,14 +52,16 @@ export class Menu {
    */
   open(items, at) {
     this.close();
-    this.before = this.doc.activeElement;
+    const sr = at.anchor && at.anchor.getRootNode ? at.anchor.getRootNode() : null;     // a grid in a shadow root (the painter's): the menu goes into it, where its sheets are
+    this.shadow = sr && sr.nodeType === 11 && sr.host ? sr : null;
+    this.before = this.focused();
     this.at = at;
     this.items = items;
     const el = this.el = h(this.doc, 'div', { cls: this.o.className || 'dg-menu', attrs: { role: 'menu', id: 'dg-menu-' + (++menuSeq), 'aria-label': at.label || 'Menu', tabindex: '-1' } });
     if (at.theme) { ['data-density', 'data-layout'].forEach((a) => { if (at.theme.getAttribute(a)) { el.setAttribute(a, at.theme.getAttribute(a)); } }); }
     el.addEventListener('keydown', (e) => this.key(e));
     this.fill();
-    this.doc.body.appendChild(el);
+    (this.shadow || this.doc.body).appendChild(el);
     const r = at.anchor ? at.anchor.getBoundingClientRect() : null;
     placeAt(el, r ? r.left : at.x, r ? r.bottom + 4 : at.y);
     this.doc.addEventListener('mousedown', this.onDown, true);
@@ -67,6 +69,9 @@ export class Menu {
     (first || el).focus();
     return el;
   }
+
+  /** @private the element with the focus (inside a shadow root: the root's) */
+  focused() { return (this.shadow || this.doc).activeElement; }
 
   /** @private draws the items */
   fill() {
@@ -94,7 +99,7 @@ export class Menu {
         it.disabled && it.why && it.showWhy ? h(doc, 'span', { cls: 'dg-menu-why', text: it.why }) : null,
         it.key ? h(doc, 'span', { cls: 'dg-menu-key', text: it.key }) : null]);
       item.addEventListener('click', (e) => { e.stopPropagation(); this.run(it); });
-      item.addEventListener('mousemove', () => { if (this.doc.activeElement !== item) { item.focus(); } });
+      item.addEventListener('mousemove', () => { if (this.focused() !== item) { item.focus(); } });
       el.appendChild(item);
     });
   }
@@ -110,7 +115,7 @@ export class Menu {
     if (!keep) { this.close(); }
     at.run(it.id, value);
     if (keep && this.el) {
-      const idx = this.enabled().indexOf(this.doc.activeElement);
+      const idx = this.enabled().indexOf(this.focused());
       this.fill();
       const list = this.enabled();
       (list[Math.max(0, idx)] || this.el).focus();
@@ -119,7 +124,7 @@ export class Menu {
 
   /** @private the menu's keys */
   key(e) {
-    const list = this.enabled(), i = list.indexOf(this.doc.activeElement);
+    const list = this.enabled(), i = list.indexOf(this.focused());
     if (e.target && e.target.tagName === 'INPUT' && e.key !== 'Escape' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') { return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
@@ -129,7 +134,7 @@ export class Menu {
     else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); this.close(true); }
     else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      const cur = this.doc.activeElement;
+      const cur = this.focused();
       if (cur && cur.classList.contains('dg-menu-item')) { cur.click(); }
     }
   }

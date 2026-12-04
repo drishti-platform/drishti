@@ -215,12 +215,24 @@
           "file": "drishti_views-makers.js",
           "entry": "src/drishti_makers.js"
         },
+        "dense": {
+          "file": "drishti_views-dense.js",
+          "entry": "src/drishti_dense.js"
+        },
+        "tabletools": {
+          "file": "drishti_views-tabletools.js",
+          "entry": "src/drishti_tabletools.js"
+        },
         "pages": {
           "file": "drishti_views-pages.js",
           "entry": "src/drishti_pages.js",
           "css": [
             "elements/drishti-views/drishti_views-pages.css"
           ]
+        },
+        "icons": {
+          "file": "drishti_views-icons.js",
+          "entry": "src/drishti_icons.js"
         },
         "overlays": {
           "file": "drishti_views-overlays.js",

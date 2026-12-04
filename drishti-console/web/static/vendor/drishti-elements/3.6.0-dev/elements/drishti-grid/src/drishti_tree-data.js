@@ -61,6 +61,10 @@ export function buildTree(model, order, test) {
     if (n.row >= 0) { throw new Error('tree data: two rows have the path ' + p.join(' / ')); }
     n.row = r;
   }
+  const at = new Map();                                    // siblings go in the sort order of their own rows (a node with a row is placed by it, not by its first descendant); a node with none by its first row under it
+  for (let i = 0; i < order.length; i++) { at.set(order[i], i); }
+  const rank = (n) => { let r = n.row >= 0 ? at.get(n.row) : Infinity; n.children.forEach((c) => { const x = rank(c); if (n.row < 0 && x < r) { r = x; } }); n.children.sort((x, y) => x.rank - y.rank); n.rank = r; return r; };
+  rank(root);
   const keep = (n) => { let k = n.row >= 0 && (!test || test(model.rows[n.row])); n.children.forEach((c) => { if (keep(c)) { k = true; } }); n.keep = k; return k; };
   root.children.forEach(keep);
   const prune = (n) => { n.children = n.children.filter((c) => c.keep); n.children.forEach(prune); };

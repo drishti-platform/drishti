@@ -13,17 +13,12 @@
  *
  * See the LICENSE file in the root of this repository.
  */
-/* A table panel presented another way (layout.place[<panel>].present), for dense screens: tiles (each row a figure tile: label, value,
+/* (the makers part draws it) A table panel presented another way (layout.place[<panel>].present), for dense screens: tiles (each row a figure tile: label, value,
    change, a sparkline or bullet, a caption), line (each row an inline "label value" in one slim line) and chips (each row a chip after
    the panel's title, a launch bar). The frame is bare (panels.js); the rows' click effects and picks work as a table row's do (a click,
    Enter or Space). Every figure is the producer's text; the draw hints apply as in a table. */
 import { h } from '../../drishti-core/src/drishti_index.js';
-import { drawCell, cellMask, say } from './drishti_views-cells.js';
-import { drawnCell, drawsOf } from './drishti_views-drawn.js';
-import { marksOf, hasEffects } from './drishti_views-state.js';
-
-/** The presentations of a table panel. */
-export const PRESENTS = Object.freeze(['tiles', 'line', 'chips']);
+import { drawCell, cellMask, say, drawnCell, drawsOf, marksOf, hasEffects } from './drishti_index.js';
 
 const list = (x) => (Array.isArray(x) ? x : []);
 const textOf = (c) => (c && typeof c.text === 'string' ? c.text.trim() : '');

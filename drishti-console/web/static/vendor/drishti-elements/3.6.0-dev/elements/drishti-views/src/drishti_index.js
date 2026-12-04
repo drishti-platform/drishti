@@ -19,17 +19,16 @@
    every figure is the producer's text. */
 export { CONTRACT, SCHEMA_SHA256 } from './drishti_views-schema.js';
 export { LIMITS, FORBIDDEN_KEYS, validate, formatIssue } from './drishti_views-validate.js';
-export { MESSAGES, TONES, toneClass, say, drawCell, linkTo, iconInto, safeHref, LAZY_MESSAGES } from './drishti_views-cells.js';
+export { MESSAGES, TONES, toneClass, say, drawCell, cellMask, linkTo, iconInto, safeHref, LAZY_MESSAGES } from './drishti_views-cells.js';
 export { PANEL_STATES } from './drishti_views-panels.js';
 export { WIDTHS, arrange, fitMode } from './drishti_views-layout.js';
-export { DRAWS, DRAW_TONES, parseSpark, parseBullet, parseStrip, parseChip, stripWords, drawsOf } from './drishti_views-drawn.js';
-export { PRESENTS } from './drishti_views-present.js';
+export { PRESENTS, drawnCell, DRAWS, DRAW_TONES, parseSpark, parseBullet, parseStrip, parseChip, stripWords, drawsOf } from './drishti_views-drawn.js';
 export { OPS, conflate } from './drishti_views-patch.js';
 export { SPECS, ViewHandle, paint } from './drishti_views-paint.js';
 export { kinds } from './drishti_views-kinds.js';
 export { StateStore, clickable, marksOf, effectsOf, hasEffects, triggerFor, requestText, resolveFire, resolveWire, pickEvent, formFields } from './drishti_views-state.js';
 import { defineKind } from './drishti_views-kinds.js';
-export { formSchema, formValues, problemsByField, disabledWords } from './drishti_views-forms.js';
+export { formSchema, formValues, problemsByField, disabledWords, drawActions } from './drishti_views-forms.js';
 export { Historical, WRITING_TRIGGERS } from './drishti_views-historical.js';
 export { inlineNodes, markupNodes, LINK_STATUS } from './drishti_views-words.js';
 export { hiddenToken, inertText, inertLink } from './drishti_views-inert-text.js';

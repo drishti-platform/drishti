@@ -51,7 +51,7 @@ let counter = 0;
  *   root or the document), and the painter links no stylesheet of its own or of a library: a host page whose style-src refuses links works
  * @property {function(): Promise<Object>} [engine] loads the chart engine (ECharts) the host's way (its Trusted Types policy); default: the
  *   painter loads the vendored engine the first time a view has a chart (drishti-core's loadScript of drishti-chart's scripts)
- * @property {{filters: boolean, chart: boolean}} [tableTools] filters: a funnel on each column heading of a table (its values with counts,
+ * @property {{filters: boolean, chart: boolean, tree: boolean, menus: boolean}} [tableTools] tree: a table whose rows have children is drawn as drishti-tree's table tree (the tree grid with the grid's column menus, or the org chart; a switch, a filter box that keeps the matching rows and their ancestors); menus: a menu on each column heading of a table (sort, hide, pin); filters: a funnel on each column heading of a table (its values with counts,
  *   Select all, a search, a condition on a number column such as "> 1m"), filters that combine across columns; chart: Chart any table (a
  *   table's rows as shown, or a grid's range, opened as a chart in a dialog beside it: drishti-chart's openTableChart)
  * @property {('comfortable'|'compact'|'terminal')} [density] the density of the view (default: the page's)
@@ -66,7 +66,8 @@ let counter = 0;
  * @property {{href: function(Object): ?string, resolveView: function(Object): *, pivot: ?function(string): ?string, help: ?function(Object): ?string, sutra: ?function(string, string, ?Object): ?string}} [links] href: an address for a Link (else a link is a
  *   button that raises the link event); resolveView: a ViewModel, an address or a promise of either for a Link, painted in place with a back step
  *   Host hooks in the same object: pivot(source) answers an address, and a table that names its pivot source ({data.pivot.source}) draws a Pivot
- *   button to it; sutra(name, version, ref) answers an address, and a provenance "Layout" field "Sutra <name> v<N>" draws the Sutra as a link to it
+ *   button to it; sutra(name, version, ref) answers an address, and a provenance "Layout" field "Sutra <name> v<N>" draws the Sutra as a link to it; connector(name, ref)
+ *   answers an address, and a provenance "Source" field "<connector>[, gen N]" draws the connector's name as a link to it
  * @property {function(string, Object): Promise<Response>} [fetch] the host's fetch, for a view given by its address
  * @property {number} [headingLevel=2] the level of the view's title (1 to 5); panels are one below it, sections and groups one more, never past 6
  * @property {string} [label] the region's accessible name (default: the title)
@@ -157,6 +158,7 @@ export class ViewHandle {
       pivotHref: (source) => (o.links && typeof o.links.pivot === 'function' ? safeHref(o.links.pivot(source)) : null),                // host hook: where a table's rows open as a pivot
       helpHref: (p) => (o.links && typeof o.links.help === 'function' ? safeHref(o.links.help(p)) : null),       // host hook: the help page of a panel's kind
       sutraHref: (name, version, ref) => (o.links && typeof o.links.sutra === 'function' ? safeHref(o.links.sutra(name, version, ref)) : null),   // host hook: where a Sutra opens
+      connectorHref: (name, ref) => (o.links && typeof o.links.connector === 'function' ? safeHref(o.links.connector(name, ref)) : null),     // host hook: where a connector (a provenance Source) opens
       drillAt: (id) => (typeof o.drillAt === 'function' ? o.drillAt(id) : ''),                                                          // host hook: the address of the drill level to open first ("1.6")
       open: (link, how) => self.openLink(link, how),
       frame: (c, p) => new PanelFrame(c, p),                      // a panel's own frame in a context (a group draws its panels in frames of their own)
@@ -170,7 +172,7 @@ export class ViewHandle {
       flash: (node) => self.flash(node),
       library: (name) => self.library(name),
       charts: () => self.charts(),
-      tools: Object.assign({ filters: false, chart: false }, o.tableTools || {}),
+      tools: Object.assign({ filters: false, chart: false, tree: false, menus: false }, o.tableTools || {}),
       chartTable: (table, opener) => self.chartTable(table, opener),
       lazy: (id, el) => self.watchLazy(id, el),
       readOnly: () => !!(self.past && self.past.readOnly),

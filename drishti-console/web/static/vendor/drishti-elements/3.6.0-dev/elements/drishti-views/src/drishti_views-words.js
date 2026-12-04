@@ -43,6 +43,12 @@ function sutraCell(ctx, c, panel) {
   return h(ctx.doc, 'span', { cls: 'dv-cell' }, ['Sutra ', a, w.length > 3 ? ' ' + w.slice(3).join(' ') : '']);
 }
 
+/** The connector of a provenance Source field ("<name>[, gen N]") drawn as a link when the host answers an address (options.links.connector), else null. */
+function sourceCell(ctx, c, panel) {
+  const w = c && c.label === 'Source' && typeof c.text === 'string' ? /^(.+?)(, gen \d+)?$/.exec(c.text) : null, href = w ? ctx.connectorHref(w[1], panel.ref || null) : null;
+  return href ? h(ctx.doc, 'span', { cls: 'dv-cell' }, [h(ctx.doc, 'a', { cls: 'dv-link dv-connector', text: w[1], attrs: { href: href, title: say(ctx.messages, 'openConnector') } }), w[2] || '']) : null;
+}
+
 /* ---- kv, provenance and status: label and value pairs in a description list ---- */
 function fieldsKind(chips, prov) {
   return {
@@ -52,7 +58,7 @@ function fieldsKind(chips, prov) {
       const draw = (fields) => {
         while (dl.firstChild) { dl.removeChild(dl.firstChild); }
         nodes = fields.map((c) => {
-          const dd = h(doc, 'dd', {}, [(prov && sutraCell(ctx, c, panel)) || drawCell(ctx, c, 'span')]);
+          const dd = h(doc, 'dd', {}, [(prov && (sutraCell(ctx, c, panel) || sourceCell(ctx, c, panel))) || drawCell(ctx, c, 'span')]);
           if (chips) { dd.firstChild.classList.add('dv-chip'); }
           dl.append(h(doc, 'dt', { text: c && typeof c.label === 'string' ? c.label : '' }), dd);
           return dd.firstChild;
@@ -65,7 +71,7 @@ function fieldsKind(chips, prov) {
         update(p) {
           const fields = list(p.data && p.data.fields);
           const same = fields.length === nodes.length && fields.every((c, i) => (c && c.label) === dl.children[i * 2].textContent);
-          if (!same || (prov && fields.some((c) => sutraWords(c)))) { draw(fields); return; }
+          if (!same || (prov && fields.some((c) => sutraWords(c) || (c && c.label === 'Source')))) { draw(fields); return; }
           nodes = nodes.map((n, i) => { const m = updateCell(ctx, n, fields[i]); if (chips) { m.classList.add('dv-chip'); } return m; });
         },
         dispose() { dl.remove(); }

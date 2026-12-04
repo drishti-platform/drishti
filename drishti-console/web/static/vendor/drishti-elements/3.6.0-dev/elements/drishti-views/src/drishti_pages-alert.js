@@ -16,7 +16,7 @@
 /* The alert of contract 1.5 (a panel of kind alert, and ViewModel.pageState drawn in place of the body): a state in words with the tone the compiler chose, an icon
    beside the words (the author's, else one by tone, so the colour is never the whole signal), a heading, the text, the host's code as written, a hint and links. */
 import { h } from '../../drishti-core/src/drishti_index.js';
-import { say, toneClass } from './drishti_index.js';
+import { say, toneClass, drawActions } from './drishti_index.js';
 import { icon } from './drishti_pages-icons.js';
 import { routeLink } from './drishti_pages-links.js';
 
@@ -27,9 +27,10 @@ const TONE_ICON = { bad: 'alert-circle', warn: 'alert-triangle', accent: 'info',
  * @param {Object} ctx the painter's context
  * @param {Object} a the Alert ({is, tone, heading?, text, code?, hint?, icon?, links?})
  * @param {boolean} [page=false] a whole-page state: always announced as an alert
+ * @param {Object} [panel] the panel of kind alert: its actions are drawn inside
  * @returns {HTMLElement}
  */
-export function alertEl(ctx, a, page) {
+export function alertEl(ctx, a, page, panel) {
   const doc = ctx.doc, tone = typeof a.tone === 'string' ? a.tone : 'muted';
   const loud = page === true || tone === 'bad' || tone === 'warn';
   const slot = h(doc, 'span', { cls: 'dv-ic dv-alert-ic', attrs: { 'aria-hidden': 'true' } });
@@ -44,12 +45,17 @@ export function alertEl(ctx, a, page) {
     words.appendChild(h(doc, 'ul', { cls: 'dv-alert-links', attrs: { 'aria-label': say(ctx.messages, 'alertLinks') } },
       links.map((l) => h(doc, 'li', {}, [routeLink(ctx, l.link, String(l.label === null || l.label === undefined ? '' : l.label))]))));
   }
+  if (panel && Array.isArray(panel.actions) && panel.actions.length) {      // a panel's actions are the alert's own buttons (Ask, Print), in its words
+    const bar = h(doc, 'p', { cls: 'dv-alert-acts' });
+    drawActions(ctx, panel, bar);
+    words.appendChild(bar);
+  }
   return h(doc, 'div', { cls: 'dv-alert ' + toneClass(tone), attrs: { role: loud ? 'alert' : 'status', 'data-is': String(a.is), 'data-tone': tone } }, [slot, words]);
 }
 
 /** The painter of the kind alert. */
 export function alertKind(body, panel, ctx) {
-  const el = alertEl(ctx, panel.data || {}, false);
+  const el = alertEl(ctx, panel.data || {}, false, panel);
   body.appendChild(el);
   el.setAttribute('data-drawn', '');
   return { dispose() { el.remove(); } };

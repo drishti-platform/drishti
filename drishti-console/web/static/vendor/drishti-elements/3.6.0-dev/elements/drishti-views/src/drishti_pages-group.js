@@ -20,7 +20,7 @@ import { say, MAX_NESTING } from './drishti_index.js';
 
 /** The painter of the kind group. */
 export function groupKind(body, panel, ctx) {
-  const doc = ctx.doc, d = panel.data || {}, depth = (ctx.depth || 0) + 1, hl = ctx.hl || 3;
+  const doc = ctx.doc, d = panel.data || {}, depth = (ctx.depth || 0) + 1, hl = (ctx.hl || 3) - (panel.title ? 0 : 1);      // hl: the level of the heading above the items (the panel's own, or, with no title, the one above it)
   const layout = ['stack', 'columns', 'grid'].indexOf(d.layout) >= 0 ? d.layout : 'stack';
   const frames = [], box = h(doc, 'div', { cls: 'dv-group dv-group-' + layout, attrs: { 'data-drawn': '' } });
   (Array.isArray(d.groups) ? d.groups : []).forEach((g, i) => {

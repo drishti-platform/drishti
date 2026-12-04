@@ -83,7 +83,7 @@ export function strip(sh, items, rail) {
   const kids = items.map((t, i) => sh.link(t.href, rail ? 'dsh-rlink' : 'dsh-tab', [sh.icon(t.icon), h(doc, 'span', { text: t.label })],
     { title: t.desc || null, 'aria-current': i === at ? 'page' : null, 'data-tab': t.id || null }));
   if (rail) { kids.push(sh.btn('dsh-rlink dsh-rkeys', [sh.icon('keyboard'), h(doc, 'span', {}, [sh.say('shKeys') + ' ', h(doc, 'kbd', { text: '?' })])], { 'aria-label': sh.say('shRailKeys'), 'data-sh-tool': 'keys' }, () => sh.emit('keys', {}))); }
-  return h(doc, 'nav', { cls: rail ? 'dsh-rail' : 'dsh-tabs', attrs: { 'aria-label': sh.say(rail ? 'shRail' : 'shSections') } }, kids);
+  return h(doc, 'nav', { cls: rail ? 'dsh-rail' : 'dsh-tabs', attrs: { 'aria-label': (typeof sh.m.section_label === 'string' && sh.m.section_label) || sh.say(rail ? 'shRail' : 'shSections') } }, kids);
 }
 
 /** A head tool: an ActionView, or a menu of them; requires the host refuses, or the compiler's disabled words, disable it with the reason. */

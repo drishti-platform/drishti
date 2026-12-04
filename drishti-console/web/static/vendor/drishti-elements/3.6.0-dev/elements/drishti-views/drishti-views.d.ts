@@ -160,7 +160,7 @@ export interface PaintOptions {
   shadow?: boolean;
   sheets?: any[];
   engine?: (() => Promise<Record<string, any>>);
-  tableTools?: { filters: boolean; chart: boolean };
+  tableTools?: { filters: boolean; chart: boolean; tree: boolean; menus: boolean };
   density?: ('comfortable' | 'compact' | 'terminal');
   messages?: Record<string, string>;
   header?: ('full' | 'strip' | 'none');
@@ -218,9 +218,11 @@ export declare function toneClass(tone: any): string;
 export declare function say(messages: Record<string, string>, key: string, vars?: Record<string, any>): string;
 /** Draws a Cell: its text as the producer wrote it (a dash when it has none), its tone, emphasis and link; a masked Cell (contract 1.3) is the mask chip, whose label says why when the view's maskReasons name its reason. The label is not drawn here: a strip or a list of fields places it. */
 export declare function drawCell(ctx: Record<string, any>, cell: Record<string, any>, tag?: string): HTMLElement;
+/** The mask of a Cell (contract 1.3 Cell.masked: {"$masked": true, "reason"?}), or null for a Cell the reader may see. */
+export declare function cellMask(cell: any): Record<string, any> | null;
 /** Draws a Link around a node: an address when the host's links.href answers one (a click still raises the cancelable link event), otherwise a button that asks the host (handle.open). A link is never followed by the painter on its own. */
 export declare function linkTo(ctx: Record<string, any>, link: Record<string, any>, content: (Node | string), label?: string): HTMLElement;
-/** An icon (contract 1.5: an icon name on a panel, action, tab or alert) put in an element, aria-hidden: the text beside it names the thing. The set is the pages part's, loaded the first time a view has an icon; a name it does not have draws none. */
+/** An icon (contract 1.5: an icon name on a panel, action, tab or alert) put in an element, aria-hidden: the text beside it names the thing. The set is the icons part's (the one icon library), loaded the first time a view has an icon; a name it does not have draws none. */
 export declare function iconInto(ctx: Record<string, any>, el: HTMLElement, name: any): void;
 /** An address made safe for an href, or null (javascript:, data: and the like are refused). */
 export declare function safeHref(u: any): string | null;
@@ -234,6 +236,10 @@ export declare const WIDTHS: any;
 export declare function arrange(vm: Record<string, any>): Record<string, any>;
 /** The arrangement for a container width: narrow, medium, wide, or large (at least WIDTHS.large, and only with a large picture). */
 export declare function fitMode(width: number, large?: boolean): string;
+/** The presentations of a table panel. */
+export declare const PRESENTS: readonly string[];
+/** Draws a Cell the way a draw hint asks; a text that does not read is drawn as the plain cell. */
+export declare function drawnCell(ctx: Record<string, any>, cell: Record<string, any>, how: string, where?: string): HTMLElement;
 /** The ways a cell can be drawn. */
 export declare const DRAWS: readonly string[];
 /** The tone words a drawn cell's text may end with. */
@@ -250,8 +256,6 @@ export declare function parseChip(text: string): { text: string; tone: string | 
 export declare function stripWords(marks: string[]): string;
 /** A panel's draw hints as column places: {index: how} from {header label: how}. */
 export declare function drawsOf(place: Record<string, any> | null, columns: string[]): Record<number, string>;
-/** The presentations of a table panel. */
-export declare const PRESENTS: readonly string[];
 /** The patch ops of contract 1 (rows since 1.1). */
 export declare const OPS: readonly string[];
 /** The patches of frames, conflated: for each identity (a strip index, a panel id, the provenance) only the newest, placed where it last arrived; deleted and restored are kept and nothing is conflated across them. Patches with no identity are kept as they are. */
@@ -346,6 +350,8 @@ export declare function formValues(panel: Record<string, any>): Record<string, a
 export declare function problemsByField(panel: Record<string, any>, problems: Record<string, any>[]): Record<string, string>;
 /** A disabled action shows why in words (contract 1.5, ActionView.disabled): the host's words are the button's title and a visible line beside it (the button's description); nothing runs. Without words the button alone is answered back. */
 export declare function disabledWords(ctx: Record<string, any>, b: HTMLElement, why: (string | boolean)): HTMLElement;
+/** The buttons of a panel's header, in order (an empty list: none). Each fires its place (trigger action, mark = its place), after asking when it has a confirm; a button whose requires the host does not allow is disabled. */
+export declare function drawActions(ctx: Record<string, any>, panel: Record<string, any>, into: HTMLElement): void;
 /** One view's historical state. */
 export declare class Historical {
   constructor(view: Record<string, any>);

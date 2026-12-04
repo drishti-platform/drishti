@@ -463,7 +463,7 @@ def check(t: Target, e: dict, res: Resolver) -> dict:
     if status >= 500:
         if status == 503 and ENGINE_NOT_INSTALLED.search(text):         # ENG-5030/5033: the engine is configured and not installed on this server: a clean, coded refusal
             return done("refused", f"HTTP {status}: the engine is not installed here: {text[:120]}")
-        if status == 503 and ERROR_CODE.search(text) and REFUSED.search(text):   # a coded refusal of a feature that is off here (DRS-5062: lake maintenance has no script in this installation)
+        if status == 503 and "DRS-5062" in text:   # a coded refusal of a feature that is off here (DRS-5062: lake maintenance has no script in this installation)
             return done("refused", f"HTTP {status}: {re.sub(r'<[^>]+>', ' ', text)[:140]}")
         return done("FAIL", f"HTTP {status}: {text[:160]}")
     if status >= 400 or status == 502:

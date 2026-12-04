@@ -170,7 +170,7 @@ def test_ask_opens_the_view_in_place_with_the_banner_show_sutra_raw_data_keep_an
     pg.wait_for_selector("button[data-act='guarded'][data-action='save']")
     assert server.saved == 0, "nothing is proposed before the person confirms"
     pg.click("button[data-act='guarded'][data-action='save']")
-    pg.wait_for_function("document.querySelector('[data-generated-banner]').innerText.includes('Proposed')", timeout=10000)
+    expect(pg.locator("[data-generated-banner]")).to_contain_text("Proposed", timeout=10000)
     assert server.saved == 1 and pg.locator("[data-generated-action='save']").count() == 0
     assert "Nothing is live" in pg.locator("[data-genui-note]").inner_text()
     assert pg.evaluate("window.__csp") == [] and pg.errors == []

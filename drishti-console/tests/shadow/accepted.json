@@ -18,54 +18,6 @@
  {
   "family": "bi",
   "page": "bi_runs_admin.html",
-  "gap": "texts:For",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Grain and filters",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Phase",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Runs (7 days)",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Status",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
-  "gap": "texts:Typical time",
-  "date": "2026-12-04",
-  "by": "owner",
-  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
- },
- {
-  "family": "bi",
-  "page": "bi_runs_admin.html",
   "gap": "texts:⟳ live",
   "date": "2026-12-04",
   "by": "owner",

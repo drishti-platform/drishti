@@ -1,5 +1,4 @@
 [
  "controls:input:password | Password | True | False | False | ",
- "controls:input:text | User | True | False | False | ",
  "links:/ |  | "
 ]

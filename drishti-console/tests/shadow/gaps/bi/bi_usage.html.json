@@ -3,8 +3,5 @@
  "a11y-landmark:navigation | Administration",
  "actions:duckdb · live tables, transforms, limits and connector pools | False | ",
  "texts:0.0 %",
- "texts:Layers",
- "texts:Model or dataset",
- "texts:Questions by model or dataset",
- "texts:Rows on average"
+ "texts:Questions by model or dataset"
 ]

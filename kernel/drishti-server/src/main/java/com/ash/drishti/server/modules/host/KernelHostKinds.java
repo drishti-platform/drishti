@@ -39,11 +39,30 @@ public class KernelHostKinds {
     /** Where the kernel declares its host kinds. */
     static final String RESOURCE = "META-INF/drishti/kernel-host-kinds.yaml";
 
-    private final List<Runnable> leave = new ArrayList<>();
+    /** The kinds are the process's, and two servers can share one process (a test's two contexts): the first joins them, the last takes them out. */
+    private static final Object LOCK = new Object();
+    private static final List<Runnable> LEAVE = new ArrayList<>();
+    private static int users;
+
+    private boolean joined;
 
     /** The kinds joining the profile; a file that is not found or a manifest Core refuses stops the start (a defect of the product). */
     @PostConstruct
     void join() {
+        synchronized (LOCK) {
+            if (users++ == 0) {
+                try {
+                    register();
+                } catch (RuntimeException e) {
+                    users--;
+                    throw e;
+                }
+            }
+            joined = true;
+        }
+    }
+
+    private static void register() {
         try (InputStream in = KernelHostKinds.class.getClassLoader().getResourceAsStream(RESOURCE)) {
             if (in == null) {
                 throw new IllegalStateException(RESOURCE + " is missing from the server");
@@ -53,7 +72,7 @@ public class KernelHostKinds {
                 String kind = String.valueOf(k.get("kind"));
                 byGroup.computeIfAbsent(kind.substring(0, Math.max(0, kind.indexOf('.'))), g -> new ArrayList<>()).add(k);
             }
-            byGroup.forEach((group, kinds) -> leave.add(DrishtiRachana.addHostKinds(group, kinds)));
+            byGroup.forEach((group, kinds) -> LEAVE.add(DrishtiRachana.addHostKinds(group, kinds)));
         } catch (IOException e) {
             throw new UncheckedIOException(RESOURCE + " does not read", e);
         }
@@ -62,7 +81,15 @@ public class KernelHostKinds {
     /** The kinds leave with the server. */
     @PreDestroy
     void leave() {
-        leave.forEach(Runnable::run);
-        leave.clear();
+        synchronized (LOCK) {
+            if (!joined) {
+                return;
+            }
+            joined = false;
+            if (--users == 0) {
+                LEAVE.forEach(Runnable::run);
+                LEAVE.clear();
+            }
+        }
     }
 }

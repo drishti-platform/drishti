@@ -258,7 +258,7 @@ class ViewModelSchemaTest {
     static final class Check {
 
         private static final Set<String> KNOWN = Set.of("$schema", "$id", "title", "description", "$ref", "$defs", "type", "properties",
-                "required", "additionalProperties", "items", "enum", "const", "anyOf", "allOf", "if", "then", "format");
+                "required", "additionalProperties", "items", "enum", "const", "anyOf", "allOf", "if", "then", "format", "x-since");     // x-since: the contract that brought a member (an annotation)
         private final JsonNode root;
         private final List<String> errors;
 

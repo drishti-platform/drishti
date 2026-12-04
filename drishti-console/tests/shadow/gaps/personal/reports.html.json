@@ -3,8 +3,6 @@
  "a11y-heading:h3 Your reports and subscriptions",
  "a11y-landmark:navigation | Reports",
  "controls:input:checkbox | Active | False | False | True | ",
- "controls:input:text | Name | True | False | False | ",
- "controls:input:text | Search | True | False | False | ",
  "controls:input:text | When | True | False | False | business-days 18:30",
  "links:#subscriptions |  | ",
  "links:/alerts#measure |  | ",

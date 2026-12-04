@@ -1,10 +1,6 @@
 [
  "a11y-landmark:navigation | Administration",
- "a11y-landmark:search | ",
  "actions:Filter | False | ",
  "texts:Actions",
- "texts:Created",
- "texts:Filter",
- "texts:Size",
- "texts:Updated"
+ "texts:Filter"
 ]

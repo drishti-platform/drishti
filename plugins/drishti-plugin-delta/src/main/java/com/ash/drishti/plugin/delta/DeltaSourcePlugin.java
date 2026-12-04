@@ -191,8 +191,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
     private volatile java.util.concurrent.ScheduledFuture<?> diskDocsRetry;
     /** The periodic reindex: cancelled at close, so a stopped connector reads nothing and logs nothing (QA2-23). */
     private volatile java.util.concurrent.ScheduledFuture<?> reindexTask;
-    /** The start's background warm-up of recent dates: its thread, its end, and whether a purge told it to stop. */
-    private volatile Thread warmThread;
+    /** The start's background warm-up of recent dates: its end, and whether a purge told it to stop. */
     private volatile java.util.concurrent.CountDownLatch warmDone;
     private volatile boolean warmStopped;
     /** Seconds between attempts to open a document cache found locked (tests shorten it). */
@@ -389,7 +388,6 @@ public final class DeltaSourcePlugin implements SourcePlugin {
             java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
             warmDone = done;
             loaders.execute(() -> {                                // in the background: start does not wait for it
-                warmThread = Thread.currentThread();
                 try {
                     warmRecentDates(warm);
                 } finally {
@@ -1536,7 +1534,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
     }
 
     /**
-     * Ends the start's warm-up of recent dates and waits for it to leave: a warm-up that was reading while the caches were purged would
+     * Asks the start's warm-up of recent dates to stop (it checks between tables and dates) and waits for it to leave: a warm-up that was reading while the caches were purged would
      * put what it read (the files as they were) back into them, and the next read would not see the files as they are now.
      */
     private void stopWarming() {
@@ -1545,11 +1543,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         if (done == null || done.getCount() == 0) {
             return;
         }
-        Thread t = warmThread;
-        if (t != null) {
-            t.interrupt();
-        }
-        try {
+        try {                                                    // no interrupt: it would fail the read in flight and be recorded as an unreadable table
             done.await(10, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

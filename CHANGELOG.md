@@ -15,6 +15,13 @@
 -->
 # Changelog
 
+## 2.9.11.i9d (unreleased)
+
+- Renderer parity: the gaps between the console's panel macros and the client painter are measured and written down
+  (`docs/plans/RENDERER_PARITY_GAPS.md`, 27 rows); the parity read takes each panel's body words and outside links, and four gaps
+  (denied reasons, compute progress, failed-computation words, external links) are tracked by an exact test. The painter itself is Drishti
+  Elements' and is changed in its own repository.
+
 ## 2.9.11.i9c (unreleased)
 
 

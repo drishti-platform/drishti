@@ -17,6 +17,11 @@
 
 ## 2.9.11.i9c (unreleased)
 
+### VaR engine date fallback on every route, no venv in tests (i9c/parity)
+
+- Every engine VaR route (headline, path, history, contributions, what-if, tree) answers a date whose inputs are not one run (DRS-5203) from the date before, as the in-tree route does: ONE helper (`VarController.onHostDate`) in place of the headline-only fallback; the headline keeps the host's reason in `warnings`, the other routes answer the earlier date as in-tree. A host-scoped refusal inside a route takes the same way. `VarEngineInconsistentDateTest` covers each route and the engine/in-tree parity.
+- `EnvironmentTest` makes no virtual environment: the owner's interpreter is the one he configures (`DRISHTI_PYTHON` or `-Ddrishti.compute.test.python`), the test skips with its reason when none is set; `tools/test_no_venv.py` no longer lists it as a harness exception.
+
 ### VaR engine path: one date for the host's parts (i9c/fix1)
 
 - **The engine path never lists one date's positions against another date's index**: when the host refuses a date's inputs (`DRS-5203`) and answers from the day before, the engine path's parts (positions, trades, terms, contributions by part) are refused with the host's own reason (`DRS-5203`, both dates named) instead of looking the day before's keys up in the engine's index of the date asked (a position matured in between was reported as `DRS-1022` "the engine has no position"). `VarEngineHeadline.hostScoped`; `VarEngineHostDateTest`.

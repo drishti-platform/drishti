@@ -18,6 +18,8 @@
 ## 2.9.11.i9c (unreleased)
 
 
+- Fix lane 3 (drill 2 non-core reds): the BI theme Studio test makes its theme in its own review-free workspace (the New route picks the first shared workspace, which on the shared lane stack could require review and answer "Proposed for review"); the records grid refits when fonts and the page's height settle (`drishti_records.js`: `document.fonts.ready`, `load`, a ResizeObserver), so the trades and curves search pages no longer vary in height with the draw's timing (the visual snapshots flaked by 1.3 to 1.8%).
+
 - Test bars and fixes for drill 2: SIMM engine p50 ceiling 45 ms (owner 2026-12-04, was 40; quiet 31-38 ms; speed work in i9d); api sweep passes only a 503 carrying DRS-5062 as refused; board designer test picks through a locator; release notes name the Risk 0.2.3 pair.
 ### Official VaR readers see the capture's commit at once (i9c/fix2)
 

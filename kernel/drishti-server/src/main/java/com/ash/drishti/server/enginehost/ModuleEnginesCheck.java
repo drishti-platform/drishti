@@ -14,7 +14,6 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 package com.ash.drishti.server.enginehost;
-package com.ash.drishti.server.enginehost;
 
 import com.ash.drishti.enginehost.EngineHost;
 import com.ash.drishti.enginehost.HostedEngine;

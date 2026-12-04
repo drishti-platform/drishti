@@ -13,7 +13,6 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
-# SIMM guide: ISDA SIMM initial margin per netting set, collect and post
 # GenUI guide: ask in words, get a screen built from reviewed parts
 
 > Commands: Linux and macOS `python3 tools/drishti.py X`; Windows `py -3.13 tools\drishti.py X` (same arguments). The calls below are `curl` against

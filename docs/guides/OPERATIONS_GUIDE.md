@@ -108,7 +108,7 @@ From a clean platform folder the install takes about 30 minutes on a laptop (the
 | The offline wheel pack | the release's (`drishti-wheels-*.zip`), unzipped into `~/drishti-wheels` (Windows `%USERPROFILE%\drishti-wheels`) | you install the libraries from it into the Python you run Drishti with with two pip commands (`requirements.txt`, then `config/compute/locks/python.lock`; [DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)), with no package index; `setup` only checks them | `python tools/drishti.py setup --check` |
 | git | any | downloads the code | `git --version` |
 | Docker | optional | containers, the PostgreSQL/Kafka/Aerospike extras, some tests | `docker --version` |
-| Disk | a few GB, plus the lakes (the demo lakes: 3.4 GB), each Kafka disk cache (up to `disk-cache.max-gb`, 10 GB) and each ActiveMQ or RabbitMQ state store (`state.max-gb`, 10 GB; plan about twice that, on an SSD) | | |
+| Disk | a few GB, plus the lakes (the demo lakes: 4.2 GB), each Kafka disk cache (up to `disk-cache.max-gb`, 10 GB) and each ActiveMQ or RabbitMQ state store (`state.max-gb`, 10 GB; plan about twice that, on an SSD) | | |
 | Memory | 2 GB of heap for the samples, 4 GB for the demo lakes; [section 14](#14-memory-caches-and-capacity) says what grows | | |
 
 On Ubuntu or Debian:
@@ -125,7 +125,7 @@ the repository has its own (`./mvnw`, Maven 3.9.12).
 
 ### 2.2 Download and build the server
 
-Drishti builds on the products (tools, Rachana, Lake), so a clone of `drishti` alone is not enough. Get the whole platform (the source zip, or
+Drishti builds on the products (tools, Rachana, Lake and the engine API) and copies the engine JARs of Drishti Engines and Drishti Risk into `lib/engines`, so a clone of `drishti` alone is not enough. Get the whole platform (the source zip, or
 `clone_all.py --release <release>`) and build it as [QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md) sections 1 and 2 say (the one home). Then, in the platform folder
 and in the `drishti` folder:
 
@@ -184,7 +184,7 @@ its Windows form, the Java loader (`--engine java`) and the output to expect:
 python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake demo --engine java
 ```
 
-Measured: about 15 minutes and 3.4 GB for sixty days. What it does:
+Measured: about 15 minutes and 4.2 GB for sixty days. What it does:
 
 - **Sixty business days ending on today's business date** (New York; on a weekend or holiday the day before): the test data's own days
   are moved, with the documents' own dates (`AS_OF`, `VALUATION_DATE`, `RUN_DATE`, `SOURCE_UPDATE_TIME`), so every page opens on data.
@@ -946,9 +946,11 @@ and secrets and embedded applications declared in configuration; Python and Java
 
 #### Engine JARs: where they live, upgrade and rollback
 
-Drishti Risk's two engines (`market-risk` and `ccr`) are two JARs in the release's engine lib folder, `releases/<version>/lib/engines`
-(`<home>/lib/engines` on a single machine; `drishti.engine-lib.path`). A release carries the pair it was tested with, so installing a release
-installs its engines. **Upgrade**: the release switch of [section 11](#11-upgrade-and-rollback) of the production guide moves the engine JARs with
+The release carries **seven engine JARs** in its engine lib folder, `releases/<version>/lib/engines`
+(`<home>/lib/engines` on a single machine; `drishti.engine-lib.path`): Drishti Risk's `market-risk` and `ccr` (a pair of one version: two JARs for one
+engine block it, `ENG-1006`) and the five platform engines of Drishti Engines: `capacity`, `genomics-workbench`, `indicators`, `query` and `python`. A release carries the
+set it was tested with, so installing a release installs its engines. Each engine has its own `config/engines/<engine>.yaml` and switch (Admin → Engines);
+`query` is shipped switched off, and `python` follows `compute.enabled` (off as shipped). **Upgrade**: the release switch of [section 11](#11-upgrade-and-rollback) of the production guide moves the engine JARs with
 the release; an engine JAR is read at start only, so a node picks up a new one at its next start. **Rollback**: switch the release link back (the
 previous release's JARs come with it). VaR, exposure and SIMM are answered by the engines (the routes below). A JAR copied into `lib/ext` is not loaded; Admin → Health says where it belongs. Check an
 installation: Admin → Engines shows each engine's JAR, state and card (sessions, prepared dates, the linear algebra in use and why).
@@ -964,6 +966,10 @@ installation: Admin → Engines shows each engine's JAR, state and card (session
 - **Linear algebra.** `linear-algebra: auto|java` in `config/engines/market-risk.yaml` (set from `drishti.native.blas.mode`) is bound once
   per engine instance at start: `auto` uses the server's OpenBLAS and falls back to Java when it does not load (reason on the engine's
   card); `java` never loads it. The two give the same figures.
+- **Python worker processes have one cap.** `drishti.python-workers-max` (64; 0: none) covers every compute pool, every hosted engine and the pivot
+  functions: a set that does not fit is cut down to what is left, and one with nothing left is off in words (`ENG-7001`, naming the setting).
+- **An engine's ask runs on a thread of its own instance** and the caller leaves at its deadline (`ENG-5011`); `limits.stuck-requests` (default 2)
+  asks that did not stop after cancel and interrupt quarantine the engine (`ENG-5026`); a full ask pool is `ENG-5001`. Admin → Engines shows the state.
 - **A disagreement is a fault.** When what the engine reads and what the host's store holds differ (a record count, a figure, a row the host
   shows and the engine hides), the answer is `ENGINE_BLOCKED` in words; it is never one of the in-tree shapes below.
 
@@ -981,7 +987,11 @@ Four settings choose who answers; each is `engine` as shipped (Drishti Risk's `m
 - **Rollback is per family and needs a restart, no JAR change:** set the variable to `in-tree` in the unit's environment file
   and restart the node; unset it to return to the engine. Both paths give the same figure to the last bit.
 - **One call on the other path:** `?path=in-tree` or `?path=engine` on a risk route (VaR, exposure, SIMM routes; not the consumers setting, which has no per-request path).
-  Use it to compare the two on one server; `GET /api/v1/risk/var/status` states the route in force.
+  Use it to compare the two on one server; an answer from the engine carries `"path":"engine"` (`GET /api/v1/risk/var/scope?scope=BANK`), and one from the module's code carries no `path` field.
+- **The engine path answers one date.** The host's parts (positions, trades, terms, contributions) and the engine's figures are of the same date and the
+  same scenario set. A date whose P&L vectors are of more than one scenario set or run is refused by the engine (`ENG-3006`, both sets named) and by the host in
+  words (`DRS-5203`); every engine VaR route (headline, path, history, contributions, what-if, tree) then answers the newest date before it, as the in-tree route does, and the
+  headline says why in `warnings`. A part of the earlier date asked of the date refused is `DRS-5203` with both dates named. The fix is upstream: load the date's vectors as one run of one declared scenario set.
 - **Answered in-tree on either route, by design:** the few shapes the engine cannot read because the host's own store holds them (no official
   VaR record yet, a synthetic demo history, records published before contract 1.6, official records of a currency other than USD); the
   response is the same as on any other call.
@@ -3597,6 +3607,7 @@ codes whose cause or fix needs more than the meaning.
 | `DRS-4020` | BI with AI: the model's answer could not be used (a draft that failed the report check after one repair, or not a query): say it more plainly, name the measure, or use a stronger model (`drishti.bi.ai.model`) ([GOVERNANCE_AND_AI.md](bi/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)) |
 | `DRS-4021` | history queries: more business days than `max-days`: narrow it with `FROM … TO …` |
 | `DRS-5003` | raised by the console only: it cannot reach the server, a live stream was refused, or a browser is over its live-subscription limit ([21.3](#213-the-console-and-the-server)) |
+| `DRS-5203` | the date's inputs are not one run (more than one scenario set or batch): the answer is the newest date before it, with this reason in the warnings; a part of the date refused names both dates. Load the date as one run |
 | `DRS-5201` | a row of the date's P&L vectors was rejected (wrong length, a null or NaN, not USD): the provenance lists the trade and the reason; fix it upstream and reload the date |
 | `DRS-5204` | a VaR date cannot be built for room (the mapped tier's disk under the guard, or the heap tier's `drishti.var.memory-budget-mb`); remembered with `Retry-After`: [21.7](#217-large-books-timeouts-grouped-pages-and-caches) |
 | `DRS-5208` | a PV record does not say what it is: add `VALUE_TYPE`, `GRAIN`, the id, `CURRENCY` and `SOURCE_SYSTEM` at the source, or `drishti.py var convert FILE --set ...`; if every record of a date is refused, check the connector's layout promotes those columns |

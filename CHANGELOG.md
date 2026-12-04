@@ -21,6 +21,8 @@
 
 - Drishti Risk 0.2.3, Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Rachana 1.4.2, Lake 0.9.3; Elements 3.5.1 unchanged.
 
+- Guides checked against the released i9c: the deployment and QA guide (Lake wheel 0.9.3, the seven engines, the engine date rules and `DRS-5203`, GenUI setup and its token, the figures of a lake built today), the developer quickstart and guide (the eight repositories, install order with Drishti Engines, the seven modules), the engine developer guide (engine API 0.1.3), the IDE guide and the operations guide (seven engine JARs, worker cap, ask watchdog); the PDFs regenerated.
+
 
 - Fix lane 3 (drill 2 non-core reds): the BI theme Studio test makes its theme in its own review-free workspace (the New route picks the first shared workspace, which on the shared lane stack could require review and answer "Proposed for review"); the records grid refits when fonts and the page's height settle (`drishti_records.js`: `document.fonts.ready`, `load`, a ResizeObserver), so the trades and curves search pages no longer vary in height with the draw's timing (the visual snapshots flaked by 1.3 to 1.8%).
 

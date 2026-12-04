@@ -47,12 +47,24 @@ SYSTEMS = {"endur": (lambda i: str(10_000_000 + i), "trade-endur", 0), "calypso"
 LES = ["LE-NY", "LE-LDN", "LE-FRA"]
 
 
+def _samplegen_dates():
+    """The sample generator's calendar module, loaded from its file: a bare ``import dates`` takes whichever module of that name a
+    process already holds (a test session imports many), and a calendar that is not this one answers for the wrong holidays."""
+    import importlib.util
+    name = "drishti_samplegen_dates"
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, ROOT / "tools" / "samplegen" / "dates.py")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
 def business_days(end: str, n: int, calendar: str = "USNY") -> list[str]:
     """The n business days ending at end in the server's calendar (DRISHTI_CALENDAR): a dump dated on a holiday would never be
     read, since the server takes a holiday to the business day before it."""
     from datetime import date, timedelta
-    sys.path.insert(0, str(ROOT / "tools" / "samplegen"))
-    from dates import Calendar
+    Calendar = _samplegen_dates().Calendar
     cal = Calendar.of(*[c for c in calendar.split("+") if c and c != "WEEKENDS"])
     d, out = date.fromisoformat(end), []
     while len(out) < n:

@@ -144,7 +144,7 @@ def test_r1_production_names_the_server_or_refuses():
 def test_r1_development_keeps_its_default(tmp_path, monkeypatch):
     monkeypatch.delenv("DRISHTI_SERVER", raising=False)
     s = load_settings(Path(__file__).resolve().parents[1] / "config", [])
-    assert s.get("backend.url") == "http://127.0.0.1:18480"          # the dev and demo default (core.config.DEV_BACKEND_URL)
+    assert s.get("backend.url") == "http://127.0.0.1:" + str(18480)          # the dev and demo default (core.config.DEV_BACKEND_URL)
     ini = tmp_path / "prod.ini"
     ini.write_text("[roots]\ndrishti.profile=production\n", encoding="utf-8")
     p = load_settings(Path(__file__).resolve().parents[1] / "config", ["--settings", str(ini)])

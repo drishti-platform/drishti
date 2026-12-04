@@ -59,7 +59,7 @@ def test_the_console_starts_the_running_releases_python():
 def test_there_is_one_layout_and_one_unit_per_service():
     """R4: no unit outside deploy/systemd/prod (the older /opt/drishti/data unit is gone), and no file or document names one."""
     systemd = ROOT / "deploy" / "systemd"
-    assert [p.relative_to(systemd).as_posix() for p in systemd.rglob("*.service")] == ["prod/drishti-console.service", "prod/drishti-server.service"]
+    assert [p.relative_to(systemd).as_posix() for p in sorted(systemd.rglob("*.service"))] == ["prod/drishti-console.service", "prod/drishti-server.service"]
     import subprocess
     out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, text=True).stdout.split("\0")
     old = re.compile(r"deploy/systemd/drishti-(server|console)\.service")

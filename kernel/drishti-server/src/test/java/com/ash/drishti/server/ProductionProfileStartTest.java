@@ -65,7 +65,9 @@ class ProductionProfileStartTest {
                 "--drishti.engine-lib.licence=" + root.resolve("prodprofile-licence.yaml"), "--drishti.access.dir=" + root.resolve("prodprofile-access"),
                 "--drishti.site.dir=" + root.resolve("prodprofile-site"), "--drishti.home=" + root.resolve("prodprofile-home"),
                 "--drishti.data.dir=" + root.resolve("prodprofile-data"), "--lake.var.official.root=" + root.resolve("prodprofile-official"),
-                "--lake.ccr.official.root=" + root.resolve("prodprofile-official"), "--drishti.identity.database-url=jdbc:postgresql://db.bank.internal:5432/drishti"));
+                "--lake.ccr.official.root=" + root.resolve("prodprofile-official"), "--drishti.identity.database-url=jdbc:sqlite:" + root.resolve("prodprofile-bare-identity/identity.db")));
+        // an extra replaces the base option of the same name (a repeated command-line option is read as its values joined by commas)
+        args.removeIf(a -> java.util.Arrays.stream(extra).anyMatch(x -> x.substring(0, x.indexOf('=') + 1).equals(a.substring(0, a.indexOf('=') + 1))));
         args.addAll(java.util.List.of(extra));
         org.springframework.boot.SpringApplication app = new org.springframework.boot.SpringApplication(Bare.class);
         app.setWebApplicationType(org.springframework.boot.WebApplicationType.NONE);

@@ -33,7 +33,11 @@ public final class WorkerCap {
     private final int cap;
     private int reserved;
 
-    /** @param cap the most worker processes at once on the node, over every set; 0: no cap */
+    /**
+     * A cap on the node's Python worker processes.
+     *
+     * @param cap the most worker processes at once on the node, over every set; 0: no cap
+     */
     public WorkerCap(int cap) {
         if (cap < 0) {
             throw new IllegalArgumentException("drishti.python-workers-max is 0 (no cap) or more, not " + cap);

@@ -38,19 +38,19 @@ final class GenUiFit {
     private static final Map<String, Set<String>> SYNONYMS = new HashMap<>();
     private static final Map<String, String> ABBREVIATIONS = Map.of("previous", "prev", "prior", "prev", "yesterday", "prev",
             "utilisation", "util", "utilization", "util", "amount", "amt", "number", "num", "quantity", "qty", "counterparty", "cpty",
-            "exposure", "exp");
+            "exposure", "exp");   // domain-strings: generic (column-name synonyms the fit matches on, any domain)
 
     static {
         syn("label", "name", "desk", "book", "region", "counterparty", "cpty", "sector", "group", "category", "scenario", "limitname");
         syn("name", "label", "desk", "book", "counterparty", "cpty", "limitname", "instrument", "issuer", "entity");
-        syn("value", "amount", "amt", "pnl", "exposure", "var", "mtm", "notional", "usd", "total");
-        syn("used", "usage", "utilisation", "utilization", "usedamt", "current", "exposure");
+        syn("value", "amount", "amt", "pnl", "exposure", "var", "mtm", "notional", "usd", "total");   // domain-strings: generic (column-name synonyms the fit matches on, any domain)
+        syn("used", "usage", "utilisation", "utilization", "usedamt", "current", "exposure");   // domain-strings: generic (column-name synonyms the fit matches on, any domain)
         syn("limit", "lim", "limitamt", "cap", "max");
         syn("date", "day", "asof", "businessdate", "cob", "valuedate", "dt");
         syn("pnl", "profit", "pl", "profitloss", "dailypnl");
-        syn("exposure", "ead", "mtm", "exp", "exposureusd");
+        syn("exposure", "ead", "mtm", "exp", "exposureusd");   // domain-strings: generic (column-name synonyms the fit matches on, any domain)
         syn("group", "sector", "industry", "country", "region", "desk");
-        syn("var", "valueatrisk", "var99", "var95");
+        syn("var", "valueatrisk", "var99", "var95");   // domain-strings: generic (column-name synonyms the fit matches on, any domain)
         syn("es", "expectedshortfall", "cvar", "es975");
         syn("headline", "title", "subject", "heading", "summary", "topic");
         syn("source", "publisher", "provider", "origin", "outlet", "agency", "author");

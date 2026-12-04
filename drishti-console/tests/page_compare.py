@@ -1,0 +1,175 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+
+"""Step 3 of the shadow-render harness (i9d lane D1; design section 4): COMPARE. ``EXTRACT_JS`` reads one drawn page, whichever side drew
+it (the console's Jinja HTML or the client painter), into the parts that are compared, never pixels:
+
+  title     the first heading of the page's content
+  texts     every visible text, one per text node
+  links     address, target and rel of every link
+  controls  every form control: kind, label, required, disabled, checked, value
+  actions   every button: label, disabled, the confirmation it asks
+  states    the words of status and alert regions, and the role they sit in
+  a11y      landmarks (role, name) and the heading outline (level, text)
+
+``diff(jinja, shadow)`` is pure Python: what the Jinja page shows that the shadow does not, as a sorted list of gap ids
+``<part>:<what>``. ``NORMALISE`` names the intended differences that are removed before comparing (each with its reason).
+
+The gap sets are exact per family and page (``shadow/gaps/<family>/<page>.json``, an absent file is the empty set): a new difference
+fails, a gap that closed fails until it is removed. ``shadow/accepted.json`` holds the gaps the owner accepted, each with a date and a
+reason; the drill is refused while a gap is open and not accepted (``open_gaps``)."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent / "shadow"
+GAPS = HERE / "gaps"
+ACCEPTED = HERE / "accepted.json"
+PARTS = ("title", "texts", "links", "controls", "actions", "states", "a11y")
+
+EXTRACT_JS = """
+async (scopeSel) => {
+  const host = document.querySelector('#host');
+  const scope = host ? (host.shadowRoot || host) : null;
+  const painted = !!(scope && scope.querySelector('.dv-view'));
+  const root = painted ? scope.querySelector('.dv-view') : document.querySelector(scopeSel || 'body > .view') || document.body;
+  const vis = (el) => el.checkVisibility ? el.checkVisibility() : !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+  const norm = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
+  const attr = (el, n) => el.getAttribute(n);
+  const labelOf = (el) => {
+    const byFor = el.id && root.querySelector('label[for="' + CSS.escape(el.id) + '"]');
+    const wrap = el.closest('label');
+    const ids = (attr(el, 'aria-labelledby') || '').split(/\\s+/).filter(Boolean).map((i) => { const t = root.querySelector('#' + CSS.escape(i)); return t ? t.textContent : ''; }).join(' ');
+    return norm(attr(el, 'aria-label') || ids || (byFor && byFor.textContent) || (wrap && wrap.textContent) || attr(el, 'placeholder') || attr(el, 'title') || el.textContent);
+  };
+  const texts = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const p = n.parentElement;
+    if (!p || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(p.tagName) || !vis(p)) { continue; }
+    const t = norm(n.textContent);
+    if (t) { texts.push(t); }
+  }
+  const links = [...root.querySelectorAll('a[href]')].filter(vis).map((a) => [a.getAttribute('href'), a.getAttribute('target') || '', (a.getAttribute('rel') || '').split(/\\s+/).filter(Boolean).sort().join(' ')]);
+  const controls = [...root.querySelectorAll('input:not([type=hidden]), select, textarea')].filter(vis).map((c) => {
+    const kind = c.tagName === 'INPUT' ? 'input:' + (c.type || 'text') : c.tagName.toLowerCase();
+    const value = c.tagName === 'SELECT' ? norm((c.selectedOptions[0] || {}).textContent) : (c.type === 'checkbox' || c.type === 'radio') ? '' : c.value;
+    return [kind, labelOf(c), !!c.required, !!c.disabled, !!c.checked, value];
+  });
+  const actions = [...root.querySelectorAll('button, [role=button], summary')].filter(vis).map((b) =>
+    [norm(attr(b, 'aria-label') || b.textContent || attr(b, 'title')), !!b.disabled || attr(b, 'aria-disabled') === 'true', attr(b, 'data-confirm') || '']);
+  const states = [...root.querySelectorAll('[role=status], [role=alert], [aria-live], .alert, .asof-banner')].filter(vis)
+    .map((s) => [attr(s, 'role') || (attr(s, 'aria-live') ? 'live' : 'alert-box'), norm(s.textContent)]).filter((s) => s[1]);
+  const landmarkTag = { MAIN: 'main', NAV: 'navigation', ASIDE: 'complementary', HEADER: 'banner', FOOTER: 'contentinfo', FORM: 'form', SECTION: 'region' };
+  const landmarks = [...root.querySelectorAll('main, nav, aside, header, footer, form, section[aria-label], [role=main], [role=navigation], [role=complementary], [role=region], [role=search]')]
+    .filter(vis).map((l) => [attr(l, 'role') || landmarkTag[l.tagName], norm(attr(l, 'aria-label') || (attr(l, 'aria-labelledby') && (root.querySelector('#' + CSS.escape(attr(l, 'aria-labelledby'))) || {}).textContent) || '')]);
+  const headings = [...root.querySelectorAll('h1, h2, h3, h4, h5, h6, [role=heading]')].filter(vis).map((h) =>
+    [h.tagName.match(/^H([1-6])$/) ? Number(h.tagName[1]) : Number(attr(h, 'aria-level') || 2), norm(h.textContent)]).filter((h) => h[1]);
+  const title = headings.length ? headings[0][1] : '';
+  const se = document.scrollingElement;
+  return { painted, title, texts, links, controls, actions, states, a11y: { landmarks, headings }, overflow: se.scrollWidth - window.innerWidth, csp: window.__csp || [] };
+}
+"""
+
+CHROME_TEXTS = {"?", "—", "–", "-"}
+DRILL = re.compile(r"\s*\d+ ▸$")
+INACTIVE = re.compile(r" not active$")
+
+#: intended differences, removed from the Jinja side before comparing; each with its reason (the same names as the panel parity suite)
+NORMALISE = {
+    "console-chrome": "a one-character text of the console's own affordances (its help '?'), and the dash of an empty cell: the painter prints a dash itself",
+    "drill-count": "a drill-down row's count of children ('2 ▸'): the console's affordance; the painter opens the row by a click",
+    "inactive-words": "an inactive cell: the console adds the words 'not active' for a screen reader, the painter says it with the tone",
+}
+
+
+def normalise_text(t: str) -> str | None:
+    """A Jinja-side text as compared (None: dropped as chrome)."""
+    t = INACTIVE.sub("", DRILL.sub("", t))
+    return None if t in CHROME_TEXTS else t
+
+
+def _key(item) -> str:
+    return " | ".join(str(x) for x in item) if isinstance(item, (list, tuple)) else str(item)
+
+
+def diff(jinja: dict, shadow: dict) -> list[str]:
+    """What the Jinja page shows that the shadow does not: sorted gap ids ``<part>:<what>`` (empty when the shadow shows everything)."""
+    gaps: list[str] = []
+    whole = " ".join(shadow["texts"]).lower()
+    if jinja["title"] and jinja["title"].lower() not in whole:
+        gaps.append(f"title:{jinja['title'][:80]}")
+    elif jinja["title"] and shadow["title"].lower() != jinja["title"].lower():
+        gaps.append(f"title-place:{jinja['title'][:80]}")
+    for t in dict.fromkeys(filter(None, (normalise_text(t) for t in jinja["texts"]))):
+        if t.lower() not in whole:
+            gaps.append(f"texts:{t[:100]}")
+    for part in ("links", "controls", "actions"):
+        have = {tuple(x) for x in shadow[part]}
+        for item in dict.fromkeys(tuple(x) for x in jinja[part]):
+            if item not in have:
+                gaps.append(f"{part}:{_key(item)[:140]}")
+    sh_states = {tuple(x) for x in shadow["states"]}
+    for role, words in dict.fromkeys(tuple(x) for x in jinja["states"]):
+        if words.lower() not in whole:
+            gaps.append(f"states:{words[:100]}")
+        elif not any(r in ("status", "alert", "live") and words.lower() in w.lower() for r, w in sh_states):
+            gaps.append(f"states-role:{role} | {words[:100]}")
+    sh_land = {tuple(x) for x in shadow["a11y"]["landmarks"]}
+    for item in dict.fromkeys(tuple(x) for x in jinja["a11y"]["landmarks"]):
+        if item not in sh_land:
+            gaps.append(f"a11y-landmark:{_key(item)[:100]}")
+    sh_head = {(lv, t.lower()) for lv, t in shadow["a11y"]["headings"]}
+    for lv, t in dict.fromkeys(tuple(x) for x in jinja["a11y"]["headings"]):
+        if (lv, t.lower()) not in sh_head:
+            gaps.append(f"a11y-heading:h{lv} {t[:100]}")
+    return sorted(set(gaps))
+
+
+def _file(family: str, page: str) -> Path:
+    return GAPS / family / (re.sub(r"[^A-Za-z0-9_.-]", "_", page) + ".json")
+
+
+def known(family: str, page: str) -> list[str]:
+    """The listed gaps of a page (an absent file: none)."""
+    f = _file(family, page)
+    return sorted(json.loads(f.read_text(encoding="utf-8"))) if f.is_file() else []
+
+
+def record(family: str, page: str, gaps: list[str]) -> None:
+    """Writes a page's measured gaps (the record mode of the shadow test); an empty set removes the file."""
+    f = _file(family, page)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    if gaps:
+        f.write_text(json.dumps(sorted(gaps), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    elif f.is_file():
+        f.unlink()
+
+
+def accepted() -> list[dict]:
+    """The owner-accepted gaps: [{"family", "page", "gap", "date", "reason"}]."""
+    return json.loads(ACCEPTED.read_text(encoding="utf-8")) if ACCEPTED.is_file() else []
+
+
+def open_gaps() -> list[str]:
+    """Every listed gap of every page that is not owner-accepted: ``<family>/<page>: <gap>``. The drill is refused while this is not empty."""
+    ok = {(a["family"], a["page"], a["gap"]) for a in accepted()}
+    out = []
+    for f in sorted(GAPS.glob("*/*.json")):
+        fam, page = f.parent.name, f.stem
+        out += [f"{fam}/{page}: {g}" for g in json.loads(f.read_text(encoding="utf-8")) if (fam, page, g) not in ok]
+    return out

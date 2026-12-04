@@ -359,7 +359,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
         try {
             if (retry.policy().enabled()) {
                 for (String name : retry.due()) {
-                    retryOne(name);
+                    retryOne(name, false);
                 }
                 if (sweeps.incrementAndGet() % Math.max(1, retry.policy().initial().toSeconds()) == 0) {
                     watchHealth();
@@ -370,7 +370,13 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
         }
     }
 
-    private void retryOne(String name) {
+    /**
+     * One try of a failing connector. A lost one (running, its health DOWN) is looked at: back, it is cleared; still DOWN, it is started
+     * afresh every third look on the schedule, and at once when the try is asked for ({@code now}: Admin "Retry now", a kind written by
+     * this server). A lake connector opened before its table existed stays DOWN until it is started again, so a write's try that only
+     * looked left it DOWN until the third look (minutes later on the back-off) and its readers saw nothing of the commit meanwhile.
+     */
+    private void retryOne(String name, boolean now) {
         if (lost.contains(name)) {
             SourcePlugin p = plugins.get(name);
             com.ash.engine.Health h = p == null ? com.ash.engine.Health.down(java.time.Instant.now(), "not routed") : checks.bounded(name, p::health);
@@ -381,7 +387,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
             }
             int attempt = retry.status(name).map(com.ash.drishti.common.RetryTracker.Status::attempt).orElse(1);
             retry.failed(name, "connection lost: " + com.ash.drishti.api.lifecycle.HealthView.line(h), false);
-            if (attempt % 3 == 0 && applied.containsKey(name)) {          // still down after a few looks: start it afresh (it stays listed until it answers)
+            if ((now || attempt % 3 == 0) && applied.containsKey(name)) {   // still down after a few looks, or a try asked now: start it afresh (it stays listed until it answers)
                 applyLocked(name, applied.get(name));
             }
             return;
@@ -489,7 +495,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
         List<String> names = name == null ? new ArrayList<>(retry.statuses().keySet()) : retry.failing(name) ? List.of(name) : List.of();
         for (String n : names) {
             retry.retryNow(n);
-            retryOne(n);
+            retryOne(n, true);
         }
         return names.size();
     }

@@ -19,6 +19,14 @@
 
 
 - Test bars and fixes for drill 2: SIMM engine p50 ceiling 45 ms (owner 2026-12-04, was 40; quiet 31-38 ms; speed work in i9d); api sweep passes only a 503 carrying DRS-5062 as refused; board designer test picks through a locator; release notes name the Risk 0.2.3 pair.
+### Official VaR readers see the capture's commit at once (i9c/fix2)
+
+- **A lost results connector is started again when its kind is written**: `SourceRegistry.retryNow` (Admin "Retry now", and the official
+  capture's publish through `SourceRegistry.written`) starts a lost connector (running, health DOWN) afresh at once; before, only every third
+  scheduled look restarted it, so a `var-results` connector opened before the capture's first commit stayed DOWN for minutes, the market-risk
+  engine's `var-history` read no official record and the engine route's backtests were empty (drill 2: Home `home_backtest` with no rows,
+  `/var/backtesting` "Window 0 days"). Regression test `SourceRegistryRetryTest.aLostConnectorIsStartedAgainAtOnceWhenItsKindIsWrittenWhateverItsCountOfLooks`.
+
 ### VaR engine date fallback on every route, no venv in tests (i9c/parity)
 
 - Every engine VaR route (headline, path, history, contributions, what-if, tree) answers a date whose inputs are not one run (DRS-5203) from the date before, as the in-tree route does: ONE helper (`VarController.onHostDate`) in place of the headline-only fallback; the headline keeps the host's reason in `warnings`, the other routes answer the earlier date as in-tree. A host-scoped refusal inside a route takes the same way. `VarEngineInconsistentDateTest` covers each route and the engine/in-tree parity.

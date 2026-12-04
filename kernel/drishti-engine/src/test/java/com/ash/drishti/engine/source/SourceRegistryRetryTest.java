@@ -311,4 +311,66 @@ class SourceRegistryRetryTest {
             assertThat(r.written("var-official")).isEqualTo(1);                                       // holding it now: only refreshed
         }
     }
+
+    /**
+     * A lake-like connector that opens its table at start and says DOWN while it holds none (the Delta plugin's "no Delta tables under"):
+     * opened before the capture's commit, it stays DOWN until it is started again.
+     */
+    public static final class DownUntilReopened implements SourcePlugin {
+        private volatile boolean held;
+
+        public PluginManifest manifest() {
+            return new PluginManifest("down-until-reopened", "t", Set.of("var-official"), SourceCapabilities.FETCH_ONLY);
+        }
+
+        public void start(SourceContext c) {
+            held = java.nio.file.Files.isDirectory(java.nio.file.Path.of(c.setting("dir", "")));
+        }
+
+        public Optional<EntityDocument> fetch(EntityRef ref) {
+            return Optional.empty();
+        }
+
+        @Override
+        public boolean holdsNone(String kind) {
+            return !held;
+        }
+
+        @Override
+        public com.ash.engine.Health health() {
+            return held ? com.ash.engine.Health.up(java.time.Instant.now()) : com.ash.engine.Health.down(java.time.Instant.now(), "no Delta tables");
+        }
+    }
+
+    /**
+     * The drill of 2026-12-04 (i9c drill 2): var-results opened before the official capture's commit was listed as lost (DOWN), and the
+     * capture's write tried it at once (written -> retryNow) on a look that was not every third one: it was only looked at, stayed DOWN, and
+     * the market-risk engine's var-history read no official record (the Home backtest empty, the backtesting page "Window 0 days"). A try
+     * asked now starts a lost connector afresh, whatever its count of looks.
+     */
+    @Test
+    void aLostConnectorIsStartedAgainAtOnceWhenItsKindIsWrittenWhateverItsCountOfLooks(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp)
+            throws Exception {
+        java.nio.file.Path dir = tmp.resolve("risk-results").resolve("var-official");
+        var props = new SourcesProperties(Map.of(), null, Map.of("down-until-reopened", new SourcesProperties.PluginSettings(false, Map.of())),
+                Duration.ofSeconds(1), null, Map.of("var-results", new SourcesProperties.ConnectorSettings("down-until-reopened", true,
+                        List.of("var-official"), Map.of("dir", dir.toString()))), null, "off", null, Duration.ZERO);
+        RetryPolicy policy = new RetryPolicy(true, Duration.ofSeconds(3), 2.0, Duration.ofMinutes(5), 0, 3);   // health looked at every 3 s
+        try (SourceRegistry r = new SourceRegistry(List.of(new DownUntilReopened()), props, new JsonCodec(), policy)
+                .healthCalls(new com.ash.drishti.api.lifecycle.HealthCalls(Duration.ofSeconds(30)))) {
+            assertThat(r.plugin("var-results").orElseThrow().holdsNone("var-official")).isTrue();     // opened before the folder existed
+            for (int i = 0; i < 200 && r.retryStatus("var-results").isEmpty(); i++) {
+                Thread.sleep(25);
+            }
+            var lost = r.retryStatus("var-results").orElseThrow();
+            assertThat(lost.lastError()).contains("connection lost");
+            assertThat(lost.attempt() % 3).as("a look that is not every third one: the schedule alone would not start it again").isNotZero();
+            java.nio.file.Files.createDirectories(dir);
+            java.nio.file.Files.writeString(dir.resolve("part-0.jsonl"), "{}\n");                     // the capture's commit
+            r.written("var-official");
+            assertThat(r.plugin("var-results").orElseThrow().holdsNone("var-official"))
+                    .as("started again by the write: it holds the table the capture just committed").isFalse();
+            assertThat(r.plugin("var-results").orElseThrow().health().state()).isEqualTo(com.ash.engine.Health.State.UP);
+        }
+    }
 }

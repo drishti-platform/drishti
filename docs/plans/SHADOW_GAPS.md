@@ -116,8 +116,8 @@ Every page family but the entity view is now a real level 1.4 Sutra under `drish
 (`shadow_compile.mjs`, `shadow_sutra.py`) over the captured context, drawn by the Elements painter (`headingLevel: 1`, the test route table in `render_harness.ROUTES`) and,
 for Admin and BI pages, inside the Elements `Shell` (the comparison reads the Shell's column, so section tabs and breadcrumb count; `page_compare.EXTRACT_JS`). The entity view's
 shadow is the ViewModel the console's Sutra produced, drawn by the console renderer with the host's `links.help` (Elements be0bbdc) through a test-served copy of `drishti_screen.js`.
-Gaps now: 577 (was 639 at Elements be0bbdc, 1,388 before the real shadows), measured against Elements d3be1a3 (the Shell, icon library, tree tools and the P1 to P7 fixes): admin 3,
-auth-embed 2, banking 4, bi 13, build-designer 340 (about 297 are owner-accepted tool surface), entity-view 165, genui 10, help 8, personal 16, shell 0, state-pages 9, terminal-lists 7;
+Gaps now: 578 (was 639 at Elements be0bbdc, 1,388 before the real shadows), measured against Elements 44d5783 (the Shell, icon library, tree tools and the P1 to P7 fixes): admin 3,
+auth-embed 2, banking 4, bi 13, build-designer 340 (about 297 are owner-accepted tool surface), entity-view 166, genui 10, help 8, personal 16, shell 0, state-pages 9, terminal-lists 7;
 302 accepted (six accepted gaps of the BI runs page closed and left the list).
 
 ### Real painter fixes (Elements draws it differently; another lane fixes them there)

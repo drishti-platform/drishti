@@ -24,7 +24,7 @@ import json
 import mimetypes
 import re
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from jinja2 import Environment, FileSystemLoader
 
@@ -51,7 +51,9 @@ def env(design_on: bool) -> Environment:
     """One environment per design_on value: a macro module keeps the globals it was first made with."""
     if design_on not in _envs:
         e = Environment(loader=FileSystemLoader(str(WEB / "templates")), extensions=["jinja2.ext.do"], autoescape=True)
-        e.globals.update(ASSET_V="", design_on=(lambda: design_on))
+        # the published link map at its default template (drishti.links.entity), as the console's app wires it (core/app.py entity_href)
+        e.globals.update(ASSET_V="", design_on=(lambda: design_on),
+                         entity_href=lambda kind, id_: "/v/" + quote(str(kind)) + "/" + quote(str(id_)) if kind and id_ not in (None, "") else None)
         half_up.install(e)
         list_value.install(e)                       # a list attribute's value as the console draws it
         base_path.install(e)                        # BASE and the filter u (core/base_path.py)
@@ -198,7 +200,7 @@ const q = new URLSearchParams(location.search);
 const vm = await (await fetch('/render-test/vm/' + q.get('case') + '.json')).json();
 const opts = JSON.parse(q.get('o') || '{}');
 const host = document.getElementById('host');
-window.__handle = render(host, vm, Object.assign({ tables: false, designOn: q.get('design') === '1', theme: q.get('theme') || 'inherit', links: { route: routeHref } }, opts));
+window.__handle = render(host, vm, Object.assign({ tables: false, designOn: q.get('design') === '1', theme: q.get('theme') || 'inherit', links: { route: routeHref }, entityHref: (l) => '/v/' + encodeURIComponent(l.kind) + '/' + String(l.id).split('/').map(encodeURIComponent).join('/') }, opts));   // the host's map: the default template
 await window.__handle.ready;
 window.__rendered = true;
 """ % LIB

@@ -60,19 +60,19 @@ window.Drishti.linkHref = function (link) {
 /* The one route table (Rachana contract 1.5): a RouteRef {route, args, target} as the console address it opens; null when Drishti has no
    such route or its arguments are missing. A Sutra names routes, never addresses: every painted page turns them into addresses here. */
 window.Drishti.ROUTES = Object.freeze({
-  board: function (a) { return a.id ? '/genui/boards/' + encodeURIComponent(a.id) : null; },
-  boards: function () { return '/genui/boards'; },
-  ask: function (a) { return '/genui/ask' + (a.q ? '?q=' + encodeURIComponent(a.q) : ''); },
-  command: function (a) { return a.q ? '/go?q=' + encodeURIComponent(a.q + ' <GO>') : null; },
-  search: function (a) { return '/search' + (a.q ? '?q=' + encodeURIComponent(a.q) : ''); },
-  home: function () { return '/home'; },
-  help: function (a) { return '/help' + (a.page ? '/' + encodeURIComponent(a.page) : ''); }
+  board: function (a) { return a.id ? drishti_url('/genui/boards/' + encodeURIComponent(a.id)) : null; },
+  boards: function () { return drishti_url('/genui/boards'); },
+  ask: function (a) { return drishti_url('/genui/ask' + (a.q ? '?q=' + encodeURIComponent(a.q) : '')); },
+  command: function (a) { return a.q ? drishti_url('/go?q=' + encodeURIComponent(a.q + ' <GO>')) : null; },
+  search: function (a) { return drishti_url('/search' + (a.q ? '?q=' + encodeURIComponent(a.q) : '')); },
+  home: function () { return drishti_url('/home'); },
+  help: function (a) { return drishti_url('/help' + (a.page ? '/' + encodeURIComponent(a.page) : '')); }
 });
 window.Drishti.routeHref = function (ref) {
   if (ref && ref.route === 'entity') { var ea = ref.args && typeof ref.args === 'object' ? ref.args : {}; return window.Drishti.entityHref(ea.kind, ea.id); }   /* an entity route is the published map's, not a console route */
   var make = ref && typeof ref.route === 'string' && Object.prototype.hasOwnProperty.call(window.Drishti.ROUTES, ref.route) ? window.Drishti.ROUTES[ref.route] : null;
   var to = make ? make(ref.args && typeof ref.args === 'object' ? ref.args : {}) : null;
-  return to ? drishti_url(to) : null;
+  return to || null;
 };
 /* The page's own arguments (Rachana level 1.4: args.<id>=<text> in the address), as a bind request carries them. */
 window.Drishti.pageArgs = function (search) {
@@ -110,7 +110,7 @@ window.Drishti.hostOptions = function (cfg) {
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() }, body: JSON.stringify({ trigger: sent.trigger, values: sent.values || {} }) })
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return r.ok ? b : refused(D.drsMessage(b, 'The form was not sent.')); }); });
       },
-      file: function () { return Promise.reject(new Error('Drishti keeps no file a form is given: load it where your data is loaded.')); }
+      file: function () { return Promise.reject(new Error('No file a form is given is kept: load it where your data is loaded.')); }
     },
     follow: function (handle) {
       handle.on('route', function (e) { var to = D.routeHref(e.detail && e.detail.route); if (to) { window.location.href = to; } });

@@ -31,7 +31,7 @@ const vm = require('vm'), fs = require('fs');
 const calls = [], went = [];
 const listeners = {};
 const location = { search: '?args.book=B1&other=x', origin: 'http://h', set href(v) { went.push(v); }, get href() { return 'http://h/x'; } };
-const document = { addEventListener() {}, dispatchEvent() {}, body: { classList: { contains() { return false; } } }, getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; }, documentElement: { getAttribute() { return null; }, hasAttribute() { return false; }, setAttribute() {} } };
+const document = { addEventListener() {}, dispatchEvent() {}, body: { classList: { contains() { return false; } } }, getElementById() { return null; }, querySelector(q) { return q.indexOf('drishti-links') >= 0 ? { getAttribute() { return JSON.stringify({ trade: '{base}/v/trade/{id}' }); } } : null; }, querySelectorAll() { return []; }, documentElement: { getAttribute() { return null; }, hasAttribute() { return false; }, setAttribute() {} } };
 const window = { location, document, history: { length: 1 } }; window.parent = window;
 const ctx = { window, document, URL, URLSearchParams, Promise, Object, JSON, encodeURIComponent, console, localStorage: { getItem() { return null; }, setItem() {} },
   drishti_url: (p) => '/base' + p, CustomEvent: function () {},

@@ -258,6 +258,14 @@ class BackendClient:
         q = {**q, **(controls or {}), **({"sutra": sutra} if sutra else {}), **({"design": design} if design else {})}
         return await self._send("POST", f"/views/{where}/events", ident, params=q, json=click, tokens=list(click.get("selections") or []))
 
+    async def view_form(self, kind: str, id_: str, ident, panel: str, sent: dict, controls: dict | None = None, sutra: str | None = None,
+                        design: str | None = None) -> dict:
+        """A form panel's submit or cancel (Rachana contract 1.5): ``{trigger, values}``, checked and run by the server as the reader; the one
+        FormAnswer back (outcome, problems, effects, the host's notice and the page it opens next)."""
+        where, q = entity_path(kind, id_)
+        q = {**q, **(controls or {}), **({"sutra": sutra} if sutra else {}), **({"design": design} if design else {})}
+        return await self._send("POST", f"/views/{where}/panels/{quote(panel, safe='')}/form", ident, params=q, json=sent)
+
     async def view_children(self, kind: str, id_: str, ident, panel: str, selections: list[str], controls: dict | None = None,
                             sutra: str | None = None, design: str | None = None) -> list:
         """The children of one panel of a Sutra Next screen, given the reader's selections (tokens), lazily (RACHANA_REFERENCE.md 8)."""

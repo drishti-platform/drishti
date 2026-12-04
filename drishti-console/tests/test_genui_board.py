@@ -187,6 +187,6 @@ def test_a_board_fires_no_event_and_host_run_stays_a_no_op():
     """GenUI gate L4: boards have no event route, so the wiring's raw-payload rule is out of reach of user-written Sutras."""
     from pathlib import Path
     js = (Path(__file__).resolve().parent.parent / "web/static/js/drishti_genui-board.js").read_text(encoding="utf-8")
-    assert "host: { run: function () {} }" in js
+    assert "D.hostOptions({})" in js and "actions" not in js.split("D.hostOptions(", 1)[1].split(")", 1)[0]   # no host action: run runs none
     for word in ("/events", "/fire", "fireEvent", "onEvent"):
         assert word not in js

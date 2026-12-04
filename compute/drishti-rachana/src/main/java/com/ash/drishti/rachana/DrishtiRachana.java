@@ -41,6 +41,8 @@ public final class DrishtiRachana {
      * contexts) that both start a module never provide its functions twice, and one stopping leaves the other's in place.
      */
     private static final Map<String, java.util.Deque<FunctionProvider>> MODULES = new LinkedHashMap<>();
+    /** The host kinds the started modules declare (Rachana level 1.4, SPEC 2.11.12: {@code bi.report}), by kind name; the newest declaration wins. */
+    private static final Map<String, com.ash.rachana.model.HostKind> HOST_KINDS = new LinkedHashMap<>();
     private static volatile RachanaOptions options = RachanaOptions.DEFAULTS;
     private static volatile Supplier<? extends Collection<String>> kinds = List::of;
     private static volatile Rachana current;
@@ -245,6 +247,44 @@ public final class DrishtiRachana {
         };
     }
 
+    /**
+     * A started module's host kinds join the {@code drishti} profile ({@code Profile.Builder.hostKind(HostKind.of(manifest))}, SPEC 2.11.12): each
+     * manifest is a kind's declaration ({@code kind: <module>.<name>}, label, options, events, alt, doc), checked by Core; a kind must be named
+     * after the module that declares it. The returned action takes them out again (a stop).
+     *
+     * @throws IllegalArgumentException a manifest Core refuses, or a kind not named {@code <module>.<name>}
+     */
+    public static Runnable addHostKinds(String module, List<? extends Map<String, ?>> manifests) {
+        List<com.ash.rachana.model.HostKind> kinds = new ArrayList<>();
+        for (Map<String, ?> m : manifests == null ? List.<Map<String, ?>>of() : manifests) {
+            com.ash.rachana.model.HostKind k = com.ash.rachana.model.HostKind.of(m);
+            if (!k.kind().startsWith(module + ".")) {
+                throw new IllegalArgumentException("module " + module + " declares host kind '" + k.kind() + "': a module's kinds are named " + module + ".<name>");
+            }
+            kinds.add(k);
+        }
+        if (kinds.isEmpty()) {
+            return () -> {};
+        }
+        synchronized (LOCK) {
+            kinds.forEach(k -> HOST_KINDS.put(k.kind(), k));
+            changed();
+        }
+        return () -> {
+            synchronized (LOCK) {
+                kinds.forEach(k -> HOST_KINDS.remove(k.kind(), k));
+                changed();
+            }
+        };
+    }
+
+    /** The host kinds the started modules declare, in the order they joined. */
+    public static List<com.ash.rachana.model.HostKind> hostKinds() {
+        synchronized (LOCK) {
+            return List.copyOf(HOST_KINDS.values());
+        }
+    }
+
     /** Registers what {@link LiveCompiler#follow} built, to be dropped at the next change of instance. */
     static void follow(LiveCompiler.Follower<?> f) {
         synchronized (LOCK) {
@@ -262,6 +302,7 @@ public final class DrishtiRachana {
     public static void reset() {
         synchronized (LOCK) {
             MODULES.clear();
+            HOST_KINDS.clear();
             OFF.clear();
             SERVED.clear();
             options = RachanaOptions.DEFAULTS;
@@ -329,10 +370,11 @@ public final class DrishtiRachana {
             providers.add(p);
         }
         MODULES.values().forEach(d -> providers.add(d.peek()));
-        Profile drishti = Entities.addTo(Profile.named("drishti"), () -> kinds.get(), BLOCKS)
+        Profile.Builder b = Entities.addTo(Profile.named("drishti"), () -> kinds.get(), BLOCKS)
                 .functions(providers.toArray(FunctionProvider[]::new))
-                .calendars(spec -> BusinessCalendar.of(spec))
-                .build();
+                .calendars(spec -> BusinessCalendar.of(spec));
+        HOST_KINDS.values().forEach(b::hostKind);                     // the modules' host kinds (level 1.4: a 1.3 host parses none of them)
+        Profile drishti = b.build();
         return Rachana.at(LEVEL, options, Profile.core(), drishti).libraries(libraries);   // the host names its level once; a Sutra uses fragments of its own level only
     }
 }

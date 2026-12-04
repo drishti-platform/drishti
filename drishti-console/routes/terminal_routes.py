@@ -510,6 +510,28 @@ async def view_event(request: Request, kind: str, id_: str):
                          "children": _children_html(request, kind, id_, r.get("children"))})
 
 
+@router.post("/v/{kind}/{id_:path}/form/{panel}")
+async def view_form(request: Request, kind: str, id_: str, panel: str):
+    """A form panel sent by the painter's ``host.post`` (Rachana contract 1.5): ``{trigger: submit|cancel, values}`` relayed to the server, which
+    checks it and runs its effects as the reader; the one FormAnswer comes back as it is (the painter shows the problems at their fields)."""
+    try:
+        body = await json_body(request, limit=65536)
+    except BodyError as e:
+        return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status)
+    body = body if isinstance(body, dict) else {}
+    trigger = str(body.get("trigger") or "")
+    values = body.get("values") if isinstance(body.get("values"), dict) else {}
+    if trigger not in ("submit", "cancel"):
+        return JSONResponse({"code": "DRS-5001", "detail": "a sent form names its trigger: submit or cancel"}, status_code=400)
+    try:
+        r = await request.app.state.backend.view_form(kind, id_, ident(request), panel, {"trigger": trigger, "values": values},
+                                                      controls=controls.of(request), sutra=request.query_params.get("sutra") or None,
+                                                      **(await designer_routes.design_kw(request, kind)))
+    except BackendError as e:
+        return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.page_status)
+    return JSONResponse(r)
+
+
 @router.get("/v/{kind}/{id_:path}/children/{panel}")
 async def view_children(request: Request, kind: str, id_: str, panel: str):
     """The children of one panel (``?sel=<token>`` for each selection held), as ready HTML: what the page asks for when a group shows

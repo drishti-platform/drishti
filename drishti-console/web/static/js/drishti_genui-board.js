@@ -93,7 +93,10 @@
       return Promise.resolve();
     }
     return D.elements.load('drishti-views').then(function () {
-      handle = D.elements.views.paint(boardHost, data.view, { shadow: false, header: 'full', density: 'comfortable', links: { href: href }, host: { run: function () {} } });
+      /* the host hooks (drishti_app.js hostOptions): routes through the one table; no host action (host.run runs none, gate L4), no form
+         sent, no file kept, overlays drawn as the board holds them */
+      var hooks = D.hostOptions({});
+      handle = hooks.follow(D.elements.views.paint(boardHost, data.view, { shadow: false, header: 'full', density: 'comfortable', links: hooks.links, host: hooks.host }));
       handle.on('link', function (e) { var to = href(e.detail && e.detail.link); if (to) { g.location.href = to; } });
       root.setAttribute('data-genui-state', 'drawn');
     });

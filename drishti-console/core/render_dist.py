@@ -142,4 +142,4 @@ def record_text(rec: dict) -> str:
 
 
 def versions() -> list[str]:
-    return sorted(p.name for p in ROOT.iterdir() if p.is_dir() and re.fullmatch(r"\d+\.\d+\.\d+", p.name)) if ROOT.exists() else []
+    return sorted(p.name for p in ROOT.iterdir() if p.is_dir() and re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?", p.name)) if ROOT.exists() else []

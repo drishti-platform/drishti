@@ -66,6 +66,9 @@ public class ViewEventController {
     /** A click: the panel, the event it fires, the row's place in the panel's data ({@code ev} of the row), earlier selections. */
     public record Click(String panel, String event, Integer row, List<String> selections) {}
 
+    /** A form panel sent by the painter's {@code host.post}: {@code submit} or {@code cancel} and the values entered (field id to value). */
+    public record Sent(String trigger, Map<String, Object> values) {}
+
     private final ViewPipeline pipeline;
     private final Entitlements entitlements;
     private final IdTokens tokens;
@@ -158,6 +161,23 @@ public class ViewEventController {
         out.put("children", r.children().stream().map(c -> children(principal, c)).toList());
         out.put("cleared", r.cleared());
         return out;
+    }
+
+    /**
+     * A form panel's submit or cancel (Rachana contract 1.5, SPEC 2.11.13): checked and its effects run by Core as the caller, on the view's
+     * screen; the one answer is Core's ({@code Submitted.answer(trigger)}) with Drishti's words and the page it opens next
+     * ({@code withHost(notice, go)}, {@code HostAnswers.answer}). A refused form is a 200 with its problems: the painter shows them at their fields.
+     */
+    @PostMapping(value = "/{kind}/{id}/panels/{panel}/form", produces = "application/json")
+    public String form(@PathVariable String kind, @PathVariable String id, @PathVariable String panel, @RequestBody Sent sent, AsOf asOf,
+            @RequestAttribute(Principal.ATTRIBUTE) Principal principal, HttpServletRequest request) {
+        entitlements.requireOpen(principal, kind);
+        if (sent == null || sent.trigger() == null || !(sent.trigger().equals("submit") || sent.trigger().equals("cancel"))) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "a sent form names its trigger, submit or cancel, and its values: {trigger, values}");
+        }
+        ScreenWire.Submitted done = pipeline.submit(EntityRef.of(kind, id), asOf, entitlements.viewer(principal), ControlValues.of(request.getParameterMap()),
+                chosen(registry, designs, principal, kind, request), panel, sent.trigger(), sent.values());
+        return com.ash.drishti.engine.rachana.HostAnswers.answer(done, sent.trigger()).json();
     }
 
     @GetMapping("/{kind}/{id}/panels/{panel}/children")

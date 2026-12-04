@@ -184,6 +184,11 @@ final class ModuleBridge {
                 Runnable w = com.ash.drishti.common.ModuleLoaders.add(m.loader());
                 added.add(w);
                 contributions.add(m.id(), Contributions.Surface.SPI, "class loader " + m.id(), m.loader(), w);
+                Runnable kinds = ModuleHostKinds.register(m.id(), m.loader());     // its host kinds (META-INF/drishti/host-kinds.yaml), Rachana 1.4
+                if (kinds != null) {
+                    added.add(kinds);
+                    contributions.add(m.id(), Contributions.Surface.SPI, "host kinds " + m.id(), m.loader(), kinds);
+                }
             }
             for (Port<?> p : ports) {
                 n += connect(m, contributions, p, added);

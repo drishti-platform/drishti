@@ -401,6 +401,15 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
         return wire().children(screen(ref, asOf, who, values, chosen, fired), panel);
     }
 
+    /**
+     * A form panel's {@code submit} or {@code cancel} with the values the reader entered (Rachana contract 1.5, SPEC 2.11.13): checked and its
+     * effects run by Core's {@code ScreenWire.submit} as the caller, on the same screen as the view (document, Sutra, masks, controls).
+     */
+    public ScreenWire.Submitted submit(EntityRef ref, AsOf asOf, ViewerContext who, ControlValues values, Optional<Sutra> chosen, String panel,
+            String trigger, Map<String, Object> sent) {
+        return wire().submit(screen(ref, asOf, who, values, chosen, List.of()), panel, trigger, sent == null ? Map.of() : sent);
+    }
+
     /** {@code chosen}: a Sutra of the kind the reader asked for by name ({@code ?sutra=}), else the matched one. */
     private ScreenWire.Screen screen(EntityRef ref, AsOf asOf, ViewerContext who, ControlValues values,
             Optional<Sutra> chosen, List<ScreenWire.Selection> fired) {

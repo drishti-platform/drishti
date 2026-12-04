@@ -53,6 +53,28 @@
   (denied reasons, compute progress, failed-computation words, external links) are tracked by an exact test. The painter itself is Drishti
   Elements' and is changed in its own repository.
 
+### Dev pins and the host hooks of Rachana level 1.4 (i9d/develop)
+
+- Dev pins (not releases; `docs/plans/I9D_DEV_PINS.md`): Rachana `1.5.0-i9d-SNAPSHOT` (branch `i9d/domain-libs` at 69adbb5d: language 1.4
+  with level mixing, ViewModel contract 1.5, core 1.5.0, the domain libraries) and Drishti Elements `3.6.0-dev` (`i9d/elements-parity` at
+  0391ecd, vendored by VENDOR.md's procedure; Drishti's libraries and the render folder rebuilt; module ranges `>=3.6 <4`). The version
+  guards take a dev pin's pre-release suffix. Product documents copied from those commits.
+- GenUI check refuses what a generated Sutra may not write, as the Rachana kit's RGK-131..134: a `page:` block, a chrome mode, `overlays:`
+  or an `open`/`close` effect, and a panel kind that is not Core's (a host kind, `links`, `provenance`) (`GenUiHostRules`).
+- Permissions: the viewer answers a Sutra's `requires:` from Drishti's roles (`Masker.denied`): held, nothing; granted to some role, the
+  words why not (drawn disabled); granted to none, left out (`Entitlements.denied`, `ViewerContext.refusal`).
+- Form panels are sent to `POST /api/v1/views/{kind}/{id}/panels/{panel}/form` (`{trigger, values}`; console `/v/{kind}/{id}/form/{panel}`):
+  Core checks and runs it as the caller; the answer is `Submitted.answer(trigger).withHost(notice, go)` with Drishti's words and the page a
+  `host: route` effect names (`HostAnswers`).
+- Host kinds: a module declares its own panel kinds in `META-INF/drishti/host-kinds.yaml`; they join the `drishti` profile while it is
+  loaded (`Profile.Builder.hostKind(HostKind.of(manifest))`, `DrishtiRachana.addHostKinds`). No module declares one yet (BI and the
+  designers are kernel surfaces).
+- `HostAnswers.request` gives Core's `ViewBuilder.Request` the chrome, overlay and brand the host asks for (`withChrome`, `withOverlay`,
+  `withBrand`); Drishti's view pipeline builds level 1.3 views itself, so it is used once the host's level is raised to 1.4.
+- Console: one route table and the painter's host hooks in `drishti_app.js` (`Drishti.ROUTES`, `routeHref`, `pageArgs`, `hostOptions`:
+  `links.route`, `host.allowed`, `host.run`, `host.post`, `host.file` refused, `overlay` bound by naming it with the page's `args.*`, the
+  `route` event); the GenUI board (no host action, no form) and the role Home use them. The console chrome stays Jinja.
+
 ## 2.9.11.i9c (2026-12-04)
 
 ### Pins of this release

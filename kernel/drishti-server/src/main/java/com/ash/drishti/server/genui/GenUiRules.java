@@ -108,6 +108,7 @@ final class GenUiRules {
                 out.error("RGK-130", "text that looks like markup or script; a Sutra holds words and expressions only", p, null);
             }
         });
+        GenUiHostRules.check(m, out);                       // RGK-131..134: no page, chrome, overlay or host kind in a generated Sutra
         if (get(m, "libraries") instanceof SequenceNode libs) {
             for (Node l : libs.getValue()) {
                 if (l instanceof ScalarNode s) {

@@ -232,4 +232,16 @@ class SutraNextEventsTest {
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
         assertThat(plain.path("panels")).allSatisfy(p -> assertThat(p.has("refresh")).isFalse());     // a Sutra without refresh: none
     }
+
+    @Test
+    void aFormIsSentToItsOwnRouteAndAPanelThatIsNotAFormIsRefused() throws Exception {
+        String sent = json.writeValueAsString(java.util.Map.of("trigger", "submit", "values", java.util.Map.of("qty", 1)));
+        String body = mvc.perform(post(DESK + "/panels/trades/form").param("sutra", "book-desk").header("Authorization", as("full"))
+                .contentType(MediaType.APPLICATION_JSON).content(sent)).andExpect(status().is4xxClientError()).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+        assertThat(body).contains("is not a form");                       // Core's RCH-5001, through Drishti's error mapping
+        String odd = json.writeValueAsString(java.util.Map.of("trigger", "approve", "values", java.util.Map.of()));
+        mvc.perform(post(DESK + "/panels/trades/form").param("sutra", "book-desk").header("Authorization", as("full"))
+                .contentType(MediaType.APPLICATION_JSON).content(odd)).andExpect(status().isBadRequest());
+    }
 }

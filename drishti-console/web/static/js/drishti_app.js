@@ -29,6 +29,75 @@ window.Drishti.linkHref = function (link) {
   if (link && link.kind === 'href') { return /^\/(?!\/)/.test(id) ? drishti_url(id) : null; }
   return link && link.kind && id ? drishti_url('/v/' + encodeURIComponent(link.kind) + '/' + encodeURIComponent(id)) : null;
 };
+/* The one route table (Rachana contract 1.5): a RouteRef {route, args, target} as the console address it opens; null when Drishti has no
+   such route or its arguments are missing. A Sutra names routes, never addresses: every painted page turns them into addresses here. */
+window.Drishti.ROUTES = Object.freeze({
+  entity: function (a) { return a.kind && a.id ? '/v/' + encodeURIComponent(a.kind) + '/' + encodeURIComponent(a.id) : null; },
+  board: function (a) { return a.id ? '/genui/boards/' + encodeURIComponent(a.id) : null; },
+  boards: function () { return '/genui/boards'; },
+  ask: function (a) { return '/genui/ask' + (a.q ? '?q=' + encodeURIComponent(a.q) : ''); },
+  command: function (a) { return a.q ? '/go?q=' + encodeURIComponent(a.q + ' <GO>') : null; },
+  search: function (a) { return '/search' + (a.q ? '?q=' + encodeURIComponent(a.q) : ''); },
+  home: function () { return '/home'; },
+  help: function (a) { return '/help' + (a.page ? '/' + encodeURIComponent(a.page) : ''); }
+});
+window.Drishti.routeHref = function (ref) {
+  var make = ref && typeof ref.route === 'string' && Object.prototype.hasOwnProperty.call(window.Drishti.ROUTES, ref.route) ? window.Drishti.ROUTES[ref.route] : null;
+  var to = make ? make(ref.args && typeof ref.args === 'object' ? ref.args : {}) : null;
+  return to ? drishti_url(to) : null;
+};
+/* The page's own arguments (Rachana level 1.4: args.<id>=<text> in the address), as a bind request carries them. */
+window.Drishti.pageArgs = function (search) {
+  var out = {};
+  try { new URLSearchParams(search == null ? window.location.search : search).forEach(function (v, k) { if (/^args\.[a-z][a-z0-9_-]*$/i.test(k)) { out[k] = v; } }); } catch (e) { /* none */ }
+  return out;
+};
+/* The host hooks a Drishti page gives the Elements painter (drishti-views paint options, contract 1.5), in one place: links.route (the route
+   table above), host.allowed (a button's requires: the permissions the page was told the person holds; the server answers them for a
+   level 1.4 view), host.run (only the host actions this page runs), host.post (the server's one form answer through the console's
+   /v/<kind>/<id>/form/<panel>, or a refusal on a page that sends no forms), host.file (Drishti keeps no file a form is given: refused),
+   overlay (a bind request naming the overlay, overlay=<id>, with the page's args: given a view's JSON address) and follow(handle) (the route
+   event: the page goes to the route's address). cfg: {entity: the entity page's address (/v/<kind>/<id>) when the page sends forms, bind: the
+   view's JSON address when overlays are bound by the server, actions: {name: fn(effect, where)} the host actions the page runs, permissions:
+   the permissions the person holds, as the server told the page}. */
+window.Drishti.hostOptions = function (cfg) {
+  cfg = cfg || {};
+  var D = window.Drishti, actions = cfg.actions || {}, held = cfg.permissions || [], args = D.pageArgs();
+  var own = function (name) { return typeof name === 'string' && Object.prototype.hasOwnProperty.call(actions, name); };
+  function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
+  function withArgs(url, extra) {
+    var u = new URL(url, window.location.origin), all = Object.assign({}, args, extra || {});
+    Object.keys(all).forEach(function (k) { if (all[k] != null) { u.searchParams.set(k, all[k]); } });
+    return u.pathname + u.search;
+  }
+  function refused(words) { return { outcome: 'refused', problems: [{ message: words, severity: 'error' }], notice: { id: 'form-refused', text: words, tone: 'bad' } }; }
+  var o = {
+    links: { href: D.linkHref, route: D.routeHref },
+    host: {
+      allowed: function (name) { return held.indexOf(name) >= 0; },
+      run: function (effect, where) { if (effect && own(effect.action)) { actions[effect.action](effect, where); } },
+      post: function (sent) {
+        if (!cfg.entity) { return Promise.resolve(refused('This page sends no forms.')); }
+        return fetch(withArgs(cfg.entity.replace(/\/+$/, '') + '/form/' + encodeURIComponent(sent.panel)), { method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() }, body: JSON.stringify({ trigger: sent.trigger, values: sent.values || {} }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return r.ok ? b : refused(D.drsMessage(b, 'The form was not sent.')); }); });
+      },
+      file: function () { return Promise.reject(new Error('Drishti keeps no file a form is given: load it where your data is loaded.')); }
+    },
+    follow: function (handle) {
+      handle.on('route', function (e) { var to = D.routeHref(e.detail && e.detail.route); if (to) { window.location.href = to; } });
+      return handle;
+    }
+  };
+  if (cfg.bind) {
+    o.overlay = function (id, req) {
+      return fetch(withArgs(cfg.bind, Object.assign({}, (req && req.params) || {}, { overlay: id })), { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (v) { var x = ((v && v.overlays) || []).filter(function (w) { return w && w.id === id; })[0]; return x ? x.panels || [] : []; });
+    };
+  }
+  return o;
+};
 /* "Back to where I was" on the not-active page (a command an administrator turned off): the page before, when it was one of ours. */
 (function () {                                      /* list attributes the server page wrote: chips (drishti-core) */
   var C = window.Drishti.elements && window.Drishti.elements.core;

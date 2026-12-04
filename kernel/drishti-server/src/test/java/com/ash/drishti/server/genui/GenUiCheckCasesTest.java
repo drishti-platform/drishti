@@ -34,7 +34,7 @@ class GenUiCheckCasesTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    private static final GenUiVisibility.Access ALL = new GenUiVisibility.Access() {
+    static final GenUiVisibility.Access ALL = new GenUiVisibility.Access() {
         @Override
         public boolean moduleOn(String module) {
             return true;

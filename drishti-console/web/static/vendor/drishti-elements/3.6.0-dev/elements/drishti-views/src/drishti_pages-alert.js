@@ -1,0 +1,56 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The alert of contract 1.5 (a panel of kind alert, and ViewModel.pageState drawn in place of the body): a state in words with the tone the compiler chose, an icon
+   beside the words (the author's, else one by tone, so the colour is never the whole signal), a heading, the text, the host's code as written, a hint and links. */
+import { h } from '../../drishti-core/src/drishti_index.js';
+import { say, toneClass } from './drishti_index.js';
+import { icon } from './drishti_pages-icons.js';
+import { routeLink } from './drishti_pages-links.js';
+
+const TONE_ICON = { bad: 'alert-circle', warn: 'alert-triangle', accent: 'info', muted: 'clock', ok: 'check-circle' };
+
+/**
+ * An alert drawn from an Alert record.
+ * @param {Object} ctx the painter's context
+ * @param {Object} a the Alert ({is, tone, heading?, text, code?, hint?, icon?, links?})
+ * @param {boolean} [page=false] a whole-page state: always announced as an alert
+ * @returns {HTMLElement}
+ */
+export function alertEl(ctx, a, page) {
+  const doc = ctx.doc, tone = typeof a.tone === 'string' ? a.tone : 'muted';
+  const loud = page === true || tone === 'bad' || tone === 'warn';
+  const slot = h(doc, 'span', { cls: 'dv-ic dv-alert-ic', attrs: { 'aria-hidden': 'true' } });
+  icon(slot, typeof a.icon === 'string' && a.icon ? a.icon : TONE_ICON[tone] || 'info');
+  const words = h(doc, 'div', { cls: 'dv-alert-w' });
+  if (a.heading) { words.appendChild(h(doc, 'p', { cls: 'dv-alert-h', text: String(a.heading) })); }
+  words.appendChild(h(doc, 'p', { cls: 'dv-alert-t', text: String(a.text === undefined || a.text === null ? '' : a.text) }));
+  if (a.hint) { words.appendChild(h(doc, 'p', { cls: 'dv-alert-hint', text: String(a.hint) })); }
+  if (a.code) { words.appendChild(h(doc, 'p', { cls: 'dv-alert-code' }, [h(doc, 'code', { text: String(a.code), attrs: { title: say(ctx.messages, 'alertCode', { code: a.code }) } })])); }
+  const links = (Array.isArray(a.links) ? a.links : []).filter((l) => l && typeof l === 'object' && l.link && typeof l.link === 'object');
+  if (links.length) {
+    words.appendChild(h(doc, 'ul', { cls: 'dv-alert-links', attrs: { 'aria-label': say(ctx.messages, 'alertLinks') } },
+      links.map((l) => h(doc, 'li', {}, [routeLink(ctx, l.link, String(l.label === null || l.label === undefined ? '' : l.label))]))));
+  }
+  return h(doc, 'div', { cls: 'dv-alert ' + toneClass(tone), attrs: { role: loud ? 'alert' : 'status', 'data-is': String(a.is), 'data-tone': tone } }, [slot, words]);
+}
+
+/** The painter of the kind alert. */
+export function alertKind(body, panel, ctx) {
+  const el = alertEl(ctx, panel.data || {}, false);
+  body.appendChild(el);
+  el.setAttribute('data-drawn', '');
+  return { dispose() { el.remove(); } };
+}

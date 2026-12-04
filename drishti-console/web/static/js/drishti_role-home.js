@@ -111,12 +111,14 @@
     if (handle) { handle.dispose(); handle = null; }
     if (marking) { marking.disconnect(); marking = null; }
     host.textContent = '';
+    var hooks = D.hostOptions({});
     return D.elements.load('drishti-views').then(function () {
       handle = D.elements.views.paint(host, view, {
         shadow: false, header: 'full', density: view.layout && view.layout.density === 'compact' ? 'compact' : 'comfortable',
-        links: { href: href },
-        host: { run: run }
+        links: hooks.links,
+        host: Object.assign({}, hooks.host, { run: run })      /* the Home's own host actions (explain, open, the panel states) */
       });
+      hooks.follow(handle);
       handle.on('link', function (e) {
         var to = href(e.detail && e.detail.link);
         if (to) { g.location.href = to; }

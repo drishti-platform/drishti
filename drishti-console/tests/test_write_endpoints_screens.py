@@ -92,6 +92,29 @@ def test_a_click_on_a_row_is_relayed_and_a_click_without_a_row_is_refused(client
     assert client.post("/v/trade/IRS-48213/events", json={"panel": "legs", "event": "open", "row": 0}).status_code == 403
 
 
+def test_a_sent_form_is_relayed_and_its_answer_comes_back_as_it_is(client, backend, monkeypatch):
+    sent = []
+    answer = {"outcome": "refused", "problems": [{"field": "qty", "message": "Too large", "severity": "error"}],
+              "notice": {"id": "form-refused", "text": "Not sent", "tone": "bad"}}
+
+    async def view_form(kind, id_, ident, panel, body, **kw):
+        sent.append((kind, id_, panel, body))
+        return answer
+    monkeypatch.setattr(backend, "view_form", view_form, raising=False)
+    r = client.post("/v/trade/IRS-48213/form/ticket", json={"trigger": "submit", "values": {"qty": 9}})
+    assert r.status_code == 200 and r.json() == answer
+    assert sent[-1] == ("trade", "IRS-48213", "ticket", {"trigger": "submit", "values": {"qty": 9}})
+    n = len(sent)
+    assert client.post("/v/trade/IRS-48213/form/ticket", json={"trigger": "approve"}).status_code == 400
+    assert client.post("/v/trade/IRS-48213/form/ticket", json=[1]).status_code == 400
+    assert len(sent) == n
+
+    async def refused(kind, id_, ident, panel, body, **kw):
+        raise BackendError(400, "DRS-5001", "panel ticket is not a form")
+    monkeypatch.setattr(backend, "view_form", refused, raising=False)
+    assert client.post("/v/trade/IRS-48213/form/ticket", json={"trigger": "cancel"}).status_code == 400
+
+
 def test_the_embed_v2_channel_changes_its_subscriptions_takes_a_fresh_token_and_refuses_strangers(backend):
     c = make_client(backend)
     h = {"Authorization": f"Bearer {token()}", "Origin": HOST}

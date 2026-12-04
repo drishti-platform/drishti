@@ -31,16 +31,16 @@ MANIFEST = STATIC / "elements" / "drishti_elements.json"
 RAW = json.loads(MANIFEST.read_text(encoding="utf-8"))
 VERSION = elements_pin.VERSION
 LIBS = "core|inputs|grid|chart|data|insight|renderer|risk|designer|graph|tree|genomics"
-NAMED = re.compile(r"\bdrishti-(?:%s) (\d+\.\d+\.\d+)" % LIBS)
-RENDER_PATH = re.compile(r"render/(\d+\.\d+\.\d+)/")
-PINNED_PATH = re.compile(r"vendor/drishti-elements/(\d+\.\d+\.\d+)/")
+NAMED = re.compile(r"\bdrishti-(?:%s) (\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)" % LIBS)
+RENDER_PATH = re.compile(r"render/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/")
+PINNED_PATH = re.compile(r"vendor/drishti-elements/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/")
 SCANNED = ("drishti-console/web", "drishti-console/tests", "drishti-console/core", "drishti-console/routes", "tools", "docs/guides", "docs/architecture/THIN_CONSOLE_DESIGN.md", "modules", "pom.xml", "compute/drishti-rachana/pom.xml")
 SKIPPED = ("drishti-console/tests/test_elements_version.py", "node_modules", "static/vendor/", ".venv",  # IGNORE pattern: a user's own virtual environment in the tree is never scanned
            "docs/architecture/mockups")
 
 
 def test_drishti_s_libraries_name_no_version_of_their_own():
-    assert re.fullmatch(r"\d+\.\d+\.\d+", VERSION), VERSION
+    assert re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?", VERSION), VERSION          # a release, or a dev pin between releases (3.6.0-dev)
     assert "elements" not in RAW and [n for n, spec in RAW["libraries"].items() if "version" in spec] == []
 
 

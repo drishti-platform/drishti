@@ -18,9 +18,9 @@
 products:
   rachana:
     repo: drishti-rachana
-    tag: v1.4.2
+    tag: v1.5.0-i9d-SNAPSHOT
     files: [docs/WRITING_SUTRAS.md, docs/PANEL_KINDS.md, docs/IN_YOUR_APP.md, docs/TUTORIAL.md, docs/ROADMAP.md, spec/1/SPEC.md]
   elements:
     repo: drishti-elements
-    tag: v3.5.1
+    tag: v3.6.0-dev
     files: [docs/USING.md, docs/VIEWS.md, docs/EVENTS.md, docs/CONTRACTS.md, docs/API.md, docs/DESIGN.md]

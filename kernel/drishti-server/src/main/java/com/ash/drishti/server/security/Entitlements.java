@@ -363,7 +363,20 @@ public final class Entitlements {
      */
     public com.ash.drishti.engine.ViewerContext viewer(Principal p) {
         return new com.ash.drishti.engine.ViewerContext(p.user(), java.util.Set.copyOf(p.roles()), attributes.apply(p), rawPower(p), redactor(p),
-                k -> mayOpen(p, k), (k, doc) -> mayView(p, k, doc));
+                k -> mayOpen(p, k), (k, doc) -> mayView(p, k, doc), permission -> denied(p, permission));
+    }
+
+    /**
+     * Drishti's answer to a Sutra's {@code requires: <permission>} for this person (Rachana's {@code Masker.denied}, language level 1.4): null when
+     * they hold it (a role lists it, an administrator, sign-in off); the words why not when some role grants it (what needs it is drawn disabled
+     * with them); {@code ""} when no role grants it at all (nobody could ask for it: what needs it is left out).
+     */
+    public String denied(Principal p, String permission) {
+        if (holds(p, permission)) {
+            return null;
+        }
+        boolean granted = roles.all().stream().anyMatch(r -> r.holds(permission));
+        return granted ? "Needs the permission " + permission + ": ask an administrator for a role with it (Admin -> Roles)" : "";
     }
 
     public UnaryOperator<DataNode> redactor(Principal p) {

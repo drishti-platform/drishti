@@ -36,9 +36,17 @@ import java.util.function.UnaryOperator;
  * @param redact their masks on a document (the identity when nothing is masked)
  * @param mayOpen the kinds they may open
  * @param mayView the records they may see under their row rules (kind and record; every record when none applies)
+ * @param refusal the host's answer to a Sutra's {@code requires: <permission>} (Rachana level 1.4, SPEC 2.11.15; {@link #denied}): null when they
+ *     hold it, the words why not (the action is drawn disabled with them), or {@code ""} (left out); null hook: every permission held
  */
 public record ViewerContext(String user, Set<String> roles, Map<String, List<Object>> attributes, boolean raw, UnaryOperator<DataNode> redact,
-        Predicate<String> mayOpen, BiPredicate<String, DataNode> mayView) implements com.ash.rachana.bind.Masker {
+        Predicate<String> mayOpen, BiPredicate<String, DataNode> mayView, java.util.function.Function<String, String> refusal)
+        implements com.ash.rachana.bind.Masker {
+
+    public ViewerContext(String user, Set<String> roles, Map<String, List<Object>> attributes, boolean raw, UnaryOperator<DataNode> redact,
+            Predicate<String> mayOpen, BiPredicate<String, DataNode> mayView) {
+        this(user, roles, attributes, raw, redact, mayOpen, mayView, null);
+    }
 
     public ViewerContext(String user, Set<String> roles, Map<String, List<Object>> attributes, boolean raw, UnaryOperator<DataNode> redact,
             Predicate<String> mayOpen) {
@@ -54,6 +62,7 @@ public record ViewerContext(String user, Set<String> roles, Map<String, List<Obj
         redact = redact == null ? UnaryOperator.identity() : redact;
         mayOpen = mayOpen == null ? k -> true : mayOpen;
         mayView = mayView == null ? (k, d) -> true : mayView;
+        refusal = refusal == null ? permission -> null : refusal;
     }
 
     /** A viewer known only by their masks and kinds (no person): what callers that name no person pass. */
@@ -71,6 +80,21 @@ public record ViewerContext(String user, Set<String> roles, Map<String, List<Obj
     @Override
     public boolean mayOpen(String kind) {
         return mayOpen.test(kind);
+    }
+
+    /**
+     * Rachana's permission hook (level 1.4, SPEC 2.11.15): null when the viewer holds {@code permission}; the words why not; or {@code ""}
+     * (no words: what needs it is left out). Drishti's answer comes from its roles ({@code Entitlements.viewer}).
+     */
+    @Override
+    public String denied(String permission) {
+        return permission == null || permission.isBlank() ? null : refusal.apply(permission);
+    }
+
+    /** Whether the viewer holds {@code permission} (a panel's {@code requires:}): the same answer as {@link #denied}, without words. */
+    @Override
+    public boolean permits(String permission) {
+        return denied(permission) == null;
     }
 
     /** True when a person is named (a virtual table is read only for a named person: its rules are theirs). */

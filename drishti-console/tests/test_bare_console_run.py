@@ -52,8 +52,8 @@ def test_secrets_set_by_the_user_are_kept_and_no_settings_file_means_the_demo_pr
     assert env == {"DRISHTI_TOKEN_SECRET": "mine", "DRISHTI_SESSION_SECRET": "mine too"}
 
 
-@pytest.mark.parametrize("argv,env", [(["--server.port=17999"], {}), ([], {"DRISHTI_BACKEND_URL": "http://h:1"}),
-                                      ([], {"DRISHTI_BACKEND_URLS": "http://h:1"})])
+@pytest.mark.parametrize("argv,env", [(["--server.port=17999"], {}), ([], {"DRISHTI_SERVER": "http://h:1"}),
+                                      ([], {"DRISHTI_SERVERS": "http://h:1"})])
 def test_any_other_run_is_left_as_it_is(tmp_path, argv, env):
     before = dict(env)
     assert web.bare_defaults(list(argv), env, home=tmp_path) == (argv, []) and env == before
@@ -98,8 +98,8 @@ def test_a_console_run_directly_ignores_old_drishti_folders_and_makes_nothing_th
     scratch = tmp_path / "scratch"                     # the system temp folder of this run: the old clone is not under it
     scratch.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(scratch))
-    for v in ("DRISHTI_HOME", "DRISHTI_MODULES_HOME", "DRISHTI_LIB_PATH", "DRISHTI_STOP_KEY", "DRISHTI_CONSOLE_TMP_DIR", "DRISHTI_BACKEND_URL",
-              "DRISHTI_BACKEND_URLS", ARGV_ENV, MAIN_PID_ENV):
+    for v in ("DRISHTI_HOME", "DRISHTI_MODULES_HOME", "DRISHTI_LIB_PATH", "DRISHTI_STOP_KEY", "DRISHTI_CONSOLE_TMP_DIR", "DRISHTI_SERVER",
+              "DRISHTI_SERVERS", ARGV_ENV, MAIN_PID_ENV):
         monkeypatch.delenv(v, raising=False)
     monkeypatch.setenv("DRISHTI_DATA_DIR", str(old / "data"))
     monkeypatch.setenv("DRISHTI_TMP_DIR", str(old / "tmp"))

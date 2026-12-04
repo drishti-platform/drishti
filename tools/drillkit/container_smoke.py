@@ -236,7 +236,7 @@ def boot_and_check(record: bool, keep: bool) -> int:
                 return 1
             print(f"smoke: VaR golden matches: {got}", flush=True)
         sh("docker", "run", "-d", "--network", "host", "--memory", "1g", "--name", console, "--label", LABEL,
-           "-e", f"DRISHTI_CONSOLE_PORT={cp}", "-e", f"DRISHTI_BACKEND_URL={base}", "-e", "DRISHTI_CONSOLE_HOST=127.0.0.1",
+           "-e", f"DRISHTI_CONSOLE_PORT={cp}", "-e", f"DRISHTI_SERVER={base}", "-e", "DRISHTI_CONSOLE_HOST=127.0.0.1",
            f"drishti-console:{TAG}", stdout=subprocess.DEVNULL)
         cbase = f"http://127.0.0.1:{cp}"
         wait_for("console", lambda: get(cbase + "/healthz", 3)[0] == 200, 120, console)

@@ -160,7 +160,7 @@ Run these from the Drishti folder (the repository root, or the install folder of
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 DRISHTI_PORT=18996 DRISHTI_PACKS=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,helpdesk \
   java -jar lib/drishti-server-*-exec.jar
-DRISHTI_BACKEND_URL=http://127.0.0.1:18996 DRISHTI_CONSOLE_PORT=17996 python3 drishti-console/run_drishti_web.py
+DRISHTI_SERVER=http://127.0.0.1:18996 DRISHTI_CONSOLE_PORT=17996 python3 drishti-console/run_drishti_web.py
 ```
 
 The commands below use `B=http://localhost:18996/api/v1` for the server's API. **Packs follow the folder while the server runs:** a change to

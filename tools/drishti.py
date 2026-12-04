@@ -1247,6 +1247,10 @@ def main(argv: list[str] | None = None) -> int:
 def _main(argv: list[str] | None = None) -> int:
     """Runs one command (``argv``, else the process's arguments); the exit code: 0 ok, 1 problems found, 2 usage."""
     try:
+        retired = settingsfile.retired_env(os.environ)      # R2: a retired name of the server's address is refused, never read as an alias
+        if retired:
+            print("[FAIL] the environment: " + "; ".join(retired), file=sys.stderr)
+            return 2
         # --settings /absolute/drishti.ini: the optional settings file (tools/settingsfile.py), handed on to every java this command starts
         argv, settings = settingsfile.pop_option(list(sys.argv[1:] if argv is None else argv))
         if not settings and not is_setup(argv):

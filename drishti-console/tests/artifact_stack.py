@@ -134,7 +134,7 @@ class Stack:
                    DRISHTI_BI_DIR=str(self.work / "bi"), DRISHTI_DEMO_ENABLED="false", DRISHTI_DATA_DIR=str(self.work / "data"), DRISHTI_BI_STORE=str(self.tmp / "store"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0]], tmp=self.tmp / "jvm-tmp", cwd=self.work, env=env), cwd=self.work, env=env, stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
         wait(SERVER + "/actuator/health/readiness", proc=self.procs["server"])
-        cenv = clean_env(DRISHTI_BACKEND_URL=SERVER, DRISHTI_CONSOLE_PORT=str(CONSOLE_PORT), DRISHTI_PACKS_DIR=str(packs))
+        cenv = clean_env(DRISHTI_SERVER=SERVER, DRISHTI_CONSOLE_PORT=str(CONSOLE_PORT), DRISHTI_PACKS_DIR=str(packs))
         self.procs["console"] = subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py")], cwd=CONSOLE, env=cenv, stdout=open(self.tmp / "console.log", "ab"),
                                                  stderr=subprocess.STDOUT)
         wait(CONSOLE_URL + "/healthz", proc=self.procs["console"])

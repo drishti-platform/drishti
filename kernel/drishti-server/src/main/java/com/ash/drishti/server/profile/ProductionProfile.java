@@ -175,6 +175,13 @@ public final class ProductionProfile {
         } else if (!home.isEmpty() && Path.of(data).normalize().startsWith(Path.of(home).toAbsolutePath().normalize())) {
             out.add("drishti.data.dir (" + data + ") is inside the release folder (" + home + "), which is never written. Fix: name a data folder outside the release (/srv/drishti/data)");
         }
+        for (String bound : packLakeBindings(env)) {                                       // R14: tables are bound by name, never by pack
+            out.add(bound + " binds a pack to a lake, a form that is retired: tables are bound by name, each by the uri: of its lake file. Fix: remove it and give the tables of that lake a uri: "
+                    + "(python tools/drishti.py lake entries --write on a development machine), as docs/admin/TABLE_CATALOGUE.md says");
+        }
+        retiredNames(env).forEach(out::add);                                              // R2: one name for the server's address
+        officialRoot(env, "drishti.var.official.enabled", "DRISHTI_VAR_OFFICIAL", "lake.var.official.root", "official VaR results", out);   // R15
+        officialRoot(env, "drishti.ccr.exposure.official.enabled", "DRISHTI_EXPOSURE_OFFICIAL", "lake.ccr.official.root", "official exposure results", out);
         String db = env.getProperty("drishti.identity.database-url", "");
         if (db.startsWith("jdbc:sqlite") && clustered(env)) {
             out.add("drishti.identity.database-url is SQLite but this server is a node of a cluster. Fix: point every node at one PostgreSQL identity database (db.identity.url)");
@@ -190,6 +197,57 @@ public final class ProductionProfile {
             out.add("TLS is not stated: the server speaks plain HTTP. Fix: enable server.ssl (key store), or declare that a proxy ends TLS in front with drishti.production.tls=proxy (DRISHTI_PRODUCTION_TLS=proxy)");
         }
         return out;
+    }
+
+    /** The retired environment names of the server's address (rule R2) and their replacement: a server and a console share one settings file and one environment. */
+    static final Map<String, String> RETIRED_NAMES = Map.of("DRISHTI_BACKEND_URL", "DRISHTI_SERVER", "DRISHTI_BACKEND_URLS", "DRISHTI_SERVERS",
+            "DRISHTI_SERVER_URL", "DRISHTI_SERVER", "DRISHTI_NODE_URL", "DRISHTI_SERVER", "DRISHTI_SIGNAL_URL", "DRISHTI_SERVER");
+
+    /** One line for each retired name that is set (the same list as {@code drishti-console/core/settings_ini.py}), naming its replacement. */
+    static List<String> retiredNames(PropertyResolver env) {
+        List<String> out = new ArrayList<>();
+        new java.util.TreeMap<>(RETIRED_NAMES).forEach((old, now) -> {
+            String v = env.getProperty(old);
+            if (v != null && !v.isBlank()) {
+                out.add(old + " is a retired name and is not read. Fix: rename it to " + now);
+            }
+        });
+        return out;
+    }
+
+    /** The settings {@code pack.<pack>.lake} that are set, by name (rule R14: {@code [pack.<pack>] lake=} of a settings file is retired). */
+    static List<String> packLakeBindings(PropertyResolver env) {
+        java.util.Set<String> keys = new java.util.TreeSet<>();
+        if (env instanceof org.springframework.core.env.ConfigurableEnvironment c) {
+            for (org.springframework.core.env.PropertySource<?> ps : c.getPropertySources()) {
+                if (ps instanceof org.springframework.core.env.EnumerablePropertySource<?> e) {
+                    for (String k : e.getPropertyNames()) {
+                        if (k.matches("pack\\.[^.]+\\.lake")) {
+                            keys.add(k);
+                        }
+                    }
+                }
+            }
+        }
+        keys.removeIf(k -> {
+            String v = env.getProperty(k);
+            return v == null || v.isBlank();
+        });
+        return List.copyOf(keys);
+    }
+
+    /**
+     * Rule R15: the official results are published to, and read from, one root of their own ({@code lake.var.official.root},
+     * {@code lake.ccr.official.root}), read by the engine's file and by the reader's lake file alike. Production never falls back to the demo
+     * lake's variable ({@code DRISHTI_DELTA_ROOT}): an unset root is refused while the capture is on and the banking module is not switched off.
+     */
+    private static void officialRoot(PropertyResolver env, String enabledKey, String enabledVar, String key, String what, List<String> out) {
+        boolean on = bool(env, enabledKey, bool(env, enabledVar, true)) && bool(env, "drishti.modules.banking.enabled", true);
+        String root = env.getProperty(key);
+        if (on && (root == null || root.isBlank())) {
+            out.add(key + " is not set: the " + what + " would be published under the demo lake's folder (DRISHTI_DELTA_ROOT, or <data>/delta). Fix: name their own root "
+                    + "(a folder or s3://bucket/prefix) in the settings file, or switch the capture off (" + enabledVar + "=false)");
+        }
     }
 
     /** The one exception text of a refused start: a heading, then each refusal on its own line. */

@@ -186,7 +186,7 @@ None is required on a developer machine: the install folder is where `tools/dris
 | [`DRISHTI_PYTHON`](admin/CONFIGURATION.md#every-placeholder) | optional: the one Python (the console, the tools, the server's Python work), instead of `drishti.python` of the settings file | none | `/usr/bin/python3.13` |
 | [`DRISHTI_LIB_PATH`](admin/CONFIGURATION.md#every-placeholder) | your site's jar folder ([1.4](#14-drishtis-jars-and-your-jars)) | `<drishti>/lib/ext` | rarely set |
 | [`DRISHTI_PORT`](admin/CONFIGURATION.md#every-placeholder), `DRISHTI_CONSOLE_PORT` | the server's and the console's ports | `18480`, `17480` | `18580` |
-| [`DRISHTI_SERVER_URL`](admin/CONFIGURATION.md#every-placeholder) | the server the console talks to | this machine's LAN address `:18480` | `http://192.168.2.77:18480` |
+| [`DRISHTI_SERVER`](admin/CONFIGURATION.md#every-placeholder) | the server the console talks to | this machine's LAN address `:18480` | `http://192.168.2.77:18480` |
 | [`DRISHTI_TOKEN_SECRET`](admin/CONFIGURATION.md#every-placeholder), `DRISHTI_SESSION_SECRET`, `DRISHTI_NET_SECRET`, `DRISHTI_SEED_PASSWORD` | the secrets ([5](#secrets)) | none (`--demo` uses development ones) | **never** in a profile or `setx`: an env-file ([7.4](#74-the-secrets-in-an-env-file)) |
 
 **The one order** each command follows (every line `setup`, `start` and `status` print says which one won):
@@ -646,7 +646,7 @@ no doubled backslashes.)
 | Rule | |
 |---|---|
 | Lines | `key=value`; blank lines and lines starting with `#` or `;` are comments |
-| Sections | `[roots]` (no dot) is only a label: its keys are full names. A section with a dot is a namespace: `root=` under `[lake.demo]` is `lake.demo.root`. The namespaces: `[lake.<name>]` (`root=`, `storage.*`: where a lake of `config/lakes/` is), `[db.<name>]` (`url=`, `user=`, `password=`), `[broker.<name>]` (`type=kafka\|activemq\|rabbitmq` and its connection keys), `[pack.<pack>]` (`lake=`: that pack's demo-lake connectors read another lake), `[connector.<name>]` (any setting of one connector), `[console.<x>]` (the console's own settings; the console reads nothing else) |
+| Sections | `[roots]` (no dot) is only a label: its keys are full names. A section with a dot is a namespace: `root=` under `[lake.demo]` is `lake.demo.root`. The namespaces: `[lake.<name>]` (`root=`, `storage.*`: where a lake of `config/lakes/` is), `[db.<name>]` (`url=`, `user=`, `password=`), `[broker.<name>]` (`type=kafka\|activemq\|rabbitmq` and its connection keys), `[pack.<pack>]` (`lake=`, development and demo only: that pack's demo-lake connectors read another lake; the production profile refuses it), `[connector.<name>]` (any setting of one connector), `[console.<x>]` (the console's own settings; the console reads nothing else) |
 | Placeholders | a value may use `${key}` or `${key:default}`, resolved by the same order as every setting |
 | Several files | comma-separated, `--settings C:/a/dev.ini,C:/a/secrets.ini`: the right-most file wins. Keep passwords and tokens in a second file given last (`config/settings.examples/secrets.ini`), shown as `••••` in logs and Admin |
 | Order | an explicit `-D` or command-line argument beats every file; the files beat environment variables and the YAML defaults |
@@ -857,7 +857,7 @@ command) adds the install's `config/profiles/<NAME>.ini` after them ([1.6](#16-t
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--server URLS` | `DRISHTI_SERVER_URL` (or `DRISHTI_SERVER`), else the settings files' `console.backend.url` (or `server.port`), else this machine's LAN address `:18480` (with a warning) | the server, or a cluster's **entry nodes**, comma-separated (`http://<ip>:18480,http://<ip2>:18480`): the console uses the first that answers and **learns the other members from the cluster**, failing over to them |
+| `--server URLS` | `DRISHTI_SERVER`, else the settings files' `console.backend.url` (or `server.port`), else this machine's LAN address `:18480` (with a warning) | the server, or a cluster's **entry nodes**, comma-separated (`http://<ip>:18480,http://<ip2>:18480`): the console uses the first that answers and **learns the other members from the cluster**, failing over to them |
 | `--port N` | `DRISHTI_CONSOLE_PORT`, else `console.server.port` of the settings files (the QA profile's 17580), else `17480` | the console's port |
 | `--data-dir DIR` | as for the server | the data folder |
 | `--env-file FILE` | none | `KEY=VALUE` lines (the token and session secrets, the same as the servers') |
@@ -877,11 +877,11 @@ command) adds the install's `config/profiles/<NAME>.ini` after them ([1.6](#16-t
 | `start cluster`, `stop cluster` | `--cluster FILE`, `--data-dir DIR`, then node names (`console` for the console); `--settings` before the command: every node starts with it |
 
 **The environment they read:** the variables of [1.5](#15-environment-variables) (`DRISHTI_HOME`, `DRISHTI_DATA_DIR`,
-`DRISHTI_MODULES_HOME`, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `DRISHTI_PORT`, `DRISHTI_CONSOLE_PORT`, `DRISHTI_PACKS`, `DRISHTI_SERVER_URL`,
+`DRISHTI_MODULES_HOME`, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `DRISHTI_PORT`, `DRISHTI_CONSOLE_PORT`, `DRISHTI_PACKS`, `DRISHTI_SERVER`,
 `DRISHTI_PYTHON`) and the secrets `DRISHTI_TOKEN_SECRET`, `DRISHTI_SESSION_SECRET`, `DRISHTI_NET_SECRET` (a cluster node). They set for
 the processes: `DRISHTI_HOME`, `DRISHTI_MODULES_HOME`, `DRISHTI_DATA_DIR`, `DRISHTI_TMP_DIR`, `DRISHTI_PORT`, and for a node
 `DRISHTI_NET_DIR` and `DRISHTI_ADVERTISE_HOST` (which the `node.yaml` they make names: `advertise-url:
-http://${DRISHTI_ADVERTISE_HOST}:${DRISHTI_PORT}`); for the console `DRISHTI_BACKEND_URLS` and `DRISHTI_BACKEND_URL`. Every other
+http://${DRISHTI_ADVERTISE_HOST}:${DRISHTI_PORT}`); for the console `DRISHTI_SERVERS` and `DRISHTI_SERVER`. Every other
 setting of [CONFIGURATION.md](admin/CONFIGURATION.md) goes in the environment or the `--env-file`.
 
 **Where the files go** (`<data>` is the data folder):
@@ -997,7 +997,7 @@ the command line, in `ps`, or in the commands' output. The demo's settings are n
 DRISHTI_TOKEN_SECRET=<32+ random bytes>                                # the same value on every server and the console
 DRISHTI_SESSION_SECRET=<32+ random bytes>
 DRISHTI_NET_SECRET=<32+ random bytes>                                  # a cluster only: the cluster key, the same on every node
-DRISHTI_SERVER_URL=http://<host>:18480                                 # the console's server (instead of --server)
+DRISHTI_SERVER=http://<host>:18480                                 # the console's server (instead of --server)
 ```
 
 Blank lines and `#` comments are allowed, as is a leading `export`; one pair of quotes around a value is removed. Make each secret with
@@ -1007,7 +1007,7 @@ Blank lines and `#` comments are allowed, as is a leading `export`; one pair of 
 
 Under a service manager (section 8), or to see exactly what runs: `start server` starts `java -Djava.io.tmpdir=<data>/tmp/server -Xmx… -XX:MaxDirectMemorySize=256m -XX:TrimNativeHeapInterval=60000 -Djdk.nio.maxCachedBufferSize=262144 -XX:NativeMemoryTracking=summary -XX:+HeapDumpOnOutOfMemoryError … -Ddrishti.data.dir=<data> [-Ddrishti.settings.file=<files>] -jar <drishti>/lib/drishti-server-<version>-exec.jar --server.port=<port>`
 with the environment above (`DRISHTI_HOME`, `DRISHTI_MODULES_HOME` among it), and `start console` runs `<drishti.python> drishti-console/run_drishti_web.py --server.port=<port>` with
-`DRISHTI_BACKEND_URLS`. The first lines each command prints say which jar, Java, port, packs and folders it used.
+`DRISHTI_SERVERS`. The first lines each command prints say which jar, Java, port, packs and folders it used.
 
 | Port | Who calls it | Change with |
 |---|---|---|
@@ -1140,14 +1140,13 @@ py -3.13 tools\drishti.py status
 
 ## 8. Run them as services
 
-**Linux (systemd).** The shipped unit is `deploy/systemd/drishti-server.service`: the layout `/opt/drishti` with the one server jar in
-`/opt/drishti/lib/` (the unit runs `lib/drishti-server-*-exec.jar`, so an upgrade only replaces that jar), the user `drishti`, `DRISHTI_HOME=/opt/drishti`, `DRISHTI_DATA_DIR=/opt/drishti/data`,
-`DRISHTI_MODULES_HOME=/opt/drishti/modules`, secrets from `/etc/drishti/drishti.env`, and the server's own drain on every stop (`drishti.node.drain.on-stop`).
-Only the server's unit ships; the console's unit, the layout and the environment file are in
-[OPERATIONS_GUIDE.md › Running as services](guides/OPERATIONS_GUIDE.md#53-running-as-services-systemd). A settings file goes in as
-`-Ddrishti.settings.file=/etc/drishti/prod.ini` on the unit's `java` line.
+**Linux (systemd).** Two units ship, `deploy/systemd/prod/drishti-server.service` and `deploy/systemd/prod/drishti-console.service`, for the one
+production layout: the release under `/opt/drishti/releases/<version>` (the unit runs `lib/drishti-server-*-exec.jar` through the `current` link, so an
+upgrade swaps one link), the user `drishti`, the site's files and settings in `/etc/drishti`, the data in `/srv/drishti/data`, and the server's own drain
+on every stop (`drishti.node.drain.on-stop`). The units, the settings file and the environment files are printed in
+[OPERATIONS_GUIDE.md › Production deployment (Linux)](guides/OPERATIONS_GUIDE.md#6-run-as-services-systemd).
 
-Copy the unit into `/etc/systemd/system/` and enable both services as [OPERATIONS_GUIDE.md › Running as services](guides/OPERATIONS_GUIDE.md#53-running-as-services-systemd) shows.
+Copy the units into `/etc/systemd/system/` and enable both services as [OPERATIONS_GUIDE.md › Running as services](guides/OPERATIONS_GUIDE.md#53-running-as-services-systemd) shows.
 
 **Windows (a scheduled task, no service wrapper `.exe`).** One task per process, run at start-up as the service account, whether or
 not anyone is signed in. The task runs `start server` in the foreground (so the task's state is the process's), with the secrets and
@@ -1611,7 +1610,7 @@ The three-node layout used here (and by `deploy/stack/`, the repository's ready-
 | `drishti-a` | **owner and data-load node**: the seed the others are given, the only node that runs the data inbox | all packs; VaR, exposure, the inbox | `DRISHTI_DATALOAD_ENABLED=true`, `DRISHTI_DATALOAD_OWNER=true` |
 | `drishti-b` | **compute**: VaR shards, exposure, BI | all packs (or a subset) | `DRISHTI_COMPUTE_ENABLED=true` |
 | `drishti-c` | **compute**, the third copy of every shard | the same | the same |
-| console(s) | one per machine, or one behind a load balancer | — | `DRISHTI_BACKEND_URLS=http://<host-a>:18480` (one is enough: it learns the rest) |
+| console(s) | one per machine, or one behind a load balancer | — | `DRISHTI_SERVERS=http://<host-a>:18480` (one is enough: it learns the rest) |
 
 In production the three are three machines, each with a server and a console, the lake and the identity database shared and highly
 available outside them ([CLUSTER_GUIDE.md › Three machines in production](guides/CLUSTER_GUIDE.md#23-three-machines-in-production)).

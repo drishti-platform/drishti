@@ -15,7 +15,7 @@
 
 # The Drishti console on ECS (docs/guides/CLUSTER_GUIDE.md › Appendix B. Drishti on AWS: ECS, EFS and S3, section 6.2). It mounts the same EFS access points, at the
 # same paths, as the server of its node, checks them as the server does, and reaches that server by the task's real address.
-# In a console service of its own (deploy/aws/ecs/templates/console-task.json) DRISHTI_BACKEND_URL names servers by their
+# In a console service of its own (deploy/aws/ecs/templates/console-task.json) DRISHTI_SERVER names servers by their
 # Cloud Map names instead.
 set -eu
 D=/opt/drishti
@@ -34,7 +34,7 @@ ip="${DRISHTI_NODE_IP:-$(hostname -I 2>/dev/null | awk '{print $1}')}"
 case "$ip" in ''|127.*|0.0.0.0|::1|localhost) fail "no real IPv4 address for this task (found '$ip'); set DRISHTI_NODE_IP" ;; esac
 export DRISHTI_NODE_IP="$ip"
 # the server of the same task, by the task's real address; the console learns the cluster's other members from it
-export DRISHTI_BACKEND_URL="${DRISHTI_BACKEND_URL:-http://$ip:${DRISHTI_PORT:-18480}}"
+export DRISHTI_SERVER="${DRISHTI_SERVER:-http://$ip:${DRISHTI_PORT:-18480}}"
 
 cd "$D/console"
 exec python run_drishti_web.py

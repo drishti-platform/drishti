@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## 2.9.11.i9d (unreleased)
+
+- Production standard, lane P1 (R1, R2, R4, R14, R15): under the production profile no command and no console has a default server (`node`, `start console`, `doctor --acceptance`, the console's `backend.url`); the server's address has one environment name, `DRISHTI_SERVER` (`DRISHTI_SERVERS` for a cluster), and `DRISHTI_BACKEND_URL(S)`, `DRISHTI_SERVER_URL`, `DRISHTI_NODE_URL`, `DRISHTI_SIGNAL_URL` refuse the start and name the replacement; the older systemd unit is deleted (one layout, `deploy/systemd/prod/`); `[pack.<pack>] lake=` and `lake entries --write` are refused under production; the official results' roots (`lake.var.official.root`, `lake.ccr.official.root`) are required under production and read by the engine files too. Rules R1, R2, R4, R14, R15 in `docs/admin/PRODUCTION_STANDARD.md` section 7.
+
 ## 2.9.11.i9c (unreleased)
 
 

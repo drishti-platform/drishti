@@ -169,7 +169,7 @@ def start_console(tree: Path, port: int, tag: str) -> subprocess.Popen:
     data = WORK / f"console-{tag}"
     shutil.rmtree(data, ignore_errors=True)
     data.mkdir(parents=True)
-    env = _env({"DRISHTI_BACKEND_URL": f"http://127.0.0.1:{SERVER_PORT}", "DRISHTI_CONSOLE_PORT": str(port), "DRISHTI_DATA_DIR": str(data),
+    env = _env({"DRISHTI_SERVER": f"http://127.0.0.1:{SERVER_PORT}", "DRISHTI_CONSOLE_PORT": str(port), "DRISHTI_DATA_DIR": str(data),
                 "DRISHTI_CONSOLE_TMP_DIR": str(data / "tmp"), **lake_env(WORK / "lake" / "delta")})
     proc = subprocess.Popen([str(VENV_PY), str(tree / "drishti-console" / "run_drishti_web.py")], cwd=tree, env=env,
                             stdout=(data / "console.log").open("w"), stderr=subprocess.STDOUT)

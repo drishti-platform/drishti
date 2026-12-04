@@ -328,7 +328,7 @@ class Soak:
         port = self.a.console_port
         assert port not in FORBIDDEN and not listening(port), f"port {port} is in use"
         env = dict(os.environ, DRISHTI_AUTH_ENABLED="true", DRISHTI_SESSION_SECRET=SESSION_SECRET, DRISHTI_TOKEN_SECRET=TOKEN_SECRET,
-                   DRISHTI_SECURE_COOKIE="false", DRISHTI_BACKEND_URLS=self.url("a"), DRISHTI_BACKEND_URL=self.url("a"),
+                   DRISHTI_SECURE_COOKIE="false", DRISHTI_SERVERS=self.url("a"), DRISHTI_SERVER=self.url("a"),
                    DRISHTI_CONSOLE_DATA_DIR=str(self.work / "console"), DRISHTI_DATA_DIR=str(self.work / "console-data"))
         self.procs["console"] = subprocess.Popen([self.python(), str(ROOT / "drishti-console" / "run_drishti_web.py"),
                                                   f"--server.port={port}", "--backend.discover_every=5s", "--backend.check_every=1s"], env=env,

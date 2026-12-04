@@ -38,10 +38,10 @@ sys.path.append(str(CONSOLE.parent / "tools"))   # tools/resolved.py: where the 
 from core import api_compat  # noqa: E402 - after the console folder is on the path
 # the stand-in server serves the retired example packs finance and logistics (examples/packs), as the server's tests do
 # SAFETY: no test ever reaches the owner's live nodes and console. The in-process consoles of the tests name a dead server (assigned, never
-# setdefault: a caller's own DRISHTI_BACKEND_URL is not honoured); a test that needs a backend passes its own, and the guard below refuses a
+# setdefault: a caller's own DRISHTI_SERVER is not honoured); a test that needs a backend passes its own, and the guard below refuses a
 # connection to the owner's ports from this process (tests/test_no_live_ports_guard.py)
-os.environ["DRISHTI_BACKEND_URL"] = "http://127.0.0.1:1"
-os.environ.pop("DRISHTI_BACKEND_URLS", None)
+os.environ["DRISHTI_SERVER"] = "http://127.0.0.1:1"
+os.environ.pop("DRISHTI_SERVERS", None)
 import live_ports_guard  # noqa: E402
 
 live_ports_guard.install()

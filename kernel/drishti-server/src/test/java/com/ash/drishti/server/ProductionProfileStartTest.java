@@ -30,7 +30,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 @SpringBootTest(properties = {"drishti.profile=production", "drishti.production.tls=proxy",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.identity.iterations=1000",
         "drishti.engine-lib.trust=pinned", "drishti.engine-lib.licence=${drishti.test.dir}/prodprofile-licence.yaml",
-        "drishti.access.dir=${drishti.test.dir}/prodprofile-access", "drishti.site.dir=${drishti.test.dir}/prodprofile-site", "drishti.home=${drishti.test.dir}/prodprofile-home",
+        "drishti.access.dir=${drishti.test.dir}/prodprofile-access", "lake.var.official.root=${drishti.test.dir}/prodprofile-official",
+        "lake.ccr.official.root=${drishti.test.dir}/prodprofile-official", "drishti.site.dir=${drishti.test.dir}/prodprofile-site", "drishti.home=${drishti.test.dir}/prodprofile-home",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/prodprofile-${random.uuid}/identity.db"})
 class ProductionProfileStartTest {
 
@@ -49,5 +50,57 @@ class ProductionProfileStartTest {
     void startsSecureAndSeedsNobody() {
         assertEquals(0, users.list("").size());
         assertTrue(users.defaultPasswordUsers().isEmpty());
+    }
+
+    // ---- the start itself is refused (R2, R14, R15): the post-processor stops the start before any bean is built ----------------
+
+    /** A bare application source (not a configuration class, so the test's own context is untouched): only the environment post-processors run before a refusal. */
+    static class Bare {
+    }
+
+    private static String refusedStart(String... extra) {
+        java.nio.file.Path root = TestRun.root();
+        java.util.List<String> args = new java.util.ArrayList<>(java.util.List.of("--drishti.profile=production", "--drishti.production.tls=proxy",
+                "--drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "--drishti.engine-lib.trust=pinned",
+                "--drishti.engine-lib.licence=" + root.resolve("prodprofile-licence.yaml"), "--drishti.access.dir=" + root.resolve("prodprofile-access"),
+                "--drishti.site.dir=" + root.resolve("prodprofile-site"), "--drishti.home=" + root.resolve("prodprofile-home"),
+                "--drishti.data.dir=" + root.resolve("prodprofile-data"), "--lake.var.official.root=" + root.resolve("prodprofile-official"),
+                "--lake.ccr.official.root=" + root.resolve("prodprofile-official"), "--drishti.identity.database-url=jdbc:postgresql://db.bank.internal:5432/drishti"));
+        args.addAll(java.util.List.of(extra));
+        org.springframework.boot.SpringApplication app = new org.springframework.boot.SpringApplication(Bare.class);
+        app.setWebApplicationType(org.springframework.boot.WebApplicationType.NONE);
+        try {
+            app.run(args.toArray(new String[0])).close();
+            return "";
+        } catch (IllegalStateException e) {
+            return String.valueOf(e.getMessage());
+        }
+    }
+
+    @Test
+    void aSafeBareStartIsNotRefused() {
+        assertEquals("", refusedStart());
+    }
+
+    @Test
+    void anUnsetOfficialRootRefusesTheStart() {
+        String message = refusedStart("--lake.var.official.root=");
+        assertTrue(message.contains("Drishti will not start under the production profile") && message.contains("lake.var.official.root is not set"), message);
+        assertEquals("", refusedStart("--lake.var.official.root=", "--drishti.var.official.enabled=false"));
+    }
+
+    @Test
+    void aPackLakeBindingRefusesTheStart() {
+        String message = refusedStart("--pack.market-risk.lake=risk");
+        assertTrue(message.contains("pack.market-risk.lake") && message.contains("retired"), message);
+    }
+
+    @Test
+    void aRetiredServerNameRefusesTheStartAndNamesItsReplacement() {
+        for (String old : new String[] {"DRISHTI_BACKEND_URL", "DRISHTI_SERVER_URL", "DRISHTI_NODE_URL", "DRISHTI_SIGNAL_URL"}) {
+            String message = refusedStart("--" + old + "=http://h:1");
+            assertTrue(message.contains(old) && message.contains("rename it to DRISHTI_SERVER"), message);
+        }
+        assertTrue(refusedStart("--DRISHTI_BACKEND_URLS=http://h:1").contains("rename it to DRISHTI_SERVERS"));
     }
 }

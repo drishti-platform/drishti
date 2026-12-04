@@ -188,7 +188,7 @@ def start_servers(w: Path) -> list:
 
 
 def _console(w: Path) -> None:
-    cenv = dict(os.environ, DRISHTI_BACKEND_URL=f"http://127.0.0.1:{SERVER_PORT}", DRISHTI_CONSOLE_PORT=str(CONSOLE_PORT),
+    cenv = dict(os.environ, DRISHTI_SERVER=f"http://127.0.0.1:{SERVER_PORT}", DRISHTI_CONSOLE_PORT=str(CONSOLE_PORT),
                 DRISHTI_PACKS_INSTALLED=str(w / "data" / "packs" / "installed"), **SERVER_ENV)
     PROCS.append(subprocess.Popen([str(PY), str(ROOT / "drishti-console" / "run_drishti_web.py")], cwd=ROOT, env=cenv,
                                   stdout=(w / "console.log").open("w"), stderr=subprocess.STDOUT))

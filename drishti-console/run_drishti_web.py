@@ -16,7 +16,7 @@
 
     python drishti-console/run_drishti_web.py [--settings FILE] [--profile demo] [--server.port=17480] [--backend.url=http://...]
 
-Run bare (no argument at all, no DRISHTI_BACKEND_URL: an IDE's "Run current file"), it is the launcher **Drishti: run console**: the
+Run bare (no argument at all, no DRISHTI_SERVER: an IDE's "Run current file"), it is the launcher **Drishti: run console**: the
 settings file ~/drishti-envs/dev.ini (when there) with the demo profile, and the development secrets where none is set (the ones
 ``drishti.py start all --demo`` gives the server: tools/launch/devsecrets.py), each said in one line. A Python without the console's
 libraries stops at once with the setup line (start installs nothing).
@@ -150,10 +150,10 @@ def devsecrets():
 
 
 def bare_defaults(argv: list[str], env: dict, home: Path | None = None) -> tuple[list[str], list[str]]:
-    """A bare run (no argument, no DRISHTI_BACKEND_URL(S)) is the launcher Drishti: run console: ``--settings ~/drishti-envs/dev.ini``
+    """A bare run (no argument, no DRISHTI_SERVER(S)) is the launcher Drishti: run console: ``--settings ~/drishti-envs/dev.ini``
     (when there) ``--profile demo``, and the development secrets into ``env`` where none is set. (the arguments, the lines to print);
     any other run is left as it is."""
-    if argv or (env.get("DRISHTI_BACKEND_URL") or env.get("DRISHTI_BACKEND_URLS") or "").strip():
+    if argv or (env.get("DRISHTI_SERVER") or env.get("DRISHTI_SERVERS") or "").strip():
         return argv, []
     ini = (home or Path.home()) / "drishti-envs" / "dev.ini"
     said = []

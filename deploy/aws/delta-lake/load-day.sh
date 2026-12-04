@@ -66,7 +66,7 @@ fi
 export LAKE_PARQUET_ROW_GROUP_KB="$LAKE_ROW_GROUP_KB"
 
 token_file=""
-if [[ -n "${DRISHTI_SIGNAL_URL:-}" && -n "${DRISHTI_TOKEN_SECRET_ID:-}" ]]; then
+if [[ -n "${DRISHTI_SERVER:-}" && -n "${DRISHTI_TOKEN_SECRET_ID:-}" ]]; then
   token_file="$SCRATCH/token"
   if [[ "$DRY_RUN" == 0 ]]; then
     (umask 077; aws secretsmanager get-secret-value --secret-id "$DRISHTI_TOKEN_SECRET_ID" --query SecretString --output text > "$token_file")
@@ -128,8 +128,8 @@ PY
       || { say "$table: the data files were not all copied to S3: nothing published (unreferenced copies are vacuumed later)"; exit 1; }
     pub=("$PY" "$REPO_DIR/tools/drishti.py" lake publish --from "$lake/$table" --to "$(lake_uri "$table")" --dates "$DAY"
          --mode "$MODE" --storage-option "AWS_REGION=$AWS_REGION")
-    if [[ -n "${DRISHTI_SIGNAL_URL:-}" ]]; then
-      pub+=(--signal "$DRISHTI_SIGNAL_URL" --pack-name "${PACK_NAME_FOR_SIGNAL:-}" --kind "$kind")
+    if [[ -n "${DRISHTI_SERVER:-}" ]]; then
+      pub+=(--signal "$DRISHTI_SERVER" --pack-name "${PACK_NAME_FOR_SIGNAL:-}" --kind "$kind")
       [[ -n "$token_file" ]] && pub+=(--token-file "$token_file")
     fi
     prc=0; run "${pub[@]}" || prc=$?

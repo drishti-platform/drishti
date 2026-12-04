@@ -231,7 +231,7 @@ its secrets are read), whichever file or template it came from.
 | `[lake.<name>]` | `root=` (a folder, `s3://bucket/prefix`, `mem://store`), `storage.<key>=` (`storage.s3.region`, `storage.s3.endpoint`, `storage.s3.access-key`, `storage.s3.secret-key`, …) | a Delta or Iceberg connector's `lake:`, a data load's `target.lake`, the data inbox | `demo` (config/lakes/demo.yaml) |
 | `[db.<name>]` | `url=`, `user=`, `password=` (the jdbc plugin's own keys, and any other it reads) | a jdbc connector's `db:`; `drishti.identity.database-*` read `db.identity.*`; the content store's `postgres:` reads `db.store.*` | `identity` |
 | `[broker.<name>]` | `type=kafka\|activemq\|rabbitmq` and the plugin's own connection and security keys (below) | a kafka, activemq, rabbitmq or var-pv-stream connector's `broker:` | `default` (a Kafka at `localhost:9092` when no section says otherwise) |
-| `[pack.<pack>]` | `lake=` | the pack: its templates that read the shared `demo` lake read this lake instead | none: the `demo` lake |
+| `[pack.<pack>]` | `lake=` | development and demo only: the pack's templates that read the shared `demo` lake read this lake instead. **Retired in production** (the start is refused; bind each table by its lake file's `uri:`) | none: the `demo` lake |
 | `[connector.<name>]` | any setting of that connector (`broker=`, `lake=`, `db=`, `topics=`, …) | the connector: each key wins over its file and template | none |
 
 - **A lake** keeps its tables in its lake file (`config/lakes/<name>.yaml`); its section says where it is: `lake.<name>.root` and
@@ -245,7 +245,7 @@ its secrets are read), whichever file or template it came from.
   The shipped streaming templates (the trading pack's `trading-stream`, market-risk's `pv-updates`, every source module's `trade-*-live`)
   say `broker: default`; point it at your brokers with `[broker.default] bootstrap-servers=` (or the variable
   `BROKER_DEFAULT_BOOTSTRAP_SERVERS`).
-- **A pack**: `[pack.market-risk] lake=risk` moves that pack's demo-lake connectors only; a template naming another lake (the official
+- **A pack** (development and demo): `[pack.market-risk] lake=risk` moves that pack's demo-lake connectors only; a template naming another lake (the official
   results' `var-official`) stays.
 - **A connector**: `[connector.trade-murex-live] broker=kafka-eu` rebinds one connector; any other key of it likewise.
 - **Names** are lower-case letters, digits, `-` and `_`. A connector that names a lake, database or broker nothing configures fails with the
@@ -707,7 +707,7 @@ files (`application-files.yaml`, `application-postgres.yaml`, …) and packs hav
 | `DRISHTI_VAR_OFFICIAL` | `drishti.var.official.enabled` | `true` | Capture every node officially at the end of each loaded date, and publish it to `risk-results/var-official`. |
 | `DRISHTI_VAR_OFFICIAL_FORMAT` | `drishti.var.official.format` | `delta` | `iceberg` publishes the official VaR results to Iceberg; BI's `var-results` connector follows by itself. |
 | `DRISHTI_EXPOSURE_OFFICIAL_FORMAT` | `drishti.ccr.exposure.official.format` | `delta` | The same for the official exposure results and BI's `exposure-results`. |
-| `DRISHTI_DELTA_ROOT` | `drishti.var.official.root` | `<data>/delta` | The Delta root the official VaR results are published under (`risk-results/var-official`); the packs' Delta connectors use the same variable. |
+| `DRISHTI_DELTA_ROOT` | `drishti.var.official.root` | `<data>/delta` | Development and demo: the Delta root the official VaR results are published under when `lake.var.official.root` is not set (`risk-results/var-official`); the packs' Delta connectors use the same variable. Production refuses to start while `lake.var.official.root` is unset. |
 | `DRISHTI_EXPOSURE_ENABLED` | `drishti.ccr.exposure.enabled` | `true` | Run the exposure engine (`/api/v1/exposure`, `EXP <scope>`, the counterparty-risk pack's `exposure-engine` connector). |
 | `DRISHTI_EXPOSURE_MEMORY_GB` | `drishti.ccr.exposure.memory-budget-gb` | `0` | Most memory one date's netting-set value matrices take while it loads (`0`: a quarter of the heap). |
 | `DRISHTI_EXPOSURE_HOT_DIR` | `drishti.ccr.exposure.hot-folder` | `<data>/ccr/hot` | The exposure hot files' folder (one folder per business date); under the data folder unless set. |
@@ -784,8 +784,8 @@ From `drishti-console/config/application.yaml`, resolved from environment variab
 | `DRISHTI_CONSOLE_WORKERS` | `server.workers` | `4` | Processes serving the console's pages (they share the port; one Python process uses one core). `1` runs a single process. |
 | `DRISHTI_CONSOLE_SHUTDOWN_SECONDS` | `server.shutdown_seconds` | `5` | On a stop, how long open streams (the live channel of reports, boards and views) may stay before they are closed; the browser says *Disconnected* and reconnects to the next console. |
 | `DRISHTI_CONSOLE_BASE_PATH` | `server.base_path` | empty | The URL sub-path behind a reverse proxy (`/drishti` for `https://host/drishti/`); empty: the console is at `/`. See [The console's URL sub-path](#the-consoles-url-sub-path-serverbase_path). |
-| `DRISHTI_BACKEND_URL` | `backend.url` | `http://127.0.0.1:18480` | Where the server is. |
-| `DRISHTI_BACKEND_URLS` | `backend.urls` | empty | Several servers of one Drishti*net cluster, comma-separated; one is enough (the console learns the rest). Empty: `backend.url` alone. See [The console and several servers](#the-console-and-several-servers-drishtinet). |
+| `DRISHTI_SERVER` | `backend.url` | empty (development and demo: `http://127.0.0.1:18480`; production: none, the console refuses to start) | Where the server is. |
+| `DRISHTI_SERVERS` | `backend.urls` | empty | Several servers of one Drishti*net cluster, comma-separated; one is enough (the console learns the rest). Empty: `backend.url` alone. See [The console and several servers](#the-console-and-several-servers-drishtinet). |
 | `DRISHTI_BACKEND_DISCOVER` | `backend.discover` | `true` | With `backend.urls`: pull the member list from the server in use every `discover_every` and keep it. |
 | `DRISHTI_CONSOLE_DATA_DIR` | `backend.data_dir` | empty | What the console keeps between runs (`net/servers.json`); empty: `<data dir>/console`. |
 | `DRISHTI_CONSOLE_BACKEND_CHECK_SECONDS` | `backend.check_seconds` | `5` | How often the console asks each server if it is there (`0` = never). Pages show a banner and recover by themselves when it returns. |
@@ -962,7 +962,7 @@ With Drishti*net on ([OPERATIONS_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-
 ```yaml
 # drishti-console/config/application.yaml
 backend:
-  urls: ${DRISHTI_BACKEND_URLS:}       # e.g. https://drishti-a:8480 (one is enough; empty: backend.url)
+  urls: ${DRISHTI_SERVERS:}       # e.g. https://drishti-a:8480 (one is enough; empty: backend.url)
   discover: true                       # pull the cluster's member list from the server in use and keep it
   discover_every: 60s
   check_every: 5s
@@ -1037,7 +1037,7 @@ DRISHTI_PORT=18490 java -Djava.io.tmpdir=data/tmp/server -jar lib/drishti-server
 ```
 
 You should see `Tomcat started on port 18490` in the log. Point the console at it with
-`DRISHTI_BACKEND_URL=http://127.0.0.1:18490`.
+`DRISHTI_SERVER=http://127.0.0.1:18490`.
 
 ### Load more packs
 
@@ -1875,7 +1875,7 @@ else by `drishti.var.positions`.
 | `positions.rules` | `[]` | First match wins: `{name, groups: [PRODUCT_GROUP…], types: [PRODUCT_TYPE…], key: [SECURITY_ID, ISIN…]}`; a trade's position is `POS-<TT_BOOK>~<the first key field it carries>`, else (no rule, no key) one position per trade, `POS-<TT_BOOK>~<TRADE_ID>` ([VAR_GUIDE.md section 15.6](../guides/VAR_GUIDE.md#156-positions-derived-by-drishti)). A loaded pack's `positions:` section wins. |
 | `official.enabled` | `true` (`DRISHTI_VAR_OFFICIAL`) | Capture every node of every hierarchy officially when a date's inputs are complete (after the data-load signal of an input, and once at start for the newest date without a record). The node history reads these captures. |
 | `official.publish` | `true` | Also append the official figures to `<root>/risk-results/var-official` (Delta or Iceberg by `official.format`, append-only: a restated date adds rows with the next `RESULT_VERSION`). No engine reads that folder. |
-| `official.root` | `${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta}` | The root the results are published under: a local or shared folder, or `s3://bucket/prefix` (before, an `s3://` root ended in `publishError`). |
+| `official.root` | `${lake.var.official.root:${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta}}` (exposure: `lake.ccr.official.root`) | The root the results are published under: a local or shared folder, or `s3://bucket/prefix` (before, an `s3://` root ended in `publishError`). |
 | `official.format` | `delta` | `delta` (Drishti's lake writer) or `iceberg` (Drishti's Iceberg engine: append commits only, 7 years of snapshots, every metadata file kept); anything else is refused at start. [VAR_GUIDE.md section 19](../guides/VAR_GUIDE.md#19-official-end-of-day-results). |
 | `official.storage` | none | The `s3.*` settings for an `s3://` root, as in a connector file: `s3.region`, `s3.endpoint`, `s3.access-key`/`s3.secret-key` (none: the default AWS credential chain), `s3.path-style`. Each Delta commit on S3 is an exclusive create. |
 | `official.retention-years` | `7` | The published table keeps its log and its removed files this long (`delta.logRetentionDuration`, `delta.deletedFileRetentionDuration`): its time travel reaches back that far. |
@@ -1959,7 +1959,7 @@ pool; the check's one setting is `limit-near`.
 | `access` | `{}` | Per role and counterparty, group or legal entity: `trades`, `aggregate` (figures, no netting set or trade below it) or `none` (`drishti.ccr.exposure.access.<role>[CP-ALDERSHOT]=aggregate`); a role with entries sees nothing else, a role without sees all at `trades` when it may open `exposure-path`. |
 | `official.enabled` | `true` (`DRISHTI_EXPOSURE_OFFICIAL`) | Capture every netting set, counterparty, group and hierarchy node officially when a date's run is complete (after the data-load signal, and once at start). |
 | `official.publish` | `true` | Also append the official figures to `<root>/risk-results/exposure-official` (hierarchy nodes) and `exposure-official-cpty` (netting sets, counterparties, groups: restricted). Append-only; no engine reads them. |
-| `official.root` | `${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta}` | The root the results are published under: a folder or `s3://bucket/prefix`. |
+| `official.root` | `${lake.var.official.root:${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta}}` (exposure: `lake.ccr.official.root`) | The root the results are published under: a folder or `s3://bucket/prefix`. |
 | `official.format` | `delta` | `delta` or `iceberg`, as VaR's `drishti.var.official.format`. |
 | `official.storage` | none | The `s3.*` settings for an `s3://` root, as VaR's `drishti.var.official.storage`. |
 | `official.retention-years` | `7` | The published tables keep their log and removed files this long (time travel). |
@@ -2789,11 +2789,11 @@ You should see uvicorn report `Uvicorn running on http://127.0.0.1:17481`.
 | `server.workers` | `4` (`DRISHTI_CONSOLE_WORKERS`) | Worker processes on that port (`run_drishti_web.py`). Each keeps short-lived copies of what the server says about a user (settings, packs, view layouts, saved pivots, BI powers, the session check); a change made through one worker writes the user's stamp under the console's data folder (`<console data>/user-stamps`, one small file per user) and every worker reads its copy again at its next page, in every browser of the user. A change to a role (its BI powers in Admin, BI settings; anything in Admin, Roles; a role deleted) writes the stamp for everyone, so every holder's copies are read again at once. Consoles behind one address that share no data folder see each other's changes within `ui.user_cache_seconds` (10 s), sessions within `auth.recheck_seconds`. |
 | `server.shutdown_seconds` | `5` (`DRISHTI_CONSOLE_SHUTDOWN_SECONDS`) | On a stop, the longest an open stream keeps a worker; then it is closed and the worker ends. |
 | `server.base_path` | empty (`DRISHTI_CONSOLE_BASE_PATH`) | The URL sub-path the console is served under behind a reverse proxy (`/drishti`): taken off every request, put on every link, script, API call, redirect and cookie path. Empty: at `/`. |
-| `backend.url` | `http://127.0.0.1:18480` (`DRISHTI_BACKEND_URL`) | The Drishti server. |
+| `backend.url` | empty (`DRISHTI_SERVER`; development and demo: `http://127.0.0.1:18480`, production: none) | The Drishti server. |
 | `backend.timeout_seconds` | `15` | Per call to the server. Longer than the server's own read limit (`drishti.sources.fetch-timeout`, 10 s), so the server's answer, including a timed-out read's `DRS-1004`, comes through. |
 | `backend.name` | the product name (`ui.product`) | The name of the single server when `servers` is not set; the picker and the top bar show it. |
 | `backend.check_seconds` | `5` (`DRISHTI_CONSOLE_BACKEND_CHECK_SECONDS`) | How often the console's background watch asks each server (the default and every one of `servers`) whether it is reachable, with a 2 s timeout. It keeps reachable / since / last error / version, logs each change once, and answers `GET /healthz/backend`, which every page's banner polls. Shown on Admin > Health (Console watch). `0` turns the watch off. |
-| `backend.urls` | empty (`DRISHTI_BACKEND_URLS`) | Several servers of one Drishti*net cluster ([The console and several servers](#the-console-and-several-servers-drishtinet)). |
+| `backend.urls` | empty (`DRISHTI_SERVERS`) | Several servers of one Drishti*net cluster ([The console and several servers](#the-console-and-several-servers-drishtinet)). |
 | `backend.discover` | `true` (`DRISHTI_BACKEND_DISCOVER`) | Pull the cluster's member list from the server in use and keep it. |
 | `backend.discover_every` | `60s` | How often the member list is pulled again. |
 | `backend.check_every` | `5s` | How often each server of the list is checked (`GET /public/about`). |
@@ -2988,7 +2988,7 @@ compose files in `deploy/` show these variables in use; see [OPERATIONS_GUIDE.md
 | `DRISHTI_SEED_ADMIN` and other identity variables | S | see [ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md) |
 | `DRISHTI_DELTA_ROOT`, `DRISHTI_LAKE_ENABLED`, `DRISHTI_STREAM_*`, `DRISHTI_TRADING_TOPIC`, `DRISHTI_VAR_PV_*`, `DRISHTI_CACHE_*`, `DRISHTI_FEED_*`, `FRED_API_KEY`, `DRISHTI_FRED_SERIES` | S (packs) | [pack connectors](#environment-variables-used-by-the-packs-and-profiles) |
 | `DRISHTI_PG_*`, `DRISHTI_AEROSPIKE_*`, `DRISHTI_DUCKDB_*`, `DRISHTI_FILES_ROOT`, `DRISHTI_ICEBERG_*`, `DRISHTI_MONGODB_*`, `DRISHTI_REDIS_*` | S | [stores](#stores-another-store-instead-of-delta-lake) |
-| `DRISHTI_CONSOLE_HOST`, `DRISHTI_CONSOLE_PORT`, `DRISHTI_BACKEND_URL`, `DRISHTI_USER` | C | `server.*`, `backend.url`, `ui.user` |
+| `DRISHTI_CONSOLE_HOST`, `DRISHTI_CONSOLE_PORT`, `DRISHTI_SERVER`, `DRISHTI_USER` | C | `server.*`, `backend.url`, `ui.user` |
 | `DRISHTI_AUTH_ENABLED`, `DRISHTI_SESSION_SECRET`, `DRISHTI_SECURE_COOKIE` | C | `auth.*` |
 | `DRISHTI_CONSOLE__<SECTION>__<KEY>` | C | any console key |
 | `DRISHTI_<RELAXED_KEY>` (e.g. `DRISHTI_LIVE_HEARTBEAT=20s`) | S | any server key |
@@ -4330,7 +4330,7 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 |---|---|---|---|---|---|---|---|---|
 | `drishti.var.official.enabled` | boolean | `true` | `DRISHTI_VAR_OFFICIAL` | server (each node its own) | capture every node of every hierarchy when a date's inputs are complete (after the data-load signal) | restart |  | admin |
 | `drishti.var.official.publish` | boolean | `true` |  | server (each node its own) | also append them to &lt;root&gt;/risk-results/var-official (append-only) for other systems | restart |  | admin |
-| `drishti.var.official.root` | string | `${lake.data.dir}/delta` | `DRISHTI_DELTA_ROOT` | server (each node its own) | a folder or s3://bucket/prefix | restart |  | admin |
+| `drishti.var.official.root` | string | `${lake.var.official.root:${DRISHTI_DELTA_ROOT:${lake.data.dir}/delta}}` | `DRISHTI_DELTA_ROOT` | server (each node its own) | a folder or s3://bucket/prefix | restart |  | admin |
 | `drishti.var.official.format` | string | `delta` | `DRISHTI_VAR_OFFICIAL_FORMAT` | server (each node its own) | delta or iceberg; BI's var-results connector follows it (generated as plugin iceberg) | restart |  | admin |
 | `drishti.var.official.storage` | map | `{}` |  | server (each node its own) | the s3.\* settings for an s3:// root (s3.region, s3.endpoint, keys; none: the default credential chain) | restart |  | admin |
 | `drishti.var.official.retention-years` | integer | `7` |  | server (each node its own) | the published table keeps its log and removed files (time travel) this long | restart |  | admin |
@@ -4407,7 +4407,7 @@ One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR
 | `drishti.ccr.exposure.access` | map | `{}` |  | server (each node its own) | per role, per counterparty, group or legal entity: trades \| aggregate \| none (drishti.ccr.exposure.access.&lt;role&gt;\[CP-ALDERSHOT]=aggregate) | restart |  | admin |
 | `drishti.ccr.exposure.official.enabled` | boolean | `true` | `DRISHTI_EXPOSURE_OFFICIAL` | server (each node its own) | capture every netting set, counterparty, group and hierarchy node when a date's run is complete | restart |  | admin |
 | `drishti.ccr.exposure.official.publish` | boolean | `true` |  | server (each node its own) | also append them to &lt;root&gt;/risk-results/exposure-official and exposure-official-cpty (append-only) | restart |  | admin |
-| `drishti.ccr.exposure.official.root` | string | `${lake.data.dir}/delta` | `DRISHTI_DELTA_ROOT` | server (each node its own) | a folder or s3://bucket/prefix | restart |  | admin |
+| `drishti.ccr.exposure.official.root` | string | `${lake.ccr.official.root:${DRISHTI_DELTA_ROOT:${lake.data.dir}/delta}}` | `DRISHTI_DELTA_ROOT` | server (each node its own) | a folder or s3://bucket/prefix | restart |  | admin |
 | `drishti.ccr.exposure.official.format` | string | `delta` | `DRISHTI_EXPOSURE_OFFICIAL_FORMAT` | server (each node its own) | delta or iceberg; BI's exposure-results connector follows it | restart |  | admin |
 | `drishti.ccr.exposure.official.storage` | map | `{}` |  | server (each node its own) | the s3.\* settings for an s3:// root, as drishti.var.official.storage | restart |  | admin |
 | `drishti.ccr.exposure.official.retention-years` | integer | `7` |  | server (each node its own) | the published tables keep their log and removed files (time travel) this long | restart |  | admin |
@@ -4814,12 +4814,12 @@ One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DI
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `backend.url` | string | `http://127.0.0.1:18480` | `DRISHTI_BACKEND_URL` | console | where the server is (one server; backend.urls for several) | restart |  | admin |
+| `backend.url` | string | empty | `DRISHTI_SERVER` | console | where the server is (one server; backend.urls for several). Blank: development and demo use http://127.0.0.1:18480; the production profile refuses to start (no default server) | restart |  | admin |
 | `backend.timeout_seconds` | integer | `15` |  | console | per call to the server; longer than the server's own read limit (drishti.sources.fetch-timeout, 10 s), so its answer comes through | restart |  | expert |
 | `backend.require_compatible_api` | boolean | `true` | `DRISHTI_CONSOLE_REQUIRE_API` | console | at start the console asks the server's API version (/api/v1/version) and refuses to start against one outside its supported range (core/api\_compat.py); false: skip | restart |  | admin |
 | `backend.pool_size` | integer | `64` |  | console | pooled HTTP connections to the server (per server, when there are several) | restart |  | expert |
 | `backend.check_seconds` | integer | `5` | `DRISHTI_CONSOLE_BACKEND_CHECK_SECONDS` | console | how often the console asks each server if it is there (0 = never); pages show a banner and recover when it returns | restart |  | admin |
-| `backend.urls` | string | empty | `DRISHTI_BACKEND_URLS` | console | Several servers of one Drishti\*net cluster (docs/guides/OPERATIONS\_GUIDE.md, "The console and several servers"): one is enough, the console learns the rest. Empty: backend.url, as before. Each session keeps to one server while it answers and falls over to the next when it does not. e.g. https://drishti-a:8480,https://drishti-b:8480 | restart |  | admin |
+| `backend.urls` | string | empty | `DRISHTI_SERVERS` | console | Several servers of one Drishti\*net cluster (docs/guides/OPERATIONS\_GUIDE.md, "The console and several servers"): one is enough, the console learns the rest. Empty: backend.url, as before. Each session keeps to one server while it answers and falls over to the next when it does not. e.g. https://drishti-a:8480,https://drishti-b:8480 | restart |  | admin |
 | `backend.discover` | boolean | `true` | `DRISHTI_BACKEND_DISCOVER` | console | pull the cluster's member list from the server in use, and keep it (&lt;console data dir&gt;/net/servers.json) | restart |  | admin |
 | `backend.discover_every` | duration | `60s` |  | console | how often the list is pulled again | restart |  | admin |
 | `backend.check_every` | duration | `5s` |  | console | how often each listed server's health is looked at | restart |  | admin |
@@ -6662,8 +6662,8 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_AUDIT_FILE` | `drishti.identity.audit-file` | `<data>/identity/audit.jsonl` | server | the file audit log's file |
 | `DRISHTI_AUTH_ENABLED` | `auth.enabled` | `false` | console | off for local development |
 | `DRISHTI_BACKEND_DISCOVER` | `backend.discover` | `true` | console | pull the cluster's member list from the server in use, and keep it (&lt;console data dir&gt;/net/servers.json) |
-| `DRISHTI_BACKEND_URL` | `backend.url` | `http://127.0.0.1:18480` | console | where the server is (one server; backend.urls for several) |
-| `DRISHTI_BACKEND_URLS` | `backend.urls` | empty | console | Several servers of one Drishti\*net cluster (docs/guides/OPERATIONS\_GUIDE.md, "The console and several servers"): one is enough, the console learns the rest. Empty: backend.url, as before. Each session keeps to one server while it answers and falls over to the next when it does not. e.g. https://drishti-a:8480,https://drishti-b:8480 |
+| `DRISHTI_SERVER` | `backend.url` | empty | console | where the server is (one server; backend.urls for several). Blank: development and demo use http://127.0.0.1:18480; the production profile refuses to start (no default server) |
+| `DRISHTI_SERVERS` | `backend.urls` | empty | console | Several servers of one Drishti\*net cluster (docs/guides/OPERATIONS\_GUIDE.md, "The console and several servers"): one is enough, the console learns the rest. Empty: backend.url, as before. Each session keeps to one server while it answers and falls over to the next when it does not. e.g. https://drishti-a:8480,https://drishti-b:8480 |
 | `DRISHTI_BINDINGS_FILE` | `drishti.bindings.file` | empty | server | where config/bindings.yaml is; empty: bindings.yaml beside the connectors' folder |
 | `DRISHTI_BI_BOARD_ROTATE_SECONDS` | `bi.board.rotate_seconds` | `30` | console | a board in kiosk mode turns to its next page after this long, unless the board sets rotate:; 3 to 3600 |
 | `DRISHTI_BI_DIR` | `drishti.bi.dir` | `<site>/bi` | server | Rupaka files: datasets/, reports/, boards/, notebooks/, python/ (config/bi/README.md); never inside a pack |
@@ -6869,7 +6869,6 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_NET_WATCH` | `drishti.net.watch` | `auto` | server | auto (file events, polling as a fallback) \| poll \| off |
 | `DRISHTI_NEWS_ENABLED` | news connector enabled | `false` | packs | The news-and-markets pack's news connector on (names leave the network) |
 | `DRISHTI_NEWS_URL` | news base URL | `https://news.google.com/rss/search` | packs | Where the news connector asks |
-| `DRISHTI_NODE_URL` | drishti.py node | `http://localhost:18480` | tools | The server drishti.py node drains and checks |
 | `DRISHTI_OFFLINE` | `drishti.offline.enabled` | `false` | server | Offline mode, for a machine with no internet (a demonstration laptop): connectors of the plugins below, whose data comes from public web services, never start, whatever their files say; Admin -&gt; Connectors shows them "off (offline mode)", and their kinds are served by the other connectors that hold them (news-and-markets: news-store, built from the captured snapshot by `drishti.py lake demo`). |
 | `DRISHTI_OIDC_CLIENT_ID` | `drishti.security.oidc.client-id`, `auth.oidc.client_id` | empty | console, server | the OIDC client id (the token's audience) |
 | `DRISHTI_OIDC_CLIENT_SECRET` | `auth.oidc.client_secret` | empty | console | from the environment only; empty for a public client (PKCE alone) |
@@ -6919,8 +6918,8 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_SEED_PASSWORD` | `drishti.identity.seed-password` | `drishti-dev-admin123` | server | the first administrator's password; only this built-in default shows the default password warning |
 | `DRISHTI_SEED_USERNAME` | `drishti.identity.seed-username` | `drishti-dev-admin` | server | With DRISHTI\_SEED\_USERNAME / DRISHTI\_SEED\_PASSWORD set (deploy/docker/compose.yaml requires both) it is the first administrator you chose, not the development admin. |
 | `DRISHTI_SENSITIVITIES_ENABLED` | `drishti.engines.sensitivities.enabled` (engine) | `true` | engine | run position sensitivities on this node: /api/v1/sensitivities, /api/v1/risk-factors; FRTB-SA and SIMM need it (live) |
-| `DRISHTI_SERVER` | drishti.py | none | tools | The server the command line talks to |
-| `DRISHTI_SERVER_URL` | the console's servers | `this machine's LAN address :18480` | tools | The server, or a cluster's entry nodes comma-separated, drishti.py start console points the console at when --server is not given |
+| `DRISHTI_SERVER` | drishti.py, the console's server | none | tools | THE address of the server: every command of drishti.py (including node drain and start console) and the console's backend.url read it; with --server absent and nothing in the settings file the command stops under the production profile (no default server). Retired names DRISHTI_BACKEND_URL, DRISHTI_SERVER_URL, DRISHTI_NODE_URL and DRISHTI_SIGNAL_URL refuse the start |
+| `DRISHTI_SERVERS` | the console's servers | none | tools | A cluster's entry nodes, comma-separated, that the console reads (backend.urls); drishti.py start console sets it from --server. Retired name: DRISHTI_BACKEND_URLS |
 | `DRISHTI_SESSION_RECHECK_SECONDS` | `auth.recheck_seconds` | `10` | console | How long the console reuses the server's answer to "does this session still stand, and who is the user now?" (enabled, roles, password change due). Disabling, demoting or signing out takes effect within this time (at once on the console an administrator used). 0 asks the server on every request. |
 | `DRISHTI_SESSION_SECRET` | `auth.session_secret` | empty | console | &gt;= 32 characters; from the environment only |
 | `DRISHTI_SHOTS_CONSOLE_PORT` | screenshot tools | none | tools | The port of the console they start |

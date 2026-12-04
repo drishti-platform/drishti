@@ -29,14 +29,14 @@ server:
 tmp_dir: ${DRISHTI_CONSOLE_TMP_DIR:}      # base of the console's temp folder drishti-console-<pid> (blank: DRISHTI_TMP_DIR, then <data dir>/tmp/console when started by run_drishti_web.py); removed on exit; left-over ones are listed on Health, never deleted automatically
 external_lib: ${DRISHTI_EXTERNAL_LIB:}   # base of the external library folder (blank: external_lib in the repository root); <base>/python is importable, <base>/java is the server's
 backend:
-  url: ${DRISHTI_BACKEND_URL:http://127.0.0.1:18480}  # where the server is (one server; backend.urls for several)
+  url: ${DRISHTI_SERVER:}  # where the server is (one server; backend.urls for several). Blank: development and demo use http://127.0.0.1:18480; the production profile refuses to start (no default server)
   timeout_seconds: 15  # per call to the server; longer than the server's own read limit (drishti.sources.fetch-timeout, 10 s), so its answer comes through
   require_compatible_api: ${DRISHTI_CONSOLE_REQUIRE_API:true}  # at start the console asks the server's API version (/api/v1/version) and refuses to start against one outside its supported range (core/api_compat.py); false: skip
   pool_size: 64  # pooled HTTP connections to the server (per server, when there are several)
   check_seconds: ${DRISHTI_CONSOLE_BACKEND_CHECK_SECONDS:5}   # how often the console asks each server if it is there (0 = never); pages show a banner and recover when it returns
   # Several servers of one Drishti*net cluster (docs/guides/OPERATIONS_GUIDE.md, "The console and several servers"): one is enough, the console learns the
   # rest. Empty: backend.url, as before. Each session keeps to one server while it answers and falls over to the next when it does not.
-  urls: ${DRISHTI_BACKEND_URLS:}             # e.g. https://drishti-a:8480,https://drishti-b:8480
+  urls: ${DRISHTI_SERVERS:}             # e.g. https://drishti-a:8480,https://drishti-b:8480
   discover: ${DRISHTI_BACKEND_DISCOVER:true} # pull the cluster's member list from the server in use, and keep it (<console data dir>/net/servers.json)
   discover_every: 60s                        # how often the list is pulled again
   check_every: 5s                            # how often each listed server's health is looked at

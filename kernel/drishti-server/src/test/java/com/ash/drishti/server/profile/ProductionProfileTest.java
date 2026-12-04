@@ -61,6 +61,50 @@ class ProductionProfileTest {
         safe.put("drishti.config.dir", dir.resolve("release/config").toString());     // named here: an earlier test's server start publishes its own into the JVM's system properties
         safe.put("drishti.site.dir", dir.resolve("etc-drishti").toString());
         safe.put("drishti.data.dir", dir.resolve("srv-data").toString());
+        safe.put("lake.var.official.root", dir.resolve("srv-official").toString());               // R15: the official results' own roots
+        safe.put("lake.ccr.official.root", dir.resolve("srv-official").toString());
+    }
+
+    /** R15: the official results have a root of their own under production; the demo lake's variable is no fallback. */
+    @Test
+    void theOfficialResultsNeedARootOfTheirOwn() {
+        assertOne(refusals(m -> m.remove("lake.var.official.root")), "lake.var.official.root is not set");
+        assertOne(refusals(m -> m.put("lake.ccr.official.root", " ")), "lake.ccr.official.root is not set");
+        assertOne(refusals(m -> {
+            m.remove("lake.var.official.root");
+            m.put("DRISHTI_DELTA_ROOT", dir.resolve("demo-delta").toString());          // the demo variable does not stand in
+        }), "lake.var.official.root is not set");
+        assertEquals(List.of(), refusals(m -> {                                         // the capture off, or the module off: nothing to publish
+            m.remove("lake.var.official.root");
+            m.put("drishti.var.official.enabled", "false");
+        }));
+        assertEquals(List.of(), refusals(m -> {
+            m.remove("lake.var.official.root");
+            m.remove("lake.ccr.official.root");
+            m.put("drishti.modules.banking.enabled", "false");
+        }));
+    }
+
+    /** R14: a pack is never bound to a lake; tables are bound by name. */
+    @Test
+    void aPackLakeBindingIsRetired() {
+        List<String> lines = refusals(m -> m.put("pack.market-risk.lake", "risk"));
+        assertOne(lines, "pack.market-risk.lake");
+        assertTrue(lines.get(0).contains("retired") && lines.get(0).contains("uri:"), lines.get(0));
+        assertEquals(List.of(), refusals(m -> m.put("pack.market-risk.lake", "")));
+        Map<String, Object> dev = new java.util.LinkedHashMap<>(Map.of("pack.market-risk.lake", "risk"));
+        assertEquals(List.of(), ProductionProfile.refusals(env(dev)));                  // development and demo keep the binding
+    }
+
+    /** R2: the server's address has one name; the retired ones refuse and name their replacement. */
+    @Test
+    void aRetiredNameOfTheServersAddressIsRefused() {
+        for (Map.Entry<String, String> e : ProductionProfile.RETIRED_NAMES.entrySet()) {
+            List<String> lines = refusals(m -> m.put(e.getKey(), "http://h:1"));
+            assertOne(lines, e.getKey());
+            assertTrue(lines.get(0).contains("rename it to " + e.getValue()), lines.get(0));
+        }
+        assertEquals(List.of(), refusals(m -> m.put("DRISHTI_SERVER", "http://h:1")));
     }
 
     /** Pre-gate S3: the data folder is named, absolute and outside the release. */

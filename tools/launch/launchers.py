@@ -258,7 +258,7 @@ def guide_section(doc: dict) -> str:
 
 
 #: the deployment targets' JVM arguments files (committed, generated, checked): the systemd unit and the server images run java @<file>
-DEPLOY = {"deploy/jvm/server-service.args": ("the systemd unit (deploy/systemd/drishti-server.service): /opt/drishti/lib/server.args", "4g"),
+DEPLOY = {"deploy/jvm/server-service.args": ("the systemd unit (deploy/systemd/prod/drishti-server.service): /opt/drishti/lib/server.args", "4g"),
           "deploy/jvm/server-container.args": ("the server images (deploy/docker/server.Dockerfile, ecs/server.Dockerfile): /opt/drishti/lib/server.args", "75%")}
 
 

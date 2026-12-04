@@ -106,18 +106,19 @@ def test_every_image_is_an_install_with_the_jar_in_lib():
             assert re.search(r"DRISHTI_HOME=/opt/drishti\b", text), f"{rel}: DRISHTI_HOME=/opt/drishti, the install folder"
         if f.name.startswith("server"):
             assert "DRISHTI_LIB_PATH=/opt/drishti/data/lib" in text, f"{rel}: the site's jars live on the data volume in a container"
-    for rel in ("deploy/systemd/drishti-server.service", "deploy/docker/ecs/server-entrypoint.sh"):
+    for rel in ("deploy/systemd/prod/drishti-server.service", "deploy/docker/ecs/server-entrypoint.sh"):
         text = (ROOT / rel).read_text(encoding="utf-8")
         assert "/lib/drishti-server-*-exec.jar" in text and "app.jar" not in text, f"{rel} runs the jar of <home>/lib"
 
 
-def test_systemd_unit_sets_the_launch_roots():
-    units = list((ROOT / "deploy" / "systemd").glob("*.service"))
+def test_systemd_units_set_the_launch_roots():
+    """One layout (R4): the units are deploy/systemd/prod/*; the launch roots come from the site's settings file the unit names."""
+    units = list((ROOT / "deploy" / "systemd" / "prod").glob("*.service"))
     assert units, "no systemd unit found"
     for f in units:
-        text = f.read_text(encoding="utf-8")
-        assert re.search(r"^Environment=DRISHTI_HOME=/", text, re.M), f"{f.name} does not set DRISHTI_HOME"
-        assert re.search(r"^Environment=DRISHTI_DATA_DIR=/", text, re.M), f"{f.name} does not set DRISHTI_DATA_DIR"
+        assert "/etc/drishti/prod.ini" in f.read_text(encoding="utf-8"), f"{f.name} does not name the settings file that sets the launch roots"
+    ini = (ROOT / "config" / "settings.examples" / "prod.ini").read_text(encoding="utf-8")
+    assert re.search(r"^drishti\.home=/", ini, re.M) and re.search(r"^drishti\.data\.dir=/", ini, re.M), "prod.ini sets drishti.home and drishti.data.dir"
 
 
 @pytest.mark.parametrize("text,suffix,expected", [

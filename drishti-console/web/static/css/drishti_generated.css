@@ -21,7 +21,8 @@
 .dg-chip { font-family: var(--d-font-mono); font-size: var(--d-fs-10); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); padding: var(--d-sp-1) var(--d-sp-6); color: var(--d-muted); }
 .dg-acts { margin-left: auto; display: flex; gap: var(--d-sp-6); }
 .dg-btn { font-size: var(--d-fs-12); border: 1px solid var(--d-border); background: var(--d-surface-2); color: var(--d-ink); border-radius: var(--d-radius-4); padding: var(--d-sp-4) var(--d-sp-10); cursor: pointer; }
-.dg-btn-primary { background: var(--d-accent); border-color: var(--d-accent); color: var(--d-on-accent); font-weight: 600; }
+.dg-btn-primary { background: var(--d-fill); border-color: var(--d-fill); color: var(--d-on-fill); font-weight: 600; }
+.dg-btn-primary:hover { background: var(--d-fill-strong); border-color: var(--d-fill-strong); }
 .dg-btn:hover, .dg-btn[aria-expanded="true"] { border-color: var(--d-accent); }
 .dg-page { max-width: 1480px; margin: 0 auto; padding: var(--d-sp-16); }
 .dg-head h1 { font-size: var(--d-fs-16); margin: 0 0 var(--d-sp-2); }

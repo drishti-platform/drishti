@@ -209,7 +209,7 @@ public final class GenUiAsk {
                     return done(who, run, "refused", run.refusal, question);
                 }
                 if (run.board != null) {
-                    return done(who, run, "published", run.say.isBlank() ? c.text() == null || c.text().isBlank() ? "Here is the view." : c.text().strip() : run.say, question);
+                    return done(who, run, "published", cut(run.say.isBlank() ? c.text() == null || c.text().isBlank() ? "Here is the view." : c.text().strip() : run.say, 600), question);
                 }
                 messages.add(ChatMessage.tool(call.id(), result));
             }
@@ -431,7 +431,7 @@ public final class GenUiAsk {
         try {
             run.board = store(who, text, r, question);
         } catch (GenUiException e) {
-            if (e.status() == 429) {                                          // the person's own board cap: said to the person, not worked around by the model
+            if (e.status() == 429 || e.status() == 500) {                     // the person's own board cap or a failed audit: said to the person, ends the loop, not worked around by the model
                 run.refusal = e.getMessage();
             }
             throw e;
@@ -446,7 +446,12 @@ public final class GenUiAsk {
         GenUiBoards.Draft d = new GenUiBoards.Draft(GenUiBoardController.name(sutra), sutra, String.valueOf(verdict.get("sutra_hash")), cut(flat(question), 400),
                 strings(plan.get("tables")), strings(plan.get("fragments")), false);
         GenUiBoards.Board b = boards.create(who.user(), d);
-        audit.publish(who, b);
+        try {
+            audit.publish(who, b);
+        } catch (RuntimeException e) {
+            boards.delete(who.user(), b.id());                                 // a board with no event is never kept
+            throw GenUiException.notRecorded();
+        }
         return b;
     }
 

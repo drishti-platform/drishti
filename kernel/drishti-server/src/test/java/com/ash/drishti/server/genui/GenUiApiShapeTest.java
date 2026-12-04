@@ -895,4 +895,20 @@ class GenUiApiShapeTest {
         var done = governance.approve(pid, "ok", new Principal("approver", List.of()));
         assertThat(done.status()).isEqualTo("approved");
     }
+
+    @Test
+    void aBoardWhoseAuditEventCannotBeWrittenIsDeletedAndTheCallerIsToldTheReason() throws Exception {
+        GenUiBoards boards = store(false, 50);
+        GenUiAudit broken = new GenUiAudit(e -> {
+            if ("genui.publish".equals(e.action())) {
+                throw new IllegalStateException("the log is down");
+            }
+        }, events::add, java.time.Instant::now);
+        MockMvc m = MockMvcBuilders.standaloneSetup(new GenUiBoardController(boards, checker(3), broken, "https://drishti.example/genui/boards/{id}")).build();
+        int before = boards.list("banker").size();
+        var r = send(m, "POST", "", "banker", LIMITS_SUTRA);
+        assertThat(r.getStatus()).isEqualTo(500);
+        assertThat(JSON.readTree(r.getContentAsString()).at("/error/message").asText()).contains("audit log").contains("not published");
+        assertThat(boards.list("banker")).as("no board kept").hasSize(before);
+    }
 }

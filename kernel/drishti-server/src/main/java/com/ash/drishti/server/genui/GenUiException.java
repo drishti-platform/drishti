@@ -36,6 +36,11 @@ public final class GenUiException extends RuntimeException {
         return new GenUiException(400, "DRS-400", message);
     }
 
+    /** The audit event of a publish could not be written: the board was removed again, and the reason is said as it is. */
+    public static GenUiException notRecorded() {
+        return new GenUiException(500, "DRS-500", "the board could not be recorded in the audit log, so it was not published (nothing was kept); try again later");
+    }
+
     public int status() {
         return status;
     }

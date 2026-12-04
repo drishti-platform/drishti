@@ -234,10 +234,24 @@ public class GenUiBoardController {
         GenUiBoards.Draft draft = new GenUiBoards.Draft(name(text), text, String.valueOf(result.get("sutra_hash")), question(body),
                 strings(plan.get("tables")), strings(plan.get("fragments")), body.get("keep") instanceof Boolean k ? k : null);
         GenUiBoards.Board b = id == null ? boards.create(who.user(), draft) : boards.addVersion(who.user(), id, draft).orElseThrow(() -> GenUiException.notFound("board"));
-        audit.publish(who, b);
+        published(who, b, id == null);
         Map<String, Object> out = summary(b, false);
         out.put("summary", "Board " + b.id() + " v" + b.version());
         return ResponseEntity.ok(out);
+    }
+
+    /** The audit event of a stored board; when it cannot be written the board is deleted again (a board or version with no event is never kept). */
+    private void published(Principal who, GenUiBoards.Board b, boolean created) {
+        try {
+            audit.publish(who, b);
+        } catch (RuntimeException e) {
+            if (created) {
+                boards.delete(who.user(), b.id());
+            } else {
+                boards.deleteVersion(who.user(), b.id(), b.version());
+            }
+            throw GenUiException.notRecorded();
+        }
     }
 
     /** The question a board shows in its banner: the sender's {@code question}, else its {@code note}; one line of plain words, at most 400 characters (as Ask's). */

@@ -178,6 +178,18 @@ public final class GenUiBoards {
         });
     }
 
+    /** Deletes one version of the owner's board (a version whose audit event could not be written); false when there is none. */
+    public boolean deleteVersion(String owner, String id, int version) {
+        return inTx(c -> {
+            try (PreparedStatement s = c.prepareStatement("DELETE FROM drishti_genui_board WHERE board_id = ? AND owner_user = ? AND version = ?")) {
+                s.setString(1, id);
+                s.setString(2, owner);
+                s.setInt(3, version);
+                return s.executeUpdate() > 0;
+            }
+        });
+    }
+
     /** Deletes every version of the owner's board; false when it is not theirs or unknown. */
     public boolean delete(String owner, String id) {
         long now = clock.getAsLong();
@@ -320,9 +332,10 @@ public final class GenUiBoards {
 
     // ---- transactions -------------------------------------------------------------------------------------------------------
 
-    private static boolean clash(SQLException e) {
+    static boolean clash(SQLException e) {
         String state = e.getSQLState();
-        return state != null && state.startsWith("23") || e.getErrorCode() == 19 || String.valueOf(e.getMessage()).contains("UNIQUE constraint");
+        int code = e.getErrorCode();
+        return "23505".equals(state) || code == 2067 || code == 1555 || String.valueOf(e.getMessage()).contains("UNIQUE constraint");   // a unique violation only: a NOT NULL fault is not a clash
     }
 
     private static final class UniqueClash extends RuntimeException {

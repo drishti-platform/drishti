@@ -177,7 +177,7 @@ libraries: [finance@1]
 | Step | UI | CLI |
 |---|---|---|
 | Open | Views -> **My boards**, or the link the answer gave | `GET $B/genui/boards` and `GET $B/genui/boards/{id}` |
-| Keep | **Keep** on the banner: the banner reads "Kept; private; no expiry" | `PUT $B/genui/boards/{id}` with the same Sutra and `"keep": true` (a new version; a version sent without `keep` leaves the board as it is) |
+| Keep | **Keep** on the banner: the banner reads "Kept; private; no expiry" | `PUT $B/genui/boards/{id}` with the same Sutra and `"keep": true` (a new version of the same board; `POST $B/genui/boards` always makes a new board, never a version; a version sent without `keep` leaves the board as it is) |
 | Save as Sutra | **Save as Sutra**, confirm: "Proposed; in Approvals; evidence attached" | `POST $B/genui/boards/{id}/save` with `{"note":"..."}` |
 | Delete | **Delete**, confirm (every version goes) | `DELETE $B/genui/boards/{id}` |
 
@@ -240,7 +240,7 @@ export RACHANA_GENUI_DRISHTI_TOKEN=drk_...   # from the operator's secret store
 curl -s -X POST $B/genui/fragments/search -H 'Content-Type: application/json' -H "Authorization: Bearer $RACHANA_GENUI_DRISHTI_TOKEN" -d '{"query":"limits"}'
 ```
 
-A token without `genui:use` can search the catalogue, describe the tables and check a Sutra, but it does not see boards at all (every board route answers `404`) and cannot store, replace or delete them. One token is one person: a host that serves several people waits for the sign-in flow. A sign-in flow for agents that replaces the
+A token without `genui:use` can search the catalogue, describe the tables and check a Sutra, but it does not see boards at all (every board route answers `404`) and cannot store, replace or delete them. One token is one person: a host that serves several people waits for the sign-in flow, because every user of such a host would act as the token's owner. A sign-in flow for agents that replaces the
 fixed token is planned for a later release.
 
 ## 9. Administration: audit, limits, cost cap, the card
@@ -256,7 +256,7 @@ fixed token is planned for a later release.
   `drishti.genui.ask.card` (`DRISHTI_GENUI_ASK_CARD`) at a file with the card's text. A replacement is held to the built-in card's checks; a card
   that fails them **switches Ask off** (Ask then answers `switched-off`, in words that point to the server log, never a file path) and the reason is logged once at start-up at WARN. With no usable card or no model the console's probe says so and the command line offers no `ask`. Each answer's audit event carries the
   card's hash, so you can tell which card produced a view.
-- **Cluster.** Boards are one table of the identity database; the Ask limits, the one-question bound and the check's attempt counts are per node; every node answers for every board and one node records each expiry sweep.
+- **Cluster.** Boards are one table of the identity database; the Ask limits, the one-question bound and the check's attempt counts (kept per person, a bounded list of Sutra names each, so one person's tries never reset another's) are per node, and so are the one-question bound, the AI policy's rate and cost counters and the board cap's count of boards made at the same moment on different nodes; boards, versions and expiry are the shared identity database's; every node answers for every board and one node records each expiry sweep.
 - **Where to link boards.** Set `drishti.genui.board-url` to `https://<console>/genui/boards/{id}` when agents run away from the server's own address.
 
 ## 10. Troubleshooting

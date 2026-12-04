@@ -21,6 +21,8 @@
 
 - **The engine path never lists one date's positions against another date's index**: when the host refuses a date's inputs (`DRS-5203`) and answers from the day before, the engine path's parts (positions, trades, terms, contributions by part) are refused with the host's own reason (`DRS-5203`, both dates named) instead of looking the day before's keys up in the engine's index of the date asked (a position matured in between was reported as `DRS-1022` "the engine has no position"). `VarEngineHeadline.hostScoped`; `VarEngineHostDateTest`.
 - **Speed check lake**: `RiskSpeedCheckTest` (and `PreparedDateTest`) keep the shared lake's scenario sets of the date (HS-509 and its stress set); the vargen load replaced the date's whole `scenario-set` and dropped the stress set whose scenario-PV rows the date still held, so the host answered the day before. The check now refuses to compare when the in-tree path answers another date.
+- **Drishti Risk 0.2.3 (owner 2026-12-04): the engine refuses an inconsistent date like the in-tree VaR**: the market-risk engine no longer skips vector rows of another scenario set and answers the date; it refuses it (`ENG-3006`, both sets named). The engine ask maps that refusal to `DRS-5203` and the headline route answers the newest date before it with the host's reason as a warning, as the in-tree route does (`VarEngineInconsistentDateTest`). Pins moved from 0.2.2 to 0.2.3 (root pom, CI `RISK_REF`, drill env, deployment guide).
+- **`ExposureSpeedCheckTest`: the SIMM bar is an absolute ceiling** (owner 2026-12-04): SIMM engine p50 up to 40 ms is accepted (engine 31 to 38 ms against in-tree 11 to 12 ms); speed work is i9d. Every other bar and `figures_differ == 0` are as before.
 
 ### GenUI gate fixes (i9c/genuifix)
 

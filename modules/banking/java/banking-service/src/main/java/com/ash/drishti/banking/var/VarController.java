@@ -172,7 +172,37 @@ public class VarController {
         return answer;
     }
 
+    /**
+     * The headline, as the in-tree route answers a date whose inputs are not one run (DRS-5203 VAR_INCONSISTENT_DATE): the engine refuses
+     * the date (ENG-3006, mapped to DRS-5203 by the engine ask), the host answers the newest date before it with the reason as a warning,
+     * and the engine path answers that date too, with the same warning, so both paths give the same figures.
+     */
     private Map<String, Object> headlineAnswer(String scope, String ccy, String window, Double confidence, Double esConfidence, String horizon,
+            String method, Double esq, String set, AsOf asOf, Boolean parametric, boolean matured, String path, Principal p) {
+        try {
+            return headlineOnce(scope, ccy, window, confidence, esConfidence, horizon, method, esq, set, asOf, parametric, matured, path, p);
+        } catch (DrishtiException e) {
+            LocalDate asked = date(asOf);
+            if (e.errorCode() != ErrorCode.VAR_INCONSISTENT_DATE || asked == null || !enginePath.engine(path)) {
+                throw e;
+            }
+            VarDate held = svc.date(asked);                             // the host's own answer: refuses the date, answers the one before
+            if (held.date().equals(asked)) {
+                throw e;
+            }
+            Map<String, Object> answer = new LinkedHashMap<>(headlineOnce(scope, ccy, window, confidence, esConfidence, horizon, method, esq, set,
+                    new AsOf(held.date(), asOf.knownAt(), asOf.live()), parametric, matured, path, p));
+            java.util.LinkedHashSet<Object> warnings = new java.util.LinkedHashSet<>();
+            if (answer.get("warnings") instanceof java.util.Collection<?> c) {
+                warnings.addAll(c);
+            }
+            warnings.addAll(held.warnings());
+            answer.put("warnings", new java.util.ArrayList<>(warnings));
+            return answer;
+        }
+    }
+
+    private Map<String, Object> headlineOnce(String scope, String ccy, String window, Double confidence, Double esConfidence, String horizon,
             String method, Double esq, String set, AsOf asOf, Boolean parametric, boolean matured, String path, Principal p) {
         if (enginePath.engine(path)) {                                 // R2: the market-risk engine through the host (VarEnginePath)
             if (matured) {                                             // the matured-items switch (i9a V3): the official headline, its own request, and the block

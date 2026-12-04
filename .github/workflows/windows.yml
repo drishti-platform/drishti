@@ -31,7 +31,7 @@ jobs:
       RACHANA_TAG: v1.4.2
       LAKE_TAG: v0.9.3
       ENGINE_REF: v0.1.3 # Drishti Engine, as fast.yml
-      RISK_REF: v0.2.2
+      RISK_REF: v0.2.3
       ENGINES_REF: v0.1.0            # drishti-engines (the five platform engines), the released tag
     defaults:
       run: { shell: pwsh }

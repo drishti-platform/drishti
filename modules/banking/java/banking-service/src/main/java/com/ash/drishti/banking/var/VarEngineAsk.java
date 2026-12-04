@@ -228,6 +228,9 @@ abstract class VarEngineAsk {
         try {
             return e.ask(p, ENGINE, outputs, params, snapshot);
         } catch (Kernel.Refused r) {
+            if ("ENG-3006".equals(r.code())) {                          // the engine refuses a date whose vectors are of another scenario set
+                throw new DrishtiException(ErrorCode.VAR_INCONSISTENT_DATE, r.getMessage());
+            }
             throw new DrishtiException(r.status() == 403 ? ErrorCode.FORBIDDEN : ErrorCode.ENGINE_BLOCKED, r.getMessage());
         }
     }

@@ -53,6 +53,16 @@
   (denied reasons, compute progress, failed-computation words, external links) are tracked by an exact test. The painter itself is Drishti
   Elements' and is changed in its own repository.
 
+### One way to build a view: Drishti delegates compile and bind to Rachana Core (i9d H1)
+
+- `ViewPipeline` keeps only the host's concerns (lake fetch with the business date, augmenters, row rules, Sutra matching and inference,
+  the layout and fingerprint caches, profile links within the budget, provenance, freshness, live, timings, live rebuilds); compile and
+  bind are one call of Core's `ViewBuilder` (host `ScreenWire`, `Request.withLinked` with the linked entities as stored, the business date in
+  the request's `AsOf`, `BindRunner.on(bindPool)`). The hand copy of Core's loop, strip, title, keys, selects and screen is deleted; events,
+  children, form sends and the type-ahead title go through the same builder. View equivalence (2 034 views x 3 readers): no difference.
+- Derived pages (`cpty-mtm`, `nset-mtm`, `stress-scenario-pnl`) keep one column order on every run: connector settings keep the order they
+  are written in (`Map.copyOf` changed it per JVM), and a derived page's `then` fields and sorts run in name order.
+
 ### Dev pins and the host hooks of Rachana level 1.4 (i9d/develop)
 
 - Dev pins (not releases; `docs/plans/I9D_DEV_PINS.md`): Rachana `1.5.0-i9d-SNAPSHOT` (branch `i9d/domain-libs` at 50b88a87: language 1.4

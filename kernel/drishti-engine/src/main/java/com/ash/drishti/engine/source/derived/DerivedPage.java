@@ -128,7 +128,7 @@ final class DerivedPage {
             tree = new Tree(id.trim(), parent.trim(), settings.getOrDefault(p + "tree.field", "TREE"), settings.getOrDefault(p + "tree.level", "LEVEL"),
                     settings.getOrDefault(p + "tree.levels", "LEVELS"));
         }
-        return then.isEmpty() && tree == null && sorts.isEmpty() ? null : new DerivedPage(Map.copyOf(then), Map.copyOf(sorts), tree, rowsField, formats);
+        return then.isEmpty() && tree == null && sorts.isEmpty() ? null : new DerivedPage(java.util.Collections.unmodifiableMap(then), java.util.Collections.unmodifiableMap(sorts), tree, rowsField, formats);
     }
 
     /** The field the tree goes to, or null when the kind builds none. */

@@ -58,13 +58,21 @@ public record SourcesProperties(
     }
 
     /**
+     * Settings as written, in the order written, unmodifiable: a plugin may read the order (a derived kind's row columns are its page's
+     * columns), and {@code Map.copyOf} would hand every JVM run a different one.
+     */
+    static Map<String, String> ordered(Map<String, String> settings) {
+        return settings == null || settings.isEmpty() ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(settings));
+    }
+
+    /**
      * @param enabled whether the plugin starts
      * @param settings free-form settings handed to the plugin
      */
     public record PluginSettings(Boolean enabled, Map<String, String> settings) {
         public PluginSettings {
             enabled = enabled == null ? Boolean.TRUE : enabled;
-            settings = settings == null ? Map.of() : Map.copyOf(settings);
+            settings = ordered(settings);
         }
     }
 
@@ -80,7 +88,7 @@ public record SourcesProperties(
         public ConnectorSettings {
             enabled = enabled == null ? Boolean.TRUE : enabled;
             kinds = kinds == null ? java.util.List.of() : java.util.List.copyOf(kinds);
-            settings = settings == null ? Map.of() : Map.copyOf(settings);
+            settings = ordered(settings);
         }
     }
 

@@ -936,7 +936,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
                 throw new IllegalStateException("a source named " + name + " is already routed");
             }
             try {
-                plugin.start(new EngineSourceContext(settings == null ? Map.of() : Map.copyOf(settings), codec, scheduler, reader));
+                plugin.start(new EngineSourceContext(SourcesProperties.ordered(settings), codec, scheduler, reader));
             } catch (RuntimeException e) {
                 throw e;
             } catch (Exception e) {

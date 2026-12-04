@@ -79,7 +79,7 @@ import org.springframework.test.web.servlet.MvcResult;
  *       -Dtest=ViewEquivalenceTest -Dsurefire.failIfNoSpecifiedTests=false -Ddrishti.equivalence.record=/abs/path/run.json.gz
  * </pre>
  * To make a new baseline: record two runs (two JVMs), then {@code ViewEquivalenceDiff stabilise run1 run2 baseline.json.gz} (it drops and names, in
- * {@code meta.unstable}, the views that differ between the runs: derived pages' column order, board row order, Homes' relative times); a further run
+ * {@code meta.unstable}, the views that differ between the runs: engine request ids and computed-at times, a link answered within the budget or not, board row order, Homes' relative times); a further run
  * narrows it again. Without {@code -Ddrishti.equivalence.record} it compares with {@code src/test/resources/view-equivalence/baseline.json.gz} and writes this run to
  * {@code target/view-equivalence/current.json.gz} (the file to diff by hand: {@link ViewEquivalenceDiff#main}).
  */

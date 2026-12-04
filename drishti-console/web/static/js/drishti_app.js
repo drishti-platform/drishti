@@ -22,17 +22,44 @@ window.Drishti.drsMessage = function (p, fallback) {
   if (/^DRS-\d+$/.test(code)) { detail = detail.split(code + ': ').join('').split(code + ' ').join('').split(code).join('').trim(); }
   return detail ? code + ': ' + detail : code;
 };
-/* A Sutra link ({kind, id}) as the console address it opens: a command, a same-site path, or an entity page; null when it is none of them. */
+/* Where a record of a kind opens: the server's PUBLISHED link map for this person (the page's drishti-links meta, core/links.py), never a pattern of
+   ours. {base} is the console itself, {id} the percent-encoded id; null for a kind with no entry, so a cell with no page is text, not a guess. */
+window.Drishti.entityHref = function (kind, id) {
+  var map = window.Drishti._links;
+  if (map === undefined) {
+    try { var m = document.querySelector('meta[name="drishti-links"]'); map = JSON.parse((m && m.getAttribute('content')) || '{}'); } catch (e) { map = {}; }
+    window.Drishti._links = map;
+  }
+  var t = kind && Object.prototype.hasOwnProperty.call(map, kind) ? map[kind] : null;
+  if (!t || id == null || String(id) === '') { return null; }
+  return String(t).split('{base}').join(drishti_url('')).split('{id}').join(encodeURIComponent(String(id)));
+};
+/* The console's OWN entity page route, as the console's server says it (the drishti-page meta, core/links.py): the base of the page's sub-resources
+   (events, panels, forms, history, embeds). It is the route of a page here, never a published address: where a record opens for others is entityHref. */
+window.Drishti.pagePath = function (kind, id) {
+  var t = window.Drishti._page;
+  if (t === undefined) {
+    try { var m = document.querySelector('meta[name="drishti-page"]'); t = (m && m.getAttribute('content')) || ''; } catch (e) { t = ''; }
+    window.Drishti._page = t;
+  }
+  if (!t || !kind || id == null) { return ''; }
+  return drishti_url(t.split('{kind}').join(encodeURIComponent(String(kind))).split('{id}').join(encodeURIComponent(String(id))));
+};
+/* The start of every page route of an entity ({kind} not yet filled): a link whose address starts so is one of the console's entity pages. */
+window.Drishti.pagePrefix = function () {
+  window.Drishti.pagePath('k', 'i');
+  return String(window.Drishti._page || '').split('{kind}')[0];
+};
+/* A Sutra link ({kind, id}) as the console address it opens: a command, a same-site path, or an entity page (through the published map); null when it is none of them. */
 window.Drishti.linkHref = function (link) {
   var id = String((link && link.id) || '');
   if (link && link.kind === 'command') { return drishti_url('/go?q=' + encodeURIComponent(id + ' <GO>')); }
   if (link && link.kind === 'href') { return /^\/(?!\/)/.test(id) ? drishti_url(id) : null; }
-  return link && link.kind && id ? drishti_url('/v/' + encodeURIComponent(link.kind) + '/' + encodeURIComponent(id)) : null;
+  return link && link.kind && id ? window.Drishti.entityHref(link.kind, id) : null;
 };
 /* The one route table (Rachana contract 1.5): a RouteRef {route, args, target} as the console address it opens; null when Drishti has no
    such route or its arguments are missing. A Sutra names routes, never addresses: every painted page turns them into addresses here. */
 window.Drishti.ROUTES = Object.freeze({
-  entity: function (a) { return a.kind && a.id ? '/v/' + encodeURIComponent(a.kind) + '/' + encodeURIComponent(a.id) : null; },
   board: function (a) { return a.id ? '/genui/boards/' + encodeURIComponent(a.id) : null; },
   boards: function () { return '/genui/boards'; },
   ask: function (a) { return '/genui/ask' + (a.q ? '?q=' + encodeURIComponent(a.q) : ''); },
@@ -42,6 +69,7 @@ window.Drishti.ROUTES = Object.freeze({
   help: function (a) { return '/help' + (a.page ? '/' + encodeURIComponent(a.page) : ''); }
 });
 window.Drishti.routeHref = function (ref) {
+  if (ref && ref.route === 'entity') { var ea = ref.args && typeof ref.args === 'object' ? ref.args : {}; return window.Drishti.entityHref(ea.kind, ea.id); }   /* an entity route is the published map's, not a console route */
   var make = ref && typeof ref.route === 'string' && Object.prototype.hasOwnProperty.call(window.Drishti.ROUTES, ref.route) ? window.Drishti.ROUTES[ref.route] : null;
   var to = make ? make(ref.args && typeof ref.args === 'object' ? ref.args : {}) : null;
   return to ? drishti_url(to) : null;
@@ -55,9 +83,9 @@ window.Drishti.pageArgs = function (search) {
 /* The host hooks a Drishti page gives the Elements painter (drishti-views paint options, contract 1.5), in one place: links.route (the route
    table above), host.allowed (a button's requires: the permissions the page was told the person holds; the server answers them for a
    level 1.4 view), host.run (only the host actions this page runs), host.post (the server's one form answer through the console's
-   /v/<kind>/<id>/form/<panel>, or a refusal on a page that sends no forms), host.file (Drishti keeps no file a form is given: refused),
+   the entity page's form route, or a refusal on a page that sends no forms), host.file (Drishti keeps no file a form is given: refused),
    overlay (a bind request naming the overlay, overlay=<id>, with the page's args: given a view's JSON address) and follow(handle) (the route
-   event: the page goes to the route's address). cfg: {entity: the entity page's address (/v/<kind>/<id>) when the page sends forms, bind: the
+   event: the page goes to the route's address). cfg: {entity: the entity page's own route (Drishti.pagePath) when the page sends forms, bind: the
    view's JSON address when overlays are bound by the server, actions: {name: fn(effect, where)} the host actions the page runs, permissions:
    the permissions the person holds, as the server told the page}. */
 window.Drishti.hostOptions = function (cfg) {

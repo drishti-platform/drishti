@@ -13,7 +13,7 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 #}
-{# The body of the About this page drawer: an HTML fragment, fetched when the drawer first opens (GET /v/{kind}/{id}/about). #}
+{# The body of the About this page drawer: an HTML fragment, fetched when the drawer first opens (GET the entity page's about route). #}
 {% from "_macros/about.html" import layer_about, layer_glossary, layer_data, layer_layout, layer_next %}
 {% if error %}
 <p class="about-error" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ error.code }}: {{ error.detail }}</p>

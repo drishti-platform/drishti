@@ -18,7 +18,7 @@
    "stale" in amber past twice its interval or the source's staleAfter; "trade-endur isn't answering; showing data from 10:42" when a
    refresh fails; "live" on a page the live channel updates). A panel with its own source: says these of that source (its provenance,
    data-prov and the panels endpoint's), any other of the page's. A panel whose Sutra says refresh: (data-refresh, seconds) is fetched again
-   on its own: only the panels that are due, through /v/<kind>/<id>/panels (the panels a selection drives replay that selection through
+   on its own: only the panels that are due, through the entity page's panels route (the panels a selection drives replay that selection through
    drishti_sutra-wire.js), swapped in place when they changed, with the picked row, what it opened and the scroll kept. The reader pauses,
    resumes and slows a panel (never faster than the Sutra's interval or views.refresh_min_seconds), or pauses the whole page; the
    choices are kept per person and per screen (the user's settings, refresh.<kind>/<sutra>). A hidden tab fetches nothing. */
@@ -29,7 +29,7 @@
   var d = view.dataset;
   var MIN = Math.max(1, +d.refreshMin || 5);
   var LIVE = view.hasAttribute('data-live'), STILL = view.hasAttribute('data-static') || view.hasAttribute('data-customizing');
-  var base = drishti_url('/v/') + encodeURIComponent(d.kind) + '/' + d.id.split('/').map(encodeURIComponent).join('/');
+  var base = window.Drishti.pagePath(d.kind, d.id);
   var CHOICES = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
   var prefs = parse(d.refreshPrefs) || {};
   prefs.panels = prefs.panels || {};

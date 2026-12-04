@@ -79,7 +79,7 @@
   {% if not overlays %}<p class="text-muted-d">None.</p>{% else %}
   <div class="tbl-wrap"><table class="tbl adm-tbl" data-overlays>
     <thead><tr><th scope="col">Record</th><th scope="col">Field</th><th scope="col">Value</th><th scope="col">The source says</th><th scope="col">By</th><th scope="col">Change</th></tr></thead>
-    <tbody>{% for o in overlays %}<tr><td><a class="lnk mono" href="{{ BASE }}/v/{{ o.kind }}/{{ o.entity | urlencode }}">{{ o.kind }} {{ o.entity }}</a></td>
+    <tbody>{% for o in overlays %}<tr><td><a class="lnk mono" href="{{ entity_href(o.kind, o.entity) or (BASE ~ '#') }}">{{ o.kind }} {{ o.entity }}</a></td>
       <td class="mono">{{ o.path | replace('$.', '') }}</td><td class="mono">{{ o.value }}</td><td class="mono">{{ o.sourceValue if o.sourceValue is not none else '—' }}</td>
       <td>{{ o.by }}</td><td class="mono">{{ o.change[:16] }}…</td></tr>{% endfor %}</tbody></table></div>
   {% endif %}

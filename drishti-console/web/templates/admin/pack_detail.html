@@ -96,7 +96,7 @@
       <tbody>{% for k in d.kinds or [] %}<tr data-kind="{{ k.kind }}">
         <th scope="row" class="mono">{{ k.kind }}{% if k.label and k.label != k.kind %}<div class="text-muted-d">{{ k.label }}</div>{% endif %}</th>
         <td class="mono">{{ k.mnemonic or '—' }}</td>
-        <td>{% if examples.get(k.kind) %}<a class="mono" href="{{ BASE }}/v/{{ k.kind | urlencode }}/{{ examples[k.kind] | urlencode }}" data-example>{{ examples[k.kind] }}</a>{% else %}<span class="text-muted-d">no record yet{% if not p.enabled %} (pack is off){% endif %}</span>{% endif %}</td>
+        <td>{% if examples.get(k.kind) %}<a class="mono" href="{{ entity_href(k.kind, examples[k.kind]) or (BASE ~ '#') }}" data-example>{{ examples[k.kind] }}</a>{% else %}<span class="text-muted-d">no record yet{% if not p.enabled %} (pack is off){% endif %}</span>{% endif %}</td>
         <td><a href="{{ BASE }}/form/{{ p.name | urlencode }}?kind={{ k.kind | urlencode }}" data-form-link>FORM {{ p.name }}</a></td>
         <td class="mono">{% if k.declaredForm %}{{ k.formFields | length }} declared{% else %}<span class="text-muted-d">inferred</span>{% endif %}
           {% if k.formFields %}<div class="text-muted-d" title="{{ k.formFields | join(', ') }}">{{ k.formFields[:4] | join(', ') }}{{ ' …' if k.formFields | length > 4 }}</div>{% endif %}</td>
@@ -128,7 +128,7 @@
         <td class="mono num">{{ r.count }}</td>
         <td class="mono{% if r.state != 'one' %} t-neg{% endif %}">{% if r.state == 'none' %}none (inferred){% else %}{{ r.sutras | join(', ') }}{% if r.state == 'several' %} (several){% endif %}{% endif %}</td>
         <td class="mono">{{ (r.shown or []) | join(', ') or '–' }}</td>
-        <td><a class="lnk mono" href="{{ BASE }}/v/{{ k.kind }}/{{ r.example | urlencode }}">{{ r.example }}</a></td></tr>{% endfor %}</tbody>
+        <td><a class="lnk mono" href="{{ entity_href(k.kind, r.example) or (BASE ~ '#') }}">{{ r.example }}</a></td></tr>{% endfor %}</tbody>
     </table></div>{% endfor %}
   </section>{% endif %}
 

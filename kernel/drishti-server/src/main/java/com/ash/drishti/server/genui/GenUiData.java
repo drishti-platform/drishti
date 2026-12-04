@@ -34,14 +34,23 @@ public interface GenUiData {
      * @param words    the contract's words for it, or null
      * @param masked   true when the caller sees it masked (its name is offered, no value ever)
      * @param additive true when sums of it mean something, false when they do not, null when the contract does not say
+     * @param ref      the kind of record its values name (and the sibling column holding the id, for a label column), or null; absent for a kind the caller may not open
      */
-    record Col(String name, String type, String unit, String words, boolean masked, Boolean additive) {
+    record Col(String name, String type, String unit, String words, boolean masked, Boolean additive, Ref ref) {
+
+        /** A column that names no kind. */
+        public Col(String name, String type, String unit, String words, boolean masked, Boolean additive) {
+            this(name, type, unit, words, masked, additive, null);
+        }
 
         /** Whether the type is a figure (a number, an integer, a decimal). */
         public boolean figure() {
             return type.equals("number") || type.equals("integer") || type.equals("decimal");
         }
     }
+
+    /** The kind a column's values name, and the sibling column that holds the id when the column is a label (null: the column itself). */
+    record Ref(String kind, String id) {}
 
     /**
      * One table.

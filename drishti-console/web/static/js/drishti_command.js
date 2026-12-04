@@ -83,7 +83,7 @@
     if (s && s.href) { window.location.href = drishti_url(s.href); return; }          // FORM <pack> [kind]: the pack's search form
     if (s && s.type === 'range') { input.value = s.complete; form.submit(); return; }   // TRD 1000015 30: the history page, through <GO>
     if (s && s.id) {
-      window.location.href = drishti_url('/v/' + encodeURIComponent(s.kind) + '/' + encodeURIComponent(s.id));
+      window.location.href = window.Drishti.entityHref(s.kind, s.id) || window.Drishti.pagePath(s.kind, s.id);
       return;
     }
     if (s) { complete(i); return; }

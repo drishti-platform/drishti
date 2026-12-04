@@ -24,7 +24,7 @@
   'use strict';
   var view = document.querySelector('[data-view]');
   if (!view) { return; }
-  var kind = view.dataset.kind, id = view.dataset.id, page = drishti_url('/v/') + encodeURIComponent(kind) + '/' + encodeURIComponent(id);
+  var kind = view.dataset.kind, id = view.dataset.id, page = window.Drishti.pagePath(kind, id);
 
   function api(method, url, body) {
     return fetch(drishti_url(url), { method: method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {},

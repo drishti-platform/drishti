@@ -495,7 +495,7 @@
   if (!auto) { return; }
   var v = document.querySelector('[data-view]');
   if (!v || !v.hasAttribute('data-controls')) { return; }
-  var base = drishti_url('/v/') + encodeURIComponent(v.dataset.kind) + '/' + v.dataset.id.split('/').map(encodeURIComponent).join('/');
+  var base = window.Drishti.pagePath(v.dataset.kind, v.dataset.id);
   init(document, {
     view: v, scope: v.getAttribute('data-view-sutra') || v.dataset.kind,
     panelsUrl: function (q) { return base + '/panels?' + q + (v.dataset.chosenSutra ? '&sutra=' + encodeURIComponent(v.dataset.chosenSutra) : '') + (v.dataset.design ? '&design=' + encodeURIComponent(v.dataset.design) : ''); },

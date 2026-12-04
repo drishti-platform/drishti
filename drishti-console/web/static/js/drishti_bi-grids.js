@@ -53,7 +53,7 @@
   function terminalLink(ctx, name, v) {
     const kind = B.terminalKind(ctx.index.columns[name]);           // a key of an entity's table, or a column that references a kind
     if (!kind || v == null) { return null; }
-    return h('a', { href: drishti_url('/v/' + encodeURIComponent(kind) + '/' + encodeURIComponent(String(v))), class: 'bi-toterm-link', 'data-open-terminal': kind, title: 'Open in the terminal', text: String(v) });
+    return h('a', { href: window.Drishti.entityHref(kind, String(v)) || '#', class: 'bi-toterm-link', 'data-open-terminal': kind, title: 'Open in the terminal', text: String(v) });
   }
 
   // ---- table ---------------------------------------------------------------------------------------------------------
@@ -313,7 +313,7 @@
     if (!field || !kind) { note('Name the key field of an entity (a table\'s id column) in the key well.'); return NONE; }
     const sel = (ctx.selections || []).find((s) => s.field === field && s.values.length === 1);
     if (!sel) { note('Select a ' + B.label(field) + ' in another visual to see its ' + kind + ' here.'); return NONE; }
-    const src = drishti_url('/v/') + encodeURIComponent(kind) + '/' + encodeURIComponent(String(sel.values[0])) + '?embed=1';
+    const src = window.Drishti.pagePath(kind, String(sel.values[0])) + '?embed=1';
     const frame = h('iframe', { class: 'bi-entity-frame', src, title: (spec.title || kind) + ': ' + sel.values[0], 'data-entity': String(sel.values[0]), loading: 'lazy' });
     B.clear(host).appendChild(frame);
     return NONE;

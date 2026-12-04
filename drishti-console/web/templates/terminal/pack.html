@@ -31,7 +31,7 @@
         <td><a class="lnk mono" href="{{ BASE }}/s?q={{ (k.mnemonic or k.kind) | urlencode }}">{{ k.mnemonic or '—' }}</a></td>
         <td>{{ k.label }} <span class="text-muted-d mono">{{ k.kind }}</span></td>
         <td class="num mono">{{ '{:,}'.format(k.count) }}{% if k.more %}+{% endif %}</td>
-        <td class="mono">{% if k.example %}<a class="lnk" href="{{ BASE }}/v/{{ k.kind }}/{{ k.example | urlencode }}">{{ (k.mnemonic ~ ' ') if k.mnemonic else '' }}{{ k.example }}</a>{% else %}—{% endif %}</td>
+        <td class="mono">{% if k.example %}<a class="lnk" href="{{ entity_href(k.kind, k.example) or (BASE ~ '#') }}">{{ (k.mnemonic ~ ' ') if k.mnemonic else '' }}{{ k.example }}</a>{% else %}—{% endif %}</td>
         <td class="text-muted-d">{{ k.columns | join(', ') or 'the first fields of each document' }}</td>
       </tr>
     {% endfor %}</tbody>

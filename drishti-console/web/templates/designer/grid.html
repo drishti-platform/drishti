@@ -21,7 +21,7 @@
 {% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
 {% block content %}
 <div class="dz-shell gd-shell" data-grid{% if draft %} data-draft="{{ draft }}"{% endif %} data-kind="{{ kind }}" data-id="{{ id }}">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ BASE }}/build">My designs</a>{% if kind and id %} · <a href="{{ BASE }}/v/{{ kind | urlencode }}/{{ id | urlencode }}">Back to the page</a>{% endif %} · <a href="{{ BASE }}/help/rachana-reference#31-the-sutra-designer-customize-describe-outline-and-grid">Designer guide</a></nav>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ BASE }}/build">My designs</a>{% if kind and id %} · <a href="{{ entity_href(kind, id) or (BASE ~ '#') }}">Back to the page</a>{% endif %} · <a href="{{ BASE }}/help/rachana-reference#31-the-sutra-designer-customize-describe-outline-and-grid">Designer guide</a></nav>
   <h1>Grid</h1>
   {% include "designer/_modes.html" %}
   {% if problem %}<p class="dz-note dz-problem" role="alert">{{ problem }}</p>{% endif %}
@@ -43,7 +43,7 @@
     <span class="dz-msg" data-gd-msg role="status" aria-live="polite"></span>
     <span class="dz-grow"></span>
     <button type="button" class="dz-btn" data-gd-yaml aria-expanded="false">Show the Sutra</button>
-    <a class="dz-btn" data-gd-open href="{{ BASE }}/v/{{ kind | urlencode }}/{{ id | urlencode }}?design={{ draft }}">Open full page</a>
+    <a class="dz-btn" data-gd-open href="{{ page_path(kind, id) }}?design={{ draft }}">Open full page</a>
     <button type="button" class="dz-btn" data-gd-cancel>Cancel</button>
     <button type="button" class="dz-btn dz-primary" data-gd-done title="Keep it as your own version of this page: only you see it until you share">Keep as my page</button>
   </div>
@@ -70,7 +70,7 @@
     <div class="gd-sheet" data-gd-sheet role="grid" aria-label="The screen, as a spreadsheet"></div>
     <section class="ol-preview gd-preview" aria-label="Live preview">
       <div class="dz-result-h">Live preview · as you · it changes as you type formulas</div>
-      <iframe title="The screen as the grid says" data-gd-preview src="{{ BASE }}/v/{{ kind | urlencode }}/{{ id | urlencode }}?design={{ draft }}&amp;embed=1"></iframe>
+      <iframe title="The screen as the grid says" data-gd-preview src="{{ page_path(kind, id) }}?design={{ draft }}&amp;embed=1"></iframe>
     </section>
   </div>
   <pre class="dz-yaml mono" data-gd-sutra hidden aria-label="The Sutra (read only)"></pre>

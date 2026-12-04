@@ -27,7 +27,7 @@
   {% if pinned %}
   <h2 class="ws-h"><i class="bi bi-pin-angle" aria-hidden="true"></i> Pinned</h2>
   <ul class="thome-list thome-pins">
-    {% for p in pinned %}<li><a href="{{ BASE }}/v/{{ p.kind }}/{{ p.id | urlencode }}"><span class="mono cmdtxt">{{ p.id }}</span><span>{{ p.kind | replace('-', ' ') }}</span></a></li>{% endfor %}
+    {% for p in pinned %}<li><a href="{{ entity_href(p.kind, p.id) or (BASE ~ '#') }}"><span class="mono cmdtxt">{{ p.id }}</span><span>{{ p.kind | replace('-', ' ') }}</span></a></li>{% endfor %}
   </ul>
   <h2 class="ws-h">Examples</h2>
   {% endif %}

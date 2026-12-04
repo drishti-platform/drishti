@@ -32,7 +32,7 @@
   if (readonly) { layoutSel.component.setDisabled(true); }           // the layout: drishti-inputs' Select (<drishti-select>)
 
   function say(t, bad) { msg.textContent = t; msg.classList.toggle('t-bad', !!bad); }
-  function src(ref) { return ref ? drishti_url('/v/') + encodeURIComponent(ref.kind) + '/' + encodeURIComponent(ref.id) + '?embed=1' : 'about:blank'; }
+  function src(ref) { return ref ? window.Drishti.pagePath(ref.kind, ref.id) + '?embed=1' : 'about:blank'; }
 
   var live = root.querySelector('[data-ws-live]');
   function announce(t) { if (live) { live.textContent = ''; setTimeout(function () { live.textContent = t; }, 30); } }
@@ -70,7 +70,7 @@
       var frame = node.querySelector('iframe');
       frame.title = 'Pane ' + (i + 1) + (p.title ? ': ' + p.title : '');
       frame.src = drishti_url(src(p.ref));
-      node.querySelector('[data-open]').href = drishti_url(p.ref ? '/v/' + p.ref.kind + '/' + p.ref.id : '#');
+      node.querySelector('[data-open]').href = (p.ref ? window.Drishti.entityHref(p.ref.kind, p.ref.id) || '#' : '#');
       frames.push(frame);
       grid.appendChild(node);
     });
@@ -81,7 +81,7 @@
     ws.panes[i].ref = ref;
     var pane = grid.children[i];
     pane.querySelector('[data-pane-input]').value = ref.id;
-    pane.querySelector('[data-open]').href = drishti_url('/v/' + ref.kind + '/' + ref.id);
+    pane.querySelector('[data-open]').href = (window.Drishti.entityHref(ref.kind, ref.id) || '#');
     frames[i].src = drishti_url(src(ref));
   }
 

@@ -35,7 +35,7 @@
     <tbody>{% for r in rows %}
       <tr><td class="mono">{{ r.at[:19] | replace('T', ' ') }}</td>
         <td><a class="lnk mono" href="{{ BASE }}/admin/access?user={{ r.user | urlencode }}">{{ r.user }}</a></td><td>{{ r.action }}</td>
-        <td>{% if r.entityId %}<a class="lnk mono" href="{{ BASE }}/v/{{ r.kind }}/{{ r.entityId | urlencode }}">{{ r.kind }} {{ r.entityId }}</a>
+        <td>{% if r.entityId %}<a class="lnk mono" href="{{ entity_href(r.kind, r.entityId) or (BASE ~ '#') }}">{{ r.kind }} {{ r.entityId }}</a>
           <a class="text-muted-d" href="{{ BASE }}/admin/access?kind={{ r.kind | urlencode }}&id={{ r.entityId | urlencode }}" title="Everyone who looked at it">(all)</a>
           {% if r.detail %}<span class="mono text-muted-d">{{ r.detail }}</span>{% endif %}
           {% else %}<span class="mono">{{ r.detail or r.kind or '' }}</span>{% endif %}</td>

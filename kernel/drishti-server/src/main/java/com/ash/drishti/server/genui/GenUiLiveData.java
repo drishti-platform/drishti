@@ -42,8 +42,14 @@ final class GenUiLiveData implements GenUiData {
     private final DataViewService data;
     private final Entitlements entitlements;
     private final Supplier<Set<String>> riskPacks;
+    private final com.ash.drishti.server.links.EntityLinks links;
 
     GenUiLiveData(TablesService tables, DataViewService data, Entitlements entitlements, Supplier<Set<String>> riskPacks) {
+        this(tables, data, entitlements, riskPacks, null);
+    }
+
+    GenUiLiveData(TablesService tables, DataViewService data, Entitlements entitlements, Supplier<Set<String>> riskPacks, com.ash.drishti.server.links.EntityLinks links) {
+        this.links = links;
         this.tables = tables;
         this.data = data;
         this.entitlements = entitlements;
@@ -70,7 +76,8 @@ final class GenUiLiveData implements GenUiData {
                     continue;
                 }
                 boolean masked = c.masked() && !viewer.raw() || entitlements.masked(who, c.name());
-                cols.add(new Col(c.name(), type(c.type(), c.role()), blank(c.unit()), words(c), masked, c.additive()));
+                Ref ref = masked || links == null ? null : links.refOf(who, c.name(), v.kind()).map(r -> new Ref(r.kind(), r.id())).orElse(null);
+                cols.add(new Col(c.name(), type(c.type(), c.role()), blank(c.unit()), words(c), masked, c.additive(), ref));
             }
             Object title = t.about().get("title");
             Object tags = t.about().get("tags");

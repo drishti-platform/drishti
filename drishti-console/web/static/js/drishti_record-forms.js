@@ -149,7 +149,7 @@
     function set(v) {
       n.setAttribute('data-value', X.empty(v) ? '' : String(v));
       open.hidden = X.empty(v) || !f.entity;
-      if (!open.hidden) { open.href = drishti_url('/v/' + encodeURIComponent(f.entity.kind) + '/' + encodeURIComponent(v)); open.setAttribute('aria-label', 'Open ' + label(v)); }
+      if (!open.hidden) { open.href = window.Drishti.entityHref(f.entity.kind, v) || '#'; open.setAttribute('aria-label', 'Open ' + label(v)); }
     }
     function local(q) { q = q.toLowerCase(); return opts.filter(function (o) { return !q || o.value.toLowerCase().indexOf(q) >= 0 || o.label.toLowerCase().indexOf(q) >= 0; }); }
     function source(text, signal) {

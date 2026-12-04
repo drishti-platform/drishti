@@ -806,6 +806,10 @@ drishti:
       rounds: ${DRISHTI_GENUI_ASK_ROUNDS:8}  # model turns one question may take (design D10); the last one has no tools and must end in words
       checks: ${DRISHTI_GENUI_ASK_CHECKS:3}  # Sutra checks one question may spend; the third failure stops the loop and the person gets the plain table
       model: ${DRISHTI_GENUI_ASK_MODEL:}  # the model Ask uses (provider/model or a name only one provider has); empty: the AI layer's default model
+  links:                             # where a record of a kind opens, for every outside reader (a GenUI board, an agent, the console): published at GET /api/v1/rdp/links, never written in code
+    entity: ${DRISHTI_LINKS_ENTITY:}  # the address template of a record: only {base}, {kind} and {id}, beginning with {base}; empty: {base}/v/{kind}/{id}. Changing it moves every entity link of every board at its next paint
+    base: ${DRISHTI_LINKS_BASE:}  # the console's public address as other machines reach it (a real address: localhost, 127.0.0.1 and 0.0.0.0 are refused at start); empty: this machine's primary IPv4 address on drishti.links.console-port
+    console-port: ${DRISHTI_LINKS_CONSOLE_PORT:17480}  # the console's port when base is empty
   ai:                                # LLM provider layer (docs/guides/ADMIN_GUIDE.md): OFF by default, the ONE switch of all AI (MCP, Ask, BI hooks); not in this release's console
     enabled: ${DRISHTI_AI_ENABLED:false}  # turn on the LLM provider layer: provider files in drishti.ai.dir are read and models become callable
     dir: ${DRISHTI_AI_DIR:${drishti.site.dir}/ai}        # one YAML per provider: type, base-url, api-key as ${ENV}, models with logical names

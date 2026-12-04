@@ -364,6 +364,51 @@
     }
    },
    "expect": []
+  },
+  {
+   "id": "reference-inside-quoted-prose",
+   "description": "a $.word inside a quoted literal is prose, not a data reference",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/key-figure@1, with: { value: \"sum($.sales, 'REVENUE')\", label: \"'Compare to $.budget and $.sales.X'\" } }\n",
+   "tables": {
+    "sales": {
+     "columns": [
+      {
+       "name": "REGION",
+       "type": "text"
+      },
+      {
+       "name": "REVENUE",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": []
+  },
+  {
+   "id": "real-reference-beside-quoted-prose",
+   "description": "a real $.nope beside quoted prose is still refused",
+   "sutra": "rachana: 1.3\nsutra: check-case\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"'Case'\" }\ndata:\n  sales: { table: sales }\npanels:\n  - { use: core/key-figure@1, with: { value: \"sum($.nope, 'REVENUE')\", label: \"'Compare to $.budget and $.sales.X'\" } }\n",
+   "tables": {
+    "sales": {
+     "columns": [
+      {
+       "name": "REGION",
+       "type": "text"
+      },
+      {
+       "name": "REVENUE",
+       "type": "number"
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "code": "RGK-113",
+     "path": "/panels/0/with/value"
+    }
+   ]
   }
  ]
 }

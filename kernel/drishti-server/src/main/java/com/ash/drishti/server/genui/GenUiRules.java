@@ -45,6 +45,8 @@ final class GenUiRules {
     private static final Pattern MARKUP = Pattern.compile("(?i)<\\s*(script|iframe|object|embed|style|link|meta|svg)\\b|javascript:|\\bon[a-z]+\\s*=|data:text/html");
     private static final Pattern FIELD_REF = Pattern.compile("\\$\\.([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)");
     private static final Pattern TABLE_REF = Pattern.compile("\\$\\.([A-Za-z_][A-Za-z0-9_]*)");
+    /** A quoted literal (single or double): prose, not a reference. */
+    private static final Pattern QUOTED = Pattern.compile("'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"", Pattern.DOTALL);
     private static final Pattern ROW_REF = Pattern.compile("@\\.([A-Za-z_][A-Za-z0-9_]*)");
     /** Any call, {@code name(}: which of them combine rows is decided by {@link #combines}. */
     private static final Pattern CALL = Pattern.compile("\\b([A-Za-z_][A-Za-z0-9_]*)\\s*\\(");
@@ -122,7 +124,7 @@ final class GenUiRules {
             out.error("RGK-103", count[0] + " panels; at most " + MAX_PANELS + ": split the board or use fewer fragments", "/panels", null);
         }
         strings(panels, "/panels", (v, p) -> {
-            Matcher n = TABLE_REF.matcher(v);
+            Matcher n = TABLE_REF.matcher(unquoted(v));        // a $.word inside quoted prose names no data entry (as the kit's checker)
             TreeSet<String> named = new TreeSet<>();
             while (n.find()) {
                 named.add(n.group(1));
@@ -640,6 +642,11 @@ final class GenUiRules {
     }
 
     /** Every text value (and every key's text is not visited) under a node, with its JSON pointer. */
+    /** The expression without its quoted literals, each replaced by an empty one. */
+    static String unquoted(String v) {
+        return QUOTED.matcher(v).replaceAll("''");
+    }
+
     static void strings(Node n, String path, Visit v) {
         if (n instanceof ScalarNode s) {
             v.at(s.getValue(), path);

@@ -22,12 +22,12 @@ i9d tag each pin is replaced by the product's release (version, tag, docs folder
 
 | Product | Pinned as | Source | What it holds |
 |---|---|---|---|
-| Rachana | `1.5.0-i9d-SNAPSHOT` (`drishti.rachana.version` in the root `pom.xml`) | drishti-rachana, branch `i9d/domain-libs`, commit `50b88a87` | language 1.4 complete with level mixing, ViewModel contract 1.5, core library 1.5.0, the domain libraries |
+| Rachana | `1.5.0-i9d-SNAPSHOT` (`drishti.rachana.version` in the root `pom.xml`) | drishti-rachana, branch `i9d/domain-libs`, commit `1850faa2` | language 1.4 complete with level mixing, ViewModel contract 1.5, core library 1.5.0, the domain libraries, the `ViewBuilder` host seams (host `ScreenWire`, `Request.withLinked`, `withBinds`/`BindRunner`) |
 | Drishti Elements | `3.6.0-dev` (`drishti.elements.version`; `drishti-console/web/static/vendor/drishti-elements/3.6.0-dev/`) | drishti-elements, branch `i9d/elements-parity`, commit `287ad95` | the painter of contract 1.5 (page, overlays, form answers, route links), the shell view, parity fixes |
 
 ## How the Rachana jars were made
 
-The poms of a clean clone of `50b88a87` (first built at `69adbb5d`, rebuilt at the newer head: the polished libraries on the new doc keys, the plan push-down fix for columns read only by `sub`, templates and row actions) were set to `1.5.0-i9d-SNAPSHOT` (13 files, the version element only; nothing else changed) and
+The poms of a clean clone of `1850faa2` (first built at `69adbb5d`, rebuilt at `50b88a87`: the polished libraries on the new doc keys, the plan push-down fix for columns read only by `sub`, templates and row actions; rebuilt at `1850faa2`: the three `ViewBuilder` host seams lane H1 delegates through) were set to `1.5.0-i9d-SNAPSHOT` (13 files, the version element only; nothing else changed) and
 `./mvnw -o clean install -DskipTests` installed them into the lane's own Maven repository `$HOME/drishti-bench-scratch/i9d-m2` (seeded from
 `i9c-m2`; `~/.m2` and `i9c-m2` untouched). The product's own constants (`Facade.VERSION`, `Cases.VERSION`) still say 1.4.2.
 

@@ -185,17 +185,28 @@ def _assert_clean(results: list[dict]) -> None:
     assert not bad and not slow, "\n".join(["faults:"] + bad + [f"over {BUDGET_S:.0f} s:"] + slow)
 
 
+def _drawn_addresses(browser, base):
+    """The sitemap's pages as this console draws them: an item with ``requires:`` (GenUI, off by default) is kept only when its menus draw it."""
+    pg = new_page(browser)
+    try:
+        pg.goto(base + "/")
+        return sitemap_addresses(menu_links(pg, base))
+    finally:
+        pg.context.close()
+
+
 @pytest.mark.spread
 @pytest.mark.parametrize("shard", range(SHARDS))
 def test_every_sitemap_page_opens_clean(stack, browser, shard):
     """Shard ``shard`` of the sitemap's pages (every SHARDS-th, in the sitemap's order): the four shards together open every page."""
-    _assert_clean(_walk(browser, str(stack), sitemap_addresses()[shard::SHARDS]))
+    _assert_clean(_walk(browser, str(stack), _drawn_addresses(browser, str(stack))[shard::SHARDS]))
 
 
 @pytest.mark.spread
 def test_every_top_bar_link_in_the_product_and_each_lens_opens_clean(stack, browser):
     """The links the top bar draws (the full product's, then each lens's) that the sitemap walk did not open already."""
-    base, done = str(stack), set(sitemap_addresses())
+    base = str(stack)
+    done = set(_drawn_addresses(browser, base))
     pg = new_page(browser)
     try:
         pg.goto(base + "/")

@@ -51,7 +51,7 @@ Both operating systems; the same order.
 2. **Back up the Drishti database:** it now holds the switches and the connector edits.
 3. **Replace the release:** the server jar `lib/drishti-server-2.9.11.i9b-exec.jar` (remove the i9a jar: one server jar only) and the modules.
 4. **Products:** the Lake wheel 0.9.3 in `lib/wheels` (`python tools/lake/lakewheel.py` says `(ok)`); Elements 3.5.1 and Rachana 1.3.0 are in the release.
-5. **Engine JARs:** the Drishti Risk 0.2.2 pair (`drishti-risk-market-0.2.2.jar`, `drishti-risk-ccr-0.2.2.jar`) in `lib/engines`, replaced as a pair (two JARs for one engine block it, `ENG-1006`).
+5. **Engine JARs:** the Drishti Risk 0.2.3 pair (`drishti-risk-market-0.2.3.jar`, `drishti-risk-ccr-0.2.3.jar`) in `lib/engines`, replaced as a pair (two JARs for one engine block it, `ENG-1006`).
 6. **Start:** `python tools/drishti.py start all`.
 7. **Check:** Admin → Health reads `UP`, and Admin → Engines lists the engines and their sources. Optional: delete `<data>/connectors/history/` and `<data>/connectors/generated/`.
 

@@ -62,6 +62,18 @@ public class DrishtiApplication {
     }
 
     /**
+     * Runs a command (sutra, module, resolve, tables) and removes the process temp folder ({@code drishti-<pid>}) it made, whether the command
+     * returned or threw: the folder is not left to the shutdown hook, which does not run when the process is stopped hard.
+     */
+    static int runCommand(java.util.function.IntSupplier command) {
+        try {
+            return command.getAsInt();
+        } finally {
+            com.ash.drishti.common.TempFiles.cleanUp();
+        }
+    }
+
+    /**
      * Runs the server; when an administrator loads or unloads a pack ({@link Restarter}), closes it and runs it again in
      * the same process, so the new configuration (the pack overlay) is read as at start-up.
      */
@@ -85,17 +97,17 @@ public class DrishtiApplication {
         com.ash.drishti.common.JvmTempDir.ensureExists();   // -Djava.io.tmpdir=<data>/tmp/server may name a folder a fresh clone lacks
         if (com.ash.drishti.server.cli.CliLauncher.isCli(args)) {            // `sutra lint|test|shape|design|preview <path>`: no web server
             // no server temp folder under the data folder: the command's scratch folder is made in the JVM's temp folder (or DRISHTI_TMP_DIR)
-            System.exit(com.ash.drishti.server.cli.CliLauncher.launch(args, System.out, System.err));
+            System.exit(runCommand(() -> com.ash.drishti.server.cli.CliLauncher.launch(args, System.out, System.err)));
         }
         if (com.ash.drishti.server.cli.ModuleCli.isCli(args)) {            // `module verify|inspect|visual PATH` (tools/drishti.py module): no Spring, no web server
-            System.exit(com.ash.drishti.server.cli.ModuleCli.run(args, System.out, System.err));
+            System.exit(runCommand(() -> com.ash.drishti.server.cli.ModuleCli.run(args, System.out, System.err)));
         }
         if (com.ash.drishti.server.cli.ResolveCli.isCli(args)) {         // `resolve --json [--root DIR]` (tools/resolved.py): no Spring, no web server
-            System.exit(com.ash.drishti.server.cli.ResolveCli.run(args, System.out, System.err));
+            System.exit(runCommand(() -> com.ash.drishti.server.cli.ResolveCli.run(args, System.out, System.err)));
         }
         if (args.length > 0 && "tables".equals(args[0])) {                    // `tables list|check|preview|lineage|offer` (drishti-tables): no Spring
-            System.exit(new com.ash.drishti.tables.cli.TablesCli(System.out, System.err, com.ash.drishti.api.Roots.home())   // the install folder, never the working folder
-                    .run(java.util.List.of(args).subList(1, args.length)));
+            System.exit(runCommand(() -> new com.ash.drishti.tables.cli.TablesCli(System.out, System.err, com.ash.drishti.api.Roots.home())   // the install folder, never the working folder
+                    .run(java.util.List.of(args).subList(1, args.length))));
         }
         startTempFolder(args);
         Restarter.enable();

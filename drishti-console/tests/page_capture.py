@@ -23,7 +23,7 @@ Refreshing the committed captures is one command: run the page walk with the fol
     DRISHTI_TEST_PAGE_CAPTURE_DIR=drishti-console/tests/fixtures/pages pytest drishti-console/tests/test_page_walk_browser.py
 
 ``lane_console.py`` installs the hook when that variable is set (``DRISHTI_TEST_`` is a harness prefix, so it reaches the console).
-One file per template, ``<template with / as __>.json``: ``{"template", "status", "context", "shell"}``. The first answer of a
+One file per template, ``<template with / as __>.json``: ``{"template", "status", "context", "shell"}`` (``shell``: the shell model, see core/shell_model.py, and its ``inputs``). The first answer of a
 template is kept (a refresh deletes the folder's old files first: ``clear``)."""
 from __future__ import annotations
 
@@ -33,7 +33,8 @@ import re
 from pathlib import Path
 
 ENV = "DRISHTI_TEST_PAGE_CAPTURE_DIR"
-#: the context keys that are the shell model (what the chrome reads); every other key is the page's own
+#: the context keys the chrome's model is built from (kept under ``shell.inputs``); the model itself is ``shell`` (core/shell_model.py, built
+#: by routes.common.render; built here for a page drawn without it); every other key is the page's own
 SHELL_KEYS = ("me", "pack_switcher", "AUTH_ENABLED", "SERVER", "SERVERS", "asof", "known_at", "business_date", "edition", "PRODUCT", "TAGLINE",
               "COPYRIGHT", "bi_me")
 #: never recorded: the request, the per-session fingerprints, URLs that carry the session
@@ -80,8 +81,13 @@ class Recorder:
         if template in self.seen:
             return
         self.seen.add(template)
-        body = safe(context or {})
-        shell = {k: body.pop(k) for k in SHELL_KEYS if k in body}
+        context = dict(context or {})
+        if not isinstance(context.get("shell"), dict) and context.get("request") is not None:   # drawn without render(): the model is built now
+            from core import shell_model
+            context["shell"] = shell_model.build(context["request"], context)
+        body = safe(context)
+        shell = dict(body.pop("shell", None) or {})
+        shell["inputs"] = {k: body.pop(k) for k in SHELL_KEYS if k in body}
         (self.folder / file_name(template)).write_text(
             json.dumps({"template": template, "status": status, "context": body, "shell": shell}, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
 

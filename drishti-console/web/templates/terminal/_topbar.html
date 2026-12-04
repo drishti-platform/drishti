@@ -22,15 +22,15 @@
 {% set path = request.url.path %}
 {# The menus are data: config/sitemap.yaml, each item with its requires:, and the edition's (or the person's lens's) menus: lists
    (core/menus.py, docs/guides/ADMIN_GUIDE.md › The design). #}
-{% set MENU = top_bar_menus(request, {'me': me, 'bi_me': bi_me, 'pack_switcher': pack_switcher, 'PRODUCT': PRODUCT}) %}
+{% set SH = shell_model() %}{# the shell model (core/shell_model.py): the menus decided and marked current, the brand, the person, the servers, the packs; this bar draws it #}
+{% set MENU = SH.menus %}
 {% set MENU_LINKS = {} %}
 {% set TIPS = {} %}
-{% macro _on(href, match) -%}{{ 'yes' if (path == href) or (match and path.startswith(match)) else '' }}{%- endmacro %}
 
 <header class="tbar" role="banner">
  <div class="tbar-row1">
-  <a class="tbar-brand" href="{{ BASE }}/{% if me and request.url.path != "/" %}?from={{ (request.url.path ~ ("?" ~ request.url.query if request.url.query else "")) | urlencode }}{% endif %}" aria-label="{{ PRODUCT }} home">{{ brand_mark("brand-mark") }}
-    <span class="tbar-name"><span>{{ PRODUCT }}</span></span></a>
+  <a class="tbar-brand" href="{{ BASE }}/{% if SH.user.signed_in and SH.path != "/" %}?from={{ (request.url.path ~ ("?" ~ request.url.query if request.url.query else "")) | urlencode }}{% endif %}" aria-label="{{ SH.brand.product }} home">{{ brand_mark("brand-mark") }}
+    <span class="tbar-name"><span>{{ SH.brand.product }}</span></span></a>
 
   <div class="tbar-find">
   <form class="cmd" action="{{ BASE }}/go" method="get" role="search" autocomplete="off" data-command>
@@ -45,7 +45,7 @@
   </form>
   <button type="button" class="tbar-find-btn" data-find-open title="Search everything (Alt+K)" aria-label="Search everything (Alt+K)"><i class="bi bi-search" aria-hidden="true"></i></button>{# the global search: drishti-insight's search box #}
 
-  {% set bd = business_date or {} %}
+  {% set bd = SH.business_date %}{% set asof = bd.asof %}{% set known_at = bd.known_at %}
   <form class="asof{% if asof != 'live' %} asof-past{% endif %}" action="{{ BASE }}/asof" method="get" data-asof
         title="{% if asof == 'live' %}Live: the current business date ({{ bd.calendar or 'NY' }} calendar), streaming{% else %}A picked business date: a static snapshot{% endif %}">
     <input type="hidden" name="next" value="{{ request.url.path }}">
@@ -70,9 +70,9 @@
   </div>
 
   <nav class="tbar-menus"{% if MENU | length > 6 %} data-many{% endif %} aria-label="Main">
-  {% for label, icon, columns in MENU %}
-    {% set ns = namespace(active=False) %}
-    {% for _t, items in columns %}{% for href, _i, _l, _d, match, _c in items %}{% if _on(href, match) %}{% set ns.active = True %}{% endif %}{% endfor %}{% endfor %}
+  {% for m in MENU %}
+    {% set label = m.label %}{% set icon = m.icon %}{% set columns = m.columns %}
+    {% set ns = namespace(active=m.active) %}
     {% if label in MENU_LINKS %}{% set href = MENU_LINKS[label] %}{% set on = path == href or path.startswith('/form') %}
     <a class="tbar-menu-btn{% if on %} active{% endif %}" href="{{ href | u }}"{% if on %} aria-current="page"{% endif %} title="{{ TIPS[label] if label in TIPS else label }}"{% if label in TIPS %} aria-label="{{ TIPS[label] }}"{% endif %}>
       <i class="bi bi-{{ icon }}" aria-hidden="true"></i><span class="tbar-menu-l">{{ label }}</span></a>
@@ -82,10 +82,10 @@
               {% if ns.active %}aria-current="true"{% endif %} title="{{ TIPS[label] if label in TIPS else label }}"{% if label in TIPS %} aria-label="{{ TIPS[label] }}"{% endif %}>
         <i class="bi bi-{{ icon }}" aria-hidden="true"></i><span class="tbar-menu-l">{{ label }}</span></button>
       <div class="dropdown-menu mega-panel cols-{{ columns | length }}">
-        {% for title, items in columns %}
+        {% for col in columns %}
         <div class="mega-col">
-          <div class="mega-title">{{ title }}</div>
-          {% for href, i, l, d, match, c in items %}{% set on = _on(href, match) %}
+          <div class="mega-title">{{ col.title }}</div>
+          {% for it in col['items'] %}{% set href = it.href %}{% set i = it.icon %}{% set l = it.label %}{% set d = it.desc %}{% set c = it.cmd %}{% set on = it.active %}
           <a class="mega-item{% if on %} active{% endif %}" href="{{ href | u }}"{% if on %} aria-current="page"{% endif %}{% if c and href.startswith('/t?cmd=') %} data-fill="{{ c }}"{% endif %}>
             <span class="mega-icon"><i class="bi bi-{{ i }}" aria-hidden="true"></i></span>
             <span class="mega-text"><span class="mega-label">{{ l }}{% if href == '/approvals' %} <span class="rv-count" data-approvals-count hidden></span>{% endif %}{% if c %}<code class="mega-cmd mono">{{ c }}{% if href.startswith('/t?cmd=') %} …{% endif %}</code>{% endif %}</span><span class="mega-desc">{{ d }}</span></span></a>
@@ -99,23 +99,23 @@
   </nav>
 
   <div class="tbar-tools">
-    {% if SERVERS %}
+    {% if SH.servers.list %}
     <div class="dropdown">
-      <button class="tool srv-chip" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Server: {{ SERVER.name }} ({{ SERVER.url }})">
-        <span class="srv-dot" data-srv-color="{{ SERVER.color or 'var(--d-link)' }}" aria-hidden="true"></span><span class="srv-name">{{ SERVER.name }}</span></button>
+      <button class="tool srv-chip" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Server: {{ SH.servers.current.name }} ({{ SH.servers.current.url }})">
+        <span class="srv-dot" data-srv-color="{{ SH.servers.current.color or 'var(--d-link)' }}" aria-hidden="true"></span><span class="srv-name">{{ SH.servers.current.name }}</span></button>
       <div class="dropdown-menu dropdown-menu-end">
         <h6 class="dropdown-header">Work with server</h6>
-        {% for s in SERVERS %}<a class="dropdown-item{% if s.id == SERVER.id %} active{% endif %}" href="{{ BASE }}/connect/{{ s.id }}?next=/t">
+        {% for s in SH.servers.list %}<a class="dropdown-item{% if s.id == SH.servers.current.id %} active{% endif %}" href="{{ BASE }}/connect/{{ s.id }}?next=/t">
           <span class="srv-dot" data-srv-color="{{ s.color or 'var(--d-link)' }}" aria-hidden="true"></span> {{ s.name }}</a>{% endfor %}
         <div class="dropdown-divider"></div>
         <a class="dropdown-item" href="{{ BASE }}/servers"><i class="bi bi-hdd-stack" aria-hidden="true"></i> All servers…</a>
       </div>
     </div>
     {% endif %}
-    {% if me %}<a class="tool approvals" href="{{ BASE }}/approvals" title="Approvals waiting for you" aria-label="Approvals waiting for you" data-approvals-tool><i class="bi bi-patch-check" aria-hidden="true"></i><span class="bell-count" data-approvals-top hidden>0</span></a>{% endif %}
+    {% if SH.user.signed_in %}<a class="tool approvals" href="{{ BASE }}/approvals" title="Approvals waiting for you" aria-label="Approvals waiting for you" data-approvals-tool><i class="bi bi-patch-check" aria-hidden="true"></i><span class="bell-count" data-approvals-top hidden>0</span></a>{% endif %}
     <a class="tool bell" href="{{ BASE }}/inbox" title="Inbox and alerts (Alt+I)" aria-label="Inbox and alerts" aria-keyshortcuts="Alt+I" data-bell><i class="bi bi-bell" aria-hidden="true"></i><span class="bell-count" data-bell-count hidden>0</span></a>
-    {% if pack_switcher | length > 1 %}
-    {% set on = pack_switcher | selectattr('active') | map(attribute='name') | list %}
+    {% if SH.packs | length > 1 %}
+    {% set on = SH.packs | selectattr('active') | map(attribute='name') | list %}
     <div class="dropdown">
       <button class="tool" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
               title="Packs shown: {{ on | join(', ') }}" aria-label="Packs shown">
@@ -124,7 +124,7 @@
         <div class="pack-menu-h"><span>Show these packs</span>
           <span class="pack-menu-all"><button type="button" class="fk" data-packs-all>all</button> · <button type="button" class="fk" data-packs-none>none</button></span></div>
         <div class="pack-menu-list">
-        {% for p in pack_switcher %}
+        {% for p in SH.packs %}
           <label class="pack-item"><input type="checkbox" name="pack" value="{{ p.name }}"{% if p.active %} checked{% endif %}>
             <span><span class="pack-t">{{ p.title or p.name }}</span>{% if p.description %}<span class="pack-d">{{ p.description }}</span>{% endif %}</span></label>
         {% endfor %}
@@ -139,21 +139,19 @@
             aria-label="{{ live_tip }}" title="{{ live_tip }}{% if stream_text %} · {{ stream_text }}{% endif %}"
             data-live-href="{{ BASE }}/asof?d=live&amp;next={{ request.url.path | urlencode }}" data-pause-href="{{ BASE }}/asof?d={{ bd.current or '' }}&amp;next={{ request.url.path | urlencode }}"><span class="ring" aria-hidden="true"><span class="dot"></span></span><span class="visually-hidden" data-live-text>{{ stream_text }}</span></button>
     <div class="dropdown">
-      {% set who = me.display if me else USER %}
+      {% set who = SH.user.display %}
       <button class="tool user" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ who }}">
-        <span class="avatar" aria-hidden="true">{{ (who or '?')[:1] | upper }}</span><span class="uname">{{ who }}</span></button>
+        <span class="avatar" aria-hidden="true">{{ SH.user.initial }}</span><span class="uname">{{ who }}</span></button>
       <div class="dropdown-menu dropdown-menu-end user-menu">
         <div class="user-menu-h">
           <div class="fw-semibold">{{ who }}</div>
-          <div class="text-muted-d">{{ me.desk if me else DESK }}{% if me and me.roles %} · {{ me.roles | sort | join(', ') }}{% endif %}</div>
-          {% set zone = (settings or {}).clockZone %}
-          <div class="mono user-menu-clock" data-clock data-tz="{{ zone or CLOCK_TZ }}" data-tz-label="{{ (zone.split('/') | last | replace('_', ' ')) if zone else CLOCK_LABEL }}"></div>
+          <div class="text-muted-d">{{ SH.user.desk }}{% if SH.user.roles %} · {{ SH.user.roles | join(', ') }}{% endif %}</div>
+          <div class="mono user-menu-clock" data-clock data-tz="{{ SH.user.clock.tz }}" data-tz-label="{{ SH.user.clock.label }}"></div>
         </div>
         <div class="dropdown-divider"></div>
-        <a class="dropdown-item" href="{{ BASE }}/account"><i class="bi bi-person-circle" aria-hidden="true"></i> My account</a>
-        <a class="dropdown-item" href="{{ BASE }}/account#settings"><i class="bi bi-sliders" aria-hidden="true"></i> Settings</a>
-        {% if me %}<a class="dropdown-item" href="{{ BASE }}/home"><i class="bi bi-house-heart" aria-hidden="true"></i> Your Home (by role)</a>{% endif %}
-        {% if AUTH_ENABLED %}<div class="dropdown-divider"></div>
+        {% for l in SH.user.links %}<a class="dropdown-item" href="{{ BASE }}{{ l.href }}"><i class="bi bi-{{ l.icon }}" aria-hidden="true"></i> {{ l.label }}</a>
+        {% endfor %}
+        {% if SH.user.auth_enabled %}<div class="dropdown-divider"></div>
         <form method="post" action="{{ BASE }}/logout" class="m-0"><button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sign out</button></form>
         {% else %}<div class="dropdown-divider"></div>
         <div class="dropdown-item-text text-muted-d small" data-sign-in-off><i class="bi bi-unlock" aria-hidden="true"></i> Sign-in is off on this server</div>

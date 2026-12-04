@@ -17,6 +17,12 @@
 
 ## 2.9.11.i9d (unreleased)
 
+- Shell model (lane D2): one server-side builder, `drishti-console/core/shell_model.py`, for everything the page chrome draws: the brand (from
+  configuration only), the person and their powers, the top bar's menus (each item decided for the reader and marked current), the section
+  tabs (Admin) and the BI rail, the footer, the public navigation, servers, packs, the business date, notices, the phone chrome data and the chrome
+  mode (full, bare, embed, print). `routes.common.render` builds it once per request (`shell` in the template context); the chrome templates
+  (`base`, `terminal/_topbar`, `_nav_public`, `_footer`, `_theme_menu`, `admin/_nav`, `bi/shell`, `landing`) read it through `shell_model()` and
+  draw exactly as before. The harness capture writes it as `shell`. Tests: `tests/test_shell_model.py`.
 - Shadow-render harness (lane D1, test-only; no template or route changed): every Jinja template is classified into the thirteen page families
   (`tests/page_families.py`; a coverage ratchet fails an unclassified template; measured: 193 files, 126 pages of which 38 are skeletons that
   page scripts fill and 88 are server-drawn, 49 partials, 7 macro files, 3 layouts, 8 mails). The harness captures each page's context

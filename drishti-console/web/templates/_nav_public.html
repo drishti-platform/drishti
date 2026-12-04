@@ -14,28 +14,25 @@
   See the LICENSE file in the root of this repository for the full terms.
 #}
 {% from "_macros/ui.html" import brand %}
+{% set SH = shell_model() %}{# the shell model (core/shell_model.py): public links, the person, the brand #}
 <nav class="nav-public" aria-label="Primary">
   <div class="inner">
     {% set here = request.url.path ~ ("?" ~ request.url.query if request.url.query else "") %}
-    {{ brand("/?from=" ~ (here | urlencode) if me and request.url.path not in ("/", "/login") else "/") }}
+    {{ brand("/?from=" ~ (here | urlencode) if SH.user.signed_in and SH.path not in ("/", "/login") else "/") }}
     <div class="links">
-      <a class="hide-sm" href="{{ BASE }}/#grammar">Grammar</a>
-      <a class="hide-sm" href="{{ BASE }}/#pipeline">Pipeline</a>
-      <a class="hide-sm" href="{{ BASE }}/#capabilities">Capabilities</a>
-      <a class="hide-sm" href="{{ BASE }}/#views">Views</a>
-      <a class="hide-sm" href="{{ BASE }}/help">Help</a>
-      <a class="hide-sm" href="{{ BASE }}/about">About</a>
+      {% for l in SH.public_nav %}<a{% if l.narrow_hidden %} class="hide-sm"{% endif %} href="{{ BASE }}{{ l.href }}">{{ l.label }}</a>
+      {% endfor %}
       <a href="{{ BASE }}/t" class="btn-pill btn-accent btn-sm-pill">Terminal</a>
       {% include "_theme_menu.html" %}{# the theme before the person, as in the top bar #}
       {# Sign-in off: nothing new here (Terminal opens at once, the top bar says so once you are in). #}
-      {% if AUTH_ENABLED and not me and request.url.path not in ("/login", "/logout") %}
+      {% if SH.user.auth_enabled and not SH.user.signed_in and SH.path not in ("/login", "/logout") %}
       <a href="{{ SIGN_IN_URL | u }}" class="btn-pill btn-ghost btn-sm-pill" data-sign-in>Sign in</a>
-      {% elif AUTH_ENABLED and me %}
+      {% elif SH.user.auth_enabled and SH.user.signed_in %}
       <div class="dropdown pub-user">
-        <button class="pub-user-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ me.display }}" aria-label="{{ me.display }}: account menu" data-public-user>
-          <span class="avatar" aria-hidden="true">{{ (me.display or '?')[:1] | upper }}</span><span class="uname hide-sm">{{ me.display }}</span></button>
+        <button class="pub-user-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ SH.user.display }}" aria-label="{{ SH.user.display }}: account menu" data-public-user>
+          <span class="avatar" aria-hidden="true">{{ SH.user.initial }}</span><span class="uname hide-sm">{{ SH.user.display }}</span></button>
         <div class="dropdown-menu dropdown-menu-end user-menu">
-          <div class="user-menu-h"><div class="fw-semibold">{{ me.display }}</div></div>
+          <div class="user-menu-h"><div class="fw-semibold">{{ SH.user.display }}</div></div>
           <div class="dropdown-divider"></div>
           <a class="dropdown-item" href="{{ BASE }}/t"><i class="bi bi-terminal" aria-hidden="true"></i> Open the terminal</a>
           <a class="dropdown-item" href="{{ BASE }}/account"><i class="bi bi-person-circle" aria-hidden="true"></i> My account</a>

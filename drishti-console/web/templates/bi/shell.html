@@ -28,7 +28,7 @@
    the bi- prefix (bi_page); My runs carries the count of the person's runs queued or running. #}
 <div class="bi-shell">
   <nav class="bi-rail" aria-label="Business intelligence">
-    {% for r in bi_rail(request, {'me': me, 'bi_me': bi_me, 'pack_switcher': pack_switcher, 'PRODUCT': PRODUCT}) %}
+    {% for r in shell_model().rail %}
     {% set key = {'bi-workspace': 'workspace', 'tables-models': 'tables', 'build-home': 'build'}.get(r.id, r.id[3:] if r.id.startswith('bi-') else r.id) %}
     <a href="{{ r.href | u }}" class="bi-rail-link" data-rail="{{ r.id }}" title="{{ r.desc }}"{% if r.id == 'bi-runs' %} data-rail-runs{% endif %}{% if bi_page == key and (key != 'workspace' or workspace == 'me') %} aria-current="page"{% endif %}><i class="bi bi-{{ r.icon }}" aria-hidden="true"></i><span>{{ r.label }}</span>{% if r.id == 'bi-runs' %}<small class="bi-runs-count" data-runs-count title="Your runs queued or running" hidden></small>{% endif %}</a>
     {% endfor %}

@@ -72,6 +72,8 @@ def render(request: Request, template: str, status_code: int = 200, **context: A
         for g, key in (("PRODUCT", "product"), ("TAGLINE", "tagline")):
             if edition.branding(key):
                 context.setdefault(g, edition.branding(key))
+    from core import shell_model
+    context.setdefault("shell", shell_model.build(request, context))     # the chrome's model, built once here (the templates read it; captured by tests)
     return templates.TemplateResponse(request, template, context, status_code=status_code)
 
 

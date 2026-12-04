@@ -728,23 +728,23 @@ wrong. Each step says what you should see; if you do not, the row of section 6 i
 
 ## 9. The whole platform in one IDE
 
-Drishti is built on six products that live in their own repositories ([QUICKSTART_DEVELOPERS.md section 1](../QUICKSTART_DEVELOPERS.md#1-get-the-code-and-set-up-the-machine)),
+Drishti is built on seven products that live in their own repositories ([QUICKSTART_DEVELOPERS.md section 1](../QUICKSTART_DEVELOPERS.md#1-get-the-code-and-set-up-the-machine)),
 side by side under one folder:
 
 ```
 ~/IdeaProjects/drishti-platform/            (Windows C:\Users\<you>\IdeaProjects\drishti-platform\)
-    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-engine/  drishti-risk/
+    drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-engine/  drishti-engines/  drishti-risk/
 ```
 
-`drishti-engine` is the engine API and its kit; `drishti-risk` is Drishti Risk, the engines `market-risk` and `ccr` ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
+`drishti-engine` is the engine API and its kit; `drishti-engines` holds the platform engines (`capacity`, `indicators`, `genomics-workbench`, `query`, `python`); `drishti-risk` is Drishti Risk, the engines `market-risk` and `ccr` ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
 
 ### 9.1 One window per repository, the usual way
 
 Open each repository root as its own project (**File, Open**): in IntelliJ link the repository's `java/pom.xml` in the Maven tool window (Drishti:
 the root `pom.xml`); in PyCharm the Python part (`python/` in Rachana and Lake, `drishti-console/` and `tools/` in Drishti) is marked as sources.
-Each project shows its own launchers in its own run-configuration folder (**Tools**, **Rachana**, **Lake**, **Engine**, **Risk**, **Elements**, **Drishti**), with the verbs
+Each project shows its own launchers in its own run-configuration folder (**Tools**, **Rachana**, **Lake**, **Engine**, **Engines**, **Risk**, **Elements**, **Drishti**), with the verbs
 of the standard: `build all` and `test` everywhere, `install release (tag only)` where a repository publishes jars, `run ...` for programs.
-The install order is **tools, Rachana, Lake, Engine, Risk, then Drishti** (Drishti reads Risk's two engine JARs as files, section 9.6), from release tags only; run each `install release (tag only)` launcher on a checkout of the
+The install order is **tools, Rachana, Lake, Engine, Engines, Risk, then Drishti** (Drishti reads the engine JARs of Engines and Risk as files, section 9.6), from release tags only; run each `install release (tag only)` launcher on a checkout of the
 tag, never on a branch ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVELOPERS.md#2-build) does it in one command).
 
 ### 9.2 All repositories in one IntelliJ window
@@ -752,7 +752,7 @@ tag, never on a branch ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVEL
 To search, navigate and refactor across repositories, open Drishti and attach the others as modules of the same window:
 
 1. **File, Open** the `drishti/` folder, then **File, Project Structure, Modules, +, Import Module**: choose `drishti-tools/java/pom.xml`, then
-   `drishti-rachana/java/pom.xml`, `drishti-lake/java/pom.xml`, `drishti-engine/java/pom.xml` and `drishti-risk/java/pom.xml`, each as a **Maven** project (or, in the Maven tool window, **+** and choose the pom).
+   `drishti-rachana/java/pom.xml`, `drishti-lake/java/pom.xml`, `drishti-engine/java/pom.xml`, `drishti-engines/java/pom.xml` and `drishti-risk/java/pom.xml`, each as a **Maven** project (or, in the Maven tool window, **+** and choose the pom).
    Drishti Risk's modules (`risk-api`, `risk-kernel`, `risk-market`, `risk-ccr`, `risk-engine-market`, `risk-engine-ccr`, `risk-guards`) and the engine's (`engine-api`, `engine-host`, `engine-tck`, ...) then appear beside Drishti's own, and a search or a rename reaches all of them.
    Elements, which has no Java, is attached with **Import Module, Create module from existing sources** on its `js/` folder.
 2. Set the one project SDK to JDK 21 (section 1.2) and **Maven, Runner, JRE: Use Project JDK**.
@@ -766,7 +766,7 @@ To search, navigate and refactor across repositories, open Drishti and attach th
 
 PyCharm: open the `drishti/` root; add the other repositories' Python parts as content roots (**Settings, Project, Project Structure, Add Content
 Root**: `drishti-rachana/python`, `drishti-lake/python`), mark each `src` or package folder as sources, and keep one interpreter, the Python you
-run Drishti with (its libraries from `setup`), for Drishti; a product with its own requirements names its own in its guide. `drishti-engine` and `drishti-risk` are Java
+run Drishti with (its libraries from `setup`), for Drishti; a product with its own requirements names its own in its guide. `drishti-engine`, `drishti-engines` and `drishti-risk` are Java
 (their `tools/` folder holds sample-data generators only), so PyCharm needs nothing of them.
 
 ### 9.4 Windows
@@ -785,13 +785,13 @@ The platform's own IDE guide, `IDE_GUIDE.md` at the top of the release zip (and 
 console: one launcher, **`platform-clean-install`**, builds everything without tests (on Windows trusting the Windows certificate store), then
 this guide's server and console launchers run Drishti (sections 2.1, 3.1, 2.4, 3.2).
 
-### 9.6 The engine JARs: build Risk, run Drishti on it
+### 9.6 The engine JARs: build Engines and Risk, run Drishti on them
 
-VaR runs on Drishti Risk's engines by default, so a server needs the two Risk JARs in its `lib/engines` folder (the folder is `<home>/lib/engines`; without
-them the server still starts and every VaR route says which engine is missing).
+VaR runs on Drishti Risk's engines by default, so a server needs the Risk JARs in its `lib/engines` folder (the folder is `<home>/lib/engines`; without
+them the server still starts and every VaR route says which engine is missing). The folder holds seven JARs: Risk's two and the five of Drishti Engines.
 
-- **A release or a normal build:** build Risk first (**Risk: build all** in the `drishti-risk` project), then `Drishti: build all` (or `Platform build all`, which does both in order):
-  the Drishti build copies both JARs from `../drishti-risk` into `lib/engines` and stops with the folder it looked in when they are not built.
+- **A release or a normal build:** build Engines and Risk first (**Engines: build all** and **Risk: build all**, each in its own project), then `Drishti: build all` (or `Platform build all`, which does all in order):
+  the Drishti build copies the JARs from `../drishti-engines` and `../drishti-risk` into `lib/engines` and stops with the folder it looked in when one is not built.
 - **A change of your own in Risk:** run **Risk: build all** (IntelliJ launcher, VS Code task of the same name) in the `drishti-risk` project, copy
   `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar` from `java/risk-engine-market/target/` and `java/risk-engine-ccr/target/` into `drishti/lib/engines/` (replace the pair; never leave two
   JARs for one engine: the server blocks it, `ENG-1006`), and restart the server launcher. The JARs are files, so no Maven install of a branch is involved.
@@ -803,7 +803,7 @@ them the server still starts and every VaR route says which engine is missing).
 
 ## 10. Visual Studio Code
 
-For developers and testers who work in VS Code. Every component of the Drishti platform (Drishti, Rachana, Lake, Tools, Engine, Risk, Elements) carries a
+For developers and testers who work in VS Code. Every component of the Drishti platform (Drishti, Rachana, Lake, Tools, Engine, Engines, Risk, Elements) carries a
 **workspace file** at its root, `<product>.code-workspace` (for Drishti, `drishti.code-workspace`), with the same build, test, check and run
 actions as the IntelliJ and PyCharm launchers (sections 1 to 9): one **task** per Maven or Python launcher, one **launch** entry
 (F5, debuggable) per Java application and per Python program, under the same names. The convention is the platform's launcher standard:

@@ -37,7 +37,7 @@ compute worker: both are in [DEVELOPER_GUIDE.md section 12.5](DEVELOPER_GUIDE.md
   host: not `com.ash.drishti`, not a `drishti.` setting, not Spring or a servlet type (SPEC 17.1). The same JAR runs in the kit with no host.
 - Rows come only through `Inputs` (and `Supplier` ports); an engine never reads a file, a socket or a store itself (SPEC 8.4).
 - One engine API version is stated in the descriptor (`api`), and the host blocks a JAR built for an API it does not provide, in one sentence
-  naming both versions (`ENG-1002`; SPEC 17.5). This guide describes engine API 0.1.1.
+  naming both versions (`ENG-1002`; SPEC 17.5). This guide describes engine API 0.1.3 (the one `lib/engines` of this release is built against: `/api/v1/engines/platform` states it; a JAR built for 0.1.1, such as Drishti Risk's, still runs).
 
 ## 2. The API you implement
 
@@ -67,7 +67,7 @@ One strict YAML 1.2 document: a repeated key, a tag or an unknown key is `ENG-10
 
 | Keys | Rule (SPEC 6.2) |
 |---|---|
-| `engine`, `id`, `version`, `title`, `about`, `publisher`, `product`, `api`, `inputs`, `outputs` | required. `version` is the engine's own semantic version; `api` is the lowest engine API the JAR needs (`"0.1.1"` when it uses `EngineBase`); `product` is the product id the installation's licence must grant |
+| `engine`, `id`, `version`, `title`, `about`, `publisher`, `product`, `api`, `inputs`, `outputs` | required. `version` is the engine's own semantic version; `api` is the lowest engine API the JAR needs (`"0.1.1"` when it uses `EngineBase`, `"0.1.3"` when it uses `EngineContext.tableFiles()`); `product` is the product id the installation's licence must grant |
 | `platform`, `codes`, `licence`, `snapshot`, `options`, `params`, `capabilities`, `partition`, `uses`, `limits`, `aliases`, `ui` | optional |
 
 An **input** names its `contract`, says `about`, lists the `columns` it reads (**only these are delivered**) and may say `required`

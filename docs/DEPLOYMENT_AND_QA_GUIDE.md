@@ -86,7 +86,7 @@ there waits and says so, and the rest works). The two can run on one machine or 
 | The commands | `py -3.13 tools\drishti.py …`  in PowerShell or `cmd` | `python3 tools/drishti.py …` | the same as Linux |
 | An IDE (optional) | IntelliJ IDEA (Community or Ultimate) to build and run the server, Java only (no Python, no Python plugin); PyCharm for the console and the tools | the same | the same |
 | **Memory** | 8 GB free for the demo (the server's heap 4 GB, the console about 1 GB); building the demo lake: 4 GB a loader job ([section 6](#6-build-the-demo-lake)) | the same | the same |
-| **Disk** | 5 GB free: the release about 1 GB (the committed test data 140 MB of it), the demo lake 3.4 GB | the same | the same |
+| **Disk** | 6 GB free: the release about 1 GB (the committed test data 140 MB of it), the demo lake 4.2 GB | the same | the same |
 | Ports | 18480 and 17480 open on the machine's firewall for the people who use it | the same | the same |
 
 **Windows without any `.exe` beyond Java and Python.** Drishti needs nothing else: no Hadoop (`winutils.exe`), no Docker, no MinIO, no
@@ -516,7 +516,7 @@ machine that ran an older one, **stop both processes and move these aside** (mov
 | `<drishti>/config/connectors/` | connector files an older release generated. Keep only a file you wrote yourself as an override of a template (it names `template:`) |
 | `<drishti>/config/bindings.yaml` | bindings an older `lake demo` or server wrote; the trade kinds now read what the modules that are on declare |
 | the demo lake, `<data>/delta/demo/` | when it was built by an older release: build it again ([section 6](#6-build-the-demo-lake)) |
-| every `.dmod` in `<drishti>/modules/` that the new release does not ship | a module package of an older release is read beside the release's own; a stale one is what answers a VaR route `404`. The i9a release ships `banking`, `external-data`, `genomics`, `market-data`, `news-and-events`, `reference-data` and `trading-systems` (the one `.dmod` each); every other `.dmod` (for example `economy`, `capital-markets`, `trading`, `source-*`) is moved aside |
+| every `.dmod` in `<drishti>/modules/` that the new release does not ship | a module package of an older release is read beside the release's own; a stale one is what answers a VaR route `404`. This release ships `banking`, `external-data`, `genomics`, `market-data`, `news-and-events`, `reference-data` and `trading-systems` (the one `.dmod` each); every other `.dmod` (for example `economy`, `capital-markets`, `trading`, `source-*`) is moved aside |
 
 ```bash
 # Linux and macOS (both stopped: python3 tools/drishti.py stop all)
@@ -558,7 +558,7 @@ For the machine that has Java 21 and Python 3.13 ([1.2](#12-what-to-install-per-
 
 1. **Unpack the release bundle** into `<drishti>` (a new folder for a new release; on an upgrade keep the old one beside it until the new one passes). It holds
    `lib\drishti-server-<version>-exec.jar`, `lib\engines\` (the seven engine JARs: `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar`, version 0.2.3 for this release, and the five platform engines of drishti-engines 0.1.0: `engine-capacity`, `engine-genomics-workbench`, `engine-indicators`, `engine-query` and `engines-python`),
-   `lib\wheels\` (Drishti Lake's Python wheel, 0.9.2, named by `lib\lake-wheel.pin`), `modules\` (the `.dmod` packages), `config\`, `tools\`, `drishti-console\` and `docs\`.
+   `lib\wheels\` (Drishti Lake's Python wheel, 0.9.3, named by `lib\lake-wheel.pin`), `modules\` (the `.dmod` packages), `config\`, `tools\`, `drishti-console\` and `docs\`.
 2. **Check the files** against the checksum list that comes with the bundle (SHA-256), with PowerShell or with Python:
 
    ```powershell
@@ -580,7 +580,7 @@ For the machine that has Java 21 and Python 3.13 ([1.2](#12-what-to-install-per-
    ```
 
    **You should see** `doctor --acceptance` exit 0 with those two figures (the demo lake first: [section 6](#6-build-the-demo-lake)). The server's own check of the engines is [9.6a](#96a-var-on-the-engine).
-5. **Upgrading from i8:** stop both (`py -3.13 tools\drishti.py stop all`), then do the steps of [4.1](#41-upgrading-an-older-install-start-from-clean-state): unpack the new bundle (or replace `lib\drishti-server-*-exec.jar` and the seven JARs in `lib\engines`, the Risk pair as a pair), keep the Lake wheel in `lib\wheels` (0.9.2, unchanged), **move aside every `.dmod` in `modules\` that the release does not ship**, run `setup`, start, `doctor --acceptance`. Your site files (`application.local.yaml`, the settings file, the site folder) stay.
+5. **Upgrading from i9b:** stop both (`py -3.13 tools\drishti.py stop all`), then do the steps of [4.1](#41-upgrading-an-older-install-start-from-clean-state): unpack the new bundle (or replace `lib\drishti-server-*-exec.jar` and the seven JARs in `lib\engines`, the Risk pair as a pair), keep the Lake wheel in `lib\wheels` (0.9.3, unchanged), **move aside every `.dmod` in `modules\` that the release does not ship**, run `setup`, start, `doctor --acceptance`. Your site files (`application.local.yaml`, the settings file, the site folder) stay.
 6. **No OpenBLAS on Windows is normal:** the engines then use Java for the linear algebra and give the same figures to the last bit; no DLL or `.exe` is needed. **Admin → Engines** says `java` and why.
 
 ## 5. Configure
@@ -773,7 +773,7 @@ Next:
 ```
 
 *already reads … (its template)* is the expected line for every connector: the modules' templates read the demo lake where it is, and
-nothing is written to `config/connectors/`. It takes about 15 minutes with 4 jobs (longer with fewer) and 3.4 GB of disk. Then check that
+nothing is written to `config/connectors/`. It takes about 15 minutes with 4 jobs (longer with fewer) and 4.2 GB of disk. Then check that
 what the server will read matches the disk:
 
 ```text
@@ -841,7 +841,7 @@ command) adds the install's `config/profiles/<NAME>.ini` after them ([1.6](#16-t
 | `--demo` | off | the demo profile, `config/profiles/demo.ini`, the same file **Drishti: run server (demo)** names: the offline demo on the lake of [section 6](#6-build-the-demo-lake) (the packs of every module that is on plus us-equities, gleif and funds, samples off, offline, sign-in on, the data inbox on, a 4 GB heap), with **development secrets and the `drishti-dev-admin` account: not for production**; a secret you set yourself wins |
 | `--lake-root DIR` | the lake files' own roots | the Delta lake root (`DRISHTI_DELTA_ROOT`) |
 | `--iceberg`, `--iceberg-root DIR` | off, `<data folder>/iceberg` | serve the stores from Iceberg tables, as settings only: the connectors folder (`DRISHTI_CONNECTORS_DIR`) is `config/connectors.examples/iceberg`, the bindings and placement files stay in `config/`, the warehouse is under the data folder; nothing is copied or written (connector files are read-only; a `DRISHTI_CONNECTORS_DIR` you set is kept) |
-| `--distribution NAME` | `DRISHTI_DISTRIBUTION`, else Drishti All | `risk`, `finance`, `genomics`, `all`, or a file path ([7.7](#77-starting-a-white-labelled-instance)) |
+| `--distribution NAME` | `DRISHTI_DISTRIBUTION`, else Drishti All | `risk`, `finance`, `genomics`, `public-sector`, `all`, or a file path ([7.7](#77-starting-a-white-labelled-instance)) |
 | `--java-opt FLAG` | none | one more JVM flag (repeatable) |
 | `--server-arg ARG` | none | one more server argument such as `--drishti.x=y` (repeatable) |
 | `--workdir DIR` | `<drishti>` | the server's working folder |
@@ -972,7 +972,7 @@ java     /usr/lib/jvm/java-21-openjdk-amd64/bin/java  (JAVA_HOME=/usr/lib/jvm/ja
 
 process                     pid  state      port   health     distribution     address
 server                  1974114  running    18480  UP         all              http://192.168.2.77:18480
-console                 1975138  running    17480  UP         all              http://192.168.2.77:17480
+console                 1975138  running    17480  UP         from-server      http://192.168.2.77:17480
 console: stopped (pid 1975138)
 server: stopped (pid 1974114)
 ```
@@ -1079,11 +1079,12 @@ Home's cards `USEQ AAPL`, `FUND SPY`, `ECON CAN`, `NEWS rates`; Help titled **Dr
 guide; `VAR BANK <GO>` answers *DRS-4023 VAR is not in Drishti Finance*; `CRV <GO>` (market data) works.
 
 **Drishti Genomics (the sample).** `python3 tools/drishti.py start all --demo --distribution genomics`. **You should see** **Drishti
-Genomics** on the green theme with only the kernel's menus (Views, BI, Admin, Help) and no finance anywhere; Admin → Health says the
-`genomics` module was asked for and is *not installed*. **Install the sample module:** build it (`./mvnw -q package -pl modules/genomics/java/genomics
--am`; Windows `.\mvnw.cmd …`) and copy `modules/genomics/java/genomics/target/dmod/genomics-0.1.0.dmod` into the data folder's `modules/`. **You should
-see** it loaded at the next start (a module is a file and a restart): the Research lens with VARIANT, GENE and COHORT, and the lollipop
-visual in Create → Elements gallery.
+Genomics** on the green theme with the kernel's menus (Views, BI, Admin, Help) and no finance anywhere; Admin → Health says the
+`genomics` module is *loaded* (`genomics-0.1.0.dmod` ships in `<drishti>/modules`): the Research lens with VARIANT, GENE and COHORT, and the lollipop
+visual in Create → Elements gallery. A module is a file and a restart: with the `.dmod` moved out of `modules/`, Health says *not installed*.
+
+**Drishti Public Sector.** `--distribution public-sector`. **You should see** **Drishti Public Sector** on the light theme with the `external-data` and
+`news-and-events` modules and no finance.
 
 **Drishti Risk and Drishti Finance over one cluster (the owner's stack).** In the stack file, a `consoles:` list beside the nodes:
 
@@ -1101,7 +1102,7 @@ http://<host>:18480 --port 17481 --distribution finance --name finance --backgro
 console --name finance`.
 
 **Drishti All (the default).** No argument, or `--distribution all`. **You should see** exactly 7.2: **Drishti** on the terminal theme,
-every menu, Help titled **Help**, the lens switch offering Risk, World, Market and Trading; `status` shows `all` for both processes.
+every menu, Help titled **Help**, the lens switch offering Risk, World, Market and Trading; `status` shows `all` for the server and `from-server` for the console (it takes the server's).
 
 **By setting instead of an argument.** `DRISHTI_DISTRIBUTION=finance` in the environment or the env-file (both programs read it), or a
 path to a site's own file (`DRISHTI_DISTRIBUTION=/etc/drishti/acme.yaml`; Windows `C:\drishti\acme.yaml`). On the server it is the
@@ -1224,7 +1225,7 @@ $ python3 tools/drishti.py status
 …
 process                     pid  state      port   health     distribution     address
 server                  1974114  running    18480  UP         all              http://192.168.2.77:18480
-console                 1975138  running    17480  UP         all              http://192.168.2.77:17480
+console                 1975138  running    17480  UP         from-server      http://192.168.2.77:17480
 $ curl -s http://<host>:18480/actuator/health
 {"status":"UP","groups":["liveness","readiness"]}
 $ curl -s http://<host>:17480/readyz
@@ -1233,8 +1234,8 @@ $ curl -s http://<host>:17480/readyz
 
 On Windows: `Invoke-RestMethod http://<host>:18480/actuator/health`.
 
-**In the UI**, after signing in (9.3): **Admin → Health**: every line green or grey (not used), the server's version
-(`python3 tools/version.py`), the lake connectors `UP`, the temporary folder under `data`.
+**In the UI**, after signing in (9.3): **Admin → Health**: every line green or grey (disabled or not used), the server's version
+(`python3 tools/version.py`), the lake connectors `UP`, the temporary folder under `data`. On the offline demo the overall state can read `DEGRADED` (yellow in `doctor`): the live feeds are switched off by the profile (grey, *disabled*), and the `genomics-feeds` connector, whose lake `genomicslake` is filled by its own feed script and not by `lake demo`, has no tables yet; none of it affects the figures of this guide.
 
 ![Admin → Health: the server, its connectors, the lake, memory and disk](img/deploy/04-admin-health.jpg)
 
@@ -1244,11 +1245,11 @@ On Windows: `Invoke-RestMethod http://<host>:18480/actuator/health`.
 
 ```text
 $ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://<host>:18480/api/v1/modules
-{"modules":[{"id":"core",…}, {"id":"banking","title":"Risk",…}, {"id":"market-data",…}, {"id":"reference-data",…},
-            {"id":"external-data",…}, {"id":"news-and-events",…}, {"id":"trading-systems",…}, {"id":"genomics",…}],
+{"modules":[{"id":"core",…}, {"id":"reference-data",…}, {"id":"market-data",…}, {"id":"trading-systems",…}, {"id":"banking","title":"Risk",…},
+            {"id":"external-data",…}, {"id":"genomics",…}, {"id":"news-and-events",…}],
  "off":[],
- "lenses":[{"id":"world","title":"World","modules":["external-data"],"functions":["ECON","MACRO",…],"home":"economist",…},
-           {"id":"publicsector",…}, {"id":"risk",…}, {"id":"trading",…}, {"id":"market",…}, …],
+ "lenses":[{"id":"world","title":"World","modules":["external-data"],"functions":["ECON","MACRO",…],…},
+           {"id":"markets",…}, {"id":"publicsector",…}, {"id":"research",…}, {"id":"cio",…}, {"id":"oversight",…}],
  "functions":{"off":[…]}}
 ```
 
@@ -1293,7 +1294,7 @@ commands; then **Switch to Drishti World**: the world Home (economies, markets, 
 
 ### 9.5 The demo lake is loaded
 
-**In the UI.** **Admin → Lakes**: the `demo` lake with its tables (about ninety), each with rows, files, size and its first and last business date;
+**In the UI.** **Admin → Lakes**: the `demo` lake with its tables (117), each with rows, files, size and its first and last business date;
 the other lakes listed empty.
 
 ![Admin → Lakes: the demo lake's tables with rows, size and dates](img/deploy/05-admin-lakes.jpg)
@@ -1316,16 +1317,18 @@ day (or a week, a month end, a date you pick) in steps that add up ([VAR_GUIDE.m
 
 ```text
 $ python3 tools/drishti.py var show BANK
-VAR BANK  ·  Drishti Bank  ·  node  ·  2026-11-06
-  horizon    1-day   (1-day · 99% VaR, ES 97.5% · historical simulation)
-  VaR 99%   167,372,692 USD
-  ES 97.5%   210,131,972 USD
-  limit      150,000,000 USD   use 92.7%
-  parts      2 division   standalone sum 173,258,800   diversification 34,162,761
+VAR BANK  ·  Drishti Bank  ·  node  ·  2026-12-04
+  horizon    1-day   (1-day · 99% VaR, ES 97.5% · historical simulation, 250 scenarios)
+  VaR 99%   167,372,692 USD   (the 3th worst of 250)
+  ES 97.5%   210,131,972 USD   (mean of the 7 worst)
+  limit      150,000,000 USD   use 111.6%
+  parts      2 division   standalone sum 194,907,251   diversification 27,534,559
   backtest   green  2 exceptions in 249 days   Kupiec p 0.747   Christoffersen p 0.857
-  8271 trades in 6876 positions
+  7993 trades in 7993 positions
   …
 ```
+
+The date is the demo lake's last business date (the day it was built, here 2026-12-04); the VaR and ES do not move with it. The trade and position counts and the limit use follow the exposure the lake was built with.
 
 The figures and how they are computed: [VAR_GUIDE.md](guides/VAR_GUIDE.md).
 
@@ -1333,27 +1336,29 @@ The figures and how they are computed: [VAR_GUIDE.md](guides/VAR_GUIDE.md).
 
 VaR, the readers of VaR inside Drishti, exposure and SIMM are answered by Drishti Risk's engines as shipped (`var.route`, `var.consumers.route`, `exposure.route` and `simm.route` are `engine`); `DRISHTI_*_ROUTE=in-tree` puts a family back on the module's own code, and `?path=in-tree` or `?path=engine` on one call asks the other path. This is how QA proves it, on the demo lake, in four checks. The design and every setting: [OPERATIONS_GUIDE.md section 6.5](guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions); the routes for operators: [OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md#engine-routes-which-code-answers-var-exposure-and-simm).
 
-**1. The engine card.** In the UI: **Admin → Engines**: `market-risk` and `ccr` each show *running*, the JAR (file name and SHA-384), the date prepared ("ready", or "preparing"
+**1. The engine card.** In the UI: **Admin → Engines** lists the seven engines of the seven JARs in `lib/engines` (`market-risk`, `ccr`, `capacity`, `genomics-workbench`, `indicators`, `query` and `python`, each with its source JAR). `market-risk` and `ccr` show *running*, the JAR (file name and SHA-384), the date prepared ("ready", or "preparing"
 for a moment after a start or a load), and the linear algebra in use. Where the server's OpenBLAS loaded it says `native`; where it did not (the usual case on Windows) it says `java` with the reason,
 and that is a pass, not a fail: the figures are bit-identical. From the command line:
 
 ```text
 $ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://<host>:18480/api/v1/admin/engines/host      # the folder, every JAR, every engine's card
-$ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://<host>:18480/api/v1/risk/var/status        # the VaR settings, among them the routes
+$ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" "http://<host>:18480/api/v1/risk/var/scope?scope=BANK"   # the bank's VaR: "path":"engine" says the engine answered
 ```
 
-**You should see** both engines `running`, and the routes `engine`.
+**You should see** both Risk engines `running`, and `"path":"engine"` in the bank's answer (`drishti.py var show BANK` ends its engine line with `(engine)`). Of the platform engines `capacity`, `genomics-workbench` and `indicators` run; `query` is off as shipped (a decision, not a fault) and `python` follows `compute.enabled` (off as shipped, so *off* with that reason). The server's engine platform: `GET /api/v1/engines/platform`.
 
 **2. The figures.** `VAR BANK` and `VAR DESK RATES` give exactly the figures of [section 9.6](#96-a-var-answer-the-bank-then-a-desk): BANK VaR 167,372,692, ES
 210,131,972; DESK RATES 74,633,680 and 79,246,576, to the last digit. The engine and the module's own code give the same bits; a QA run that shows one figure different is a failure to report with both answers. **Admin → Caches**
 lists `engines.answers`: after the first look at a page, a second look raises its hits and not its misses, and the first ask after a load is "preparing" for a moment (a calm busy sentence, never an error).
 
 **3. The rollback switch.** Stop the server, set `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree` (in the env-file of [7.4](#74-the-secrets-in-an-env-file) or the
-settings file), start, and repeat check 2: the same figures; `…/risk/var/status` says `in-tree`. Take the two variables out again and restart: back on `engine`. A request can also name one
+settings file), start, and repeat check 2: the same figures; the answer has no `path` field (and `var show BANK` no `(engine)`), which is how an in-tree answer reads. Take the two variables out again and restart: back on `engine`. A request can also name one
 path for one call (`?path=in-tree`). A server that still has a retired setting (`drishti.var.*`, `drishti.module.banking.var.path`) does not start and names the new key: pass.
 
-**4. Risk off.** Stop the server, move the Risk pair out of `lib/engines` (to a folder outside the install), start: the server starts and is `UP`; **Admin → Engines** shows both engines *not installed*; a risk route answers one sentence naming the missing
+**4. Risk off.** Stop the server, move the Risk pair out of `lib/engines` (to a folder outside the install; the five platform JARs stay), start: the server starts and is `UP`; **Admin → Engines** shows both Risk engines *not installed* and the platform engines as before; a risk route answers one sentence naming the missing
 engine instead of a figure, and the same route with `DRISHTI_*_ROUTE=in-tree` still answers. Put the JARs back and restart: check 2 passes again.
+
+**5. The date rules.** The engine answers one date: the host's parts and the engine's figures are of one run and one declared scenario set. A date whose vectors are of another scenario set is refused (`DRS-5203`) and every VaR route answers the newest date before it, with the reason in the answer's `warnings` ([OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md#engine-routes-which-code-answers-var-exposure-and-simm)). On the demo lake no date is inconsistent, so QA sees no warning; one seen on the demo lake is a failure to report.
 
 ### 9.7 Exposure and the pre-deal check
 
@@ -1506,11 +1511,11 @@ py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake dele
 
 ```text
 would delete risk/scenario-pv 2026-11-13: 15,000 rows
-risk/scenario-pv would keep 59 business dates (newest 2026-11-12)
+risk/scenario-pv would keep 2 business dates (newest 2026-11-12)
 ```
 
-A date the table does not hold is refused, nothing deleted: *2026-11-15 is not in risk/scenario-pv: it holds 60 business dates
-(2026-08-19 .. 2026-11-13); nothing deleted*.
+A date the table does not hold is refused, nothing deleted: *2026-11-15 is not in risk/scenario-pv: it holds 3 business dates
+(2026-11-11 .. 2026-11-13); nothing deleted*.
 
 **2 · Delete it and tell the running server.** The token needs the `loads:write` scope (your name → **My account** → **API tokens** →
 scope `loads:write`); the command asks you to type the table's name (`risk/scenario-pv`) unless you give `--yes`:
@@ -1525,7 +1530,7 @@ py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake dele
 
 ```text
 deleted risk/scenario-pv 2026-11-13: 15,000 rows
-risk/scenario-pv keeps 59 business dates (newest 2026-11-12)
+risk/scenario-pv keeps 2 business dates (newest 2026-11-12)
 one commit, version 61 (the files stay for time travel until the table's vacuum)
   signal 2026-11-13: sent: the server dropped the date
 run 20261113T180210.441-5120 logged in /home/you/IdeaProjects/drishti-platform/drishti/data/delta/demo/_drishti-lake/runs.log
@@ -1555,6 +1560,26 @@ More: [DATA_LAKE_GUIDE.md section 5.8](guides/DATA_LAKE_GUIDE.md#58-delete-busin
 [VAR_GUIDE.md section 15.8](guides/VAR_GUIDE.md#158-cadence-delivery-and-the-load-signal),
 [CLI_REFERENCE.md section 7.15](guides/CLI_REFERENCE.md#715-lake-delete-whole-business-dates-out-of-a-table).
 
+### 9.15 GenUI: boards and Ask (optional)
+
+GenUI is off as shipped. A deployer who wants it, and a tester who proves it, does the following (the whole of it, with the model and the limits: [GENUI_GUIDE.md](guides/GENUI_GUIDE.md)).
+
+**1 · Switch it on** (every node; both are read at start): `drishti.genui.enabled: true` (`DRISHTI_GENUI_ENABLED=true`) turns on the fragment catalogue, the tables, the check and the boards; Ask also needs `drishti.ai.enabled: true`
+(`DRISHTI_AI_ENABLED=true`) and a model, the provider file in `config/ai/` (copy `ask_model.yaml.example` to `ask_model.yaml`; its key is `${ASK_LLM_API_KEY}` from the environment, never a literal). Restart the server (and the console).
+
+**2 · A token for it.** In the console, **My account → API tokens**: scopes `read` and `genui:use` (a token without `genui:use` gets `404` on every board route). An agent outside Drishti is given the token as configuration, **never in source**: the plugin's environment variable `RACHANA_GENUI_DRISHTI_TOKEN`, from your secret store.
+
+**3 · Check.**
+
+```bash
+B=http://<host>:18480/api/v1; TOKEN=$(cat ~/drishti-token)       # a token with the scopes of step 2
+curl -s -o /dev/null -w '%{http_code}\n' $B/genui/boards -H "Authorization: Bearer $TOKEN"    # 200 on (with genui:use); 404 off, or a token without genui:use
+curl -s $B/genui/ask -H "Authorization: Bearer $TOKEN"                                          # {"available":true,"max_question":400}; 404 without a usable model
+```
+
+**You should see** `200` (the same call with the read token of 9.3 is `404`); with GenUI on and no model, the second answers `404` and the console's command line offers no `ask` row. With both on, **Views → My boards** exists in the console, and `ask <question>` in the command
+line opens a generated board in place of the page (the question is sent only when you press Enter or **Ask**). A board's **Save as Sutra** only proposes: four eyes decide in Approvals.
+
 ## 10. The QA checklist
 
 Tick one column per operating system tested. *Expected* is what section 9 shows.
@@ -1574,10 +1599,11 @@ Tick one column per operating system tested. *Expected* is what section 9 shows.
 | 8 | Sign in, change the password, make a token | Home opens; `doctor --token-file` green | ☐ | ☐ | ☐ |
 | 9 | Home through Risk and through World | each lens's Home with its cards | ☐ | ☐ | ☐ |
 | 10 | Admin → Lakes | the demo lake's tables with rows and dates | ☐ | ☐ | ☐ |
-| 11 | `VAR BANK`, `VAR DESK RATES`; Explain ›, Why it moved | the bank's VaR 167,372,692 and ES 210,131,972 on 2026-11-06 (`VAR DESK RATES` 74,633,680 and 79,246,576), the scope tree; one desk; the change in steps that add up | ☐ | ☐ | ☐ |
-| 11a | Admin → Engines; `GET /api/v1/admin/engines/host` (9.6a) | `market-risk` and `ccr` running with their JARs; the linear algebra `native`, or `java` with its reason (normal on Windows); the four routes `engine` | ☐ | ☐ | ☐ |
+| 11 | `VAR BANK`, `VAR DESK RATES`; Explain ›, Why it moved | the bank's VaR 167,372,692 and ES 210,131,972 on the lake's last date (`VAR DESK RATES` 74,633,680 and 79,246,576), the scope tree; one desk; the change in steps that add up | ☐ | ☐ | ☐ |
+| 11a | Admin → Engines; `GET /api/v1/admin/engines/host` (9.6a) | the seven engines listed with their JARs; `market-risk` and `ccr` running (`query` off as shipped, `python` off with `compute.enabled`); the linear algebra `native`, or `java` with its reason (normal on Windows); the four routes `engine` | ☐ | ☐ | ☐ |
 | 11b | Admin → Engines shows the switch of `market-risk` on; `DRISHTI_VAR_ROUTE=in-tree` (and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`), restart, `VAR BANK`; then unset, restart | the same figures to the digit on both paths | ☐ | ☐ | ☐ |
-| 11c | the Risk pair moved out of `lib/engines`, restart | the server `UP`, both engines *not installed*, VaR, exposure and SIMM routes answer one sentence naming the engine; BI works; JARs back, the figures again | ☐ | ☐ | ☐ |
+| 11c | the Risk pair moved out of `lib/engines`, restart | the server `UP`, both Risk engines *not installed* (the platform engines unchanged), VaR, exposure and SIMM routes answer one sentence naming the engine; BI works; JARs back, the figures again | ☐ | ☐ | ☐ |
+| 11d | Optional: GenUI on (9.15), a token with `read` and `genui:use` | `GET /genui/boards` `200` with the token, `404` with a read token; `GET /genui/ask` `404` without a model; **My boards** in the console; no token in any file under `config/` | ☐ | ☐ | ☐ |
 | 12 | `EXP BANK`, Pre-deal check | the exposure explorer; the check's form | ☐ | ☐ | ☐ |
 | 13 | BI Trades overview; `MCUBE` | the report with live slicers; VaR by desk | ☐ | ☐ | ☐ |
 | 14 | Create → Elements gallery, a Playground page | every component drawn; an edited cell redraws the visual | ☐ | ☐ | ☐ |
@@ -1955,7 +1981,7 @@ committed test data, moved to end on the date of your newest file, then replaces
 & py -3.13 "$tools\drishti.py" lake demo-all --endur-dir <private>
 ```
 
-You should see `1/3 the demo lakes …` (15 to 45 minutes; `data\delta\demo` ends at about 3.4 GB), then
+You should see `1/3 the demo lakes …` (15 to 45 minutes; `data\delta\demo` ends at about 4.2 GB), then
 `2/3 your ENDUR files (N: <first date> … <last date>)` with one `lake-build ok … rejected=0` line per file, then `3/3 done in … s`. A line
 every 30 seconds says which step runs and which table is being written; *nothing written for N s* means it is waiting (a slow disk, or
 antivirus scanning `data`).
@@ -1975,7 +2001,7 @@ antivirus scanning `data`).
 **By hand, one file:**
 
 ```powershell
-& py -3.13 "$tools\drishti.py" --settings C:\Users\you\drishti-envs\dev.ini lake build --from <private>\trade_endur.2026-10-15.jsonl --pack <drishti>\modules\banking\dmod\packs\trading --connector trade-endur --key TRADE_ID --mode overwrite-dates --lake demo
+& py -3.13 "$tools\drishti.py" --settings C:\Users\you\drishti-envs\dev.ini lake build --from <private>\trade_endur.2026-10-15.jsonl --pack <drishti>\modules\trading-systems\packs\trading --connector trade-endur --key TRADE_ID --mode overwrite-dates --lake demo
 ```
 
 The business date comes from the file name; the pack's schema checks each trade; `--mode overwrite-dates` makes a repeat safe. The last
@@ -2054,6 +2080,9 @@ Afterwards stop both, and check that `git status` (in a clone) shows nothing new
 | *documents are not cached on disk* in the log | a second server uses the same data folder: one data folder per server |
 | A module's pages are missing | `GET /api/v1/modules`: the module under `off` with its reason; switch it on and restart |
 | A lens is not offered | `DRISHTI_LENSES` names it, and its modules are on |
+| Home draws without its fact of the day, or `GET /api/v1/homes/facts` takes up to its 15 s limit | a known limit on a full lake: the fact is worked out on the server and kept six hours per person; the page draws without it and the next visit has it |
+| An engine is *off* in Admin → Engines with a sentence naming a setting | read the sentence: `python` follows `compute.enabled`, `query` is shipped off, a Python worker set that does not fit `drishti.python-workers-max` is `ENG-7001`, two JARs of one engine are `ENG-1006` |
+| A VaR answer carries a warning `DRS-5203` and shows the day before | the date's vectors are not one run of one scenario set: load the date again as one run ([9.6a](#96a-var-on-the-engine)) |
 
 Everything else, with the error codes: [OPERATIONS_GUIDE.md › Troubleshooting](guides/OPERATIONS_GUIDE.md#21-troubleshooting).
 

@@ -190,3 +190,20 @@ def test_a_board_fires_no_event_and_host_run_stays_a_no_op():
     assert "D.hostOptions({})" in js and "actions" not in js.split("D.hostOptions(", 1)[1].split(")", 1)[0]   # no host action: run runs none
     for word in ("/events", "/fire", "fireEvent", "onEvent"):
         assert word not in js
+
+
+def test_a_server_error_on_the_probe_does_not_switch_genui_off(client, backend, monkeypatch):
+    """The server answered GET /genui/tables with a 500 (i9c QA: a table with no dataset): the routes exist, so the menu keeps My boards and the
+    list opens; a 404 alone means off, and a 503 (unreachable) before any answer is no fact."""
+    serve(backend, monkeypatch, [])
+    inner = backend._send
+
+    async def broken(method, path, ident=None, **kw):
+        if path == "/genui/tables":
+            raise BackendError(500, "DRS-5003", "/genui/tables: 500")
+        return await inner(method, path, ident, **kw)
+    monkeypatch.setattr(backend, "_send", broken, raising=False)
+    client.app.state.genui_switch = {}
+    assert 'href="/genui/boards"' in client.get("/reports").text
+    assert client.get("/genui/boards").status_code == 200
+    assert all(v[1] for v in client.app.state.genui_switch.values())     # kept as on for a TTL, then asked again

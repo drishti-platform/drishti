@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## 2.9.11.i9d (unreleased)
+
+- **R8, engines a module requires (production rule P18)**: a module's `compute.engines` entries are `{id, required, version}` (the engine API's version range, `VersionRange`); `ModuleEnginesCheck` holds them against the installed engines when the server is ready. Under production a required engine that is missing or outside its range refuses the start, naming the engine, the version found and the version wanted; an optional one only turns its feature off. The old ids-only entry is refused under every profile and names the new form (no alias): every module manifest and example is rewritten. Guide: DEPLOYMENT_AND_QA_GUIDE section 1.4a "Install the engines". Tests: `ModuleEnginesTest`, `ProductionProfileStartTest`.
+
 ## 2.9.11.i9c (unreleased)
 
 

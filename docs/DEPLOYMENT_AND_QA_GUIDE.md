@@ -171,6 +171,23 @@ A jar found in the data folder's old `lib/` is moved into `lib/ext` once, at the
 cannot go into `<drishti>/lib/ext`: every Drishti image and the ECS task definition set `DRISHTI_LIB_PATH=/opt/drishti/data/lib`, a folder
 on the data volume. The images keep the same install layout as a machine: `DRISHTI_HOME=/opt/drishti` with the server jar in `/opt/drishti/lib/`.
 
+### 1.4a Install the engines
+
+A module says which engines it needs in its manifest (`module.yaml`), one entry each: `{id: var, required: true, version: '>=1.0'}`.
+`required: true` means the module cannot run without the engine; `required: false` means a missing engine only turns the feature that uses it
+off (the log says which). `version` is a range of space-separated comparisons (`'>=1.0 <2'`, `'=1.4.0'`; `''` for any version), the one rule the
+engine host applies to a pack's `uses.engines`. Write both keys, and quote the range.
+
+1. Put each engine JAR in `<drishti>/lib/engines` (`drishti.engine-lib.path`, `DRISHTI_ENGINE_LIB_PATH`; [1.4](#14-drishtis-jars-and-your-jars)), and under production pin each (`drishti.engine-lib.trust=pinned`, the licence files installed; rule P7 of [PRODUCTION_STANDARD.md](admin/PRODUCTION_STANDARD.md)).
+2. Start the server. When it is ready it holds every loaded module's engines against what is installed. Under `production` a required engine that is missing or outside its range **stops the start**, one line per engine, naming the engine, the version found and the version wanted:
+
+```text
+module banking requires the engine 'var', which is installed as 0.9.0 (found: 0.9.0; wanted: >=1.0). Fix: install the engine 'var' in /opt/drishti/lib/engines at >=1.0 (drishti.engine-lib.path), or mark it `required: false` in the module's manifest if the module can run without it
+```
+
+3. An engine built into the server and supplied by its module (banking's `var`, `exposure`, `sensitivities`, `frtb-sa`, `simm`, `mr-cube`) is found at its module's version; an engine JAR is found at the version its descriptor states.
+4. The old ids-only entry (`- id: var`, or `- var`) is not read: the module is refused, under every profile, with the line that names the new form. Rewrite the entry.
+
 ### 1.5 Environment variables
 
 None is required on a developer machine: the install folder is where `tools/drishti.py` is, and the data folder defaults to

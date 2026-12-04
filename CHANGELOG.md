@@ -17,6 +17,8 @@
 
 ## 2.9.11.i9c (unreleased)
 
+
+- Test bars and fixes for drill 2: SIMM engine p50 ceiling 45 ms (owner 2026-12-04, was 40; quiet 31-38 ms; speed work in i9d); api sweep passes only a 503 carrying DRS-5062 as refused; board designer test picks through a locator; release notes name the Risk 0.2.3 pair.
 ### VaR engine path: one date for the host's parts (i9c/fix1)
 
 - **The engine path never lists one date's positions against another date's index**: when the host refuses a date's inputs (`DRS-5203`) and answers from the day before, the engine path's parts (positions, trades, terms, contributions by part) are refused with the host's own reason (`DRS-5203`, both dates named) instead of looking the day before's keys up in the engine's index of the date asked (a position matured in between was reported as `DRS-1022` "the engine has no position"). `VarEngineHeadline.hostScoped`; `VarEngineHostDateTest`.

@@ -174,6 +174,7 @@
 .dsh-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; list-style: none; margin: 0; padding: 0; font-size: var(--d-fs-13_12); color: var(--d-muted); }
 .dsh-crumbs li, .dsh-crumbs li > * { display: inline-flex; align-items: center; gap: var(--d-sp-4); min-width: 0; overflow-wrap: anywhere; }
 .dsh-crumbs li + li::before { content: "›"; margin: 0 var(--d-sp-5_6); color: var(--d-faint); }
+.dsh-title { flex: 1 1 100%; margin: 0; font-size: var(--d-fs-16); font-weight: 600; color: var(--d-ink); }
 .dsh-crumbs li[aria-current] { color: var(--d-ink); font-weight: 600; }
 .dsh-linkbtn { background: none; border: 0; padding: 0; color: var(--d-link); font: inherit; cursor: pointer; }
 .dsh-htools { display: flex; flex-wrap: wrap; gap: var(--d-sp-6_4); }

@@ -1,0 +1,29 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: sign-in
+version: 1
+libraries: [core@1]
+title: { id: "'Sign in'" }
+page:
+  title: "Sign in"
+  chrome: bare
+panels:
+  - id: error
+    kind: alert
+    when: "$.error"
+    is: error
+    text: "${$.error}"
+  - use: core/entry-form@1
+    as: sign-in
+    with:
+      title: Sign in
+      submit-label: Sign in
+      fields:
+        - { id: user, label: User, required: true }
+        - { id: password, label: Password, required: true }
+    on:
+      submit: [ { host: auth.sign-in, with: { values: event.values } } ]
+  - id: back
+    kind: prose
+    title: ""
+    text: "[Back to the home page](route:home)"

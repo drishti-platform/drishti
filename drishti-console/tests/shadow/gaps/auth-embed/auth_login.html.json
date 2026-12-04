@@ -1,6 +1,4 @@
 [
- "a11y-heading:h1 Sign in",
- "a11y-landmark:form | ",
  "controls:input:password | Password | True | False | False | ",
  "controls:input:text | User | True | False | False | ",
  "links:/ |  | "

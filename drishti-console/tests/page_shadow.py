@@ -44,7 +44,7 @@ STATUS["entity-view"] = SHADOWED
 STATUS["mail"] = OUT
 
 #: the page-shadow modules (lane D3): each has SHADOWS = {family: {template name: function(capture) -> ViewModel}}
-MODULES = ("shadow_state", "shadow_lists", "shadow_help", "shadow_personal", "shadow_admin", "shadow_misc", "shadow_shell")
+MODULES = ("shadow_shell", "shadow_real")
 
 
 def entity_view(vm: dict) -> dict:

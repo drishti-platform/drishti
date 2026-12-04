@@ -1,0 +1,123 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+"""The real shadows (i9d lane S1): a page's shadow is a REAL ``.sutra.yaml`` (level 1.4, ``shadow/sutras/<family>/<page>.sutra.yaml``) compiled and bound
+by the Rachana runtime bundle (``shadow_compile.mjs``: the Java reference compiled to JavaScript, run in Node) over the page's captured context, never a
+ViewModel written by hand. The page's captured context is the Sutra's record (``$``), the page's arguments are ``args``; what the host
+adds around the compiled ViewModel is only what a host adds (its reference, the chrome's model of the request).
+
+The Rachana checkout is found through ``DRISHTI_RACHANA_HOME`` (default: ``../drishti-lanes/rachana-domain-libs`` beside the repository folder); it must
+hold the built bundle ``js/packages/rachana/dist/rachana.runtime.js``, ``spec/1/formats.yaml`` and ``libraries/core``."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SUTRAS = HERE / "shadow" / "sutras"
+COMPILER = HERE / "shadow_compile.mjs"
+CONTRACT = "1.5"
+
+
+def home() -> Path:
+    given = os.environ.get("DRISHTI_RACHANA_HOME")
+    if given:
+        return Path(given)
+    return Path.home() / "IdeaProjects" / "drishti-lanes" / "rachana-domain-libs"
+
+
+def available() -> bool:
+    return (home() / "js/packages/rachana/dist/rachana.runtime.js").is_file()
+
+
+def sutra_text(family: str, page: str) -> str:
+    return (SUTRAS / family / f"{page}.sutra.yaml").read_text(encoding="utf-8")
+
+
+def compile_many(jobs: list[dict]) -> dict:
+    """{name: ViewModel} of jobs ``{name, sutra, given}``; a Sutra the compiler refuses raises with its problems."""
+    run = subprocess.run(["node", str(COMPILER)], input=json.dumps({"home": str(home()), "jobs": jobs}), capture_output=True, text=True, timeout=120)
+    if run.returncode:
+        raise RuntimeError("shadow compile failed: " + run.stderr[-2000:])
+    answers = json.loads(run.stdout)
+    out = {}
+    for name, a in answers.items():
+        if "error" in a:
+            raise RuntimeError(f"{name}: " + json.dumps(a["error"])[:3000])
+        out[name] = a["viewModel"]
+    return out
+
+
+def compile_page(family: str, page: str, capture: dict, args: dict | None = None, chrome: str | None = None) -> dict:
+    """The ViewModel of the real shadow ``sutras/<family>/<page>.sutra.yaml`` over a capture's context, with what the host adds."""
+    given: dict = {"record": capture.get("context") or {}}
+    if args:
+        given["args"] = args
+    if chrome:
+        given["chrome"] = chrome
+    vm = compile_many([{"name": page, "sutra": sutra_text(family, page), "given": given}])[page]
+    broken = panel_errors(vm.get("panels") or [])
+    if broken:
+        raise RuntimeError(f"{page}: panels the Sutra could not bind: {broken[:5]}")
+    return host_wrap(vm, capture, page)
+
+
+def panel_errors(panels: list) -> list[str]:
+    """The ``error`` words of panels (a panel that fails to bind is drawn as an error, never silently): inner panels of groups, tabs and overlays too."""
+    out = []
+    for p in panels:
+        if p.get("error"):
+            out.append(f"{p.get('id')}: {p['error'][:300]}")
+        data = p.get("data") if isinstance(p.get("data"), dict) else {}
+        for g in data.get("groups") or []:
+            out += panel_errors(g.get("panels") or [])
+        for t in data.get("tabs") or []:
+            out += panel_errors(t.get("panels") or [])
+    return out
+
+
+def host_wrap(vm: dict, capture: dict, page: str) -> dict:
+    """What a host puts around a compiled view: its reference and provenance, and the chrome's model of the request (``shellModel``) with the page's asks
+    (``page:``) for the Elements Shell."""
+    vm.setdefault("ref", {"kind": "page", "id": re.sub(r"\W+", "-", page.lower()).strip("-")})
+    vm.setdefault("mnemonic", "")
+    vm.setdefault("keys", [])
+    vm.setdefault("timings", {})
+    vm.setdefault("provenance", {"layout": "shadow", "fingerprint": "", "source": "capture", "generation": 0, "live": False, "stale": False, "sutra": page})
+    vm.setdefault("contract", CONTRACT)
+    vm["shadowReal"] = True
+    vm["shellModel"] = shell_model(capture, vm)
+    vm["shellPage"] = vm.get("page") or {}
+    return vm
+
+
+#: the captured page whose shell model holds a section's tabs and rail: the host builds the model once per request, and the same section gives the same tabs
+SECTION_DONORS = {"admin": "admin/users.html", "bi": "bi/workspace.html"}
+
+
+def shell_model(capture: dict, vm: dict) -> dict:
+    """The chrome's model of the request: the capture's own; a page of the Admin or BI section whose capture was slimmed to no tabs takes the section's model
+    from its donor capture (the same chrome the host builds for any page of that section; ``page.section`` names the current tab)."""
+    model = capture.get("shell") or {}
+    if model.get("section_tabs") or model.get("rail"):
+        return model
+    section = str((vm.get("page") or {}).get("section") or "").split(".")[0]
+    donor = SECTION_DONORS.get(section)
+    if donor:
+        import page_capture
+        return (page_capture.captured().get(donor) or {}).get("shell") or model
+    return model

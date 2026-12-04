@@ -1,0 +1,39 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: admin-users
+version: 1
+libraries: [core@1]
+title: { id: "'Users'" }
+page:
+  title: "Users"
+  section: admin.users
+  breadcrumb: [ { label: Admin, link: { route: admin } }, { label: Users } ]
+controls:
+  - { id: q, kind: search, label: Search users, placement: strip }
+panels:
+  - id: default-password
+    kind: alert
+    when: "$.status.defaultAdminPasswordInUse"
+    is: error
+    links: [ { label: My account, link: { route: account } } ]
+    text: "The account ${$.status.defaultPasswordUsers[0]} still has the default password published in the guides. Change it now (sign in as the account and use My account), and never run this profile in production (the production profile creates none)."
+  - id: users
+    kind: table
+    title: ""
+    rows: "$.users"
+    search: false
+    columns:
+      - { label: User, bind: "@.username" }
+      - { label: Name, bind: "@.displayName" }
+      - { label: Desk, bind: "@.desk" }
+      - { label: Email, bind: "@.email" }
+      - { label: Roles, bind: "@.roles_text", sub: "${@.packs_text}" }
+      - { label: Status, bind: "@.status_text", tone: status }
+      - { label: Last sign-in, bind: "@.last_text" }
+    actions:
+      - { id: new, label: New user, icon: plus, do: [ { host: users.new } ] }
+    row-actions:
+      - { id: edit, label: Edit, do: [ { host: users.edit, with: { user: "@.username" } } ] }
+      - { id: reset, label: Reset password, do: [ { host: users.reset, with: { user: "@.username" } } ] }
+      - { id: toggle, label: "${@.enabled ? 'Disable' : 'Enable'}", do: [ { host: users.toggle, with: { user: "@.username" } } ] }
+      - { id: delete, label: Delete, tone: bad, confirm: "Delete ${@.username}?", do: [ { host: users.delete, with: { user: "@.username" } } ] }

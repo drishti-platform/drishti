@@ -1,21 +1,4 @@
 [
- "a11y-heading:h1 Help",
- "a11y-heading:h2 Most used",
  "a11y-landmark:search | ",
- "links:/about |  | ",
- "links:/help/competitive-analysis |  | ",
- "links:/help/docs-guides-var-guide |  | ",
- "links:/help/release-notes |  | ",
- "links:/help/section/analytics |  | ",
- "links:/help/section/build |  | ",
- "links:/help/section/data |  | ",
- "links:/help/section/get-started |  | ",
- "links:/help/section/internal |  | ",
- "links:/help/section/knowledge |  | ",
- "links:/help/section/module-genomics |  | ",
- "links:/help/section/operate |  | ",
- "links:/help/section/reference |  | ",
- "links:/help/section/risk |  | ",
- "links:/help/tutorials |  | ",
- "links:/help/user-guide |  | "
+ "links:/help/competitive-analysis |  | "
 ]

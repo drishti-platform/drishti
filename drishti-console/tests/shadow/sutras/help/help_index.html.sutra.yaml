@@ -1,0 +1,33 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: help-index
+version: 1
+libraries: [core@1]
+title: { id: "'Help'" }
+page:
+  title: "Help"
+  section: help
+  breadcrumb: [ { label: Help } ]
+controls:
+  - { id: q, kind: search, label: Search help, placement: strip }
+panels:
+  - id: sub
+    kind: prose
+    title: ""
+    text: "${$.sub_text}"
+  - id: most
+    kind: group
+    title: "Most used"
+    when: "count($.most) > 0"
+    each: "$.most"
+    panels:
+      - { id: most-one, kind: prose, title: "", text: "[${@.label}](route:help?page=${@.slug})" }
+  - use: core/nav-tiles@1
+    as: sections
+    with:
+      title: ""
+      tiles: "map($.sections, {title: @.name, text: @.blurb_text + ' ' + @.pages_text, route: 'help.section?id=' + @.id})"
+  - id: about
+    kind: prose
+    title: ""
+    text: "[About ${$.product}](route:about)"

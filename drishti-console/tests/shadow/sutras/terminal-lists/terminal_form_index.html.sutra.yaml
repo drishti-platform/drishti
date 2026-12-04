@@ -1,0 +1,29 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: form-index
+version: 1
+libraries: [core@1]
+title: { id: "'Forms'" }
+page:
+  title: "Forms"
+  section: search
+  breadcrumb: [ { label: Forms } ]
+controls:
+  - { id: filter, kind: search, label: Filter packs and kinds, placement: strip }
+panels:
+  - id: intro
+    kind: prose
+    title: ""
+    text: "Query by form: pick a kind, fill in the fields you care about, and the form writes the search for you. On the command line: ${'FORM <pack> <GO>'}.\n\n[Help: search with a form](route:help?page=context/form)"
+  - id: packs
+    kind: group
+    title: ""
+    each: "$.packs"
+    groupTitle: "${@.title} FORM ${@.name}"
+    panels:
+      - { id: pack-about, kind: prose, title: "", text: "[${@.title}](route:form?pack=${@.name})\n\n${@.description}" }
+      - id: pack-kinds
+        kind: group
+        each: "@.kinds"
+        panels:
+          - { id: kind, kind: prose, title: "", text: "[${@.label} ${@.fields} ${@.fields == 1 ? 'field' : 'fields'}](route:form?pack=${^.name}&kind=${@.kind})" }

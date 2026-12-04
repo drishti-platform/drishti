@@ -88,6 +88,16 @@ def console_html(vm: dict, theme: str = "", design_on: bool = True) -> str:
     return f'<!DOCTYPE html><html lang="en"{t}><head><meta charset="utf-8"><title>console</title>{links}{resize}</head><body class="terminal">{view}{scripts}</body></html>'
 
 
+def shadow_library_html() -> str:
+    """The library page of the shadow comparison of the entity family: the same console renderer, served from ``/static-shadow/`` where ``drishti_screen.js`` hands the
+    painter the options a host gives it (``headingLevel: 1`` and ``links.help``, Elements be0bbdc). Test only: the console's own file is not changed."""
+    return library_html().replace("/render-test/harness.js", "/render-test/shadow-harness.js")
+
+
+#: what the shadow comparison's host adds to the painter's options (the console's renderer passes neither yet)
+SHADOW_OPTIONS_JS = ("const SHADOW_OPTIONS = (o) => Object.assign({}, o, { links: Object.assign({}, o.links, { help: (p) => '/help/panels#' + p.kind }) });\n")
+
+
 def library_html() -> str:
     return ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>library</title><link rel="stylesheet" href="/render-test/page.css"></head><body>'
             '<div id="host"></div><script src="/render-test/csp.js"></script><script type="module" src="/render-test/harness.js"></script></body></html>')
@@ -122,16 +132,79 @@ TREES_JS = ("(function () { var E = window.Drishti && window.Drishti.elements; i
 # the list values the macros wrote (span[data-drishti-chips]) as chips, as drishti_app.js upgrades them on every console page
 CHIPS_JS = "(function () { var C = window.Drishti && window.Drishti.elements && window.Drishti.elements.core; if (C && C.upgradeChips) { C.upgradeChips(document); } })();"
 
-HARNESS_JS = """
+#: the test route table (i9d lane S1): the pages a real shadow Sutra links to by name (a ``RouteRef``), as the console addresses them. It mirrors Drishti.ROUTES
+#: (drishti_app.js) and names the console pages the Sutras reach; an argument not written into the address (``{name}``) is appended as a query
+ROUTES = {
+    "entity": "/v/{kind}/{id}", "board": "/genui/boards/{id}", "boards": "/genui/boards", "ask": "/genui/ask", "search": "/search", "home": "/home",
+    "help": "/help/{page}", "command": "/go",
+    "build": "/build", "build.new": "/build/new", "form": "/form/{pack}", "admin": "/admin", "admin.audit": "/admin/audit", "alerts": "/alerts", "alerts.all": "/alerts/all", "reports.all": "/reports/all", "bi.catalogue": "/bi/catalogue", "terminal": "/t", "help.home": "/help", "help.section": "/help/section/{id}", "about": "/about", "admin.bi": "/admin/bi", "admin.bi.usage": "/admin/bi/usage", "approvals": "/approvals", "account": "/account", "reports": "/reports", "export.csv": "/export/search.csv", "export.jsonl": "/export/search.jsonl",
+}
+ROUTES_JS = ("const ROUTES = %s;\n"
+             "const routeHref = (ref) => { const path = ROUTES[ref && ref.route]; if (!path) { return null; } const a = Object.assign({}, ref.args || {}); const q = new URLSearchParams();\n"
+             "  let at = path.replace(/\\{(\\w+)\\}/g, (m, k) => { const v = a[k]; delete a[k]; return v == null ? '' : encodeURIComponent(v).replace(/%%2F/g, '/'); });\n"
+             "  Object.keys(a).forEach((k) => q.set(k, a[k])); const s = q.toString(); return at + (s ? '?' + s : ''); };\n")
+
+
+def routes_js() -> str:
+    return ROUTES_JS % json.dumps(ROUTES)
+
+
+def paint_html(whole: bool = False) -> str:
+    """The page of a real shadow (i9d lane S1): Drishti Elements' painter draws the compiled ViewModel directly (the console's renderer library passes no route hook yet, so it
+    cannot draw a ``RouteRef``); ``whole`` puts the Elements ``Shell`` around the painted view, as a host page does, so the section tabs sit where the Shell draws them."""
+    links = "".join(f'<link rel="stylesheet" href="{_pin.static_url(sheet.removeprefix("static/"))}">' for sheet in CONSOLE_SHEETS)
+    scripts = "".join(f'<script src="{src}"></script>' for src in ("/render-test/csp.js", _pin.URL + "/elements/drishti-core/drishti_core.js", _pin.URL + "/elements/drishti-views/drishti_views.js"))
+    host = '<div id="shellhost"></div>' if whole else '<div id="host"></div>'
+    return (f'<!DOCTYPE html><html lang="en" data-theme="terminal"><head><meta charset="utf-8"><title>paint</title><link rel="stylesheet" href="/render-test/page.css">{links}</head><body>'
+            f'{host}{scripts}<script type="module" src="/render-test/{"shellpage" if whole else "paint"}.js"></script></body></html>')
+
+
+def shellpage_html() -> str:
+    return paint_html(True)
+
+
+#: the painter's page script (a real shadow): the Elements painter with the test route table (a RouteRef becomes an address) and nothing else of the host's
+PAINT_JS = routes_js() + """
+const E = window.Drishti.elements;
+const q = new URLSearchParams(location.search);
+const vm = await (await fetch('/render-test/vm/' + q.get('case') + '.json')).json();
+const V = await E.core.load('drishti-views');
+const paintInto = async (host) => {
+  const handle = V.paint(host, vm, { shadow: false, validate: 'warn', complete: true, headingLevel: 1, links: { href: () => null, route: routeHref, help: (p) => '/help/panels#' + p.kind } });
+  await handle.ready;
+  window.__handle = handle;
+};
+"""
+#: the whole page: the Shell part draws the chrome from the captured model and the page's asks (``page:``); the painter draws the body in the Shell's main region
+SHELLPAGE_JS = PAINT_JS + """
+const part = await E.core.loadPart('drishti-views', 'shell');
+const body = document.createElement('div');
+body.id = 'host';
+const routes = { home: '/', approvals: '/approvals', bell: '/inbox', enter: '/t', signIn: '/login', command: '/go?q={q}' };
+window.__shell = new part.Shell(document.getElementById('shellhost'), { model: vm.shellModel, page: vm.shellPage || null, routes: routes, fromParam: 'from', mainId: 'main' });
+window.__shell.main.appendChild(body);
+await paintInto(body);
+window.__rendered = true;
+"""
+PAINT_PAGE_JS = PAINT_JS + """
+await paintInto(document.getElementById('host'));
+window.__rendered = true;
+"""
+
+
+HARNESS_JS = routes_js() + """
 import { render } from '%s';
 const q = new URLSearchParams(location.search);
 const vm = await (await fetch('/render-test/vm/' + q.get('case') + '.json')).json();
 const opts = JSON.parse(q.get('o') || '{}');
 const host = document.getElementById('host');
-window.__handle = render(host, vm, Object.assign({ tables: false, designOn: q.get('design') === '1', theme: q.get('theme') || 'inherit' }, opts));
+window.__handle = render(host, vm, Object.assign({ tables: false, designOn: q.get('design') === '1', theme: q.get('theme') || 'inherit', links: { route: routeHref } }, opts));
 await window.__handle.ready;
 window.__rendered = true;
 """ % LIB
+
+
+SHADOW_HARNESS_JS = HARNESS_JS.replace("/static/render/", "/static-shadow/render/")
 
 
 LAB_HTML = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>lab</title><link rel="stylesheet" href="/render-test/page.css"></head><body>'
@@ -156,7 +229,7 @@ class Site:
     """The made-up origin: static files from web/static, test pages and ViewModels from memory; every request is recorded."""
 
     def __init__(self):
-        self.pages: dict[str, str] = {"/render-test/library.html": library_html(), "/render-test/csp.js": CSP_JS, "/render-test/trees.js": TREES_JS, "/render-test/chips.js": CHIPS_JS, "/render-test/harness.js": HARNESS_JS, "/render-test/shell.html": shell_html(), "/render-test/shell.js": SHELL_JS,
+        self.pages: dict[str, str] = {"/render-test/library.html": library_html(), "/render-test/csp.js": CSP_JS, "/render-test/trees.js": TREES_JS, "/render-test/chips.js": CHIPS_JS, "/render-test/harness.js": HARNESS_JS, "/render-test/shadow-harness.js": SHADOW_HARNESS_JS, "/render-test/shadowlib.html": shadow_library_html(), "/render-test/shell.html": shell_html(), "/render-test/shell.js": SHELL_JS, "/render-test/shellpage.html": shellpage_html(), "/render-test/shellpage.js": SHELLPAGE_JS, "/render-test/paint.html": paint_html(), "/render-test/paint.js": PAINT_PAGE_JS,
                                      "/render-test/page.css": "body { margin: 0; }", "/render-test/lab.html": LAB_HTML, "/render-test/lab.js": LAB_JS}
         self.requests: list[str] = []
 
@@ -182,6 +255,10 @@ class Site:
             ctype = ("text/event-stream" if path.startswith(("/render-test/sse/", "/api/stream/")) else "text/html" if path.endswith(".html") else "application/json" if (path.endswith(".json") or path.startswith("/api/"))
                      else "text/css" if path.endswith(".css") else "text/javascript")
             return 200, body, {**headers, "Content-Type": ctype + "; charset=utf-8"}
+        if path.startswith("/static-shadow/"):
+            got = _shadow_static(path)
+            if got:
+                return 200, got[0], {**headers, "Content-Type": got[1]}
         if path.startswith("/static/"):
             got = _static(path)
             if got:
@@ -276,6 +353,17 @@ def _static(path: str):
         ctype = {".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2"}.get(f.suffix) or mimetypes.guess_type(f.name)[0] or "application/octet-stream"
         got = (f.read_bytes(), ctype)
     _STATIC[path] = got
+    return got
+
+
+def _shadow_static(path: str):
+    """``/static-shadow/<x>`` is ``/static/<x>`` with ``render/<v>/m/drishti_screen.js`` handing the painter the host options of SHADOW_OPTIONS_JS (the shadow comparison only)."""
+    got = _static("/static/" + path[len("/static-shadow/"):])
+    if got and re.fullmatch(r"/static-shadow/render/[^/]+/m/drishti_screen\.js", path):
+        text = got[0].decode("utf-8")
+        assert "paintView(el, vm, this.paintOptions())" in text, "drishti_screen.js changed: the shadow host options need a new hook"
+        text = text.replace("paintView(el, vm, this.paintOptions())", "paintView(el, vm, SHADOW_OPTIONS(this.paintOptions()))") + "\n" + SHADOW_OPTIONS_JS
+        return text.encode("utf-8"), got[1]
     return got
 
 

@@ -1,0 +1,42 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: var-reports
+version: 1
+libraries: [core@1]
+title: { id: "'Reports · review and sign-off'" }
+page:
+  title: "Reports · review and sign-off"
+  section: risk.var-reports
+  breadcrumb: [ { label: Reports · review and sign-off } ]
+panels:
+  - id: help
+    kind: prose
+    title: ""
+    text: "VAR REPORT [Help](route:help?page=context/var-reports)"
+  - id: pack
+    kind: prose
+    title: "Pilot pack"
+    text: "The pilot pack's reports and their status."
+  - id: sheet
+    kind: prose
+    title: ""
+    text: "as it will be filed; click a cell for its lineage"
+  - use: core/entry-form@1
+    as: narrative
+    with:
+      title: Narrative
+      submit-label: Save the narrative
+      fields:
+        - { id: narrative, label: Narrative, type: textarea }
+  - id: signoff
+    kind: prose
+    title: "Sign-off"
+    text: "maker, checker, then the approver the definition names; a changed run needs a new sign-off\n\n[Sign in Approvals](route:approvals?kind=var-report)\n\nFiles are released after the last approval; a draft before it is marked so. Submission stays with the bank's reporting team."
+  - id: checks
+    kind: prose
+    title: "Checks"
+    text: "The report's checks and their results."
+  - id: lineage
+    kind: prose
+    title: "Lineage of the selected cell"
+    text: "every cell drills here"

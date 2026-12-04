@@ -1,7 +1,6 @@
 [
- "a11y-heading:h1 All alerts",
+ "a11y-heading:h3 Board tiles that notify",
+ "a11y-heading:h3 People's alerts",
  "a11y-heading:h3 Platform alerts",
- "links:/alerts |  | ",
- "texts:2026-12-04 09:56 New York",
- "texts:My alerts"
+ "texts:2026-12-04 09:56 New York"
 ]

@@ -1,0 +1,64 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: build-home
+version: 1
+libraries: [core@1]
+title: { id: "$.q ? 'Everything matching “' + $.q + '”' : $.chosen.label ?? 'Build'" }
+page:
+  title: "${$.q ? 'Everything matching “' + $.q + '”' : $.chosen.label ?? 'Build'}"
+  section: build
+  breadcrumb: [ { label: Build, link: { route: build } } ]
+controls:
+  - { id: q, kind: search, label: Search everything you can build, placement: strip }
+panels:
+  - id: rail
+    kind: group
+    title: "What you can build"
+    each: "$.groups"
+    groupTitle: "${@.label}"
+    panels:
+      - id: rail-types
+        kind: group
+        each: "@.types"
+        panels:
+          - { id: rail-type, kind: prose, title: "", text: "[${@.label}](route:build?type=${@.id}) ${@.n}" }
+  - id: tiles-link
+    kind: prose
+    title: ""
+    text: "[Show the task tiles](route:build?tiles=1)"
+  - id: crumb
+    kind: prose
+    title: ""
+    text: "Build ${$.q ? '› Search' : '› ' + $.chosen_group}"
+  - id: new
+    kind: group
+    title: "New"
+    each: "$.news"
+    panels:
+      - { id: new-one, kind: prose, title: "", text: "[${@.new_label ? @.new_label : @.label}](route:build.new?kind=${@.id})" }
+  - id: for-you
+    kind: group
+    title: "For you"
+    when: "$.for_you"
+    panels:
+      - { id: recent, kind: prose, title: "", text: "**Recent**\n\nNothing opened yet." }
+      - { id: favourites, kind: prose, title: "", text: "**Favourites**\n\nNo favourites: use the star." }
+      - { id: certified, kind: prose, title: "", text: "**Certified for you**\n\nNothing certified for you yet." }
+      - { id: shared, kind: prose, title: "", text: "**Shared with me**\n\nNothing shared with you yet." }
+  - id: tasks
+    kind: group
+    title: "What do you want to build?"
+    when: "$.show_tiles"
+    each: "$.tasks"
+    groupTitle: "${@.label}"
+    panels:
+      - { id: task, kind: prose, title: "", text: "${@.blurb}\n\n${@.count}" }
+  - id: tiles-more
+    kind: prose
+    title: ""
+    when: "$.show_tiles"
+    text: "### Continue where you left off\n\n### Waiting for you\n\nNothing waiting.\n\n[Hide these tiles](route:build?tiles=0&type=${$.chosen.id})"
+  - id: designs
+    kind: prose
+    title: "Screen designs"
+    text: "A design is your work on one screen: the data you brought, the Sutra, notes. Only you can open yours. They are kept on the server: up to ${$.limits.maxPerUser} named designs (and ${$.limits.maxScratch} scratch ones; the oldest scratch design makes room for a new one), ${$.limits.maxSamples} samples and ${$.limits.maxMb} MB each; an unnamed design is forgotten after ${$.limits.scratchHours} hours, a named one after ${$.limits.namedDays} days untouched.\n\n[New screen](route:build.new)\n\nExamples\n\n${count($.designs) == 0 ? 'Nothing here yet. [Start a new screen](route:build.new).' : ''}"

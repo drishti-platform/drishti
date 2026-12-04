@@ -1,0 +1,21 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: embed-sign-in
+version: 1
+libraries: [core@1]
+title: { id: "$.product" }
+page:
+  title: "${$.product}"
+  chrome: embed
+panels:
+  - id: failed
+    kind: alert
+    when: "$.error"
+    is: error
+    text: "${$.code ? $.code + ' ' : ''}${$.error}"
+    hint: "Close this window and try again from the page; if it keeps failing, tell an administrator the code above."
+  - id: signed-in
+    kind: alert
+    when: "!$.error"
+    is: info
+    text: "Signed in${$.user ? ' as ' + $.user : ''}. Returning to the page…"

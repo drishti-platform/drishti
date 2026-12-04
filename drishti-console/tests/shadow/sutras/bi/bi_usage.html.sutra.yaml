@@ -1,0 +1,62 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: bi-usage
+version: 1
+libraries: [core@1]
+title: { id: "'BI usage'" }
+page:
+  title: "BI usage"
+  section: admin.bi
+  breadcrumb: [ { label: Admin, link: { route: admin } }, { label: BI usage } ]
+panels:
+  - id: intro
+    kind: prose
+    title: ""
+    text: "What BI is asked, by whom, and how it is answered: from the audit log (every model query, report visual and SQL statement), the engine's counters and the server's Python runtime. Use it to find the models that need a rollup (many questions, few from the cache), the busiest readers, and whether Python runs.\n\n[BI settings](route:admin.bi)"
+  - id: not-shown
+    kind: alert
+    when: "!$.usage"
+    is: unavailable
+    text: "The questions are not shown: ${$.why ? $.why : 'the audit log could not be read'}."
+  - id: facts
+    kind: prose
+    title: ""
+    when: "$.usage"
+    text: "${$.usage.total} questions and ${$.usage.sql} SQL statements in the last ${$.usage.events} audit events (${$.span}); ${$.usage.hitRate} % answered from the cache."
+  - id: models
+    kind: table
+    title: "By model"
+    when: "$.usage"
+    rows: "$.usage.models"
+    empty: "No BI question in these events yet."
+    columns:
+      - { label: Model or dataset, bind: "@.model" }
+      - { label: Questions, bind: "@.questions" }
+      - { label: SQL, bind: "@.sql" }
+      - { label: From the cache, bind: "@.hitRate" }
+      - { label: Rows on average, bind: "@.avgRows" }
+      - { label: Layers, bind: "@.layers_text" }
+      - { label: Readers, bind: "@.readers" }
+  - id: readers
+    kind: table
+    title: "Busiest readers"
+    when: "$.usage"
+    rows: "$.usage.readers"
+    empty: "None."
+    columns:
+      - { label: Reader, bind: "@.reader" }
+      - { label: Questions, bind: "@.questions" }
+  - id: other
+    kind: prose
+    title: "Other BI actions"
+    when: "$.usage && count($.usage.other) > 0"
+    text: "${$.other_text}"
+  - id: python
+    kind: prose
+    title: "Python on the server"
+    text: "${$.python_text}"
+  - id: engine
+    kind: prose
+    title: ""
+    when: "$.engine"
+    text: "The engine ${$.engine.engine} · live tables, transforms, limits and connector pools"

@@ -412,3 +412,6 @@ th[aria-sort="ascending"] .dv-sort::after { content: " ▲"; } th[aria-sort="des
 .dv-off { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--d-sp-6); }
 .dv-why { font-size: var(--d-fs-11_5, 11.5px); color: var(--d-muted); }
 .dv-menu-wrap { position: relative; display: inline-block; }
+.dv-help { font-size: var(--d-fs-11); color: var(--d-muted); text-decoration: none; border: 1px solid var(--d-border); border-radius: 50%; width: 1.6em; height: 1.6em; display: inline-flex; align-items: center; justify-content: center; }
+.dv-help:hover, .dv-help:focus-visible { color: var(--d-ink); }
+@media print { .dv-help { display: none; } }

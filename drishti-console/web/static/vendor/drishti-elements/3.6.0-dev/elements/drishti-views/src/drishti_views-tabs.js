@@ -38,7 +38,7 @@ class TabsView {
   update(panel) {
     this.clear();
     const ctx = this.ctx, doc = ctx.doc, d = panel.data || {}, tabs = list(d.tabs), depth = (ctx.depth || 0) + 1;
-    const inner = Object.assign(Object.create(ctx), { depth: depth });
+    const columns0 = d.layout === 'columns', inner = Object.assign(Object.create(ctx), { depth: depth, hl: (ctx.hl || 3) + (columns0 ? 2 : 1) });
     const columns = d.layout === 'columns';
     this.box = h(doc, 'div', { cls: 'dv-tabs' + (columns ? ' dv-tabs-columns' : '') });
     const strip = columns ? null : h(doc, 'div', { cls: 'dv-tablist', attrs: { role: 'tablist', 'aria-label': panel.title || panel.id } });
@@ -50,7 +50,7 @@ class TabsView {
       const title = typeof t.title === 'string' && t.title ? t.title : String(i + 1);
       const tid = ctx.uid('tab-' + panel.id + '-' + i), pid = ctx.uid('tabp-' + panel.id + '-' + i);
       const pane = h(doc, columns ? 'section' : 'div', { cls: 'dv-tabpane', attrs: columns ? { 'aria-label': title } : { role: 'tabpanel', id: pid, 'aria-labelledby': tid, tabindex: '0' } });
-      if (columns) { const hd = h(doc, 'h4', { cls: 'dv-tabpane-h', text: title }); iconInto(ctx, hd, t.icon); pane.appendChild(hd); }
+      if (columns) { const hd = h(doc, 'h' + Math.min(6, (ctx.hl || 3) + 1), { cls: 'dv-tabpane-h', text: title }); iconInto(ctx, hd, t.icon); pane.appendChild(hd); }
       const fields = list(t.fields);
       if (fields.length) {
         const dl = h(doc, 'dl', { cls: 'dv-kv' });

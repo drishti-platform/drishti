@@ -1,5 +1,6 @@
 [
- "a11y-heading:h1 Open the lens",
  "a11y-landmark:form | ",
- "links:/ |  | "
+ "actions:Open the lens | False | ",
+ "links:/ |  | ",
+ "texts:See the product through the market lens."
 ]

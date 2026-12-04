@@ -1,0 +1,17 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The real shadow Sutra of a console page (i9d lane S1; test only, never routed).
+rachana: 1.4
+sutra: confirm-post
+version: 1
+libraries: [core@1]
+title: { id: "$.title" }
+page:
+  title: "${$.title}"
+  chrome: full
+panels:
+  - use: core/page-state@1
+    as: state
+    with:
+      is: info
+      heading: "${$.title}"
+      text: "${$.text}"
+      links: [ { label: Not now, link: { route: home } } ]

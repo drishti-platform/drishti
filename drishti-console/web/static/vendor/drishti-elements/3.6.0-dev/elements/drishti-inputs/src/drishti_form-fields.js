@@ -233,7 +233,7 @@ export function drawField(form, f) {
     }
     case 'file': {                                            // a file to send: the value is its name; the page reads the input's files
       const inp = part.input = named(form.el('input', { cls: 'di-field di-file', attrs: { id: id, type: 'file', accept: fs.accept || null, multiple: fs.multiple || null, disabled: ro || null,
-        'aria-describedby': described, 'aria-required': f.required ? 'true' : null } }));
+        'aria-describedby': described, 'aria-required': f.required ? 'true' : null, required: f.required ? true : null } }));
       inp.addEventListener('change', () => { set(inp.files && inp.files.length ? Array.from(inp.files).map((x) => x.name).join(', ') : undefined); touch(); });
       control = inp;
       break;
@@ -261,7 +261,7 @@ export function drawField(form, f) {
       const numeric = fs.type === 'number' || fs.type === 'integer' || fs.type === 'money', money = fs.type === 'money';
       const type = ['email', 'password', 'search'].indexOf(fs.format) >= 0 ? fs.format : 'text';
       const inp = part.input = named(form.el('input', { cls: 'di-field' + (numeric ? ' di-num' : '') + (fs.mono ? ' di-mono' : ''), attrs: { id: id, type: type, inputmode: numeric ? 'decimal' : null,
-        'aria-describedby': described, readonly: ro || null, placeholder: fs.placeholder || (money ? '1.5m, 250k or 1,000,000' : null), 'aria-required': f.required ? 'true' : null,
+        'aria-describedby': described, readonly: ro || null, placeholder: fs.placeholder || (money ? '1.5m, 250k or 1,000,000' : null), 'aria-required': f.required ? 'true' : null, required: f.required ? true : null,
         autocomplete: fs.autocomplete || (type === 'password' ? 'new-password' : 'off'), maxlength: fs.maxLength ? String(fs.maxLength) : null, spellcheck: fs.mono ? 'false' : null } }));
       if (fs.suggest && fs.suggest.length) {                  // values offered as one types (the browser's own list); any text is still taken
         const dl = form.el('datalist', { attrs: { id: id + '-list' } }, fs.suggest.map((x) => form.el('option', { attrs: { value: String(x) } })));

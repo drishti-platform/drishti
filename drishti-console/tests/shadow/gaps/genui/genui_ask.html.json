@@ -1,5 +1,5 @@
 [
- "a11y-heading:h1 Generated view",
  "a11y-landmark:region | Generated view",
- "states:Asking runs the model as you and may cost money. Nothing has been asked yet. Ask"
+ "actions:Ask | False | ",
+ "states-role:status | Asking runs the model as you and may cost money. Nothing has been asked yet. Ask"
 ]

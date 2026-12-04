@@ -1,1 +1,2466 @@
-[]
+[
+ {
+  "family": "bi",
+  "page": "bi_runs_admin.html",
+  "gap": "texts:Accept or dismiss",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
+ },
+ {
+  "family": "bi",
+  "page": "bi_runs_admin.html",
+  "gap": "texts:Cancel",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
+ },
+ {
+  "family": "bi",
+  "page": "bi_runs_admin.html",
+  "gap": "texts:For",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
+ },
+ {
+  "family": "bi",
+  "page": "bi_runs_admin.html",
+  "gap": "texts:Grain and filters",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
+ },
+ {
+  "family": "bi",
+  "page": "bi_runs_admin.html",
+  "gap": "texts:Phase",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
+ },
+ {
+  "family": "bi",
+  "page": "bi_runs_admin.html",
+  "gap": "texts:Runs (7 days)",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
+ },
+ {
+  "family": "bi",
+  "page": "bi_runs_admin.html",
+  "gap": "texts:Status",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
+ },
+ {
+  "family": "bi",
+  "page": "bi_runs_admin.html",
+  "gap": "texts:Typical time",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
+ },
+ {
+  "family": "bi",
+  "page": "bi_runs_admin.html",
+  "gap": "texts:⟳ live",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
+ },
+ {
+  "family": "bi",
+  "page": "bi_runs_admin.html",
+  "gap": "title:BI runs ⟳ live",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "Script-filled, host-drawn live tables and their live marker (tool surface)."
+ },
+ {
+  "family": "bi",
+  "page": "bi_usage.html",
+  "gap": "actions:duckdb · live tables, transforms, limits and connector pools | False | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "A disclosure of the engine's counters drawn by the host (tool surface)."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "actions:Create design | False | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "actions:Open as my copy | False | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:file | Choose a folder | False | False | False | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:file | Choose a pack folder | False | False | False | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:file | Choose a zip | False | False | False | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:file | Choose files or drop them here .json (one document) or .jsonl (one document per line) · up to 50 samples · 5 MB per file · 25 M",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:file | Schema file | False | False | False | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:file | or a .yaml file | False | False | False | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:number | Documents | False | False | False | 5",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:number | this many | False | False | False | 5",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:radio | An empty Sutra for the kind | False | False | False | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:radio | Auto-design a first screen from the samples (default) | False | False | True | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:radio | The existing Sutra chosen above | False | False | False | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:text | Ids (comma separated), or leave empty to take | False | False | False | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:text | Kind of entity the screen is for | False | False | False | sample",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:text | Kind | False | False | False | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "controls:input:text | Name (optional; a design without one is forgotten after a day) | False | False | False | ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:(none)",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:) becomes a design of its own, with the documents of",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:*.sutra.yaml",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:: its Sutra, its JSON as a sample and its README as notes. The example files themselves are never ch",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:A pack folder or a zip",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:A pivot whose `by` is a list: desks hold books, books hold product families, each level with a subto",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Auto-design",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Choose a folder",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Choose a pack folder",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Choose a zip",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Choose files",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Create design",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Each Sutra (",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Every example opens as",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Ids (comma separated), or leave empty to take",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Kind of entity the screen is for",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Name (optional; a design without one is forgotten after a day)",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Open as my copy",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Or import a pack",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Panels that read other entities with `source: \"link(id, kind)\"`: the counterparty's netting sets, a ",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Schema file",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Ship → Export as a pack fragment",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:Sutra for the kind",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:The panel kinds of Rachana language levels 1.1 and 1.2 on one desk screen, each reading the document",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:a first screen from the samples (default)",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:abs@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:accreting-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:agreement@1 · agreement",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:amort-bond@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:amort-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:as its samples and the README as notes. A zip made by",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:association@1 · association",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:autocallable@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:basis-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:bond-future@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:bond@1 · bond",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:book-desk@1 · portfolio-trades",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:book@1 · book",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:buy-sell-back@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:calendar@1 · calendar",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:call-account@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:callable-bond@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:callable-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cap-vol-surface@1 · cap-vol-surface",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:capital-protected-note@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:ccp@1 · ccp",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cds-index@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cds-single@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cds-swaption@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cds-tranche@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:central-bank@1 · central-bank",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cert-deposit@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cfd@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:chosen above",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:clearing-account@1 · clearing-account",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cln@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:clo-tranche@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cmd-apo@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cmd-basis-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cmd-calendar-spread@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cmd-forward@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cmd-fut-option@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cmd-future@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cmd-index-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cmd-spread-opt@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cmd-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cmd-swaption@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cmo-tranche@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cms-cap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cms-spread-opt@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cms-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cnv-segment@1 · cnv-segment",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:collar@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:collateral-balance@1 · collateral-balance",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:comes back the same. Nothing is loaded into the server: this only makes designs.",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:commercial-paper@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:commodity-curve@1 · commodity-curve",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:commodity-vol-surface@1 · commodity-vol-surface",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:commodity@1 · commodity",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:convertible-bond@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:corp-bond@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:correlation-matrix@1 · correlation-matrix",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:counterparty-group@1 · counterparty-group",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:counterparty-trades@1 · counterparty-trades",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:counterparty@1 · counterparty",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:country-group@1 · country-group",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:covered-bond@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:credit-basket-note@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:credit-curve@1 · credit-curve",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:credit-limit@1 · credit-limit",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:credit-spread-opt@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:csa@1 · csa",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:cva@1 · cva",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:deposit@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:design-mutation@1 · design-mutation",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:design-round@1 · design-round",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:design@1 · design",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:desk@1 · desk",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:development-profile@1 · development-profile",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:development-series@1 · development-series",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:dividend-curve@1 · dividend-curve",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:dividend-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:dms-score@1 · dms-score",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:economic-forecast@1 · economic-forecast",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:economy@1 · economy",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:election@1 · election",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:emissions-future@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:empty",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:endur-callnot@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:endur-cash@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:endur-comfut@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:endur-commodity@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:endur-comswap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-asian@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-barrier@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-basket-option@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-cash@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-cliquet@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-digital@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-forward@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-future-single@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-index-future@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-index-option@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-option-listed@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-option-otc@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-trs@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-variance-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:eq-vol-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:equity-beta@1 · equity-beta",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:equity-index@1 · equity-index",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:equity-vol-surface@1 · equity-vol-surface",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:equity@1 · equity",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:event-country@1 · event-country",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:exposure-result@1 · exposure-result",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:filing-feed@1 · filing-feed",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:filing@1 · filing",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:financial-fact@1 · financial-fact",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:first-to-default@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fiscal-position@1 · fiscal-position",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:floor@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fra@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:freight-ffa@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:frn@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:frtb-sensitivity@1 · frtb-sensitivity",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fund-holder@1 · fund-holder",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fund@1 · fund",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fwd-start-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-accumulator@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-asian@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-barrier@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-digital@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-double-barrier@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-forward-curve@1 · fx-forward-curve",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-forward@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-ndf@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-option@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-quanto@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-scenario@1 · fx-scenario",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-spot-trade@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-spot@1 · fx-spot",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-tarf@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-touch@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-variance-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:fx-vol-surface@1 · fx-vol-surface",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:gas-swing@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:govt-bond@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:hybrid-fx-rates@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:index-funds@1 · index-funds",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:index-membership@1 · index-membership",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:index-trades@1 · index-trades",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:infl-asset-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:infl-cap-floor@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:infl-linked-bond@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:inflation-curve@1 · inflation-curve",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:inflation-index@1 · inflation-index",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:ir-curve@1 · ir-curve",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:ir-vol-cube@1 · ir-vol-cube",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:irs-fixfloat@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:issuer@1 · issuer",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:jurisdiction@1 · jurisdiction",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:labour-market@1 · labour-market",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:legal-entity-trades@1 · legal-entity-trades",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:legal-entity@1 · legal-entity",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:lei-browse@1 · lei-group",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:lei-countries@1 · lei-country",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:lei-country@1 · lei-country",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:lei-entity@1 · lei-entity",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:lei-group@1 · lei-group",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:lei-mapping@1 · lei-mapping",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:lei-relationship@1 · lei-relationship",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:listed-company@1 · listed-company",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:lpi-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:macro-indicator@1 · macro-indicator",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:margin-call@1 · margin-call",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:margin-loan@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:mbs-passthrough@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:muni-bond@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:netting-set@1 · netting-set",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:news-topic@1 · news-topic",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:news@1 · news",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:oecd-country@1 · oecd-country",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:oecd-series@1 · oecd-series",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:office-holder@1 · office-holder",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:ois@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:or a .yaml file",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:or drop them here",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:party@1 · party",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:pathway-gene@1 · pathway-gene",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:pnl-explain@1 · pnl-explain",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:portfolio-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:portfolio-trades@1 · portfolio-trades",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:position@1 · position",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:power-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:press-release@1 · press-release",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:price-history@1 · price-history",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:protein@1 · protein",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:puttable-bond@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:quote@1 · quote",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:range-accrual-note@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:range-accrual-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:rate-fixing@1 · rate-fixing",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:rate-series@1 · rate-series",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:region-economy@1 · region-economy",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:region@1 · region",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:release-source@1 · release-source",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:repo-curve@1 · repo-curve",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:repo@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:residue-contact@1 · residue-contact",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:residue@1 · residue",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:reverse-convertible@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:reverse-repo@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:revolver@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:risk-participation@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:sa-ccr@1 · sa-ccr",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:samples/<kind>/",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:scenario-pv@1 · scenario-pv",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:scenario-set@1 · scenario-set",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:sec-borrowing@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:sec-lending@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:sic-directory@1 · sic-sector",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:sic-sector@1 · sic-sector",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:simm@1 · simm",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:snowball-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:social-indicator@1 · social-indicator",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:statistics-series@1 · statistics-series",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:stir-fut-opt@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:stir-future@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:stress-result@1 · stress-result",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:stress-scenario@1 · stress-scenario",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:study-gene@1 · study-gene",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:study-sample@1 · study-sample",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:study-variant@1 · study-variant",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:swaption-amer@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:swaption-berm@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:swaption-eur@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:system-basket@1 · system-basket",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:t-bill@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:tarn-rates@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:term-loan@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:tests/<sutra>/",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:this many",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:trade-valuation@1 · trade-valuation",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:trader@1 · trader",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:triparty-repo@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:trs-bond@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:trs-loan-index@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:us-company@1 · us-company",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:variant-call@1 · variant-call",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:warrant@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:weather-hdd@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:worst-of-note@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:xccy-swap-mtm@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:xccy-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:your own copy",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: the intake form, pack import and its prose are migration work."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:yoy-infl-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:zc-infl-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:zc-swap@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ },
+ {
+  "family": "build-designer",
+  "page": "build_new.html",
+  "gap": "texts:zero-bond@1 · trade",
+  "date": "2026-12-04",
+  "by": "owner",
+  "reason": "The designer's New screen page is a script-driven tool surface: its example cards are migration work, not content of a Sutra."
+ }
+]

@@ -68,7 +68,7 @@ def measure(browsers, site, name: str, vm: dict) -> tuple[list[str], list[str]]:
 
     async def both():
         return await asyncio.gather(_draw(browsers, f"{H.ORIGIN}/render-test/console/shadow-{key}.html", False),
-                                    _draw(browsers, f"{H.ORIGIN}/render-test/library.html?case={key}&design=1&theme=inherit&o={{}}", True))
+                                    _draw(browsers, f"{H.ORIGIN}/render-test/shadowlib.html?case={key}&design=1&theme=inherit&o={{}}", True))
     jinja, shadow = browsers.run(both())
     problems = []
     if shadow["overflow"] > 1:

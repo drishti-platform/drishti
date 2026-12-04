@@ -15,7 +15,7 @@
 #}
 {# The tab strip of every Admin page: the sitemap's admin menu (config/sitemap.yaml), each item with its requires: (an edition's admin.pages
    among them; a hidden page answers 404, core/edition_gate.py), then the menu's also: (BI settings, My account) #}
-<nav class="adm-tabs" aria-label="Administration">
+<nav class="adm-tabs" aria-label="{{ shell_model().section_label or 'Administration' }}">
   {% for t in shell_model().section_tabs %}
   <a href="{{ t.href | u }}"{% if tab == t.tab %} aria-current="page"{% endif %} title="{{ t.desc }}" data-tab="{{ t.id }}"><i class="bi bi-{{ t.icon }}" aria-hidden="true"></i> {{ t.label }}{% if t.id == 'connectors' and status and status.connectorSupersededFiles %} <span class="adm-badge" data-drift-badge title="{{ status.connectorSupersededFiles }} superseded connector file(s), safe to delete">{{ status.connectorSupersededFiles }}<span class="visually-hidden"> superseded connector files</span></span>{% endif %}</a>
   {% endfor %}

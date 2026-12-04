@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The prompt card of Ask (design D16, lane GK): every snippet of the card compiles clean at level 1.3 through the server's own check, the examples obey the card,
+ * The prompt card of Ask (design D16, lane GK): every snippet of the card compiles clean at level 1.4 through the server's own check, the examples obey the card,
  * example D is honest about non-additive figures, every code the server can say has a row in the fix guide, the size cap holds and a site's own card is held to the same.
  */
 class GenUiAskCardTest {
@@ -96,13 +96,13 @@ class GenUiAskCardTest {
     void everyServerCodeHasAFixRowAndEveryRowCodeIsReal() throws Exception {
         Set<String> server = new TreeSet<>();
         Path dir = Path.of(System.getProperty("lake.module.root")).resolve("src/main/java/com/ash/drishti/server/genui");
-        for (String f : List.of("GenUiRules.java", "GenUiCheck.java", "GenUiBoardController.java", "GenUiAsk.java")) {
+        for (String f : List.of("GenUiRules.java", "GenUiCheck.java", "GenUiBoardController.java", "GenUiAsk.java", "GenUiHostRules.java", "GenUiLinkRules.java")) {
             Matcher m = Pattern.compile("RGK-\\d{3}").matcher(Files.readString(dir.resolve(f)).replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("(?m)//.*$", ""));
             while (m.find()) {
                 server.add(m.group());
             }
         }
-        assertThat(server).contains("RGK-110", "RGK-114", "RGK-140", "RGK-171");
+        assertThat(server).contains("RGK-110", "RGK-114", "RGK-135", "RGK-140", "RGK-171");
         String guide = card().substring(card().indexOf("## 3. Fix guide"), card().indexOf("## 4. Tool protocol"));
         Set<String> rows = new TreeSet<>();
         for (String line : guide.split("\\R")) {

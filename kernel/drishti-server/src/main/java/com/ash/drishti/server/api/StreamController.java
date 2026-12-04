@@ -107,7 +107,7 @@ public class StreamController {
         var redact = entitlements.redactor(principal);           // the first view and every rebuild: as the caller may see it
         ViewModel initial;
         try {
-            initial = pipeline.view(ref, asOf, entitlements.viewer(principal), controls);
+            initial = pipeline.view(ref, asOf, entitlements.viewer(principal, request), controls);
         } catch (RuntimeException e) {
             slot.release();
             throw e;
@@ -142,7 +142,7 @@ public class StreamController {
                     recents.forget(ref);              // the command line stops offering a deleted entity as recent
                 }
                 box.offer(f);
-            }, entitlements.viewer(principal), controls);
+            }, entitlements.viewer(principal, request), controls);
         } catch (RuntimeException e) {
             slot.release();
             throw e;

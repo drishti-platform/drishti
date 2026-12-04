@@ -154,6 +154,7 @@ def build(request, ctx: dict) -> dict:
     tabs = menus.admin_tabs(request, scope) if chrome else []
     rail = menus.bi_rail(request, scope) if chrome else []
     return {"mode": mode, "path": path, "brand": brand, "user": _user(request, ctx), "menus": top, "section_tabs": tabs, "rail": rail,
+            "section_label": menus.section_label(path, tabs, rail),
             "footer": _footer(request, ctx, brand), "public_nav": [{"href": h, "label": lab, "narrow_hidden": nar} for h, lab, nar in PUBLIC_LINKS],
             "lens_links": menus.lens_links(request) if chrome else [], "servers": _servers(ctx), "packs": _packs(ctx),
             "business_date": _business_date(ctx), "notices": _notices(request), "themes": [{"id": i, "label": lab} for i, lab in THEMES],
@@ -169,7 +170,8 @@ def of_context(ctx: dict) -> dict:
         return ready
     request = ctx.get("request")
     if request is None:
-        return {"mode": "bare", "path": "", "brand": {}, "user": {}, "menus": [], "section_tabs": [], "rail": [], "footer": {"links": []},
+        return {"mode": "bare", "path": "", "brand": {}, "user": {}, "menus": [], "section_tabs": [], "rail": [], "section_label": "",
+                "footer": {"links": []},
                 "public_nav": [], "lens_links": [], "servers": {"current": None, "list": []}, "packs": [], "business_date": {}, "notices": [],
                 "themes": [], "phone": {}}
     kept = getattr(request.state, "shell_model", None)

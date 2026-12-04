@@ -479,6 +479,22 @@ def bi_rail(request, ctx: dict) -> list[dict]:
     return _strip(request, ctx, "bi", rail_only=True)
 
 
+#: the name of each strip as the console's own pages give it (the accessible name of the Admin tabs and of the BI rail)
+SECTION_LABELS = {"admin": "Administration", "bi": "Business intelligence"}
+
+
+def section_label(path: str, tabs: list[dict], rail: list[dict]) -> str:
+    """The name of the section the page at ``path`` is in, when it is one of the strips' pages: the Admin tabs ("Administration") or the BI rail
+    ("Business intelligence"); the empty string for any other page (the Shell then says its default). The page is in a strip when it is one of
+    its items' addresses or under its ``match``."""
+    def within(items: list[dict]) -> bool:
+        return any(path == i.get("href") or (i.get("match") and path.startswith(i["match"])) or path.startswith(str(i.get("href") or "\0").rstrip("/") + "/")
+                   for i in items)
+    if within(tabs):
+        return SECTION_LABELS["admin"]
+    return SECTION_LABELS["bi"] if within(rail) else ""
+
+
 def help_sections(console_dir: Path) -> list[dict]:
     """Help's sections in order (``help-sections:``): ``{id, name, icon, blurb, roles, domain}``."""
     from core import modules

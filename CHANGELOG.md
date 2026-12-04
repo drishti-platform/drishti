@@ -17,6 +17,32 @@
 
 ## 2.9.11.i9d (unreleased)
 
+### Drishti is a level 1.4 host and GenUI writes level 1.4 (i9d H2, G1)
+
+- `DrishtiRachana.LEVEL` is 1.4 (ViewModel contract 1.5). The packs' Sutras keep their declared 1.2 and 1.3 and are read with the rules of their level; the pack
+  generators stay at 1.3; the Studio schema offers `rachana: 1.4`.
+- What a page request asks reaches Core's `ViewBuilder` through the pipeline's one request builder (`HostAnswers.request`): `args.<id>` of the address (page
+  arguments, `needs-args` states), `chrome=` (full, bare, embed, print), `overlay=<id>`, the installation's brand (`brand.name`, from configuration only) and,
+  for a view of an earlier business day, the point read (`asOf`, `historical`: a painter then offers no action, form or live). The address is read once by
+  `PageAsk` and travels with the reader (`ViewerContext.withAsk`, `Entitlements.viewer(principal, request)`) on the view, stream, event and Studio preview
+  routes; a chrome that is no mode or an overlay that is no id is a 400, never a silent default.
+- Fixed: the four decorators that retouch a built view (link entitlements, the serving node, edit notes, column filters) copied only the first thirteen members
+  of the ViewModel, so datasets, state, mask reasons, the point read, page arguments, the page, overlays and a whole-page state never reached a reader. They
+  now copy through `ViewCopies`, so everything Core built travels.
+- The kernel's tool surfaces are host kinds a Sutra of ours may place (`META-INF/drishti/kernel-host-kinds.yaml`, the manifest format of a module's
+  `host-kinds.yaml`): `bi.report`, `bi.designer`, `pivot.workbench`, each with options, events and a text alternative; they join the `drishti` profile with the
+  server (`KernelHostKinds`). A generated Sutra may not write one (RGK-134).
+- Console: the shell model carries `section_label` ("Administration", "Business intelligence"), built where the menus are (`menus.section_label`) and read by the
+  tab strip and the rail; the client screen gives the painter `links.sutra` (the designer, when design is on) and `links.connector` (Admin, when admin is on) and
+  `tableTools.tree` for the tables whose rows have children. The vendored Elements is `i9d/elements-parity` at d3be1a3 (Shell, icon library, tree tools, P1 to P7).
+- GenUI (Ask, boards) writes level 1.4: the grammar card is level 1.4 and allows `group`, `prose`, `alert`, row `actions` and `args:` where no fragment fits; `page:`,
+  overlays, chrome and host kinds stay refused (RGK-131 to RGK-134). New RGK-135 refuses a link, a link kind or an entity address the model wrote (`link(...)`, `link:`
+  as a mapping, an `href` that is not a literal external address, an address built from a column); five shared cases in `check_cases.json` and in the kit's copy
+  (drishti-rachana branch `i9d/check-cases-135`).
+- Needs a Rachana change (not made here): the `core/page-state` fragment has no `actions` parameter, so a page state with a button ("Open the lens") is written
+  as an `alert` panel with `actions:` until the fragment takes them.
+- Tests: `PageAskTest`, `GenUiLinkRulesTest`, `KernelHostKindsTest`, a level 1.4 showcase in `ViewModelSchemaTest`, the equivalence entries for as-of views.
+
 ### View equivalence made order-independent
 
 - The view equivalence check treats `provenance.generation` and derived "gen N" text as volatile (they count data loads the node has seen, which depends on the order tests ran in one JVM), so the check passes whatever ran before it.

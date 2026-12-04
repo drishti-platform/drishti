@@ -40,8 +40,13 @@ import java.util.function.UnaryOperator;
  *     hold it, the words why not (the action is drawn disabled with them), or {@code ""} (left out); null hook: every permission held
  */
 public record ViewerContext(String user, Set<String> roles, Map<String, List<Object>> attributes, boolean raw, UnaryOperator<DataNode> redact,
-        Predicate<String> mayOpen, BiPredicate<String, DataNode> mayView, java.util.function.Function<String, String> refusal)
-        implements com.ash.rachana.bind.Masker {
+        Predicate<String> mayOpen, BiPredicate<String, DataNode> mayView, java.util.function.Function<String, String> refusal,
+        com.ash.drishti.engine.rachana.PageAsk ask) implements com.ash.rachana.bind.Masker {
+
+    public ViewerContext(String user, Set<String> roles, Map<String, List<Object>> attributes, boolean raw, UnaryOperator<DataNode> redact,
+            Predicate<String> mayOpen, BiPredicate<String, DataNode> mayView, java.util.function.Function<String, String> refusal) {
+        this(user, roles, attributes, raw, redact, mayOpen, mayView, refusal, null);
+    }
 
     public ViewerContext(String user, Set<String> roles, Map<String, List<Object>> attributes, boolean raw, UnaryOperator<DataNode> redact,
             Predicate<String> mayOpen, BiPredicate<String, DataNode> mayView) {
@@ -63,6 +68,12 @@ public record ViewerContext(String user, Set<String> roles, Map<String, List<Obj
         mayOpen = mayOpen == null ? k -> true : mayOpen;
         mayView = mayView == null ? (k, d) -> true : mayView;
         refusal = refusal == null ? permission -> null : refusal;
+        ask = ask == null ? com.ash.drishti.engine.rachana.PageAsk.NONE : ask;
+    }
+
+    /** The same viewer for a request that asked {@code next} of the page (chrome, overlay, page arguments): the one hook every route passes it by. */
+    public ViewerContext withAsk(com.ash.drishti.engine.rachana.PageAsk next) {
+        return new ViewerContext(user, roles, attributes, raw, redact, mayOpen, mayView, refusal, next);
     }
 
     /** A viewer known only by their masks and kinds (no person): what callers that name no person pass. */

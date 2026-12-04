@@ -109,6 +109,7 @@ final class GenUiRules {
             }
         });
         GenUiHostRules.check(m, out);                       // RGK-131..134: no page, chrome, overlay or host kind in a generated Sutra
+        GenUiLinkRules.check(m, out);                       // RGK-135: no hand-written link, link kind or entity address
         if (get(m, "libraries") instanceof SequenceNode libs) {
             for (Node l : libs.getValue()) {
                 if (l instanceof ScalarNode s) {

@@ -39,6 +39,9 @@ import com.ash.rachana.wire.ScreenWire;
 import com.ash.drishti.graph.GraphProperties;
 import com.ash.drishti.graph.LinkRef;
 import com.ash.drishti.engine.rachana.DrishtiBinder;
+import com.ash.drishti.engine.rachana.HostAnswers;
+import com.ash.drishti.engine.rachana.PageAsk;
+import com.ash.drishti.common.Branding;
 import com.ash.drishti.engine.rachana.Hosted;
 import com.ash.drishti.graph.ReferenceCatalog;
 import com.ash.drishti.inference.EffectiveLayout;
@@ -460,7 +463,7 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
         Optional<Sutra> sutra = matcher.match(doc.ref().kind(), doc.data());
         Sutra s = layout(doc, sutra, fingerprint(doc)).sutra();
         Sutra titleOnly = new Sutra(s.name(), s.version(), s.domain(), s.match(), s.title(), List.of(), List.of(), Map.of(), s.location(), s.description(),
-                List.of(), null, null, s.extensions());     // Core binds the title alone: no panel, strip, key or control is read
+                List.of(), null, null, com.ash.drishti.rachana.SutraCopies.extensions(s));     // Core binds the title alone: no panel, strip, key or control is read
         ViewerContext who = ViewerContext.of(redact, ANY);
         return bound.get().views().build(new ViewBuilder.Request(Hosted.entity(doc), titleOnly, null, Hosted.asOf(read(AsOf.LATEST)), who,
                 ControlValues.NONE, null)).title();
@@ -578,8 +581,14 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
     private ViewBuilder.Request request(EntityDocument doc, EntityDocument seen, Fingerprint fp, EffectiveLayout layout, AsOf asOf, ViewerContext who,
             ControlValues values, List<LinkRef> links) {
         AsOf read = read(asOf);
-        return new ViewBuilder.Request(Hosted.entity(doc), layout.sutra(), layout(layout),
-                Hosted.asOf(new AsOf(today(doc, asOf), read.knownAt(), read.live())), who, values, new DrishtiBinder.Host(seen, fp, links));
+        boolean earlier = read.knownAt() != null || !dates.isCurrent(asOf);     // an earlier point of the history: no action, form or live is offered
+        ViewBuilder.Request.Reading reading = !earlier ? null     // none when it reads now: the view then speaks no newer contract than it needs
+                : new ViewBuilder.Request.Reading(read.knownAt() == null ? null : read.knownAt().toString(), true);
+        PageAsk ask = who.ask();
+        ViewBuilder.Request r = new ViewBuilder.Request(Hosted.entity(doc), layout.sutra(), layout(layout),
+                Hosted.asOf(new AsOf(today(doc, asOf), read.knownAt(), read.live())), who, values, new DrishtiBinder.Host(seen, fp, links), null,
+                reading, null, ask.args());
+        return HostAnswers.request(r, new HostAnswers.Asked(ask.asked().chrome(), ask.asked().overlay(), Branding.name(null)));
     }
 
     /** The business date read: the one asked, or the current one. */

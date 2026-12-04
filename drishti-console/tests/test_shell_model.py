@@ -54,7 +54,7 @@ def _hrefs(shell: dict) -> set[str]:
 
 def test_the_model_is_filled_in_the_capture(backend, monkeypatch, tmp_path):
     shell = _capture(_app(backend, monkeypatch), tmp_path, "/t")
-    for key in ("mode", "path", "brand", "user", "menus", "section_tabs", "rail", "footer", "public_nav", "servers", "packs",
+    for key in ("mode", "path", "brand", "user", "menus", "section_tabs", "rail", "section_label", "footer", "public_nav", "servers", "packs",
                 "business_date", "notices", "themes", "phone", "inputs"):
         assert key in shell, key
     assert shell["mode"] == "full" and shell["menus"] and shell["themes"] and shell["footer"]["links"]
@@ -123,3 +123,15 @@ def test_the_chrome_templates_read_only_the_model(name):
 def test_the_model_is_registered_once_and_built_by_render():
     assert 'globals["shell_model"]' in (CONSOLE / "core" / "app.py").read_text(encoding="utf-8")
     assert "shell_model.build(" in (CONSOLE / "routes" / "common.py").read_text(encoding="utf-8")
+
+
+def test_the_section_is_named_as_the_consoles_own_pages_name_it():
+    """Where the menus are built (core/menus.py) the model says which strip the page is in: the Shell gives it as the accessible name of the tabs or the rail."""
+    from core import menus
+    tabs = [{"href": "/admin/users", "match": "/admin/users"}, {"href": "/admin/roles", "match": ""}]
+    rail = [{"href": "/bi/workspace", "match": "/bi/workspace"}, {"href": "/bi/runs", "match": ""}]
+    assert menus.section_label("/admin/users", tabs, rail) == "Administration"
+    assert menus.section_label("/admin/roles/new", tabs, rail) == "Administration"
+    assert menus.section_label("/bi/runs", tabs, rail) == "Business intelligence"
+    assert menus.section_label("/t", tabs, rail) == ""
+    assert menus.section_label("/t", [], []) == ""

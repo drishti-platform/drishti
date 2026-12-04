@@ -1,0 +1,33 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The five panel kinds of language level 1.4 (group, prose, alert, image and a host kind) on one screen, reading the document in level-1-4-panels.json;
+# ViewModelSchemaTest holds the server to showing every kind of its level.
+rachana: 1.4
+sutra: level-1-4-panels
+version: 1
+match: { kind: notice, where: "$.NOTICE_ID == 'NTC-1'", priority: 1 }
+title: { pill: "Notice", id: $.NOTICE_ID }
+panels:
+  - { id: lead, kind: alert, is: info, heading: "$.HEADING", text: "$.BODY", hint: "Drawn by the host's painter" }
+  - { id: words, kind: prose, title: "Words", text: "**Bold** words and a list:\n\n- first\n- second" }
+  - { id: report, kind: bi.report, report: daily }
+  - { id: logo, kind: image, src: "'no-such-handle'", alt: Logo }
+  - id: sets
+    kind: group
+    title: Sets
+    each: "$.SETS"
+    groupTitle: "${@.NAME}"
+    panels:
+      - { id: set-line, kind: prose, title: "", text: "${@.NAME}: ${@.COUNT} items" }

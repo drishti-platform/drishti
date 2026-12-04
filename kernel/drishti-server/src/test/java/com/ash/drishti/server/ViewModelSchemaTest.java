@@ -138,13 +138,19 @@ class ViewModelSchemaTest {
                 "level-1-3-panels.sutra.yaml", "test");
         ViewModel x = pipeline.preview(Optional.of(level13), new EntityDocument(EntityRef.of("deploy", "DEP-1"),
                 codec.read(Files.readString(flow.resolve("level-1-3-panels.json"))), new Provenance("test", 1, Instant.now(), true)));
+        Sutra level14 = com.ash.drishti.rachana.DrishtiRachana.parser().parse(Files.readString(flow.resolve("level-1-4-panels.sutra.yaml")),
+                "level-1-4-panels.sutra.yaml", "test");
+        ViewModel y = pipeline.preview(Optional.of(level14), new EntityDocument(EntityRef.of("notice", "NTC-1"),
+                codec.read(Files.readString(flow.resolve("level-1-4-panels.json"))), new Provenance("test", 1, Instant.now(), true)));
         Set<String> shown = new TreeSet<>(kinds(v.panels()));
         shown.addAll(kinds(w.panels()));
         shown.addAll(kinds(x.panels()));
-        assertThat(shown).as("the two showcases cover every kind of this server's level").containsAll(levelKinds());
+        shown.addAll(kinds(y.panels()));
+        assertThat(shown).as("the showcases cover every kind of this server's level").containsAll(levelKinds());
         assertThat(errors(v, null)).isEmpty();
         assertThat(errors(w, null)).isEmpty();
         assertThat(errors(x, null)).isEmpty();
+        assertThat(errors(y, null)).isEmpty();
     }
 
     @Test

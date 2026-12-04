@@ -119,14 +119,17 @@ class StudioTest {
         String body = mvc.perform(get("/api/v1/rachana/schema")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         var schema = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body);
         org.assertj.core.api.Assertions.assertThat(schema.path("required").toString()).contains("rachana", "sutra", "version", "match");
-        // the server reads levels 1.2 and 1.3 (a Sutra declares its own, at most the server's): a number (1 or 1.3) or the text "1.2" / "1.3"
-        org.assertj.core.api.Assertions.assertThat(schema.at("/properties/rachana/anyOf/1/enum").toString()).isEqualTo("[\"1.2\",\"1.3\"]");
+        // the server reads levels 1.2, 1.3 and 1.4 (a Sutra declares its own, at most the server's): a number (1 or 1.4) or the text "1.2" / "1.3" / "1.4"
+        org.assertj.core.api.Assertions.assertThat(schema.at("/properties/rachana/anyOf/1/enum").toString()).isEqualTo("[\"1.2\",\"1.3\",\"1.4\"]");
         org.assertj.core.api.Assertions.assertThat(schema.at("/properties/match/properties/kind/enum").toString()).contains("trade");
         // the kinds AT THE SERVER'S DECLARED LEVEL (the same filter as ViewModelSchemaTest.levelKinds): a missing one fails, a later-level one fails
         String level = com.ash.drishti.rachana.DrishtiRachana.current().language();
         java.util.Set<String> atLevel = new java.util.TreeSet<>();
         java.util.Set<String> later = new java.util.TreeSet<>();
         for (com.ash.rachana.model.PanelKind k : com.ash.rachana.model.PanelKind.values()) {
+            if (k == com.ash.rachana.model.PanelKind.HOST) {
+                continue;      // a host kind is written by its own dotted name (bi.report), never as kind: host
+            }
             (k.at(level) ? atLevel : later).add(k.id());
         }
         java.util.Set<String> offered = new java.util.TreeSet<>();

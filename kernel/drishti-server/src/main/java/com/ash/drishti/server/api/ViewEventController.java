@@ -147,7 +147,7 @@ public class ViewEventController {
         }
         String scope = kind + "\u0000" + id;
         List<ScreenWire.Selection> fired = resolve(principal, scope, click.selections());
-        ScreenWire.Result r = pipeline.event(EntityRef.of(kind, id), asOf, entitlements.viewer(principal),
+        ScreenWire.Result r = pipeline.event(EntityRef.of(kind, id), asOf, entitlements.viewer(principal, request),
                 ControlValues.of(request.getParameterMap()), chosen(registry, designs, principal, kind, request), fired, click.panel(), click.event(),
                 click.row());
         Map<String, Object> sel = new LinkedHashMap<>();
@@ -175,7 +175,7 @@ public class ViewEventController {
         if (sent == null || sent.trigger() == null || !(sent.trigger().equals("submit") || sent.trigger().equals("cancel"))) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "a sent form names its trigger, submit or cancel, and its values: {trigger, values}");
         }
-        ScreenWire.Submitted done = pipeline.submit(EntityRef.of(kind, id), asOf, entitlements.viewer(principal), ControlValues.of(request.getParameterMap()),
+        ScreenWire.Submitted done = pipeline.submit(EntityRef.of(kind, id), asOf, entitlements.viewer(principal, request), ControlValues.of(request.getParameterMap()),
                 chosen(registry, designs, principal, kind, request), panel, sent.trigger(), sent.values());
         return com.ash.drishti.engine.rachana.HostAnswers.answer(done, sent.trigger()).json();
     }
@@ -186,7 +186,7 @@ public class ViewEventController {
             @RequestAttribute(Principal.ATTRIBUTE) Principal principal, HttpServletRequest request) {
         entitlements.requireOpen(principal, kind);
         List<ScreenWire.Selection> fired = resolve(principal, kind + "\u0000" + id, sel);
-        return pipeline.children(EntityRef.of(kind, id), asOf, entitlements.viewer(principal),
+        return pipeline.children(EntityRef.of(kind, id), asOf, entitlements.viewer(principal, request),
                 ControlValues.of(request.getParameterMap()), chosen(registry, designs, principal, kind, request), fired, panel).stream().map(c -> children(principal, c)).toList();
     }
 

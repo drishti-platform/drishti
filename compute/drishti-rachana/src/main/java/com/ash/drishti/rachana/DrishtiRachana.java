@@ -31,8 +31,11 @@ import java.util.function.Supplier;
  */
 public final class DrishtiRachana {
 
-    /** The language level of this server: 1.3, the level of the bundled core and finance libraries (Rachana 1.4.2; a Rachana release alone does not raise a host). */
-    public static final String LEVEL = "1.3";
+    /**
+     * The language level of this server: 1.4 (page, overlays, chrome, args, host kinds, route links; ViewModel contract 1.5). A Sutra keeps the level
+     * it declares: the packs' 1.2 and 1.3 Sutras read with the rules of their own level, a 1.4 Sutra may use the 1.4 constructs.
+     */
+    public static final String LEVEL = "1.4";
 
     private static final Object LOCK = new Object();
     private static final BlockLibrary BLOCKS = new BlockLibrary();

@@ -1,0 +1,31 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL.
+# The host kinds of the kernel's own tool surfaces (Rachana language level 1.4, SPEC 2.11.12): components a Sutra of ours may place that the console
+# draws itself. Same manifest format as a module's META-INF/drishti/host-kinds.yaml; a kind is named <group>.<name> and the group is the surface's
+# owner (bi, pivot). They are the host's: a generated Sutra may not write one (RGK-134), and below level 1.4 a Sutra cannot.
+kinds:
+  - kind: bi.report
+    label: BI report
+    doc: A saved BI report drawn in place, with its filters and visuals (the BI report page's own component).
+    options:
+      report: { type: text, required: true, doc: The id of the saved report }
+      page: { type: text, doc: The page of the report to open on }
+    events: [ visual-click ]
+    alt: "A BI report: ${report}"
+  - kind: bi.designer
+    label: Report designer
+    doc: The report designer (fields, visuals, layout) as a component.
+    options:
+      report: { type: text, doc: The id of the report to edit; none starts a new one }
+      dataset: { type: text, doc: The dataset a new report starts from }
+    events: [ report-saved ]
+    alt: "The report designer"
+  - kind: pivot.workbench
+    label: Pivot workbench
+    doc: The pivot workbench over one table or entity kind (rows, columns, measures, filters).
+    options:
+      table: { type: text, required: true, doc: The table or entity kind the pivot reads }
+      rows: { type: list, doc: The row fields }
+      col-fields: { type: list, doc: The column fields }
+      measures: { type: list, doc: The measures }
+    events: [ pivot-cell-click ]
+    alt: "A pivot workbench over ${table}"

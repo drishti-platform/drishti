@@ -162,7 +162,7 @@ public final class UnderConstruction {
             phone = new ScreenPhone(phone.order(), phone.defaultTier(), null);      // a summary line that reads a registered value: none
         }
         return new Sutra(s.name(), s.version(), s.domain(), s.match(), s.title(), strip, out, s.keys(), s.location(), s.description(),
-                s.controls(), s.layout(), phone);
+                s.controls(), s.layout(), phone, SutraCopies.extensions(s));     // the level, declarations, state, args, page and overlays are the Sutra's still
     }
 
     private static Panel panel(Panel x, Map<String, Boolean> binds, Map<String, Boolean> panels) {

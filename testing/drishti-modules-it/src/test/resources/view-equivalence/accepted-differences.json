@@ -3,9 +3,12 @@
   "_proposed_for_H1": [
     { "change": "FIELD_ADDED", "path": "$.maskReasons", "views": "masked|*", "reason": "contract 1.3: the host's mask reasons, written to the view (owner question 4 of i9d-host-level-14)" },
     { "change": "FIELD_ADDED", "path": "$.panels[*].notices", "views": "masked|*", "reason": "contract 1.3: a panel's notices about the reader's scope" },
-    { "change": "FIELD_ADDED", "path": "$.historical", "views": "*|asof *", "reason": "contract 1.3: an as-of view says it is history (a painter then offers no action, form or live)" },
     { "change": "FIELD_ADDED", "path": "$.panels[*].load", "reason": "contract 1.4: lazy panels (load: visible)" },
     { "change": "FIELD_ADDED", "path": "$.state", "reason": "level 1.2: screen state" }
   ],
-  "accepted": []
+  "accepted": [
+    { "change": "VALUE_CHANGED", "path": "$.contract", "views": "*|asof *", "reason": "contract 1.3: a view of an earlier business day says which point of the history it reads (asOf) and that it is history (historical), so its contract stamp is 1.3, the stamp of a view that carries them; a view of the current day stays 1.0" },
+    { "change": "FIELD_ADDED", "path": "$.asOf", "views": "*|asof *", "reason": "contract 1.3: the point of history read: the business date asked (date); the instant and the host's own position text only for a known-at read" },
+    { "change": "FIELD_ADDED", "path": "$.historical", "views": "*|asof *", "reason": "contract 1.3: an as-of view says it is history (a painter then offers no action, form or live)" }
+  ]
 }

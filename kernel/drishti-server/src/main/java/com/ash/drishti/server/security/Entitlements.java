@@ -366,6 +366,11 @@ public final class Entitlements {
                 k -> mayOpen(p, k), (k, doc) -> mayView(p, k, doc), permission -> denied(p, permission));
     }
 
+    /** The same viewer for a page request: what its address asks of the page (chrome, overlay, {@code args.<id>}) travels with them (level 1.4). */
+    public com.ash.drishti.engine.ViewerContext viewer(Principal p, jakarta.servlet.http.HttpServletRequest request) {
+        return viewer(p).withAsk(com.ash.drishti.engine.rachana.PageAsk.of(request.getParameterMap()));
+    }
+
     /**
      * Drishti's answer to a Sutra's {@code requires: <permission>} for this person (Rachana's {@code Masker.denied}, language level 1.4): null when
      * they hold it (a role lists it, an administrator, sign-in off); the words why not when some role grants it (what needs it is drawn disabled
@@ -556,7 +561,7 @@ public final class Entitlements {
         if (t.with() != null && t.with().link() != null && !mayOpen(p, t.with().link().kind())) {
             t = new ViewModel.TitleView(t.pill(), t.id(), new ViewModel.Cell(null, t.with().text(), null, null, false, null));
         }
-        return new ViewModel(v.ref(), v.mnemonic(), t, v.strip(), panels, keys, v.provenance(), v.timings(), v.controls(), v.selects(), v.layout(), v.contract(), v.phone());
+        return com.ash.drishti.engine.rachana.ViewCopies.retouched(v, t, panels, keys);
     }
 
     /** The rows with each cell link the principal may not follow taken away: "inactive" (struck through) when the command is off. */

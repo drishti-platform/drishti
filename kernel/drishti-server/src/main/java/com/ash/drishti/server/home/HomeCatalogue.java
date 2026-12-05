@@ -47,9 +47,39 @@ public final class HomeCatalogue {
     private volatile Map<String, HomeTemplate.Panel> panels = Map.of();
     private volatile Map<String, String> faults = Map.of();
 
+    /** The Home files, sorted by path: the folder's walk, or the one resolution's {@code homes}. */
+    private final java.util.function.Supplier<List<Path>> source;
+
+    /** The Homes of a folder they were given ({@code props.dir()}; a test's or a tool's own). */
     public HomeCatalogue(HomeProperties props) {
+        this(props, folder(props.dir()));
+    }
+
+    /** The Homes of {@code source}: {@link #resolved} for the server. */
+    public HomeCatalogue(HomeProperties props, java.util.function.Supplier<List<Path>> source) {
         this.props = props;
+        this.source = source;
         reload();
+    }
+
+    /** Every file under a folder, a linked one followed, sorted by path. */
+    static java.util.function.Supplier<List<Path>> folder(String dir) {
+        return () -> {
+            if (dir == null || dir.isBlank() || !Files.isDirectory(Path.of(dir))) {
+                return List.of();
+            }
+            try (Stream<Path> s = Files.walk(Path.of(dir), java.nio.file.FileVisitOption.FOLLOW_LINKS)) {
+                return s.sorted().toList();
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        };
+    }
+
+    /** The Home files of the one resolution ({@code resources().all("homes")}: the site's, the modules' that are on, the kernel's), sorted by path. */
+    public static java.util.function.Supplier<List<Path>> resolved() {
+        return () -> com.ash.drishti.api.resolution.ConfigResolution.currentOrOffline().resources().all("homes").stream()
+                .map(com.ash.drishti.api.resolution.ModuleResources.Located::path).sorted().toList();
     }
 
     /** Reads every {@code *.home.yaml} under the Homes folder. */
@@ -59,9 +89,9 @@ public final class HomeCatalogue {
             Map<String, HomeDefinition> next = new LinkedHashMap<>();
             Map<String, HomeTemplate.Panel> nextPanels = new LinkedHashMap<>();
             Map<String, String> bad = new LinkedHashMap<>();
-            if (props.enabled() && props.dir() != null && !props.dir().isBlank() && Files.isDirectory(Path.of(props.dir()))) {
-                try (Stream<Path> s = Files.walk(Path.of(props.dir()), java.nio.file.FileVisitOption.FOLLOW_LINKS)) {
-                    List<Path> files = s.sorted().toList();
+            if (props.enabled()) {
+                try {
+                    List<Path> files = source.get();
                     for (Path f : files.stream().filter(p -> p.getFileName().toString().endsWith(".panels.yaml")).toList()) {
                         try {
                             for (var e : HomeTemplate.read(f).entrySet()) {
@@ -84,8 +114,8 @@ public final class HomeCatalogue {
                             bad.put(f.toString(), String.valueOf(e.getMessage()));
                         }
                     }
-                } catch (IOException e) {
-                    bad.put(props.dir(), String.valueOf(e.getMessage()));
+                } catch (java.io.UncheckedIOException e) {
+                    bad.put(String.valueOf(props.dir()), String.valueOf(e.getMessage()));
                 }
             }
             for (HomeDefinition d : List.copyOf(next.values())) {      // a templated Home names only panels the library has

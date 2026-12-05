@@ -41,7 +41,7 @@ public class HomeConfiguration {
 
     @Bean
     public HomeCatalogue homeCatalogue(HomeProperties props) {
-        return new HomeCatalogue(props);
+        return new HomeCatalogue(props, HomeCatalogue.resolved());
     }
 
     @Bean

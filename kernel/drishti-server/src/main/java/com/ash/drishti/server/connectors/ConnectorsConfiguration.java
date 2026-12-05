@@ -22,7 +22,6 @@ import com.ash.drishti.engine.source.SourcesProperties;
 import com.ash.drishti.identity.AuditLog;
 import com.ash.drishti.packs.ConnectorFiles;
 import com.ash.drishti.packs.PackRegistry;
-import com.ash.drishti.server.deploy.DeployProperties;
 import java.nio.file.Path;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
@@ -75,10 +74,14 @@ public class ConnectorsConfiguration {
 
     @Bean(destroyMethod = "stopWatching")
     public ConnectorManager connectorManager(ConnectorFiles files, SourceRegistry registry, SourcesProperties props, PackRegistry packs,
-            ConfigurableEnvironment env, SettingCatalogue catalogue, ConnectionProbe probe, DeployProperties deploy, AuditLog audit,
+            ConfigurableEnvironment env, SettingCatalogue catalogue, ConnectionProbe probe, AuditLog audit,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishti.identity.content.ContentStore> store,
-            com.ash.drishti.identity.SwitchLedger ledger, com.ash.drishti.identity.OverrideStore overrides) {
-        ConnectorManager m = new ConnectorManager(files, overrides, registry, props, packs, env, catalogue, probe, deploy.probeDates(), deploy.probeTimeoutSeconds());
+            com.ash.drishti.identity.SwitchLedger ledger, com.ash.drishti.identity.OverrideStore overrides,
+            org.springframework.beans.factory.ObjectProvider<WriteCheck> writeCheck) {
+        // Test connection: the dates listed per kind and the wait for a source (drishti.packs.deploy.probe-dates and probe-timeout-seconds)
+        ConnectorManager m = new ConnectorManager(files, overrides, registry, props, packs, env, catalogue, probe,
+                env.getProperty("drishti.packs.deploy.probe-dates", Integer.class, 3), env.getProperty("drishti.packs.deploy.probe-timeout-seconds", Integer.class, 30));
+        m.writeCheck(writeCheck.getIfAvailable());
         // the connector switches are switch-ledger entries (i9b lane C): one learned from a peer, or written by another server on a shared
         // database, is applied here at once; a change made here is applied by the change itself
         m.switchboard(com.ash.drishti.server.switches.Switchboard.of(ledger, com.ash.drishti.server.net.NodeKey.of(env)));

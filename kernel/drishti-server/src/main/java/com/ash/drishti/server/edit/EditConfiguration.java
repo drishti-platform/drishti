@@ -68,6 +68,12 @@ public class EditConfiguration {
         return new EditableFields(sutras);
     }
 
+    /** The connectors' check of a definition's {@code writes:}. */
+    @Bean
+    public com.ash.drishti.server.connectors.WriteCheck writeCheck() {
+        return ConnectorWrites::problems;
+    }
+
     @Bean
     public ConnectorWrites connectorWrites(ObjectProvider<ConnectorManager> connectors, SourceRegistry registry, ObjectProvider<SwitchLedger> switches,
             org.springframework.core.env.Environment env) {

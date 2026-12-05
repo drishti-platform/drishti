@@ -440,12 +440,14 @@ def engine_rows() -> tuple[list[Row], list[str]]:
             catalogue.append({**e, "_jar": module_jar.parents[2] / "engines"})
     catalogue += yaml.safe_load((ENGINES_JAR / "catalogue.yaml").read_text(encoding="utf-8")).get("engines") or []
     files = {e["file"] for e in catalogue}
-    on_disk = {p.name for p in ENGINES_DIR.glob("*.yaml")}
+    import module_layout
+    shipped = {f.name: f for f in module_layout.resource_files("engines", "*.yaml")}      # the site's folder and each module's engines folder
+    on_disk = set(shipped)
     # a hosted engine (an engine JAR in <home>/lib/engines, docs/architecture/ENGINES_IN_DRISHTI.md) has its file and no catalogue entry: the
     # host reads every file of config/engines itself; its file says so in its first comment
-    hosted = {n for n in on_disk - files if "<home>/lib/engines" in (ENGINES_DIR / n).read_text(encoding="utf-8")}
+    hosted = {n for n in on_disk - files if "<home>/lib/engines" in shipped[n].read_text(encoding="utf-8")}
     for name in sorted(on_disk - files - hosted):
-        problems.append(f"config/engines/{name}: no engine of the catalogue (kernel/drishti-server/src/main/resources/engines/catalogue.yaml) names it")
+        problems.append(f"{shipped[name].relative_to(ROOT)}: no engine of the catalogue (kernel/drishti-server/src/main/resources/engines/catalogue.yaml) names it")
     import module_layout
     copies = [ROOT / "lake/drishti-lake-host/src/main/resources/drishti/lakes",                     # the shipped lake files and their jar copies (Lakes):
               *sorted((ROOT / "modules").glob("*/java/*/src/main/resources/drishti/lakes"))]         # a module's Maven projects: modules/<id>/java/<project>/
@@ -455,21 +457,21 @@ def engine_rows() -> tuple[list[Row], list[str]]:
             problems.append(f"{lake.relative_to(ROOT)} differs from its jar copy {jar.relative_to(ROOT)}")
     app_keys = _flat_keys(yaml.safe_load((ROOT / "kernel/drishti-server/src/main/resources/application.yaml").read_text(encoding="utf-8")))
     for e in catalogue:
-        f = ENGINES_DIR / e["file"]
-        jar = e.get("_jar", ENGINES_JAR) / e["file"]
-        if not f.is_file() or not jar.is_file():
-            problems.append(f"the engine {e['id']} has no file config/engines/{e['file']} (and its jar copy)")
+        f = shipped.get(e["file"])
+        jar = ENGINES_JAR / e["file"]                       # the kernel's own engines keep a copy in the server's jar; a module's file has none
+        if f is None:
+            problems.append(f"the engine {e['id']} has no file {e['file']} (config/engines or its module's engines folder)")
             continue
-        if f.read_bytes() != jar.read_bytes():
-            problems.append(f"config/engines/{e['file']} differs from its jar copy kernel/drishti-server/src/main/resources/engines/{e['file']}")
+        if "_jar" not in e and (not jar.is_file() or f.read_bytes() != jar.read_bytes()):
+            problems.append(f"{f.relative_to(ROOT)} differs from its jar copy kernel/drishti-server/src/main/resources/engines/{e['file']}")
         for k in sorted(_flat_keys(yaml.safe_load(f.read_text(encoding="utf-8"))) & app_keys):
-            problems.append(f"{k} is in both application.yaml and config/engines/{e['file']}: an engine's key lives in its file only")
+            problems.append(f"{k} is in both application.yaml and {f.relative_to(ROOT)}: an engine's key lives in its file only")
         rows += yaml_rows("engines", [f], "server (each node its own)", "restart", None,   # grouped by key, as the server area (stable anchors)
                           collapse=COLLAPSE["server"])
     for name in sorted(hosted):                          # a hosted engine's file is in the area too: every key of every file of config/engines
-        f = ENGINES_DIR / name
+        f = shipped[name]
         for k in sorted(_flat_keys(yaml.safe_load(f.read_text(encoding="utf-8"))) & app_keys):
-            problems.append(f"{k} is in both application.yaml and config/engines/{name}: an engine's key lives in its file only")
+            problems.append(f"{k} is in both application.yaml and {f.relative_to(ROOT)}: an engine's key lives in its file only")
         rows += yaml_rows("engines", [f], "server (each node its own)", "restart", None, collapse=COLLAPSE["server"])
     for e in catalogue:
         for alias in e.get("retired") or []:

@@ -124,8 +124,8 @@ public final class ModuleWiring {
     private final Map<String, List<String>> defaults = new ConcurrentHashMap<>();
 
     /**
-     * Before the module's context is made: the defaults of its engines ({@code engines/<id>.yaml} in its own jars, as the server's own
-     * engines ship theirs) join the server's settings last, so a site's {@code config/engines/<id>.yaml} and every other setting win, and
+     * Before the module's context is made: the defaults of its engines ({@code engines/<id>.yaml} in its own folder, as the server's own
+     * engines ship theirs in its jar) join the server's settings last, so a site's {@code config/engines/<id>.yaml} and every other setting win, and
      * the module's context sees the same. Taken out again when it stops.
      */
     public void preparing(com.ash.drishti.module.runtime.ModuleCandidate c, org.springframework.context.support.GenericApplicationContext ctx) {
@@ -140,7 +140,16 @@ public final class ModuleWiring {
         try {
             org.springframework.core.io.support.PathMatchingResourcePatternResolver r = new org.springframework.core.io.support.PathMatchingResourcePatternResolver(ml);
             org.springframework.boot.env.YamlPropertySourceLoader yaml = new org.springframework.boot.env.YamlPropertySourceLoader();
-            for (org.springframework.core.io.Resource res : r.getResources("classpath*:engines/*.yaml")) {
+            // the module's own engines folder (engines/<id>.yaml in its folder, the module layout), then any a jar still carries
+            java.util.List<org.springframework.core.io.Resource> found = new ArrayList<>();
+            java.nio.file.Path engines = c.dir().resolve("engines");
+            if (java.nio.file.Files.isDirectory(engines)) {
+                try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.list(engines)) {
+                    files.filter(f -> f.getFileName().toString().endsWith(".yaml")).sorted().forEach(f -> found.add(new org.springframework.core.io.FileSystemResource(f)));
+                }
+            }
+            found.addAll(java.util.Arrays.asList(r.getResources("classpath*:engines/*.yaml")));
+            for (org.springframework.core.io.Resource res : found) {
                 String name = com.ash.drishti.server.engines.EngineSwitches.moduleCopy(c.id(), res.getFilename());
                 Map<String, Object> flat = new java.util.LinkedHashMap<>();
                 for (org.springframework.core.env.PropertySource<?> ps : yaml.load(name, res)) {

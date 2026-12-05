@@ -26,6 +26,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+import module_layout  # noqa: E402
 import settings_catalogue as cat  # noqa: E402
 import settings_sources as S  # noqa: E402
 
@@ -176,7 +177,7 @@ def test_the_engines_area_lists_every_engine_file_key_and_the_old_names(tmp_path
     rows, problems = cat.engine_rows()
     assert not problems, problems
     keys = {r.key for r in rows}
-    for f in sorted((ROOT / "config" / "engines").glob("*.yaml")):
+    for f in module_layout.resource_files("engines", "*.yaml"):
         eid = f.stem
         assert f"drishti.engines.{eid}.enabled" in keys, eid
     assert {"drishti.module.banking.var.hot-dates", "drishti.regulatory.average-days", "drishti.ccr.exposure.alpha", "drishti.frtb.max-factors",
@@ -184,12 +185,13 @@ def test_the_engines_area_lists_every_engine_file_key_and_the_old_names(tmp_path
     assert {"drishti.var.enabled", "drishti.ccr.exposure.enabled", "drishti.frtb.enabled", "drishti.simm.enabled"} <= keys
     server = {r.key for r in cat.yaml_rows("server", [ROOT / "kernel/drishti-server/src/main/resources/application.yaml"], "server", "restart")}
     assert not {k for k in server if k.startswith(("drishti.var.", "drishti.frtb.", "drishti.simm.", "drishti.ccr.exposure.", "drishti.lake.memory."))}
-    # a site copy that differs from the jar's is a problem the check names
+    # a kernel engine's file that differs from the server jar's copy is a problem the check names (a module's engine file has no jar copy)
     site = tmp_path / "engines"
     site.mkdir()
-    for f in (ROOT / "config" / "engines").glob("*.yaml"):
+    for f in module_layout.resource_files("engines", "*.yaml"):
         (site / f.name).write_bytes(f.read_bytes())
-    (site / "mr-cube.yaml").write_text((site / "mr-cube.yaml").read_text() + "# edited\n")
-    monkeypatch.setattr(cat, "ENGINES_DIR", site)
+    (site / "pivot.yaml").write_text((site / "pivot.yaml").read_text() + "# edited\n")
+    real = module_layout.resource_files
+    monkeypatch.setattr(module_layout, "resource_files", lambda kind, pattern="**/*.yaml", root=ROOT: sorted(site.glob("*.yaml")) if kind == "engines" else real(kind, pattern, root))
     _, problems = cat.engine_rows()
-    assert any("mr-cube.yaml differs from its jar copy" in p for p in problems), problems
+    assert any("pivot.yaml differs from its jar copy" in p for p in problems), problems

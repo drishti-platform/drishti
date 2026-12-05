@@ -31,21 +31,30 @@ class ModuleEngineFilesTest {
     static final Path REPO = Path.of(TestRoots.repo()).toAbsolutePath().normalize();
 
     @Test
-    void theSiteFolderHoldsTheCoresEngineFilesAndTheModulesOwn() throws Exception {
+    void theSiteFolderHoldsTheCoresEngineFilesAndEachModuleItsOwn() throws Exception {
         EngineCatalogue c = EngineCatalogue.load();
         Path site = REPO.resolve("config/engines");
         ObjectMapper yaml = new ObjectMapper(new YAMLFactory());
         List<String> files = new java.util.ArrayList<>(c.all().stream().map(EngineCatalogue.Entry::file).toList());
-        // a module's engines' files sit in the same site folder: named by its catalogue in its jar (drishti-banking's)
-        yaml.readTree(REPO.resolve("modules/banking/java/banking-service/src/main/resources/" + EngineCatalogue.MODULE_RESOURCE).toFile()).path("engines")
-                .forEach(n -> files.add(n.path("file").asText(n.path("id").asText() + ".yaml")));
-        // Drishti Risk's engines (counterparty, market risk) ship in their own jars (lib/engines): their files sit in the site folder, "not installed" without the jar
-        files.addAll(List.of("ccr.yaml", "market-risk.yaml"));
-        // the platform engines (drishti-engines 0.1.0: capacity, indicators, genomics workbench, query, and the Python worker) ship in lib/engines the same way
-        files.addAll(List.of("capacity.yaml", "genomics-workbench.yaml", "indicators.yaml", "query.yaml", "python.yaml"));
+        // the platform engines (drishti-engines 0.1.0: capacity, indicators, query, and the Python worker) ship in lib/engines: their files sit in the site folder,
+        // "not installed" without the jar; a module's own engines' files (banking's, Drishti Risk's two, the genomics workbench) sit in the module's engines folder
+        files.addAll(List.of("capacity.yaml", "indicators.yaml", "query.yaml", "python.yaml"));
         try (var listed = Files.list(site)) {
             assertThat(listed.map(f -> f.getFileName().toString()).sorted().toList()).as("a file without an engine")
                     .containsExactlyInAnyOrderElementsOf(files);
+        }
+    }
+
+    @Test
+    void eachModuleHoldsItsEnginesFilesInItsOwnFolder() throws Exception {
+        assertThat(names(REPO.resolve("modules/banking/engines"))).containsExactlyInAnyOrder("ccr.yaml", "exposure.yaml", "frtb-sa.yaml", "market-risk.yaml",
+                "mr-cube.yaml", "sensitivities.yaml", "simm.yaml", "var.yaml");
+        assertThat(names(REPO.resolve("modules/genomics/engines"))).containsExactly("genomics-workbench.yaml");
+    }
+
+    private static List<String> names(Path dir) throws Exception {
+        try (var listed = Files.list(dir)) {
+            return listed.map(f -> f.getFileName().toString()).sorted().toList();
         }
     }
 }

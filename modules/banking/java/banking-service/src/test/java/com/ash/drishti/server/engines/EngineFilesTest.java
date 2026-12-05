@@ -91,10 +91,7 @@ class EngineFilesTest {
         EngineFiles files = new EngineFiles(dir, n -> null);
         assertThat(files.checksum(frtb)).as("no file").isEmpty();
         assertThat(files.enabledInFile(frtb)).isNull();
-        String shipped;
-        try (var in = EngineFiles.class.getClassLoader().getResourceAsStream("engines/" + frtb.file())) {
-            shipped = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        }
+        String shipped = Files.readString(Path.of(com.ash.lake.tck.TestRoots.repo(), "modules/banking/engines", frtb.file()), StandardCharsets.UTF_8);   // the module's default
         assertThat(shipped).contains("${DRISHTI_FRTB_ENABLED:true}");
         Files.writeString(dir.resolve("frtb-sa.yaml"), shipped.replace("${DRISHTI_FRTB_ENABLED:true}", "${DRISHTI_FRTB_ENABLED:false}"));
         assertThat(files.enabledInFile(frtb)).isFalse();

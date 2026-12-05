@@ -34,8 +34,7 @@ import org.junit.jupiter.api.Test;
 class ShippedRoutesTest {
 
     private static final Path REPO = Path.of(TestRoots.repo());
-    private static final Path CONFIG = REPO.resolve("config/engines");
-    private static final Path MODULE = REPO.resolve("modules/banking/java/banking-service/src/main/resources/engines");
+    private static final Path MODULE = REPO.resolve("modules/banking/engines");
 
     /** {@code route: ${NAME:default}} lines of an engine file, as name to default. */
     private static String defaultOf(Path file, String variable) throws IOException {
@@ -46,7 +45,7 @@ class ShippedRoutesTest {
 
     @Test
     void everyRiskRouteShipsOnTheEngine() throws IOException {
-        for (Path dir : new Path[] {CONFIG, MODULE}) {
+        for (Path dir : new Path[] {MODULE}) {
             assertThat(defaultOf(dir.resolve("var.yaml"), "DRISHTI_VAR_ROUTE")).as("var.route in " + dir).isEqualTo("engine");
             assertThat(defaultOf(dir.resolve("var.yaml"), "DRISHTI_VAR_CONSUMERS_ROUTE")).as("var.consumers.route in " + dir).isEqualTo("engine");
             assertThat(defaultOf(dir.resolve("exposure.yaml"), "DRISHTI_EXPOSURE_ROUTE")).as("exposure.route in " + dir).isEqualTo("engine");

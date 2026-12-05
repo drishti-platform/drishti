@@ -27,7 +27,6 @@ import java.util.Map;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.PropertySource;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 
@@ -37,8 +36,7 @@ import org.springframework.core.io.Resource;
  * {@code module.yaml}) gets its two layers here, from the one resolution, at the place an import of {@code application.yaml} has (above it,
  * below {@code application.local.yaml} and every other setting):
  * <ol>
- *   <li>the module's default: its {@code engines/<id>.yaml} (the resolution's module layer); until that file moves into the module, the
- *   copy its jar carries on the class path, as the import did;</li>
+ *   <li>the module's default: its {@code engines/<id>.yaml} (the resolution's module layer; no copy rides in a jar);</li>
  *   <li>the site's {@code <site>/engines/<id>.yaml} (the resolution's site layer), above it: key over key.</li>
  * </ol>
  * The names are the ones Spring gives an imported file, so Admin, Engines names each key's layer as before. A file the environment already
@@ -81,12 +79,6 @@ public final class EngineFileSources {
                 }
                 if (dflt != null) {
                     add(env, anchor, fileName(dflt.path()), new FileSystemResource(dflt.path()), added);
-                } else {
-                    ClassPathResource jar = new ClassPathResource("engines/" + file, EngineFileSources.class.getClassLoader());
-                    if (jar.exists()) {
-                        add(env, anchor, "Config resource 'class path resource [engines/" + file + "]' via location 'optional:classpath:engines/" + file + "'",
-                                jar, added);
-                    }
                 }
             }
         }

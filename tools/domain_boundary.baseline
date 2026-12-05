@@ -13,15 +13,6 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Today's violations of guards G14 to G18 (tools/domain_boundary.py). The list only shrinks: a NEW violation is fixed, never added here.
-G14 config/engines/ccr.yaml (banking)
-G14 config/engines/exposure.yaml (banking)
-G14 config/engines/frtb-sa.yaml (banking)
-G14 config/engines/genomics-workbench.yaml (genomics)
-G14 config/engines/market-risk.yaml (banking)
-G14 config/engines/mr-cube.yaml (banking)
-G14 config/engines/sensitivities.yaml (banking)
-G14 config/engines/simm.yaml (banking)
-G14 config/engines/var.yaml (banking)
 G14 config/modules/banking.yaml (banking)
 G14 docs/guides/BANK_DATA_GUIDE.md (banking)
 G14 docs/guides/EXPOSURE_GUIDE.md (banking)

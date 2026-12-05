@@ -259,10 +259,7 @@ class EngineRegistryTest {
     void anEditByHandTakesEffectWithoutALedgerEntryAndIsRecordedButNotAppliedUnderOne() throws Exception {
         Fake[] f = all();
         EngineRegistry r = registry(Map.of(), f);
-        String shipped;
-        try (var in = EngineFiles.class.getClassLoader().getResourceAsStream("engines/simm.yaml")) {
-            shipped = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        }
+        String shipped = Files.readString(Path.of(com.ash.lake.tck.TestRoots.repo(), "modules/banking/engines/simm.yaml"), StandardCharsets.UTF_8);   // the module's default
         Path file = Files.createDirectories(dir.resolve("engines")).resolve("simm.yaml");
         Files.writeString(file, shipped.replace("${DRISHTI_SIMM_ENABLED:true}", "${DRISHTI_SIMM_ENABLED:false}"));
         r.scan();
